@@ -9,18 +9,21 @@ module, document_type); this is the reading that honours it.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.public_api import core_api
 
+if TYPE_CHECKING:
+    from .models import DocumentProfile
+
 
 async def pick_print_template_html(
     db: AsyncSession,
     org_id: UUID,
-    profile: Any,
+    profile: DocumentProfile,
     document_type: str,
 ) -> str | None:
     """The user template HTML this document prints through, or ``None``.

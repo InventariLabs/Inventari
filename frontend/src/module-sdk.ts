@@ -239,6 +239,14 @@ export { default as Pagination } from "@/components/ui/Pagination";
 // The page state of a list the server pages by the last row seen: the cursors
 // of the pages visited, and the first page again when the question changes.
 export { useKeysetPaging } from "@/hooks/useKeysetPaging";
+// A list page's search, filters, order and page, held in the address so Back
+// returns the list as it stood.
+export { useFilteredList } from "@/hooks/useFilteredList";
+// A list of records: the app's table, its headings (sortable ones included),
+// and the switch between that table and a phone's cards.
+export { Table, Th } from "@/components/ui/Table";
+export type { SortOrder } from "@/components/ui/Table";
+export { TableOrCards } from "@/components/ui/TableOrCards";
 
 // What an import created beside its records, listed by name on the result.
 export { ImportFoundedList } from "@/components/import/ImportFoundedList";

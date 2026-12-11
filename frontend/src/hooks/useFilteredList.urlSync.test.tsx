@@ -21,7 +21,8 @@ const DEFS = {
   categoryFilter: { default: "", urlKey: "category_id" },
   expiringFilter: { default: false, urlKey: "filter", urlValue: "expiring" },
   expiredFilter: { default: false, urlKey: "filter", urlValue: "expired" },
-  unsynced: { default: "" },
+  unnamed: { default: "" },
+  order: { default: "newest", narrows: false },
 } as const;
 
 /** The hook under test, plus the navigate a row link would call. */
@@ -81,35 +82,22 @@ describe("useFilteredList — filters answer to the URL after mount", () => {
     expect(result.current.list.values.expiringFilter).toBe(false);
   });
 
-  it("keeps a filter the reader set by hand when an unrelated param changes", () => {
+  it("is exactly what the address names: a link replaces the whole question", () => {
     const { result } = renderHook(useSubject, {
       wrapper: wrapperFor("/items"),
     });
 
-    // The reader narrows by category through the panel: no param is written,
-    // so following a storage link must not quietly undo that choice.
     act(() => result.current.list.setFilter("categoryFilter", "dairy"));
     act(() => result.current.navigate("/items?location_id=bay-3"));
 
-    expect(result.current.list.values.categoryFilter).toBe("dairy");
+    expect(result.current.list.values.categoryFilter).toBe("");
     expect(result.current.list.values.storageFilter).toBe("bay-3");
-  });
-
-  it("leaves filters that sync to no param alone", () => {
-    const { result } = renderHook(useSubject, {
-      wrapper: wrapperFor("/items"),
-    });
-
-    act(() => result.current.list.setFilter("unsynced", "kept"));
-    act(() => result.current.navigate("/items?location_id=bay-3"));
-
-    expect(result.current.list.values.unsynced).toBe("kept");
   });
 });
 
 function useWritableSubject() {
   return {
-    list: useFilteredList(DEFS, { syncToUrl: true }),
+    list: useFilteredList(DEFS, { limit: 20, searchDebounceMs: 0 }),
     location: useLocation(),
     navigate: useNavigate(),
   };
@@ -208,5 +196,125 @@ describe("useFilteredList — explicit URL writes", () => {
     act(() => result.current.navigate("/items?location_id=bay-5"));
     expect(result.current.list.values.storageFilter).toBe("bay-5");
     expect(result.current.location.search).toBe("?location_id=bay-5");
+  });
+
+  it("keeps a filter with no param of its own under its name", () => {
+    const { result } = renderHook(useWritableSubject, {
+      wrapper: wrapperFor("/items"),
+    });
+    act(() => result.current.list.setFilter("unnamed", "kept"));
+    expect(result.current.location.search).toBe("?unnamed=kept");
+  });
+});
+
+describe("useFilteredList — the list as it stood", () => {
+  const reopen = (location: { pathname: string; search: string }) =>
+    renderHook(useWritableSubject, {
+      wrapper: wrapperFor(location.pathname + location.search),
+    }).result;
+
+  it("finds search, filter, page and page size again after leaving", () => {
+    const { result, unmount } = renderHook(useWritableSubject, {
+      wrapper: wrapperFor("/items"),
+    });
+    act(() => result.current.list.setSearchInput("rice"));
+    act(() => result.current.list.setFilter("categoryFilter", "dry"));
+    act(() => result.current.list.setLimit(50));
+    act(() => result.current.list.onNext());
+    act(() => result.current.list.onNext());
+    const left = result.current.location;
+    unmount();
+
+    const { list } = reopen(left).current;
+    expect(list.searchInput).toBe("rice");
+    expect(list.search).toBe("rice");
+    expect(list.values.categoryFilter).toBe("dry");
+    expect(list.limit).toBe(50);
+    expect(list.skip).toBe(100);
+  });
+
+  it("follows Back: the field, the filters and the page", () => {
+    const { result } = renderHook(useWritableSubject, {
+      wrapper: wrapperFor("/items?search=rice&page=3"),
+    });
+    act(() => result.current.navigate("/items?search=oats"));
+    expect(result.current.list.searchInput).toBe("oats");
+    expect(result.current.list.skip).toBe(0);
+
+    act(() => result.current.navigate(-1));
+
+    expect(result.current.list.searchInput).toBe("rice");
+    expect(result.current.list.skip).toBe(40);
+  });
+
+  it("returns to the first page on a new search or page size", () => {
+    const { result } = renderHook(useWritableSubject, {
+      wrapper: wrapperFor("/items?page=3"),
+    });
+    act(() => result.current.list.setSearchInput("rice"));
+    expect(result.current.location.search).toBe("?search=rice");
+
+    act(() => result.current.list.onNext());
+    act(() => result.current.list.setLimit(50));
+    expect(result.current.list.skip).toBe(0);
+  });
+
+  it("walks a cursor-paged list forward and back through the address", () => {
+    const { result, unmount } = renderHook(useWritableSubject, {
+      wrapper: wrapperFor("/moves"),
+    });
+    act(() => result.current.list.goNext("c1"));
+    act(() => result.current.list.goNext("c2"));
+    // A second press before the next page arrives does not walk twice.
+    act(() => result.current.list.goNext("c2"));
+    const left = result.current.location;
+    unmount();
+
+    const again = reopen(left);
+    expect(again.current.list.page).toBe(2);
+    expect(again.current.list.cursor).toBe("c2");
+    act(() => again.current.list.goPrev());
+    expect(again.current.list.cursor).toBe("c1");
+    act(() => again.current.list.goPrev());
+    expect(again.current.list.cursor).toBeUndefined();
+    expect(again.current.location.search).toBe("");
+  });
+
+  it("keeps a bounded number of cursors, then goes back to the first page", () => {
+    const { result } = renderHook(useWritableSubject, {
+      wrapper: wrapperFor("/moves"),
+    });
+    for (let i = 1; i <= 25; i++) {
+      act(() => result.current.list.goNext(`c${i}`));
+    }
+    expect(result.current.list.page).toBe(25);
+    expect(
+      new URLSearchParams(result.current.location.search).getAll("cursor"),
+    ).toHaveLength(20);
+
+    for (let i = 0; i < 20; i++) act(() => result.current.list.goPrev());
+
+    expect(result.current.list.page).toBe(0);
+    expect(result.current.list.cursor).toBeUndefined();
+  });
+
+  it("drops the cursors when the question changes", () => {
+    const { result } = renderHook(useWritableSubject, {
+      wrapper: wrapperFor("/moves?cursor=c1&page=2"),
+    });
+    act(() => result.current.list.setFilter("storageFilter", "bay-1"));
+    expect(result.current.location.search).toBe("?location_id=bay-1");
+  });
+
+  it("does not count an order as narrowing, and keeps it through a clear", () => {
+    const { result } = renderHook(useWritableSubject, {
+      wrapper: wrapperFor("/items?order=name"),
+    });
+    expect(result.current.list.isNarrowed).toBe(false);
+    act(() => result.current.list.setFilter("storageFilter", "bay-1"));
+    act(() => result.current.list.setSearchInput("rice"));
+    act(() => result.current.list.clearFilters());
+    expect(result.current.location.search).toBe("?order=name");
+    expect(result.current.list.searchInput).toBe("");
   });
 });

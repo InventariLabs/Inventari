@@ -45,7 +45,7 @@ export function DocumentDetailLineCards({
   const currency = useDocumentCurrency(document.currency);
 
   return (
-    <ul className="sm:hidden divide-y divide-border">
+    <ul className="divide-y divide-border">
       {document.lines.map((line) => (
         <LineCard
           key={line.id}

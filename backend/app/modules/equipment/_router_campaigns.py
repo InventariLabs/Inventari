@@ -37,11 +37,13 @@ async def scope_preview(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> ScopePreview:
     """Count what a scope covers before anything is created."""
     from ._attestation_campaigns import scope_preview_async
 
-    return await scope_preview_async(db, org_id, scope_type, scope_filter_id)
+    return ScopePreview.model_validate(
+        await scope_preview_async(db, org_id, scope_type, scope_filter_id)
+    )
 
 
 @router.post('/campaigns', response_model=CampaignSchema, status_code=201)
@@ -51,13 +53,15 @@ async def create_campaign(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> CampaignSchema:
     from .attestation_service import create_campaign as svc_create
 
     # A past-day refusal is a keyed ServiceRejectionError: the global
     # handler translates it, so the reader gets the sentence in their own
     # language instead of a schema validator's raw English.
-    return await svc_create(db, data, org_id, current_user.id)
+    return CampaignSchema.model_validate(
+        await svc_create(db, data, org_id, current_user.id)
+    )
 
 
 @router.get('/campaigns', response_model=PaginatedResponse[CampaignSchema])
@@ -67,11 +71,15 @@ async def list_campaigns(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> PaginatedResponse[CampaignSchema]:
     from .attestation_service import list_campaigns as svc_list
 
     campaigns = await svc_list(db, org_id)
-    return PaginatedResponse.from_full_list(campaigns, offset=offset, limit=limit)
+    return PaginatedResponse.from_full_list(
+        [CampaignSchema.model_validate(row) for row in campaigns],
+        offset=offset,
+        limit=limit,
+    )
 
 
 @router.get('/campaigns/{campaign_id}', response_model=CampaignDetail)
@@ -80,7 +88,7 @@ async def get_campaign(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> CampaignDetail:
     from .attestation_service import get_campaign_detail
 
     result = await get_campaign_detail(db, campaign_id, org_id)
@@ -142,19 +150,21 @@ async def send_reminders(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> ReminderRunResult:
     from app.config import settings
 
     from .attestation_service import send_reminders as svc_remind
 
     resolved_lang = lang if lang in SUPPORTED_LANGUAGES else get_current_lang()
-    return await svc_remind(
-        db,
-        campaign_id,
-        org_id,
-        str(settings.FRONTEND_URL),
-        lang=resolved_lang,
-        user_id=current_user.id,
+    return ReminderRunResult.model_validate(
+        await svc_remind(
+            db,
+            campaign_id,
+            org_id,
+            str(settings.FRONTEND_URL),
+            lang=resolved_lang,
+            user_id=current_user.id,
+        )
     )
 
 
@@ -190,10 +200,12 @@ async def complete_campaign(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> CampaignSchema:
     from .attestation_service import complete_campaign as svc_complete
 
-    return await svc_complete(db, campaign_id, org_id, user_id=current_user.id)
+    return CampaignSchema.model_validate(
+        await svc_complete(db, campaign_id, org_id, user_id=current_user.id)
+    )
 
 
 @router.post('/campaigns/{campaign_id}/cancel', response_model=CampaignSchema)
@@ -203,11 +215,13 @@ async def cancel_campaign(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> CampaignSchema:
     """Call off a launched campaign, voiding the links already sent."""
     from .attestation_service import cancel_campaign as svc_cancel
 
-    return await svc_cancel(db, campaign_id, org_id, user_id=current_user.id)
+    return CampaignSchema.model_validate(
+        await svc_cancel(db, campaign_id, org_id, user_id=current_user.id)
+    )
 
 
 @router.delete('/campaigns/{campaign_id}', status_code=204)

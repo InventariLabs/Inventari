@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button";
 import { DuplicateOrderButton } from "./DuplicateOrderButton";
 import { Card } from "@/components/ui/Card";
+import { Table, Th } from "@/module-sdk";
 import { ProductionCoverageBadge } from "@/modules/maker/components/ProductionCoverageBadge";
 import { ProductionShortageSignal } from "@/modules/maker/components/ProductionShortageSignal";
 import { ProductionStatusBadge } from "@/modules/maker/components/ProductionStatusBadge";
@@ -20,6 +21,10 @@ interface ProductionTableProps {
   /** Absent for an account that may not write — the action is then not offered. */
   onDuplicate?: (orderId: string, event: React.MouseEvent) => void;
   isDuplicating: boolean;
+  /** What the runs are ordered by, as the list asks for them. */
+  sort?: string;
+  /** Given, the cost heading is a button that orders the runs by cost. */
+  onSortByCost?: () => void;
 }
 
 /**
@@ -33,6 +38,8 @@ export function ProductionTable({
   orders,
   onDuplicate,
   isDuplicating,
+  sort,
+  onSortByCost,
 }: ProductionTableProps) {
   const { t, i18n } = useTranslation("maker");
   const resultTerm = useResultTerms();
@@ -41,42 +48,42 @@ export function ProductionTable({
   const currency = useOrganizationCurrency();
 
   // One line per heading — a wrapped "Result" doubles the header band.
-  const headerClass =
-    "px-3 py-2.5 font-medium text-on-secondary uppercase text-xs tracking-wide whitespace-nowrap";
+  const headerClass = "whitespace-nowrap";
 
   return (
     <Card className="overflow-hidden">
       <div className="relative overflow-x-auto">
-        <table className="w-full text-sm min-w-[720px]">
+        <Table caption={t("productionList.title")} className="min-w-[720px]">
           <thead>
-            <tr className="border-b border-border text-left">
-              <th scope="col" className={headerClass}>
+            <tr>
+              <Th className={headerClass}>
                 {t("productionList.table.product")}
-              </th>
-              <th scope="col" className={headerClass}>
+              </Th>
+              <Th className={headerClass}>
                 {t("productionList.table.status")}
-              </th>
-              <th scope="col" className={`${headerClass} text-right`}>
+              </Th>
+              <Th className={`${headerClass} text-right`}>
                 {t("productionList.card.qty")}
-              </th>
-              <th scope="col" className={`${headerClass} text-right`}>
+              </Th>
+              <Th
+                className={`${headerClass} text-right`}
+                sort={sort === "cost_desc" ? "desc" : undefined}
+                onSort={onSortByCost}
+              >
                 {t("productionList.card.cost")}
-              </th>
-              <th
-                scope="col"
+              </Th>
+              <Th
                 className={`${headerClass} text-right`}
                 aria-describedby={resultDefinitionId}
               >
                 {resultTerm.label}
-              </th>
-              <th scope="col" className={headerClass}>
-                {t("productionList.table.date")}
-              </th>
-              <th scope="col" className="px-3 py-2.5">
+              </Th>
+              <Th className={headerClass}>{t("productionList.table.date")}</Th>
+              <Th>
                 <span className="sr-only">
                   {t("productionList.table.actions")}
                 </span>
-              </th>
+              </Th>
             </tr>
           </thead>
           <tbody>
@@ -97,7 +104,7 @@ export function ProductionTable({
                   key={order.id}
                   className="border-b border-border last:border-0 hover:bg-surface-muted"
                 >
-                  <td className="px-3 py-2.5 font-medium text-on">
+                  <td className="px-4 py-2.5 font-medium text-on">
                     <span className="block truncate max-w-[260px]">
                       {/* The name is the row's one way in — a real link, so
                           Enter, the middle button and "open in a new tab"
@@ -115,19 +122,19 @@ export function ProductionTable({
                       </Link>
                     </span>
                   </td>
-                  <td className="px-3 py-2.5">
+                  <td className="px-4 py-2.5">
                     <ProductionStatusBadge status={order.status} />
                     <ProductionCoverageBadge coverage={order.coverage} />
                     {/* The grid card names the blocker; the row the planner
                         scans in a hurry may not say less. */}
                     <ProductionShortageSignal count={order.shortage_count} />
                   </td>
-                  <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                  <td className="px-4 py-2.5 text-right whitespace-nowrap">
                     {order.planned_is_estimate
                       ? t("fromIngredients.estimateSummary", { qty: size })
                       : size}
                   </td>
-                  <td className="px-3 py-2.5 text-right text-on-secondary tabular-nums align-top max-w-[240px]">
+                  <td className="px-4 py-2.5 text-right text-on-secondary tabular-nums align-top max-w-[240px]">
                     {/* A run whose cost is unknown says so instead of
                         printing the zero an unpriced draw adds up to; the
                         note under it names the ingredients to price. */}
@@ -156,7 +163,7 @@ export function ProductionTable({
                     />
                   </td>
                   <td
-                    className={`px-3 py-2.5 text-right font-medium whitespace-nowrap ${
+                    className={`px-4 py-2.5 text-right font-medium whitespace-nowrap ${
                       result === null
                         ? "text-on-muted"
                         : result >= 0
@@ -168,10 +175,10 @@ export function ProductionTable({
                       ? "—"
                       : formatMoney(result, currency, i18n.language)}
                   </td>
-                  <td className="px-3 py-2.5 text-on-muted whitespace-nowrap">
+                  <td className="px-4 py-2.5 text-on-muted whitespace-nowrap">
                     <RunDayText order={order} />
                   </td>
-                  <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                  <td className="px-4 py-2.5 text-right whitespace-nowrap">
                     {/* Pre-0a orders carry no recipe reference — the same
                         rule the card follows: no offer that leads nowhere. */}
                     {order.recipe_id && (
@@ -199,13 +206,13 @@ export function ProductionTable({
               );
             })}
           </tbody>
-        </table>
+        </Table>
       </div>
       {/* Said under the table, not in a hover title: a title never reaches
           a keyboard or a finger. */}
       <p
         id={resultDefinitionId}
-        className="border-t border-border px-3 py-2 text-xs text-on-muted"
+        className="border-t border-border px-4 py-2 text-xs text-on-muted"
       >
         {resultTerm.label}: {resultTerm.definition}
       </p>

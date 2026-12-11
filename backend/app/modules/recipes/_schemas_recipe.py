@@ -257,6 +257,8 @@ class Recipe(RecipeBase):
     created_at: datetime
     updated_at: datetime
     source_url: str | None = None
+    #: The product this dish's leftovers are put into stock as, once named.
+    dish_template_id: UUID | None = None
     ingredients: list[RecipeIngredient] = []
     # Computed at read time as the union of ingredient allergens
     allergens: list[str] = []

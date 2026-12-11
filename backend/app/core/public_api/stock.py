@@ -610,6 +610,39 @@ class CoreStockAPI:
         )
         return StockLotDTO.model_validate(lot) if lot is not None else None
 
+    @writes
+    async def set_lot_expiry_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        lot_id: UUID,
+        expiry_date: date,
+        *,
+        rejected_expiry_date: date | None = None,
+        document_number: str | None = None,
+        user_id: UUID | None = None,
+    ) -> StockLotDTO | None:
+        """Give a batch the expiry date a person chose for it, in the audit log.
+
+        The records holding the batch under its old date take the new one; a
+        record with a date of its own (an opened package) keeps it.
+        ``rejected_expiry_date`` is the other date that was on offer. The
+        choice is journalled even when it kept the date the batch had.
+        Returns None when the organization has no such batch.
+        """
+        from app.services._stock_lot_ops import set_lot_expiry_async
+
+        lot = await set_lot_expiry_async(
+            db,
+            organization_id,
+            lot_id,
+            expiry_date,
+            rejected_expiry_date=rejected_expiry_date,
+            document_number=document_number,
+            user_id=user_id,
+        )
+        return StockLotDTO.model_validate(lot) if lot is not None else None
+
     @staticmethod
     @reads
     def resolve_removal_strategy(

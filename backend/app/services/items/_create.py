@@ -377,7 +377,14 @@ async def _log_item_created_async(
     history_changes: dict[str, Any] | None,
     action: ItemAction = ItemAction.CREATED,
 ) -> None:
-    payload = {'created': True, **(history_changes or {})}
+    payload = {
+        'created': True,
+        # What the record started with, for the history screen to say. Not
+        # ``quantity``: the stock-move backfill reads that key as a movement
+        # still to be posted, and this one is posted with the record.
+        'initial_quantity': str(quantise(item.quantity or Decimal('0'), 3)),
+        **(history_changes or {}),
+    }
     await log_history_async(
         db,
         item,

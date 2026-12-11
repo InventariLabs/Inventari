@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Select, delete, func, select
@@ -36,6 +35,7 @@ from ._meal_plan_helpers import (
 )
 from ._meal_plan_shopping import generate_shopping_list_async  # noqa: F401
 from ._meal_plan_suggestions import get_suggestions_async  # noqa: F401
+from ._types import MealPlanSummary
 from .models import (
     MealPlan,
     MealPlanEntry,
@@ -157,7 +157,7 @@ async def list_meal_plans_async(
     end_date: date | None = None,
     offset: int = 0,
     limit: int = 20,
-) -> list[dict[str, Any]]:
+) -> list[MealPlanSummary]:
     stmt = _plans_in_window(org_id, start_date, end_date)
     plans = (
         await db.scalars(
@@ -167,7 +167,7 @@ async def list_meal_plans_async(
         )
     ).all()
 
-    result = []
+    result: list[MealPlanSummary] = []
     entry_counts: dict[UUID, int] = {
         row[0]: row[1]
         for row in (

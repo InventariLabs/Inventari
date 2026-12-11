@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { TableOrCards } from "@/module-sdk";
 import { useTranslation } from "react-i18next";
 import { Plus, Pencil, Trash2, Monitor } from "lucide-react";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
@@ -138,154 +139,161 @@ export default function EquipmentCategoriesPage() {
            card branch beside it, because the alternative was a scroller with
            no signal, and the edit and delete buttons lived one swipe off the
            right edge at 390px. */
-        <>
-          <div className="hidden md:block relative overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-xs font-medium uppercase tracking-wider text-on-muted">
-                  <th scope="col" className="px-4 py-2 text-left">
-                    {t("categories.table.name", "Category")}
-                  </th>
-                  <th scope="col" className="px-4 py-2 text-left">
-                    {t("categories.table.code", "Code")}
-                  </th>
-                  <th scope="col" className="px-4 py-2 text-right">
-                    {t("categories.table.assets", "Assets")}
-                  </th>
-                  <th scope="col" className="px-4 py-2 text-right">
-                    {t("categories.table.fields", "Fields")}
-                  </th>
-                  {canWrite && (
-                    <th scope="col" className="px-4 py-2 text-right">
-                      {t("common:actions.title", "Actions")}
+        <TableOrCards
+          table={
+            <div className="relative overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-xs font-medium uppercase tracking-wider text-on-muted">
+                    <th scope="col" className="px-4 py-2 text-left">
+                      {t("categories.table.name", "Category")}
                     </th>
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {equipmentCategories.map((cat: CategoryDTO) => {
-                  const fieldCount = shownFieldCount(cat);
-                  // The same words the row shows, so the button that acts on
-                  // this record is announced by the name the reader just read.
-                  const label = getCategoryLabel(t, {
-                    code: cat.code,
-                    name: cat.name,
-                  });
-                  return (
-                    <tr key={cat.id} className="border-b border-border">
-                      <td className="px-4 py-2">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <CategoryAvatar
-                            category={cat}
-                            size="md"
-                            shape="square"
-                          />
-                          <span className="text-sm font-semibold text-on truncate">
-                            {label}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="px-4 py-2 font-mono text-xs text-on-muted">
-                        {cat.code || "—"}
-                      </td>
-                      <td className="px-4 py-2 text-right tabular-nums text-on-secondary">
-                        {cat.items_count ?? 0}
-                      </td>
-                      <td className="px-4 py-2 text-right tabular-nums text-on-secondary">
-                        {fieldCount}
-                      </td>
-                      {canWrite && (
+                    <th scope="col" className="px-4 py-2 text-left">
+                      {t("categories.table.code", "Code")}
+                    </th>
+                    <th scope="col" className="px-4 py-2 text-right">
+                      {t("categories.table.assets", "Assets")}
+                    </th>
+                    <th scope="col" className="px-4 py-2 text-right">
+                      {t("categories.table.fields", "Fields")}
+                    </th>
+                    {canWrite && (
+                      <th scope="col" className="px-4 py-2 text-right">
+                        {t("common:actions.title", "Actions")}
+                      </th>
+                    )}
+                  </tr>
+                </thead>
+                <tbody>
+                  {equipmentCategories.map((cat: CategoryDTO) => {
+                    const fieldCount = shownFieldCount(cat);
+                    // The same words the row shows, so the button that acts on
+                    // this record is announced by the name the reader just read.
+                    const label = getCategoryLabel(t, {
+                      code: cat.code,
+                      name: cat.name,
+                    });
+                    return (
+                      <tr key={cat.id} className="border-b border-border">
                         <td className="px-4 py-2">
-                          <div className="flex items-center justify-end gap-1">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => handleEdit(cat)}
-                              aria-label={t("common:a11y.editNamed", {
-                                name: label,
-                              })}
-                              title={t("common:actions.edit")}
-                            >
-                              <Pencil size={16} />
-                            </Button>
-                            <Button
-                              variant="ghostDanger"
-                              size="icon"
-                              onClick={() => handleDelete(cat)}
-                              disabled={deleteMutation.isPending}
-                              aria-label={t("common:a11y.deleteNamed", {
-                                name: label,
-                              })}
-                              title={t("common:actions.delete")}
-                            >
-                              <Trash2 size={16} />
-                            </Button>
+                          <div className="flex items-center gap-3 min-w-0">
+                            <CategoryAvatar
+                              category={cat}
+                              size="md"
+                              shape="square"
+                            />
+                            <span className="text-sm font-semibold text-on truncate">
+                              {label}
+                            </span>
                           </div>
                         </td>
-                      )}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          {/* The same records below `md`, one card each: the table stays the
-           desktop list, and the actions stay in the row a thumb reaches,
-           clear of the scroller's right edge. */}
-          <ul className="md:hidden divide-y divide-border">
-            {equipmentCategories.map((cat: CategoryDTO) => {
-              const fieldCount = shownFieldCount(cat);
-              const label = getCategoryLabel(t, {
-                code: cat.code,
-                name: cat.name,
-              });
-              return (
-                <li key={cat.id} className="py-3 flex items-start gap-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <CategoryAvatar category={cat} size="md" shape="square" />
-                      <span className="text-sm font-semibold text-on truncate">
-                        {label}
-                      </span>
+                        <td className="px-4 py-2 font-mono text-xs text-on-muted">
+                          {cat.code || "—"}
+                        </td>
+                        <td className="px-4 py-2 text-right tabular-nums text-on-secondary">
+                          {cat.items_count ?? 0}
+                        </td>
+                        <td className="px-4 py-2 text-right tabular-nums text-on-secondary">
+                          {fieldCount}
+                        </td>
+                        {canWrite && (
+                          <td className="px-4 py-2">
+                            <div className="flex items-center justify-end gap-1">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleEdit(cat)}
+                                aria-label={t("common:a11y.editNamed", {
+                                  name: label,
+                                })}
+                                title={t("common:actions.edit")}
+                              >
+                                <Pencil size={16} />
+                              </Button>
+                              <Button
+                                variant="ghostDanger"
+                                size="icon"
+                                onClick={() => handleDelete(cat)}
+                                disabled={deleteMutation.isPending}
+                                aria-label={t("common:a11y.deleteNamed", {
+                                  name: label,
+                                })}
+                                title={t("common:actions.delete")}
+                              >
+                                <Trash2 size={16} />
+                              </Button>
+                            </div>
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          }
+          cards={
+            <ul className="divide-y divide-border">
+              {equipmentCategories.map((cat: CategoryDTO) => {
+                const fieldCount = shownFieldCount(cat);
+                const label = getCategoryLabel(t, {
+                  code: cat.code,
+                  name: cat.name,
+                });
+                return (
+                  <li key={cat.id} className="py-3 flex items-start gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <CategoryAvatar
+                          category={cat}
+                          size="md"
+                          shape="square"
+                        />
+                        <span className="text-sm font-semibold text-on truncate">
+                          {label}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-on-muted">
+                        {t("categories.table.code", "Code")}:{" "}
+                        {cat.code || "\u2014"} {"\u00b7"}{" "}
+                        {t("categories.table.assets", "Assets")}:{" "}
+                        {cat.items_count ?? 0} {"\u00b7"}{" "}
+                        {t("categories.table.fields", "Fields")}: {fieldCount}
+                      </p>
                     </div>
-                    <p className="mt-1 text-xs text-on-muted">
-                      {t("categories.table.code", "Code")}:{" "}
-                      {cat.code || "\u2014"} {"\u00b7"}{" "}
-                      {t("categories.table.assets", "Assets")}:{" "}
-                      {cat.items_count ?? 0} {"\u00b7"}{" "}
-                      {t("categories.table.fields", "Fields")}: {fieldCount}
-                    </p>
-                  </div>
-                  {canWrite && (
-                    <div className="flex items-center gap-1 shrink-0">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleEdit(cat)}
-                        aria-label={t("common:a11y.editNamed", { name: label })}
-                        title={t("common:actions.edit")}
-                      >
-                        <Pencil size={16} />
-                      </Button>
-                      <Button
-                        variant="ghostDanger"
-                        size="icon"
-                        onClick={() => handleDelete(cat)}
-                        disabled={deleteMutation.isPending}
-                        aria-label={t("common:a11y.deleteNamed", {
-                          name: label,
-                        })}
-                        title={t("common:actions.delete")}
-                      >
-                        <Trash2 size={16} />
-                      </Button>
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </>
+                    {canWrite && (
+                      <div className="flex items-center gap-1 shrink-0">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleEdit(cat)}
+                          aria-label={t("common:a11y.editNamed", {
+                            name: label,
+                          })}
+                          title={t("common:actions.edit")}
+                        >
+                          <Pencil size={16} />
+                        </Button>
+                        <Button
+                          variant="ghostDanger"
+                          size="icon"
+                          onClick={() => handleDelete(cat)}
+                          disabled={deleteMutation.isPending}
+                          aria-label={t("common:a11y.deleteNamed", {
+                            name: label,
+                          })}
+                          title={t("common:actions.delete")}
+                        >
+                          <Trash2 size={16} />
+                        </Button>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          }
+        />
       )}
 
       {/* Modal — reuses the inventory CategoryFormModal */}

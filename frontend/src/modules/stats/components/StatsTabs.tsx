@@ -67,10 +67,11 @@ export default function StatsTabs({
             <Link
               key={tab.to}
               to={tab.to}
+              aria-current={active ? "page" : undefined}
               className={cn(
                 "flex items-center gap-2 px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap border-b-2 -mb-px",
                 active
-                  ? "text-primary-700 border-primary-600"
+                  ? "font-semibold text-primary-700 border-primary-600"
                   : "text-on-secondary hover:text-on hover:bg-surface-raised/50 border-transparent",
               )}
             >

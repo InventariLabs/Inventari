@@ -1463,6 +1463,20 @@
     "shelf": {
       "confirmed": "Lagerort bestätigt",
       "toScan": "Lagerort scannen, um zu bestätigen"
+    },
+    "lots": {
+      "open": "Mehrere Chargen",
+      "title": "Chargen in dieser Lieferung",
+      "hint": "Geben Sie für jede Charge Verfallsdatum und Menge an.",
+      "group": "Charge Nr. {{number}}",
+      "quantity": "Menge",
+      "add": "Weitere Charge hinzufügen",
+      "remove": "Charge {{name}} entfernen",
+      "quantityRequired": "Geben Sie ein, wie viel von jeder Charge angekommen ist.",
+      "total": "Insgesamt: {{quantity}}",
+      "confirm": "Annehmen",
+      "noNumber": "Ohne Chargennummer",
+      "expires": "verfällt am {{date}}"
     }
   },
   "scanSession": {
@@ -2237,7 +2251,9 @@
       "extra": "Ist etwas gekommen, das nicht in der Bestellung steht? Scannen Sie es oder suchen Sie es nach Namen und stellen Sie ein, wie viel gekommen ist; es wird mit der bestellten Ware angenommen.",
       "onOrder": "{{product}} steht in der Bestellung: Zählen Sie es, sobald die Annahme beginnt."
     },
-    "unpricedLines": "Positionen ohne Preis: {{total}}. Sie werden ohne Wert gebucht und fehlen in den Summen des Belegregisters."
+    "unpricedLines": "Positionen ohne Preis: {{total}}. Sie werden ohne Wert gebucht und fehlen in den Summen des Belegregisters.",
+    "addLot": "Weitere Charge hinzufügen",
+    "addLotFor": "Weitere Charge von {{product}} hinzufügen"
   },
   "posted": {
     "pendingTitle": "Zur Genehmigung gesendet",
@@ -2386,5 +2402,11 @@
     "submit": "Verkauf buchen",
     "settled": "Verkauf als {{number}} gebucht",
     "failed": "Die Abrechnung konnte nicht gebucht werden"
+  },
+  "lotDate": {
+    "title": "Welches Verfallsdatum stimmt?",
+    "message": "Die Charge {{lot}} von {{product}} ist bereits mit dem Verfallsdatum {{known}} erfasst. Diese Lieferung nennt {{stated}}. Die Charge erhält das Datum, das Sie wählen.",
+    "keep": "{{date}} behalten",
+    "change": "Auf {{date}} ändern"
   }
 }

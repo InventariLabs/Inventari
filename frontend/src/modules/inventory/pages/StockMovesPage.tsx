@@ -26,9 +26,9 @@ import { Card } from "@/components/ui/Card";
 import { Pagination } from "@/module-sdk";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { QueryFailure } from "@/components/ui/QueryResult";
+import { TableOrCards } from "@/module-sdk";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useFilteredList } from "@/hooks/useFilteredList";
-import { useKeysetPaging } from "@/hooks/useKeysetPaging";
 import { toast } from "sonner";
 import {
   downloadBlob,
@@ -157,7 +157,7 @@ export default function StockMovesPage() {
       since: { default: "", urlKey: "since" },
       until: { default: "", urlKey: "until" },
     },
-    { syncToUrl: true },
+    { limit: PAGE_SIZE },
   );
   const templateId = String(list.values.template);
   // An address is typed by hand too: a direction the ledger does not know
@@ -198,14 +198,9 @@ export default function StockMovesPage() {
     [direction, templateId, locationId, since, until, excludeModuleContexts],
   );
 
-  // Any change to the question starts the answer from its first page: a
-  // filter applied on page four would otherwise leave the reader holding a
-  // position in a different list.
-  const paging = useKeysetPaging(question);
-
   const filters = useMemo(
-    () => ({ ...question, limit: PAGE_SIZE, cursor: paging.cursor }),
-    [question, paging.cursor],
+    () => ({ ...question, limit: PAGE_SIZE, cursor: list.cursor }),
+    [question, list.cursor],
   );
 
   const { data, isLoading, isError, error, isPlaceholderData, refetch } =
@@ -364,25 +359,21 @@ export default function StockMovesPage() {
         />
       ) : (
         <>
-          <div className="hidden md:block">
-            <StockMovesTable moves={moves} />
-          </div>
-          <div className="md:hidden">
-            <StockMoveCards moves={moves} />
-          </div>
+          <TableOrCards
+            table={<StockMovesTable moves={moves} />}
+            cards={<StockMoveCards moves={moves} />}
+          />
           <Pagination
-            skip={paging.page * PAGE_SIZE}
+            skip={list.page * PAGE_SIZE}
             limit={PAGE_SIZE}
             total={total}
             totalCapped={totalCapped}
             keyset={{ rows: moves.length, hasNext: Boolean(data?.next_cursor) }}
-            onPrev={paging.goPrev}
+            onPrev={list.goPrev}
             // The cursor on screen belongs to the page it came with; while the
             // next page loads the old rows are still shown, and their cursor
             // must not be taken for the new page's.
-            onNext={() =>
-              !isPlaceholderData && paging.goNext(data?.next_cursor)
-            }
+            onNext={() => !isPlaceholderData && list.goNext(data?.next_cursor)}
           />
         </>
       )}

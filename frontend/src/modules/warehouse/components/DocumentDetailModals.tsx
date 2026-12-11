@@ -8,6 +8,8 @@ import WmsPickingView from "@/modules/warehouse/components/picking/WmsPickingVie
 import { HomeShelvesAfterPosting } from "@/modules/warehouse/components/todo/ReceiptHomeShelves";
 import WmsReceivingView from "@/modules/warehouse/components/receiving/WmsReceivingView";
 import WmsLotExpiryDialog from "@/modules/warehouse/components/receiving/WmsLotExpiryDialog";
+import LotDateQuestion from "./LotDateQuestion";
+import type { ReceiptExpiryPrompt } from "../hooks/useReceiptExpiryQuestion";
 import { isPackedType } from "@/modules/warehouse/components/packing/DocumentPackingStep";
 import { leavesWithCarrier } from "@/modules/warehouse/components/shipping/shipmentDraft";
 import { PACKING_HASH } from "@/modules/warehouse/components/packing/packingHash";
@@ -48,13 +50,41 @@ interface DocumentDetailModalsProps {
   unitMismatch?: UnitMismatchPrompt | null;
   onUnitMismatchConfirm?: () => void;
   onUnitMismatchClose?: () => void;
-  /** The FEFO receipt line whose lot and expiry a completion or a one-step
-   * posting is waiting for; the dialog asks for one line at a time. */
-  receiptExpiry?: {
-    prompt: { lineId: string; product: string };
-    onConfirm: (batchNumber: string, expiryDate: string) => void;
-    onClose: () => void;
-  } | null;
+  /** The receipt line whose lot a completion or a one-step posting is
+   * waiting on: its lot and expiry, or which of two dates is right. The
+   * dialog asks for one line at a time. */
+  receiptExpiry?: ReceiptExpiryPrompt | null;
+}
+
+/** The question a receipt waits on about one line's lot. */
+function ReceiptLotQuestion({ ask }: { ask: ReceiptExpiryPrompt }) {
+  const { lineId, product, conflict } = ask.prompt;
+  // The page is behind either question, not another sheet: at the nested
+  // layer the date popover would open underneath it.
+  if (conflict) {
+    return (
+      <LotDateQuestion
+        key={lineId}
+        product={product}
+        {...conflict}
+        zIndex="modal"
+        onChoose={ask.onChoose}
+        onCancel={ask.onClose}
+      />
+    );
+  }
+  return (
+    <WmsLotExpiryDialog
+      // One instance per line: the sheet keeps what it was typed, and
+      // the next line is another pack to read, not an answer to reuse.
+      key={lineId}
+      productName={product}
+      isLoading={false}
+      zIndex="modal"
+      onConfirm={ask.onConfirm}
+      onCancel={ask.onClose}
+    />
+  );
 }
 
 export default function DocumentDetailModals({
@@ -179,20 +209,7 @@ export default function DocumentDetailModals({
         />
       )}
 
-      {receiptExpiry && (
-        <WmsLotExpiryDialog
-          // One instance per line: the sheet keeps what it was typed, and
-          // the next line is another pack to read, not an answer to reuse.
-          key={receiptExpiry.prompt.lineId}
-          productName={receiptExpiry.prompt.product}
-          isLoading={false}
-          // The page is behind this question, not another sheet: at the
-          // nested layer the date popover would open underneath it.
-          zIndex="modal"
-          onConfirm={receiptExpiry.onConfirm}
-          onCancel={receiptExpiry.onClose}
-        />
-      )}
+      {receiptExpiry && <ReceiptLotQuestion ask={receiptExpiry} />}
 
       {unitMismatch && onUnitMismatchConfirm && onUnitMismatchClose && (
         <ConfirmDialog

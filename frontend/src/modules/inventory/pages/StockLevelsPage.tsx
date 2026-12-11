@@ -26,6 +26,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Pagination } from "@/module-sdk";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { QueryFailure } from "@/components/ui/QueryResult";
+import { TableOrCards } from "@/module-sdk";
 import { useFilteredList } from "@/hooks/useFilteredList";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useReturnTarget } from "@/hooks/useReturnTarget";
@@ -101,7 +102,7 @@ export default function StockLevelsPage() {
       product: { default: "", urlKey: "template" },
       includeEmpty: { default: false, urlKey: "include_empty" },
     },
-    { searchDebounceMs: 400, limit: PAGE_SIZE, syncToUrl: true },
+    { searchDebounceMs: 400, limit: PAGE_SIZE },
   );
 
   const locationId = String(filters.values.location);
@@ -290,12 +291,10 @@ export default function StockLevelsPage() {
         />
       ) : (
         <>
-          <div className="hidden md:block">
-            <StockQuantsTable rows={rows} />
-          </div>
-          <div className="md:hidden">
-            <StockQuantCards rows={rows} />
-          </div>
+          <TableOrCards
+            table={<StockQuantsTable rows={rows} />}
+            cards={<StockQuantCards rows={rows} />}
+          />
           <Pagination
             skip={filters.skip}
             limit={filters.limit}

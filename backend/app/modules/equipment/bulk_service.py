@@ -1,4 +1,4 @@
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from typing import Any, NamedTuple
 from uuid import UUID
 
@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import AuditAction, AuditTargetType, UserContextDTO
+from app.core.contracts import AuditAction, AuditTargetType, ItemDTO, UserContextDTO
 from app.core.db_utils import acquire_advisory_lock
 from app.core.exceptions import (
     EntityNotFoundError,
@@ -78,11 +78,11 @@ async def _log_asset_async(
     db: AsyncSession,
     org_id: UUID,
     user_id: UUID,
-    item: Any,
+    item: ItemDTO,
     *,
     target_type: AuditTargetType,
     target_id: UUID,
-    snapshot: dict[str, Any],
+    snapshot: Mapping[str, object],
     bulk: bool,
 ) -> None:
     """One row per asset, and a flag saying it came from a batch.
@@ -119,11 +119,11 @@ class _PendingEvent(NamedTuple):
     label: str
 
 
-def _parse_uuid(value: str) -> UUID:
+def _parse_uuid(value: object) -> UUID:
     """``UUID(value)``, with a malformed id refused as this row's, not as a library's."""
     try:
-        return UUID(value)
-    except (ValueError, TypeError):
+        return UUID(str(value))
+    except ValueError:
         raise ServiceRejectionError('equipment_bulk_item_failed') from None
 
 
@@ -170,8 +170,8 @@ def _guard_status_assignment_consistency(
 async def _change_status(
     db: AsyncSession,
     org_id: UUID,
-    item: Any,
-    data: dict[str, Any],
+    item: ItemDTO,
+    data: Mapping[str, object],
     user_id: UUID,
     *,
     bulk: bool = False,
@@ -303,8 +303,8 @@ async def _change_status(
 async def _change_location(
     db: AsyncSession,
     org_id: UUID,
-    item: Any,
-    data: dict[str, Any],
+    item: ItemDTO,
+    data: Mapping[str, object],
     user_id: UUID,
     *,
     bulk: bool = False,
@@ -334,8 +334,8 @@ async def _change_location(
 async def _assign_to(
     db: AsyncSession,
     org_id: UUID,
-    item: Any,
-    data: dict[str, Any],
+    item: ItemDTO,
+    data: Mapping[str, object],
     user_id: UUID,
     *,
     bulk: bool = False,
@@ -345,7 +345,7 @@ async def _assign_to(
 
     item_id = item.id
     partner_id = data.get('partner_id')
-    name = data.get('assigned_to_name')
+    name = str(data.get('assigned_to_name') or '')
     email = data.get('assigned_to_email')
 
     # The single checkout refuses a retired asset by name, and the batch used
@@ -367,7 +367,7 @@ async def _assign_to(
         # The dialog sends the person it showed; a bare partner_id (older
         # callers, the raw API) still names the partner itself.
         name = name or partner.name
-    if not (name and str(name).strip()):
+    if not name.strip():
         raise ServiceRejectionError('equipment_assignment_needs_person_or_location')
 
     if await _active_assignment(db, org_id, item_id) is not None:
@@ -466,14 +466,14 @@ async def _assign_to(
             assignment_id=str(assignment.id),
             item_id=str(item_id),
             item_name=item.name,
-            assigned_to_name=str(name),
+            assigned_to_name=name,
             user_id=str(user_id),
         ),
         label='[equipment] CHECKOUT',
     )
 
 
-def _validated_assignee_email(raw: Any) -> str:
+def _validated_assignee_email(raw: object) -> str:
     """Validate the address the same way the single checkout's schema does.
 
     ``AssignmentCreate`` enforces ``EmailStr`` at its edge; the bulk request
@@ -500,7 +500,7 @@ async def bulk_edit_items(
     org_id: UUID,
     item_ids: list[UUID],
     action: str,
-    data: dict[str, Any],
+    data: Mapping[str, object],
     user_id: UUID,
 ) -> tuple[int, list[dict[str, str]]]:
     """Apply *action* to each item; one item's refusal never stops the batch.

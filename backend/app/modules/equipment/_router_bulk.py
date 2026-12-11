@@ -1,5 +1,4 @@
 from collections.abc import Awaitable, Callable
-from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -111,7 +110,7 @@ async def bulk_create_equipment(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
-) -> Any:
+) -> BulkEquipmentResponse:
     return await bulk_create_items(db, data, current_user)
 
 

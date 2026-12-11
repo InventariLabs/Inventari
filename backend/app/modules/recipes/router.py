@@ -1,4 +1,3 @@
-from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
@@ -74,7 +73,7 @@ async def list_tags_endpoint(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> PaginatedResponse[RecipeTagItem]:
     tags_list = [t.strip() for t in tags.split(',')] if tags else None
     found = await list_tags(
         db,
@@ -84,7 +83,9 @@ async def list_tags_endpoint(
         is_favorite=is_favorite,
         collection_id=collection_id,
     )
-    return PaginatedResponse.from_full_list(found, offset=offset, limit=limit)
+    return PaginatedResponse.from_full_list(
+        [RecipeTagItem.model_validate(row) for row in found], offset=offset, limit=limit
+    )
 
 
 @router.post('/tags/merge', response_model=TagMergeResponse)
@@ -93,8 +94,10 @@ async def merge_tags_endpoint(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
-    return await merge_tags(db, data.old_tag, data.new_tag, org_id)
+) -> TagMergeResponse:
+    return TagMergeResponse.model_validate(
+        await merge_tags(db, data.old_tag, data.new_tag, org_id)
+    )
 
 
 @router.delete('/tags/{tag_name}', response_model=TagDeleteResponse)
@@ -103,8 +106,8 @@ async def delete_tag_endpoint(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
-    return await delete_tag(db, tag_name, org_id)
+) -> TagDeleteResponse:
+    return TagDeleteResponse.model_validate(await delete_tag(db, tag_name, org_id))
 
 
 @router.patch('/tags/{tag_name}/color', response_model=TagColorResponse)
@@ -114,8 +117,10 @@ async def set_tag_color_endpoint(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
-    return await upsert_tag_color(db, tag_name, data.color, org_id)
+) -> TagColorResponse:
+    return TagColorResponse.model_validate(
+        await upsert_tag_color(db, tag_name, data.color, org_id)
+    )
 
 
 @router.get('/unit-conversions', response_model=PaginatedResponse[UnitConversionSchema])
@@ -126,9 +131,13 @@ async def list_unit_conversions_endpoint(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> PaginatedResponse[UnitConversionSchema]:
     conversions = await list_conversions(db, org_id, lang=lang)
-    return PaginatedResponse.from_full_list(conversions, offset=offset, limit=limit)
+    return PaginatedResponse.from_full_list(
+        [UnitConversionSchema.model_validate(row) for row in conversions],
+        offset=offset,
+        limit=limit,
+    )
 
 
 @router.post(
@@ -141,17 +150,19 @@ async def create_unit_conversion_endpoint(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
-    return await create_conversion(
-        db,
-        organization_id=org_id,
-        ingredient_key=data.ingredient_key,
-        ingredient_name=data.ingredient_name,
-        source_unit=data.source_unit,
-        metric_quantity=data.metric_quantity,
-        metric_unit=data.metric_unit,
-        category=data.category,
-        lang=data.lang,
+) -> UnitConversionSchema:
+    return UnitConversionSchema.model_validate(
+        await create_conversion(
+            db,
+            organization_id=org_id,
+            ingredient_key=data.ingredient_key,
+            ingredient_name=data.ingredient_name,
+            source_unit=data.source_unit,
+            metric_quantity=data.metric_quantity,
+            metric_unit=data.metric_unit,
+            category=data.category,
+            lang=data.lang,
+        )
     )
 
 
@@ -165,7 +176,7 @@ async def update_unit_conversion_endpoint(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> UnitConversionSchema:
     result = await update_conversion(
         db,
         conversion_id=conversion_id,
@@ -176,7 +187,7 @@ async def update_unit_conversion_endpoint(
         raise catalogue_status_refusal(
             'conversion_not_found', status.HTTP_404_NOT_FOUND
         )
-    return result
+    return UnitConversionSchema.model_validate(result)
 
 
 @router.delete(
@@ -212,14 +223,14 @@ async def update_recipe_endpoint(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> RecipeSchema:
     recipe = await get_recipe(db, recipe_id, org_id)
     if not recipe:
         raise catalogue_status_refusal('recipe_not_found', status.HTTP_404_NOT_FOUND)
     result = await update_recipe(db, recipe, data)
     if result is None:
         raise catalogue_status_refusal('recipe_not_found', status.HTTP_404_NOT_FOUND)
-    return result
+    return RecipeSchema.model_validate(result)
 
 
 @router.get('/{recipe_id}/planned', response_model=PaginatedResponse[RecipePlannedMeal])
@@ -230,7 +241,7 @@ async def list_recipe_planned_meals_endpoint(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> PaginatedResponse[RecipePlannedMeal]:
     """The plan meals that hold this recipe, which deleting it would empty."""
     if not await get_recipe(db, recipe_id, org_id):
         raise catalogue_status_refusal('recipe_not_found', status.HTTP_404_NOT_FOUND)

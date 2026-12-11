@@ -10,14 +10,13 @@ The sub-steps live in sibling modules to keep this file focused on flow:
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ServiceRejectionError
 from app.core.public_api import core_api
-from app.i18n.service import get_current_lang, get_error_message
+from app.i18n.service import get_current_lang, get_error_message, stated_quantity
 
 from ._picking_consume import (
     consume_for_picking,
@@ -41,6 +40,8 @@ from ._picking_progress import (
 )
 from ._picking_session_helpers import _get_session_or_404
 from ._picking_uom_bridge import bridge_needed_quantity
+from ._schemas_recipe import INGREDIENT_QUANTITY_MAX
+from ._types import HasId
 from .schemas import PickingScanResponse, UnitMismatch
 
 
@@ -48,10 +49,11 @@ async def scan_item_in_picking(
     db: AsyncSession,
     session_id: UUID,
     org_id: UUID,
-    user: Any,
+    user: HasId,
     barcode: str | None,
     item_id: UUID | None,
     from_checklist: bool = False,
+    quantity: Decimal | None = None,
 ) -> PickingScanResponse:
     """Scan a barcode or item_id during an active recipe picking session.
 
@@ -59,7 +61,8 @@ async def scan_item_in_picking(
       1. Load the active session + recipe ingredients.
       2. Resolve the scanned item (by id, or by barcode with template fallback).
       3. Match the item to a recipe ingredient; reject if not in recipe.
-      4. Compute the remaining quantity to pick for this ingredient.
+      4. Compute the remaining quantity to pick for this ingredient, or take
+         the *quantity* the cook gives in its place.
       5. Run FEFO checks (disambiguation + recommendation).
       6. Consume the quantity from the item and record session progress.
       7. Build the response (with session-completion + opened-suggestion hints).
@@ -97,6 +100,8 @@ async def scan_item_in_picking(
     quantity_to_consume, multiplier, recipe_name = await compute_picking_progress(
         db, session, matched_ingredient, ingredient_uom
     )
+    if session_item and session_item.chosen_quantity is not None:
+        quantity_to_consume = session_item.chosen_quantity
 
     already_picked = check_already_picked(
         matched_ingredient, session_item, quantity_to_consume
@@ -125,6 +130,14 @@ async def scan_item_in_picking(
         if session_item and session_item.quantity_consumed
         else Decimal('0')
     )
+    if quantity is not None:
+        quantity_to_consume = already_consumed + quantity
+        if quantity_to_consume > INGREDIENT_QUANTITY_MAX:
+            raise ServiceRejectionError(
+                'picking_quantity_above_ceiling',
+                ingredient=matched_ingredient.name,
+                ceiling=stated_quantity(INGREDIENT_QUANTITY_MAX),
+            )
     remaining_needed = quantity_to_consume - already_consumed
 
     # The recipe asks in its unit, the shelf is counted in the item's. Picking
@@ -154,12 +167,20 @@ async def scan_item_in_picking(
 
     from ._picking_consume import record_session_item_consumption
 
+    if quantity is not None and session_item:
+        session_item.chosen_quantity = quantity_to_consume
+
     # Usually one record; a pick of a whole bag and a part of another is two.
     progress_total = Decimal('0')
     for source, take in await takes_for_pick(
         db, scanned_item, bridge.needed_in_item_uom, user
     ):
-        consume_qty, remaining_qty, consumed_valuation_rate = await consume_for_picking(
+        (
+            consume_qty,
+            remaining_qty,
+            consumed_valuation_rate,
+            cost,
+        ) = await consume_for_picking(
             db,
             source,
             take,
@@ -180,11 +201,17 @@ async def scan_item_in_picking(
             else Decimal('0'),
             # Stated in the recipe's unit, so it is that unit's step that
             # applies — a reading of what was taken, hence the nearest step
-            # rather than the next one up.
-            bridge.required_uom,
+            # rather than the next one up. An amount the cook gave is kept as
+            # given: half of a thing counted in pieces is still half.
+            bridge.required_uom if quantity is None else None,
         )
         record_session_item_consumption(
-            session_item, source, consume_qty, progress_qty, consumed_valuation_rate
+            session_item,
+            source,
+            consume_qty,
+            progress_qty,
+            consumed_valuation_rate,
+            cost,
         )
         progress_total += progress_qty
         scanned_item = source

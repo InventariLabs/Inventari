@@ -680,6 +680,10 @@ class ErrorMessages(TypedDict):
     document_complete_unanswered_lines: str
     document_complete_skipped_lines: str
     document_receipt_lines_need_expiry: str
+    document_lot_expiry_conflict: str
+    wms_lot_parts_do_not_add_up: str
+    wms_lot_part_needs_expiry: str
+    document_held_quantity_needs_one_lot: str
     picking_lot_no_longer_available: str
     document_active_approval_request: str
     document_cancel_invalid_status: str
@@ -983,6 +987,11 @@ class ErrorMessages(TypedDict):
     recipe_ingredient_price_above_ceiling: str
     recipe_ingredient_calories_above_ceiling: str
     picking_quantity_above_ceiling: str
+    leftovers_more_than_cooked: str
+    leftovers_product_required: str
+    leftovers_amount_required: str
+    leftovers_location_held_back: str
+    picking_cancel_after_leftovers: str
     ingredient_default_value_above_ceiling: str
     unit_conversion_quantity_above_ceiling: str
     recipe_import_url_required: str

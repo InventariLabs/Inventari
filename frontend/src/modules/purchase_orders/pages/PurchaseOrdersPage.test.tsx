@@ -69,13 +69,13 @@ const mockPO = {
 // editing and confirming read the whole order from its own address.
 const mockRow = purchaseOrderRow(mockPO as unknown as PurchaseOrder);
 
-const createWrapper = () => {
+const createWrapper = (address = "/purchase-orders") => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   return ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter>{children}</MemoryRouter>
+      <MemoryRouter initialEntries={[address]}>{children}</MemoryRouter>
     </QueryClientProvider>
   );
 };
@@ -364,5 +364,28 @@ describe("PurchaseOrdersPage — a read-only account", () => {
     expect(
       screen.queryByRole("button", { name: /cancel/i }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("PurchaseOrdersPage — the list lives in the address", () => {
+  it("opens on the search, status and page the address names", async () => {
+    const asks: URLSearchParams[] = [];
+    server.use(
+      http.get("/api/v1/purchase-orders", ({ request }) => {
+        asks.push(new URL(request.url).searchParams);
+        return HttpResponse.json({ items: [mockRow], total: 120 });
+      }),
+    );
+
+    render(<PurchaseOrdersPage />, {
+      wrapper: createWrapper(
+        "/purchase-orders?search=beer&status=DRAFT&page=2",
+      ),
+    });
+
+    expect(await screen.findByText("PO/2026/001")).toBeInTheDocument();
+    expect(asks[0].get("search")).toBe("beer");
+    expect(asks[0].get("status")).toBe("DRAFT");
+    expect(asks[0].get("offset")).toBe("50");
   });
 });

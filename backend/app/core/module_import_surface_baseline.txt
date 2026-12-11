@@ -107,7 +107,6 @@ maker | owner=core | expires=2027-06-30 | the recipe catalogue reads core cost a
   app.core.money
   app.i18n
   app.i18n.service
-  app.models.product_template
   app.models.stock_quants_from_records
   app.modules.purchase_orders.purchase_orders_api
   app.modules.recipes.recipes_api
@@ -247,7 +246,7 @@ stats | owner=core | expires=2027-06-30 | the analytics screens read item models
   app.models.organization
   app.services.analytics._common
 
-stock_takes | owner=core | expires=2027-06-30 | the count flow reads item, storage and user models, and the core scope helper, directly; the module predates the SDK. Its warehouse import is the warehouse public API.
+stock_takes | owner=core | expires=2027-06-30 | the count flow uses the core scope helper directly; the module predates the SDK. Its warehouse import is the warehouse public API.
   app.core.context
   app.core.db_utils
   app.core.define_module
@@ -259,10 +258,6 @@ stock_takes | owner=core | expires=2027-06-30 | the count flow reads item, stora
   app.core.modules
   app.database
   app.i18n.service
-  app.models.item
-  app.models.organization
-  app.models.storage_location
-  app.models.user
   app.modules.warehouse.warehouse_api
   app.schemas.validators
 

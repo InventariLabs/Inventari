@@ -1,15 +1,26 @@
 import { useCallback, useState } from "react";
 import { extractApiErrorCode, extractApiErrorRows } from "@/lib/errors";
+import { lotDateConflictsFrom } from "@/modules/warehouse/components/lotDateConflicts";
 import type {
   DocumentCompletePayload,
   DocumentTrackingPayload,
   WarehouseDocument,
 } from "@/modules/warehouse/types";
 
-/** The lot and expiry the worker read off a pack for one undated line. */
+/** The lot and expiry the worker read off a pack for one line. */
 interface ExpiryAnswer {
   batchNumber: string;
   expiryDate: string;
+  /** The date turned down, when the lot was on record with another one. */
+  rejectedExpiryDate?: string;
+}
+
+/** One line the refusal named. */
+interface AskedLine {
+  lineId: string;
+  product: string;
+  /** Set when the line's lot is on record with another date than it states. */
+  conflict?: { lotName: string; known: string; stated: string };
 }
 
 /** Which door asked: a completion resends its payload, a one-step posting
@@ -19,7 +30,7 @@ type ExpiryMode = "complete" | "post";
 interface Question {
   mode: ExpiryMode;
   payload: DocumentCompletePayload;
-  remaining: { lineId: string; product: string }[];
+  remaining: AskedLine[];
   answers: Record<string, ExpiryAnswer>;
 }
 
@@ -27,8 +38,10 @@ interface Question {
  * id lets the sheet start blank for each line — the same product twice is
  * still two packs to read, never the previous answer carried over. */
 export interface ReceiptExpiryPrompt {
-  prompt: { lineId: string; product: string };
+  prompt: AskedLine;
   onConfirm: (batchNumber: string, expiryDate: string) => void;
+  /** The answer to which of a lot's two dates is right. */
+  onChoose: (chosen: string, rejected: string) => void;
   onClose: () => void;
 }
 
@@ -69,6 +82,17 @@ interface UseReceiptExpiryQuestionOptions {
   onPostingRefused: (err: unknown) => void;
 }
 
+/** An answer as the two doors send it. */
+function trackingOf(answer: ExpiryAnswer) {
+  return {
+    expiry_date: answer.expiryDate,
+    ...(answer.batchNumber ? { batch_number: answer.batchNumber } : {}),
+    ...(answer.rejectedExpiryDate
+      ? { rejected_expiry_date: answer.rejectedExpiryDate }
+      : {}),
+  };
+}
+
 /**
  * The payload a completion is retried with once the lot and expiry are read.
  *
@@ -105,11 +129,7 @@ function linesWithDates(
   const dated = base.map((line) => {
     const answer = answers[line.line_id];
     if (!answer) return line;
-    return {
-      ...line,
-      expiry_date: answer.expiryDate,
-      ...(answer.batchNumber ? { batch_number: answer.batchNumber } : {}),
-    };
+    return { ...line, ...trackingOf(answer) };
   });
   // A line the body left out but the refusal named — a session wrote its
   // quantity before this completion — keeps that quantity and gains a date.
@@ -119,15 +139,26 @@ function linesWithDates(
     dated.push({
       line_id: lineId,
       done_quantity: Number(docLine?.done_quantity ?? 0),
-      expiry_date: answer.expiryDate,
-      ...(answer.batchNumber ? { batch_number: answer.batchNumber } : {}),
+      ...trackingOf(answer),
     });
   }
   return dated;
 }
 
-/** The undated lines a `RECEIPT_EXPIRY_REQUIRED` refusal named. */
-function undatedLinesFrom(err: unknown): { lineId: string; product: string }[] {
+/**
+ * The lines a refusal asks about: those without a date under
+ * `RECEIPT_EXPIRY_REQUIRED`, or one per lot on record with another date.
+ */
+function askedLinesFrom(err: unknown): AskedLine[] {
+  const conflicts = lotDateConflictsFrom(err);
+  if (conflicts.length > 0) {
+    return conflicts.map(({ lineId, product, lotName, known, stated }) => ({
+      lineId,
+      product,
+      conflict: { lotName, known, stated },
+    }));
+  }
+  if (extractApiErrorCode(err) !== "RECEIPT_EXPIRY_REQUIRED") return [];
   return (extractApiErrorRows(err, "lines") ?? [])
     .map((row) => ({
       lineId: String(row.line_id ?? ""),
@@ -137,9 +168,11 @@ function undatedLinesFrom(err: unknown): { lineId: string; product: string }[] {
 }
 
 /**
- * The lot-and-expiry question a receipt raises when a FEFO line has no date.
+ * The questions a receipt raises about its lots: what the lot and expiry are,
+ * when a FEFO line has no date, and which date is right, when a lot is on
+ * record with another.
  *
- * The refusal names every undated line; the sheet asks for one line at a
+ * The refusal names every such line; the sheet asks for one line at a
  * time, and the last answer resends the door that asked — the completion
  * with its payload, a one-step posting with the tracking body it accepts.
  * The state and the retry live here so the two doors share one copy of the
@@ -157,13 +190,20 @@ export function useReceiptExpiryQuestion({
 }: UseReceiptExpiryQuestionOptions) {
   const [question, setQuestion] = useState<Question | null>(null);
 
-  /** Open the question if *err* is the expiry refusal; false otherwise. */
+  /**
+   * Open the question if *err* asks one; false otherwise. A one-step posting
+   * sends only the answers, so those already given come along.
+   */
   const askFromError = useCallback(
-    (mode: ExpiryMode, payload: DocumentCompletePayload, err: unknown) => {
-      if (extractApiErrorCode(err) !== "RECEIPT_EXPIRY_REQUIRED") return false;
-      const remaining = undatedLinesFrom(err);
+    (
+      mode: ExpiryMode,
+      payload: DocumentCompletePayload,
+      err: unknown,
+      answers: Record<string, ExpiryAnswer> = {},
+    ) => {
+      const remaining = askedLinesFrom(err);
       if (remaining.length === 0) return false;
-      setQuestion({ mode, payload, remaining, answers: {} });
+      setQuestion({ mode, payload, remaining, answers });
       return true;
     },
     [],
@@ -180,14 +220,11 @@ export function useReceiptExpiryQuestion({
   const dismiss = useCallback(() => setQuestion(null), []);
 
   const answer = useCallback(
-    (batchNumber: string, expiryDate: string) => {
+    (given: ExpiryAnswer) => {
       if (!question || !docId) return;
       const [current, ...remaining] = question.remaining;
       if (!current) return;
-      const answers = {
-        ...question.answers,
-        [current.lineId]: { batchNumber, expiryDate },
-      };
+      const answers = { ...question.answers, [current.lineId]: given };
       // Another undated line keeps the sheet up; the last answer resends the
       // call that asked with every date that was read.
       if (remaining.length > 0) {
@@ -202,17 +239,16 @@ export function useReceiptExpiryQuestion({
             data: {
               lines: Object.entries(answers).map(([lineId, value]) => ({
                 line_id: lineId,
-                ...(value.batchNumber
-                  ? { batch_number: value.batchNumber }
-                  : {}),
-                expiry_date: value.expiryDate,
+                ...trackingOf(value),
               })),
             },
           },
           {
             onSuccess: onPosted,
             onError: (err) => {
-              if (!askFromError("post", {}, err)) onPostingRefused(err);
+              if (!askFromError("post", {}, err, answers)) {
+                onPostingRefused(err);
+              }
             },
           },
         );
@@ -245,13 +281,17 @@ export function useReceiptExpiryQuestion({
   );
 
   const current = question?.remaining[0];
-  const prompt: ReceiptExpiryPrompt | null = question
+  const prompt: ReceiptExpiryPrompt | null = current
     ? {
-        prompt: {
-          lineId: current?.lineId ?? "",
-          product: current?.product ?? "",
-        },
-        onConfirm: answer,
+        prompt: current,
+        onConfirm: (batchNumber, expiryDate) =>
+          answer({ batchNumber, expiryDate }),
+        onChoose: (chosen, rejected) =>
+          answer({
+            batchNumber: current.conflict?.lotName ?? "",
+            expiryDate: chosen,
+            rejectedExpiryDate: rejected,
+          }),
         onClose: dismiss,
       }
     : null;

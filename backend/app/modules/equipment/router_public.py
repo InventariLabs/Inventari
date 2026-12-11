@@ -4,7 +4,7 @@ These endpoints are intentionally unauthenticated: each unique token
 grants access to exactly one assignment response.
 """
 
-from typing import Any, NoReturn
+from typing import NoReturn
 
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -75,17 +75,21 @@ def _refuse(exc: ValueError, lang: Language) -> NoReturn:
     raise catalogue_status_refusal(key, _STATUSES.get(reason, 400), lang=lang) from exc
 
 
+async def _public_response(db: AsyncSession, token: str) -> AuditResponseSchema:
+    response = await get_public_response(db, token)
+    if not response:
+        raise catalogue_status_refusal('attestation_not_found', 404)
+    return response
+
+
 @router_public.get('/{token}', response_model=AuditResponseSchema)
 @limiter.limit('30/minute')
 async def get_attestation(
     token: str,
     request: Request,
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
-    response = await get_public_response(db, token)
-    if not response:
-        raise catalogue_status_refusal('attestation_not_found', 404)
-    return response
+) -> AuditResponseSchema:
+    return await _public_response(db, token)
 
 
 @router_public.post('/{token}/confirm', response_model=AuditResponseSchema)
@@ -94,7 +98,7 @@ async def confirm_attestation(
     token: str,
     request: Request,
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> AuditResponseSchema:
     lang = get_current_lang()
     ip = _client_ip(request)
     ua = request.headers.get('User-Agent', '')[:500]
@@ -102,7 +106,7 @@ async def confirm_attestation(
         await confirm_response(db, token, ip=ip, user_agent=ua)
     except ValueError as exc:
         _refuse(exc, lang)
-    return await get_public_response(db, token)
+    return await _public_response(db, token)
 
 
 @router_public.post('/{token}/dispute', response_model=AuditResponseSchema)
@@ -112,7 +116,7 @@ async def dispute_attestation(
     data: DisputeForm,
     request: Request,
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> AuditResponseSchema:
     lang = get_current_lang()
     ip = _client_ip(request)
     ua = request.headers.get('User-Agent', '')[:500]
@@ -128,4 +132,4 @@ async def dispute_attestation(
         )
     except ValueError as exc:
         _refuse(exc, lang)
-    return await get_public_response(db, token)
+    return await _public_response(db, token)

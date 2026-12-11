@@ -12,6 +12,7 @@ backorder for them.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Iterator
 from decimal import Decimal
 from typing import Any, cast
@@ -20,8 +21,8 @@ from uuid import UUID
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
+from sqlalchemy import func, select, text
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import Session
 
 from app.core.contracts import DocumentLineToPostDTO
@@ -32,7 +33,13 @@ from app.models.partner import Partner
 from app.models.stock_reservation import StockReservation
 from app.models.storage_location import StorageLocation
 from app.models.user import User
-from app.modules.warehouse.models import Document, DocumentLine, DocumentStatus
+from app.modules.warehouse._picking_helpers import start_pick_session_async
+from app.modules.warehouse.models import (
+    Document,
+    DocumentLine,
+    DocumentStatus,
+    WmsPickLine,
+)
 from app.modules.warehouse.schemas import DocumentCreate, DocumentLineCreate
 from app.modules.warehouse.tests.integration._documents import (
     DOCUMENTS,
@@ -422,6 +429,32 @@ class TestAModuleChangesADocumentItCreated:
         assert cancel.value.reason == 'status'
         assert scene.document(doc.id).lines[0].done_quantity == Decimal('5')
 
+    def test_a_closed_month_refuses_as_a_document_change_refusal(
+        self,
+        scene: _Scene,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+    ) -> None:
+        """A closed month is a rule every document keeps, refused as invalid."""
+        doc = scene.dispatch(5)
+        (line,) = _lines(doc)
+        on = doc.scheduled_date or doc.created_at.date()
+        closed = client.post(
+            f'/api/v1/warehouse/periods/{on.year}/{on.month}/close',
+            headers=doc_auth_headers,
+        )
+        assert closed.status_code == status.HTTP_200_OK, closed.text
+
+        refused = scene.refusal(doc.id, quantities={line.id: Decimal('2')})
+        with pytest.raises(DocumentChangeRefusedError) as cancel:
+            scene.cancel(doc.id)
+
+        assert (refused.reason, cancel.value.reason) == ('invalid', 'invalid')
+        after = scene.document(doc.id)
+        assert after.status == DocumentStatus.CONFIRMED.value
+        assert after.lines[0].expected_quantity == Decimal('5')
+        assert scene.held(line.id) == Decimal('5')
+
 
 @pytest.mark.integration
 class TestTheWarehouseHasItInHand:
@@ -490,6 +523,91 @@ class TestTheWarehouseHasItInHand:
         with pytest.raises(DocumentChangeRefusedError) as cancel:
             scene.cancel(doc.id)
         assert cancel.value.reason == 'picked'
+
+
+#: Seconds a start gets to reach the row a change holds, or to end without it.
+_PARK_TIMEOUT = 15.0
+
+
+async def _until_parked_or_done(
+    engine: AsyncEngine, door: asyncio.Task[Any], door_pid: int, holder_pid: int
+) -> None:
+    """Return once *door* waits on the holder's lock, or has ended."""
+    probe_engine = engine.execution_options(isolation_level='AUTOCOMMIT')
+    async with probe_engine.connect() as probe:
+        deadline = asyncio.get_running_loop().time() + _PARK_TIMEOUT
+        while not door.done():
+            if await probe.scalar(
+                text('SELECT :holder = ANY(pg_blocking_pids(:door))'),
+                {'holder': holder_pid, 'door': door_pid},
+            ):
+                return
+            if asyncio.get_running_loop().time() > deadline:
+                raise AssertionError('the start neither waited nor ended')
+            await asyncio.sleep(0.02)
+
+
+@pytest.mark.integration
+class TestAStartAndAChangeTakeTurns:
+    def test_a_start_waits_for_a_change_and_reads_the_lines_it_left(
+        self, scene: _Scene
+    ) -> None:
+        """A start takes the document's row before it reads the lines.
+
+        A change holds that row until it commits. The start waits for it and
+        builds its session from the lines the change left: the removed line is
+        gone and the kept one carries the new quantity, rather than the two
+        lines the document held before.
+        """
+        doc = scene.dispatch(5, 3)
+        removed, kept = _lines(doc)
+
+        async def _start_while_the_change_holds_the_row() -> UUID:
+            maker = async_sessionmaker(bind=scene.engine, expire_on_commit=False)
+            async with maker() as changer, maker() as starter:
+                await warehouse_api.change_document_lines_async(
+                    changer,
+                    scene.org.id,
+                    doc.id,
+                    _MODULE,
+                    scene.user.id,
+                    quantities={kept.id: Decimal('1')},
+                    remove=[removed.id],
+                    add=[],
+                )
+                changer_pid = int(await changer.scalar(text('SELECT pg_backend_pid()')))
+                starter_pid = int(await starter.scalar(text('SELECT pg_backend_pid()')))
+                task = asyncio.create_task(
+                    start_pick_session_async(
+                        starter, doc.id, scene.org.id, scene.user.id
+                    )
+                )
+                try:
+                    await _until_parked_or_done(
+                        scene.engine, task, starter_pid, changer_pid
+                    )
+                except BaseException:
+                    await changer.rollback()
+                    await asyncio.gather(task, return_exceptions=True)
+                    raise
+                await changer.commit()
+                session = await task
+                await starter.commit()
+                return session.id
+
+        session_id = asyncio.run(_start_while_the_change_holds_the_row())
+
+        scene.db.expire_all()
+        session_lines = list(
+            scene.db.scalars(
+                select(WmsPickLine)
+                .where(WmsPickLine.session_id == session_id)
+                .order_by(WmsPickLine.pick_order)
+            ).all()
+        )
+        assert [
+            (line.document_line_id, line.expected_quantity) for line in session_lines
+        ] == [(kept.id, Decimal('1'))]
 
 
 def _claims_its_order_lines(line: DocumentLineToPostDTO) -> bool:

@@ -103,10 +103,8 @@ test.describe("Documents Exploratory — Full User Workflow", () => {
     await expect(page.getByText(shownTitle(doc)).first()).toBeVisible({
       timeout: 10000,
     });
-    // Should show line items. The lines render twice — a card list for
-    // phones (`sm:hidden`) and a table from `sm` up — so an unscoped
-    // getByText matches two nodes and trips strict mode. This project runs
-    // Desktop Chrome, so assert on the table, which is the visible one.
+    // Should show line items. This project runs Desktop Chrome, where the
+    // lines are a table (phones get cards).
     const lines = page.getByRole("table");
     await expect(lines.getByText("Widget A")).toBeVisible({ timeout: 5000 });
     await expect(lines.getByText("Widget B")).toBeVisible({ timeout: 5000 });

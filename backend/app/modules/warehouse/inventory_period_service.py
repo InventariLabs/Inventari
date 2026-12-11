@@ -5,7 +5,6 @@ for any document dated within the closed period.
 """
 
 from datetime import UTC, date, datetime
-from typing import Any
 from uuid import UUID
 
 from babel.dates import format_date
@@ -18,6 +17,7 @@ from app.core.exceptions import ConflictRejectionError, PeriodClosedError
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_error_message
 
+from ._types import PeriodData
 from .models import Document, DocumentStatus, InventoryPeriod
 
 # Re-export for intra-module relative imports (router.py, _document_workflow_crud.py).
@@ -104,7 +104,7 @@ async def get_period(
     return period
 
 
-async def _period_to_dict(db: AsyncSession, period: InventoryPeriod) -> dict[str, Any]:
+async def _period_to_dict(db: AsyncSession, period: InventoryPeriod) -> PeriodData:
     return {
         'id': period.id,
         'year': period.year,
@@ -197,7 +197,7 @@ async def close_period(
     month: int,
     user_id: UUID,
     notes: str | None = None,
-) -> dict[str, Any]:
+) -> PeriodData:
     period = await get_period(db, org_id, year, month)
     if period_is_closed(period):
         raise ConflictRejectionError(
@@ -218,7 +218,7 @@ async def reopen_period(
     month: int,
     user_id: UUID,
     notes: str | None = None,
-) -> dict[str, Any]:
+) -> PeriodData:
     period = await get_period(db, org_id, year, month)
     if not period_is_closed(period):
         raise ConflictRejectionError(
@@ -239,7 +239,7 @@ async def list_periods(
     year: int | None = None,
     limit: int = 50,
     offset: int = 0,
-) -> tuple[list[dict[str, Any]], int]:
+) -> tuple[list[PeriodData], int]:
     """One page of the organization's periods, newest first, and the full count."""
     query = select(InventoryPeriod).where(InventoryPeriod.organization_id == org_id)
     if year is not None:

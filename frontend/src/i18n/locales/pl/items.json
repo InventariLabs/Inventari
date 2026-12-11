@@ -487,7 +487,6 @@
   "minStockLevel": "Alert gdy ilość poniżej:",
   "minStockHelp": "Ustaw próg, aby widzieć ten produkt na liście „Kończy się”.",
   "minQuantityPlaceholder": "np. 2",
-  "configureStorage": "Konfiguruj",
   "configureStorageTitle": "Konfiguruj miejsce",
   "manageStorages": "Zarządzaj miejscami",
   "manageStoragesTitle": "Otwórz listę miejsc",
@@ -511,6 +510,7 @@
   },
   "history": {
     "title": "Historia zmian",
+    "caption": "Co zmieniono w tym rekordzie, kiedy i kto to zrobił.",
     "noEntries": "Brak historii",
     "loadMore": "Załaduj więcej",
     "from": "Z",

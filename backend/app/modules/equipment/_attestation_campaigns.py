@@ -6,11 +6,11 @@ allowed by default per the architecture linter.
 """
 
 import secrets
+from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
-from typing import Any
 from uuid import UUID
 
-from sqlalchemy import false, select
+from sqlalchemy import Select, false, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import AuditAction, AuditTargetType
@@ -35,7 +35,15 @@ from app.modules.equipment.models import (
 )
 
 from ._org_day import pin_org_day_end
+from ._schemas_attestation import CampaignCreate
 from ._serial import serial_of
+from ._types import (
+    CampaignCounts,
+    CampaignSnapshot,
+    LaunchOutcome,
+    ReminderOutcome,
+    ScopeCounts,
+)
 
 logger = get_logger(__name__)
 
@@ -43,7 +51,7 @@ _TOKEN_BYTES = 64
 _DEFAULT_TOKEN_TTL_DAYS = 30
 
 
-def _campaign_snapshot(campaign: AuditCampaign) -> dict[str, Any]:
+def _campaign_snapshot(campaign: AuditCampaign) -> CampaignSnapshot:
     """A campaign as the organization log names it."""
     return {
         'name': campaign.name,
@@ -60,7 +68,7 @@ async def _log_campaign_async(
     org_id: UUID,
     user_id: UUID | None,
     action: AuditAction,
-    snapshot: dict[str, Any] | None = None,
+    snapshot: Mapping[str, object] | None = None,
 ) -> None:
     """Record what was done to a campaign.
 
@@ -76,13 +84,13 @@ async def _log_campaign_async(
         action=action,
         target_type=AuditTargetType.EQUIPMENT_ATTESTATION,
         target_id=campaign.id,
-        snapshot=snapshot if snapshot is not None else _campaign_snapshot(campaign),
+        snapshot=dict(snapshot or _campaign_snapshot(campaign)),
     )
 
 
 async def create_campaign(
     db: AsyncSession,
-    data: Any,
+    data: CampaignCreate,
     org_id: UUID,
     user_id: UUID,
 ) -> AuditCampaign:
@@ -161,7 +169,7 @@ async def get_campaign(
     return await _get_campaign(db, campaign_id, org_id)
 
 
-def _calc_stats(responses: list[AuditResponse]) -> dict[str, Any]:
+def _calc_stats(responses: list[AuditResponse]) -> CampaignCounts:
     total = len(responses)
     confirmed = sum(1 for r in responses if r.status == 'CONFIRMED')
     disputed = sum(1 for r in responses if r.status == 'DISPUTED')
@@ -185,7 +193,7 @@ def _calc_stats(responses: list[AuditResponse]) -> dict[str, Any]:
 
 async def get_campaign_detail(
     db: AsyncSession, campaign_id: UUID, org_id: UUID
-) -> tuple[AuditCampaign, dict[str, Any]] | None:
+) -> tuple[AuditCampaign, CampaignCounts] | None:
     campaign = await _get_campaign(db, campaign_id, org_id)
     if not campaign:
         return None
@@ -237,7 +245,7 @@ async def _active_assignments_query(
     organization_id: UUID,
     scope_type: str,
     scope_filter_id: UUID | None,
-) -> Any:
+) -> Select[tuple[EquipmentAssignment]]:
     q = select(EquipmentAssignment).where(
         EquipmentAssignment.organization_id == organization_id,
         EquipmentAssignment.checked_in_at.is_(None),
@@ -254,7 +262,7 @@ async def _active_assignments_query(
 
 async def _build_active_assignments_query(
     db: AsyncSession, campaign: AuditCampaign
-) -> Any:
+) -> Select[tuple[EquipmentAssignment]]:
     return await _active_assignments_query(
         db, campaign.organization_id, campaign.scope_type, campaign.scope_filter_id
     )
@@ -265,7 +273,7 @@ async def scope_preview_async(
     organization_id: UUID,
     scope_type: str,
     scope_filter_id: UUID | None = None,
-) -> dict[str, Any]:
+) -> ScopeCounts:
     """How much work a scope holds, before anybody commits to it.
 
     The creation screen offered "Wszystkie zasoby" without saying how many
@@ -337,7 +345,7 @@ async def launch_campaign(
     lang: str = 'en',
     *,
     user_id: UUID,
-) -> dict[str, Any]:
+) -> LaunchOutcome:
     campaign = await _get_campaign(db, campaign_id, org_id, for_update=True)
     if not campaign:
         raise ServiceRejectionError('campaign_not_found')
@@ -473,7 +481,7 @@ async def send_reminders(
     lang: str = 'en',
     *,
     user_id: UUID | None = None,
-) -> dict[str, Any]:
+) -> ReminderOutcome:
     """Chase the people who have not answered, and say what came of it.
 
     The answer carries the reason a run sent nothing — no mail server, nobody

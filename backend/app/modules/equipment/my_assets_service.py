@@ -1,4 +1,3 @@
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, func, or_, select
@@ -8,6 +7,7 @@ from app.core.db_utils import paginate_async
 
 from ._holder import holder_of_assignment
 from ._serial import serial_of
+from ._types import HeldAsset, ReturnedAsset
 from .models import EquipmentAssignment
 from .status_machine import resolve_previous_status
 
@@ -36,7 +36,7 @@ async def held_by_clause(
 
 async def get_my_active_assets(
     db: AsyncSession, org_id: UUID, user_email: str
-) -> list[dict[str, Any]]:
+) -> list[HeldAsset]:
     from app.core.public_api import core_api
 
     query = (
@@ -52,7 +52,7 @@ async def get_my_active_assets(
     result_rows = await db.execute(query)
     assignments = result_rows.scalars().all()
 
-    result = []
+    result: list[HeldAsset] = []
     # A unit created from a model has no picture of its own — a batch is
     # created in one call with nowhere to upload one photo per unit — so it
     # borrows the model's. Cached per call: a fleet is usually a few models.
@@ -104,7 +104,7 @@ async def get_my_active_assets(
 
 async def get_my_assignment_history(
     db: AsyncSession, org_id: UUID, user_email: str, limit: int = 50, offset: int = 0
-) -> tuple[list[dict[str, Any]], int]:
+) -> tuple[list[ReturnedAsset], int]:
     from app.core.public_api import core_api
 
     query = (
@@ -121,7 +121,7 @@ async def get_my_assignment_history(
 
     assignments, total = await paginate_async(db, query, limit=limit, offset=offset)
 
-    result = []
+    result: list[ReturnedAsset] = []
     for a in assignments:
         # The history is exactly the record of what was: an asset archived
         # after its return still answers the row it left behind. The

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -26,7 +27,7 @@ from app.i18n.service import (
 logger = get_logger(__name__)
 
 
-def _incoming_status(changes: dict[str, Any]) -> str | None:
+def _incoming_status(changes: Mapping[str, object]) -> str | None:
     """The equipment status an update is trying to write, if any."""
     meta_data = changes.get('meta_data') or changes.get('metadata')
     if not isinstance(meta_data, dict):
@@ -38,7 +39,9 @@ def _incoming_status(changes: dict[str, Any]) -> str | None:
     return str(value) if value else None
 
 
-async def _filed_as_equipment(data: dict[str, Any], context: ModuleContext) -> bool:
+async def _filed_as_equipment(
+    data: Mapping[str, object], context: ModuleContext
+) -> bool:
     """Whether the record is filed under a category the equipment module owns."""
     category_id = data.get('category_id')
     if category_id is None or not context.organization_id:

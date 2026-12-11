@@ -219,8 +219,8 @@ error that surfaced as a 400. A 422 entry of the list shape carries the same
 
 A few refusals carry a code of their own that is not a catalogue key, with the
 data the screen needs next to it (for example `RECEIPT_EXPIRY_REQUIRED`,
-`RECORD_UNIT_MISMATCH`, `CORRECTION_ITEM_MISSING` and `SURPLUS_NEEDS_CONFIRMATION`);
-they are not in the table.
+`LOT_EXPIRY_CONFLICT`, `RECORD_UNIT_MISMATCH`, `CORRECTION_ITEM_MISSING` and
+`SURPLUS_NEEDS_CONFIRMATION`); they are not in the table.
 
 The table is generated from the catalogue by
 `backend/scripts/generate_error_codes.py` and checked by the test suite, so it
@@ -383,6 +383,7 @@ apart.
 | `DOCUMENT_FILTER_UNKNOWN` | This filter is not available: no enabled module offers it ({name}). |
 | `DOCUMENT_HELD_QUANTITY_ABOVE_RECEIVED` | The held quantity {quantity} exceeds the quantity received ({received}). |
 | `DOCUMENT_HELD_QUANTITY_NEEDS_CODE` | A held quantity needs the code Damage or Quality hold. |
+| `DOCUMENT_HELD_QUANTITY_NEEDS_ONE_LOT` | This line arrived in several lots, so it cannot say which one is held back. Receive it, then put that lot on hold from its batch page |
 | `DOCUMENT_HELD_QUANTITY_NEEDS_RECEIPT` | Only a receipt can hold goods back. |
 | `DOCUMENT_HELD_QUANTITY_NEGATIVE` | The held quantity cannot be negative: {quantity}. |
 | `DOCUMENT_INSUFFICIENT_STOCK` | Insufficient stock to confirm: {available} of {needed} available, {missing} missing |
@@ -542,6 +543,10 @@ apart.
 | `LABEL_IN_USE_BY_PRODUCT` | Cannot delete a label assigned to an active product. Delete the product first. |
 | `LABEL_NOT_FOUND` | Label not found |
 | `LABEL_SIZE_INVALID` | A label height and width must be > 0. |
+| `LEFTOVERS_AMOUNT_REQUIRED` | {product} is not counted in pieces, so say how much of it you are putting away |
+| `LEFTOVERS_LOCATION_HELD_BACK` | Goods only wait or are held back in that location. Choose the location the leftovers will be kept in |
+| `LEFTOVERS_MORE_THAN_COOKED` | Only {left} of the {cooked} portions cooked are left to put away |
+| `LEFTOVERS_PRODUCT_REQUIRED` | Name the product the leftovers go into stock as |
 | `LINE_TARGET_ALREADY_RECEIVED` | This line was already received in the open receiving session; its goods stay on the shelf they were received to |
 | `LINE_TARGET_RECEIPT_ONLY` | A destination can be named on receipt lines only — dispatch and transfer lines take their shelves from the document |
 | `LLM_BASE_URL_LOOPBACK` | AI connection base URL targets a loopback hostname ({host}). External URLs only — ask whoever runs this installation to allow a local model server (the LLM_ALLOW_PRIVATE_NETWORKS setting). |
@@ -616,7 +621,10 @@ apart.
 | `PASTE_EMPTY` | No rows to import — paste at least a header row and one data row |
 | `PDF_GENERATION_FAILED` | PDF generation failed |
 | `PERIOD_ALREADY_CLOSED` | Period {period} is already closed. |
+| `PERIOD_CLOSED_FOR_CORRECTION` | Period {period} is closed, so the correction cannot be applied. Ask someone who may reopen the period. |
+| `PERIOD_CLOSED_FOR_STOCK_CHANGE` | Period {period} is closed, so no stock can be recorded in it. Ask someone who may reopen the period. |
 | `PERIOD_NOT_CLOSED` | Period {period} is not closed. |
+| `PICKING_CANCEL_AFTER_LEFTOVERS` | Leftovers of this cooking are already in stock, so its ingredients cannot be put back |
 | `PICKING_LOT_NO_LONGER_AVAILABLE` | Cannot close picking: lot {lot} can no longer give the {quantity} units picked from it |
 | `PICKING_QUANTITY_ABOVE_CEILING` | The scaled amount of ingredient '{ingredient}' is past what a picking holds — the largest is {ceiling}. Choose fewer servings |
 | `PICKING_TERMINATE_REASON_INVALID` | Invalid terminate reason: {reason} |
@@ -925,6 +933,8 @@ apart.
 | `WMS_LINE_DOCUMENT_CLOSED` | Document {number} is {status}, so its lines in this session can no longer be changed. |
 | `WMS_LINE_NOT_FOUND` | The session line was not found. |
 | `WMS_LINE_NOT_PENDING` | The session line was not found or is no longer pending. |
+| `WMS_LOT_PARTS_DO_NOT_ADD_UP` | The lots do not add up to the quantity received |
+| `WMS_LOT_PART_NEEDS_EXPIRY` | Every lot of this product needs an expiry date |
 | `WMS_NOTHING_TO_UNDO` | This line has nothing recorded to undo. |
 | `WMS_PICK_DOCUMENT_IN_OWN_SESSION` | Document {number} is already being picked in your own session, so the picking session was not started. |
 | `WMS_PICK_DOCUMENT_IN_SESSION` | Document {number} is already being picked in another session (opened by {owner}), so the picking session was not started. |

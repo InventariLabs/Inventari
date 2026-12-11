@@ -26,6 +26,17 @@ import { withLanguage } from "@/test/mocks/i18n";
 import { documentLine } from "@/test/factories/documents";
 import { warehouseDocument } from "@/test/factories/documents";
 
+// Both layouts at once: these tests hold the table and the cards to the
+// same content, and each screen shows one of the two.
+vi.mock("@/components/ui/TableOrCards", () => ({
+  TableOrCards: (p: { table: ReactNode; cards: ReactNode }) => (
+    <>
+      {p.cards}
+      {p.table}
+    </>
+  ),
+}));
+
 const workflowMutations = vi.hoisted(() => ({
   confirm: vi.fn(),
   complete: vi.fn(),

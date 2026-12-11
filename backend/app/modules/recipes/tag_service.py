@@ -11,7 +11,6 @@ Provides:
 
 import re
 import uuid
-from typing import Any
 
 from sqlalchemy import func, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,6 +19,7 @@ from app.core.db_utils import acquire_advisory_lock, escape_ilike
 from app.core.exceptions import AppException, ServiceRejectionError
 from app.i18n.service import get_current_lang, get_error_message
 
+from ._types import TagColor, TagMerge, TagRemoval, TagUsage
 from .models import Recipe, RecipeCollectionMember, RecipeTagConfig
 
 _HEX_RE = re.compile(r'^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$')
@@ -42,7 +42,7 @@ async def list_tags(
     tags: list[str] | None = None,
     is_favorite: bool | None = None,
     collection_id: uuid.UUID | None = None,
-) -> list[dict[str, Any]]:
+) -> list[TagUsage]:
     """Return aggregated tags for the view the reader is looking at.
 
     Each entry: { name, count, color | None }
@@ -124,7 +124,7 @@ async def upsert_tag_color(
     tag_name: str,
     color: str | None,
     org_id: uuid.UUID,
-) -> dict[str, Any]:
+) -> TagColor:
     """Set the display color for a tag, or clear it with ``None``.
 
     Clearing drops the config row rather than nulling its column: the row
@@ -178,7 +178,7 @@ async def merge_tags(
     old_tag: str,
     new_tag: str,
     org_id: uuid.UUID,
-) -> dict[str, Any]:
+) -> TagMerge:
     """Rename old_tag → new_tag across all recipes in the org.
 
     Returns { old_tag, new_tag, updated_recipes }.
@@ -250,7 +250,7 @@ async def delete_tag(
     db: AsyncSession,
     tag_name: str,
     org_id: uuid.UUID,
-) -> dict[str, Any]:
+) -> TagRemoval:
     """Remove *tag_name* from every recipe in the org, and drop its colour.
 
     Tags are free text typed into a comma-separated field, so a typo has to be

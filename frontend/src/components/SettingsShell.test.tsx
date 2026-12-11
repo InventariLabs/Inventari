@@ -128,6 +128,18 @@ describe("SettingsShell access", () => {
     expect(people[0]).toHaveAttribute("aria-current", "page");
   });
 
+  it("shows a long section name whole in the sidebar", () => {
+    // Cut to "Organization mod…" it read like the "Modules" entry below it.
+    renderAt("/settings", "admin");
+
+    const [desktop] = screen.getAllByRole("link", {
+      name: "Organization modules",
+    });
+    expect(within(desktop).getByText("Organization modules")).not.toHaveClass(
+      "truncate",
+    );
+  });
+
   it("lets an administrator through", () => {
     renderAt("/settings/audit-log", "admin");
 

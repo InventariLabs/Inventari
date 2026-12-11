@@ -6,7 +6,7 @@ import { memo, useEffect, useState, useRef } from "react";
 import { categoryLabel } from "@/lib/i18nHelpers";
 import { useTranslation } from "react-i18next";
 import {
-  CheckCircle,
+  CircleMinus,
   MapPin,
   PackageMinus,
   Barcode,
@@ -44,7 +44,6 @@ interface ItemMobileCardProps {
   onConsume: (itemId: string) => void;
   /** Whether to offer consuming and the swipe gestures. */
   canWrite?: boolean;
-  onSetThreshold: (item: Item) => void;
   /** Opens the per-item actions sheet (owned by the list, like every modal). */
   onOpenActions: (item: Item) => void;
   consumingId: string | null;
@@ -103,42 +102,43 @@ function ItemIdentifiers({
 
 /**
  * The quantity on the card's left: the product photo with the badge over it,
- * or the badge alone. It opens the threshold sheet for an account that may
- * save one; for any other it is only the quantity, because the sheet's save
- * would answer 403.
+ * or the badge alone. A figure, not a control: the stock alert is set from the
+ * card's actions menu, under its own name.
  */
 function QuantityBadge({
   item,
   badge,
-  canWrite,
-  onSetThreshold,
 }: {
   item: Item;
   badge: { number: string; unit: string };
-  canWrite: boolean;
-  onSetThreshold: (item: Item) => void;
 }) {
-  const { t } = useTranslation(["items"]);
-  // The quantity badge opens the threshold dialog, but announced itself as
-  // "3" or "3 PCS." — a `title` creates no accessible name once the element
-  // has content of its own. An `aria-label` then spelled the shown parts
-  // "3 kg" mid-sentence, which is not the run of text a voice user sees
-  // (WCAG 2.5.3): what the badge shows leads its name now, and this purpose
-  // follows, read but not shown.
-  const alertFor = t("items:setStockAlertForItem", { name: item.name });
-  const badgeNumber = badge.number;
-  const badgeClass = "bg-surface-raised text-on";
-  const badgeFace = (
-    <>
+  if (item.image_url) {
+    return (
+      <div className="shrink-0 relative">
+        <img
+          src={item.image_url}
+          alt={item.name}
+          loading="lazy"
+          className="w-12 h-12 rounded-xl object-cover border border-border"
+        />
+        <span className="absolute -top-1.5 -right-1.5 px-1.5 py-0.5 bg-gray-900 text-white text-[10px] font-medium rounded-md shadow-sm ring-1 ring-white">
+          {badge.number}
+          {/* The unit has no room on the photo; a screen reader still gets it. */}
+          <span className="sr-only"> {badge.unit}</span>
+        </span>
+      </div>
+    );
+  }
+  return (
+    <div className="w-11 shrink-0 flex flex-col items-center justify-center rounded-xl shadow-inner overflow-hidden aspect-square bg-surface-raised text-on">
       <span
-        // Measured on what the badge shows, not on what the
-        // column stores: "1.000" is five characters and "1"
-        // is one, and the size was chosen off the padding.
+        // Measured on what the badge shows, not on what the column stores:
+        // "1.000" is five characters and "1" is one.
         className={`font-medium leading-none mb-0.5 tabular-nums ${
-          badgeNumber.length > 3 ? "text-[10px]" : "text-sm"
+          badge.number.length > 3 ? "text-[10px]" : "text-sm"
         }`}
       >
-        {badgeNumber}
+        {badge.number}
       </span>
       <span className="text-[10px] font-medium tracking-tight leading-none max-w-full px-0.5">
         {/* Same rule as the desktop row: the slot always says something.
@@ -146,71 +146,6 @@ function QuantityBadge({
             "pcs" themselves. */}
         {badge.unit || "—"}
       </span>
-    </>
-  );
-  return (
-    <div className="shrink-0 relative">
-      {item.image_url ? (
-        <>
-          <img
-            src={item.image_url}
-            alt={item.name}
-            loading="lazy"
-            className="w-12 h-12 rounded-xl object-cover border border-border"
-          />
-          {canWrite ? (
-            <Button
-              onClick={(e) => {
-                e.stopPropagation();
-                onSetThreshold(item);
-              }}
-              variant="ghost"
-              size="contentSm"
-              // The badge sits on a 48px thumbnail, so it cannot grow to
-              // 44px without covering the photo. The plan allows exactly
-              // this: the visual size stays, the hit area is extended to
-              // 44px with a transparent pseudo-element.
-              className="absolute -top-1.5 -right-1.5 px-1.5 py-0.5 bg-gray-900 text-white text-[10px] font-medium rounded-md shadow-sm ring-1 ring-white hover:bg-amber-600 after:absolute after:-inset-[13px] after:content-[''] md:after:hidden"
-              title={t("setStockAlert")}
-            >
-              {badgeNumber}
-              {/* The unit has no room on the photo; the name keeps it. */}{" "}
-              <span className="sr-only">
-                {badge.unit} {alertFor}
-              </span>
-            </Button>
-          ) : (
-            <span className="absolute -top-1.5 -right-1.5 px-1.5 py-0.5 bg-gray-900 text-white text-[10px] font-medium rounded-md shadow-sm ring-1 ring-white">
-              {badgeNumber}
-              <span className="sr-only"> {badge.unit}</span>
-            </span>
-          )}
-        </>
-      ) : (
-        <>
-          {" "}
-          {canWrite ? (
-            <Button
-              onClick={(e) => {
-                e.stopPropagation();
-                onSetThreshold(item);
-              }}
-              variant="ghost"
-              size="contentSm"
-              className={`min-h-11 md:min-h-0 w-11 flex-shrink-0 flex-col rounded-xl shadow-inner overflow-hidden aspect-square ${badgeClass}`}
-              title={t("setStockAlert")}
-            >
-              {badgeFace} <span className="sr-only">{alertFor}</span>
-            </Button>
-          ) : (
-            <div
-              className={`min-h-11 md:min-h-0 w-11 flex-shrink-0 flex flex-col items-center justify-center rounded-xl shadow-inner overflow-hidden aspect-square ${badgeClass}`}
-            >
-              {badgeFace}
-            </div>
-          )}
-        </>
-      )}
     </div>
   );
 }
@@ -221,7 +156,6 @@ export default memo(function ItemMobileCard({
   categories,
   onItemClick,
   onConsume,
-  onSetThreshold,
   onOpenActions,
   consumingId,
   isSelected,
@@ -383,7 +317,7 @@ export default memo(function ItemMobileCard({
         <div
           className={`flex items-center gap-2 transition-opacity ${swipeX > 50 ? "opacity-100" : "opacity-0"}`}
         >
-          <CheckCircle size={24} className="text-accent-600" />
+          <CircleMinus size={24} className="text-accent-600" />
           <span className="font-semibold text-accent-600">
             {t("items:actions.consume")}
           </span>
@@ -431,12 +365,7 @@ export default memo(function ItemMobileCard({
           </div>
         ) : (
           /* Product Image or Quantity */
-          <QuantityBadge
-            item={item}
-            badge={badge}
-            canWrite={canWrite}
-            onSetThreshold={onSetThreshold}
-          />
+          <QuantityBadge item={item} badge={badge} />
         )}
 
         {/* Main Info — the row's primary target is a real button, so the
@@ -570,7 +499,7 @@ function ItemCardQuickActions({
         {consumingId === item.id ? (
           <span className="text-[10px] font-medium">…</span>
         ) : (
-          <CheckCircle size={16} />
+          <CircleMinus size={16} />
         )}
         <Tooltip label={consumeLabel} side="left" />
       </Button>

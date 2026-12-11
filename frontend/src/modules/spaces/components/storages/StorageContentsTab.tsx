@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { TableOrCards } from "@/module-sdk";
 import { useTranslation } from "react-i18next";
 import { MoveRight, PackageOpen, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -137,138 +138,144 @@ export function StorageContentsTab({
         </div>
       )}
 
-      {/* Desktop: columns. */}
-      <div className="relative hidden overflow-x-auto rounded-xl border border-border sm:block">
-        <table className="w-full table-fixed text-sm">
-          <thead className="bg-surface-inset text-left text-xs uppercase tracking-wide text-on-muted">
-            <tr>
-              {canWrite && (
-                <th scope="col" className="w-10 px-3 py-2">
-                  <span className="sr-only">
-                    {t("locations:contents.selectColumn")}
-                  </span>
-                </th>
-              )}
-              <th scope="col" className="px-3 py-2">
-                {t("locations:contents.name")}
-              </th>
-              <th scope="col" className="w-[14%] px-3 py-2">
-                {t("locations:contents.code")}
-              </th>
-              <th scope="col" className="w-[18%] px-3 py-2">
-                {t("locations:contents.type")}
-              </th>
-              <th scope="col" className="w-[12%] px-3 py-2 text-right">
-                {t("locations:contents.inside")}
-              </th>
-              <th scope="col" className="w-[12%] px-3 py-2 text-right">
-                {t("locations:contents.products")}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+      {/* Columns, or on a phone the same rows as full-width targets. */}
+      <TableOrCards
+        below="sm"
+        table={
+          <div className="relative overflow-x-auto rounded-xl border border-border">
+            <table className="w-full table-fixed text-sm">
+              <thead className="bg-surface-inset text-left text-xs uppercase tracking-wide text-on-muted">
+                <tr>
+                  {canWrite && (
+                    <th scope="col" className="w-10 px-3 py-2">
+                      <span className="sr-only">
+                        {t("locations:contents.selectColumn")}
+                      </span>
+                    </th>
+                  )}
+                  <th scope="col" className="px-3 py-2">
+                    {t("locations:contents.name")}
+                  </th>
+                  <th scope="col" className="w-[14%] px-3 py-2">
+                    {t("locations:contents.code")}
+                  </th>
+                  <th scope="col" className="w-[18%] px-3 py-2">
+                    {t("locations:contents.type")}
+                  </th>
+                  <th scope="col" className="w-[12%] px-3 py-2 text-right">
+                    {t("locations:contents.inside")}
+                  </th>
+                  <th scope="col" className="w-[12%] px-3 py-2 text-right">
+                    {t("locations:contents.products")}
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {children.map((child) => {
+                  const row = rowFor(child);
+                  return (
+                    <tr
+                      key={row.id}
+                      className="cursor-pointer hover:bg-surface-raised"
+                      onClick={() => onSelect(row.id)}
+                    >
+                      {canWrite && (
+                        <td
+                          className="px-3 py-2.5"
+                          onClick={(event) => event.stopPropagation()}
+                        >
+                          <Checkbox
+                            aria-label={t("locations:contents.selectRow", {
+                              name: row.name,
+                            })}
+                            checked={selected.has(row.id)}
+                            onChange={() => toggle(row.id)}
+                          />
+                        </td>
+                      )}
+                      <td className="px-3 py-2.5">
+                        <Button
+                          variant="ghost"
+                          size="inline"
+                          className="max-w-full truncate text-left text-sm font-medium text-on hover:underline"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            onSelect(row.id);
+                          }}
+                        >
+                          {row.name}
+                        </Button>
+                      </td>
+                      <td className="px-3 py-2.5 font-mono text-xs text-on-secondary">
+                        {row.code ?? "—"}
+                      </td>
+                      <td className="truncate px-3 py-2.5 text-xs text-on-secondary">
+                        {row.type ?? "—"}
+                      </td>
+                      <td className="px-3 py-2.5 text-right text-xs tabular-nums text-on-secondary">
+                        {row.inside}
+                      </td>
+                      <td className="px-3 py-2.5 text-right text-xs tabular-nums text-on-secondary">
+                        {row.products}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        }
+        cards={
+          <ul className="divide-y divide-border rounded-xl border border-border">
             {children.map((child) => {
               const row = rowFor(child);
               return (
-                <tr
-                  key={row.id}
-                  className="cursor-pointer hover:bg-surface-raised"
-                  onClick={() => onSelect(row.id)}
-                >
+                <li key={row.id} className="flex items-center gap-3">
                   {canWrite && (
-                    <td
-                      className="px-3 py-2.5"
-                      onClick={(event) => event.stopPropagation()}
+                    <label
+                      htmlFor={`location-select-${row.id}`}
+                      className="flex min-w-11 self-stretch cursor-pointer items-center justify-center"
                     >
                       <Checkbox
+                        id={`location-select-${row.id}`}
                         aria-label={t("locations:contents.selectRow", {
                           name: row.name,
                         })}
                         checked={selected.has(row.id)}
                         onChange={() => toggle(row.id)}
                       />
-                    </td>
+                    </label>
                   )}
-                  <td className="px-3 py-2.5">
-                    <Button
-                      variant="ghost"
-                      size="inline"
-                      className="max-w-full truncate text-left text-sm font-medium text-on hover:underline"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onSelect(row.id);
-                      }}
-                    >
-                      {row.name}
-                    </Button>
-                  </td>
-                  <td className="px-3 py-2.5 font-mono text-xs text-on-secondary">
-                    {row.code ?? "—"}
-                  </td>
-                  <td className="truncate px-3 py-2.5 text-xs text-on-secondary">
-                    {row.type ?? "—"}
-                  </td>
-                  <td className="px-3 py-2.5 text-right text-xs tabular-nums text-on-secondary">
-                    {row.inside}
-                  </td>
-                  <td className="px-3 py-2.5 text-right text-xs tabular-nums text-on-secondary">
-                    {row.products}
-                  </td>
-                </tr>
+                  <Button
+                    variant="ghost"
+                    size="row"
+                    onClick={() => onSelect(row.id)}
+                    className="min-w-0 flex-1 justify-between"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-medium text-on">
+                        {row.name}
+                      </span>
+                      <span className="block truncate text-xs text-on-muted">
+                        {[row.code, row.type].filter(Boolean).join(" · ") ||
+                          "—"}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-right">
+                      <span className="block text-sm tabular-nums text-on">
+                        {row.products}
+                      </span>
+                      <span className="block text-[10px] text-on-muted">
+                        {t("locations:card.unit", { count: row.products })}
+                      </span>
+                    </span>
+                  </Button>
+                </li>
               );
             })}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Phone: the same rows as full-width targets. */}
-      <ul className="divide-y divide-border rounded-xl border border-border sm:hidden">
-        {children.map((child) => {
-          const row = rowFor(child);
-          return (
-            <li key={row.id} className="flex items-center gap-3">
-              {canWrite && (
-                <label
-                  htmlFor={`location-select-${row.id}`}
-                  className="flex min-w-11 self-stretch cursor-pointer items-center justify-center"
-                >
-                  <Checkbox
-                    id={`location-select-${row.id}`}
-                    aria-label={t("locations:contents.selectRow", {
-                      name: row.name,
-                    })}
-                    checked={selected.has(row.id)}
-                    onChange={() => toggle(row.id)}
-                  />
-                </label>
-              )}
-              <Button
-                variant="ghost"
-                size="row"
-                onClick={() => onSelect(row.id)}
-                className="min-w-0 flex-1 justify-between"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium text-on">
-                    {row.name}
-                  </span>
-                  <span className="block truncate text-xs text-on-muted">
-                    {[row.code, row.type].filter(Boolean).join(" · ") || "—"}
-                  </span>
-                </span>
-                <span className="shrink-0 text-right">
-                  <span className="block text-sm tabular-nums text-on">
-                    {row.products}
-                  </span>
-                  <span className="block text-[10px] text-on-muted">
-                    {t("locations:card.unit", { count: row.products })}
-                  </span>
-                </span>
-              </Button>
-            </li>
-          );
-        })}
-      </ul>
+          </ul>
+        }
+      />
 
       {(data?.total ?? 0) > CHILDREN_PAGE_SIZE && (
         <Pagination

@@ -199,7 +199,7 @@ async def _build_document_line(
     doc_id: UUID | None,
     row: pd.Series,
     line_number: int,
-    column_mapping: dict[str, Any],
+    column_mapping: dict[str, str],
     uom_resolver: UomResolverAsync,
     sheet: SheetColumns,
     *,

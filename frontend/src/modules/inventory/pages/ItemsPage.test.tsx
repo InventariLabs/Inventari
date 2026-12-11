@@ -1,7 +1,13 @@
 import "@/modules/shopping_lists/module";
 import "@/modules/nutrition/module";
 import "@/modules/announcements/module";
-import { render, screen, fireEvent, waitFor, within } from "@/test/utils";
+import {
+  renderRouted as render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from "@/test/utils";
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
 import { useState } from "react";
 import userEvent from "@testing-library/user-event";
@@ -1642,7 +1648,7 @@ describe("ItemsPage — mobile actions sheet", () => {
     Object.defineProperty(window, "matchMedia", {
       writable: true,
       value: vi.fn().mockImplementation((query) => ({
-        matches: false,
+        matches: query === "(max-width: 1023px)",
         media: query,
         onchange: null,
         addListener: vi.fn(),
@@ -1760,7 +1766,7 @@ describe("ItemsPage — mobile selection mode", () => {
     Object.defineProperty(window, "matchMedia", {
       writable: true,
       value: vi.fn().mockImplementation((query) => ({
-        matches: false,
+        matches: query === "(max-width: 1023px)",
         media: query,
         onchange: null,
         addListener: vi.fn(),

@@ -147,6 +147,17 @@ export default function PickingView({
     );
   };
 
+  const handleTakeAmount = async (item: PickingItem, quantity: string) => {
+    if (!item.recommended_item_id) return;
+    notifyScanResult(
+      await scan({
+        item_id: item.recommended_item_id,
+        from_checklist: true,
+        quantity,
+      }),
+    );
+  };
+
   const handleUndoIngredient = async (item: PickingItem) => {
     const result = await undoPick(item.ingredient_id);
     if (result) {
@@ -242,6 +253,7 @@ export default function PickingView({
       onScan={handleScan}
       onTapIngredient={handleTapIngredient}
       onUndoIngredient={handleUndoIngredient}
+      onTakeAmount={handleTakeAmount}
       recipeId={recipeId}
       onLinked={refreshSession}
       onComplete={handleComplete}

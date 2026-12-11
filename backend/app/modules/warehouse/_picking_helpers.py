@@ -11,7 +11,7 @@ lives.
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Any, NamedTuple
+from typing import NamedTuple
 from uuid import UUID
 
 from sqlalchemy import select
@@ -25,6 +25,7 @@ from app.core.public_api import core_api
 
 from . import document_types as dt
 from ._stock_executor_helpers import line_source_shelf
+from ._types import PickLineFields
 from ._wms_direction import PICKING
 from ._wms_line_utils import (  # noqa: F401  (re-exported for existing importers)
     _get_active_session_async,
@@ -203,7 +204,7 @@ def _supports_picking(doc_type: str) -> bool:
 
 async def _pick_line_fields_async(
     db: AsyncSession, line: DocumentLine, doc: Document
-) -> dict[str, Any]:
+) -> PickLineFields:
     """What a picking line points at: its group and batch, and its shelf as text.
 
     The organization comes from the document: the machine fetched it under
@@ -256,7 +257,7 @@ async def _location_chain_async(
 
 async def _assign_pick_group_async(
     db: AsyncSession, org_id: UUID, line: DocumentLine, doc: Document
-) -> dict[str, Any]:
+) -> PickLineFields:
     """The group and lot this line plans from.
 
     The document's own hold counts as available to it, so a line whose whole
@@ -280,7 +281,7 @@ async def _assign_pick_group_async(
     )
     if group is None:
         return {}
-    fields: dict[str, Any] = {
+    fields: PickLineFields = {
         'anchor_id': group.anchor_id,
         'lot_id': group.lot_id,
         # The date of what the draw reaches first: the batch's, or the

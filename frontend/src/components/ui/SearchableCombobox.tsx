@@ -42,6 +42,12 @@ export interface SearchableComboboxProps {
    * way out — a link to the setting that is hiding the options.
    */
   emptyMessage?: React.ReactNode;
+  /**
+   * A sentence under the options, for when the list is a partial answer —
+   * e.g. the places it matched but does not offer, and why. Shown only
+   * beside rows: an empty list already has `emptyMessage` to explain it.
+   */
+  listNote?: React.ReactNode;
   createLabel?: string;
   /**
    * Offer the create door at the end of the list even before anything is
@@ -159,6 +165,7 @@ interface ComboboxPanelProps {
   visibleOptions: ComboboxOption[];
   value: string;
   emptyMessage?: React.ReactNode;
+  listNote?: React.ReactNode;
   clearable?: boolean;
   clearLabel?: string;
   handleSelect: (id: string) => void;
@@ -191,6 +198,7 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
   visibleOptions,
   value,
   emptyMessage,
+  listNote,
   clearable,
   clearLabel,
   handleSelect,
@@ -256,6 +264,12 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
           )}
         </div>
       </div>
+
+      {visibleOptions.length > 0 && listNote && (
+        <p className="px-3 py-2 text-xs text-on-muted border-b border-border">
+          {listNote}
+        </p>
+      )}
 
       <div className="flex-1 min-h-0 overflow-y-auto p-1">
         <ClearOption
@@ -390,6 +404,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
   placeholder,
   searchPlaceholder,
   emptyMessage,
+  listNote,
   createLabel,
   alwaysOfferCreate,
   loading,
@@ -600,6 +615,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
       visibleOptions={visibleOptions}
       value={value}
       emptyMessage={emptyText}
+      listNote={listNote}
       clearable={clearable}
       clearLabel={clearLabel}
       handleSelect={handleSelect}

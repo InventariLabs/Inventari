@@ -724,7 +724,10 @@
         "consumption_rule": "Otra cantidad que en la fórmula",
         "expected_loss_pct": "Merma de proceso esperada",
         "good_batch": "Lote especialmente bueno",
-        "group_name": "Clase"
+        "group_name": "Clase",
+        "document_number": "Número de documento",
+        "previous_expiry_date": "Fecha de caducidad anterior",
+        "rejected_expiry_date": "Fecha descartada"
       },
       "showWholeChange": "Mostrar el cambio completo",
       "showLess": "Mostrar menos",
@@ -748,6 +751,7 @@
         "recipe_picking": "Cocina — ingredientes retirados",
         "recipe_picking_undo": "Cocina — ingrediente devuelto",
         "recipe_picking_cancelled": "Cocina cancelada — existencias devueltas",
+        "recipe_leftovers": "Cocina — sobras guardadas",
         "stock_take_adjustment": "Corrección de inventario",
         "production_run": "Lote de producción",
         "production_run_reversed": "Lote de producción revertido",

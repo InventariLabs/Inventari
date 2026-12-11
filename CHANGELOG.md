@@ -71,6 +71,11 @@ says what the release does rather than what changed since them.
   supplier, custom unit, batch or user is refused, with the same "not found"
   answer as an id that does not exist. Built-in units and shared products work
   as before.
+- A module changing or cancelling the document it created in a closed
+  inventory month now receives `DocumentChangeRefusedError` with the reason
+  `invalid`, as it does for every other rule, and the document keeps its lines
+  and its hold. A period-closed error outside that contract no longer escapes
+  the module's handler.
 #### Accounts and access
 
 - A temporary account lock now starts a fresh allowance when it runs out:
@@ -104,6 +109,17 @@ says what the release does rather than what changed since them.
   light values, while filled red buttons and red borders keep their colour.
 ### Added
 
+- The frontend module SDK exports `Table` and `Th` for a list's table and its
+  sortable headings, `TableOrCards` for the switch to cards on a phone, and
+  `useFilteredList` for search, filters and page held in the address.
+- Cooking takes the amount you really used. While taking the ingredients
+  from stock, **Take another amount** on a line takes more, less or part of
+  what the recipe says, and stock moves by what you type.
+- **Put leftovers away**, at the end of cooking step by step or from a
+  recipe's cooking history, puts what is left into stock as portions of the
+  dish: in any location, dated by the product's shelf life or a date you type,
+  and valued at their share of the ingredients. The recipe remembers which
+  product the dish is. Neither needs the Production module.
 - The frontend module SDK exports `useTorchAvailable`, so a module view that
   draws its own torch button reads it without loading the camera reader.
 - The stock API reads one batch by its id, one batch of a product by the name
@@ -116,9 +132,48 @@ says what the release does rather than what changed since them.
   Home Screen* opens it without Safari's interface. It is online only: there
   is no offline mode and no precache, and every open loads the current
   version from the server.
+- One receipt line can be received in several lots, each with its own expiry
+  date and quantity: **Add another lot** on the receive form, **Several lots**
+  on the phone. Each lot arrives in stock on its own, and a short or over
+  delivery is judged on their sum.
+- A lot that arrives with another expiry date than the one it is known with is
+  asked about, naming both dates. The lot carries the chosen date, and the
+  audit log records the choice. An API client that posts such a receipt is
+  refused with `LOT_EXPIRY_CONFLICT`, one row per line in `detail.lines`, and
+  sends the call again with the chosen `expiry_date` and the other as
+  `rejected_expiry_date`. Modules restate a lot's date with
+  `core_api.stock.set_lot_expiry_async`.
 
 ### Changed
 
+- The lists of products, stock levels, stock moves, batches, archived
+  products, partners, purchase orders, equipment, maker recipes and
+  production runs keep their search, filters, order and page in the address,
+  so Back returns a list as it was left and a copied link opens the same
+  view. Their column headings share one style, and the columns a list can be
+  ordered by there can be clicked. Searching partners waits until the typing
+  pauses instead of asking the server at every key.
+- Adding or editing a product asks for the quantity and unit right after the
+  name and location, so they are on screen without scrolling. On a phone the
+  photo box sits above the name instead of squeezing it, and the two bars at
+  the bottom of the screen are shorter.
+- In the product list a quantity is only a number: **Set stock alert** is a
+  bell button on each row (on a phone, in the row's menu), and **Remove 1
+  unit** is drawn as a minus instead of a check mark.
+- A location search names the places a module keeps that the field does not
+  offer, such as equipment's server room, and the module — beside other
+  matches as well as instead of "No results".
+- The "Created" line of a product's change history says what quantity the
+  record started with, for records created from now on, and the tab says what
+  it lists.
+- The *Equipment & Warehouse* workspace shows Warehouse beside Inventory at
+  the top of the home screen.
+- On a product page opened on a phone, **Delete** stands apart from **Edit**.
+  The settings sidebar shows "Organization modules" whole, the open
+  Statistics tab is marked in bold as well as colour, and the confirm button
+  of a warning dialog has readable contrast.
+- A public demo greets every visit the same way and does not tell a visitor
+  that they set the demo company up.
 - The start path downloads only the reader's own language: English is fetched
   when a key is missing, which takes about 148 KiB off a Polish reader's first
   screen. Document screens load the camera reader when the camera opens, not
@@ -148,6 +203,9 @@ says what the release does rather than what changed since them.
   about 120 KiB less for a Polish reader, and half a second sooner on a slow
   phone. The equipment confirmation page opened from an e-mail adds the
   equipment translations alone.
+- A receiving scan that carries another lot or expiry date than its line
+  already holds is kept as a further lot of the line. It used to be added to
+  the quantity, and the lot and date it carried were dropped.
 
 ## v0.14.0 - 2026-12-09
 

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -37,6 +37,9 @@ from ._stock_executor_helpers import (
 )
 from .document_line_split import date_line_by_goods_taken_async
 from .models import Document, DocumentLine
+
+if TYPE_CHECKING:
+    from app.core.contracts import ItemDTO
 
 
 async def refuse_another_partners_place(
@@ -73,7 +76,7 @@ async def _take_the_line_off_the_records(
     doc: Document,
     line: DocumentLine,
     *,
-    item: Any,
+    item: ItemDTO,
     stock_template_id: UUID | None,
     location_id: UUID | None,
     executed_quantity: Decimal,

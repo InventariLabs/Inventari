@@ -7558,6 +7558,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recipes/{recipe_id}/picking/{session_id}/leftovers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put Leftovers Away Endpoint
+         * @description Put what is left of a finished cook into stock as the dish's product.
+         *
+         *     The record is dated by the product's shelf life unless a date is sent,
+         *     and costs the share of the ingredients its portions are. The recipe
+         *     remembers the product. ``Idempotency-Key`` names the request: sent
+         *     again after a lost answer, it puts nothing away twice.
+         */
+        post: operations["put_leftovers_away_endpoint_api_v1_recipes__recipe_id__picking__session_id__leftovers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recipes/{recipe_id}/picking/{session_id}/scan": {
         parameters: {
             query?: never;
@@ -15540,6 +15565,8 @@ export interface components {
             items_skipped: number;
             /** Items Total */
             items_total: number;
+            /** Leftover Portions */
+            leftover_portions?: string | null;
         };
         /** CopyPlanRequest */
         CopyPlanRequest: {
@@ -16283,6 +16310,8 @@ export interface components {
             discrepancy_code?: components["schemas"]["DocumentDiscrepancyCode"] | null;
             /** Discrepancy Reason */
             discrepancy_reason?: string | null;
+            /** Rejected Expiry Date */
+            rejected_expiry_date?: string | null;
         };
         /** DocumentLineExecution */
         DocumentLineExecution: {
@@ -16302,6 +16331,8 @@ export interface components {
             batch_number?: string | null;
             /** Expiry Date */
             expiry_date?: string | null;
+            /** Rejected Expiry Date */
+            rejected_expiry_date?: string | null;
         };
         /** DocumentLineSchema */
         DocumentLineSchema: {
@@ -16447,6 +16478,8 @@ export interface components {
             batch_number?: string | null;
             /** Expiry Date */
             expiry_date?: string | null;
+            /** Rejected Expiry Date */
+            rejected_expiry_date?: string | null;
         };
         /**
          * DocumentListLineSchema
@@ -19944,6 +19977,49 @@ export interface components {
              * @enum {string}
              */
             language: "en" | "pl" | "de" | "fr" | "es" | "pt";
+        };
+        /** LeftoversRequest */
+        LeftoversRequest: {
+            /** Portions */
+            portions: number | string;
+            /**
+             * Location Id
+             * Format: uuid
+             */
+            location_id: string;
+            /** Product Template Id */
+            product_template_id?: string | null;
+            /** New Product Name */
+            new_product_name?: string | null;
+            /** Quantity */
+            quantity?: number | string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+        };
+        /** LeftoversResponse */
+        LeftoversResponse: {
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /**
+             * Product Template Id
+             * Format: uuid
+             */
+            product_template_id: string;
+            /** Product Name */
+            product_name: string;
+            /** Quantity */
+            quantity: string;
+            /** Uom Symbol */
+            uom_symbol?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Unit Cost */
+            unit_cost?: string | null;
+            /** Portions Left */
+            portions_left: string;
         };
         /** LineCheck */
         LineCheck: {
@@ -23941,6 +24017,8 @@ export interface components {
             item_id?: string | null;
             /** From Checklist */
             from_checklist?: boolean;
+            /** Quantity */
+            quantity?: number | string | null;
         };
         /** PickingScanResponse */
         PickingScanResponse: {
@@ -26752,6 +26830,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Dish Template Id */
+            dish_template_id?: string | null;
             /**
              * Ingredients
              * @default []
@@ -32364,6 +32444,11 @@ export interface components {
             product_name?: string | null;
             /** Lot Name */
             lot_name?: string | null;
+            /**
+             * Parts
+             * @default []
+             */
+            parts: components["schemas"]["WmsReceiveLotPart-Output"][];
             /** Expected Quantity */
             expected_quantity: number;
             /** Uom Symbol */
@@ -32412,6 +32497,34 @@ export interface components {
             /** Suggested Source */
             suggested_source?: ("stock" | "zone") | null;
         };
+        /**
+         * WmsReceiveLotPart
+         * @description One lot's share of what arrived on a line.
+         */
+        "WmsReceiveLotPart-Input": {
+            /** Batch Number */
+            batch_number?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Quantity */
+            quantity: number | string;
+            /** Rejected Expiry Date */
+            rejected_expiry_date?: string | null;
+        };
+        /**
+         * WmsReceiveLotPart
+         * @description One lot's share of what arrived on a line.
+         */
+        "WmsReceiveLotPart-Output": {
+            /** Batch Number */
+            batch_number?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Quantity */
+            quantity: string;
+            /** Rejected Expiry Date */
+            rejected_expiry_date?: string | null;
+        };
         /** WmsReceiveScanRequest */
         WmsReceiveScanRequest: {
             /** Barcode */
@@ -32424,6 +32537,8 @@ export interface components {
             batch_number?: string | null;
             /** Expiry Date */
             expiry_date?: string | null;
+            /** Rejected Expiry Date */
+            rejected_expiry_date?: string | null;
         };
         /** WmsReceiveScanResponse */
         WmsReceiveScanResponse: {
@@ -32449,6 +32564,12 @@ export interface components {
             shelf?: string | null;
             /** Shelf Id */
             shelf_id?: string | null;
+            /** Lot Name */
+            lot_name?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Known Expiry Date */
+            known_expiry_date?: string | null;
             /**
              * Message
              * @default
@@ -32528,6 +32649,10 @@ export interface components {
             batch_number?: string | null;
             /** Expiry Date */
             expiry_date?: string | null;
+            /** Rejected Expiry Date */
+            rejected_expiry_date?: string | null;
+            /** Parts */
+            parts?: components["schemas"]["WmsReceiveLotPart-Input"][] | null;
         };
         /** WmsReceiveUndoResponse */
         WmsReceiveUndoResponse: {
@@ -47779,6 +47904,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_leftovers_away_endpoint_api_v1_recipes__recipe_id__picking__session_id__leftovers_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
+            path: {
+                recipe_id: string;
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeftoversRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeftoversResponse"];
                 };
             };
             /** @description Validation Error */

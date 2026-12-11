@@ -12,6 +12,7 @@ import { BulkReturnModal } from "@/modules/equipment/components/BulkReturnModal"
 import { ListControlBar } from "@/components/ui/ListControlBar";
 import { GettingStarted } from "@/components/ui/GettingStarted";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import { TableOrCards } from "@/module-sdk";
 import { QueryError } from "@/components/ui/QueryResult";
 import { Pagination } from "@/module-sdk";
 import { AssetBulkActionsBar } from "@/modules/equipment/components/AssetBulkActionsBar";
@@ -530,35 +531,39 @@ export default function AssetListPage() {
                 />
               </div>
               {/* Table on desktop, enriched cards on mobile. */}
-              <div className="hidden md:block">
-                <AssetTable
-                  items={items}
-                  selectable={canWrite}
-                  selectedIds={selectedIds}
-                  onToggleSelect={toggleSelect}
-                  onToggleSelectAll={toggleSelectAll}
-                  sort={sort}
-                  sortDir={sortDir}
-                  onSortChange={handleSortChange}
-                  locationLabel={locationLabel}
-                />
-              </div>
-              <div className="md:hidden space-y-2">
-                {items.map((item) => (
-                  <AssetCardRow
-                    key={item.id}
-                    item={item}
+              <TableOrCards
+                table={
+                  <AssetTable
+                    items={items}
                     selectable={canWrite}
-                    isSelected={selectedIds.has(item.id)}
+                    selectedIds={selectedIds}
                     onToggleSelect={toggleSelect}
-                    image={assetImage(item)}
-                    locationName={locationLabel(
-                      item.location_id,
-                      item.location_name,
-                    )}
+                    onToggleSelectAll={toggleSelectAll}
+                    sort={sort}
+                    sortDir={sortDir}
+                    onSortChange={handleSortChange}
+                    locationLabel={locationLabel}
                   />
-                ))}
-              </div>
+                }
+                cards={
+                  <div className="space-y-2">
+                    {items.map((item) => (
+                      <AssetCardRow
+                        key={item.id}
+                        item={item}
+                        selectable={canWrite}
+                        isSelected={selectedIds.has(item.id)}
+                        onToggleSelect={toggleSelect}
+                        image={assetImage(item)}
+                        locationName={locationLabel(
+                          item.location_id,
+                          item.location_name,
+                        )}
+                      />
+                    ))}
+                  </div>
+                }
+              />
               <Pagination
                 skip={skip}
                 limit={limit}

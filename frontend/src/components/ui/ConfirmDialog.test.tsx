@@ -48,6 +48,15 @@ describe("ConfirmDialog", () => {
     ).toBeInTheDocument();
   });
 
+  it("paints a warning's confirm button dark enough for its white label", () => {
+    // White on amber-600 is 3.2:1; AA asks 4.5:1, which amber-700 gives.
+    render(<ConfirmDialog {...baseProps} variant="warning" />);
+
+    const confirm = screen.getByRole("button", { name: "Confirm" });
+    expect(confirm).toHaveClass("bg-amber-700", "text-white");
+    expect(confirm).not.toHaveClass("bg-amber-600");
+  });
+
   it("renders default confirm and cancel labels", () => {
     render(<ConfirmDialog {...baseProps} />);
     expect(screen.getByText("Confirm")).toBeInTheDocument();

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Card } from "@/components/ui/Card";
+import { TableOrCards } from "@/module-sdk";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import ItemTable from "@/modules/inventory/components/items/ItemTable";
 import ItemMobileCard from "@/modules/inventory/components/items/ItemMobileCard";
@@ -39,7 +40,6 @@ interface ItemsContentProps {
   /** Widens the list back to every row the account has. */
   onClearFilters: () => void;
   isPlaceholderData: boolean;
-  isLargeScreen: boolean;
   storages: StorageLocationSummary[] | undefined;
   categories: CategoryDTO[] | undefined;
   filters: {
@@ -66,6 +66,11 @@ interface ItemsContentProps {
   onSwipeExit: SwipeExit;
   onToggleSelect: (id: string) => void;
   onSelectAll: (ids: string[]) => void;
+  /** A column heading of the table was pressed. */
+  onSortChange?: (
+    by: "name" | "quantity" | "expiry_date",
+    order: "asc" | "desc",
+  ) => void;
   onSetThreshold: (item: Item) => void;
   onRefetch: () => void;
   onPrevPage: () => void;
@@ -86,7 +91,6 @@ export default function ItemsContent({
   hasFilters,
   onClearFilters,
   isPlaceholderData,
-  isLargeScreen,
   storages,
   categories,
   filters,
@@ -102,6 +106,7 @@ export default function ItemsContent({
   onSwipeExit,
   onToggleSelect,
   onSelectAll,
+  onSortChange,
   onSetThreshold,
   onRefetch,
   onPrevPage,
@@ -175,97 +180,103 @@ export default function ItemsContent({
           />
         </div>
       )}
-      {isLargeScreen ? (
-        <ItemTable
-          canWrite={canWrite}
-          canDelete={canDelete}
-          items={items}
-          storages={storages}
-          categories={categories}
-          enabledModules={enabledModules}
-          sortBy={filters.sortBy}
-          sortOrder={filters.sortOrder}
-          groupByCategory={groupByCategory}
-          onItemClick={onItemClick}
-          onConsume={onConsume}
-          onAddOne={onAddOne}
-          onEdit={onEdit}
-          onDelete={onDelete}
-          consumingId={consumingId}
-          selectedIds={selectedItemIds}
-          onToggleSelect={onToggleSelect}
-          onSelectAll={onSelectAll}
-          onSetThreshold={onSetThreshold}
-        />
-      ) : mobileGroups ? (
-        <div className="space-y-2 pb-4">
-          {/* The swipe hint belongs to the first card on the page, whichever
+      <TableOrCards
+        // Nine columns do not fit a tablet.
+        below="lg"
+        table={
+          <ItemTable
+            canWrite={canWrite}
+            canDelete={canDelete}
+            items={items}
+            storages={storages}
+            categories={categories}
+            enabledModules={enabledModules}
+            sortBy={filters.sortBy}
+            sortOrder={filters.sortOrder}
+            groupByCategory={groupByCategory}
+            onItemClick={onItemClick}
+            onConsume={onConsume}
+            onAddOne={onAddOne}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            consumingId={consumingId}
+            selectedIds={selectedItemIds}
+            onToggleSelect={onToggleSelect}
+            onSelectAll={onSelectAll}
+            onSortChange={onSortChange}
+            onSetThreshold={onSetThreshold}
+          />
+        }
+        cards={
+          mobileGroups ? (
+            <div className="space-y-2 pb-4">
+              {/* The swipe hint belongs to the first card on the page, whichever
               group it landed in — a flat index would restart per group. */}
-          {(() => {
-            let cardIndex = 0;
-            return mobileGroups.map((group) => (
-              <div key={group.key} className="space-y-2">
-                <div className="flex items-center gap-2 px-1 pt-2">
-                  {group.icon && (
-                    <span className="text-base">{group.icon}</span>
-                  )}
-                  <span className="text-[10px] font-medium uppercase tracking-widest text-on-secondary">
-                    {group.label}
-                  </span>
-                  <span className="text-[10px] text-on-muted tabular-nums">
-                    {t("totals.positions", { count: group.items.length })}
-                  </span>
-                </div>
-                {group.items.map((item) => {
-                  const isFirstCard = cardIndex === 0;
-                  cardIndex += 1;
-                  return (
-                    <ItemMobileCard
-                      key={item.id}
-                      canWrite={canWrite}
-                      item={item}
-                      storages={storages}
-                      categories={categories}
-                      onItemClick={onItemClick}
-                      onConsume={onConsume}
-                      onSwipeExit={onSwipeExit}
-                      onOpenActions={setActionsItem}
-                      consumingId={consumingId}
-                      isSelected={selectedItemIds.includes(item.id)}
-                      onToggleSelect={onToggleSelect}
-                      onSetThreshold={onSetThreshold}
-                      selectionMode={selectionMode}
-                      swipeHint={isFirstCard}
-                    />
-                  );
-                })}
-              </div>
-            ));
-          })()}
-        </div>
-      ) : (
-        <div className="space-y-2 pb-4">
-          {items.map((item, index) => (
-            <ItemMobileCard
-              key={item.id}
-              canWrite={canWrite}
-              item={item}
-              storages={storages}
-              categories={categories}
-              onItemClick={onItemClick}
-              onConsume={onConsume}
-              onSwipeExit={onSwipeExit}
-              onOpenActions={setActionsItem}
-              consumingId={consumingId}
-              isSelected={selectedItemIds.includes(item.id)}
-              onToggleSelect={onToggleSelect}
-              onSetThreshold={onSetThreshold}
-              selectionMode={selectionMode}
-              swipeHint={index === 0}
-            />
-          ))}
-        </div>
-      )}
+              {(() => {
+                let cardIndex = 0;
+                return mobileGroups.map((group) => (
+                  <div key={group.key} className="space-y-2">
+                    <div className="flex items-center gap-2 px-1 pt-2">
+                      {group.icon && (
+                        <span className="text-base">{group.icon}</span>
+                      )}
+                      <span className="text-[10px] font-medium uppercase tracking-widest text-on-secondary">
+                        {group.label}
+                      </span>
+                      <span className="text-[10px] text-on-muted tabular-nums">
+                        {t("totals.positions", { count: group.items.length })}
+                      </span>
+                    </div>
+                    {group.items.map((item) => {
+                      const isFirstCard = cardIndex === 0;
+                      cardIndex += 1;
+                      return (
+                        <ItemMobileCard
+                          key={item.id}
+                          canWrite={canWrite}
+                          item={item}
+                          storages={storages}
+                          categories={categories}
+                          onItemClick={onItemClick}
+                          onConsume={onConsume}
+                          onSwipeExit={onSwipeExit}
+                          onOpenActions={setActionsItem}
+                          consumingId={consumingId}
+                          isSelected={selectedItemIds.includes(item.id)}
+                          onToggleSelect={onToggleSelect}
+                          selectionMode={selectionMode}
+                          swipeHint={isFirstCard}
+                        />
+                      );
+                    })}
+                  </div>
+                ));
+              })()}
+            </div>
+          ) : (
+            <div className="space-y-2 pb-4">
+              {items.map((item, index) => (
+                <ItemMobileCard
+                  key={item.id}
+                  canWrite={canWrite}
+                  item={item}
+                  storages={storages}
+                  categories={categories}
+                  onItemClick={onItemClick}
+                  onConsume={onConsume}
+                  onSwipeExit={onSwipeExit}
+                  onOpenActions={setActionsItem}
+                  consumingId={consumingId}
+                  isSelected={selectedItemIds.includes(item.id)}
+                  onToggleSelect={onToggleSelect}
+                  selectionMode={selectionMode}
+                  swipeHint={index === 0}
+                />
+              ))}
+            </div>
+          )
+        }
+      />
 
       {/* The per-row ⋮ menu. Owned by the list (like every other modal on
           this page), so the card's transform/overflow never traps it. */}

@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { storagesApi } from "@/lib/api/storages";
+import { storagesApi, type StoragePageParams } from "@/lib/api/storages";
 import { queryKeys } from "@/hooks/queries/keys";
 import {
   locationScopeParams,
@@ -16,6 +16,9 @@ import { LOCATION_PATH_SEPARATOR } from "@/utils/helpers";
 /** Rows one lookup returns — enough to read, the search narrows the rest. */
 const PICKER_PAGE_SIZE = 30;
 const SEARCH_DEBOUNCE_MS = 300;
+/** Matches read for the left-out note: enough of the answer to find a
+ *  module's places among the organization's own without reading the rest. */
+const KEPT_OUT_LOOKUP = 50;
 
 export interface LocationOption {
   id: string;
@@ -71,6 +74,25 @@ export function locationOption(
 }
 
 /**
+ * A search may also match places the scope leaves out: a module's own, which
+ * the reader sees in that module's location tree. They are asked for beside
+ * the answer, so the panel can say why they are not here — whether the scope
+ * offered some places or none.
+ */
+function useKeptOutPlaces(params: StoragePageParams, searching: boolean) {
+  return useQuery({
+    queryKey: [...queryKeys.storages.all, "picker-kept-out", params],
+    queryFn: () =>
+      storagesApi.getPage({
+        ...params,
+        exclude_module_contexts: undefined,
+        limit: KEPT_OUT_LOOKUP,
+      }),
+    enabled: searching && Boolean(params.exclude_module_contexts && params.q),
+  });
+}
+
+/**
  * The location field of a form: the places a scope offers, looked up on the
  * server by name, code or path as the reader types. The list is one page,
  * never the catalogue, so an organization with two thousand shelves finds the
@@ -106,6 +128,8 @@ export function useLocationPicker(
   const named = useLocationsById(!selectedId || onPage ? [] : [selectedId]);
   const selected = named.byId.get(selectedId ?? "");
 
+  const keptOut = useKeptOutPlaces(params, Boolean(params.q));
+
   const rows: LocationOption[] = (listed ?? []).map((row) =>
     locationOption(row, atPartner),
   );
@@ -117,14 +141,25 @@ export function useLocationPicker(
   return {
     options: [...pinned, ...rows],
     setSearch,
-    // Typed text the server has not been asked about yet is also "on its
-    // way": the rows on screen answer the previous query.
-    loading: list.isLoading || typed !== debounced,
-    /** Set only when the read failed — a failed list says nothing about
+    // Typed text the server has not answered yet is also "on its way": the
+    // rows on screen answer the previous query. So is an empty answer whose
+    // left-out matches are still being asked for. One unbroken wait, so that
+    // the panel's "create" button does not show, go and come back.
+    loading:
+      list.isLoading ||
+      list.isPlaceholderData ||
+      keptOut.isLoading ||
+      typed !== debounced,
+    /** Set only when a read failed — a failed list says nothing about
      *  whether there are places. */
-    error: list.isError ? list.error : null,
-    retry: () => void list.refetch(),
+    error: list.error ?? keptOut.error,
+    retry: () => void (keptOut.isError ? keptOut : list).refetch(),
     /** How many places match in all; `undefined` until the list answers. */
     total: list.data?.total,
+    /** Places the search matches that the scope leaves out: module-owned,
+     *  named by the panel with the module that keeps them. */
+    keptOut: (keptOut.data?.items ?? []).map((row) =>
+      locationOption(row, atPartner),
+    ),
   };
 }
