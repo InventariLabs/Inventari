@@ -17,6 +17,8 @@ import pytest
 from app.core.scan_providers import BarcodeScanProvider
 from app.models.item import Item
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 _LOCATION = uuid.uuid4()
 
 
