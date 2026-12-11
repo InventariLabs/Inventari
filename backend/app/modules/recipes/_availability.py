@@ -603,22 +603,25 @@ def _availability_summary(recipe: Recipe, avail: RecipeAvailability) -> RecipeLi
     optional_ids = {i.id for i in recipe.ingredients if i.is_optional}
     required = [i for i in avail.ingredients if i.ingredient_id not in optional_ids]
     available, total = stock_coverage(recipe, avail)
-    summary = RecipeList.model_validate(recipe)
-    summary.ingredients_total = total
-    summary.ingredients_available = available
-    # The third answer the card owes the reader: lines whose measure could
-    # not be put on one scale with the shelf's. Neither "have" nor "missing"
-    # — counted out of both, and named.
-    summary.ingredients_incomparable = sum(
-        1 for i in required if i.status == 'incomparable'
+    return RecipeList.model_validate(recipe).model_copy(
+        update={
+            'ingredients_total': total,
+            'ingredients_available': available,
+            # The third answer the card owes the reader: lines whose measure
+            # could not be put on one scale with the shelf's. Neither "have"
+            # nor "missing" — counted out of both, and named.
+            'ingredients_incomparable': sum(
+                1 for i in required if i.status == 'incomparable'
+            ),
+            # Short counts as missing here: the card names what stands between
+            # the reader and cooking this, and half a bottle of milk stands
+            # there too.
+            'missing_names': [
+                i.name for i in required if i.status in ('missing', 'insufficient')
+            ],
+            'match_percentage': avail.match_percentage,
+        }
     )
-    # Short counts as missing here: the card names what stands between the
-    # reader and cooking this, and half a bottle of milk stands there too.
-    summary.missing_names = [
-        i.name for i in required if i.status in ('missing', 'insufficient')
-    ]
-    summary.match_percentage = avail.match_percentage
-    return summary
 
 
 async def annotate_recipes_with_availability(

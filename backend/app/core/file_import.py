@@ -1,12 +1,13 @@
 """Shared file import utilities (CSV/XLS analysis)."""
 
-from typing import Any, TypedDict
+from typing import Any
 from uuid import UUID
 
 import pandas as pd
 from babel.dates import format_skeleton
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core._file_import_types import FileAnalysis
 from app.core.contracts import CategoryCreateDTO, SystemPermission, UserContextDTO
 from app.core.exceptions import ForbiddenException, ServiceRejectionError
 from app.core.import_sheet import (
@@ -75,16 +76,6 @@ def _stored_date(value: Any, column: str, sheet: SheetColumns) -> Any:
     except ValueError:
         return value
     return format_skeleton('yMMMd', day, locale=get_current_lang())
-
-
-class FileAnalysis(TypedDict):
-    """What :func:`analyze_import_file` reads off an uploaded sheet."""
-
-    headers: list[str]
-    preview_rows: list[dict[str, object]]
-    preview_rows_as_written: list[dict[str, object]]
-    total_rows: int
-    filled_counts: dict[str, int]
 
 
 async def analyze_import_file(file_content: bytes, filename: str) -> FileAnalysis:
