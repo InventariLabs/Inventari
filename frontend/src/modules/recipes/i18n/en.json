@@ -51,7 +51,6 @@
     "available": "Available",
     "available_approx": "Similar",
     "missing": "Missing",
-    "missing_named": "Missing: {{list}}",
     "unknown": "Unknown",
     "link_to_product": "Link to product",
     "linked_product": "Linked product: {{name}}",

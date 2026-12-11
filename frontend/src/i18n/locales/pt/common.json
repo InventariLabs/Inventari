@@ -1541,8 +1541,6 @@
     "unit": "Unidade comprada",
     "rate": "= {{price}} / {{unit}}",
     "perUnit": "{{price}} / {{unit}}",
-    "forNoUnit": "{{currency}} por …",
-    "paidInvalid": "Digite o preço em números",
     "amountInvalid": "Digite uma quantidade maior que zero"
   },
   "shoppingOverlap": {

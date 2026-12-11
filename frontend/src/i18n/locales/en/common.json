@@ -1540,8 +1540,6 @@
     "unit": "Unit bought",
     "rate": "= {{price}} / {{unit}}",
     "perUnit": "{{price}} / {{unit}}",
-    "forNoUnit": "{{currency}} for …",
-    "paidInvalid": "Enter the price as a number",
     "amountInvalid": "Enter an amount above zero"
   },
   "shoppingOverlap": {

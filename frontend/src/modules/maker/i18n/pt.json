@@ -565,7 +565,7 @@
     "warnHint": "Você ainda pode criar o rascunho — a disponibilidade será verificada de novo na conclusão.",
     "warnConfirm": "Criar mesmo assim",
     "completeShortage": "Não é possível concluir o lote — estoque insuficiente",
-    "completeNeedsStock": "Concluir retira os ingredientes do estoque, então adicione antes o que falta. Só “Já produzido” salva um lote sem isso, porque registra o que já aconteceu.",
+    "completeNeedsStock": "Só “Já produzido” salva um lote sem isso, porque ele já existe.",
     "startShortage": "Não é possível começar — faltam ingredientes",
     "completeShortageHint": "Esses ingredientes acabaram desde que o rascunho foi criado.",
     "unknown_one": "{{count}} ingrediente não pode ser comparado",
@@ -1075,7 +1075,6 @@
     }
   },
   "newRecipe": {
-    "notPicked": "Ainda não escolhido: selecione na lista ou adicione ali como novo produto.",
     "title": "Nova lista",
     "subtitle": "Nome, ingredientes, modo de fazer. Quanto rende fica para o fim, se souber.",
     "making": "O que você está fazendo?",

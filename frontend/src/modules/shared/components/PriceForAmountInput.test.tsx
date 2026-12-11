@@ -170,9 +170,7 @@ describe("PriceForAmountInput — what was paid, for how much", () => {
     fireEvent.change(paidField(), { target: { value: "four" } });
 
     expect(paidField()).toHaveAttribute("aria-invalid", "true");
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Enter the price as a number",
-    );
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter a number.");
     expect(onChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ rate: null }),
     );

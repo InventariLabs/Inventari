@@ -146,15 +146,13 @@ export default function RecipeAvailabilityChecker({
   // What is missing, by name and amount: "Missing 1" beside an ingredient in
   // grams read as one gram, or one of something unsaid.
   const missingLine = () =>
-    t("availability.missing_named", {
-      list: avail?.ingredients
-        .filter((i) => i.status === "missing")
-        .map((i) => {
-          const amount = `${fmtQty(i.required_quantity)} ${unitLabel(t, i.required_uom)}`;
-          return `${i.name} (${amount.trim()})`;
-        })
-        .join(", "),
-    });
+    `${t("availability.missing")}: ${avail?.ingredients
+      .filter((i) => i.status === "missing")
+      .map((i) => {
+        const amount = `${fmtQty(i.required_quantity)} ${unitLabel(t, i.required_uom)}`;
+        return `${i.name} (${amount.trim()})`;
+      })
+      .join(", ")}`;
 
   const { mainIngredients, spiceIngredients } = useMemo(() => {
     if (!avail?.ingredients)

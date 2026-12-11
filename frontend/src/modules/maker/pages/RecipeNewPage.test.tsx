@@ -171,7 +171,7 @@ describe("RecipeNewPage", () => {
     fireEvent.change(field, { target: { value: "Boczek" } });
 
     expect(marked()).toHaveTextContent(
-      "Not picked yet: choose it from the list, or add it there as a new product.",
+      "pick it from the list, or add it there as a new product.",
     );
     pickIn("maker-new-recipe-product-search", "Smoked bacon");
     expect(marked()).toBeNull();

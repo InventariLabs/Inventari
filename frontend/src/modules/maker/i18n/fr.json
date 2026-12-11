@@ -565,7 +565,7 @@
     "warnHint": "Vous pouvez créer le brouillon — la disponibilité sera revérifiée à l'achèvement.",
     "warnConfirm": "Créer quand même",
     "completeShortage": "Impossible de terminer le lot — stock insuffisant",
-    "completeNeedsStock": "Terminer le lot retire les ingrédients du stock : ajoutez-y d’abord ce qui manque. Seul « Déjà fabriqué » enregistre un lot sans cela, car il décrit ce qui a déjà eu lieu.",
+    "completeNeedsStock": "Seul « Déjà fabriqué » enregistre un lot sans cela, car il existe déjà.",
     "startShortage": "Démarrage impossible — ingrédients insuffisants",
     "completeShortageHint": "Ces ingrédients sont épuisés depuis la création du brouillon.",
     "unknown_one": "{{count}} ingrédient non comparable",
@@ -1081,7 +1081,6 @@
     }
   },
   "newRecipe": {
-    "notPicked": "Pas encore choisi : sélectionnez-le dans la liste ou ajoutez-le comme nouveau produit.",
     "title": "Nouvelle formule",
     "subtitle": "Nom, ingrédients, méthode. La quantité obtenue vient à la fin, si tu la connais.",
     "making": "Que fabriques-tu ?",

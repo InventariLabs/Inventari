@@ -565,7 +565,7 @@
     "warnHint": "Sie können den Entwurf dennoch erstellen — die Verfügbarkeit wird beim Abschluss erneut geprüft.",
     "warnConfirm": "Trotzdem erstellen",
     "completeShortage": "Charge kann nicht abgeschlossen werden — Bestand reicht nicht",
-    "completeNeedsStock": "Beim Abschließen werden die Zutaten vom Bestand abgebucht, also erfassen Sie dort zuerst, was fehlt. Nur „Schon hergestellt“ speichert eine Charge ohne diese Menge, weil damit festgehalten wird, was bereits geschehen ist.",
+    "completeNeedsStock": "Nur „Schon hergestellt“ speichert eine Charge ohne diese Menge, denn sie ist schon fertig.",
     "startShortage": "Start nicht möglich — zu wenig Zutaten",
     "completeShortageHint": "Diese Zutaten sind seit der Erstellung des Entwurfs ausgelaufen.",
     "unknown_one": "{{count}} Zutat ist nicht vergleichbar",
@@ -1075,7 +1075,6 @@
     }
   },
   "newRecipe": {
-    "notPicked": "Noch nicht ausgewählt: Wählen Sie es aus der Liste oder legen Sie es dort als neues Produkt an.",
     "title": "Neue Formel",
     "subtitle": "Name, Zutaten, Zubereitung. Wie viel herauskommt, zum Schluss, wenn Sie es wissen.",
     "making": "Was stellen Sie her?",

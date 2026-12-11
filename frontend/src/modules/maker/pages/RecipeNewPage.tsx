@@ -194,7 +194,8 @@ function YieldCard({
 
 /**
  * What the product field says above itself: the refusal after a save, or,
- * while a name is being typed, that typing it has not picked it yet.
+ * while a name is being typed, the same instruction as a warning, since typing
+ * a name has not picked it yet.
  */
 function ProductFieldNote({
   error,
@@ -222,7 +223,7 @@ function ProductFieldNote({
       role="status"
       data-testid="maker-new-recipe-product-unpicked"
     >
-      {t("newRecipe.notPicked")}
+      {t("newRecipe.errors.product")}
     </p>
   );
 }

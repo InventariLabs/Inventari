@@ -565,7 +565,7 @@
     "warnHint": "You can still create the draft — availability will be re-checked at completion.",
     "warnConfirm": "Create anyway",
     "completeShortage": "Cannot finish the batch — not enough stock",
-    "completeNeedsStock": "Finishing takes the ingredients from stock, so add what is missing there first. Only “Already made” saves a batch without it, because that one records what has already happened.",
+    "completeNeedsStock": "Only “Already made” saves a batch without it, as that one already exists.",
     "startShortage": "Cannot start — not enough ingredients",
     "completeShortageHint": "These ingredients ran out since the draft was created.",
     "unknown_one": "{{count}} ingredient cannot be compared",
@@ -1075,7 +1075,6 @@
     }
   },
   "newRecipe": {
-    "notPicked": "Not picked yet: choose it from the list, or add it there as a new product.",
     "title": "New recipe",
     "subtitle": "Name, ingredients, method. How much it makes comes last, if you know it.",
     "making": "What are you making?",

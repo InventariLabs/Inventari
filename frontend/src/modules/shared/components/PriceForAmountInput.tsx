@@ -174,7 +174,7 @@ export function PriceForAmountInput({
         </>
       ) : (
         <span className="text-xs text-on-muted shrink-0">
-          {t("priceForAmount.forNoUnit", { currency: symbol }).trim()}
+          {`${t("priceForAmount.for", { currency: symbol }).trim()} …`}
         </span>
       )}
       {rate !== null && Number(typedDecimal(amount)) !== 1 && unit && (
@@ -194,7 +194,7 @@ export function PriceForAmountInput({
           role="alert"
           className="basis-full text-xs text-red-600 font-medium"
         >
-          {t("priceForAmount.paidInvalid")}
+          {t("settings.moduleSettings.notANumber")}
         </p>
       )}
       {amountInvalid && (
