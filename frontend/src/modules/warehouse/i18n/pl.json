@@ -1289,7 +1289,12 @@
         "description": "Wybierz inne miejsce lub dodaj miejsca w module Inwentarz."
       },
       "emptyNoShelf": "W tym miejscu nie ma jeszcze innych miejsc.",
-      "noMatch": "Żadne miejsce nie pasuje do wyszukiwania.",
+      "noMatchIn": "Żadne miejsce w {{location}} nie pasuje do „{{query}}”.",
+      "noMatchScope": "Filtr Miejsce ogranicza wyszukiwanie do {{location}}. Wybierz inne miejsce, żeby szukać tam.",
+      "elsewhereIntro": "Szukana nazwa występuje w innych miejscach — wybierz miejsce, żeby je tutaj zobaczyć:",
+      "elsewhereMore": "Pasuje więcej miejsc, niż pokazano; zawęź wyszukiwanie.",
+      "elsewhereFailed": "Nie udało się otworzyć tego miejsca.",
+      "elsewhereCheckFailed": "Nie udało się sprawdzić innych miejsc. Wybierz inne miejsce, żeby tam szukać.",
       "showMore": "Pokaż więcej",
       "selectAll": "Zaznacz wszystkie",
       "selectAria": "Zaznacz {{name}}",

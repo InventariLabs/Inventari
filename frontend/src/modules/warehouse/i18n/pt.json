@@ -1187,7 +1187,12 @@
         "description": "Escolha outro local ou adicione locais em Estoque."
       },
       "emptyNoShelf": "Este local ainda não tem locais dentro dele.",
-      "noMatch": "Nenhum local corresponde a esta busca.",
+      "noMatchIn": "Nenhum local em {{location}} corresponde a \"{{query}}\".",
+      "noMatchScope": "O filtro Local limita a busca a {{location}}. Escolha outro local para pesquisar lá.",
+      "elsewhereIntro": "A busca corresponde a locais noutro sítio — escolha um para o ver aqui:",
+      "elsewhereMore": "Há mais correspondências do que estas; refine a busca.",
+      "elsewhereFailed": "Não foi possível abrir esse local.",
+      "elsewhereCheckFailed": "Não foi possível verificar outros locais. Escolha outro local para pesquisar lá.",
       "showMore": "Mostrar mais",
       "selectAll": "Selecionar tudo",
       "selectAria": "Selecionar {{name}}",

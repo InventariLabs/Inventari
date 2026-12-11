@@ -1260,6 +1260,16 @@ These are found and not fixed in this release; each goes out in 0.15.0.
   offers to clear it, instead of leaving an empty page under a bare "0 results"
   count: the reader could not tell a search that found nothing from their
   lists having disappeared.
+- Searching *Codes and labels* for a shelf that stands elsewhere no longer
+  says nothing matches: the answer names the location the search was limited
+  to, lists the locations elsewhere that match, and opens the one the reader
+  picks, so a shelf searched for by its name or code is not mistaken for one
+  that does not exist.
+- A scanned product's stock sheet names the unit on every figure it prints,
+  not only in its total: the quantity beside a record's − and + buttons, its
+  reserved and available line, and the *Remove* button now read "5 kg" and
+  *Remove 1 kg*, so nobody has to guess whether a kilogram or a piece will
+  leave the shelf.
 - Entering the stock a recipe lacks refuses a negative amount paid instead of
   accepting it: the price field says the amount cannot be negative, and
   *Add* stays unavailable until it is corrected, so the stock is not written.

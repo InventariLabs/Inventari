@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
 import { onePage } from "@/test/mocks/page";
 import { fireEvent, render, screen, waitFor, within } from "@/test/utils";
+import { gate } from "@/test/time";
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
 import { useFormGuardStore } from "@/store/formGuardStore";
@@ -51,6 +52,24 @@ const shelfC = {
   sequence: 30,
   items_count: 0,
   subtree_items_count: 0,
+};
+
+/** A shelf that stands in another top-level place than the page opens on. */
+const pantryShelf = {
+  ...shelfA,
+  id: "pantry-shelf-a",
+  name: "Shelf A",
+  parent_id: "pantry",
+  short_code: "P-01",
+};
+
+const pantryBuilding = {
+  ...warehouse,
+  id: "pantry",
+  name: "Pantry Building",
+  short_code: "P",
+  sequence: null,
+  children: [pantryShelf],
 };
 
 const capacityEntries = [
@@ -160,6 +179,10 @@ function flatRows(nodes: TreeNode[], above = ""): Record<string, unknown>[] {
 function serveLocations(
   tree: TreeNode[] | (() => TreeNode[]),
   onTableRead?: () => void,
+  options?: {
+    holdElsewhere?: Promise<void>;
+    failElsewhere?: boolean;
+  },
 ) {
   const below = (rows: Record<string, unknown>[], id: string): Set<string> => {
     const ids = new Set<string>();
@@ -173,7 +196,7 @@ function serveLocations(
     walk(id);
     return ids;
   };
-  return http.get("/api/v1/locations", ({ request }) => {
+  return http.get("/api/v1/locations", async ({ request }) => {
     const rows = flatRows(typeof tree === "function" ? tree() : tree);
     const params = new URL(request.url).searchParams;
     const under = params.get("under");
@@ -182,6 +205,14 @@ function serveLocations(
     const needle = params.get("q")?.toLowerCase();
     const limit = Number(params.get("limit") ?? 50);
     const offset = Number(params.get("offset") ?? 0);
+    // The search outside the chosen place, as the empty answer asks for it.
+    const elsewhereRead = Boolean(needle) && !under && !params.get("top_level");
+    if (elsewhereRead && options?.holdElsewhere) {
+      await options.holdElsewhere;
+    }
+    if (elsewhereRead && options?.failElsewhere) {
+      return HttpResponse.json({ detail: "Unavailable" }, { status: 503 });
+    }
     const matching = rows.filter(
       (row) =>
         (!params.get("top_level") || row.parent_id === null) &&
@@ -706,6 +737,153 @@ describe("DocumentsLocationsPage — the shelves of one warehouse", () => {
     await userEvent.click(await screen.findByText("Quarantine"));
     expect(
       await screen.findByRole("button", { name: /Quarantine/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("names the chosen place when a search finds nothing there", async () => {
+    serveOverview({
+      tree: [{ ...warehouse, children: [shelfB, shelfC] }, pantryBuilding],
+    });
+    render(<DocumentsLocationsPage />);
+    await screen.findByText("Shelf B");
+
+    await userEvent.type(
+      screen.getByPlaceholderText("Search by location name or code"),
+      "zzz",
+    );
+
+    // A search is limited to the chosen place; the answer must say so rather
+    // than let the reader conclude the place does not exist.
+    expect(
+      await screen.findByText('No location in Main Warehouse matches "zzz".'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /The Location filter limits the search to Main Warehouse/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("lists a shelf from another place and moves the filter to it", async () => {
+    serveOverview({
+      tree: [{ ...warehouse, children: [shelfB, shelfC] }, pantryBuilding],
+    });
+    server.use(
+      http.get("/api/v1/locations/:id/breadcrumb", () =>
+        HttpResponse.json([
+          { id: "pantry", name: "Pantry Building" },
+          { id: "pantry-shelf-a", name: "Shelf A" },
+        ]),
+      ),
+    );
+    render(<DocumentsLocationsPage />);
+    await screen.findByText("Shelf B");
+
+    await userEvent.type(
+      screen.getByPlaceholderText("Search by location name or code"),
+      "Shelf A",
+    );
+
+    const elsewhere = await screen.findByRole("button", {
+      name: /Pantry Building → Shelf A \(P-01\)/,
+    });
+    expect(
+      screen.getByText(
+        /The search matches locations elsewhere — pick one to see it here:/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("P-01")).not.toBeInTheDocument();
+
+    await userEvent.click(elsewhere);
+
+    // The filter moves to the place that holds the shelf, and the search keeps
+    // the row the reader was after.
+    expect(await screen.findByText("P-01")).toBeInTheDocument();
+    expect(
+      screen.getByRole("combobox", { name: /Location/ }),
+    ).toHaveTextContent("Pantry Building");
+  });
+
+  it("does not look outside the chosen place when the search matches there", async () => {
+    const outsideReads: URLSearchParams[] = [];
+    const listen = ({ request }: { request: Request }) => {
+      const url = new URL(request.url);
+      if (!url.pathname.endsWith("/locations")) return;
+      const params = url.searchParams;
+      if (params.get("q") && !params.get("under")) outsideReads.push(params);
+    };
+    serveOverview();
+    server.events.on("request:start", listen);
+    try {
+      render(<DocumentsLocationsPage />);
+      await screen.findByText("Shelf A");
+
+      await userEvent.type(
+        screen.getByPlaceholderText("Search by location name or code"),
+        "Shelf A",
+      );
+      await waitFor(() => {
+        expect(screen.queryByText("Shelf B")).not.toBeInTheDocument();
+        expect(screen.getByText("Shelf A")).toBeInTheDocument();
+      });
+
+      expect(outsideReads).toHaveLength(0);
+    } finally {
+      server.events.removeListener("request:start", listen);
+    }
+  });
+
+  it("does not claim nothing matches while other locations are still being checked", async () => {
+    const tree = [{ ...warehouse, children: [shelfB, shelfC] }, pantryBuilding];
+    const otherPlaces = gate();
+    serveOverview({ tree });
+    server.use(
+      serveLocations(tree, undefined, { holdElsewhere: otherPlaces.promise }),
+    );
+    render(<DocumentsLocationsPage />);
+    await screen.findByText("Shelf B");
+
+    await userEvent.type(
+      screen.getByPlaceholderText("Search by location name or code"),
+      "Shelf A",
+    );
+
+    // Until every location has answered, the page asks the reader to wait
+    // rather than letting "nothing matches" speak for shelves it has not
+    // looked at yet.
+    expect(
+      await screen.findByRole("status", { name: "Loading" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/No location in Main Warehouse matches/),
+    ).not.toBeInTheDocument();
+
+    otherPlaces.open();
+    expect(
+      await screen.findByRole("button", {
+        name: /Pantry Building → Shelf A \(P-01\)/,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("says other locations could not be checked instead of answering for them", async () => {
+    const tree = [{ ...warehouse, children: [shelfB, shelfC] }, pantryBuilding];
+    serveOverview({ tree });
+    server.use(serveLocations(tree, undefined, { failElsewhere: true }));
+    render(<DocumentsLocationsPage />);
+    await screen.findByText("Shelf B");
+
+    await userEvent.type(
+      screen.getByPlaceholderText("Search by location name or code"),
+      "Shelf A",
+    );
+
+    // A failed lookup elsewhere says so: the search is still limited to the
+    // chosen location, and the reader is told which next step remains.
+    expect(
+      await screen.findByText(
+        "Could not check other locations. Pick another location to search there.",
+      ),
     ).toBeInTheDocument();
   });
 
