@@ -19,6 +19,11 @@ says what the release does rather than what changed since them.
   failed with "Operation on closed image" and neither photo scanning nor the
   vision connection test could use it. The picture now stays open until the
   request has been serialised.
+- The delivery log of a webhook shows what the server holds each time it is
+  opened, including the delivery a test just made. It kept the first answer
+  for five minutes, so the toast of a failed test sent the reader to a log
+  that still showed the rows from before it; a test, a reactivation and an
+  edit now refresh the log as well.
 - Adding the stock a recipe is short of asks which location it goes to instead
   of taking the first one for every ingredient, keeps long ingredient names
   whole on a phone, and reads the amount paid back as a price per kilogram or
