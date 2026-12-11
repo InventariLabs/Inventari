@@ -117,7 +117,12 @@ function LineCard({
     documentHasExecution(document) &&
     doneQuantity !== expectedQuantity &&
     !raisedTypedCount;
-  const shortfall = shortfallOnLot(line, doneQuantity, expectedQuantity);
+  const shortfall = shortfallOnLot(
+    line,
+    doneQuantity,
+    expectedQuantity,
+    document.status,
+  );
   const executionSummary = shortfall
     ? t("detail.executionSummaryShortOnLot", {
         done: formatQuantity(doneQuantity),

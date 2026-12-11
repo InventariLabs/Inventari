@@ -255,6 +255,46 @@ describe("DocumentDetailLinesCard — quantity column", () => {
     ).toHaveLength(2);
   });
 
+  it("does not call a lot short while the receipt is still being worked", () => {
+    // While a receipt is in progress, done < planned is work left, not a
+    // shortage: neither the lot nor the document has said anything is short.
+    renderCard([
+      line({
+        id: "l1",
+        name: "Jars",
+        quantity: "10",
+        expected_quantity: "10",
+        done_quantity: "3",
+        batch_number: "A",
+      }),
+    ]);
+
+    expect(
+      screen.getAllByText(/done 3 \/ planned 10/i).length,
+    ).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText(/shortage on this lot/i)).not.toBeInTheDocument();
+  });
+
+  it("names a declared shortage on a lot before the document completes", () => {
+    // A receiver recorded the shortage on the line, so the missing rest is a
+    // fact to name even while the rest of the document is still being worked.
+    renderCard([
+      line({
+        id: "l1",
+        name: "Jars",
+        quantity: "10",
+        expected_quantity: "10",
+        done_quantity: "3",
+        batch_number: "A",
+        discrepancy_code: "SHORTAGE",
+      }),
+    ]);
+
+    expect(
+      screen.getAllByText("Done 3 / planned 10 · shortage on this lot: 7"),
+    ).toHaveLength(2);
+  });
+
   it("prints done 0 for an untouched line while its neighbours have moved", () => {
     // On a part-done receipt an untouched line printed the planned number
     // alone - the same contradiction as the tooltip: the column said 3,

@@ -189,6 +189,7 @@ export function DocumentDetailLinesCard({
                       line,
                       doneQuantity,
                       expectedQuantity,
+                      document.status,
                     );
                     const executionSummary = shortfall
                       ? t("detail.executionSummaryShortOnLot", {

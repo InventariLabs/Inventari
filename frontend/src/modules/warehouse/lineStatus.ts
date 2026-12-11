@@ -98,23 +98,33 @@ export function isRaisedTypedCount(
 }
 
 /**
- * What a line's lot is short of its plan, when the line names a lot.
+ * What a line's lot is short of its plan, when the line names a lot and the
+ * shortfall is a fact rather than work left.
  *
- * A delivery that arrived in several lots keeps the whole shortfall on the
- * first lot's line, so that line plans more than its lot brought. Its plan
+ * A delivery that arrived short in several lots keeps the whole shortfall on
+ * the first lot's line, so that line plans more than its lot brought. Its plan
  * alone then read as a plan for the lot; naming the shortfall beside it says
- * where the rest of the plan is owed. A line with no lot keeps the plain
- * pair, because there is no lot to attribute the rest to.
+ * where the rest of the plan is owed. While the document is still being
+ * worked, done < planned is work left, not a shortage: only a line the
+ * receiver marked SHORTAGE, or a completed document, declares one. A line with
+ * no lot keeps the plain pair, because there is no lot to attribute the rest
+ * to.
  */
 export function shortfallOnLot(
-  line: Pick<DocumentLine, "batch_number" | "serial_number" | "expiry_date">,
+  line: Pick<
+    DocumentLine,
+    "batch_number" | "serial_number" | "expiry_date" | "discrepancy_code"
+  >,
   doneQuantity: number,
   expectedQuantity: number,
+  documentStatus: string,
 ): number {
   const namesALot =
     Boolean(line.batch_number) ||
     Boolean(line.serial_number) ||
     Boolean(line.expiry_date);
+  const shortfallDeclared =
+    line.discrepancy_code === "SHORTAGE" || documentStatus === "COMPLETED";
   const shortfall = expectedQuantity - doneQuantity;
-  return namesALot && shortfall > 0 ? shortfall : 0;
+  return namesALot && shortfallDeclared && shortfall > 0 ? shortfall : 0;
 }
