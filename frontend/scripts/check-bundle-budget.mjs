@@ -1036,11 +1036,23 @@ const dist = join(root, "dist");
  * ceiling kept that room; 145 of it comes back, from 695 to 550 — a step of
  * five above the 544.8 build. The eager English fallback never entered a screen
  * budget, so it is not the source of this room.
+ *
+ * Re-measured 2026-12-11 on the branch that closes small recipe, production
+ * and settings findings, merged with the development line at 30abdb4571: the
+ * line alone measures app first paint at 424.97 KiB gz, 28 bytes under its
+ * 425, and the merged tree 425.02. It is copy, not an import: the refused
+ * finish saying why "Already made" accepts the same shortage, and the plural
+ * forms of the servings a cost is for, add 69 bytes to the Polish maker and
+ * recipes catalogs, and the core catalog gives 19 back. App first paint moves
+ * one step, 425 to 430; the phone screens stand under theirs (login 307.7 of
+ * 310, launcher 444.9 of 445, start 568.0 of 570, receive 516.6 of 520, issue
+ * 519.6 of 520, history 538.7 of 540, products 545.9 of 550, initial 198.9 of
+ * 245).
  */
 const BUDGETS = {
   initial: 245,
   signIn: 305,
-  appFirstPaint: 425,
+  appFirstPaint: 430,
 };
 
 /**
