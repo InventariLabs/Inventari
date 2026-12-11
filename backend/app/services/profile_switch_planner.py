@@ -33,6 +33,7 @@ from typing import TYPE_CHECKING
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.exceptions import CodedConflictError
+from app.core.module_safety import VIRTUAL_TOGGLEABLE_MODULES, is_withheld
 
 if TYPE_CHECKING:
     from app.core._base_module import BaseModule
@@ -107,8 +108,6 @@ def build_profile_switch_plan(
         ProfileSwitchError: If the target is invalid (unknown module,
             premium not allowed, dependency cycle, missing required dep).
     """
-    from app.core.module_safety import is_withheld
-
     # A module this instance keeps off takes no part in the plan: a profile
     # that names it is applied without it, and one an organization already
     # holds is neither disabled nor reported, only carried into the result.
@@ -198,8 +197,6 @@ def _validate_profile_modules(
     ``partners``) are permitted — they are legitimate profile members that
     the apply path persists directly on ``Organization.enabled_modules``.
     """
-    from app.core.module_safety import VIRTUAL_TOGGLEABLE_MODULES
-
     unknown = sorted(target - registered - always_on - VIRTUAL_TOGGLEABLE_MODULES)
     if unknown:
         raise ProfileSwitchError(
