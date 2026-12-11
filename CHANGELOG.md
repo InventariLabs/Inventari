@@ -272,6 +272,12 @@ says what the release does rather than what changed since them.
   about 120 KiB less for a Polish reader, and half a second sooner on a slow
   phone. The equipment confirmation page opened from an e-mail adds the
   equipment translations alone.
+- After signing in, the application downloads the translations of the modules
+  your organization has switched on, not those of every module: about 45 KiB
+  less for a Polish reader on the warehouse profile, and more with fewer
+  modules. A module switched on later brings its translations with it, and a
+  screen that names a switched-off module, such as the audit log, fetches them
+  when it needs them.
 - A receiving scan that carries another lot or expiry date than its line
   already holds is kept as a further lot of the line. It used to be added to
   the quantity, and the lot and date it carried were dropped.

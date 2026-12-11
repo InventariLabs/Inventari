@@ -1,4 +1,4 @@
-import { afterEach, describe, it, expect, vi } from "vitest";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import i18n from "i18next";
 
 import type { FrontendModule } from "./moduleInterfaces";
@@ -116,6 +116,49 @@ describe("applyI18nOverrides", () => {
 
     applyI18nOverrides([], h.modules, h.applied, h.saved);
     expect(i18n.t("inventory:nav.items")).toBe("Products");
+  });
+});
+
+describe("an override of a catalog that is not loaded", () => {
+  // A switched-off module's catalog is not fetched, and a bundle holding the
+  // override alone would read to i18next as that catalog, already in.
+  const NS = "webhooks";
+  const catalog = structuredClone(
+    i18n.getResourceBundle("en", NS) as Record<string, unknown>,
+  );
+  const mod = makeModule("test-i18n-early", {
+    en: { [`${NS}:title`]: "Hooks" },
+  });
+
+  beforeEach(() => {
+    i18n.removeResourceBundle("en", NS);
+  });
+
+  afterEach(() => {
+    i18n.addResourceBundle("en", NS, structuredClone(catalog));
+  });
+
+  it("leaves the namespace unloaded, and applies when the catalog lands", () => {
+    const h = harness(mod);
+
+    applyI18nOverrides([mod.name], h.modules, h.applied, h.saved);
+    expect(i18n.hasResourceBundle("en", NS)).toBe(false);
+
+    i18n.addResourceBundle("en", NS, structuredClone(catalog));
+    noteCatalogLanded("en", NS, catalog, h.modules, h.applied, h.saved);
+    expect(i18n.t(`${NS}:title`)).toBe("Hooks");
+
+    applyI18nOverrides([], h.modules, h.applied, h.saved);
+    expect(i18n.t(`${NS}:title`)).toBe("Webhooks");
+  });
+
+  it("is withdrawn without leaving an empty bundle behind", () => {
+    const h = harness(mod);
+
+    applyI18nOverrides([mod.name], h.modules, h.applied, h.saved);
+    applyI18nOverrides([], h.modules, h.applied, h.saved);
+
+    expect(i18n.hasResourceBundle("en", NS)).toBe(false);
   });
 });
 
