@@ -94,7 +94,9 @@ function IngredientRow({
       className="flex flex-wrap items-start gap-2"
       data-testid="maker-new-recipe-ingredient"
     >
-      <p className="min-w-40 flex-1 pt-2 text-sm font-medium text-on">
+      {/* A line of its own on a phone: beside the quantity it left no room
+          for the unit and the remove button, which wrapped under it. */}
+      <p className="w-full text-sm font-medium text-on sm:w-auto sm:min-w-40 sm:flex-1 sm:pt-2">
         {product.name}
       </p>
       <Input

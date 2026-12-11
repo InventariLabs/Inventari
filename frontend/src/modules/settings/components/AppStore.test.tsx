@@ -216,6 +216,25 @@ describe("AppStore trust badges", () => {
     });
   });
 
+  it("gives an always-on module one status badge, saying so", async () => {
+    // Two badges, "Enabled" and "Always on", wrapped the second onto a line
+    // of its own, out of step with the status on the neighbouring cards.
+    vi.spyOn(modulesCtx, "useModules").mockReturnValue({
+      enabledModules: ["webhooks"],
+      isModuleEnabled: (name: string) => name === "webhooks",
+      isLoading: false,
+      refreshModules: vi.fn(),
+      focusModule: null,
+      hiddenModules: [],
+    });
+    await withLanguage("en", async () => {
+      render(<AppStore />, { wrapper: Wrapper });
+
+      expect(await screen.findByText("Always on")).toBeInTheDocument();
+      expect(screen.queryByText("Enabled")).not.toBeInTheDocument();
+    });
+  });
+
   it("draws Deactivate as a button on the tinted card of a module that is on", async () => {
     // The raised fill all but vanished on that tint: the word sat on the card
     // like plain text beside a solid Activate on the cards that are off.
@@ -529,19 +548,16 @@ describe("AppStore optional companions", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("names the switched-off companion on a module that is already on", async () => {
-    // A module running without its companion is where the gap matters most:
-    // the card says why part of it is missing, in the present tense.
+  it("says the same of a module that is on as of one that is off", async () => {
+    // The module works without its companion either way: a second sentence
+    // calling the integration unavailable would contradict the first.
     withEnabled(["recipes"]);
     render(<AppStore />, { wrapper: Wrapper });
 
-    const names = mt("modules.shopping_lists.name");
     expect(
-      await screen.findByText(
-        t("appStore.optionalCompanionsOffHint", { names }),
-      ),
+      await screen.findByText(hintWith(mt("modules.shopping_lists.name"))),
     ).toBeInTheDocument();
-    expect(screen.queryByText(hintWith(names))).not.toBeInTheDocument();
+    expect(screen.queryByText(/unavailable/i)).not.toBeInTheDocument();
   });
 
   it("lists several switched-off companions without agreeing with them", async () => {
@@ -582,9 +598,9 @@ describe("AppStore optional companions", () => {
     render(<AppStore />, { wrapper: Wrapper });
 
     const names = `${mt("modules.approvals.name")}, ${mt("modules.purchase_orders.name")}`;
-    const hint = t("appStore.optionalCompanionsOffHint", { names });
+    const hint = hintWith(names);
     expect(await screen.findByText(hint)).toBeInTheDocument();
-    // In English the old wording read "Approvals, Purchase Orders is not …".
+    // No verb or pronoun agrees with the names, which may be two.
     expect(hint).not.toMatch(/\{\{|\bis not\b|\bwith it\b/);
   });
 
@@ -594,11 +610,7 @@ describe("AppStore optional companions", () => {
 
     await screen.findByText(mt("modules.recipes.name"));
     expect(
-      screen.queryByText(
-        t("appStore.optionalCompanionsOffHint", {
-          names: mt("modules.shopping_lists.name"),
-        }),
-      ),
+      screen.queryByText(hintWith(mt("modules.shopping_lists.name"))),
     ).not.toBeInTheDocument();
   });
 

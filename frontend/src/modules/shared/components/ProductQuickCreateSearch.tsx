@@ -40,6 +40,8 @@ interface ProductQuickCreateSearchProps<T extends ProductComboboxOption> {
   /** Name the search opens with — see `ProductCombobox`'s `initialQuery`. */
   initialQuery?: string;
   renderOptionMeta?: (product: T) => React.ReactNode;
+  /** Hears the text in the box — see `ProductCombobox`'s `onQueryChange`. */
+  onQueryChange?: (query: string) => void;
 }
 
 /** The unit a freshly made product was made in, for the caller's own line. */
@@ -213,6 +215,7 @@ export function ProductQuickCreateSearch<T extends ProductComboboxOption>({
   defaultUomSymbol,
   initialQuery,
   renderOptionMeta,
+  onQueryChange,
 }: ProductQuickCreateSearchProps<T>) {
   return (
     <ProductCombobox
@@ -225,6 +228,7 @@ export function ProductQuickCreateSearch<T extends ProductComboboxOption>({
       initialQuery={initialQuery}
       maxLength={PRODUCT_NAME_MAX_LENGTH}
       renderOptionMeta={renderOptionMeta}
+      onQueryChange={onQueryChange}
       renderNoResults={(query, select) => (
         <ProductQuickCreatePanel
           query={query}

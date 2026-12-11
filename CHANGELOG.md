@@ -14,6 +14,28 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- In Polish and the other languages that write a decimal comma, an
+  ingredient's price, a recipe's processing loss, what a batch made and what
+  it used now show and take the comma while you type.
+- A recipe's page names the missing ingredients with their amounts instead of
+  only counting them, and the estimated cost at the top says how many
+  servings it is for. A run's ingredient table names the unit beside every
+  unit cost, so a price per gram no longer sits unmarked beside one per
+  kilogram.
+- A batch refused for missing stock now says "finish", as its button does,
+  and why it is refused although "Already made" accepts the same shortage.
+- A new recipe in Production says, while you type what you are making, that
+  the name still has to be picked from the list or added there. On a phone
+  each ingredient's quantity, unit and remove button share one row.
+- Smaller repairs: the unit conversion tables line up column under column;
+  "Packaging" in Polish and "Peanuts" in the allergen list are no longer
+  broken or cut; the ingredient name field shows the same focus ring as the
+  others; the quantities on a recipe's cost tab line up; `/maker/recipes`
+  opens the recipe list instead of "not found"; saving mail or organization
+  settings answers "Saved" instead of "Success"; a module card describes a
+  missing companion module the same way before and after you switch it on; and
+  an always-on module shows one status badge, "Always on", instead of two.
+
 - A Google AI connection reads photographs again: each picture was closed
   before the request left the server, so every request with a photo to Google
   failed with "Operation on closed image" and neither photo scanning nor the

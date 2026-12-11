@@ -43,6 +43,19 @@ async function nextFrame() {
 }
 
 describe("ProductCombobox", () => {
+  it("tells the caller what is typed, and that a pick has emptied it", async () => {
+    const user = userEvent.setup();
+    search.mockResolvedValue([stub("Latte cups")]);
+    const onQueryChange = vi.fn();
+    render(<ProductCombobox {...baseProps} onQueryChange={onQueryChange} />);
+
+    await user.type(screen.getByRole("combobox"), "la ");
+    expect(onQueryChange).toHaveBeenLastCalledWith("la");
+
+    await user.click(await screen.findByRole("option"));
+    expect(onQueryChange).toHaveBeenLastCalledWith("");
+  });
+
   it("queries the search function once per 250 ms of typing", async () => {
     // Fake timers give the assertion a clock: the debounce must collapse a
     // burst of keystrokes into one query, and the promise resolves inside the

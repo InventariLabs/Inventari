@@ -64,6 +64,8 @@ const t = (key: string, opts?: Record<string, unknown>) => {
   // Unit symbols resolve through common:units.<symbol> with the symbol as
   // the default; a stub that echoed the key would corrupt every quantity.
   if (key.startsWith("common:units.")) return String(opts?.defaultValue ?? key);
+  if (key === "common:priceForAmount.perUnit")
+    return `${opts?.price} / ${opts?.unit}`;
   return key;
 };
 
@@ -197,7 +199,7 @@ describe("ProductionIngredientsTable — one header, one meaning", () => {
     // The rate and the amount are both present and both named.
     expect(screen.getAllByText(t(UNIT_HEADER))[0]).toBeInTheDocument();
     expect(screen.getAllByText(t(LINE_HEADER))[0]).toBeInTheDocument();
-    expect(screen.getByText("$45.00")).toBeInTheDocument();
+    expect(screen.getByText("$45.00 / kg")).toBeInTheDocument();
     expect(screen.getByText("$9,000.00")).toBeInTheDocument();
   });
 
@@ -205,7 +207,7 @@ describe("ProductionIngredientsTable — one header, one meaning", () => {
     render(<ProductionIngredientsTable lines={[line]} isPlanned={false} />);
     expect(screen.getAllByText(t(UNIT_HEADER))[0]).toBeInTheDocument();
     expect(screen.getAllByText(t(LINE_HEADER))[0]).toBeInTheDocument();
-    expect(screen.getByText("$45.00")).toBeInTheDocument();
+    expect(screen.getByText("$45.00 / kg")).toBeInTheDocument();
     // 200 kg at $45 — the line amount, not a rate in its place.
     expect(screen.getByText("$9,000.00")).toBeInTheDocument();
   });
@@ -243,7 +245,7 @@ describe("ProductionIngredientsTable — one header, one meaning", () => {
     );
     const draftHead = screen.getAllByText(t(UNIT_HEADER))[0].textContent;
     const draftValues = [
-      screen.getByText("$45.00"),
+      screen.getByText("$45.00 / kg"),
       screen.getByText("$9,000.00"),
     ];
     draft.unmount();
@@ -251,7 +253,7 @@ describe("ProductionIngredientsTable — one header, one meaning", () => {
     render(<ProductionIngredientsTable lines={[line]} isPlanned={false} />);
     // Same headers, same values under them.
     expect(screen.getAllByText(t(UNIT_HEADER))[0].textContent).toBe(draftHead);
-    expect(screen.getByText("$45.00").textContent).toBe(
+    expect(screen.getByText("$45.00 / kg").textContent).toBe(
       draftValues[0].textContent,
     );
     expect(screen.getByText("$9,000.00").textContent).toBe(
@@ -600,7 +602,7 @@ describe("ProductionIngredientsTable — a small amount reads as a cook says it"
       />,
     );
 
-    expect(screen.getByText("$0.007")).toBeInTheDocument();
+    expect(screen.getByText("$0.007 / g")).toBeInTheDocument();
     expect(screen.getByText("$0.47")).toBeInTheDocument();
     expect(screen.queryByText("$0.01")).toBeNull();
   });
@@ -622,7 +624,7 @@ describe("ProductionIngredientsTable — a small amount reads as a cook says it"
       />,
     );
 
-    expect(screen.getByText("$0.0152")).toBeInTheDocument();
+    expect(screen.getByText("$0.0152 / g")).toBeInTheDocument();
     expect(screen.getByText("$9.12")).toBeInTheDocument();
     expect(screen.queryByText("$0.02")).toBeNull();
   });
@@ -648,7 +650,7 @@ describe("ProductionIngredientsTable — a small amount reads as a cook says it"
       />,
     );
 
-    expect(screen.getByText("$0.007")).toBeInTheDocument();
+    expect(screen.getByText("$0.007 / g")).toBeInTheDocument();
     expect(screen.getByText("$0.47")).toBeInTheDocument();
     expect(screen.queryByText("$0.01")).toBeNull();
   });

@@ -362,7 +362,8 @@
   },
   "cost": {
     "title": "Coût estimé",
-    "per_servings": "pour {{servings}} portions",
+    "per_servings_one": "pour {{count}} portion",
+    "per_servings_other": "pour {{count}} portions",
     "coverage": "{{pct}} % des ingrédients avec prix",
     "mixed_currencies": "Prix en devises mixtes",
     "no_data": "Aucune donnée de prix disponible pour cette recette",

@@ -12,7 +12,12 @@ import {
 } from "@/modules/maker/hooks/useOpenDraftsOfRecipe";
 import { useUpdateMakerRecipe } from "@/modules/maker/hooks/useRecipes";
 import { weight } from "@/modules/maker/lib/weight";
-import { formatDecimalQty, formatQuantityValue } from "@/utils/formatters";
+import {
+  decimalForInput,
+  formatDecimalQty,
+  formatQuantityValue,
+  typedDecimal,
+} from "@/utils/formatters";
 import type { MakerRecipe } from "@/modules/maker/types/maker";
 
 /**
@@ -56,7 +61,7 @@ export function ExpectedLossEditor({ recipe }: { recipe: MakerRecipe }) {
 
   function submit() {
     if (draft === null) return;
-    const value = draft.trim() === "" ? null : draft.trim();
+    const value = draft.trim() === "" ? null : typedDecimal(draft);
     const number = Number(value);
     if (
       value !== null &&
@@ -81,7 +86,7 @@ export function ExpectedLossEditor({ recipe }: { recipe: MakerRecipe }) {
         size="contentSm"
         variant="ghost"
         className="h-7 min-h-11 md:min-h-0 shrink-0"
-        onClick={() => setDraft(stated != null ? formatDecimalQty(stated) : "")}
+        onClick={() => setDraft(decimalForInput(stated))}
         aria-label={t("expectedLoss.edit")}
         data-testid="maker-expected-loss-edit"
       >
@@ -99,10 +104,7 @@ export function ExpectedLossEditor({ recipe }: { recipe: MakerRecipe }) {
         </span>
         <Input
           wrapperClassName="w-20"
-          type="number"
-          step="0.1"
-          min="0"
-          max="99.9"
+          inputMode="decimal"
           suffix="%"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}

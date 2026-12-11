@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { DateInput } from "@/components/ui/DateInput";
 import { PastDayNote } from "@/modules/maker/components/PastDayNote";
-import { Checkbox, QUANTITY_STEP } from "@/module-sdk";
+import { Checkbox } from "@/module-sdk";
 import { Input } from "@/components/ui/Input";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { todayIso } from "@/utils/formatters";
@@ -101,10 +101,8 @@ export function CompleteRunDialog({
           <Input
             label={t("detail.completeConfirm.actualQtyLabel")}
             suffix={unitLabel(t, order.output_uom_symbol) || undefined}
-            type="number"
-            step={QUANTITY_STEP}
-            min="0"
-            value={run.actualQty}
+            inputMode="decimal"
+            value={run.actualQtyText}
             onChange={(e) => run.setActualQty(e.target.value)}
             data-testid="maker-complete-actual-qty-input"
           />

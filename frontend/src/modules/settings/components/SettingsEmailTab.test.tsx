@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import SettingsEmailTab from "./SettingsEmailTab";
+import { toast } from "sonner";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), loading: vi.fn() },
@@ -123,6 +124,22 @@ describe("SettingsEmailTab — a field reported wrong", () => {
     const sender = await screen.findByLabelText("Sender Name");
     expect(sender).toHaveValue("");
     expect(sender).toHaveAttribute("placeholder", "Test Org");
+  });
+});
+
+describe("SettingsEmailTab — saving", () => {
+  it("says the settings were saved", async () => {
+    mockSmtp({ host: "relay.internal", port: 25, user: "", password: "" });
+    server.use(
+      http.put("*/organizations/my", () => HttpResponse.json(baseOrg)),
+    );
+    await renderExpanded();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: /Save Email Settings/ }),
+    );
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Saved"));
   });
 });
 

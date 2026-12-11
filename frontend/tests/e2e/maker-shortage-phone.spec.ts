@@ -260,7 +260,7 @@ for (const viewport of VIEWPORTS) {
       await finish.getByRole("button", { name: "Finish batch" }).click();
 
       const refusal = page.getByRole("alertdialog", {
-        name: "Cannot complete — insufficient stock",
+        name: "Cannot finish the batch — not enough stock",
       });
       await expect(refusal).toBeVisible({ timeout: 15000 });
       const card = refusal

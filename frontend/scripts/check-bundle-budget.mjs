@@ -1073,6 +1073,13 @@ const dist = join(root, "dist");
  * down to the first step of five that leaves 2 KiB: app first paint 385,
  * launcher 405, start 525, receive 475, issue 480, history 500, products 505.
  * Copy in a module outside the list moves none of them.
+ *
+ * Re-measured 2026-12-11 on the merge of that line with the branch that closes
+ * small recipe, production and settings findings: its copy in the maker and
+ * recipes catalogs takes app first paint from 379.9 to 380.0, still under the
+ * 385 the line set, and the phone screens stand under theirs (login 307.9 of
+ * 310, launcher 399.9 of 405, start 523.0 of 525, receive 471.6 of 475, issue
+ * 474.6 of 480, history 493.7 of 500, products 501.0 of 505).
  */
 const BUDGETS = {
   initial: 245,

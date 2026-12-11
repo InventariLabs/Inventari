@@ -17,7 +17,8 @@ import ServingsSelector from "./ServingsSelector";
 import { Card } from "@/components/ui/Card";
 import { useModules } from "@/contexts/ModulesContext";
 import type { IngredientAvailability } from "@/modules/recipes/types/core";
-import { isSpiceQuantity } from "../utils";
+import { unitLabel } from "@/lib/i18nHelpers";
+import { fmtQty, isSpiceQuantity } from "../utils";
 import { onOtherListsMessage } from "@/modules/shared/lib/shoppingOverlap";
 
 /**
@@ -141,6 +142,17 @@ export default function RecipeAvailabilityChecker({
   );
 
   const [spicesExpanded, setSpicesExpanded] = useState(false);
+
+  // What is missing, by name and amount: "Missing 1" beside an ingredient in
+  // grams read as one gram, or one of something unsaid.
+  const missingLine = () =>
+    `${t("availability.missing")}: ${avail?.ingredients
+      .filter((i) => i.status === "missing")
+      .map((i) => {
+        const amount = `${fmtQty(i.required_quantity)} ${unitLabel(t, i.required_uom)}`;
+        return `${i.name} (${amount.trim()})`;
+      })
+      .join(", ")}`;
 
   const { mainIngredients, spiceIngredients } = useMemo(() => {
     if (!avail?.ingredients)
@@ -289,7 +301,9 @@ export default function RecipeAvailabilityChecker({
                         unlinked ingredients get a self-explanatory label. */}
                     {status === "unknown"
                       ? t("availability.unknown_inline", { count })
-                      : `${t(`availability.${status}`)} ${count}`}
+                      : status === "missing"
+                        ? missingLine()
+                        : `${t(`availability.${status}`)} ${count}`}
                   </span>
                 ))}
             </div>
