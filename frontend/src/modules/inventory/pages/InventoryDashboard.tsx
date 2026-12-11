@@ -131,6 +131,12 @@ export default function InventoryDashboard() {
         linkLabel={t("common:dashboard.viewAll")}
         // Every record the heading counts, not every record there is.
         linkHref="/inventory/items?filter=needs-attention"
+        // The link opens the list, not the rows above it. Without this, a
+        // count of seven over five visible rows left two records — and the
+        // short product among them — with nothing on the card saying so.
+        showAllLabel={t("common:dashboard.attention.showAll", {
+          count: attentionItems.length,
+        })}
         quiet={{
           okText: t("common:dashboard.attention.quiet"),
           linkLabel: t("common:dashboard.products"),

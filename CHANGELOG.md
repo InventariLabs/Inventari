@@ -14,6 +14,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- On the inventory overview, an attention list longer than the five rows the
+  card names now offers the rest on the card (*Show all 7*), so a count of
+  seven no longer stands over five rows with a short product among the
+  missing ones.
 - In Polish and the other languages that write a decimal comma, an
   ingredient's price, a recipe's processing loss, what a batch made and what
   it used now show and take the comma while you type.

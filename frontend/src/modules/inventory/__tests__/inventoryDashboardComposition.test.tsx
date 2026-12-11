@@ -349,6 +349,48 @@ describe("the inventory overview", () => {
     await settle();
   });
 
+  it("offers the records past the fifth instead of hiding them under the count", async () => {
+    // Seven records need attention and the card names five at a time. The two
+    // past the fifth sit under a heading that still counts them; the card
+    // offers them itself, because its link opens the list, not the rows.
+    serve({
+      expired: [
+        record("cream", "Cream", "fridge"),
+        record("yoghurt", "Yoghurt", "fridge"),
+        record("kefir", "Kefir", "fridge"),
+        record("curd", "Curd", "fridge"),
+      ],
+      expiring: [
+        record("milk", "Milk", "fridge", { template_id: "t-milk" }),
+        record("butter", "Butter", "fridge"),
+      ],
+      low: [record("rice", "Rice", "fridge", { expiry_date: null })],
+    });
+    render(<InventoryDashboard />, { wrapper });
+
+    expect(
+      await screen.findByRole("heading", { name: "7 records need attention" }),
+    ).toBeInTheDocument();
+    const rows = () =>
+      screen.getAllByRole("listitem").filter((li) => {
+        const link = within(li).queryByRole("link");
+        return link?.getAttribute("href")?.startsWith("/inventory/items");
+      });
+    expect(rows()).toHaveLength(5);
+
+    const showAll = screen.getByRole("button", { name: "Show all 7" });
+    await userEvent.click(showAll);
+
+    const titles = rows().map((li) => within(li).getByRole("link").textContent);
+    expect(rows()).toHaveLength(7);
+    expect(titles).toContain("Butter");
+    expect(titles).toContain("Rice");
+    expect(
+      screen.queryByRole("button", { name: "Show all 7" }),
+    ).not.toBeInTheDocument();
+    await settle();
+  });
+
   it("does not call the places fine while the expiry reads are pending", async () => {
     // The tree answers first; the attention reads behind each place's bar
     // are still on their way. "In order" is a claim about those reads.
