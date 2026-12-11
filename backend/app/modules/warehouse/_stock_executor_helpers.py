@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import select
@@ -13,6 +13,9 @@ from app.core.public_api import core_api
 
 from ._wms_line_utils import _line_template_id
 from .models import Document, DocumentLine, DocumentRelation, DocumentStatus
+
+if TYPE_CHECKING:
+    from app.core.contracts import ItemDTO
 
 
 class CorrectionItemMissingError(AppException):
@@ -193,7 +196,9 @@ async def _apply_qty_change(
     return updated
 
 
-def _require_sufficient_stock(item: Any, qty: Decimal, item_id: UUID | None) -> None:
+def _require_sufficient_stock(
+    item: ItemDTO, qty: Decimal, item_id: UUID | None
+) -> None:
     """Raise ValueError if this one record holds less stock than requested.
 
     The record's own quantity is the whole truth only where there is no
@@ -239,7 +244,7 @@ async def _require_stock_at(
     db: AsyncSession,
     doc: Document,
     *,
-    item: Any,
+    item: ItemDTO,
     quantity: Decimal,
     template_id: UUID | None,
     location_id: UUID | None,
@@ -454,7 +459,7 @@ def _price_per_stock_unit(
 
 
 def line_source_shelf(
-    line: DocumentLine, doc: Document, item: Any | None
+    line: DocumentLine, doc: Document, item: ItemDTO | None
 ) -> UUID | None:
     """The shelf a line takes from: its own pin, else the document's, else the record's.
 
@@ -476,7 +481,7 @@ async def _adopt_card_async(
     db: AsyncSession,
     doc: Document,
     line: DocumentLine,
-    item: Any,
+    item: ItemDTO,
     *,
     user_id: UUID,
     unit_confirmed_over_template: bool = False,
@@ -539,7 +544,7 @@ async def _post_opening_balance_async(
     db: AsyncSession,
     doc: Document,
     *,
-    item: Any,
+    item: ItemDTO,
     template_id: UUID | None,
     location_id: UUID | None,
     user_id: UUID,

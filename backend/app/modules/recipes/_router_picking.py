@@ -2,6 +2,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
+from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,6 +25,7 @@ from app.core.exceptions import (
 from app.core.module_sdk import PaginatedResponse
 from app.i18n.service import get_current_lang
 
+from ._types import HasId
 from .models import PickingSession
 from .schemas import (
     CookingHistoryItem,
@@ -110,7 +112,7 @@ def register_picking_routes(router: APIRouter) -> None:
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+    ) -> PickingStartResponse:
         from ._meal_plan import require_entry_of_recipe_async
         from .picking_service import start_picking_session
 
@@ -138,11 +140,11 @@ def register_picking_routes(router: APIRouter) -> None:
         session_id: UUID,
         data: PickingScanRequest,
         current_user: UserContextDTO = Depends(get_current_user_context),
-        current_user_model: Any = Depends(get_current_user),
+        current_user_model: HasId = Depends(get_current_user),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
         once: Idempotency = Depends(idempotency),
-    ) -> Any:
+    ) -> PickingScanResponse | JSONResponse:
         """Take what one scan, or one tap on the checklist, names.
 
         ``Idempotency-Key`` names the scan: sent again after a lost answer, it
@@ -174,7 +176,7 @@ def register_picking_routes(router: APIRouter) -> None:
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+    ) -> PickingStartResponse:
         """Re-read an active session with the shelf resolved again.
 
         The sheet asks for this after linking an ingredient mid-session, so
@@ -231,7 +233,7 @@ def register_picking_routes(router: APIRouter) -> None:
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+    ) -> UndoPickResponse:
         from .picking_service import undo_pick
 
         return await undo_pick(db, session_id, org_id, data.ingredient_id)

@@ -166,7 +166,7 @@ def _note_data(
     required_qty: Decimal,
     required_uom_id: UUID | None,
     approximate_product: str | None,
-) -> dict[str, Any] | None:
+) -> dict[str, object] | None:
     """The note as structured parts, not a sentence.
 
     A server-composed sentence freezes the language of whoever happened to
@@ -174,7 +174,7 @@ def _note_data(
     reader's language — including the unit symbols, which the interface
     already translates. Composed `notes` stays beside it as the fallback.
     """
-    data: dict[str, Any] = {}
+    data: dict[str, object] = {}
     if needed_by:
         data['needed_by'] = needed_by.isoformat()
     if not verdict.comparable and verdict.available_qty is not None:

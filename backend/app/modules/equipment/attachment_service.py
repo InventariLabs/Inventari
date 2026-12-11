@@ -1,11 +1,10 @@
 import uuid
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import AuditAction, AuditTargetType
+from app.core.contracts import AuditAction, AuditTargetType, ItemDTO
 from app.core.db_utils import get_org_owned_or_404_async
 from app.core.exceptions import NotFoundException, ServiceRejectionError
 from app.core.logging import get_logger
@@ -244,7 +243,7 @@ async def _journal_attachment(
     org_id: UUID,
     user_id: UUID,
     item_id: UUID,
-    item: Any,
+    item: ItemDTO | None,
     *,
     before: str | None,
     after: str | None,

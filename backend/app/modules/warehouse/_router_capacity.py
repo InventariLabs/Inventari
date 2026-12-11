@@ -20,6 +20,7 @@ one gets: existence elsewhere is not ours to confirm.
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -46,6 +47,7 @@ from app.core.public_api import core_api
 from ._order_side import order_side_async
 from ._receiving_area import list_receiving_modes_async, set_receiving_mode_async
 from ._shelf_fill import STATUS_NEARLY_FULL, STATUS_OVER, shelf_fill
+from ._types import OccupancyCell, OccupancyEntry
 from .models import PutawayCapacity, PutawayLocationSetting, WarehouseReceiving
 from .putaway_schemas import (
     PutawayCapacityCreate,
@@ -142,7 +144,7 @@ async def _validate_product(
 async def _validate_precision(
     db: AsyncSession,
     template: ProductTemplateDTO,
-    max_quantity: Any,
+    max_quantity: Decimal,
     org_id: UUID,
 ) -> None:
     """The limit speaks the product's stock unit, so it obeys that unit's
@@ -213,7 +215,7 @@ async def list_putaway_capacity(
     offset: int = Query(0, ge=0),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PaginatedResponse[PutawayCapacityOut]:
     org_id = require_org(current_user)
     query = select(PutawayCapacity).where(PutawayCapacity.organization_id == org_id)
     if location_id is not None:
@@ -233,7 +235,7 @@ async def create_putaway_capacity(
     data: PutawayCapacityCreate,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PutawayCapacityOut:
     org_id = require_org(current_user)
     await _validate_location(db, org_id, data.location_id)
     template = await _validate_product(db, org_id, data.product_template_id)
@@ -271,7 +273,7 @@ async def update_putaway_capacity(
     data: PutawayCapacityUpdate,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PutawayCapacityOut:
     org_id = require_org(current_user)
     entry = await _capacity_for_update(db, org_id, entry_id)
     template = await _validate_product(db, org_id, entry.product_template_id)
@@ -307,7 +309,7 @@ async def list_putaway_location_settings(
     offset: int = Query(0, ge=0),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PaginatedResponse[PutawayLocationSettingOut]:
     """Every shelf whose product mix was chosen, in one answer.
 
     A shelf nobody restricted has no row — mixed is the default — so this
@@ -339,7 +341,7 @@ async def get_putaway_location_setting(
     location_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PutawayLocationSettingOut:
     org_id = require_org(current_user)
     await _validate_location(db, org_id, location_id)
     setting = await db.scalar(
@@ -364,7 +366,7 @@ async def put_putaway_location_setting(
     data: PutawayLocationSettingUpdate,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PutawayLocationSettingOut:
     org_id = require_org(current_user)
     await _validate_location(db, org_id, location_id)
     setting = await db.scalar(
@@ -434,7 +436,7 @@ async def list_warehouse_receiving(
     offset: int = Query(0, ge=0),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PaginatedResponse[WarehouseReceivingOut]:
     """The warehouses that chose how they receive; any other receives in one step."""
     org_id = require_org(current_user)
     rows = await list_receiving_modes_async(db, org_id)
@@ -453,7 +455,7 @@ async def put_warehouse_receiving(
     data: WarehouseReceivingUpdate,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> WarehouseReceivingOut:
     """Receive in one step, or into the receiving area with putaway later;
     keep fixed places per product, or store wherever there is room.
 
@@ -475,13 +477,13 @@ def _occupancy_cell(
     *,
     location_id: UUID,
     location_name: str | None,
-    quantities: dict[UUID, Any],
-    limits: dict[UUID, Any],
+    quantities: dict[UUID, Decimal],
+    limits: dict[UUID, Decimal],
     template_names: dict[UUID, str],
     template_units: dict[UUID, str | None],
     items_count: int,
     unlisted: int = 0,
-) -> dict[str, Any]:
+) -> OccupancyCell:
     """One shelf's cell, read off the shared ``shelf_fill``.
 
     The fill is the sum of each limited product's share — the number the
@@ -497,7 +499,7 @@ def _occupancy_cell(
     still counts them.
     """
     fill = shelf_fill(quantities, limits, unlisted=unlisted)
-    rows: list[dict[str, Any]] = [
+    rows: list[OccupancyEntry] = [
         {
             'product_template_id': share.product_template_id,
             'product_template_name': template_names.get(share.product_template_id),
@@ -533,7 +535,7 @@ async def get_putaway_occupancy(
     location_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PutawayOccupancyOut:
     """Occupancy of every shelf under one location, plus the two
     sentences the company overview quotes: which shelf is nearly full, and
     how many open receipt lines have nowhere to go.
@@ -544,7 +546,6 @@ async def get_putaway_occupancy(
     undefined, and inventing one from a count of records would be a lie
     with a colour on it.
     """
-    from decimal import Decimal
 
     from sqlalchemy.orm import selectinload
 
@@ -609,7 +610,7 @@ async def get_putaway_occupancy(
         db, org_id, scope
     )
 
-    cells: list[dict[str, Any]] = []
+    cells: list[OccupancyCell] = []
     signals: list[dict[str, Any]] = []
     for lid in location_ids_of_entries:
         cell = _occupancy_cell(
@@ -683,4 +684,4 @@ async def get_putaway_occupancy(
         signals.append({'code': 'receipt_lines_without_space', 'count': stuck})
 
     cells.sort(key=lambda c: c['location_name'] or '')
-    return {'locations': cells, 'signals': signals}
+    return PutawayOccupancyOut.model_validate({'locations': cells, 'signals': signals})

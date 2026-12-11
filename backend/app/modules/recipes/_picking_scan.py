@@ -10,7 +10,6 @@ The sub-steps live in sibling modules to keep this file focused on flow:
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -42,6 +41,7 @@ from ._picking_progress import (
 from ._picking_session_helpers import _get_session_or_404
 from ._picking_uom_bridge import bridge_needed_quantity
 from ._schemas_recipe import INGREDIENT_QUANTITY_MAX
+from ._types import HasId
 from .schemas import PickingScanResponse, UnitMismatch
 
 
@@ -49,7 +49,7 @@ async def scan_item_in_picking(
     db: AsyncSession,
     session_id: UUID,
     org_id: UUID,
-    user: Any,
+    user: HasId,
     barcode: str | None,
     item_id: UUID | None,
     from_checklist: bool = False,

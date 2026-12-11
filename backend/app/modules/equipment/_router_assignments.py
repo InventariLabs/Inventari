@@ -1,4 +1,3 @@
-from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
@@ -41,7 +40,7 @@ async def checkout_asset(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> AssignmentSchema:
     from app.modules.approvals.exceptions import ApprovalRequiredError
 
     try:
@@ -61,7 +60,7 @@ async def checkin_asset(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> AssignmentSchema:
     return await checkin(db, org_id, assignment_id, data, current_user.id)
 
 
@@ -72,7 +71,7 @@ async def list_assignments(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> AssignmentListResponse:
     assignments, total = await list_active_assignments(
         db, org_id, limit=limit, offset=offset
     )
@@ -92,7 +91,7 @@ async def item_assignment_history(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> PaginatedResponse[AssignmentSchema]:
     # The History tab of the card, archived asset included; a record the
     # register does not list has no history here, not an empty one.
     if await get_asset_async(db, org_id, item_id, include_archived=True) is None:
@@ -116,6 +115,6 @@ async def list_overdue(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> OverdueAssignmentListResponse:
     """List overdue (return-date passed, not yet returned) assignments."""
     return await list_overdue_assignments(db, org_id, limit=limit, offset=offset)

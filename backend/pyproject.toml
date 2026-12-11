@@ -713,6 +713,10 @@ exclude = [
     # see being used.
     "app/i18n/_types.py",
     "app/i18n/_email_content.py",
+    "app/core/_file_import_types.py",
+    "app/modules/equipment/_types.py",
+    "app/modules/recipes/_types.py",
+    "app/modules/warehouse/_types.py",
     # Pydantic DTO/schema fields are consumed by (de)serialization, not by
     # attribute access — inherent false positives. Functions still get
     # scanned everywhere else, so real orphans in services are not masked.

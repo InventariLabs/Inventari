@@ -32,6 +32,7 @@ from . import document_types as dt
 from ._lot_parts import forget_parts
 from ._over_receipt import SURPLUS_CODE, is_surplus
 from ._po_receipt_guard import assert_line_over_receipt_allowed_async
+from ._types import PickLineFields
 from ._wms_direction import PICKING, RECEIVING, WmsDirection
 from ._wms_line_utils import (
     _get_active_session_async,
@@ -76,7 +77,7 @@ SupportsDocType = Callable[[str], bool]
 #: The extra fields a direction fills on each session line as it is built.
 #: The document carries the organization, so the callback is not handed it
 #: beside: a direction with nothing to plan takes nothing it does not read.
-LineFields = Callable[[AsyncSession, DocumentLine, Document], Awaitable[dict[str, Any]]]
+LineFields = Callable[[AsyncSession, DocumentLine, Document], Awaitable[PickLineFields]]
 #: A direction's re-ordering of the lines it just built, when it has one.
 SortLines = Callable[[AsyncSession, UUID], Awaitable[None]]
 

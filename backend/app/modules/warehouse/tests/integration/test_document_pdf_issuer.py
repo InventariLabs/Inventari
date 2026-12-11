@@ -9,7 +9,7 @@ data renders an empty block, never a placeholder text or a crash.
 """
 
 import asyncio
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
@@ -149,7 +149,7 @@ class TestIssuerInTemplates:
                 doc_draft_pz,
                 None,
                 lang='en',
-                organization=doc_org,
+                organization=cast(Any, doc_org),
                 user_template_html=body,
             )
         ).decode()
@@ -185,7 +185,9 @@ class TestIssuerInTemplates:
         db_session.commit()
 
         pdf = asyncio.run(
-            generate_pdf_async(doc_draft_pz, None, lang='en', organization=doc_org)
+            generate_pdf_async(
+                doc_draft_pz, None, lang='en', organization=cast(Any, doc_org)
+            )
         )
         assert pdf.startswith(b'%PDF')
 

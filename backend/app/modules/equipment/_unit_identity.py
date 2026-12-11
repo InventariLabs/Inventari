@@ -13,10 +13,17 @@ import during app startup.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING
+
+from app.core.contracts import ItemDTO
+
+from ._types import AuditIdentity
+
+if TYPE_CHECKING:
+    from app.models.item import Item
 
 
-def unit_identifiers(item: Any) -> tuple[str | None, str | None]:
+def unit_identifiers(item: ItemDTO | Item | None) -> tuple[str | None, str | None]:
     """Return ``(serial_number, asset_tag)`` for an item row, or ``(None, None)``.
 
     The serial lives in the core column — the one place every write path
@@ -30,7 +37,7 @@ def unit_identifiers(item: Any) -> tuple[str | None, str | None]:
     return serial or None, namespace.get('asset_tag') or None
 
 
-def audit_identity(item: Any) -> dict[str, Any]:
+def audit_identity(item: ItemDTO | Item | None) -> AuditIdentity:
     """How an asset is named in the organization log: name **and** serial.
 
     ``target_id`` alone sends the reader back into the app to find out which

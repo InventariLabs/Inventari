@@ -34,6 +34,7 @@ from app.core.public_api.llm import (
 )
 
 from .._llm_client import call_llm_async
+from .._types import UsageContext
 from .base import ScrapedRecipe
 
 log = get_logger(__name__)
@@ -153,7 +154,7 @@ async def scrape_with_jina_llm_async(
     url: str,
     *,
     jina_api_key: str | None = None,
-    usage_ctx: dict[str, Any] | None = None,
+    usage_ctx: UsageContext | None = None,
 ) -> ScrapedRecipe:
     """Async, registry-backed variant of :func:`scrape_with_jina_llm`.
 

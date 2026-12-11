@@ -44,7 +44,9 @@ router = APIRouter(dependencies=[Depends(require_module('warehouse'))])
 _LOCATION_SETTINGS = ('default_source_location_id', 'default_target_location_id')
 
 
-async def _reading(db: AsyncSession, org_id: UUID, record: Any) -> dict[str, Any]:
+async def _reading(
+    db: AsyncSession, org_id: UUID, record: DocumentTypeConfig
+) -> dict[str, Any]:
     """A type configuration as its journal entry reads it: its settings, and
     the name of each location they point at beside the id."""
     reading = record_settings(record)
@@ -74,10 +76,14 @@ async def list_type_configs(
     offset: int = Query(0, ge=0),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PaginatedResponse[DocumentTypeConfigOut]:
     org_id = require_org(current_user)
     configs = await _svc.list_type_configs(db, org_id)
-    return PaginatedResponse.from_full_list(configs, offset=offset, limit=limit)
+    return PaginatedResponse.from_full_list(
+        [DocumentTypeConfigOut.model_validate(row) for row in configs],
+        offset=offset,
+        limit=limit,
+    )
 
 
 @router.put(
@@ -89,7 +95,7 @@ async def upsert_type_config(
     _: None = require_permission('warehouse:manage'),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> DocumentTypeConfigOut:
     org_id = require_org(current_user)
     normalized = dt.normalize(document_type)
     if normalized not in dt.ALL_TYPES:
@@ -119,7 +125,7 @@ async def upsert_type_config(
         before=before,
         after=await _reading(db, org_id, result),
     )
-    return result
+    return DocumentTypeConfigOut.model_validate(result)
 
 
 @router.delete('/settings/type-configs/{document_type}', status_code=204)

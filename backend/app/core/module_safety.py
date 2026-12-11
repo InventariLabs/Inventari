@@ -359,7 +359,15 @@ CORE_EXEMPTIONS: dict[str, list[str]] = {
     # Each entry grants an import the scan would refuse without it — no
     # standing allowance for one a module might make later
     # (tests/unit/test_the_scan_names_what_it_bans.py).
-    'equipment': ['app.models.item'],
+    'equipment': [
+        'app.models.item',
+        # Type-only imports in models.py, under `if TYPE_CHECKING:`, for the
+        # holder and checkout-location relationships. They never execute, and
+        # the import surface check refuses either one outside that block.
+        # Owner: equipment module maintainers.
+        'app.models.partner',
+        'app.models.storage_location',
+    ],
     'approvals': ['app.models.user'],
     # Maker: batched read of the records' view for the recipe catalog (escape
     # hatch in stock_consumption.py — CoreAPI stock.list_quants_async is

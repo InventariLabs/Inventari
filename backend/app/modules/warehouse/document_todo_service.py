@@ -52,6 +52,7 @@ from app.core.contracts import LotStatus, UserContextDTO
 from app.core.public_api import core_api
 
 from . import document_types as dt
+from ._types import WorkStage
 from .document_query_service import (
     LocationEpochs,
     list_documents,
@@ -210,7 +211,7 @@ async def work_stage_updates_async(
     documents: list[Document],
     *,
     approvals_enabled: bool = False,
-) -> dict[UUID, dict[str, Any]]:
+) -> dict[UUID, WorkStage]:
     """The stage, next action and holder each document's row should carry.
 
     Returned as schema field updates rather than written onto the ORM rows: the
@@ -228,7 +229,7 @@ async def work_stage_updates_async(
     sessions_by_document = await _sessions_by_document_async(db, org_id, doc_ids)
     packed_by_document = await _packing_by_document_async(db, org_id, doc_ids)
 
-    updates: dict[UUID, dict[str, Any]] = {}
+    updates: dict[UUID, WorkStage] = {}
     holder_names: dict[UUID, str | None] = {}
     for doc in documents:
         sessions = sessions_by_document.get(doc.id, [])
@@ -283,7 +284,7 @@ async def work_stage_updates_async(
     starting = [
         doc
         for doc in documents
-        if updates.get(doc.id, {}).get('next_action') in ('receive', 'pick')
+        if doc.id in updates and updates[doc.id]['next_action'] in ('receive', 'pick')
     ]
     if starting and approvals_enabled:
         needs_approval = await _documents_needing_approval_async(db, org_id, starting)
@@ -324,7 +325,7 @@ async def todo_documents_async(
     outbound_offset: int = 0,
     approvals_enabled: bool = False,
     location_ids: list[UUID] | None = None,
-) -> tuple[list[Document], int, list[Document], int, dict[UUID, dict[str, Any]]]:
+) -> tuple[list[Document], int, list[Document], int, dict[UUID, WorkStage]]:
     """The two lists of the floor's queue, each with its own server total.
 
     ``location_ids`` keeps the documents that go to or come from one of those

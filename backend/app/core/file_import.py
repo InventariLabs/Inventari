@@ -7,6 +7,7 @@ import pandas as pd
 from babel.dates import format_skeleton
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core._file_import_types import FileAnalysis
 from app.core.contracts import CategoryCreateDTO, SystemPermission, UserContextDTO
 from app.core.exceptions import ForbiddenException, ServiceRejectionError
 from app.core.import_sheet import (
@@ -77,7 +78,7 @@ def _stored_date(value: Any, column: str, sheet: SheetColumns) -> Any:
     return format_skeleton('yMMMd', day, locale=get_current_lang())
 
 
-async def analyze_import_file(file_content: bytes, filename: str) -> dict[str, Any]:
+async def analyze_import_file(file_content: bytes, filename: str) -> FileAnalysis:
     """Return headers, a short preview, the total row count and per-column
     filled counts.
 
