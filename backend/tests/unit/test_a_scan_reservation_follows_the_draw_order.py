@@ -9,7 +9,7 @@ hold belongs on the sealed record beside it, never on the opened one.
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -41,15 +41,16 @@ def _record(
 def test_the_hold_sits_on_the_sealed_record_a_draw_takes_last(
     strategy: str,
 ) -> None:
+    today = date.today()
     opened = _record(
         quantity='1',
-        expiry_date=date(2027, 1, 1),
+        expiry_date=today + timedelta(days=120),
         created_at=datetime(2026, 2, 1, tzinfo=UTC),
         opened=True,
     )
     sealed = _record(
         quantity='2',
-        expiry_date=date(2026, 11, 1),
+        expiry_date=today + timedelta(days=30),
         created_at=datetime(2026, 1, 1, tzinfo=UTC),
         opened=False,
     )
