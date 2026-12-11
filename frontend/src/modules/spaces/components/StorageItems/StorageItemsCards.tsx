@@ -41,7 +41,7 @@ export function StorageItemsCards({
   getCategoryName,
 }: Props) {
   return (
-    <div className="grid grid-cols-1 gap-4 md:hidden">
+    <div className="grid grid-cols-1 gap-4">
       {filteredItems.map((item: Item) => (
         <div
           key={item.id}

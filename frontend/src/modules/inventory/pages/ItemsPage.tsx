@@ -23,7 +23,6 @@ import { useItemsPageActions } from "@/modules/inventory/hooks/useItemsPageActio
 import { ItemsPageDialogs } from "@/modules/inventory/components/ItemsPageDialogs";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useItemFilters } from "@/modules/inventory/hooks/useItemFilters";
-import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { ListControlBar } from "@/components/ui/ListControlBar";
 import { useArchiveTabs } from "@/hooks/useArchiveTabs";
 import { NativeSelect } from "@/components/ui/NativeSelect";
@@ -200,16 +199,6 @@ export default function ItemsPage() {
   const canWrite = useCanWrite("items");
   const { enabledModules } = useModules();
   const navigate = useNavigate();
-  const [activeModuleFilters, setActiveModuleFilters] = useState<string[]>([]);
-  const moduleFilters = useModuleListFilters(
-    "items",
-    enabledModules,
-    activeModuleFilters,
-    (key) =>
-      setActiveModuleFilters((prev) =>
-        prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key],
-      ),
-  );
   const [searchParams] = useSearchParams();
 
   const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
@@ -234,6 +223,13 @@ export default function ItemsPage() {
   const [deleteReasonItem, setDeleteReasonItem] = useState<Item | null>(null);
 
   const filters = useItemFilters();
+  const { activeModuleFilters } = filters;
+  const moduleFilters = useModuleListFilters(
+    "items",
+    enabledModules,
+    activeModuleFilters,
+    filters.toggleModuleFilter,
+  );
 
   // The selection covers the rows on screen. A page, a filter, the sort or
   // the search that changes which rows those are must not leave ids selected
@@ -269,7 +265,6 @@ export default function ItemsPage() {
     (item: Item) => navigate(`/inventory/items/${item.id}`),
     [navigate],
   );
-  const isLargeScreen = useMediaQuery("(min-width: 1024px)");
   const withDateChips = useDateChips(filters, t);
 
   // The organization decides whether the general lists carry module-owned
@@ -314,7 +309,7 @@ export default function ItemsPage() {
   });
   // The chips are narrowing as much as the filters are: with one on, an
   // empty list is a filter's answer, and the controls stay to undo it.
-  const isNarrowed = filters.isNarrowed || activeModuleFilters.length > 0;
+  const { isNarrowed } = filters;
 
   const items = useMemo(() => itemsResponse?.items ?? [], [itemsResponse]);
   // The selection covers the rows on screen. A row that leaves the list — its
@@ -439,13 +434,6 @@ export default function ItemsPage() {
     }),
     [filters.skip, filters.limit, filters.sortBy, filters.sortOrder],
   );
-
-  // The module chips are the page's own state, so the way back widens them
-  // beside the hook's own controls — one click for every narrowing tool.
-  const clearFilters = () => {
-    filters.clearFilters();
-    setActiveModuleFilters([]);
-  };
 
   return (
     <div className="space-y-6">
@@ -600,9 +588,8 @@ export default function ItemsPage() {
         groupByCategory={groupByCategory}
         hiddenCount={hiddenCount}
         hasFilters={isNarrowed}
-        onClearFilters={clearFilters}
+        onClearFilters={filters.clearFilters}
         isPlaceholderData={isPlaceholderData}
-        isLargeScreen={isLargeScreen}
         // No place is printed while the places that name the rows are on their
         // way; "Unknown" is for a place the arrived answer does not hold.
         storages={rowPlaces.pending ? undefined : rowPlaces.storages}
@@ -628,6 +615,7 @@ export default function ItemsPage() {
         onSwipeExit={handleSwipeExit}
         onToggleSelect={handleToggleSelect}
         onSelectAll={setSelectedItemIds}
+        onSortChange={filters.setSort}
         onSetThreshold={setThresholdItem}
         onRefetch={refetch}
         onPrevPage={handlePrevPage}

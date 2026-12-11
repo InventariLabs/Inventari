@@ -475,8 +475,6 @@ describe("ItemDetailPage", () => {
     await screen.findByText("Digitus");
     await user.click(screen.getByRole("tab", { name: /movements/i }));
 
-    // Both renderings sit in the DOM under jsdom -- the desktop/phone split
-    // is a media query -- so this asks the table.
     const table = await screen.findByRole("table");
     expect(within(table).getByText(/Hanna Kowal/)).toBeInTheDocument();
     // Not "this record's history": one place can hold two records of the

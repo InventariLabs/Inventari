@@ -237,13 +237,9 @@ export default function StockAsOfPage() {
       day: { default: today, urlKey: "date" },
       location: { default: "", urlKey: "location" },
     },
-    {
-      limit: PAGE_SIZE,
-      syncToUrl: true,
-      // The stock list links here with what it was narrowed to, so the
-      // reader keeps the product they were looking at.
-      urlSearchKey: "search",
-    },
+    // The stock list links here with what it was narrowed to (`?search=`),
+    // so the reader keeps the product they were looking at.
+    { limit: PAGE_SIZE },
   );
   // A day typed into the address, or a cleared field, must not take the
   // page down with it: the report cannot end a day that does not exist.
@@ -416,10 +412,7 @@ export default function StockAsOfPage() {
             onPrev={() => setOffset(Math.max(0, offset - limit))}
             onNext={() => setOffset(offset + limit)}
             onPageChange={(page) => setOffset((page - 1) * limit)}
-            onLimitChange={(next) => {
-              setLimit(next);
-              setOffset(0);
-            }}
+            onLimitChange={setLimit}
           />
         </>
       )}

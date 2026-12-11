@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
+import { writeJson } from "@/lib/localStorage";
 import {
   PageHeaderContext,
   type PageHeaderData,
@@ -22,6 +23,7 @@ beforeEach(() => {
 });
 
 const duplicateMutate = vi.fn();
+const listAsks: Record<string, unknown>[] = [];
 
 const order: ProductionOrder = {
   id: "ord-1",
@@ -71,11 +73,10 @@ vi.mock("@/modules/maker/hooks/useRecipes", () => ({
 }));
 
 vi.mock("@/modules/maker/hooks/useProduction", () => ({
-  useProductionOrders: () => ({
-    data: listData,
-    isLoading: false,
-    error: null,
-  }),
+  useProductionOrders: (params: Record<string, unknown>) => {
+    listAsks.push(params);
+    return { data: listData, isLoading: false, error: null };
+  },
   useDuplicateProductionOrder: () => ({
     mutate: duplicateMutate,
     isPending: false,
@@ -86,7 +87,7 @@ vi.mock("@/modules/maker/components/ProductionCreateSheet", () => ({
   ProductionCreateSheet: () => null,
 }));
 
-function renderPage() {
+function renderPage(address = "/maker") {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <PageHeaderContext.Provider
@@ -98,7 +99,7 @@ function renderPage() {
       }}
     >
       <QueryClientProvider client={qc}>
-        <MemoryRouter initialEntries={["/maker"]}>
+        <MemoryRouter initialEntries={[address]}>
           <ProductionListPage />
         </MemoryRouter>
       </QueryClientProvider>
@@ -571,5 +572,48 @@ describe("ProductionListPage — a read-only account", () => {
     expect(
       screen.queryByTestId("maker-card-duplicate-button"),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("ProductionListPage — the list lives in the address", () => {
+  beforeEach(() => {
+    listAsks.length = 0;
+    listData = {
+      items: [order],
+      total: 120,
+      limit: 50,
+      offset: 0,
+      has_more: true,
+    };
+  });
+
+  it("opens on the status, order, day and page the address names", () => {
+    renderPage(
+      "/maker?status=DRAFT&sort=oldest&date_from=2026-01-01&search=ja&page=2",
+    );
+
+    expect(listAsks[0]).toMatchObject({
+      status: "DRAFT",
+      sort: "oldest",
+      date_from: "2026-01-01",
+      skip: 50,
+    });
+    expect(screen.getByDisplayValue("ja")).toBeInTheDocument();
+  });
+
+  it("orders by cost from the table's heading", () => {
+    writeJson("maker:production-view", "list");
+    try {
+      renderPage();
+
+      fireEvent.click(screen.getByRole("button", { name: "Cost" }));
+
+      expect(listAsks[listAsks.length - 1].sort).toBe("cost_desc");
+      expect(
+        screen.getByRole("columnheader", { name: "Cost" }),
+      ).toHaveAttribute("aria-sort", "descending");
+    } finally {
+      window.localStorage.removeItem("maker:production-view");
+    }
   });
 });

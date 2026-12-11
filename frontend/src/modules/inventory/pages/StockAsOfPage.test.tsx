@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { renderWithProviders } from "@/test/utils";
+import { renderRouted as renderWithProviders } from "@/test/utils";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import { todayIso } from "@/utils/formatters";
 import StockAsOfPage from "./StockAsOfPage";

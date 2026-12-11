@@ -1,4 +1,5 @@
 import { useCallback, useEffect } from "react";
+import { TableOrCards } from "@/module-sdk";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Bell, CheckCheck, Link2, Rocket } from "lucide-react";
@@ -238,102 +239,106 @@ function ResponsesTable({
 }) {
   const { t } = useTranslation("equipment");
   return (
-    <>
-      <div className="hidden md:block relative overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-border text-left">
-              <th className="pb-2 pr-4 text-xs font-medium text-on-muted">
-                {t("attestation.response.assignee", "Assignee")}
-              </th>
-              {/* Surface the asset so reviewers can see which item each row is about. */}
-              <th className="pb-2 pr-4 text-xs font-medium text-on-muted">
-                {t("attestation.response.asset", "Asset")}
-              </th>
-              <th className="pb-2 pr-4 text-xs font-medium text-on-muted">
-                {t("attestation.response.status", "Status")}
-              </th>
-              <th className="pb-2 pr-4 text-xs font-medium text-on-muted">
-                {t("attestation.response.responded", "Responded")}
-              </th>
-              <th className="pb-2 text-xs font-medium text-on-muted">
-                {t("attestation.response.note", "Note")}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {responses.map((r) => (
-              <tr key={r.id}>
-                <td className="py-2 pr-4">
-                  <div className="font-medium text-on">{r.assignee_name}</div>
-                  <div className="text-on-muted text-xs">
-                    {r.assignee_email}
-                  </div>
-                </td>
-                <td className="py-2 pr-4">
-                  {r.items.length > 0 ? (
-                    <ul className="space-y-1">
-                      {r.items.map((item) => (
-                        <li key={item.id}>
-                          <div className="font-medium text-on">
-                            <AssetLink item={item} />
-                            {item.returned && (
-                              <span className="ml-1 text-xs font-normal text-on-muted">
-                                ({t("attestation.public.itemReturned")})
-                              </span>
-                            )}
-                            {r.items.length > 1 && !item.returned && (
-                              <span className="ml-1 text-xs font-normal text-on-muted">
-                                ({responseStatusLabel(t, item.status)})
-                              </span>
-                            )}
-                          </div>
-                          {item.serial_number && (
-                            <div className="text-on-muted text-xs">
-                              {t(
-                                "attestation.public.serialNumber",
-                                "Serial number",
-                              )}
-                              : {item.serial_number}
-                            </div>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <div className="font-medium text-on">
-                      {r.item_name || "—"}
-                    </div>
-                  )}
-                </td>
-                <td className="py-2 pr-4">
-                  <ResponseBadge status={responseDisplayStatus(r)} />
-                  {canHandOver && needsHandingOver(r, canSendEmail) && (
-                    <CopyLinkButton
-                      campaignId={campaignId}
-                      responseId={r.id}
-                      name={r.assignee_name}
-                    />
-                  )}
-                </td>
-                <td className="py-2 pr-4 text-on-secondary text-sm">
-                  {formatDate(r.responded_at)}
-                </td>
-                <td className="py-2 text-on-secondary text-xs">
-                  <ResponseNote response={r} />
-                </td>
+    <TableOrCards
+      table={
+        <div className="relative overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-border text-left">
+                <th className="pb-2 pr-4 text-xs font-medium text-on-muted">
+                  {t("attestation.response.assignee", "Assignee")}
+                </th>
+                {/* Surface the asset so reviewers can see which item each row is about. */}
+                <th className="pb-2 pr-4 text-xs font-medium text-on-muted">
+                  {t("attestation.response.asset", "Asset")}
+                </th>
+                <th className="pb-2 pr-4 text-xs font-medium text-on-muted">
+                  {t("attestation.response.status", "Status")}
+                </th>
+                <th className="pb-2 pr-4 text-xs font-medium text-on-muted">
+                  {t("attestation.response.responded", "Responded")}
+                </th>
+                <th className="pb-2 text-xs font-medium text-on-muted">
+                  {t("attestation.response.note", "Note")}
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <ResponsesCards
-        responses={responses}
-        campaignId={campaignId}
-        canHandOver={canHandOver}
-        canSendEmail={canSendEmail}
-      />
-    </>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {responses.map((r) => (
+                <tr key={r.id}>
+                  <td className="py-2 pr-4">
+                    <div className="font-medium text-on">{r.assignee_name}</div>
+                    <div className="text-on-muted text-xs">
+                      {r.assignee_email}
+                    </div>
+                  </td>
+                  <td className="py-2 pr-4">
+                    {r.items.length > 0 ? (
+                      <ul className="space-y-1">
+                        {r.items.map((item) => (
+                          <li key={item.id}>
+                            <div className="font-medium text-on">
+                              <AssetLink item={item} />
+                              {item.returned && (
+                                <span className="ml-1 text-xs font-normal text-on-muted">
+                                  ({t("attestation.public.itemReturned")})
+                                </span>
+                              )}
+                              {r.items.length > 1 && !item.returned && (
+                                <span className="ml-1 text-xs font-normal text-on-muted">
+                                  ({responseStatusLabel(t, item.status)})
+                                </span>
+                              )}
+                            </div>
+                            {item.serial_number && (
+                              <div className="text-on-muted text-xs">
+                                {t(
+                                  "attestation.public.serialNumber",
+                                  "Serial number",
+                                )}
+                                : {item.serial_number}
+                              </div>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <div className="font-medium text-on">
+                        {r.item_name || "—"}
+                      </div>
+                    )}
+                  </td>
+                  <td className="py-2 pr-4">
+                    <ResponseBadge status={responseDisplayStatus(r)} />
+                    {canHandOver && needsHandingOver(r, canSendEmail) && (
+                      <CopyLinkButton
+                        campaignId={campaignId}
+                        responseId={r.id}
+                        name={r.assignee_name}
+                      />
+                    )}
+                  </td>
+                  <td className="py-2 pr-4 text-on-secondary text-sm">
+                    {formatDate(r.responded_at)}
+                  </td>
+                  <td className="py-2 text-on-secondary text-xs">
+                    <ResponseNote response={r} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      }
+      cards={
+        <ResponsesCards
+          responses={responses}
+          campaignId={campaignId}
+          canHandOver={canHandOver}
+          canSendEmail={canSendEmail}
+        />
+      }
+    />
   );
 }
 
@@ -359,7 +364,7 @@ function ResponsesCards({
 }) {
   const { t } = useTranslation("equipment");
   return (
-    <ul className="md:hidden divide-y divide-border">
+    <ul className="divide-y divide-border">
       {responses.map((r) => (
         <li key={r.id} className="py-3 space-y-1">
           <div className="flex items-center justify-between gap-3">

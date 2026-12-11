@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { renderWithProviders } from "@/test/utils";
+import { renderRouted as renderWithProviders } from "@/test/utils";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import StockLotsPage from "./StockLotsPage";
 import { signInWith, signOut } from "@/test/auth";
@@ -250,5 +250,25 @@ describe("StockLotsPage — an account that may not change a status", () => {
     expect(
       screen.queryByRole("button", { name: /actions for/i }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("StockLotsPage — the list lives in the address", () => {
+  it("opens on the state and page the address names, and writes a new state", async () => {
+    listSpy.mockClear();
+    const user = userEvent.setup();
+    const { search } = renderWithProviders(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: vi.fn() }}>
+        <StockLotsPage />
+      </PageHeaderContext.Provider>,
+      { address: "/inventory/lots?status=held&page=2" },
+    );
+    expect(listSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "held", offset: 50 }),
+    );
+
+    await user.click(screen.getByRole("tab", { name: "Recalled" }));
+
+    expect(search()).toBe("status=recalled");
   });
 });

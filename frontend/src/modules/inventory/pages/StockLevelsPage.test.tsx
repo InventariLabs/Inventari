@@ -1,25 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { renderWithProviders } from "@/test/utils";
+import { renderRouted } from "@/test/utils";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import StockLevelsPage from "./StockLevelsPage";
 
 const listSpy = vi.fn();
 
+// The address the screen opens on, and the one it is at once rendered.
 let searchParams = new URLSearchParams();
-const writeSearchParams = vi.fn(
-  (update: (current: URLSearchParams) => URLSearchParams) => {
-    searchParams = update(searchParams);
-  },
-);
+let currentSearch = () => "";
+const addressNow = () => new URLSearchParams(currentSearch());
 const navigateSpy = vi.fn();
 vi.mock("react-router-dom", async () => {
   const actual = await vi.importActual("react-router-dom");
   return {
     ...actual,
     useNavigate: () => navigateSpy,
-    useSearchParams: () => [searchParams, writeSearchParams],
   };
 });
 
@@ -97,11 +94,14 @@ vi.mock("@/lib/api/storages", () => ({
 }));
 
 function renderPage() {
-  return renderWithProviders(
+  const view = renderRouted(
     <PageHeaderContext.Provider value={{ data: {}, setHeader: vi.fn() }}>
       <StockLevelsPage />
     </PageHeaderContext.Provider>,
+    { address: `/inventory/stock?${searchParams}` },
   );
+  currentSearch = view.search;
+  return view;
 }
 
 describe("StockLevelsPage", () => {
@@ -110,7 +110,6 @@ describe("StockLevelsPage", () => {
     listState = { items: ROWS, total: 1 };
     listSpy.mockClear();
     navigateSpy.mockClear();
-    writeSearchParams.mockClear();
     placeAsks.length = 0;
   });
 
@@ -174,7 +173,7 @@ describe("StockLevelsPage", () => {
     expect(listSpy).toHaveBeenCalledWith(
       expect.objectContaining({ include_empty: true }),
     );
-    expect(searchParams.get("include_empty")).toBe("true");
+    expect(addressNow().get("include_empty")).toBe("true");
   });
 
   it("opens narrowed when a product's own card sends the reader here", () => {
@@ -326,9 +325,20 @@ it("removes a linked shelf from the address when Anywhere is chosen", async () =
   await user.click(screen.getByRole("button", { name: /filter/i }));
   await user.click(await screen.findByRole("combobox", { name: "Location" }));
   await user.click(await screen.findByRole("button", { name: /^anywhere$/i }));
-  expect(searchParams.has("location")).toBe(false);
-  expect(searchParams.get("unrelated")).toBe("kept");
+  expect(addressNow().has("location")).toBe(false);
+  expect(addressNow().get("unrelated")).toBe("kept");
   expect(listSpy).toHaveBeenLastCalledWith(
     expect.objectContaining({ location_id: undefined }),
   );
+});
+
+it("opens on the search and page the address names", () => {
+  searchParams = new URLSearchParams("search=rye&page=2");
+  listSpy.mockClear();
+  renderPage();
+
+  expect(listSpy).toHaveBeenCalledWith(
+    expect.objectContaining({ search: "rye", offset: 50 }),
+  );
+  expect(screen.getByTestId("list-search-input")).toHaveValue("rye");
 });

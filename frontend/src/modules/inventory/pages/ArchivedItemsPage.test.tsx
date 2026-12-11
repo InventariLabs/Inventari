@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { renderWithProviders } from "@/test/utils";
+import { renderRouted as renderWithProviders } from "@/test/utils";
 import { useAuthStore } from "@/store/authStore";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import { useArchivedItems } from "@/modules/inventory/hooks/useItems";
@@ -497,5 +497,20 @@ describe("ArchivedItemsPage", () => {
     // one archived item per row → one purge button each. Icon-only now, like
     // every other list, so the name is on the control rather than beside it.
     expect(screen.getAllByRole("button", { name: purgeLabel })).toHaveLength(3);
+  });
+});
+
+describe("ArchivedItemsPage — the list lives in the address", () => {
+  it("opens on the search and the page of the archive the address names", () => {
+    renderWithProviders(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+        <ArchivedItemsPage />
+      </PageHeaderContext.Provider>,
+      { address: "/inventory/items/archived?search=Milk&cursor=abc&page=2" },
+    );
+
+    expect(mockUseArchivedItems).toHaveBeenLastCalledWith(
+      expect.objectContaining({ search: "Milk", cursor: "abc" }),
+    );
   });
 });

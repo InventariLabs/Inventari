@@ -1,4 +1,5 @@
 import { extractApiError } from "@/lib/errors";
+import { TableOrCards } from "@/module-sdk";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, Loader2, Lock, Plus, ShieldCheck } from "lucide-react";
@@ -168,133 +169,138 @@ export default function RolesPage() {
         />
       ) : (
         <Card className="p-0 overflow-hidden">
-          {/* Desktop: a list of records is a table (§14.1). */}
-          <table
-            data-testid="roles-table"
-            className="hidden sm:table w-full table-fixed text-sm"
-          >
-            <colgroup>
-              <col className="w-[30%]" />
-              <col className="w-[40%]" />
-              <col className="w-[11%]" />
-              <col className="w-[11%]" />
-              <col className="w-[8%]" />
-            </colgroup>
-            <thead className="bg-surface-raised border-b border-border">
-              <tr>
-                <th
-                  scope="col"
-                  className="px-4 py-2.5 text-left font-medium text-on-secondary"
-                >
-                  {t("settings.rbac.roleColumn")}
-                </th>
-                <th
-                  scope="col"
-                  className="px-4 py-2.5 text-left font-medium text-on-secondary"
-                >
-                  {t("settings.rbac.scopeColumn")}
-                </th>
-                <th
-                  scope="col"
-                  className="px-4 py-2.5 text-right font-medium text-on-secondary"
-                >
-                  {t("settings.rbac.countColumn")}
-                </th>
-                {/* Deleting a role somebody holds is refused, so the number
-                    that decides it belongs on the row, not in the refusal. */}
-                <th
-                  scope="col"
-                  className="px-4 py-2.5 text-right font-medium text-on-secondary"
-                >
-                  {t("settings.rbac.membersColumn")}
-                </th>
-                <th scope="col" className="px-4 py-2.5">
-                  <span className="sr-only">{t("actions.edit")}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.map((role) => (
-                <tr
-                  key={role.id}
-                  className="border-b border-border/60 last:border-0 hover:bg-surface-raised/50"
-                >
-                  <td className="px-4 py-3">
-                    <span className="flex items-center gap-2 min-w-0">
-                      <span className="font-medium text-on truncate">
-                        {roleDisplayName(role, t)}
-                      </span>
-                      {role.is_system && (
-                        <BuiltInChip
-                          label={t("settings.rbac.builtInBadge")}
-                          title={t("settings.rbac.systemRole")}
-                        />
-                      )}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-on-secondary truncate">
-                    {scopeOf(role)}
-                  </td>
-                  <td className="px-4 py-3 text-right text-on-muted tabular-nums">
-                    {(role.permissions ?? []).length}
-                  </td>
-                  <td className="px-4 py-3 text-right text-on-muted tabular-nums">
-                    {role.member_count}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setEditing(role)}
+          {/* A list of records is a table (§14.1), cards on a phone. */}
+          <TableOrCards
+            below="sm"
+            table={
+              <table
+                data-testid="roles-table"
+                className="w-full table-fixed text-sm"
+              >
+                <colgroup>
+                  <col className="w-[30%]" />
+                  <col className="w-[40%]" />
+                  <col className="w-[11%]" />
+                  <col className="w-[11%]" />
+                  <col className="w-[8%]" />
+                </colgroup>
+                <thead className="bg-surface-raised border-b border-border">
+                  <tr>
+                    <th
+                      scope="col"
+                      className="px-4 py-2.5 text-left font-medium text-on-secondary"
                     >
-                      {role.is_system
-                        ? t("actions.view")
-                        : t("settings.rbac.editPermissions")}
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          {/* Phone: the same records as cards. */}
-          <ul
-            data-testid="roles-cards"
-            className="sm:hidden divide-y divide-border/60"
-          >
-            {list.map((role) => (
-              <li key={role.id}>
-                {/* eslint-disable-next-line no-restricted-syntax -- full-width content target with the card's own layout, not a chrome button; Button variants would impose padding/height/rounding */}
-                <button
-                  type="button"
-                  onClick={() => setEditing(role)}
-                  className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-raised/50"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2">
-                      <span className="font-medium text-on truncate">
-                        {roleDisplayName(role, t)}
+                      {t("settings.rbac.roleColumn")}
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-4 py-2.5 text-left font-medium text-on-secondary"
+                    >
+                      {t("settings.rbac.scopeColumn")}
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-4 py-2.5 text-right font-medium text-on-secondary"
+                    >
+                      {t("settings.rbac.countColumn")}
+                    </th>
+                    {/* Deleting a role somebody holds is refused, so the number
+                    that decides it belongs on the row, not in the refusal. */}
+                    <th
+                      scope="col"
+                      className="px-4 py-2.5 text-right font-medium text-on-secondary"
+                    >
+                      {t("settings.rbac.membersColumn")}
+                    </th>
+                    <th scope="col" className="px-4 py-2.5">
+                      <span className="sr-only">{t("actions.edit")}</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {list.map((role) => (
+                    <tr
+                      key={role.id}
+                      className="border-b border-border/60 last:border-0 hover:bg-surface-raised/50"
+                    >
+                      <td className="px-4 py-3">
+                        <span className="flex items-center gap-2 min-w-0">
+                          <span className="font-medium text-on truncate">
+                            {roleDisplayName(role, t)}
+                          </span>
+                          {role.is_system && (
+                            <BuiltInChip
+                              label={t("settings.rbac.builtInBadge")}
+                              title={t("settings.rbac.systemRole")}
+                            />
+                          )}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-on-secondary truncate">
+                        {scopeOf(role)}
+                      </td>
+                      <td className="px-4 py-3 text-right text-on-muted tabular-nums">
+                        {(role.permissions ?? []).length}
+                      </td>
+                      <td className="px-4 py-3 text-right text-on-muted tabular-nums">
+                        {role.member_count}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setEditing(role)}
+                        >
+                          {role.is_system
+                            ? t("actions.view")
+                            : t("settings.rbac.editPermissions")}
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            }
+            cards={
+              <ul
+                data-testid="roles-cards"
+                className="divide-y divide-border/60"
+              >
+                {list.map((role) => (
+                  <li key={role.id}>
+                    {/* eslint-disable-next-line no-restricted-syntax -- full-width content target with the card's own layout, not a chrome button; Button variants would impose padding/height/rounding */}
+                    <button
+                      type="button"
+                      onClick={() => setEditing(role)}
+                      className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-raised/50"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-2">
+                          <span className="font-medium text-on truncate">
+                            {roleDisplayName(role, t)}
+                          </span>
+                          {role.is_system && (
+                            <BuiltInChip
+                              label={t("settings.rbac.builtInBadge")}
+                              title={t("settings.rbac.systemRole")}
+                            />
+                          )}
+                        </span>
+                        <span className="block text-xs text-on-muted truncate mt-0.5">
+                          {scopeOf(role)}
+                        </span>
                       </span>
-                      {role.is_system && (
-                        <BuiltInChip
-                          label={t("settings.rbac.builtInBadge")}
-                          title={t("settings.rbac.systemRole")}
-                        />
-                      )}
-                    </span>
-                    <span className="block text-xs text-on-muted truncate mt-0.5">
-                      {scopeOf(role)}
-                    </span>
-                  </span>
-                  <ChevronRight
-                    size={16}
-                    aria-hidden
-                    className="shrink-0 text-on-muted"
-                  />
-                </button>
-              </li>
-            ))}
-          </ul>
+                      <ChevronRight
+                        size={16}
+                        aria-hidden
+                        className="shrink-0 text-on-muted"
+                      />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            }
+          />
         </Card>
       )}
 

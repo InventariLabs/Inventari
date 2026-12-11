@@ -888,6 +888,7 @@ vi.mock("@/modules/my_feature/hooks/useMyFeature", () => ({
 6. **Never use `any`.** Prefer `unknown` + type guards or proper interfaces.
 7. **Guard module hooks.** Check `enabledModules.includes("module_name")` (from `useModules()`, exported by `@/module-sdk`) before calling module-specific API hooks.
 8. **Write through `useAppMutation`.** The SDK exports it; it reports a failed write to the reader, which a bare `useMutation` does not.
+9. **Build a list from the shared pieces.** `<Table>` and `<Th>` are the table, `<TableOrCards>` swaps it for cards on a phone, and `useFilteredList` keeps the search, filters, order and page in the address. All four come from `@/module-sdk`.
 
 ---
 

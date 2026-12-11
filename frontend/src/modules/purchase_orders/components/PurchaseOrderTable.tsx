@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { cn } from "@/lib/utils";
+import { Table, Th } from "@/module-sdk";
 import { formatDate, formatMoney, toAmount } from "@/utils/formatters";
 import type { PurchaseOrderRow } from "@/modules/purchase_orders/types/purchase-orders";
 import { STATUS_COLORS } from "@/modules/purchase_orders/lib/statusColors";
@@ -39,37 +39,22 @@ export function PurchaseOrderTable({
 }: Props) {
   const { t, i18n } = useTranslation("purchase_orders");
   const lang = i18n.language?.substring(0, 2) ?? "en";
-  const heading = "px-3 py-2.5 font-medium text-on-secondary";
   return (
     <div className="relative overflow-x-auto rounded-lg border border-border bg-surface-card">
-      <table className="w-full text-sm min-w-[860px]">
+      <Table caption={t("title")} className="min-w-[860px]">
         <thead>
-          <tr className="border-b border-border text-left text-xs uppercase tracking-wide">
-            <th scope="col" className={heading}>
-              {t("columns.number")}
-            </th>
-            <th scope="col" className={heading}>
-              {t("columns.status")}
-            </th>
-            <th scope="col" className={heading}>
-              {t("columns.supplier")}
-            </th>
-            <th scope="col" className={cn(heading, "text-right")}>
-              {t("columns.lines")}
-            </th>
-            <th scope="col" className={heading}>
-              {t("columns.scheduled")}
-            </th>
-            <th scope="col" className={heading}>
-              {t("columns.received")}
-            </th>
-            <th scope="col" className={cn(heading, "text-right")}>
-              {t("columns.total")}
-            </th>
+          <tr>
+            <Th>{t("columns.number")}</Th>
+            <Th>{t("columns.status")}</Th>
+            <Th>{t("columns.supplier")}</Th>
+            <Th className="text-right">{t("columns.lines")}</Th>
+            <Th>{t("columns.scheduled")}</Th>
+            <Th>{t("columns.received")}</Th>
+            <Th className="text-right">{t("columns.total")}</Th>
             {canWrite && (
-              <th scope="col" className={heading}>
+              <Th>
                 <span className="sr-only">{t("columns.actions")}</span>
-              </th>
+              </Th>
             )}
           </tr>
         </thead>
@@ -81,7 +66,7 @@ export function PurchaseOrderTable({
                 key={po.id}
                 className="border-b border-border last:border-b-0 hover:bg-surface-raised"
               >
-                <td className="px-3 py-2.5">
+                <td className="px-4 py-2.5">
                   <Button
                     size="content"
                     type="button"
@@ -92,18 +77,18 @@ export function PurchaseOrderTable({
                     {po.number}
                   </Button>
                 </td>
-                <td className="px-3 py-2.5">
+                <td className="px-4 py-2.5">
                   <Badge variant={STATUS_COLORS[po.status] ?? "default"}>
                     {t(`status.${po.status}`)}
                   </Badge>
                 </td>
-                <td className="px-3 py-2.5 text-on-secondary">
+                <td className="px-4 py-2.5 text-on-secondary">
                   {po.partner_name ?? "—"}
                 </td>
-                <td className="px-3 py-2.5 text-right tabular-nums">
+                <td className="px-4 py-2.5 text-right tabular-nums">
                   {t("lines", { count: po.line_count })}
                 </td>
-                <td className="px-3 py-2.5 text-on-secondary">
+                <td className="px-4 py-2.5 text-on-secondary">
                   {po.scheduled_date ? (
                     <>
                       {formatDate(po.scheduled_date)}
@@ -113,10 +98,10 @@ export function PurchaseOrderTable({
                     "—"
                   )}
                 </td>
-                <td className="px-3 py-2.5 text-on-secondary">
+                <td className="px-4 py-2.5 text-on-secondary">
                   {receipt ? <ReceiptProgress groups={receipt} /> : "—"}
                 </td>
-                <td className="px-3 py-2.5 text-right font-semibold tabular-nums">
+                <td className="px-4 py-2.5 text-right font-semibold tabular-nums">
                   {po.total_gross === null ? (
                     <span className="font-normal text-on-muted">
                       {t("noPriceYet")}
@@ -128,7 +113,7 @@ export function PurchaseOrderTable({
                   )}
                 </td>
                 {canWrite && (
-                  <td className="px-3 py-2.5">
+                  <td className="px-4 py-2.5">
                     <RowActions
                       number={po.number}
                       status={po.status}
@@ -144,7 +129,7 @@ export function PurchaseOrderTable({
             );
           })}
         </tbody>
-      </table>
+      </Table>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { Package } from "lucide-react";
+import { TableOrCards } from "@/module-sdk";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
@@ -65,249 +66,255 @@ export function DocumentDetailLinesCard({
           <p className="text-sm text-on-secondary">{t("detail.noLines")}</p>
         </div>
       ) : (
-        <>
-          <DocumentDetailLineCards
-            document={document}
-            formatQuantity={formatQuantity}
-            targetChangePending={targetChangePending}
-            onLineTargetChange={onLineTargetChange}
-          />
-          {/* From `sm` up the same lines are a real table (UI_GUIDELINES §14.1).
-              Below it they would need more width than the screen has, and the
- first column to fall off the edge was the line status. */}
-          <div className="hidden sm:block overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left border-b border-border bg-surface-raised/50">
-                  <th
-                    scope="col"
-                    className="px-4 py-2.5 text-xs font-medium text-on-muted w-8"
-                  >
-                    {t("detail.lineNumber")}
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-4 py-2.5 text-xs font-medium text-on-muted"
-                  >
-                    {t("lines.item")}
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-4 py-2.5 text-xs font-medium text-on-muted text-right"
-                  >
-                    {t("lines.quantity")}
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-4 py-2.5 text-xs font-medium text-on-muted"
-                  >
-                    {t("lines.unit")}
-                  </th>
-                  {hasValueColumns && (
-                    <>
-                      <th
-                        scope="col"
-                        className="px-4 py-2.5 text-xs font-medium text-on-muted text-right hidden sm:table-cell"
-                      >
-                        {t("lines.unitPrice")}
-                      </th>
-                      <th
-                        scope="col"
-                        className="px-4 py-2.5 text-xs font-medium text-on-muted text-right hidden sm:table-cell"
-                      >
-                        {t("lines.lineGross")}
-                      </th>
-                    </>
-                  )}
-                  {!isCorrection(document) && (
+        /* From `sm` up the lines are a real table (UI_GUIDELINES §14.1).
+           Below it they would need more width than the screen has, and the
+           first column to fall off the edge was the line status. */
+        <TableOrCards
+          below="sm"
+          cards={
+            <DocumentDetailLineCards
+              document={document}
+              formatQuantity={formatQuantity}
+              targetChangePending={targetChangePending}
+              onLineTargetChange={onLineTargetChange}
+            />
+          }
+          table={
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left border-b border-border bg-surface-raised/50">
+                    <th
+                      scope="col"
+                      className="px-4 py-2.5 text-xs font-medium text-on-muted w-8"
+                    >
+                      {t("detail.lineNumber")}
+                    </th>
                     <th
                       scope="col"
                       className="px-4 py-2.5 text-xs font-medium text-on-muted"
                     >
-                      {t("detail.lineStatus")}
+                      {t("lines.item")}
                     </th>
-                  )}
-                  <th
-                    scope="col"
-                    className="px-4 py-2.5 text-xs font-medium text-on-muted hidden sm:table-cell"
-                  >
-                    {t("lines.batchNumber")}
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-4 py-2.5 text-xs font-medium text-on-muted hidden sm:table-cell"
-                  >
-                    {t("lines.expiryDate")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {document.lines.map((line) => {
-                  // Quantities ride the wire as decimal strings, so the raw
-                  // fields become numbers once, here — everything below
-                  // compares or formats them.
-                  const expectedQuantity = Number(
-                    line.expected_quantity ?? line.quantity,
-                  );
-                  const doneQuantity = Number(
-                    line.done_quantity ??
-                      (document.status === "DRAFT" ||
-                      document.status === "CANCELLED"
-                        ? 0
-                        : expectedQuantity),
-                  );
-                  const lineStatus = getDocumentLineStatus(
-                    line,
-                    document.status,
-                  );
-                  // Once any line has moved, a line whose done quantity is not
-                  // its plan — short, unmoved or over-received — prints what
-                  // came in as its number and the plan beside it: the planned
-                  // number alone reads as arrived, and a surplus never shows
-                  // the quantity that entered stock. The quantities ride the
-                  // wire as decimal strings, so the comparison is numeric:
-                  // "3.000" < "10.000" is false lexicographically.
-                  //
-                  // A count typed on the receive sheet and then raised was
-                  // never a plan, so it prints no plan beside what came in.
-                  const raisedTypedCount = isRaisedTypedCount(
-                    line,
-                    doneQuantity,
-                    expectedQuantity,
-                  );
-                  const owesExecutionSummary =
-                    documentHasExecution(document) &&
-                    doneQuantity !== expectedQuantity &&
-                    !raisedTypedCount;
-                  const discrepancyLabel = line.discrepancy_code
-                    ? t(`detail.discrepancyCodes.${line.discrepancy_code}`)
-                    : null;
-
-                  return (
-                    <tr
-                      key={line.id}
-                      className="border-b border-border last:border-b-0 hover:bg-surface-raised/30 transition-colors"
+                    <th
+                      scope="col"
+                      className="px-4 py-2.5 text-xs font-medium text-on-muted text-right"
                     >
-                      <td className="px-4 py-3 text-on-muted text-xs">
-                        {line.line_number}
-                      </td>
-                      <td className="px-4 py-3">
-                        <LineNameCell
-                          document={document}
-                          line={line}
-                          discrepancyLabel={discrepancyLabel}
-                          targetChangePending={targetChangePending}
-                          onLineTargetChange={onLineTargetChange}
-                        />
-                      </td>
-                      <td className="px-4 py-3 text-right font-mono text-on">
-                        {isCorrection(document) ? (
-                          <div className="flex flex-col items-end">
-                            <CorrectionQuantity
-                              document={document}
-                              difference={expectedQuantity}
-                              formatQuantity={formatQuantity}
-                            />
-                            <CorrectionDirection
-                              document={document}
-                              difference={expectedQuantity}
-                            />
-                          </div>
-                        ) : (
-                          <div className="flex flex-col items-end">
-                            <div className="font-semibold">
-                              {formatQuantity(
-                                owesExecutionSummary || raisedTypedCount
-                                  ? doneQuantity
-                                  : expectedQuantity,
-                              )}
+                      {t("lines.quantity")}
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-4 py-2.5 text-xs font-medium text-on-muted"
+                    >
+                      {t("lines.unit")}
+                    </th>
+                    {hasValueColumns && (
+                      <>
+                        <th
+                          scope="col"
+                          className="px-4 py-2.5 text-xs font-medium text-on-muted text-right hidden sm:table-cell"
+                        >
+                          {t("lines.unitPrice")}
+                        </th>
+                        <th
+                          scope="col"
+                          className="px-4 py-2.5 text-xs font-medium text-on-muted text-right hidden sm:table-cell"
+                        >
+                          {t("lines.lineGross")}
+                        </th>
+                      </>
+                    )}
+                    {!isCorrection(document) && (
+                      <th
+                        scope="col"
+                        className="px-4 py-2.5 text-xs font-medium text-on-muted"
+                      >
+                        {t("detail.lineStatus")}
+                      </th>
+                    )}
+                    <th
+                      scope="col"
+                      className="px-4 py-2.5 text-xs font-medium text-on-muted hidden sm:table-cell"
+                    >
+                      {t("lines.batchNumber")}
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-4 py-2.5 text-xs font-medium text-on-muted hidden sm:table-cell"
+                    >
+                      {t("lines.expiryDate")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {document.lines.map((line) => {
+                    // Quantities ride the wire as decimal strings, so the raw
+                    // fields become numbers once, here — everything below
+                    // compares or formats them.
+                    const expectedQuantity = Number(
+                      line.expected_quantity ?? line.quantity,
+                    );
+                    const doneQuantity = Number(
+                      line.done_quantity ??
+                        (document.status === "DRAFT" ||
+                        document.status === "CANCELLED"
+                          ? 0
+                          : expectedQuantity),
+                    );
+                    const lineStatus = getDocumentLineStatus(
+                      line,
+                      document.status,
+                    );
+                    // Once any line has moved, a line whose done quantity is not
+                    // its plan — short, unmoved or over-received — prints what
+                    // came in as its number and the plan beside it: the planned
+                    // number alone reads as arrived, and a surplus never shows
+                    // the quantity that entered stock. The quantities ride the
+                    // wire as decimal strings, so the comparison is numeric:
+                    // "3.000" < "10.000" is false lexicographically.
+                    //
+                    // A count typed on the receive sheet and then raised was
+                    // never a plan, so it prints no plan beside what came in.
+                    const raisedTypedCount = isRaisedTypedCount(
+                      line,
+                      doneQuantity,
+                      expectedQuantity,
+                    );
+                    const owesExecutionSummary =
+                      documentHasExecution(document) &&
+                      doneQuantity !== expectedQuantity &&
+                      !raisedTypedCount;
+                    const discrepancyLabel = line.discrepancy_code
+                      ? t(`detail.discrepancyCodes.${line.discrepancy_code}`)
+                      : null;
+
+                    return (
+                      <tr
+                        key={line.id}
+                        className="border-b border-border last:border-b-0 hover:bg-surface-raised/30 transition-colors"
+                      >
+                        <td className="px-4 py-3 text-on-muted text-xs">
+                          {line.line_number}
+                        </td>
+                        <td className="px-4 py-3">
+                          <LineNameCell
+                            document={document}
+                            line={line}
+                            discrepancyLabel={discrepancyLabel}
+                            targetChangePending={targetChangePending}
+                            onLineTargetChange={onLineTargetChange}
+                          />
+                        </td>
+                        <td className="px-4 py-3 text-right font-mono text-on">
+                          {isCorrection(document) ? (
+                            <div className="flex flex-col items-end">
+                              <CorrectionQuantity
+                                document={document}
+                                difference={expectedQuantity}
+                                formatQuantity={formatQuantity}
+                              />
+                              <CorrectionDirection
+                                document={document}
+                                difference={expectedQuantity}
+                              />
                             </div>
-                            {/* The received number printed, not parked
+                          ) : (
+                            <div className="flex flex-col items-end">
+                              <div className="font-semibold">
+                                {formatQuantity(
+                                  owesExecutionSummary || raisedTypedCount
+                                    ? doneQuantity
+                                    : expectedQuantity,
+                                )}
+                              </div>
+                              {/* The received number printed, not parked
                                       in a tooltip: it was invisible on touch,
                                       in print and in copied text. `font-sans`:
                                       the cell is mono and the sentence is
                                       prose. */}
-                            {owesExecutionSummary && (
-                              <span className="font-sans text-xs text-on-secondary">
-                                {t("detail.executionSummary", {
-                                  done: formatQuantity(doneQuantity),
-                                  expected: formatQuantity(expectedQuantity),
-                                })}
-                              </span>
-                            )}
-                            {/* Only while execution is genuinely part-done. An
+                              {owesExecutionSummary && (
+                                <span className="font-sans text-xs text-on-secondary">
+                                  {t("detail.executionSummary", {
+                                    done: formatQuantity(doneQuantity),
+                                    expected: formatQuantity(expectedQuantity),
+                                  })}
+                                </span>
+                              )}
+                              {/* Only while execution is genuinely part-done. An
                               empty track under every number in a read-only
                               table reads as an underlined input field, and a
                               full one says nothing the status badge does not.
                               The bar is also a meter, so it says so. */}
-                            {doneQuantity > 0 &&
-                              doneQuantity < expectedQuantity && (
-                                <div
-                                  role="meter"
-                                  aria-valuemin={0}
-                                  aria-valuemax={expectedQuantity}
-                                  aria-valuenow={doneQuantity}
-                                  aria-label={t("detail.executionSummary", {
-                                    done: formatQuantity(doneQuantity),
-                                    expected: formatQuantity(expectedQuantity),
-                                  })}
-                                  className="mt-1.5 h-1 w-12 bg-surface-inset rounded-full overflow-hidden"
-                                >
+                              {doneQuantity > 0 &&
+                                doneQuantity < expectedQuantity && (
                                   <div
-                                    className="h-full bg-accent-500 transition-all duration-500"
-                                    style={{
-                                      width: `${Math.min(100, (doneQuantity / expectedQuantity) * 100)}%`,
-                                    }}
-                                  />
-                                </div>
-                              )}
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-on-secondary">
-                        {unitLabel(t, line.uom?.symbol ?? "")}
-                      </td>
-                      {hasValueColumns && (
-                        <>
-                          <td className="px-4 py-3 text-right font-mono text-on hidden sm:table-cell">
-                            <UnitPriceText
-                              amount={line.unit_price}
-                              currency={currency}
-                              uomId={line.uom_id}
-                              uomSymbol={line.uom?.symbol}
-                            />
-                          </td>
-                          <td className="px-4 py-3 text-right font-mono font-medium text-on hidden sm:table-cell">
-                            {formatMoney(
-                              line.line_gross,
-                              currency,
-                              i18n.language,
-                            )}
-                          </td>
-                        </>
-                      )}
-                      {!isCorrection(document) && (
-                        <td className="px-4 py-3">
-                          <Badge
-                            variant={getDocumentLineStatusVariant(lineStatus)}
-                          >
-                            {t(`detail.lineStatuses.${lineStatus}`)}
-                          </Badge>
+                                    role="meter"
+                                    aria-valuemin={0}
+                                    aria-valuemax={expectedQuantity}
+                                    aria-valuenow={doneQuantity}
+                                    aria-label={t("detail.executionSummary", {
+                                      done: formatQuantity(doneQuantity),
+                                      expected:
+                                        formatQuantity(expectedQuantity),
+                                    })}
+                                    className="mt-1.5 h-1 w-12 bg-surface-inset rounded-full overflow-hidden"
+                                  >
+                                    <div
+                                      className="h-full bg-accent-500 transition-all duration-500"
+                                      style={{
+                                        width: `${Math.min(100, (doneQuantity / expectedQuantity) * 100)}%`,
+                                      }}
+                                    />
+                                  </div>
+                                )}
+                            </div>
+                          )}
                         </td>
-                      )}
-                      <td className="px-4 py-3 text-on-secondary hidden sm:table-cell">
-                        {line.batch_number ?? "—"}
-                      </td>
-                      <td className="px-4 py-3 text-on-secondary hidden sm:table-cell">
-                        {line.expiry_date ?? "—"}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </>
+                        <td className="px-4 py-3 text-on-secondary">
+                          {unitLabel(t, line.uom?.symbol ?? "")}
+                        </td>
+                        {hasValueColumns && (
+                          <>
+                            <td className="px-4 py-3 text-right font-mono text-on hidden sm:table-cell">
+                              <UnitPriceText
+                                amount={line.unit_price}
+                                currency={currency}
+                                uomId={line.uom_id}
+                                uomSymbol={line.uom?.symbol}
+                              />
+                            </td>
+                            <td className="px-4 py-3 text-right font-mono font-medium text-on hidden sm:table-cell">
+                              {formatMoney(
+                                line.line_gross,
+                                currency,
+                                i18n.language,
+                              )}
+                            </td>
+                          </>
+                        )}
+                        {!isCorrection(document) && (
+                          <td className="px-4 py-3">
+                            <Badge
+                              variant={getDocumentLineStatusVariant(lineStatus)}
+                            >
+                              {t(`detail.lineStatuses.${lineStatus}`)}
+                            </Badge>
+                          </td>
+                        )}
+                        <td className="px-4 py-3 text-on-secondary hidden sm:table-cell">
+                          {line.batch_number ?? "—"}
+                        </td>
+                        <td className="px-4 py-3 text-on-secondary hidden sm:table-cell">
+                          {line.expiry_date ?? "—"}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          }
+        />
       )}
     </Card>
   );

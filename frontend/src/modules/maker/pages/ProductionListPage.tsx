@@ -5,7 +5,7 @@ import { Calendar, Hammer, Plus } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { QueryFailure } from "@/components/ui/QueryResult";
-import { showListControls } from "@/hooks/useFilteredList";
+import { showListControls, useFilteredList } from "@/hooks/useFilteredList";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -191,23 +191,36 @@ function EmptyListSubtitle({
   return <>{t("productionList.empty.subtitleReadOnly")}</>;
 }
 
+/** The list's search, filters, order and page, as the address holds them. */
+function useRunListAddress() {
+  const list = useFilteredList(
+    {
+      status: { default: "ALL" },
+      sort: { default: "newest", narrows: false },
+      dateFrom: { default: "", urlKey: "date_from" },
+      dateTo: { default: "", urlKey: "date_to" },
+    },
+    { limit: PAGE_LIMIT },
+  );
+  const statusFilter =
+    STATUS_FILTERS.find((status) => status === list.values.status) ?? "ALL";
+  return { list, statusFilter };
+}
+
 export default function ProductionListPage() {
   const currency = useOrganizationCurrency();
   const { t, i18n } = useTranslation("maker");
   const navigate = useNavigate();
   const { setHeader } = useModulePageHeader();
 
-  const [statusFilter, setStatusFilter] = useState<ProductionStatus | "ALL">(
-    "ALL",
-  );
-  const [search, setSearch] = useState("");
+  const { list, statusFilter } = useRunListAddress();
+  const { sort, dateFrom, dateTo } = list.values;
+  const setSort = (value: string) => list.setFilter("sort", value);
+  // The search narrows the rows already here, so it needs no pause.
+  const search = list.searchInput;
   const [showCreate, setShowCreate] = useState(false);
   const { planned, clearPlan } = usePlanFromLink();
-  const [sort, setSort] = useState("newest");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
   const [showFilters, setShowFilters] = useState(false);
-  const [skip, setSkip] = useState(0);
   const [viewMode, setViewMode] = useLocalStorage<"grid" | "list">(
     VIEW_STORAGE_KEY,
     "grid",
@@ -230,8 +243,8 @@ export default function ProductionListPage() {
     sort,
     date_from: dateFrom || undefined,
     date_to: dateTo || undefined,
-    skip,
-    limit: PAGE_LIMIT,
+    skip: list.skip,
+    limit: list.limit,
   });
 
   const orders = useMemo(() => listResponse?.items ?? [], [listResponse]);
@@ -260,10 +273,6 @@ export default function ProductionListPage() {
   const listState = listStateOf(isError, isLoading, filteredOrders.length);
 
   useEffect(() => {
-    setSkip(0);
-  }, [statusFilter, sort, dateFrom, dateTo]);
-
-  useEffect(() => {
     setHeader({
       title: t("productionList.title"),
       subtitle: t("productionList.subtitle"),
@@ -287,14 +296,13 @@ export default function ProductionListPage() {
         <ListControlBar
           search={{
             value: search,
-            onChange: setSearch,
+            onChange: list.setSearchInput,
             placeholder: t("productionList.searchPlaceholder"),
           }}
           resultCount={search ? filteredOrders.length : undefined}
           primaryTabs={{
             value: statusFilter,
-            onChange: (value) =>
-              setStatusFilter(value as ProductionStatus | "ALL"),
+            onChange: (value) => list.setFilter("status", value),
             options: STATUS_FILTERS.map((status) => ({
               value: status,
               label: t(`productionList.status.${status.toLowerCase()}`, {
@@ -317,12 +325,12 @@ export default function ProductionListPage() {
           dateTo={dateTo}
           hasActiveFilters={hasActiveFilters}
           onSortChange={setSort}
-          onDateFromChange={setDateFrom}
-          onDateToChange={setDateTo}
+          onDateFromChange={(value) => list.setFilter("dateFrom", value)}
+          onDateToChange={(value) => list.setFilter("dateTo", value)}
           onReset={() => {
             setSort("newest");
-            setDateFrom("");
-            setDateTo("");
+            list.setFilter("dateFrom", "");
+            list.setFilter("dateTo", "");
           }}
         />
       )}
@@ -377,6 +385,10 @@ export default function ProductionListPage() {
             orders={filteredOrders}
             onDuplicate={canWrite ? duplicate : undefined}
             isDuplicating={isDuplicating}
+            sort={sort}
+            onSortByCost={() =>
+              setSort(sort === "cost_desc" ? "newest" : "cost_desc")
+            }
           />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -473,11 +485,11 @@ export default function ProductionListPage() {
         ))}
 
       <Pagination
-        skip={skip}
-        limit={PAGE_LIMIT}
+        skip={list.skip}
+        limit={list.limit}
         total={total}
-        onPrev={() => setSkip(Math.max(0, skip - PAGE_LIMIT))}
-        onNext={() => setSkip(skip + PAGE_LIMIT)}
+        onPrev={list.onPrev}
+        onNext={list.onNext}
       />
 
       <ProductionCreateSheet

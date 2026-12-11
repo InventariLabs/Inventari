@@ -235,11 +235,26 @@ describe("useAssetListActions — the filters live in the address", () => {
     await waitFor(() => expect(lastList().get("location_id")).toBe("loc-1"));
     expect(lastList().get("checked_out")).toBe("true");
     expect(address).toContain("location=loc-1");
-    expect(address).toContain("checked_out=1");
+    expect(address).toContain("checked_out=true");
 
     act(() => result.current.handleLocationFilter(""));
     act(() => result.current.handleCheckedOutChange(false));
     await waitFor(() => expect(address).toBe(""));
+  });
+
+  it("opens on the search, filter, order and page the address names", async () => {
+    serveList([asset(1)], 120);
+    const { result } = renderList(
+      "/equipment/assets?q=lap&status=AVAILABLE&sort=name&sort_dir=asc&page=2",
+    );
+    await waitFor(() => expect(result.current.items).toHaveLength(1));
+
+    expect(lastList().get("search")).toBe("lap");
+    expect(lastList().get("status")).toBe("AVAILABLE");
+    expect(lastList().get("sort")).toBe("name");
+    expect(lastList().get("sort_dir")).toBe("asc");
+    expect(lastList().get("offset")).toBe("50");
+    expect(result.current.search).toBe("lap");
   });
 
   it("the archive tab drops a narrowing it cannot honour from the address", async () => {

@@ -25,6 +25,17 @@ import type { ReactNode } from "react";
 import { serveLocations } from "@/test/serveLocations";
 import { gate } from "@/test/time";
 
+// Both layouts at once: these tests hold the table and the cards to the
+// same content, and each screen shows one of the two.
+vi.mock("@/components/ui/TableOrCards", () => ({
+  TableOrCards: (p: { table: ReactNode; cards: ReactNode }) => (
+    <>
+      {p.table}
+      {p.cards}
+    </>
+  ),
+}));
+
 vi.mock("sonner", () => ({
   toast: {
     success: vi.fn(),

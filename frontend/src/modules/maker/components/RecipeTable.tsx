@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { FlaskConical } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { Table, Th } from "@/module-sdk";
 import { AvailabilityBadge } from "@/modules/maker/components/AvailabilityBadge";
 import { RecipeUnitCost } from "@/modules/maker/components/RecipeUnitCost";
 import { resultTerms } from "@/modules/maker/hooks/useResultTerms";
@@ -20,6 +21,8 @@ interface RecipeTableProps {
   recipes: RecipeCatalogItem[];
   /** Ordering the catalog is currently in — reflected as `aria-sort` (§14.1). */
   sort: "newest" | "oldest" | "name";
+  /** Given, the name heading is a button that orders the catalog by name. */
+  onSortByName?: () => void;
   onProduce?: (recipe: RecipeCatalogItem) => void;
 }
 
@@ -31,7 +34,12 @@ interface RecipeTableProps {
  * down. Same data, same actions — only the arrangement differs, so nothing
  * here may be information the card does not carry.
  */
-export function RecipeTable({ recipes, sort, onProduce }: RecipeTableProps) {
+export function RecipeTable({
+  recipes,
+  sort,
+  onSortByName,
+  onProduce,
+}: RecipeTableProps) {
   const { t, i18n } = useTranslation("maker");
   const navigate = useNavigate();
   const currency = useOrganizationCurrency();
@@ -50,44 +58,36 @@ export function RecipeTable({ recipes, sort, onProduce }: RecipeTableProps) {
 
   // Headings stay on one line: "Unit cost" broken over two lines made the
   // header band twice as tall as the rows it labels.
-  const headerClass =
-    "px-3 py-2.5 font-medium text-on-secondary uppercase text-xs tracking-wide whitespace-nowrap";
+  const headerClass = "whitespace-nowrap";
 
   return (
     <Card className="overflow-hidden">
       <div className="relative overflow-x-auto">
-        <table className="w-full text-sm min-w-[720px]">
+        <Table caption={t("catalog.title")} className="min-w-[720px]">
           <thead>
-            <tr className="border-b border-border text-left">
-              <th
-                scope="col"
+            <tr>
+              <Th
                 className={headerClass}
-                aria-sort={sort === "name" ? "ascending" : undefined}
+                sort={sort === "name" ? "asc" : undefined}
+                onSort={onSortByName}
               >
                 {t("catalog.table.name")}
-              </th>
-              <th scope="col" className={headerClass}>
-                {t("catalog.table.ingredients")}
-              </th>
-              <th scope="col" className={headerClass}>
-                {t("catalog.table.availability")}
-              </th>
-              <th scope="col" className={`${headerClass} text-right`}>
+              </Th>
+              <Th className={headerClass}>{t("catalog.table.ingredients")}</Th>
+              <Th className={headerClass}>{t("catalog.table.availability")}</Th>
+              <Th className={`${headerClass} text-right`}>
                 {t("catalog.unitCost")}
-              </th>
-              <th
-                scope="col"
+              </Th>
+              <Th
                 className={`${headerClass} text-right`}
                 aria-describedby={resultDefinitionId}
               >
                 {resultTerm.label}
-              </th>
-              <th scope="col" className={headerClass}>
-                {t("catalog.lastProduced")}
-              </th>
-              <th scope="col" className="px-3 py-2.5">
+              </Th>
+              <Th className={headerClass}>{t("catalog.lastProduced")}</Th>
+              <Th>
                 <span className="sr-only">{t("catalog.table.actions")}</span>
-              </th>
+              </Th>
             </tr>
           </thead>
           <tbody>
@@ -103,7 +103,7 @@ export function RecipeTable({ recipes, sort, onProduce }: RecipeTableProps) {
                   key={recipe.id}
                   className="border-b border-border last:border-0 hover:bg-surface-muted"
                 >
-                  <td className="px-3 py-2.5">
+                  <td className="px-4 py-2.5">
                     <div className="flex items-center gap-2 min-w-0">
                       {recipe.output_template_image_url ? (
                         <img
@@ -141,23 +141,23 @@ export function RecipeTable({ recipes, sort, onProduce }: RecipeTableProps) {
                       </span>
                     )}
                   </td>
-                  <td className="px-3 py-2.5 text-on-secondary whitespace-nowrap">
+                  <td className="px-4 py-2.5 text-on-secondary whitespace-nowrap">
                     {t("catalog.ingredientCount", {
                       count: recipe.ingredient_count,
                     })}
                   </td>
-                  <td className="px-3 py-2.5">
+                  <td className="px-4 py-2.5">
                     {hasIngredients ? (
                       <AvailabilityBadge recipeId={recipe.id} />
                     ) : (
                       <span className="text-on-muted">—</span>
                     )}
                   </td>
-                  <td className="px-3 py-2.5 text-right font-medium text-on whitespace-nowrap">
+                  <td className="px-4 py-2.5 text-right font-medium text-on whitespace-nowrap">
                     <RecipeUnitCost recipe={recipe} layout="stacked" />
                   </td>
                   <td
-                    className={`px-3 py-2.5 text-right font-medium whitespace-nowrap ${
+                    className={`px-4 py-2.5 text-right font-medium whitespace-nowrap ${
                       result === null
                         ? "text-on-muted"
                         : result >= 0
@@ -170,7 +170,7 @@ export function RecipeTable({ recipes, sort, onProduce }: RecipeTableProps) {
                       ? "—"
                       : formatUnitPrice(result, currency, i18n.language)}
                   </td>
-                  <td className="px-3 py-2.5 text-on-muted whitespace-nowrap">
+                  <td className="px-4 py-2.5 text-on-muted whitespace-nowrap">
                     {recipe.last_produced_at
                       ? formatDate(recipe.last_produced_at)
                       : "—"}
@@ -186,7 +186,7 @@ export function RecipeTable({ recipes, sort, onProduce }: RecipeTableProps) {
                         </span>
                       )}
                   </td>
-                  <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                  <td className="px-4 py-2.5 text-right whitespace-nowrap">
                     {/* Same rule as the card: a formula with no ingredients
                         cannot be produced, so the row offers the step that
                         unblocks it instead of an action that can only fail. */}
@@ -218,13 +218,13 @@ export function RecipeTable({ recipes, sort, onProduce }: RecipeTableProps) {
               );
             })}
           </tbody>
-        </table>
+        </Table>
       </div>
       {/* Said under the table, not in a hover title: a title never reaches
           a keyboard or a finger. */}
       <p
         id={resultDefinitionId}
-        className="border-t border-border px-3 py-2 text-xs text-on-muted"
+        className="border-t border-border px-4 py-2 text-xs text-on-muted"
       >
         {resultTerm.label}: {resultTerm.definition}
       </p>

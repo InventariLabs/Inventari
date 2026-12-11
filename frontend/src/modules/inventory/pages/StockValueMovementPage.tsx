@@ -67,7 +67,7 @@ export default function StockValueMovementPage() {
       from: { default: "", urlKey: "from" },
       to: { default: today, urlKey: "to" },
     },
-    { limit: 1, syncToUrl: true },
+    { limit: 1 },
   );
   const to = isDay(String(filters.values.to))
     ? String(filters.values.to)
