@@ -95,7 +95,7 @@ def test_a_code_another_product_carries_refuses_with_the_sentence(
 
     response = _edit(client, auth_headers, other['id'], barcode=code)
 
-    assert response.status_code == status.HTTP_400_BAD_REQUEST, response.text
+    assert response.status_code == status.HTTP_409_CONFLICT, response.text
     detail = response.json()['detail']
     message = detail['message'] if isinstance(detail, dict) else str(detail)
     assert f'Barcode already in use: {code}' in message

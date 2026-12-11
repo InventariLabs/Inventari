@@ -437,8 +437,8 @@ def test_a_bulk_edit_refuses_a_taken_serial_like_the_single_edit(
         client, auth_headers, [in_batch], {'serial_number': taken.serial_number}
     )
 
-    assert single.status_code == status.HTTP_400_BAD_REQUEST, single.text
-    assert batch.status_code == status.HTTP_400_BAD_REQUEST, batch.text
+    assert single.status_code == status.HTTP_409_CONFLICT, single.text
+    assert batch.status_code == status.HTTP_409_CONFLICT, batch.text
     assert single.json() == batch.json()
     db_session.expire_all()
     assert db_session.get(Item, by_hand.id).serial_number is None

@@ -613,7 +613,7 @@ disagree, those files win.
 - **Type hints**: Required for all function arguments and return values
 - **Pydantic v2**: Use for all API input/output schemas
 - **SQLAlchemy 2.0**: Use `select()` + `scalars()`, not legacy `query()`
-- **Error handling**: Raise the coded exceptions from `backend/app/core/exceptions.py` (`NotFoundException`, `ForbiddenException`, `ConflictException`, …) or use `@map_service_errors` in a service, never a raw `HTTPException` — a raw one answers a bare sentence with no error code, and the architecture lint refuses a new one. The mapping table is in [`backend/AGENTS.md`](backend/AGENTS.md)
+- **Error handling**: A service raises a domain error from `backend/app/core/exceptions.py` (`ServiceRejectionError`, `ConflictRejectionError`, `EntityNotFoundError`, …) and the application turns it into the response; a router raises `NotFoundException`, `ForbiddenException`, `ConflictException`, … for what it checks itself. Never a raw `HTTPException` — a raw one answers a bare sentence with no error code, and the architecture lint refuses a new one. See [`docs/api/ERRORS.md`](docs/api/ERRORS.md#how-a-service-refusal-becomes-a-response)
 - **No hardcoded i18n strings**: Use `get_error_message(key, lang)` for backend error messages
 
 ### TypeScript (Frontend)

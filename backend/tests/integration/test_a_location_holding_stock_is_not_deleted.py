@@ -125,7 +125,7 @@ def test_delete_refuses_a_location_with_a_record_on_it(
 
     response = client.delete(f'/api/v1/locations/{shelf.id}', headers=auth_headers)
 
-    assert response.status_code == 400, response.text
+    assert response.status_code == 409, response.text
     assert response.json()['detail'] == {
         'code': 'STORAGE_DELETE_FAILED_ITEMS',
         'message': get_error_message('storage_delete_failed_items', 'en'),
@@ -149,6 +149,7 @@ def test_delete_refuses_a_location_documents_still_promise(
         'message': get_error_message(
             'storage_delete_blocked_by_movements', 'en', count=1
         ),
+        'lang': 'en',
     }
     assert _still_there(db_session, shelf)
 

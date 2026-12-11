@@ -11,9 +11,8 @@ Thin endpoint handlers — all data access flows through
   whose key pays for the org's AI and which provider answers its
   purposes is administration, not ordinary work — tenancy alone left a
   read-only account free to spend it.
-- ``HTTPException`` mapping: ValueError -> 400, ``NotFoundException``
-  from the public API -> 404, IntegrityError / unique-constraint
-  conflict -> 409, ``ConnectionStillBoundError`` -> 409.
+- A service's refusal answers itself (``docs/api/ERRORS.md``);
+  ``ConnectionStillBoundError`` -> 409 here, with the purposes still bound.
 
 Endpoints:
 
@@ -63,6 +62,7 @@ from app.core.deps import (
 )
 from app.core.exceptions import (
     ConflictException,
+    LimitReachedError,
     NotFoundException,
     ServiceRejectionError,
     ValidationException,
@@ -264,7 +264,7 @@ async def test_connection_endpoint(
             model_name=data.model_name,
             capabilities=[c.value for c in data.capabilities],
         )
-    except HTTPException:
+    except (HTTPException, LimitReachedError):
         # Already an answer: the quota gate refuses with its own status and
         # body (429 with the numbers the counter measured). Wrapping it in the
         # 400 below would report a spent budget as a broken connection.

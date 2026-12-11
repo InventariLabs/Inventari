@@ -16,4 +16,4 @@ app/modules/warehouse/_wms_session_ops.py::ServiceRejectionError(document_type=d
 app/modules/warehouse/_wms_session_ops.py::ServiceRejectionError(status=doc.status)
 app/modules/warehouse/document_type_config_router.py::ServiceRejectionError(type=document_type)
 app/services/_stock_quant_query.py::ServiceRejectionError(status=lot.effective_status)
-app/services/partner_service.py::ServiceRejectionError(partner_type=partner_type)
+app/services/partner_service.py::ConflictRejectionError(partner_type=partner_type)

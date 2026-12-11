@@ -7,7 +7,7 @@ from uuid import uuid4
 import pytest
 from fastapi import status
 
-from app.core.exceptions import ConflictException
+from app.core.exceptions import CodedConflictError
 from app.core.testing import auth_headers_for
 
 
@@ -762,7 +762,7 @@ class TestChangeMemberRoleService:
             real_async_db_session, org, email='solo-admin@example.com', role='admin'
         )
 
-        with pytest.raises(ConflictException):
+        with pytest.raises(CodedConflictError):
             await change_member_role(real_async_db_session, admin, 'user', org.id)
 
     async def test_allows_the_demotion_when_another_administrator_remains(
@@ -1047,7 +1047,7 @@ class TestChangeMemberRoleCustomRoleGuard:
         real_async_db_session.add(role)
         await real_async_db_session.flush()
 
-        with pytest.raises(ConflictException):
+        with pytest.raises(CodedConflictError):
             await change_member_role(
                 real_async_db_session,
                 admin,

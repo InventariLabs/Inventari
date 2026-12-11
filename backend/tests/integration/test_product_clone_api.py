@@ -193,7 +193,7 @@ class TestProductClone:
             json={'name': 'Plum Butter Copy', 'barcode': '2000000009018'},
         )
 
-        assert response.status_code == 400, response.text
+        assert response.status_code == 409, response.text
         assert response.json()['detail']['code'] == 'BARCODE_ALREADY_EXISTS'
 
     async def test_clone_template_not_found(

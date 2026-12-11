@@ -10,9 +10,7 @@ from app.core.deps import (
     require_org,
     require_permission,
 )
-from app.core.exceptions import ConflictException, refusal_code, refusal_text
 from app.core.module_sdk import PaginatedResponse
-from app.i18n.service import get_current_lang
 
 from .inventory_period_service import (
     close_period,
@@ -88,16 +86,9 @@ async def close_inventory_period(
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> InventoryPeriodSchema:
     org_id = require_org(current_user)
-    try:
-        period = await close_period(
-            db, org_id, year, month, current_user.id, notes=data.notes if data else None
-        )
-    except ValueError as exc:
-        raise ConflictException(
-            code=refusal_code(exc, 'PERIOD_CLOSED'),
-            message=refusal_text(exc),
-            details={'lang': get_current_lang()},
-        ) from exc
+    period = await close_period(
+        db, org_id, year, month, current_user.id, notes=data.notes if data else None
+    )
     return InventoryPeriodSchema.model_validate(period)
 
 
@@ -111,14 +102,7 @@ async def reopen_inventory_period(
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> InventoryPeriodSchema:
     org_id = require_org(current_user)
-    try:
-        period = await reopen_period(
-            db, org_id, year, month, current_user.id, notes=data.notes if data else None
-        )
-    except ValueError as exc:
-        raise ConflictException(
-            code=refusal_code(exc, 'PERIOD_CLOSED'),
-            message=refusal_text(exc),
-            details={'lang': get_current_lang()},
-        ) from exc
+    period = await reopen_period(
+        db, org_id, year, month, current_user.id, notes=data.notes if data else None
+    )
     return InventoryPeriodSchema.model_validate(period)

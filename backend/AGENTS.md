@@ -146,14 +146,17 @@ Tests pin both halves: a named null reaches the column, and a key left out leave
 passes in both directions guards only the half it names — say which in its docstring).
 
 ### 3. Error Handling Rules
-- **In routers**: answer through the typed `AppException` subclasses in `app/core/exceptions.py` —
-  `NotFoundException(resource, lang)` (404), `ForbiddenException(message, lang)` (403),
-  `ConflictException(code, message)` (409), `ValidationException(message, field=...)` (400). Each carries
-  `detail = {'code': ..., 'message': ...}` (plus `field`/`extra` when given), the envelope the frontend
-  branches on with `extractApiErrorCode`. Never let raw Python exceptions leak to the client.
-- **In services**: Raise `ValueError` for business rule violations — the router catches and wraps it
-  (manually, or via `@map_service_errors` — see §7). A refusal whose sentence is written for a reader
-  raises `ServiceRejectionError('<key>')` instead, so the envelope translates it and stamps `lang`.
+- **In services**: raise a domain error, never an HTTP one (the architecture lint refuses the import):
+  `ServiceRejectionError('<key>')`, its subclass that states another status, or
+  `EntityNotFoundError('<resource>')` for a record that is not there. `app/main.py` turns it into the
+  response; every class: [`docs/api/ERRORS.md`](../docs/api/ERRORS.md), "How a service refusal becomes a response".
+- **In routers**: do not catch a service's refusal; a `try/except` that picks another status needs one of
+  the reasons that section lists. What the router checks itself it answers through the typed `AppException`
+  subclasses in `app/core/exceptions.py` — `NotFoundException(resource, lang)` (404),
+  `ForbiddenException(message, lang)` (403), `ConflictException(code, message)` (409),
+  `ValidationException(message, field=...)` (400). Each carries `detail = {'code': ..., 'message': ...}`
+  (plus `field`/`extra` when given), the envelope the frontend branches on with `extractApiErrorCode`.
+  Never let raw Python exceptions leak to the client.
 - **In Pydantic validators**: a `@field_validator` / `@model_validator` refusal flies as a 422, not a 400, and
   the 400 handler never sees it. It raises `ServiceRejectionError('<key>', **kwargs)` too — never
   `ValueError('<sentence>')`. The 422 handler in `app/main.py` finds the exception in pydantic's
@@ -164,32 +167,31 @@ passes in both directions guards only the half it names — say which in its doc
   the `client-422` group of `value_error_sentences_baseline.txt`, and the ledger generator refuses to add it.
 - **Do not add raw `raise HTTPException(...)`.** A raw exception answers `detail` as a bare string, so the
   client gets a sentence and no code. `app/core/raw_http_exception_baseline.txt` is empty and the
-  architecture lint ratchet holds it there. A new refusal answers through the classes above (or
-  `@map_service_errors` in a service); a status the table below has no class for gets one in
+  architecture lint ratchet holds it there. A status the table below has no class for gets one in
   `app/core/exceptions.py`.
 - **Standard mapping**:
   | Exception | HTTP Status | When |
   |---|---|---|
-  | `ForbiddenException`, or `PermissionError` → it via `@map_service_errors` | 403 | Missing organization / no permission. One shape for this refusal (`{'detail': {'code': 'FORBIDDEN', 'message': ...}}`) whether the decorator or a router raises it — a bare string here used to be the same refusal in a second shape |
+  | `ForbiddenException`, `ForbiddenRejectionError`, or `PermissionError` → it via `@map_service_errors` | 403 | Missing organization / no permission |
   | `QuotaExceededError` → `ForbiddenException` | 403 | The organization stands at a configured limit (`FORBIDDEN` envelope, via `@map_service_errors`) |
   | `TenantIsolationError` → nothing | 500 | The scoped session refused a statement crossing tenants — a defect in the calling code, never a refusal; its message names rows and organizations, so no router or mapping may catch it and hand it to the client |
-  | `NotFoundException`, or `EntityNotFoundError` → it via `@map_service_errors` | 404 | Resource not found |
-  | `ConflictException(code, message)` | 409 | Duplicate / conflict — e.g. `APPROVAL_REQUIRED`, `RECIPE_IN_USE`; `PeriodClosedError` → `PERIOD_CLOSED` via `@map_service_errors` |
-  | `ValidationException`, or `ValueError` → it via `@map_service_errors` | 400 | Invalid business input |
+  | `NotFoundException`, `EntityNotFoundError`, `NotFoundRejectionError` | 404 | Resource not found |
+  | `ConflictException(code, message)`, `ConflictRejectionError`, `CodedConflictError`, `PeriodClosedError` | 409 | Duplicate / conflict — a taken name, `APPROVAL_REQUIRED`, `RECIPE_IN_USE`, `PERIOD_CLOSED` |
+  | `ValidationException`, `ServiceRejectionError` | 400 | Invalid business input |
   | `UnprocessableException(code, message, details=...)` | 422 | Well formed, and it cannot be done — e.g. a production order short of stock, with the rows a dialog reads in `details` |
-  | `TooManyRequestsException(code, message, details=...)` | 429 | The caller stands at a limit — e.g. `AI_USAGE_LIMIT_EXCEEDED`, with the numbers in `details` |
-  | `InterceptorError` → `AppException(422, code, message)` | 422 | Validation in interceptor pipeline |
+  | `LimitReachedError(refusal)` | 429 | The caller stands at a limit — e.g. `AI_USAGE_LIMIT_EXCEEDED`, with the numbers in the body |
+  | `InterceptorError` → `AppException(422, code, message)` via `@map_service_errors` | 422 | Validation in interceptor pipeline |
   | `LlmPurposeUnboundError` → `AppException(503, 'LLM_PURPOSE_UNBOUND', …)` via `@map_service_errors` | 503 | An AI feature whose connection was never chosen — a configuration gap |
 
   What a `ValueError` answer says is decided by provenance (the rule: the reader
   gets 4xx with a generic message and the details go to the log — a 500 means the programmer did not
-  foresee something, which is not what a user should pay for). A sentence this codebase wrote — a plain
-  `ValueError` or a subclass defined under `app.*` — reaches the reader as its own text. A library's
+  foresee something, which is not what a user should pay for). A subclass defined under `app.*` reaches the
+  reader as its own text. A built-in `ValueError` (what `uuid.UUID` or `int` raise) or a library's
   subclass (`pydantic_core.ValidationError`, `json.JSONDecodeError`, ...) is a defect wearing a 400: the
   global handler in `app.main` answers it with the translated `invalid_input` sentence and logs the
-  traceback (`is_reader_facing_value_error` in `app/core/exceptions.py` decides; `@map_service_errors`
-  leaves the same exceptions to that handler). Everything answered over is logged with its traceback,
-  keyed `ServiceRejectionError` rejections excepted — they are expected refusals.
+  traceback (`is_reader_facing_value_error` in `app/core/exceptions.py` decides). Everything answered over
+  is logged with its traceback, keyed `ServiceRejectionError` rejections excepted — they are expected
+  refusals.
 
   Code-side, `detail=str(exc)` in a raw `HTTPException` is the same defect as the raw raise: the text of
   an arbitrary exception goes straight to the user. When a service error needs an answer, map it to a
@@ -227,8 +229,8 @@ Every query MUST be scoped to `organization_id`. Never return data without filte
 Each replaces a repeated hand-rolled pattern — do not reinvent them.
 
 - **`paginate_async()` / `paginate()`** (`app.core.db_utils`) — offset pagination returning `(items, total_count)`.
-- **`get_org_owned_or_404_async()` / `get_org_owned_or_404()`** (`app.core.db_utils`) — fetch by `(id, organization_id)` or raise `NotFoundException`. Pass `resource=` when the table name does not strip to the i18n `<resource>_not_found` key. This is for **resource lookups**; `require_org` (403) is for tenant presence — not interchangeable. The org is required, and `None` raises rather than querying for rows that belong to nobody — resolve the tenant with `require_org()` first.
-- **`@map_service_errors`** (`app.core.exceptions`) — maps service exceptions to the §3 status codes instead of per-endpoint `try/except`.
+- **`get_org_owned_or_404_async()`** (`app.core.db_utils`) — for routers and modules: fetch by `(id, organization_id)` or raise `NotFoundException`. Pass `resource=` when the table name does not strip to the i18n `<resource>_not_found` key. This is for **resource lookups**; `require_org` (403) is for tenant presence — not interchangeable. The org is required, and `None` raises rather than querying for rows that belong to nobody — resolve the tenant with `require_org()` first.
+- **`@map_service_errors`** (`app.core.exceptions`) — for the exceptions `app.main` has no handler for (`PermissionError`, `InterceptorError`, `LlmPurposeUnboundError`, §3). A service's refusal needs no decorator.
 - **`require_permission(perm)` / `require_read_write(read, write)`** (`app.core.deps`) — dependency factories for gated endpoints. Gate on a permission, never on a role name: a member may hold a custom role whose authority its base level does not describe.
 - **`PaginatedResponse.from_slice(...)` / `PaginatedResponse.from_full_list(...)` / `CursorPaginatedResponse.from_cursor_page(...)` / `KeysetPaginatedResponse.from_keyset(...)`** (`app.schemas.pagination`) — the only list envelopes; never invent per-module shapes, and never return a bare `list[...]` from a route (the architecture lint refuses it). A list that grows without bound is paged by the last row seen (keyset), not by `offset`: see `docs/subsystems/PAGINATION.md`.
 - **`create_user_async(db, org, ...)`** (`app.core.testing`) — user factory for tests, preferred over hand-built `User(...)`. Its sync/async twin is an accepted polymorphic contract registered in `app/core/sync_async_twin_baseline.txt`.

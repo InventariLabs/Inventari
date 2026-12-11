@@ -25,7 +25,7 @@ errors, described below, are the exception. Its value is one of three shapes:
 
 | Shape | When | Example |
 |---|---|---|
-| **Coded object** | Every refusal the application raises: `AppException` and its subclasses, the global `ValueError`/`IntegrityError`/LLM handlers, rate limits, unhandled 500s | `{"detail": {"code": "ITEM_NOT_FOUND", "message": "Item not found"}}` |
+| **Coded object** | Every refusal the application raises: a service's refusal, `AppException` and its subclasses, the global `ValueError`/`IntegrityError`/LLM handlers, rate limits, unhandled 500s | `{"detail": {"code": "ITEM_NOT_FOUND", "message": "Item not found"}}` |
 | **List of field errors** | A 422 from request validation (a malformed body, query or path) | `{"detail": [{"loc": ["body", "name"], "msg": "Field required", "type": "missing"}]}` |
 | **Plain sentence** | Only the framework answers with one, outside the application's own handlers: a path that matches no route (404, `Not Found`), a method the route does not take (405, `Method Not Allowed`, with `Allow`) and a body it cannot decode, such as a broken multipart upload (400, `Missing boundary in multipart.`). The sentence is English and has no code. Application code never raises one: a test refuses any `HTTPException` whose `detail` is a sentence, translated or not | `{"detail": "Not Found"}` |
 
@@ -108,7 +108,7 @@ The status says what class of thing went wrong; the code says which one.
 | 401 | `INVALID_CREDENTIALS` (login), `TOKEN_REVOKED` and `TOKEN_ABSOLUTE_EXPIRY` (token refresh), `TOKEN_INVALID`, `INVALID_API_KEY`, `API_KEY_OWNER_INACTIVE`, and `NOT_AUTHENTICATED` — a request that carries no credential at all to an authenticated route, and a media file under `/uploads` asked for with neither a bearer token nor the sign-in cookie. The last four carry `WWW-Authenticate: Bearer`; the first three do not |
 | 403 | `FORBIDDEN` (permission or missing organization), `API_KEY_SCOPE_REFUSED`, `MODULES_NOT_ENABLED` (the module is switched off for the organization), `USER_BLOCKED` |
 | 404 | `NOT_FOUND`, and one code per resource: `ITEM_NOT_FOUND`, `STORAGE_NOT_FOUND`, `STOCK_TAKE_NOT_FOUND`, `STOCK_LOT_NOT_FOUND`, `RECIPE_NOT_FOUND`, `MEAL_PLAN_NOT_FOUND`, `USER_NOT_FOUND`, `AI_CONNECTION_NOT_FOUND`, … |
-| 409 | `EDIT_CONFLICT` (an edit made on a copy the record has moved past), `PERIOD_CLOSED`, `STOCK_STATE_IMPOSSIBLE`, and the conflict's own code: `APPROVAL_REQUIRED`, `RECIPE_IN_USE`, `ROLE_IN_USE`, `PARTNER_CONFLICT`, `SHOPPING_LIST_NOT_EDITABLE`, `RECIPE_NAME_TAKEN`, `AI_CONNECTION_NAME_TAKEN`, `CONNECTION_STILL_BOUND`, … |
+| 409 | `EDIT_CONFLICT` (an edit made on a copy the record has moved past), `PERIOD_CLOSED`, `STOCK_STATE_IMPOSSIBLE`, and the conflict's own code. A name already taken is one: `PARTNER_NAME_EXISTS`, `STORAGE_CONFLICT` (a location), `CATEGORY_NAME_TAKEN`, `ROLE_NAME_TAKEN`, `STORAGE_TYPE_EXISTS`, `RENTAL_KIT_NAME_TAKEN`, `RECIPE_NAME_TAKEN`, `AI_CONNECTION_NAME_TAKEN`. So is an identifier: `BARCODE_IN_USE`, `BARCODE_ALREADY_EXISTS`, `SKU_IN_USE`, `SERIAL_NUMBER_EXISTS`. Others: `APPROVAL_REQUIRED`, `RECIPE_IN_USE`, `ROLE_IN_USE`, `SOLE_ADMINISTRATOR`, `SHOPPING_LIST_NOT_EDITABLE`, `CONNECTION_STILL_BOUND`, … |
 | 413 | `FILE_TOO_LARGE`, `DEMO_UPLOAD_FILE_LIMIT`, `DEMO_UPLOAD_TOTAL_LIMIT`, and `REQUEST_BODY_TOO_LARGE` — any request whose body is over the server's ceiling, answered before a route is reached |
 | 422 | the list shape above; a router that refuses one field after validation answers a coded object with a `field` (`VALIDATION_ERROR`, or the refusal's own code such as `WEBHOOK_URL_SCHEME`); an interceptor's veto answers its own code (`INTERCEPTOR_ERROR` on an item update); also `APPROVAL_SCOPE_REQUIRED`, `BULK_SCOPE_TOO_LARGE` and the production shapes described under the envelope |
 | 415 | `FILE_TYPE_NOT_ALLOWED` (attachments of products, assets and production runs) |
@@ -117,17 +117,60 @@ The status says what class of thing went wrong; the code says which one.
 | 502 | `EMAIL_SEND_FAILED` (the email test), `EMAIL_DELIVERY_FAILED` (a purchase order's email) |
 | 503 | `LLM_PROVIDER_UNREACHABLE`, `LLM_PROVIDER_TIMEOUT`, `LLM_PROVIDER_KEY_REJECTED`, `LLM_PROVIDER_LIMIT`, `LLM_PROVIDER_MODEL_UNKNOWN`, `LLM_PURPOSE_UNBOUND`, `LABEL_RENDERER_UNAVAILABLE`, `VISION_AI_NOT_CONFIGURED`, `DATABASE_NOT_INITIALISED`, `DEMO_SANDBOX_POOL_EMPTY` |
 
-A resource code is `RESOURCE.upper() + '_NOT_FOUND'`; a conflict code is chosen
-by the domain and matches the `ConflictException(code, message)` call in the
-router. A 409 that wraps a service's refusal (a taken partner code, an approval
-the engine would not take, a label code already in use) answers the refusal's
-own code from [Refusal codes](#refusal-codes) — `APPROVAL_WORKFLOW_NEEDS_STAGE`,
-not one `APPROVAL_ERROR` for every approval refusal. The family code
-(`PARTNER_CONFLICT`, `APPROVAL_ERROR`, `LEAVE_ORG_FAILED`, `LABEL_CODE_CONFLICT`,
-`STUB_CREATION_FAILED`, `WEBHOOK_URL_INVALID` — the last one on a 422 with
-`field: "url"`) is only what is left when the service raised a sentence
-without a key. Grep the backend for the endpoint you are integrating if a code is
-missing from this table — the table names the families, not every member.
+A resource code is `RESOURCE.upper() + '_NOT_FOUND'`. A refusal with a
+catalogue sentence answers the code from [Refusal codes](#refusal-codes) at
+whatever status it has — `APPROVAL_WORKFLOW_NEEDS_STAGE` on a 409, not one
+`APPROVAL_ERROR` for every approval refusal; the family code (`APPROVAL_ERROR`,
+`WEBHOOK_URL_INVALID` — the last one on a 422 with `field: "url"`) is only what
+is left when a sentence was raised without a key. Grep the backend for the
+endpoint you are integrating if a code is missing from this table — the table
+names the families, not every member.
+
+## How a service refusal becomes a response
+
+There is one way: **the service raises a domain error, and a handler in
+`backend/app/main.py` turns it into the response.** The class of the error says
+the status, so a router neither catches it nor decides, and one refusal answers
+the same on every route. All the classes are in
+`backend/app/core/exceptions.py`.
+
+| A service raises | Status | `code` |
+|---|---|---|
+| `ServiceRejectionError('<key>')` | 400 | the key, upper-cased |
+| `FieldRejectionError('<key>', field=...)` | 400, with `field` | the key, upper-cased |
+| `UnauthenticatedRejectionError('<key>')` | 401, with `WWW-Authenticate: Bearer` | the key, upper-cased |
+| `ForbiddenRejectionError('<key>')` | 403 | the key, upper-cased |
+| `EntityNotFoundError('<resource>')` | 404 | `<RESOURCE>_NOT_FOUND` |
+| `NotFoundRejectionError('<key>')` — a record that is there and not to be shown, such as an archived one | 404 | the key, upper-cased |
+| `ConflictRejectionError('<key>')` — what is stored stands in the way: a taken name, a closed period | 409 | the key, upper-cased |
+| `CodedConflictError('<key>', code='<CODE>', ...)` | 409, the other arguments as fields | `<CODE>` |
+| `PeriodClosedError(sentence)` | 409 | `PERIOD_CLOSED` |
+| `LimitReachedError(refusal)` — a spent limit, checked before the work | the refusal's own (429) | the refusal's own |
+
+Code under `backend/app/services` raises these only: it imports no HTTP
+exception, and the architecture lint refuses one that does.
+
+Any other `ValueError` is a 400 `VALIDATION_ERROR`. A subclass defined in the
+application speaks its own text; a built-in `ValueError` (Python's, from
+parsing a UUID or a number) or a library's answers with a generic translated
+sentence, and its text goes to the log only.
+
+### What else maps an error, and why it stays
+
+| Where | What it does | Why it is not a global handler |
+|---|---|---|
+| `@map_service_errors` on a route | `PermissionError` and `QuotaExceededError` → 403, `InterceptorError` → 422, `LlmPurposeUnboundError` → 503 | The operating system raises `PermissionError` too, and an interceptor's veto has no single status |
+| A route that deletes or edits something a module may pin | catches `InterceptorError` and answers 409 | There the veto is about what is stored, not about the request |
+| The join-by-code route (`POST /organizations/join`) | answers every 400 refusal of a code as `ORGANIZATION_NOT_FOUND` | A guessed code must not learn why it failed |
+| The approvals module (`_error_mapping.py` and the routes that open or decide a request) | the same `ApprovalError` is 400 on some routes and 409 on others | Whether a broken rule is bad input or a conflict depends on the action |
+| A route whose error carries data for the body — a role still held, a recipe in use, a shortage, a rental clash, a WMS session held by somebody else | builds the body from the exception | The body is the route's contract |
+| File uploads | too large → 413, wrong type → 415 | The reader of the file is shared and does not know the route's limit |
+| A route that parses what was sent (a column mapping, a sheet, a date) or renders a file | answers a catalogue refusal, or a 500 code of its own, naming what could not be done | The parser's or renderer's error says nothing a reader can use |
+| Calls to an AI provider, and webhook addresses | word the provider's or the address's failure, as 400, 422 or 503 | The sentence and status depend on what the screen can do about it |
+
+A router that refuses something it checked itself — a missing record it looked
+up, a bad parameter — raises `NotFoundException`, `ConflictException`,
+`catalogue_refusal` and the rest directly: nothing is being translated.
 
 ## Per-row refusals in a batch
 
@@ -212,8 +255,10 @@ apart.
 | `AI_USAGE_LIMIT_EXCEEDED_SCANS` | The organization has used {used} of {limit} label scans allowed for {period}. Contact your administrator to raise the limit. |
 | `ANNOUNCEMENT_TYPE_INVALID` | Invalid announcement type. Allowed: {allowed} |
 | `API_KEYS_LIMIT_REACHED` | The organization already has {count} active API keys, which is the maximum. Revoke one to create another. |
+| `API_KEY_OWNER_INACTIVE` | The account this API key belongs to is inactive. |
 | `API_KEY_PERMISSION_NOT_GRANTABLE` | An API key cannot be given {permission}: you do not hold it, or no key carries it |
 | `API_KEY_PERMISSION_OUTSIDE_SCOPE` | The permission {permission} is not part of the scopes chosen for this key |
+| `API_KEY_SCOPE_REFUSED` | This API key is limited to {scope} and cannot be used here |
 | `API_KEY_SCOPE_UNKNOWN` | There is no API key scope called "{scope}" |
 | `APPROVAL_APPROVE_INVALID_STATUS` | Only a request awaiting a decision can be approved. |
 | `APPROVAL_CANCEL_INVALID_STATUS` | Only an open request can be withdrawn. |
@@ -374,7 +419,6 @@ apart.
 | `DOCUMENT_TEMPLATE_WRONG_MODULE` | A document template belongs to the warehouse module |
 | `DOCUMENT_TRACKING_TEMPLATE_INVALID` | The tracking link for "{carrier}" must be a web address starting with https:// or http:// and containing {{tracking_number}} where the number goes. |
 | `DOCUMENT_TRANSFER_LINES_REFERENCE_ITEMS` | Transfer document lines must reference existing items |
-| `DOCUMENT_TYPE_CONFIG_NOT_FOUND` | Document type configuration not found |
 | `DOCUMENT_TYPE_INVALID` | There is no document type {type} |
 | `DOCUMENT_TYPE_REQUIRES_PARTNER` | This document type requires a partner. |
 | `DOCUMENT_TYPE_REQUIRES_SOURCE_LOCATION` | This document type needs a source location |
@@ -462,6 +506,7 @@ apart.
 | `INGREDIENT_DEFAULT_VALUE_ABOVE_CEILING` | A nutrition value of ingredient '{ingredient}' is past what can be stored — the largest is {ceiling} |
 | `INSUFFICIENT_QUANTITY` | Not enough stock to perform this action |
 | `INTERNAL_ERROR` | An internal error occurred |
+| `INVALID_API_KEY` | Invalid or expired API key |
 | `INVALID_COUNTRY_CODE` | Country must be a two-letter ISO 3166-1 alpha-2 code (e.g. PL). |
 | `INVALID_CURRENCY_CODE` | Currency must be a valid ISO 4217 code (e.g. PLN). |
 | `INVALID_EMAIL` | Invalid email format |
@@ -477,9 +522,9 @@ apart.
 | `INVALID_URL_SCHEME` | Invalid URL: must start with http:// or https:// |
 | `INVALID_UUID` | Invalid UUID format |
 | `INVITATION_CODE_INVALID` | Invalid or expired invitation code |
-| `INVITATION_NOT_FOUND` | Invitation not found |
 | `INVITATION_OTHER_ADDRESS` | This invitation was issued for a different email address |
 | `ITEM_ALREADY_DELETED` | Item is already deleted |
+| `ITEM_ARCHIVED` | Item is archived and can be restored from the archive |
 | `ITEM_CURRENCY_MISMATCH` | Item currency ({item_currency}) must match organization currency ({organization_currency}) |
 | `ITEM_NOT_DELETED` | Item is not deleted |
 | `ITEM_NOT_FOUND` | Item not found |
@@ -781,6 +826,9 @@ apart.
 | `SKU_IN_USE` | SKU {sku} already belongs to another product |
 | `SMTP_CONFIG_INVALID` | The email server settings are not valid: {reason} |
 | `SMTP_NOT_CONFIGURED` | This organization has no email sending configured |
+| `SOLE_ADMINISTRATOR` | Cannot remove the only administrator. Promote another member first. |
+| `SOLE_ADMINISTRATOR` | Cannot leave the organization as the sole administrator. Please assign another admin first. |
+| `SOLE_ADMINISTRATOR` | Cannot change the role of the only administrator. Promote another member first. |
 | `STOCK_AS_OF_BEFORE_LEDGER` | The movement ledger starts on {starts_at}. Nothing is known before that — not zero — so a report for {as_of} would be a guess. |
 | `STOCK_AS_OF_NO_HISTORY` | Nothing has moved yet, so there is no history to report on. Today’s stock levels are the only answer there is. |
 | `STOCK_AS_OF_PDF_TOO_MANY` | This report has {total} products — more than the {limit} rows a printout carries. Export it as a spreadsheet instead, or pick one location to narrow it. |
@@ -817,6 +865,8 @@ apart.
 | `STORAGE_CODE_TEMPLATE_INVALID` | The code template '{template}' cannot be used. Write placeholders such as {{zone}}-{{rack:02}}-{{level:02}}, with a separator between them, or a prefix of up to five letters and digits such as LOC. The placeholder names are zone, area, section, aisle, row, rack, bay, column, shelf, level, bin, slot |
 | `STORAGE_CODE_TEMPLATE_NOT_TREE` | This warehouse draws random codes: give it a template with placeholders, such as {zone}-{rack:02}-{level:02}, before numbering its locations |
 | `STORAGE_CODE_TEMPLATE_NOT_WAREHOUSE` | A code template belongs to a warehouse, a location at the top of the tree |
+| `STORAGE_CONFLICT` | A storage location named "{name}" already exists at this level. |
+| `STORAGE_CYCLE` | Moving this storage location under its own descendant would create a cycle in the location hierarchy. |
 | `STORAGE_DELETE_BLOCKED_BY_CHILD_NAME` | Cannot delete storage location "{location}": its child location "{name}" would end up beside another location with the same name once it moves up a level. Rename one of them first. |
 | `STORAGE_DELETE_BLOCKED_BY_MOVEMENTS` | Cannot delete storage location: {count} stock movements reference it. The movement history is immutable — archive this location instead. |
 | `STORAGE_DELETE_BLOCKED_BY_REFERENCES` | Cannot delete storage location: it is still referenced by other records (constraint "{constraint}"). Archive it instead. |
@@ -829,6 +879,7 @@ apart.
 | `STORAGE_OWN_PARENT` | A location cannot be its own parent. |
 | `STORAGE_PARTNER_INTERNAL_ONLY` | Only a place of your own can stand at a partner; this one is set by the system. |
 | `STORAGE_RESTORE_PARENT_ARCHIVED` | Cannot restore into an archived parent location. Restore the parent first. |
+| `STORAGE_SHORT_CODE_CONFLICT` | Short code '{short_code}' is already in use by another location. |
 | `STORAGE_TYPE_EXISTS` | A storage location type with this code already exists |
 | `STORAGE_TYPE_IN_USE` | Storage location type is in use by {count} locations |
 | `STORAGE_USAGE_IMMUTABLE` | A storage location's purpose is set by the system and cannot be changed. |
@@ -965,11 +1016,12 @@ one for the last segment of its `loc`.
 
 ## Where the code is written
 
-- `backend/app/core/exceptions.py` — `AppException`, `NotFoundException`,
+- `backend/app/core/exceptions.py` — the domain errors a service raises, the
+  HTTP exceptions a router raises (`AppException`, `NotFoundException`,
   `ForbiddenException`, `ConflictException`, `ValidationException`,
-  `UnprocessableException`, `TooManyRequestsException`, and the service-error
-  mapping.
-- `backend/app/main.py` — the global handlers for `ValueError`, `IntegrityError`,
-  unhandled exceptions, request validation and LLM failures.
+  `UnprocessableException`) and `map_service_errors`.
+- `backend/app/main.py` — the global handlers for the domain errors and any
+  other `ValueError`, `IntegrityError`, unhandled exceptions, request
+  validation and LLM failures.
 - `backend/app/core/limiter.py` — the 429 handler.
 - Each router for its domain's codes.

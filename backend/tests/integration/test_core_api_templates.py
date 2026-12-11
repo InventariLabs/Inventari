@@ -3,7 +3,7 @@
 import pytest
 
 from app.core import template_models  # noqa: F401 — register table in metadata
-from app.core.exceptions import NotFoundException
+from app.core.exceptions import EntityNotFoundError
 from app.core.public_api import core_api
 from app.core.template_schemas import DocumentTemplateSchema
 
@@ -90,7 +90,7 @@ class TestCoreTemplatesAPI:
     ):
         import uuid
 
-        with pytest.raises(NotFoundException):
+        with pytest.raises(EntityNotFoundError):
             await core_api.templates.update_async(
                 db=real_async_db_session,
                 organization_id=async_test_household.id,

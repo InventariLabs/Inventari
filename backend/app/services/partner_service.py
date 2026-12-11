@@ -10,8 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db_utils import escape_ilike, hit_constraint, paginate_async
 from app.core.events import SystemEvent, emit_safe
 from app.core.exceptions import (
+    ConflictRejectionError,
     ServiceRejectionError,
-    catalogue_refusal,
 )
 from app.core.logging import get_logger
 from app.i18n.service import get_partner_type_label
@@ -135,11 +135,11 @@ async def _flush_partner_async(
             await db.flush()
     except IntegrityError as exc:
         if hit_constraint(exc, 'uq_partner_org_name_type'):
-            raise ServiceRejectionError(
+            raise ConflictRejectionError(
                 'partner_name_exists', name=name, partner_type=partner_type
             ) from exc
         if hit_constraint(exc, 'uq_partner_org_code'):
-            raise ServiceRejectionError('partner_code_exists', code=code) from exc
+            raise ConflictRejectionError('partner_code_exists', code=code) from exc
         raise
 
 
@@ -158,7 +158,7 @@ async def _check_unique_async(
     if exclude_id is not None:
         q = q.where(Partner.id != exclude_id)
     if await db.scalar(q) is not None:
-        raise ServiceRejectionError(
+        raise ConflictRejectionError(
             'partner_name_exists',
             name=name,
             partner_type=get_partner_type_label(partner_type),
@@ -178,7 +178,7 @@ async def _check_code_unique_async(
     if exclude_id is not None:
         q = q.where(Partner.id != exclude_id)
     if await db.scalar(q) is not None:
-        raise ServiceRejectionError('partner_code_exists', code=code)
+        raise ConflictRejectionError('partner_code_exists', code=code)
 
 
 async def get_async(
@@ -527,7 +527,9 @@ async def update_async(
     # refused by name (backend/AGENTS.md §2b) instead of reaching setattr.
     cleared = sorted(f for f in _NOT_CLEARABLE & updates.keys() if updates[f] is None)
     if cleared:
-        raise catalogue_refusal('field_cannot_be_cleared', fields=', '.join(cleared))
+        raise ServiceRejectionError(
+            'field_cannot_be_cleared', fields=', '.join(cleared)
+        )
     new_name = updates.get('name', partner.name)
     new_type = updates.get('type', partner.type)
     new_code = updates.get('code', partner.code)
@@ -609,7 +611,7 @@ async def delete_async(
         {'pid': partner_id, 'oid': org_id},
     )
     if open_po_count:
-        raise ServiceRejectionError(
+        raise ConflictRejectionError(
             'partner_delete_open_purchase_orders',
             plural=open_po_count,
             count=open_po_count,

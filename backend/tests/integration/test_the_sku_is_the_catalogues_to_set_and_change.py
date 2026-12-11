@@ -92,7 +92,7 @@ def test_a_sku_another_product_carries_is_refused_by_name(
         f'{ITEM_URL}/{other["id"]}', headers=auth_headers, json={'sku': 'BOLT-M8'}
     )
 
-    assert response.status_code == 400, response.text
+    assert response.status_code == 409, response.text
     assert 'BOLT-M8' in response.text
     taken = db_session.scalars(
         select(ProductTemplate).where(ProductTemplate.sku == 'BOLT-M8')

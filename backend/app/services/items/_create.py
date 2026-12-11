@@ -10,16 +10,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.context import build_module_context
 from app.core.contracts import UserContextDTO
-from app.core.db_utils import get_org_owned_or_404_async, hit_constraint
+from app.core.db_utils import hit_constraint
 from app.core.events import SystemEvent, TenantEventPayload, event_bus
 from app.core.exceptions import (
-    NotFoundException,
+    ConflictRejectionError,
+    EntityNotFoundError,
     ServiceRejectionError,
-    catalogue_refusal,
 )
 from app.core.interceptors import interceptor_pipeline
 from app.core.money import quantise
-from app.i18n.service import get_current_lang
 from app.models.audit_log import AuditAction, AuditTargetType
 from app.models.category import Category
 from app.models.item import Item
@@ -57,7 +56,7 @@ async def _ensure_storage_async(
     # shows its location as "Unknown" and cannot be moved back. The screen
     # does not offer "Add product" there, and the server refuses it too.
     if (storage.settings or {}).get('archived') is True:
-        raise catalogue_refusal('storage_archived')
+        raise ServiceRejectionError('storage_archived')
     return storage
 
 
@@ -67,14 +66,15 @@ async def _fetch_own_storage_or_404_async(
     org_id: UUID,
 ) -> StorageLocation:
     """The one place a ``storage_location_id`` is checked against its owner."""
-    return await get_org_owned_or_404_async(
-        db,
-        StorageLocation,
-        storage_location_id,
-        org_id,
-        resource='storage',
-        lang=get_current_lang(),
+    storage = await db.scalar(
+        select(StorageLocation).where(
+            StorageLocation.id == storage_location_id,
+            StorageLocation.organization_id == org_id,
+        )
     )
+    if storage is None:
+        raise EntityNotFoundError('storage')
+    return storage
 
 
 async def _ensure_storage_location_async(
@@ -128,7 +128,7 @@ async def _ensure_category_async(
 
     category = await db.get(Category, category_id)
     if category is None or category.organization_id not in (None, org_id):
-        raise NotFoundException('category', get_current_lang())
+        raise EntityNotFoundError('category')
     return category
 
 
@@ -150,7 +150,7 @@ async def _ensure_uom_async(
     """
     uom = await db.get(Uom, uom_id)
     if uom is None or uom.organization_id not in (None, org_id):
-        raise NotFoundException('uom', get_current_lang())
+        raise EntityNotFoundError('uom')
 
 
 async def _validate_metadata_against_category_async(
@@ -212,7 +212,7 @@ async def _ensure_serial_unique_async(
         stmt = stmt.where(Item.id != exclude_item_id)
     duplicate = await db.scalar(stmt)
     if duplicate:
-        raise ServiceRejectionError('serial_number_exists', serial_number=sn)
+        raise ConflictRejectionError('serial_number_exists', serial_number=sn)
 
 
 async def _ensure_barcode_unique_async(
@@ -246,7 +246,7 @@ async def _ensure_barcode_unique_async(
 
 def refuse_taken_barcode(barcode: str) -> NoReturn:
     """The one sentence a taken code is refused with, whichever carrier has it."""
-    raise ServiceRejectionError('barcode_in_use', barcode=barcode)
+    raise ConflictRejectionError('barcode_in_use', barcode=barcode)
 
 
 async def _validate_quantity_precision_async(
@@ -433,7 +433,7 @@ async def _insert_the_record_async(db: AsyncSession, item: Item) -> None:
         if barcode and hit_constraint(exc, 'uq_items_org_barcode_active'):
             refuse_taken_barcode(barcode)
         if serial and hit_constraint(exc, 'uq_items_org_serial'):
-            raise ServiceRejectionError(
+            raise ConflictRejectionError(
                 'serial_number_exists', serial_number=serial
             ) from exc
         raise

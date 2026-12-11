@@ -25,7 +25,6 @@ from app.core.exceptions import (
     AppException,
     ConflictException,
     NotFoundException,
-    refusal_exception,
 )
 from app.core.interceptors import InterceptorError
 from app.core.module_ownership import item_belongs_to_module
@@ -137,8 +136,6 @@ async def update_item(
             code='INTERCEPTOR_ERROR',
             message=exc.message,
         ) from exc
-    except ValueError as exc:
-        raise refusal_exception(exc) from exc
 
 
 @router.delete('/{item_id}', status_code=status.HTTP_204_NO_CONTENT)
@@ -165,8 +162,6 @@ async def delete_item(
             code=exc.error_code or 'INTERCEPTOR_ERROR',
             message=exc.message,
         ) from exc
-    except ValueError as exc:
-        raise refusal_exception(exc) from exc
     return None
 
 
@@ -180,10 +175,7 @@ async def restore_item(
 ) -> Any:
     """Restore a soft-deleted product back to active state."""
     item = await get_any_item_in_locations_or_404_async(db, item_id, user_storage_ids)
-    try:
-        return await restore_item_service(db, item, current_user)
-    except ValueError as exc:
-        raise refusal_exception(exc) from exc
+    return await restore_item_service(db, item, current_user)
 
 
 @router.delete('/{item_id}/purge', status_code=status.HTTP_204_NO_CONTENT)
@@ -216,6 +208,4 @@ async def purge_item(
             message=exc.message,
             details=exc.details,
         ) from exc
-    except ValueError as exc:
-        raise refusal_exception(exc) from exc
     return None

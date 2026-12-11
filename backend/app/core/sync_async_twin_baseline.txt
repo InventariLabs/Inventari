@@ -34,7 +34,6 @@ app/services/email_service.py::send_email_async
 #
 # Core DB utils (polymorphic Session | AsyncSession contract):
 app/core/db_utils.py::paginate_async
-app/core/db_utils.py::get_org_owned_or_404_async
 #
 # Testing factory fixtures (sync session wrapper + async variant):
 app/core/testing.py::create_user_async

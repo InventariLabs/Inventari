@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.core.contracts import UserContextDTO
-from app.core.exceptions import NotFoundException
+from app.core.exceptions import EntityNotFoundError
 from app.core.file_storage.service import FileStorageService
 from app.core.xlsx_export import XLSX_MEDIA_TYPE
 from app.models.item import Item
@@ -251,7 +251,7 @@ class TestTheJobWritesTheWorkbookInAProcessOfItsOwn:
             export_jobs.reader_reason(read.error, 'en')
             == 'The export was interrupted before it finished.'
         )
-        with pytest.raises(NotFoundException):
+        with pytest.raises(EntityNotFoundError):
             await export_jobs.read_file_async(db, user, job.id)
 
 

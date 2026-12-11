@@ -12,7 +12,7 @@ from uuid import UUID
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import ServiceRejectionError
+from app.core.exceptions import LimitReachedError, ServiceRejectionError
 from app.core.logging import get_logger
 from app.core.public_api import core_api
 from app.core.public_api.llm import LlmProviderRefusalError, LlmPurposeUnboundError
@@ -52,7 +52,7 @@ async def _check_ai_limit(db: AsyncSession, org_id: UUID) -> None:
     The recipes-local variant this replaces got both halves wrong: it counted
     one action bucket against a hardcoded 50 instead of the organization's
     ``ai_requests_monthly``, and the "safe" wrapper around it caught the very
-    refusal it raised (an ``HTTPException`` is an ``Exception``), logging the
+    refusal it raised, logging the
     overage as "non-blocking" and importing anyway.
     """
     await core_api.ai_usage.enforce_limit_async(db, org_id, 'recipe_import')
@@ -89,7 +89,12 @@ async def _scrape_recipe(
             jina_api_key=jina_api_key,
             usage_ctx=usage_ctx,
         )
-    except (HTTPException, LlmPurposeUnboundError, LlmProviderRefusalError):
+    except (
+        HTTPException,
+        LimitReachedError,
+        LlmPurposeUnboundError,
+        LlmProviderRefusalError,
+    ):
         # An answer that is finished: the quota refusal carries its numbers,
         # the unbound purpose its "set it up in Settings". Only a broken
         # scrape becomes a scrape failure — gluing a prefix onto a finished

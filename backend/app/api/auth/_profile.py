@@ -6,7 +6,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import UserContextDTO
 from app.core.deps import get_async_db, get_current_user_context
-from app.core.exceptions import NotFoundException
 from app.core.logging import get_logger
 from app.schemas.user import (
     Language as LanguageSchema,
@@ -39,10 +38,7 @@ async def get_me(
     matching the backend bypass in ``UserContextDTO.has_permission`` — a UI
     that hid actions the API would happily perform would be lying.
     """
-    try:
-        profile = await AuthService.get_profile_async(db, current_user.id)
-    except ValueError as exc:
-        raise NotFoundException('user') from exc
+    profile = await AuthService.get_profile_async(db, current_user.id)
 
     result = UserSchema.model_validate(profile)
     result.permissions = _visible_permissions(current_user)
@@ -68,12 +64,7 @@ async def update_me(
 ) -> Any:
     """Update current user's profile."""
     update_data = user_update.model_dump(exclude_unset=True)
-    try:
-        return await AuthService.update_user_profile_async(
-            db, current_user.id, update_data
-        )
-    except ValueError as exc:
-        raise NotFoundException('user') from exc
+    return await AuthService.update_user_profile_async(db, current_user.id, update_data)
 
 
 class LanguageUpdate(BaseModel):
@@ -89,9 +80,6 @@ async def update_my_language(
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> Any:
     """Update current user's preferred language."""
-    try:
-        return await AuthService.update_user_profile_async(
-            db, current_user.id, {'preferred_language': language_update.language}
-        )
-    except ValueError as exc:
-        raise NotFoundException('user') from exc
+    return await AuthService.update_user_profile_async(
+        db, current_user.id, {'preferred_language': language_update.language}
+    )

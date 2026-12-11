@@ -58,7 +58,7 @@ class TestKitCrud:
         members = _kit_members(screen, projectors)
         assert _create_kit(client, rental_auth, members).status_code == 201
         second = _create_kit(client, rental_auth, members)
-        assert second.status_code == 400, second.text
+        assert second.status_code == 409, second.text
         assert second.json()['detail']['message']
 
     def test_a_member_must_be_in_the_register(

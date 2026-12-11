@@ -10,7 +10,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import select
 
-from app.core.exceptions import ValidationException
+from app.core.exceptions import ServiceRejectionError
 from app.core.testing import ModuleTestHelper
 from app.models.audit_log import AuditLog
 from app.models.organization import Organization
@@ -93,7 +93,7 @@ class TestSettingsUpdate:
         db = real_async_db_session
         org, admin = await _org_with_admin(db)
 
-        with pytest.raises(ValidationException):
+        with pytest.raises(ServiceRejectionError):
             await update_organization_audited(
                 db,
                 org.id,
@@ -109,7 +109,7 @@ class TestMemberRoleRules:
         member = await ModuleTestHelper.create_user_async(
             db, org, email='m1@example.com', role='user'
         )
-        with pytest.raises(ValidationException):
+        with pytest.raises(ServiceRejectionError):
             await change_member_role_audited(
                 db,
                 organization_id=org.id,
@@ -122,7 +122,7 @@ class TestMemberRoleRules:
     async def test_actor_cannot_change_their_own_role(self, real_async_db_session):
         db = real_async_db_session
         org, admin = await _org_with_admin(db)
-        with pytest.raises(ValidationException):
+        with pytest.raises(ServiceRejectionError):
             await change_member_role_audited(
                 db,
                 organization_id=org.id,

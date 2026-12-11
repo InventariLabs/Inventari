@@ -14,7 +14,11 @@ from sqlalchemy import Select, false, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import AuditAction, AuditTargetType
-from app.core.exceptions import ConflictException, ServiceRejectionError
+from app.core.exceptions import (
+    ConflictException,
+    EntityNotFoundError,
+    ServiceRejectionError,
+)
 from app.core.logging import get_logger
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_module_error_message
@@ -640,7 +644,7 @@ async def delete_campaign(
     """
     campaign = await _get_campaign(db, campaign_id, org_id, for_update=True)
     if not campaign:
-        raise ServiceRejectionError('campaign_not_found')
+        raise EntityNotFoundError('campaign')
     if campaign.launched_at is not None:
         raise ConflictException(
             code='CAMPAIGN_ALREADY_LAUNCHED',
@@ -671,7 +675,7 @@ async def cancel_campaign(
     """
     campaign = await _get_campaign(db, campaign_id, org_id, for_update=True)
     if not campaign:
-        raise ServiceRejectionError('campaign_not_found')
+        raise EntityNotFoundError('campaign')
     if campaign.status in ('COMPLETED', 'CANCELLED'):
         raise ConflictException(
             code='CAMPAIGN_ALREADY_CLOSED',

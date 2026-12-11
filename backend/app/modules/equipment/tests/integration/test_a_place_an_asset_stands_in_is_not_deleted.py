@@ -90,7 +90,7 @@ def test_delete_refuses_a_place_an_asset_is_checked_out_to(
 
     response = client.delete(f'/api/v1/locations/{place_id}', headers=eq_auth_headers)
 
-    assert response.status_code == 400, response.text
+    assert response.status_code == 409, response.text
     assert response.json()['detail']['code'] == 'STORAGE_DELETE_FAILED_ITEMS'
     assert _still_there(db_session, place_id)
     # The assignment still stands in the place it was given: the refusal left
