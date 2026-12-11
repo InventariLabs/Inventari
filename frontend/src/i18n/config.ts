@@ -138,6 +138,14 @@ const dynamicBundles: BackendModule = {
   },
 };
 
+declare global {
+  interface Window {
+    /** The running instance, for the browser tests: they read one open
+     *  screen in several languages without reloading it. */
+    inventariI18n?: typeof i18n;
+  }
+}
+
 /** Which language this reader will get, decided before anything is fetched. */
 function detectLanguage(): Language {
   try {
@@ -270,6 +278,7 @@ export async function initI18n(): Promise<typeof i18n> {
     await loadEnglish();
   }
 
+  window.inventariI18n = i18n;
   return i18n;
 }
 

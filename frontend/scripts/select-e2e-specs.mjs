@@ -13,7 +13,10 @@
  *  - for a changed `frontend/src/modules/<m>/` or `backend/app/modules/<m>/`:
  *    the specs named after the module and those that open one of the routes its
  *    `module.ts` declares. Tests, documents and translations select nothing
- *    here; a changed text is the catalog matcher's.
+ *    here; a changed text is the catalog matcher's,
+ *  - for a changed component that draws a form field, or the stylesheet: the
+ *    scan that measures whether the fields of a row line up, a shared
+ *    component belonging to no module included.
  *
  * A change to what every screen stands on (the Playwright config, the shared
  * fixture and global setup, the router, the app shell) selects the full suite.
@@ -55,6 +58,19 @@ const SHARED_SHELL = [
 
 const MODULE_FILE =
   /^(?:frontend\/src|backend\/app)\/modules\/([^/]+)\/(?!(?:.*\/)?(?:__tests__|tests|i18n)\/)(?!.*(?:\.test\.|\.md$))/;
+
+/** The spec that measures the form rows of its screens. */
+const FORM_ROWS_SPEC = "tests/e2e/a11y-axe.spec.ts";
+/** A field in markup: a native control, or a component named as one. */
+const FORM_FIELD =
+  /<(?:input|select|textarea|\w*(?:Input|Select|Textarea|Combobox|Picker|Field))\b/;
+
+/** Whether a change to this file can move the fields of a form row. */
+function movesFields(path, read) {
+  if (path === "frontend/src/index.css") return true;
+  if (!/^frontend\/src\/.*(?<!\.test)\.tsx$/.test(path)) return false;
+  return FORM_FIELD.test(read(path.slice("frontend/".length)) ?? "");
+}
 
 /**
  * Playwright's projects in an order that respects their dependencies; one entry
@@ -125,6 +141,10 @@ export function selectSpecs({ changed, specs, read, stale = [] }) {
     ),
     patterns: routePatterns(read(`src/modules/${module}/module.ts`) ?? ""),
   }));
+
+  const form = changed.find((path) => movesFields(path, read));
+  if (form && specs.includes(FORM_ROWS_SPEC))
+    select(FORM_ROWS_SPEC, `form rows: ${form}`);
 
   for (const spec of specs) {
     if (diff.has(spec)) select(spec, "changed");
