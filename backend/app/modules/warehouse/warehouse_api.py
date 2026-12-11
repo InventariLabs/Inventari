@@ -281,9 +281,12 @@ class WarehouseAPI:
         and its ``line_id`` the document line it is about. The call runs in a
         savepoint of your transaction, so you may catch the refusal and go on.
 
-        The pre-post checks are not asked again: they see the document as it
-        then stands when it is posted. The document's journal records the
-        change with your module and ``user_id``. Flushes; the caller commits.
+        The confirmation's pre-post checks are asked again once the change is
+        written, in the same savepoint: a module that holds the document parks
+        it in PENDING_APPROVAL for the sign-off the changed document now needs,
+        and a check that refuses makes the change a refusal. The document's
+        journal records the change with your module and ``user_id``. Flushes;
+        the caller commits.
         """
 
         return await change_document_lines_async(

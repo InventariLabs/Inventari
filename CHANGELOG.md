@@ -56,6 +56,10 @@ says what the release does rather than what changed since them.
   supplier, custom unit, batch or user is refused, with the same "not found"
   answer as an id that does not exist. Built-in units and shared products work
   as before.
+- A document a module changes after confirmation is weighed for approval
+  again. Raising a dispatch past the value threshold now parks it for a new
+  sign-off instead of letting it post under the approval given for the
+  lighter document; a change that stays under the limit keeps it confirmed.
 - A module changing or cancelling the document it created in a closed
   inventory month now receives `DocumentChangeRefusedError` with the reason
   `invalid`, as it does for every other rule, and the document keeps its lines
