@@ -143,29 +143,60 @@ describe("ImportModal (products)", () => {
     ).toBeInTheDocument();
   });
 
-  it("offers and sends the price with the inventory value off where a location tracks it", async () => {
-    inventoryValue.shown = false;
-    storages.list = [
-      makeStorageSummary({
-        id: "shelf",
+  it.each([
+    ["itself", { context_schema: ["price"] }],
+    [
+      "from a level above",
+      {
         context_schema: ["notes"],
         inherited_context_schema: [
           { key: "price", from_id: "rack", from_name: "Rack" },
         ],
-      }),
-    ];
-    analyzeImport.mockResolvedValue(priceSheet);
-    mutateAsync.mockResolvedValue(imported);
-    await reachMappingStep();
+      },
+    ],
+  ])(
+    "offers and sends the price with the inventory value off where a location with no fields of its own tracks it %s",
+    async (_how, tracked) => {
+      inventoryValue.shown = false;
+      storages.list = [makeStorageSummary({ id: "pantry", ...tracked })];
+      analyzeImport.mockResolvedValue(priceSheet);
+      mutateAsync.mockResolvedValue(imported);
+      await reachMappingStep();
 
-    expect(screen.getByText("Purchase price per unit")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Process Import/ }));
-    expect(await screen.findByText("Added 1 product.")).toBeInTheDocument();
-    expect(mutateAsync).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        mapping: expect.objectContaining({ purchase_price: PRICE_HEADER }),
-      }),
+      expect(screen.getByText("Purchase price per unit")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: /Process Import/ }));
+      expect(await screen.findByText("Added 1 product.")).toBeInTheDocument();
+      expect(mutateAsync).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          mapping: expect.objectContaining({ purchase_price: PRICE_HEADER }),
+        }),
+      );
+    },
+  );
+
+  it("does not run, and offers a retry, while it cannot tell whether a location tracks the price", async () => {
+    inventoryValue.shown = false;
+    analyzeImport.mockResolvedValue(priceSheet);
+    server.use(
+      http.get("/api/v1/locations", ({ request }) =>
+        new URL(request.url).searchParams.get("tracks_price")
+          ? HttpResponse.json({ detail: "down" }, { status: 500 })
+          : HttpResponse.json(onePage([])),
+      ),
     );
+    render(<ImportModal onClose={vi.fn()} />);
+    fireEvent.change(
+      document.getElementById("import-file") as HTMLInputElement,
+      { target: { files: [new File(["x"], "stock.csv")] } },
+    );
+    await screen.findByText(/File analyzed/);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "An error occurred",
+    );
+    expect(
+      screen.getByRole("button", { name: /Process Import/ }),
+    ).toBeDisabled();
   });
 
   it("neither offers nor sends the price where the inventory value is off and no location tracks it", async () => {

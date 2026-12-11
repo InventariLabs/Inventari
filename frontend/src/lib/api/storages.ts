@@ -50,6 +50,8 @@ export interface StoragePageParams {
   top_level?: boolean;
   /** Only places that set product fields of their own. */
   with_fields?: boolean;
+  /** Only places that track Price, themselves or from a level above. */
+  tracks_price?: boolean;
   /** Only places of these location types. */
   type_ids?: string[];
   /** False leaves every record count at zero and skips the aggregate. */
