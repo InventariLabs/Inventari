@@ -368,18 +368,6 @@ def _children_index(parents: dict[UUID, UUID | None]) -> dict[UUID, list[UUID]]:
 _PRICE_KEYS = frozenset({'price', 'purchase_price'})
 
 
-def _tracking_price(
-    tree_rows: Sequence[Any], parents: dict[UUID, UUID | None]
-) -> set[UUID]:
-    """The locations that track Price, and everything below them."""
-    roots = [
-        row.id
-        for row in tree_rows
-        if not _PRICE_KEYS.isdisjoint(row.context_schema or [])
-    ]
-    return set(_descendants_of(roots, _children_index(parents)))
-
-
 class _PageCounts:
     """The record counts of one page of locations, each map keyed by location."""
 
@@ -560,7 +548,19 @@ async def list_storages_with_counts_async(
     if with_fields:
         selected = [row for row in selected if row.field_definitions]
     if tracks_price:
-        priced = _tracking_price(tree_rows, all_parents)
+        # A location tracks Price when its own fields say so, and everything
+        # below it takes after it; ask of the whole tree and keep the page's
+        # rows that the answer names.
+        priced = set(
+            _descendants_of(
+                [
+                    row.id
+                    for row in tree_rows
+                    if not _PRICE_KEYS.isdisjoint(row.context_schema or [])
+                ],
+                _children_index(all_parents),
+            )
+        )
         selected = [row for row in selected if row.id in priced]
     total = len(selected)
     page_rows = selected[offset : offset + limit if limit is not None else None]
