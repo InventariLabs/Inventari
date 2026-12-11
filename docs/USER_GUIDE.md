@@ -566,14 +566,13 @@ scan. It reads QR codes and EAN/UPC barcodes.
 | A label already on a product | The product's quick actions. |
 | A label of a deleted product | Its archive record, with **Reuse label**. |
 | A document number | The document (with Warehouse on). |
-| A barcode you have in stock | *In Stock*: every location with **+** and **−**, **Remove 1 (first to expire)**, **Add to location**, **Add to shopping list** (with Shopping Lists on) and **View all details**. |
+| A barcode you have in stock | *In Stock*: every location with **+** and **−**, **Remove 1 (opened pack first)**, **Add to location**, **Add to shopping list** (with Shopping Lists on) and **View all details**. |
 | A barcode you have had before, now at zero | A new product form, filled in from it. |
 | An unknown barcode | A new product form, filled in from Open Food Facts when that database is installed. |
 
 On the *In Stock* sheet, **−** takes one unit from that location, and
-**Remove 1 (first to expire)** takes one unit the way every stock draw does:
-from an opened pack before a sealed one, then from the earliest date, then from
-the oldest record.
+**Remove 1 (opened pack first)** takes one unit from an opened pack when there
+is one, otherwise from the earliest date; the oldest record settles a tie.
 
 **A USB or Bluetooth barcode scanner** is supported without any setup, as long
 as it acts as a keyboard — most do, and so do the scanning keyboards on

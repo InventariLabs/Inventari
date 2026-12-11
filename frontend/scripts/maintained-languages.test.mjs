@@ -3,8 +3,12 @@ import { resolve } from "node:path";
 import {
   declaredLanguages,
   maintainedLanguages,
+  shippedLanguages,
 } from "./maintained-languages.mjs";
-import { MAINTAINED_LANGUAGES } from "../src/test/languageClasses";
+import {
+  COMMUNITY_LANGUAGES,
+  MAINTAINED_LANGUAGES,
+} from "../src/test/languageClasses";
 
 describe("maintained-languages", () => {
   it("separates the community entries from the maintained ones", () => {
@@ -21,5 +25,12 @@ describe("maintained-languages", () => {
   it("agrees with the runtime's own split of the shipped declaration", () => {
     const root = resolve(import.meta.dirname, "..");
     expect(maintainedLanguages(root)).toEqual([...MAINTAINED_LANGUAGES]);
+    expect(
+      new Set(shippedLanguages(root).map((language) => language.code)),
+    ).toEqual(new Set([...MAINTAINED_LANGUAGES, ...COMMUNITY_LANGUAGES]));
+    expect(shippedLanguages(root)).toContainEqual({
+      code: "en",
+      community: false,
+    });
   });
 });

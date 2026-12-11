@@ -204,7 +204,7 @@ function App({ initialEntries }: AppProps = {}) {
   const [registeredFor, setRegisteredFor] = useState<readonly string[] | null>(
     null,
   );
-  // Whether an enabled module's code or a module's translations did not
+  // Whether an enabled module's code or its translations did not
   // arrive. Without the code its routes are not in the router, and the reader
   // would meet Page Not Found on a module that is switched on; without the
   // translations, a screen of keys.
@@ -215,26 +215,24 @@ function App({ initialEntries }: AppProps = {}) {
     // waste this replaced, and the gate above keeps the screen up anyway.
     // The list that survived a failed read is empty on purpose; a retry
     // re-runs this with whatever it brings.
-    if (!isAuthenticated) return;
-    // Every module's translations, whatever the list says, so they are asked
-    // for beside it: one request per module, which after it would cost a
-    // reader on a slow phone several more round trips.
-    const catalogs = loadModuleCatalogs();
-    if (isLoadingModules) return;
+    if (!isAuthenticated || isLoadingModules) return;
     let cancelled = false;
-    Promise.all([registerModules(enabledModules), catalogs]).then(
-      ([failed, translated]) => {
-        if (cancelled) return;
-        setChunksFailed(failed.length > 0 || !translated);
-        // ModulesContext applied the overrides when this list changed —
-        // before these imports landed, so modules bringing i18n or theme
-        // overrides had nothing in the registry to override with. Now they
-        // are in, and the application has to read them again.
-        moduleRegistry.applyI18nOverrides(enabledModules);
-        moduleRegistry.applyThemeOverrides(enabledModules);
-        setRegisteredFor(enabledModules);
-      },
-    );
+    Promise.all([
+      registerModules(enabledModules),
+      // The translations of the same modules, and the launcher's: the home
+      // screen is a module no list names.
+      loadModuleCatalogs(["launcher", ...enabledModules]),
+    ]).then(([failed, translated]) => {
+      if (cancelled) return;
+      setChunksFailed(failed.length > 0 || !translated);
+      // ModulesContext applied the overrides when this list changed —
+      // before these imports landed, so modules bringing i18n or theme
+      // overrides had nothing in the registry to override with. Now they
+      // are in, and the application has to read them again.
+      moduleRegistry.applyI18nOverrides(enabledModules);
+      moduleRegistry.applyThemeOverrides(enabledModules);
+      setRegisteredFor(enabledModules);
+    });
     return () => {
       cancelled = true;
     };
@@ -310,7 +308,7 @@ function App({ initialEntries }: AppProps = {}) {
   // button names the attempt in flight. `authUnavailable` stands through the
   // retry for exactly this reason — see authStore.checkAuth.
   // The registration gate stands next to the two loads it depends on: the
-  // module list, then the module chunks and their translations. Signed out,
+  // module list, then those modules' chunks and translations. Signed out,
   // none runs — the sign-in screen needs no module registry and reads the
   // core's translations alone, and holding it behind a spinner would be
   // waiting for work that is never coming.

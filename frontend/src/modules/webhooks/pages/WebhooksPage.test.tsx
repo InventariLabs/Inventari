@@ -81,6 +81,27 @@ const Wrapper = ({ children }: { children: React.ReactNode }) => (
   </QueryClientProvider>
 );
 
+/** The application's own query defaults, so a cached answer stays fresh for
+ * five minutes unless the change itself invalidates it. The suite's
+ * QueryClient mock zeroes staleTime and gcTime to keep tests isolated, so
+ * they are restored here for a test about a cached answer. */
+const StaleWrapper = ({ children }: { children: React.ReactNode }) => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  client.setDefaultOptions({
+    queries: { retry: false, staleTime: 5 * 60 * 1000, gcTime: 5 * 60 * 1000 },
+    mutations: { retry: false },
+  });
+  return (
+    <QueryClientProvider client={client}>
+      <BrowserRouter>
+        <ShellWrapper>{children}</ShellWrapper>
+      </BrowserRouter>
+    </QueryClientProvider>
+  );
+};
+
 describe("WebhooksPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -580,6 +601,67 @@ describe("WebhooksPage row actions", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
+  });
+
+  it("shows the delivery a test just made when the log is opened again", async () => {
+    // The failed-test toast points at this log; a cached first answer kept
+    // the rows from before the test for five minutes and hid the delivery
+    // whose response the reader was sent to read.
+    const delivery = (id: string, eventType: string) => ({
+      id,
+      event_type: eventType,
+      payload_json: {},
+      status_code: 500,
+      response_body: null,
+      error_message: "boom",
+      attempt_number: 1,
+      delivery_status: "failed",
+      created_at: "2026-08-20T20:34:11Z",
+    });
+    let items = [delivery("d-1", "item.updated")];
+    server.use(
+      http.get("/api/v1/webhooks/endpoints", () =>
+        HttpResponse.json(onePage([hook])),
+      ),
+      http.get("/api/v1/webhooks/endpoints/abc-123/deliveries", () =>
+        HttpResponse.json({ items, next_cursor: null, has_more: false }),
+      ),
+      http.post("/api/v1/webhooks/endpoints/abc-123/test", () => {
+        items = [delivery("d-2", "webhook.test"), ...items];
+        return HttpResponse.json({
+          success: false,
+          status_code: 500,
+          error: "boom",
+          delivery_id: "d-2",
+        });
+      }),
+    );
+
+    render(<WebhooksPage />, { wrapper: StaleWrapper });
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: /Delivery logs Test Webhook/i,
+      }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText(/^item\.updated$/)).toBeVisible();
+    fireEvent.click(
+      within(dialog).getAllByRole("button", { name: "Close" })[1],
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Test Test Webhook/i }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Delivery logs Test Webhook/i,
+      }),
+    );
+    const reopened = await screen.findByRole("dialog");
+    expect(await within(reopened).findByText(/^webhook\.test$/)).toBeVisible();
   });
 
   it("reports a passing test of a live endpoint with its status", async () => {

@@ -45,7 +45,7 @@ export default function RecipeSettingsPage() {
         value={activeTab}
         onValueChange={(v) => setActiveTab(v as RecipeSettingsTab)}
       >
-        <TabsList>
+        <TabsList wrap>
           {tabs.map((tab) => (
             <TabsTrigger key={tab.id} value={tab.id} icon={tab.icon}>
               {tab.label}

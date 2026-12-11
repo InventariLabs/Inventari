@@ -33,6 +33,7 @@ const chunk = (kib, imports = []) =>
   `${imports.map((f) => `import "./${f}";`).join("")}/*${randomBytes(kib * KIB).toString("base64")}*/\n`;
 
 const PHONE_BUDGET = {
+  modules: ["stats"],
   screens: { receive: { chunks: ["Receive"], budget: { jsKiB: 400 } } },
 };
 
@@ -121,11 +122,47 @@ describe("check-bundle-budget", () => {
     expect(Math.abs(grown("signIn"))).toBeLessThan(1);
   });
 
+  it("charges nothing for the catalog of a module that is not switched on", () => {
+    const offModule = (kib) =>
+      dist({
+        "frontend/dist/assets/i18n-module-pl-recipes-iii.js": chunk(kib),
+      });
+    const small = run(offModule(1)).stdout;
+    repo.cleanup();
+    const heavy = run(offModule(BUDGETS.appFirstPaint));
+
+    expect(heavy.status).toBe(0);
+    for (const label of ["appFirstPaint", "ok\\s+receive"]) {
+      expect(kibOf(heavy.stdout, label)).toBe(kibOf(small, label));
+    }
+    // The report still says what an organization with every module on pays.
+    const allOn = (stdout) =>
+      Number(/instead of 1: .*pl (\d+\.\d)/.exec(stdout)[1]);
+    expect(allOn(heavy.stdout) - allOn(small)).toBeGreaterThan(
+      BUDGETS.appFirstPaint - 5,
+    );
+  });
+
+  it("exits 2 when a module named as switched on has no catalog chunk", () => {
+    const { status, stderr } = run(
+      dist({
+        "frontend/scripts/phone-budget.json": {
+          ...PHONE_BUDGET,
+          modules: ["stats", "renamed"],
+        },
+      }),
+    );
+
+    expect(status).toBe(2);
+    expect(stderr).toContain("no i18n-module-*.js chunk for renamed");
+  });
+
   it("prices a signed-out screen from the sign-in start", () => {
     const { stdout } = run(
       dist({
         "frontend/dist/assets/i18n-module-pl-stats-g-g.js": chunk(40),
         "frontend/scripts/phone-budget.json": {
+          ...PHONE_BUDGET,
           screens: {
             login: {
               chunks: ["Receive"],
@@ -236,6 +273,7 @@ describe("check-bundle-budget", () => {
     const { status, stderr } = run(
       dist({
         "frontend/scripts/phone-budget.json": {
+          ...PHONE_BUDGET,
           screens: { receive: { chunks: ["Receive"], budget: { jsKiB: 20 } } },
         },
       }),
@@ -250,6 +288,7 @@ describe("check-bundle-budget", () => {
     const { status, stderr } = run(
       dist({
         "frontend/scripts/phone-budget.json": {
+          ...PHONE_BUDGET,
           screens: { ghost: { chunks: ["Nowhere"], budget: { jsKiB: 999 } } },
         },
       }),

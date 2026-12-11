@@ -71,7 +71,9 @@ export function useItemQuickActions(
   item: Item,
   { onDone, onMove, onDeleted, inVirtualPlace = false }: Options,
 ) {
-  const { t } = useTranslation(["labels", "common", "items", "equipment"]);
+  // Without "equipment": naming it would fetch that module's catalog for every
+  // record, switched on or not. An asset's one key asks for it itself.
+  const { t } = useTranslation(["labels", "common", "items"]);
   const canWrite = useCanWrite("items");
   const canDelete = useHasPermission("items:delete");
   const isEquipmentItem = isEquipmentRecord(item);

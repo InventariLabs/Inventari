@@ -12371,6 +12371,18 @@
             "description": "Only locations that set product fields of their own: what the import dialog offers as columns."
           },
           {
+            "name": "tracks_price",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Only locations that track Price, themselves or from a level above: how the import dialog asks whether to offer the purchase price.",
+              "default": false,
+              "title": "Tracks Price"
+            },
+            "description": "Only locations that track Price, themselves or from a level above: how the import dialog asks whether to offer the purchase price."
+          },
+          {
             "name": "exclude_held_back",
             "in": "query",
             "required": false,
@@ -65794,6 +65806,17 @@
           "code": {
             "type": "string",
             "title": "Code"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
           },
           "member_count": {
             "type": "integer",

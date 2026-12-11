@@ -517,6 +517,7 @@
     "notFound": "Dokument nicht gefunden",
     "linesCount": "{{count}} Positionen",
     "executionSummary": "Erledigt {{done}} / Geplant {{expected}}",
+    "executionSummaryShortOnLot": "Erledigt {{done}} / Geplant {{expected}} · Fehlmenge in dieser Charge: {{short}}",
     "executionSummaryPerUnit": "Erledigt: {{progress}}",
     "correctionSummary": "Korrektur: +{{added}} / −{{removed}}",
     "correctionAddsToStock": "kommt auf den Bestand",

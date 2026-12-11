@@ -66,7 +66,9 @@
     "emptyHint": "Change the search or the status, or create a new booking.",
     "partnerFilter": "Bookings of this partner",
     "itemFilter": "Bookings of this unit",
-    "clearFilter": "Show all bookings"
+    "clearFilter": "Show all bookings",
+    "nothingYet": "No bookings yet.",
+    "nothingYetHint": "Add your equipment first, then press “New booking”."
   },
   "calendar": {
     "previous": "Previous two weeks",
@@ -97,7 +99,9 @@
     "inService_other": "{{count}} in service",
     "anyUnit": "any unit",
     "anyUnitLabel_one": "{{name}} · {{quantity}} unit",
-    "anyUnitLabel_other": "{{name}} · {{quantity}} units"
+    "anyUnitLabel_other": "{{name}} · {{quantity}} units",
+    "nothingYet": "No equipment yet.",
+    "nothingYetHint": "Add your first piece of equipment and it shows here."
   },
   "form": {
     "newTitle": "New booking",
@@ -161,14 +165,14 @@
     "timeOf": "{{label}}: time",
     "heldBy_one": "Held by a model booking: {{name}} ({{count}} unit)",
     "heldBy_other": "Held by a model booking: {{name}} ({{count}} units)",
-    "modelWithCount": "{{model}} × {{quantity}}",
     "kitLine": "Kit",
     "chooseKit": "Choose a kit",
-    "kitHint": "A kit is booked as one; its availability comes from its members, and one scan at the hand-out takes the whole set.",
+    "kitHint": "A kit is booked as one; one scan at the hand-out takes the whole set.",
     "duplicateUnit": "This unit is already on another line. Remove one of the two.",
     "bookAgainHint": "Copied from the booking of {{name}}. Pick new dates and check the lines before saving.",
     "openRepair": "Open the repair",
-    "openRepairNamed": "Open the repair of {{name}}"
+    "openRepairNamed": "Open the repair of {{name}}",
+    "needLine": "Choose what is being lent"
   },
   "detail": {
     "title": "Booking",
@@ -221,7 +225,9 @@
     "returnSelected_other": "Return {{count}} units",
     "staysOut": "Stays out — not returned now",
     "partlyReturned": "Returned so far",
-    "returnedOf": "{{returned}} of {{total}} units"
+    "returnedOf": "{{returned}} of {{total}} units",
+    "windowPassed": "The time of this reservation has passed, so it cannot be handed out. Extend or cancel it.",
+    "keepBooking": "Keep the booking"
   },
   "pickup": {
     "title": "Hand out",
@@ -269,7 +275,9 @@
       "service": "Service"
     },
     "bookingInTheWay": "A booking holds this asset in that time:",
-    "deleteNamed": "Delete the block on {{name}}"
+    "deleteNamed": "Delete the block on {{name}}",
+    "delete": "Delete block",
+    "deleteConfirmMessage": "{{name}} can be booked again for that time."
   },
   "buffers": {
     "title": "Buffer time",
@@ -283,16 +291,18 @@
     "before": "Hours before",
     "after": "Hours after",
     "save": "Save the rule",
-    "deleteNamed": "Delete the rule for {{name}}"
+    "deleteNamed": "Delete the rule for {{name}}",
+    "delete": "Delete rule",
+    "deleteConfirmMessage": "Bookings of {{name}} may then follow one another without this gap.",
+    "chooseCategory": "Choose a category"
   },
   "guide": {
-    "title": "Guide",
     "heading": "How to lend equipment",
-    "intro": "A booking promises units for a window; the hand-out and the return are the two scans around it.",
+    "intro": "Book the equipment, hand it out and take it back.",
     "steps": {
       "book": {
         "title": "Book",
-        "body": "New booking: choose who is taking it, the pickup and return, then a model with a count or a specific unit. The sheet refuses a line that does not fit and offers fewer units or the nearest free window."
+        "body": "Press “New booking”. Choose who takes it, when, and what: a model and how many, or one particular unit. If it is not free, take fewer or change the time."
       },
       "handOut": {
         "title": "Hand out",
@@ -300,30 +310,30 @@
       },
       "takeBack": {
         "title": "Take it back",
-        "body": "Record each unit's condition. \"Damaged\" and \"Needs service\" both take the unit out of circulation into repair: the first until the register closes the repair, with no return date, the second until the date you give. If a later booking would lose its unit, the screen offers to move it, or to end a service block before it."
+        "body": "Record each unit’s condition. “Damaged” sends it to repair until the repair is closed, “Needs service” until the date you give. If a later booking loses its unit, you can move it or end a service block before it."
       },
       "late": {
         "title": "Watch what is late",
-        "body": "Today lists the day's pickups and returns and every loan past its window. Late is derived from the window; there is no status to keep in step."
+        "body": "Today shows what to hand out, take back and chase. Take a late loan back or extend it."
       },
       "kits": {
         "title": "Kits",
-        "body": "A kit is a named set of units and models. Book it as one line; its availability comes from its members, so it is unavailable when any member is. Scan the kit's code at the hand-out and the whole set goes out at once."
+        "body": "A kit is a set you lend together, such as a tent with its stove. Choose it when you book, and scan its code at the hand-out to give out everything."
       },
       "borrower": {
         "title": "Borrowers without an account",
-        "body": "A booking can name a partner, a member, or somebody outside the system. A name given with an e-mail is saved as a partner, if you may add partners, so their next booking joins the same history. A partner's page shows their past and upcoming rentals, and an asset's timeline shows the bookings it was part of."
+        "body": "A booking can name a partner, a member or anyone else. A name with an e-mail is saved as a partner, if you may add partners, so their bookings share one history."
       }
     },
     "rulesTitle": "Rules the module keeps",
     "rules": {
-      "buffer": "Buffer hours around a booking belong to the model or its category and make the unit unbookable inside them.",
-      "block": "A manual or service block cannot cover an existing booking, and a booking cannot be made into a block.",
-      "overdue": "Overdue is read from the window and the status, never stored; extending moves the expected return of the hand-out too.",
-      "partial": "A booking can come back in parts: the units still out keep it handed out and late, and the units that came back are free at once.",
-      "kits": "A kit cannot be booked while any of its members is busy. It is booked and handed out as one set; its units can come back all together or one at a time.",
-      "reminders": "The borrower is reminded by e-mail before the window ends, and once a day while the booking is late, on the organization's own clock.",
-      "bookAgain": "'Book again' copies a finished booking's borrower and lines into a new draft with new dates; nothing is saved until you press Book."
+      "buffer": "Buffer hours, set per model or category, keep a unit free around a booking.",
+      "block": "A block and a booking cannot overlap.",
+      "overdue": "Extending a booking also moves the date the equipment is due back.",
+      "partial": "A booking can come back in parts: what is back is free at once.",
+      "kits": "A kit cannot be booked while any part of it is busy. Its units can come back together or one at a time.",
+      "reminders": "The borrower gets an e-mail before the return time, then daily while late.",
+      "bookAgain": "“Book again” copies a finished booking into a new draft. Nothing is saved until you press Book."
     },
     "back": "Back to today"
   },
@@ -351,7 +361,6 @@
     "past": "Past"
   },
   "kits": {
-    "title": "Kits",
     "new": "New kit",
     "edit": "Edit kit",
     "empty": "No kits yet.",

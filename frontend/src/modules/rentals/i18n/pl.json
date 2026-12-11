@@ -72,7 +72,9 @@
     "emptyHint": "Zmień wyszukiwanie lub status albo utwórz nową rezerwację.",
     "partnerFilter": "Rezerwacje tego partnera",
     "itemFilter": "Rezerwacje tego zasobu",
-    "clearFilter": "Pokaż wszystkie rezerwacje"
+    "clearFilter": "Pokaż wszystkie rezerwacje",
+    "nothingYet": "Nie ma jeszcze rezerwacji.",
+    "nothingYetHint": "Najpierw dodaj sprzęt, potem naciśnij „Nowa rezerwacja”."
   },
   "calendar": {
     "previous": "Poprzednie dwa tygodnie",
@@ -109,7 +111,9 @@
     "anyUnitLabel_one": "{{name}} · {{quantity}} szt.",
     "anyUnitLabel_few": "{{name}} · {{quantity}} szt.",
     "anyUnitLabel_many": "{{name}} · {{quantity}} szt.",
-    "anyUnitLabel_other": "{{name}} · {{quantity}} szt."
+    "anyUnitLabel_other": "{{name}} · {{quantity}} szt.",
+    "nothingYet": "Nie ma jeszcze sprzętu.",
+    "nothingYetHint": "Dodaj pierwszy sprzęt, a pojawi się tutaj."
   },
   "form": {
     "newTitle": "Nowa rezerwacja",
@@ -179,14 +183,14 @@
     "heldBy_few": "Zajęte przez rezerwację modelu: {{name}} ({{count}} szt.)",
     "heldBy_many": "Zajęte przez rezerwację modelu: {{name}} ({{count}} szt.)",
     "heldBy_other": "Zajęte przez rezerwację modelu: {{name}} ({{count}} szt.)",
-    "modelWithCount": "{{model}} × {{quantity}}",
     "kitLine": "Zestaw",
     "chooseKit": "Wybierz zestaw",
-    "kitHint": "Zestaw rezerwuje się jako jedną pozycję; jego dostępność wynika z elementów, a jedno skanowanie przy wydaniu zabiera cały zestaw.",
+    "kitHint": "Zestaw to jedna pozycja; jeden skan przy wydaniu zabiera całość.",
     "duplicateUnit": "Ten zasób jest już na innej pozycji. Usuń jedną z dwóch.",
     "bookAgainHint": "Skopiowano z rezerwacji {{name}}. Wybierz nowe daty i sprawdź pozycje przed zapisaniem.",
     "openRepair": "Otwórz naprawę",
-    "openRepairNamed": "Otwórz naprawę: {{name}}"
+    "openRepairNamed": "Otwórz naprawę: {{name}}",
+    "needLine": "Wybierz, co jest wypożyczane"
   },
   "detail": {
     "title": "Rezerwacja",
@@ -241,7 +245,9 @@
     "returnSelected_other": "Zwróć {{count}} sztuki",
     "staysOut": "Zostaje na zewnątrz — nie wraca teraz",
     "partlyReturned": "Dotychczas zwrócone",
-    "returnedOf": "{{returned}} z {{total}} sztuk"
+    "returnedOf": "{{returned}} z {{total}} sztuk",
+    "windowPassed": "Termin tej rezerwacji minął, więc nie można jej wydać. Przedłuż ją albo anuluj.",
+    "keepBooking": "Zostaw rezerwację"
   },
   "pickup": {
     "title": "Wydanie",
@@ -293,7 +299,9 @@
       "service": "Serwis"
     },
     "bookingInTheWay": "Ta rezerwacja zajmuje sprzęt w tym czasie:",
-    "deleteNamed": "Usuń blokadę: {{name}}"
+    "deleteNamed": "Usuń blokadę: {{name}}",
+    "delete": "Usuń blokadę",
+    "deleteConfirmMessage": "Sprzęt {{name}} będzie można znów zarezerwować na ten czas."
   },
   "buffers": {
     "title": "Czas buforowy",
@@ -307,16 +315,18 @@
     "before": "Godziny przed",
     "after": "Godziny po",
     "save": "Zapisz regułę",
-    "deleteNamed": "Usuń regułę bufora: {{name}}"
+    "deleteNamed": "Usuń regułę bufora: {{name}}",
+    "delete": "Usuń regułę",
+    "deleteConfirmMessage": "Rezerwacje: {{name}} będą mogły następować po sobie bez tej przerwy.",
+    "chooseCategory": "Wybierz kategorię"
   },
   "guide": {
-    "title": "Przewodnik",
     "heading": "Jak wypożyczać sprzęt",
-    "intro": "Rezerwacja obiecuje sztuki na termin; wydanie i zwrot to dwa skany wokół niej.",
+    "intro": "Zarezerwuj sprzęt, wydaj go i przyjmij z powrotem.",
     "steps": {
       "book": {
         "title": "Zarezerwuj",
-        "body": "Nowa rezerwacja: wybierz, kto bierze, odbiór i zwrot, potem model z liczbą sztuk albo konkretną sztukę. Formularz odmawia pozycji, która się nie mieści, i proponuje mniej sztuk albo najbliższy wolny termin."
+        "body": "Naciśnij „Nowa rezerwacja”. Wybierz, kto bierze, kiedy i co: model i liczbę sztuk albo konkretną sztukę. Jeśli nie jest wolne, weź mniej albo zmień termin."
       },
       "handOut": {
         "title": "Wydaj",
@@ -324,30 +334,30 @@
       },
       "takeBack": {
         "title": "Przyjmij zwrot",
-        "body": "Zapisz stan każdej sztuki. „Uszkodzony” i „Do serwisu” wyłączają sztukę z wypożyczeń do naprawy: pierwszy do zamknięcia naprawy w rejestrze, bez daty powrotu, drugi do podanej daty. Jeśli straci przez to późniejsza rezerwacja, ekran proponuje przeniesienie jej na inną sztukę albo skrócenie blokady."
+        "body": "Zapisz stan każdej sztuki. „Uszkodzony” oddaje ją do naprawy aż do jej zamknięcia, „Do serwisu” do podanej daty. Jeśli ucierpi na tym późniejsza rezerwacja, możesz ją przenieść albo skrócić blokadę."
       },
       "late": {
         "title": "Pilnuj spóźnień",
-        "body": "Dziś pokazuje dzisiejsze wydania i zwroty oraz każde wypożyczenie po terminie. Spóźnienie wynika z terminu; nie ma statusu, który mógłby się z nim rozjechać."
+        "body": "„Dziś” pokazuje, co wydać, co przyjąć i co jest spóźnione. Spóźniony sprzęt przyjmij albo przedłuż."
       },
       "kits": {
         "title": "Zestawy",
-        "body": "Zestaw to nazwany komplet zasobów i modeli. Rezerwujesz go jako jedną pozycję; jego dostępność wynika z elementów, więc jest niedostępny, gdy któryś z nich jest zajęty. Zeskanuj kod zestawu przy wydaniu, a cały komplet wyjdzie naraz."
+        "body": "Zestaw to komplet wypożyczany razem, np. namiot z kuchenką. Wybierz go przy rezerwacji, a przy wydaniu zeskanuj jego kod, żeby wydać całość."
       },
       "borrower": {
         "title": "Biorący bez konta",
-        "body": "Rezerwacja może wskazywać kontrahenta, członka organizacji albo osobę spoza systemu. Imię i nazwisko podane z adresem e-mail zostaje zapisane jako kontrahent, jeśli masz prawo dodawać kontrahentów, więc kolejna rezerwacja trafia do tej samej historii. Strona kontrahenta pokazuje jego przeszłe i nadchodzące wypożyczenia, a oś czasu zasobu – rezerwacje, w których brał udział."
+        "body": "Rezerwację można zrobić na kontrahenta, członka organizacji albo inną osobę. Imię z adresem e-mail zapisuje się jako kontrahent, jeśli możesz ich dodawać, i zbiera jej historię."
       }
     },
     "rulesTitle": "Zasady, których moduł pilnuje",
     "rules": {
-      "buffer": "Godziny bufora wokół rezerwacji należą do modelu albo jego kategorii i w tym czasie sztuki nie można zarezerwować.",
-      "block": "Blokada ręczna ani serwisowa nie może objąć istniejącej rezerwacji, a rezerwacji nie można zrobić w blokadzie.",
-      "overdue": "Spóźnienie czyta się z terminu i statusu, nigdy nie jest zapisywane; przedłużenie przesuwa też oczekiwany zwrot wydania.",
-      "partial": "Rezerwacja może wracać częściami: zasoby, które zostały na zewnątrz, utrzymują status wydania i spóźnienie, a zwrócone są wolne od razu.",
-      "kits": "Zestawu nie można zarezerwować, gdy którykolwiek z jego elementów jest zajęty. Rezerwuje się go i wydaje jako całość; jego sztuki mogą wrócić razem albo pojedynczo.",
-      "reminders": "Biorący dostaje przypomnienie e-mailem przed końcem okna i raz dziennie, gdy rezerwacja jest spóźniona — według zegara organizacji.",
-      "bookAgain": "„Zarezerwuj ponownie” kopiuje biorącego i pozycje zakończonej rezerwacji do nowego szkicu z nowymi datami; nic nie zostaje zapisane, dopóki nie naciśniesz Zarezerwuj."
+      "buffer": "Bufor, ustawiony dla modelu albo kategorii, zostawia przerwę wokół rezerwacji.",
+      "block": "Blokada i rezerwacja nie mogą się nakładać.",
+      "overdue": "Przedłużenie rezerwacji przesuwa też termin zwrotu sprzętu.",
+      "partial": "Rezerwacja może wracać częściami: to, co wróciło, jest od razu wolne.",
+      "kits": "Zestawu nie zarezerwujesz, gdy coś z niego jest zajęte. Sztuki mogą wrócić razem albo pojedynczo.",
+      "reminders": "Biorący dostaje e-mail przed terminem zwrotu, a przy spóźnieniu codziennie.",
+      "bookAgain": "„Zarezerwuj ponownie” kopiuje zakończoną rezerwację do nowego szkicu. Zapisuje go dopiero „Zarezerwuj”."
     },
     "back": "Wróć do dziś"
   },
@@ -375,7 +385,6 @@
     "past": "Minione"
   },
   "kits": {
-    "title": "Zestawy",
     "new": "Nowy zestaw",
     "edit": "Edytuj zestaw",
     "empty": "Nie ma jeszcze zestawów.",

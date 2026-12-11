@@ -26,7 +26,6 @@ import {
   extractApiError,
   extractApiErrorRows,
   formatDateInZone,
-  formatQuantityLocale,
   isNotFoundError,
   formatDateTime,
   useCanWrite,
@@ -116,24 +115,13 @@ function BookingHeader({
   const [extendOpen, setExtendOpen] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const cancel = useCancelBooking();
-  const summary = booking.lines
-    .map((line) =>
-      line.item_id
-        ? line.item_name
-        : t("form.modelWithCount", {
-            model: line.model ?? "",
-            quantity: formatQuantityLocale(line.quantity),
-          }),
-    )
-    .filter(Boolean)
-    .join(", ");
   return (
     <header className="flex flex-wrap items-center gap-3">
       {/* The basis makes the buttons wrap under the title on a narrow screen
           instead of squeezing it to a word per line. */}
       <div className="min-w-0 flex-1 basis-64">
-        <h2 className="m-0 text-xl font-semibold">
-          {booking.borrower_name} · {summary}
+        <h2 className="m-0 break-words text-xl font-semibold">
+          {booking.borrower_name}
         </h2>
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <BookingStateBadge
@@ -141,14 +129,6 @@ function BookingHeader({
             isLate={booking.is_late}
             lateMinutes={booking.late_minutes}
           />
-          {booking.can_pickup && canWrite ? (
-            <Link
-              to={`/rentals/bookings/${booking.id}/pickup`}
-              className={buttonVariants({ variant: "primary", size: "sm" })}
-            >
-              {t("detail.handOut")}
-            </Link>
-          ) : null}
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -177,14 +157,29 @@ function BookingHeader({
         {booking.can_cancel ? (
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             disabled={!canWrite}
             onClick={() => setConfirmCancel(true)}
           >
             {t("detail.cancel")}
           </Button>
         ) : null}
+        {booking.can_pickup && canWrite ? (
+          <Link
+            to={`/rentals/bookings/${booking.id}/pickup`}
+            className={buttonVariants({ variant: "primary" })}
+          >
+            {t("detail.handOut")}
+          </Link>
+        ) : null}
       </div>
+      {/* A reservation stops being one that can be handed out when its window
+          ends; without a word the missing button reads as a fault. */}
+      {booking.status === "RESERVED" && !booking.can_pickup ? (
+        <p className="m-0 basis-full rounded-lg bg-amber-50 p-3 text-sm text-on-warning">
+          {t("detail.windowPassed")}
+        </p>
+      ) : null}
       {extendOpen ? (
         <ExtendSheet
           booking={booking}
@@ -200,7 +195,7 @@ function BookingHeader({
         title={t("detail.cancelConfirmTitle")}
         message={t("detail.cancelConfirmMessage")}
         confirmLabel={t("detail.cancel")}
-        cancelLabel={t("form.cancel")}
+        cancelLabel={t("detail.keepBooking")}
         variant="warning"
         onConfirm={() =>
           cancel.mutateAsync(booking.id).then(() => navigate("/rentals"))
@@ -379,8 +374,11 @@ const BLANK_RETURN: UnitReturn = {
   note: "",
   serviceReason: "",
   serviceDate: "",
-  serviceTime: "16:00",
+  serviceTime: "",
 };
+
+/** The hour a service day ends at until the reader says otherwise. */
+const SERVICE_END_TIME = "16:00";
 
 function allSelected(units: UnitSchema[]): Record<string, boolean> {
   return Object.fromEntries(units.map((unit) => [unit.id, true]));
@@ -529,7 +527,9 @@ function ReturnForm({
     comingBack.every((unit) => {
       const entry = entryFor(unit);
       if (entry.condition !== "NEEDS_REPAIR") return true;
-      return Boolean(entry.serviceReason.trim() && entry.serviceDate);
+      return Boolean(
+        entry.serviceReason.trim() && entry.serviceDate && entry.serviceTime,
+      );
     });
   const partly = comingBack.length < units.length;
   const inRepair = conflicts.some(
@@ -766,7 +766,16 @@ function UnitReturnBlock({
                   label={t("detail.unavailableUntil")}
                   date={value.serviceDate}
                   time={value.serviceTime}
-                  onDateChange={(date) => onChange({ serviceDate: date })}
+                  onDateChange={(date) =>
+                    // The time follows the date: offered once there is a day,
+                    // gone with it.
+                    onChange({
+                      serviceDate: date,
+                      serviceTime: date
+                        ? value.serviceTime || SERVICE_END_TIME
+                        : "",
+                    })
+                  }
                   onTimeChange={(time) => onChange({ serviceTime: time })}
                 />
               </div>
@@ -810,9 +819,9 @@ function BookingFacts({ booking }: { booking: Booking }) {
         </Fact>
         <Fact label={t("detail.equipment")}>
           {booking.lines.map((line) => (
-            <span key={line.id} className="block">
+            <span key={line.id} className="mt-2 block first:mt-0">
               {line.kit_name ? (
-                <span className="mr-1.5 rounded bg-surface-raised px-1.5 py-0.5 text-xs">
+                <span className="mb-0.5 block w-fit rounded bg-surface-raised px-1.5 py-0.5 text-xs">
                   {line.kit_name}
                 </span>
               ) : null}

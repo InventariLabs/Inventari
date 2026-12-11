@@ -281,7 +281,8 @@ export function LinesSection({
   models: ModelOption[];
   assets: AssetOption[];
   kits: KitListRow[];
-  checks: LineCheck[];
+  /** One entry per line, in order; none for a line with nothing chosen. */
+  checks: (LineCheck | undefined)[];
   /** The fleet is empty: a picker would offer nothing and cannot save. */
   noEquipment: boolean;
   onUpdate: (key: number, patch: Partial<LineDraft>) => void;

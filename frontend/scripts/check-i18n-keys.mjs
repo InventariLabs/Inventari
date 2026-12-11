@@ -26,7 +26,11 @@
  *      "1 pozycje" bug class (missing _one/_few paucal forms).
  *   4. It then sweeps every catalog for `{{count}}` values missing their CLDR
  *      variants, in every language the app ships, plus hand-rolled shorthands like
- *      "1 line(s)" / "1 Dokument(e)". This is the only mechanism for that
+ *      "1 line(s)" / "1 Dokument(e)". A family that exists only as forms
+ *      (`key_one`, `key_other`, …) is swept too: a language whose counts use
+ *      `_few`/`_many` may not stop at the two English forms, and the table of
+ *      required forms is itself checked, so a language cannot arrive without
+ *      one. This is the only mechanism for that
  *      class: `countPluralContract.test.ts` used to own it, blocking but
  *      reading three module catalogs it imported by hand, while this file saw
  *      every namespace and printed warnings nothing acted on. A wide rule
@@ -93,7 +97,10 @@ import { createHash } from "node:crypto";
 import { resolve, relative, join, basename } from "node:path";
 
 import { shorthandPermissionKeys } from "./manifest-permission-keys.mjs";
-import { maintainedLanguages } from "./maintained-languages.mjs";
+import {
+  maintainedLanguages,
+  shippedLanguages,
+} from "./maintained-languages.mjs";
 
 const ROOT = resolve(import.meta.dirname, ".."); // frontend/
 const SRC = resolve(ROOT, "src");
@@ -123,6 +130,13 @@ const PLURAL_SNAPSHOT_PATH = resolve(
   process.env.I18N_PLURAL_SNAPSHOT ?? "scripts/i18n-plural-snapshot.json",
 );
 const LANGUAGES = maintainedLanguages(ROOT);
+/**
+ * Every language the application ships, community ones included. A plural
+ * form is a property of the language, not of how much of the tree has been
+ * translated: a community catalogue with `_one`/`_other` only still leaves a
+ * Russian reader with English for 2-4 and 0/5-20.
+ */
+const DECLARED_LANGUAGES = shippedLanguages(ROOT);
 const DEFAULT_NS = "common";
 const PLURAL_SUFFIXES = ["_zero", "_one", "_two", "_few", "_many", "_other"];
 const SKIP_PATH_PARTS = [
@@ -710,8 +724,11 @@ function flatKeys(node, prefix = [], out = [], nodes = [], values = []) {
  *  `{{count}}` interpolation lives in the value, and the plural contract is
  *  about which values carry one. */
 const catalogValues = new Map();
+/** `${ns}|${lang}` -> the catalogue file, so a finding names a path a reader
+ *  can open rather than a name rebuilt from the namespace. */
+const catalogFiles = new Map();
 
-function addCatalog(ns, lang, keys, nodes, values) {
+function addCatalog(ns, lang, keys, nodes, values, file) {
   if (!catalogs.has(ns)) catalogs.set(ns, new Map());
   const byLang = catalogs.get(ns);
   if (!byLang.has(lang)) byLang.set(lang, new Set());
@@ -726,23 +743,32 @@ function addCatalog(ns, lang, keys, nodes, values) {
   if (!valuesByLang.has(lang)) valuesByLang.set(lang, new Map());
   const valueMap = valuesByLang.get(lang);
   for (const [k, v] of values) valueMap.set(k, v);
+
+  catalogFiles.set(`${ns}|${lang}`, relative(ROOT, file));
 }
 
 function loadCatalogs() {
-  // Core: src/i18n/locales/<lang>/<ns>.json
-  const localesDir = resolve(SRC, "i18n/locales");
-  for (const lang of LANGUAGES) {
-    const langDir = join(localesDir, lang);
-    if (!existsSync(langDir)) continue;
-    for (const file of readdirSync(langDir)) {
-      if (!file.endsWith(".json")) continue;
-      const ns = basename(file, ".json");
-      const data = JSON.parse(readFileSync(join(langDir, file), "utf8"));
-      const keys = [];
-      const nodes = [];
-      const values = [];
-      flatKeys(data, [], keys, nodes, values);
-      addCatalog(ns, lang, keys, nodes, values);
+  // Core: <root>/i18n/locales/<lang>/<ns>.json. Read the directory, not a
+  // language list: a catalogue added without a declaration is still a
+  // catalogue readers can get, and the plural sweep has to see it.
+  for (const root of SOURCE_ROOTS) {
+    const localesDir = resolve(root, "i18n/locales");
+    if (!existsSync(localesDir)) continue;
+    for (const entry of readdirSync(localesDir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const lang = entry.name;
+      const langDir = join(localesDir, lang);
+      for (const file of readdirSync(langDir)) {
+        if (!file.endsWith(".json")) continue;
+        const ns = basename(file, ".json");
+        const path = join(langDir, file);
+        const data = JSON.parse(readFileSync(path, "utf8"));
+        const keys = [];
+        const nodes = [];
+        const values = [];
+        flatKeys(data, [], keys, nodes, values);
+        addCatalog(ns, lang, keys, nodes, values, path);
+      }
     }
   }
   // Modules: src/modules/<mod>/i18n/<lang>.json  → namespace <mod>
@@ -753,14 +779,15 @@ function loadCatalogs() {
       const i18nDir = join(modulesDir, mod, "i18n");
       if (!existsSync(i18nDir)) continue;
       for (const file of readdirSync(i18nDir)) {
-        const m = file.match(/^(\w+)\.json$/);
-        if (!m || !LANGUAGES.includes(m[1])) continue;
-        const data = JSON.parse(readFileSync(join(i18nDir, file), "utf8"));
+        const m = file.match(/^([a-z]{2,3})\.json$/);
+        if (!m) continue;
+        const path = join(i18nDir, file);
+        const data = JSON.parse(readFileSync(path, "utf8"));
         const keys = [];
         const nodes = [];
         const values = [];
         flatKeys(data, [], keys, nodes, values);
-        addCatalog(mod, m[1], keys, nodes, values);
+        addCatalog(mod, m[1], keys, nodes, values, path);
       }
     }
   }
@@ -1305,6 +1332,10 @@ const backendKeys = loadBackendKeys();
 const violations = []; // {file, line, ns, key, missingIn[]}
 const parityFindings = []; // {ns, key, lang, kind, file} — catalogue against en
 const pluralWarnings = []; // {file, line, ns, key, present[]}
+/** Languages that have catalogue files (or a declaration) but no entry in
+ *  REQUIRED_PLURAL_FORMS — the sweep below cannot measure them, so the gate
+ *  fails instead of passing a language it never read. */
+const pluralLanguageFindings = []; // {file, lang}
 const unqualifiedCalls = []; // {file, line, key} — namespace left to a guess
 const placeholderDefaults = []; // {file, line, ns, key} — {{…}} with nothing to fill it
 
@@ -1454,6 +1485,7 @@ const REQUIRED_PLURAL_FORMS = {
   es: ["_one", "_other"],
   pt: ["_one", "_other"],
   pl: ["_one", "_few", "_many", "_other"],
+  ru: ["_one", "_few", "_many", "_other"],
 };
 
 /**
@@ -1486,7 +1518,7 @@ function sweepCatalogPlurals() {
         if (missing.length === 0 && !shorthand) continue;
 
         pluralWarnings.push({
-          file: `${lang}/${ns}.json`,
+          file: catalogFiles.get(`${ns}|${lang}`) ?? `${lang}/${ns}.json`,
           line: 0,
           lang,
           ns,
@@ -1501,6 +1533,89 @@ function sweepCatalogPlurals() {
 }
 
 sweepCatalogPlurals();
+
+/**
+ * A family that carries some of its language's forms but not all of them.
+ *
+ * The sweep above reads bare keys whose value holds `{{count}}`; a family
+ * stored only as forms (`lines_one`, `lines_other`) never passes through it.
+ * i18next does not read the family as "two forms are enough": Russian looks
+ * up `_few` for 2-4 and `_many` for 0 and 5-20, then the bare key, then the
+ * fallback language. A Russian module catalogue with `_one`/`_other` only
+ * therefore shows `1` in Russian and every other count in English; the
+ * call-site rule covers Polish and static calls only, and the snapshot
+ * judges content, not presence, so nothing else asks the family for `_few`
+ * and `_many`.
+ *
+ * A family is two or more forms of one base, wherever the catalogue lives —
+ * core or module, maintained language or community one. A single suffixed
+ * leaf (`attachments.type_other`) is not a family and stays out.
+ */
+function sweepPluralFamilyForms() {
+  for (const [ns, byLang] of catalogs) {
+    for (const [lang, keys] of byLang) {
+      const required = REQUIRED_PLURAL_FORMS[lang];
+      if (!required) continue;
+      const formsByBase = new Map();
+      for (const key of keys) {
+        for (const suffix of PLURAL_SUFFIXES) {
+          if (!key.endsWith(suffix)) continue;
+          const base = key.slice(0, -suffix.length);
+          if (!formsByBase.has(base)) formsByBase.set(base, new Set());
+          formsByBase.get(base).add(suffix);
+          break;
+        }
+      }
+      for (const [base, forms] of formsByBase) {
+        if (forms.size < 2) continue;
+        const missing = required.filter((suffix) => !forms.has(suffix));
+        if (missing.length === 0) continue;
+        pluralWarnings.push({
+          file: catalogFiles.get(`${ns}|${lang}`) ?? `${lang}/${ns}.json`,
+          line: 0,
+          lang,
+          ns,
+          key: base,
+          missing: missing.join(","),
+        });
+      }
+    }
+  }
+}
+
+/**
+ * A language the table never names skips `sweepPluralFamilyForms` by
+ * construction: no entry, no required forms, no question asked. A language
+ * arrives by being declared or by bringing catalogues, and whichever comes
+ * first, the gate says the table is missing it rather than reporting nothing
+ * about a language it read. Not baselined on purpose — this is the one
+ * finding that keeps the next language from escaping the rule.
+ */
+function sweepPluralLanguages() {
+  const named = new Set(Object.keys(REQUIRED_PLURAL_FORMS));
+  const found = new Map(); // lang -> the file that introduced it
+  for (const language of DECLARED_LANGUAGES) {
+    if (!found.has(language.code)) {
+      found.set(language.code, "src/i18n/languages.ts");
+    }
+  }
+  for (const [ns, byLang] of catalogs) {
+    for (const lang of byLang.keys()) {
+      if (!found.has(lang)) {
+        found.set(lang, catalogFiles.get(`${ns}|${lang}`) ?? `${lang}/${ns}.json`);
+      }
+    }
+  }
+  for (const [lang, file] of [...found].sort(([a], [b]) =>
+    a.localeCompare(b),
+  )) {
+    if (named.has(lang)) continue;
+    pluralLanguageFindings.push({ file, lang });
+  }
+}
+
+sweepPluralFamilyForms();
+sweepPluralLanguages();
 
 /**
  * Every key English carries is a key every maintained language answers.
@@ -1615,17 +1730,19 @@ function sweepCountLikeInterpolations() {
 
 sweepCountLikeInterpolations();
 
-// One finding per key, whichever mechanism raised it first: the same key seen
-// from a call site and from four catalogs is one thing to fix.
+// One finding per key and language, whichever mechanism raised it first: the
+// same key seen from a call site and from four catalogs is one thing to fix,
+// while the same key missing in two languages is two readers to help.
 {
   const seen = new Set();
   for (let i = pluralWarnings.length - 1; i >= 0; i--) {
-    const id = `${pluralWarnings[i].ns}:${pluralWarnings[i].key}`;
+    const w = pluralWarnings[i];
+    const id = `${w.lang}:${w.ns}:${w.key}`;
     if (seen.has(id)) pluralWarnings.splice(i, 1);
     else seen.add(id);
   }
   pluralWarnings.sort((a, b) =>
-    `${a.ns}:${a.key}`.localeCompare(`${b.ns}:${b.key}`),
+    `${a.ns}:${a.key}:${a.lang}`.localeCompare(`${b.ns}:${b.key}:${b.lang}`),
   );
 }
 
@@ -1995,6 +2112,7 @@ const unusedMode = args.includes("--unused");
 const pluralReportMode = args.includes("--plural-report");
 
 const violationId = (v) => `${v.ns}:${v.key}`;
+const pluralId = (w) => `${w.lang}:${w.ns}:${w.key}`;
 const unqualifiedId = (u) => `${u.file}:${u.key}`;
 
 // Orphan keys (defined but never referenced by the static scanner), only
@@ -2069,7 +2187,7 @@ if (writeBaseline || writePluralSnapshot) {
   if (writeBaseline) {
     const ids = [...new Set(violations.map(violationId))].sort();
     const unusedIds = orphans.map((o) => `${o.ns}:${o.key}`);
-    const pluralIds = [...new Set(pluralWarnings.map(violationId))].sort();
+    const pluralIds = [...new Set(pluralWarnings.map(pluralId))].sort();
     const unqualifiedIds = [
       ...new Set(unqualifiedCalls.map(unqualifiedId)),
     ].sort();
@@ -2131,10 +2249,10 @@ if (useBaseline) {
 // without blocking the branch that wrote it.
 const baselinePlural = new Set(baselineData.plural ?? []);
 const grandfatheredPlural = pluralWarnings.filter((w) =>
-  baselinePlural.has(violationId(w)),
+  baselinePlural.has(pluralId(w)),
 ).length;
 const effectivePlurals = useBaseline
-  ? pluralWarnings.filter((w) => !baselinePlural.has(violationId(w)))
+  ? pluralWarnings.filter((w) => !baselinePlural.has(pluralId(w)))
   : pluralWarnings;
 
 const baselineUnqualified = new Set(baselineData.unqualified ?? []);
@@ -2170,6 +2288,12 @@ if (!quiet) {
   for (const w of effectivePlurals) {
     console.error(
       `PLURAL ${w.ns}:${w.key}  (${w.file})  ${w.lang} missing: ${w.missing}`,
+    );
+  }
+  for (const f of pluralLanguageFindings) {
+    console.error(
+      `PLURAL-LANGUAGE ${f.lang}  (${f.file})  not named in REQUIRED_PLURAL_FORMS — ` +
+        `add the CLDR forms its counts use (_one/_other, plus _few/_many where the language has them)`,
     );
   }
   for (const f of siblings) {
@@ -2231,6 +2355,7 @@ console.log(
   `\ncheck-i18n-keys: ${scannedCalls} t() calls | ` +
     `${violations.length} missing keys${useBaseline ? ` (${grandfathered} in baseline)` : ""} | ` +
     `${pluralWarnings.length} missing plural forms${useBaseline ? ` (${grandfatheredPlural} in baseline)` : ""} | ` +
+    `${pluralLanguageFindings.length} languages without a plural requirement | ` +
     `${siblings.length} families with a partial form change | ` +
     `${untranslatedTitles.length} screen names left in English | ` +
     `${threeDots.length} strings with "..." instead of "…" | ` +
@@ -2247,9 +2372,16 @@ if (effectiveViolations.length > 0) {
   );
   process.exit(1);
 }
+if (pluralLanguageFindings.length > 0) {
+  console.error(
+    `\n✗ ${pluralLanguageFindings.length} language(s) have no entry in REQUIRED_PLURAL_FORMS — ` +
+      `name the CLDR forms each count uses, otherwise its plural families are never measured.`,
+  );
+  process.exit(1);
+}
 if (effectivePlurals.length > 0) {
   console.error(
-    `\n✗ ${effectivePlurals.length} new keys with {{count}} and no plural forms — add the CLDR variants (_one/_other, and _few/_many for pl).`,
+    `\n✗ ${effectivePlurals.length} new keys with {{count}} and no plural forms — add the CLDR variants (_one/_other, and _few/_many for pl and ru).`,
   );
   process.exit(1);
 }

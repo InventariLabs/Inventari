@@ -22,6 +22,12 @@ const HIDDEN_ON_PURPOSE: Record<string, string> = {
   // The board is the desk's view; a phone's Start screen is the same work,
   // and /warehouse/board redirects there.
   "/warehouse/board": "redirects to the to-do screen on a phone",
+  // The rentals pages draw their own row of views below the module bar's
+  // width (`RentalsTabs`); the phone's one rentals entry opens the first.
+  "/rentals/calendar": "linked from the row of views on /rentals",
+  "/rentals/bookings": "linked from the row of views on /rentals",
+  "/rentals/kits": "linked from the row of views on /rentals",
+  "/rentals/blocks": "linked from the row of views on /rentals",
 };
 
 function hiddenTabs(): string[] {

@@ -169,6 +169,24 @@ describe("every detail key sits under the root its namespace invalidates", () =>
   });
 });
 
+describe("webhooks() — the delivery log is one of the endpoint's answers", () => {
+  it("marks a cached delivery page invalidated, not only the endpoint list", () => {
+    // A test is a delivery, and the toast of a failed one sends the reader to
+    // this log. Its pages sit under `["webhook-deliveries", …]`, so the
+    // `["webhooks"]` prefix alone leaves them fresh and the next open shows
+    // the rows from before the test.
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const key = queryKeys.webhooks.deliveries("wh-1", null);
+    qc.setQueryData(key, { items: [], next_cursor: null, has_more: false });
+
+    invalidation.webhooks(qc);
+
+    expect(qc.getQueryState(key)?.isInvalidated).toBe(true);
+  });
+});
+
 describe("the storages and stockTakes pairs — the prefix must reach them", () => {
   it("storages() reaches the card an open storage page reads", () => {
     const qc = new QueryClient({

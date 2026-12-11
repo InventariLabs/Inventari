@@ -6,6 +6,8 @@ import { render } from "@/test/utils";
 import { useScopedCategories } from "@/modules/shared/hooks/useCategories";
 import BulkEditModal from "./BulkEditModal";
 import { buildCategory } from "@/test/factories/category";
+import { makeStorageSummary } from "@/test/factories/storage";
+import type { StorageLocationSummary } from "@/types";
 
 type MutateOptions = {
   onSuccess?: (data: unknown) => void;
@@ -13,6 +15,11 @@ type MutateOptions = {
 };
 
 const mocks = vi.hoisted(() => ({ mutate: vi.fn() }));
+const places = vi.hoisted(() => new Map<string, StorageLocationSummary>());
+
+// The stats module's "Show inventory value" switch, on unless a test turns
+// it off — as it is for an organization without the stats module.
+const inventoryValue = { shown: true };
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() },
@@ -27,7 +34,7 @@ vi.mock("@/hooks/useOrganizationCurrency", () => ({
 }));
 
 vi.mock("@/modules/shared/hooks/useShowInventoryValue", () => ({
-  useShowInventoryValue: () => true,
+  useShowInventoryValue: () => inventoryValue.shown,
 }));
 
 vi.mock("@/modules/shared/hooks/useCategories", () => ({
@@ -40,6 +47,7 @@ vi.mock("@/module-sdk", async () => {
     await vi.importActual<typeof import("@/module-sdk")>("@/module-sdk");
   return {
     ...actual,
+    useLocationsById: () => ({ byId: places, isLoading: false }),
     LocationCombobox: ({
       onChange,
       "aria-label": label,
@@ -91,18 +99,21 @@ function lastOptions(): MutateOptions {
 describe("BulkEditModal — what the apply sends", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    inventoryValue.shown = true;
+    places.clear();
     vi.mocked(useScopedCategories).mockReturnValue({
       all: [pantry, laptops],
       scoped: [pantry, laptops],
     } as unknown as ReturnType<typeof useScopedCategories>);
   });
 
-  function open() {
+  function open(locationIds: string[] = []) {
     const onClose = vi.fn();
     const onSuccess = vi.fn();
     render(
       <BulkEditModal
         itemIds={["a", "b"]}
+        locationIds={locationIds}
         onClose={onClose}
         onSuccess={onSuccess}
       />,
@@ -156,6 +167,42 @@ describe("BulkEditModal — what the apply sends", () => {
         unit_confirmed_over_template: false,
       },
     });
+  });
+
+  it("offers and sends the price with the switch off where a selected location, or one above it, tracks it", async () => {
+    inventoryValue.shown = false;
+    places.set("loc-plain", makeStorageSummary({ id: "loc-plain" }));
+    places.set(
+      "loc-rack",
+      makeStorageSummary({
+        id: "loc-rack",
+        inherited_context_schema: [
+          { key: "price", from_id: "rack", from_name: "Rack" },
+        ],
+      }),
+    );
+    const user = userEvent.setup();
+    open(["loc-plain", "loc-rack"]);
+
+    await user.click(screen.getByRole("checkbox", { name: /Price \(PLN\)/ }));
+    await user.type(screen.getByRole("textbox", { name: "Price" }), "8");
+    await user.click(screen.getByRole("button", { name: "Apply changes" }));
+
+    expect(lastPayload().update_data.purchase_price).toBe(8);
+  });
+
+  it("leaves the price row out with the switch off where no selected location tracks it", () => {
+    inventoryValue.shown = false;
+    places.set(
+      "loc-plain",
+      makeStorageSummary({ id: "loc-plain", context_schema: ["notes"] }),
+    );
+
+    open(["loc-plain"]);
+
+    expect(
+      screen.queryByRole("checkbox", { name: /Price \(PLN\)/ }),
+    ).toBeNull();
   });
 
   it("drops a price that is not a number, and a field ticked off again", async () => {

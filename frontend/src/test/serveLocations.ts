@@ -6,8 +6,8 @@ import { LOCATION_PATH_SEPARATOR } from "@/utils/helpers";
 
 /**
  * Serve `GET /locations` and `GET /locations/tree` the way the backend does:
- * a page of the rows that match `q`, `ids`, `parent_id` and `top_level`, with
- * the real envelope, and the tree one level at a time when `depth` or
+ * a page of the rows that match `q`, `ids`, `parent_id`, `top_level`,
+ * `with_fields` and `tracks_price`, with the real envelope, and the tree one level at a time when `depth` or
  * `parent_id` asks. A screen that reads the catalogue whole shows up as a
  * request the test can count.
  *
@@ -36,6 +36,12 @@ export function serveLocations(
   const archived = (row: StorageLocationSummary) =>
     (row.settings as { archived?: boolean } | null)?.archived === true;
 
+  const tracksPrice = (row: StorageLocationSummary) =>
+    [
+      ...(row.context_schema ?? []),
+      ...(row.inherited_context_schema ?? []).map((field) => field.key),
+    ].some((key) => key === "price" || key === "purchase_price");
+
   server.use(
     http.get("/api/v1/locations", ({ request }) => {
       const params = new URL(request.url).searchParams;
@@ -54,6 +60,14 @@ export function serveLocations(
             !row.context_tag,
         )
         .filter((row) => ids.length === 0 || ids.includes(row.id))
+        .filter(
+          (row) =>
+            params.get("with_fields") !== "true" ||
+            (row.field_definitions ?? []).length > 0,
+        )
+        .filter(
+          (row) => params.get("tracks_price") !== "true" || tracksPrice(row),
+        )
         .filter(
           (row) =>
             !params.get("parent_id") ||

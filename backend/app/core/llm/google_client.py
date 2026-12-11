@@ -199,29 +199,35 @@ class GoogleClient(LlmClient):
         # Compose content parts. The SDK accepts a list of mixed
         # ``str | PIL.Image.Image | ...`` and infers roles from order.
         parts: list[Any] = []
+        images: list[Any] = []
         if request.system_prompt:
             parts.append(request.system_prompt)
         parts.append(request.prompt)
-        if request.images:
-            for image_bytes in request.images:
-                img = PILImage.open(io.BytesIO(image_bytes))
-                # PIL keeps an open file handle on the image; close
-                # explicitly so we don't leak fds across many calls.
-                parts.append(img)
+        try:
+            if request.images:
+                for image_bytes in request.images:
+                    img = PILImage.open(io.BytesIO(image_bytes))
+                    images.append(img)
+                    parts.append(img)
+
+            gen_config = self._build_gen_config(request, types)
+
+            # A client per call: the key rotation that comes with replacing
+            # an AiConnection row behaves as expected.
+            async with _sdk_client(
+                api_key,
+                request_timeout(self.connection_provider),
+                self._transport,
+            ) as client:
+                response = await self._generate_content(
+                    client, clean_model, parts, gen_config
+                )
+        finally:
+            # The SDK reads a picture part's bytes when the call is made.
+            # Keep each image open until then, and close it after the call
+            # so a long-lived process doesn't hold decoded pictures.
+            for img in images:
                 img.close()
-
-        gen_config = self._build_gen_config(request, types)
-
-        # A client per call: the key rotation that comes with replacing an
-        # AiConnection row behaves as expected.
-        async with _sdk_client(
-            api_key,
-            request_timeout(self.connection_provider),
-            self._transport,
-        ) as client:
-            response = await self._generate_content(
-                client, clean_model, parts, gen_config
-            )
 
         # Adapt the SDK response to LlmResponse.
         usage_metadata = getattr(response, 'usage_metadata', None)

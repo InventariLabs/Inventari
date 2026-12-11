@@ -142,7 +142,7 @@
   },
   "stockActions": {
     "inStock": "W magazynie",
-    "consume": "Zdejmij {{amount}} (wygasa pierwszy)",
+    "consume": "Zdejmij {{amount}} (najpierw otwarte opakowanie)",
     "viewDetails": "Zobacz szczegóły",
     "firstExpiry": "Najkrótsza data: {{date}}",
     "outOfStock": "Brak w magazynie",
