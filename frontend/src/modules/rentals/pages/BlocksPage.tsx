@@ -192,7 +192,7 @@ export default function BlocksPage() {
 
       <ConfirmDialog
         open={toDelete !== null}
-        title={t("blocks.deleteConfirmTitle")}
+        title={t("blocks.delete")}
         message={t("blocks.deleteConfirmMessage", {
           name: toDelete?.name ?? "",
         })}

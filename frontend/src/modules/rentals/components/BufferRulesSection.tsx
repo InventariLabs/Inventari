@@ -171,7 +171,7 @@ export function BufferRulesSection({
       </div>
       <ConfirmDialog
         open={toDelete !== null}
-        title={t("buffers.deleteConfirmTitle")}
+        title={t("buffers.delete")}
         message={t("buffers.deleteConfirmMessage", {
           name: toDelete?.name ?? "",
         })}

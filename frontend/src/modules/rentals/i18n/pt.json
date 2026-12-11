@@ -68,7 +68,7 @@
     "itemFilter": "Reservas deste equipamento",
     "clearFilter": "Mostrar todas as reservas",
     "nothingYet": "Ainda não há reservas.",
-    "nothingYetHint": "Prima «Nova reserva» para criar a primeira. Antes é preciso adicionar o equipamento que empresta."
+    "nothingYetHint": "Adicione primeiro o equipamento e prima «Nova reserva»."
   },
   "calendar": {
     "previous": "Duas semanas anteriores",
@@ -101,7 +101,7 @@
     "anyUnitLabel_one": "{{name}} · {{quantity}} unidade",
     "anyUnitLabel_other": "{{name}} · {{quantity}} unidades",
     "nothingYet": "Ainda não há equipamento.",
-    "nothingYetHint": "Adicione o primeiro equipamento. Passa a aparecer aqui com os dias em que está reservado."
+    "nothingYetHint": "Adicione o primeiro equipamento e ele aparece aqui."
   },
   "form": {
     "newTitle": "Nova reserva",
@@ -167,7 +167,7 @@
     "heldBy_other": "Retido por uma reserva de modelo: {{name}} ({{count}} unidades)",
     "kitLine": "Conjunto",
     "chooseKit": "Escolher um conjunto",
-    "kitHint": "Um conjunto reserva-se como uma linha; a sua disponibilidade vem dos membros e uma leitura na entrega leva o conjunto todo.",
+    "kitHint": "Um conjunto reserva-se como uma linha; uma leitura na entrega leva o conjunto todo.",
     "duplicateUnit": "Este equipamento já está noutra linha. Remova uma das duas.",
     "bookAgainHint": "Copiado da reserva de {{name}}. Escolha novas datas e confirme as linhas antes de guardar.",
     "openRepair": "Abrir a reparação",
@@ -226,7 +226,7 @@
     "staysOut": "Fica fora — não é devolvido agora",
     "partlyReturned": "Devolvido até agora",
     "returnedOf": "{{returned}} de {{total}} unidades",
-    "windowPassed": "O período desta reserva já passou, por isso não pode ser entregue. Prolongue-a até uma nova data de devolução ou cancele-a.",
+    "windowPassed": "O período desta reserva já passou, por isso não pode ser entregue. Prolongue-a ou cancele-a.",
     "keepBooking": "Manter a reserva"
   },
   "pickup": {
@@ -277,7 +277,6 @@
     "bookingInTheWay": "Uma reserva ocupa este equipamento nesse período:",
     "deleteNamed": "Eliminar o bloqueio de {{name}}",
     "delete": "Eliminar bloqueio",
-    "deleteConfirmTitle": "Eliminar o bloqueio",
     "deleteConfirmMessage": "{{name}} pode voltar a ser reservado nesse período."
   },
   "buffers": {
@@ -294,17 +293,16 @@
     "save": "Guardar a regra",
     "deleteNamed": "Eliminar a regra de {{name}}",
     "delete": "Eliminar regra",
-    "deleteConfirmTitle": "Eliminar a regra de margem",
     "deleteConfirmMessage": "As reservas de {{name}} podem então suceder-se sem este intervalo.",
     "chooseCategory": "Escolher uma categoria"
   },
   "guide": {
     "heading": "Como emprestar equipamento",
-    "intro": "Uma reserva promete unidades para um período; a entrega e a devolução são as duas leituras em volta.",
+    "intro": "Reserve o equipamento, entregue-o e receba-o de volta.",
     "steps": {
       "book": {
         "title": "Reservar",
-        "body": "Prima «Nova reserva». Escolha quem leva, quando levanta e devolve, e o que leva: um modelo e quantos, ou uma unidade concreta. Se não estiver livre nessa altura, leve menos ou escolha outro momento."
+        "body": "Prima «Nova reserva». Escolha quem, quando e o quê: um modelo e quantos, ou uma unidade concreta. Se não estiver livre, leve menos ou mude a data."
       },
       "handOut": {
         "title": "Entregar",
@@ -312,30 +310,30 @@
       },
       "takeBack": {
         "title": "Receber",
-        "body": "Registe o estado de cada unidade. «Danificado» e «Precisa de serviço» retiram a unidade de circulação para reparação: a primeira até o registo encerrar a reparação, sem data de regresso, a segunda até à data indicada. Se uma reserva posterior perder a unidade, o ecrã propõe movê-la ou terminar um bloqueio antes."
+        "body": "Registe o estado de cada unidade. «Danificado» envia-a para reparação até esta fechar, «Precisa de serviço» até à data indicada. Se uma reserva posterior perder a unidade, pode movê-la ou terminar um bloqueio antes."
       },
       "late": {
         "title": "Vigiar os atrasos",
-        "body": "Hoje mostra o que entregar, o que receber e o que está atrasado. Num atraso, receba o equipamento ou combine uma nova data e prolongue."
+        "body": "Hoje mostra o que entregar, o que receber e o que está atrasado. Receba um equipamento atrasado ou prolongue."
       },
       "kits": {
         "title": "Conjuntos",
-        "body": "Um conjunto é o que empresta junto, por exemplo uma tenda com o fogareiro. Ao reservar, escolha o conjunto em vez de juntar as peças uma a uma. Na entrega, leia o código do conjunto para dar tudo de uma vez."
+        "body": "Um conjunto é o que empresta junto, por exemplo uma tenda com o fogareiro. Escolha-o ao reservar e leia o código dele na entrega."
       },
       "borrower": {
         "title": "Requerentes sem conta",
-        "body": "Uma reserva pode indicar um parceiro, um membro ou uma pessoa de fora do sistema. Um nome dado com um e-mail é guardado como parceiro, se puder adicionar parceiros, e a reserva seguinte junta-se ao mesmo histórico. A página de um parceiro mostra os seus alugueres passados e futuros, e a cronologia de um equipamento mostra as reservas em que participou."
+        "body": "Uma reserva pode ficar em nome de um parceiro, de um membro ou de outra pessoa. Um nome com e-mail é guardado como parceiro, se puder adicionar parceiros, e reúne o histórico."
       }
     },
     "rulesTitle": "Regras que o módulo mantém",
     "rules": {
-      "buffer": "As horas de margem em volta de uma reserva pertencem ao modelo ou à sua categoria e tornam a unidade não reservável dentro delas.",
-      "block": "Um bloqueio manual ou de serviço não pode cobrir uma reserva existente, e não se reserva dentro de um bloqueio.",
-      "overdue": "O atraso lê-se do período e do estado, nunca é guardado; prolongar também move a devolução esperada da entrega.",
-      "partial": "Uma reserva pode voltar por partes: as unidades que continuam fora mantêm-na entregue e atrasada, e as devolvidas ficam livres de imediato.",
-      "kits": "Um conjunto não pode ser reservado enquanto algum dos seus elementos estiver ocupado. É reservado e entregue como um todo; as suas unidades podem regressar todas juntas ou uma de cada vez.",
-      "reminders": "O requerente recebe um lembrete por e-mail antes do fim do período e uma vez por dia enquanto a reserva estiver atrasada, segundo o relógio da organização.",
-      "bookAgain": "«Reservar novamente» copia o requerente e as linhas de uma reserva terminada para um novo rascunho com novas datas; nada é guardado até premir Reservar."
+      "buffer": "As horas de margem, por modelo ou categoria, deixam a unidade livre em volta de uma reserva.",
+      "block": "Um bloqueio e uma reserva não se podem sobrepor.",
+      "overdue": "Prolongar uma reserva move também a data de devolução.",
+      "partial": "Uma reserva pode voltar por partes: o que voltou fica logo livre.",
+      "kits": "Um conjunto não pode ser reservado enquanto algo dele estiver ocupado. As unidades podem voltar juntas ou uma a uma.",
+      "reminders": "O requerente recebe um e-mail antes da devolução e, em atraso, um por dia.",
+      "bookAgain": "«Reservar novamente» copia uma reserva terminada para um rascunho. Nada é guardado até premir Reservar."
     },
     "back": "Voltar a hoje"
   },

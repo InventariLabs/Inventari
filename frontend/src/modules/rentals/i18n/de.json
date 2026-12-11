@@ -68,7 +68,7 @@
     "itemFilter": "Buchungen dieses Gegenstands",
     "clearFilter": "Alle Buchungen anzeigen",
     "nothingYet": "Noch keine Buchungen.",
-    "nothingYetHint": "Drücken Sie „Neue Buchung“, um die erste anzulegen. Die Geräte, die Sie verleihen, müssen vorher angelegt sein."
+    "nothingYetHint": "Legen Sie zuerst Ihre Geräte an und drücken Sie dann „Neue Buchung“."
   },
   "calendar": {
     "previous": "Vorherige zwei Wochen",
@@ -101,7 +101,7 @@
     "anyUnitLabel_one": "{{name}} · {{quantity}} Gerät",
     "anyUnitLabel_other": "{{name}} · {{quantity}} Geräte",
     "nothingYet": "Noch keine Geräte.",
-    "nothingYetHint": "Fügen Sie das erste Gerät hinzu. Es erscheint dann hier mit den Tagen, an denen es gebucht ist."
+    "nothingYetHint": "Fügen Sie das erste Gerät hinzu, dann erscheint es hier."
   },
   "form": {
     "newTitle": "Neue Buchung",
@@ -167,7 +167,7 @@
     "heldBy_other": "Von einer Modellbuchung gehalten: {{name}} ({{count}} Geräte)",
     "kitLine": "Set",
     "chooseKit": "Set auswählen",
-    "kitHint": "Ein Set wird als eine Position gebucht; seine Verfügbarkeit folgt seinen Bestandteilen, und ein Scan bei der Ausgabe nimmt das ganze Set mit.",
+    "kitHint": "Ein Set ist eine Position; ein Scan bei der Ausgabe nimmt das ganze Set mit.",
     "duplicateUnit": "Dieser Gegenstand steht bereits auf einer anderen Position. Entfernen Sie eine der beiden.",
     "bookAgainHint": "Aus der Buchung von {{name}} kopiert. Wählen Sie neue Daten und prüfen Sie die Positionen vor dem Speichern.",
     "openRepair": "Reparatur öffnen",
@@ -226,7 +226,7 @@
     "staysOut": "Bleibt draußen — wird jetzt nicht zurückgegeben",
     "partlyReturned": "Bisher zurückgegeben",
     "returnedOf": "{{returned}} von {{total}} Stück",
-    "windowPassed": "Der Zeitraum dieser Reservierung ist abgelaufen, sie kann nicht mehr ausgegeben werden. Verlängern Sie sie bis zu einem neuen Rückgabetermin oder stornieren Sie sie.",
+    "windowPassed": "Der Zeitraum dieser Reservierung ist abgelaufen, sie kann nicht mehr ausgegeben werden. Verlängern oder stornieren Sie sie.",
     "keepBooking": "Buchung behalten"
   },
   "pickup": {
@@ -277,7 +277,6 @@
     "bookingInTheWay": "Eine Buchung hält dieses Gerät in dieser Zeit:",
     "deleteNamed": "Sperre für {{name}} löschen",
     "delete": "Sperre löschen",
-    "deleteConfirmTitle": "Sperre löschen",
     "deleteConfirmMessage": "{{name}} kann in dieser Zeit wieder gebucht werden."
   },
   "buffers": {
@@ -294,17 +293,16 @@
     "save": "Regel speichern",
     "deleteNamed": "Regel für {{name}} löschen",
     "delete": "Regel löschen",
-    "deleteConfirmTitle": "Pufferregel löschen",
     "deleteConfirmMessage": "Buchungen von {{name}} können dann ohne diesen Abstand aufeinander folgen.",
     "chooseCategory": "Kategorie wählen"
   },
   "guide": {
     "heading": "Geräte verleihen",
-    "intro": "Eine Buchung verspricht Geräte für einen Zeitraum; Ausgabe und Rückgabe sind die zwei Scans darum.",
+    "intro": "Gerät buchen, ausgeben und zurücknehmen.",
     "steps": {
       "book": {
         "title": "Buchen",
-        "body": "Drücken Sie „Neue Buchung“. Wählen Sie, wer es nimmt, wann es abgeholt und zurückgebracht wird und was: ein Modell mit Anzahl oder ein bestimmtes Gerät. Ist es dann nicht frei, nehmen Sie weniger oder eine andere Zeit."
+        "body": "Drücken Sie „Neue Buchung“. Wählen Sie, wer, wann und was: ein Modell mit Anzahl oder ein bestimmtes Gerät. Ist es nicht frei, nehmen Sie weniger oder eine andere Zeit."
       },
       "handOut": {
         "title": "Ausgeben",
@@ -312,30 +310,30 @@
       },
       "takeBack": {
         "title": "Zurücknehmen",
-        "body": "Erfassen Sie den Zustand jedes Geräts. „Beschädigt“ und „Zum Service“ nehmen das Gerät aus dem Verleih in die Reparatur: das erste bis zum Abschluss der Reparatur im Register, ohne Rückgabedatum, das zweite bis zum angegebenen Datum. Verliert eine spätere Buchung dadurch ihr Gerät, bietet der Bildschirm an, sie zu verschieben oder eine Sperre vorher zu beenden."
+        "body": "Erfassen Sie den Zustand jedes Geräts. „Beschädigt“ schickt es bis zum Abschluss in die Reparatur, „Zum Service“ bis zum angegebenen Datum. Verliert eine spätere Buchung dadurch ihr Gerät, können Sie sie verschieben oder eine Sperre vorher beenden."
       },
       "late": {
         "title": "Überfälliges im Blick",
-        "body": "„Heute“ zeigt, was auszugeben ist, was zurückkommt und was überfällig ist. Bei Überfälligem nehmen Sie es zurück oder vereinbaren einen neuen Termin und verlängern."
+        "body": "„Heute“ zeigt, was auszugeben ist, was zurückkommt und was überfällig ist. Überfälliges nehmen Sie zurück oder verlängern es."
       },
       "kits": {
         "title": "Sets",
-        "body": "Ein Set ist alles, was Sie zusammen verleihen, etwa ein Zelt mit Kocher. Wählen Sie beim Buchen das Set, statt seine Teile einzeln hinzuzufügen. Scannen Sie bei der Ausgabe den Set-Code, und alles geht auf einmal mit."
+        "body": "Ein Set ist alles, was Sie zusammen verleihen, etwa ein Zelt mit Kocher. Wählen Sie es beim Buchen und scannen Sie bei der Ausgabe seinen Code."
       },
       "borrower": {
         "title": "Ausleihende ohne Konto",
-        "body": "Eine Buchung kann einen Partner, ein Mitglied oder eine Person außerhalb des Systems nennen. Ein Name mit E-Mail-Adresse wird als Partner gespeichert, wenn Sie Partner anlegen dürfen, sodass die nächste Buchung zur selben Historie gehört. Die Partnerseite zeigt vergangene und kommende Ausleihen, und der Verlauf eines Geräts zeigt die Buchungen, an denen es beteiligt war."
+        "body": "Eine Buchung kann auf einen Partner, ein Mitglied oder eine andere Person lauten. Ein Name mit E-Mail-Adresse wird als Partner gespeichert, wenn Sie Partner anlegen dürfen, und sammelt dessen Historie."
       }
     },
     "rulesTitle": "Regeln des Moduls",
     "rules": {
-      "buffer": "Pufferstunden um eine Buchung gehören zum Modell oder seiner Kategorie; darin ist das Gerät nicht buchbar.",
-      "block": "Eine manuelle oder Service-Sperre darf keine bestehende Buchung treffen, und in eine Sperre darf nicht gebucht werden.",
-      "overdue": "Überfällig wird aus Zeitraum und Status gelesen, nie gespeichert; Verlängern verschiebt auch die erwartete Rückgabe der Ausgabe.",
-      "partial": "Eine Buchung kann in Teilen zurückkommen: Die noch draußen befindlichen Stücke halten sie ausgegeben und überfällig, die zurückgegebenen sind sofort frei.",
-      "kits": "Ein Set kann nicht gebucht werden, solange eines seiner Teile belegt ist. Es wird als Ganzes gebucht und ausgegeben; seine Teile können gemeinsam oder einzeln zurückkommen.",
-      "reminders": "Die ausleihende Person wird vor dem Ende des Zeitraums per E-Mail erinnert und danach einmal täglich, solange die Buchung überfällig ist — nach der Uhr der Organisation.",
-      "bookAgain": "„Erneut buchen“ kopiert Ausleihende und Positionen einer abgeschlossenen Buchung in einen neuen Entwurf mit neuen Daten; gespeichert wird erst mit „Buchen“."
+      "buffer": "Pufferstunden, je Modell oder Kategorie, halten ein Gerät rund um eine Buchung frei.",
+      "block": "Sperre und Buchung dürfen sich nicht überschneiden.",
+      "overdue": "Verlängern verschiebt auch den Rückgabetermin des Geräts.",
+      "partial": "Eine Buchung kann in Teilen zurückkommen: Was zurück ist, ist sofort frei.",
+      "kits": "Ein Set ist nicht buchbar, solange eines seiner Teile belegt ist. Die Teile können gemeinsam oder einzeln zurückkommen.",
+      "reminders": "Wer ausleiht, erhält vor dem Rückgabetermin eine E-Mail, bei Verspätung täglich.",
+      "bookAgain": "„Erneut buchen“ kopiert eine abgeschlossene Buchung in einen neuen Entwurf. Gespeichert wird erst mit „Buchen“."
     },
     "back": "Zurück zu Heute"
   },
