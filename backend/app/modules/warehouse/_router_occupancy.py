@@ -32,6 +32,7 @@ from app.core.public_api import core_api
 
 from ._router_capacity import _occupancy_cell
 from ._shelf_fill import STATUS_EMPTY, STATUS_NEARLY_FULL, STATUS_OVER
+from ._types import OccupancyCell, ShelfSummary
 from .models import PutawayCapacity
 from .putaway_schemas import PutawayOccupancyOverview
 
@@ -56,7 +57,7 @@ class _Tally:
     empty: int = 0
     fill_sum: int = 0
 
-    def add_shelf(self, cell: dict[str, Any]) -> None:
+    def add_shelf(self, cell: OccupancyCell) -> None:
         self.shelves += 1
         if cell['fill'] is not None:
             self.with_limit += 1
@@ -78,7 +79,7 @@ class _Tally:
         self.empty += other.empty
         self.fill_sum += other.fill_sum
 
-    def out(self) -> dict[str, Any]:
+    def out(self) -> ShelfSummary:
         return {
             'shelves': self.shelves,
             'with_limit': self.with_limit,
@@ -133,7 +134,7 @@ async def _floor_locations(db: AsyncSession, org_id: UUID) -> list[StorageDTO]:
 async def get_putaway_occupancy_overview(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PutawayOccupancyOverview:
     """Every location in walk order with its fill, and the roll-up above it.
 
     A shelf is a location with nothing under it, or one that holds stock or
@@ -242,4 +243,6 @@ async def get_putaway_occupancy_overview(
 
     for root in roots:
         totals.add(visit(root, 0))
-    return {'nodes': nodes, 'totals': totals.out()}
+    return PutawayOccupancyOverview.model_validate(
+        {'nodes': nodes, 'totals': totals.out()}
+    )

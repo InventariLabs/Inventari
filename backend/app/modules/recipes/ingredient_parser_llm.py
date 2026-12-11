@@ -27,6 +27,7 @@ from app.core.logging import get_logger
 from app.core.public_api.llm import LlmContractError, extract_json
 
 from ._llm_client import call_llm_async
+from ._types import UsageContext
 from .ingredient_parser_basic import (
     _VALID_UNITS,
     ParsedIngredient,
@@ -242,7 +243,7 @@ async def parse_ingredients_llm_with_status_async(
     db: AsyncSession,
     org_id: UUID,
     lines: list[str],
-    usage_ctx: dict[str, Any] | None = None,
+    usage_ctx: UsageContext | None = None,
     conversion_table: str | None = None,
 ) -> IngredientParseOutcome:
     """Like :func:`parse_ingredients_llm_async` but reports whether the
@@ -308,7 +309,7 @@ async def parse_ingredients_llm_async(
     db: AsyncSession,
     org_id: UUID,
     lines: list[str],
-    usage_ctx: dict[str, Any] | None = None,
+    usage_ctx: UsageContext | None = None,
     conversion_table: str | None = None,
 ) -> list[ParsedIngredient]:
     """Async, registry-backed ingredient parser.

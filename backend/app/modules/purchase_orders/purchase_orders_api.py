@@ -14,6 +14,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import (
@@ -27,7 +28,31 @@ from app.core.contracts import (
     WorkItemDTO,
     WorkItemQueryDTO,
 )
+from app.core.db_utils import ensure_org_visible_ids_async
 from app.core.exceptions import ServiceRejectionError
+from app.core.public_api import core_api
+from app.modules.purchase_orders import reorder_service
+from app.modules.purchase_orders._service_crud import create_purchase_order
+from app.modules.purchase_orders._service_po_completion import recalculate_po_quantities
+from app.modules.purchase_orders._service_workflow import po_net_total
+from app.modules.purchase_orders.models import PurchaseOrder, PurchaseOrderLine
+from app.modules.purchase_orders.pricelist_service import (
+    get_best_price_async,
+    list_for_partner_async,
+    list_for_template_async,
+)
+from app.modules.purchase_orders.reorder_service import create_async, list_for_org_async
+from app.modules.purchase_orders.replenishment_service import (
+    get_replenishment_alerts,
+    get_reserve_move_plan_async,
+    replenishment_work_items_async,
+)
+from app.modules.purchase_orders.schemas import (
+    PurchaseOrderCreate,
+    PurchaseOrderLineCreate,
+    PurchaseOrderTargetSummaryDTO,
+)
+from app.modules.warehouse.warehouse_api import warehouse_api
 
 
 class PurchaseOrdersAPI:
@@ -41,10 +66,6 @@ class PurchaseOrdersAPI:
         product_template_id: UUID | None = None,
         storage_location_id: UUID | None = None,
     ) -> list[ReorderRuleDTO]:
-        from app.modules.purchase_orders.reorder_service import (
-            list_for_org_async,
-        )
-
         rules = await list_for_org_async(
             db,
             organization_id,
@@ -66,8 +87,6 @@ class PurchaseOrdersAPI:
         preferred_partner_id: UUID | None = None,
         notes: str | None = None,
     ) -> ReorderRuleDTO:
-        from app.modules.purchase_orders.reorder_service import create_async
-
         rule = await create_async(
             db,
             organization_id=organization_id,
@@ -98,9 +117,6 @@ class PurchaseOrdersAPI:
             active_on: If set, only entries valid on that date.
             product_template_id: Optional template filter.
         """
-        from app.modules.purchase_orders.pricelist_service import (
-            list_for_partner_async,
-        )
 
         entries = await list_for_partner_async(
             db,
@@ -126,7 +142,6 @@ class PurchaseOrdersAPI:
         met, the organization's own currency before any other; ``None`` when
         the supplier quotes nothing the order can get.
         """
-        from app.modules.purchase_orders.pricelist_service import get_best_price_async
 
         entry = await get_best_price_async(
             db,
@@ -151,9 +166,6 @@ class PurchaseOrdersAPI:
         currency first, then each other currency whole, cheapest first
         within a currency — never one list sorted across currencies.
         """
-        from app.modules.purchase_orders.pricelist_service import (
-            list_for_template_async,
-        )
 
         entries = await list_for_template_async(
             db, organization_id, product_template_id, active_on=active_on
@@ -177,9 +189,6 @@ class PurchaseOrdersAPI:
         without requiring callers to import the internal
         ``replenishment_service``.
         """
-        from app.modules.purchase_orders.replenishment_service import (
-            get_replenishment_alerts,
-        )
 
         return await get_replenishment_alerts(db, organization_id)
 
@@ -196,10 +205,6 @@ class PurchaseOrdersAPI:
         with an empty plan — the caller decides what an expired proposal
         means to its screen.
         """
-        from app.modules.purchase_orders import reorder_service
-        from app.modules.purchase_orders.replenishment_service import (
-            get_reserve_move_plan_async,
-        )
 
         rule = await reorder_service.get_async(db, organization_id, rule_id)
         if rule is None:
@@ -219,13 +224,6 @@ class PurchaseOrdersAPI:
         template validation, audit log). Does NOT commit — the caller owns the
         transaction. Raises ``ValueError`` on invalid partner/template refs.
         """
-        from app.modules.purchase_orders._service_crud import (
-            create_purchase_order,
-        )
-        from app.modules.purchase_orders.schemas import (
-            PurchaseOrderCreate,
-            PurchaseOrderLineCreate,
-        )
 
         internal = PurchaseOrderCreate(
             partner_id=data.partner_id,
@@ -264,13 +262,6 @@ class PurchaseOrdersAPI:
         Oldest first. ``count`` is the number of lines still outstanding, or
         the quantity a reserve move would carry.
         """
-        from sqlalchemy import func, or_, select
-
-        from app.modules.purchase_orders.models import (
-            PurchaseOrder,
-            PurchaseOrderLine,
-        )
-        from app.modules.warehouse.warehouse_api import warehouse_api
 
         being_received = select(PurchaseOrderLine.purchase_order_id).where(
             PurchaseOrderLine.id.in_(
@@ -321,9 +312,6 @@ class PurchaseOrdersAPI:
                 .limit(query.limit)
             )
         ).all()
-        from app.modules.purchase_orders.replenishment_service import (
-            replenishment_work_items_async,
-        )
 
         # Reserve moves are tasks too: an alert whose reserve shelf can cover
         # part of the shortage proposes the carry before anything is bought.
@@ -367,13 +355,6 @@ class PurchaseOrdersAPI:
                One IN-query; ``lines`` and ``partner`` are eager (``lazy='selectin'``)
                so the totals and the supplier name cost no extra round trips.
         """
-        from sqlalchemy import select
-
-        from app.modules.purchase_orders._service_workflow import po_net_total
-        from app.modules.purchase_orders.models import PurchaseOrder
-        from app.modules.purchase_orders.schemas import (
-            PurchaseOrderTargetSummaryDTO,
-        )
 
         if not target_ids:
             return {}
@@ -413,12 +394,6 @@ class PurchaseOrdersAPI:
         The caller decides what to do when the answer is not one currency.
         Ids that are unknown, or belong to somebody else, are absent.
         """
-        from sqlalchemy import select
-
-        from app.modules.purchase_orders.models import (
-            PurchaseOrder,
-            PurchaseOrderLine,
-        )
 
         if not po_line_ids:
             return {}
@@ -453,11 +428,6 @@ class PurchaseOrdersAPI:
         line has. The refusal names the id the caller sent and says nothing
         about whether it exists elsewhere.
         """
-        from app.core.db_utils import ensure_org_visible_ids_async
-        from app.modules.purchase_orders.models import (
-            PurchaseOrder,
-            PurchaseOrderLine,
-        )
 
         await ensure_org_visible_ids_async(
             db,
@@ -493,13 +463,6 @@ class PurchaseOrdersAPI:
         before the other had written against it. Held in order-line order,
         so two callers naming the same lines cannot deadlock on them.
         """
-        from sqlalchemy import select
-
-        from app.core.public_api import core_api
-        from app.modules.purchase_orders.models import (
-            PurchaseOrder,
-            PurchaseOrderLine,
-        )
 
         if not po_line_ids:
             return {}
@@ -545,12 +508,6 @@ class PurchaseOrdersAPI:
         to the stock unit and locks). Ids that are unknown, or belong to
         somebody else, are absent.
         """
-        from sqlalchemy import select
-
-        from app.modules.purchase_orders.models import (
-            PurchaseOrder,
-            PurchaseOrderLine,
-        )
 
         if not po_line_ids:
             return {}
@@ -582,12 +539,6 @@ class PurchaseOrdersAPI:
         ``quantity_received`` needs this: those columns are numbers in the
         order line's own unit, while a receipt line may name another.
         """
-        from sqlalchemy import select
-
-        from app.modules.purchase_orders.models import (
-            PurchaseOrder,
-            PurchaseOrderLine,
-        )
 
         if not po_line_ids:
             return {}
@@ -622,13 +573,6 @@ class PurchaseOrdersAPI:
         Lines written in another unit are converted to the product's stock
         unit, the unit a formula's shortage is stated in.
         """
-        from sqlalchemy import select
-
-        from app.core.public_api import core_api
-        from app.modules.purchase_orders.models import (
-            PurchaseOrder,
-            PurchaseOrderLine,
-        )
 
         if not product_template_ids:
             return {}
@@ -677,13 +621,6 @@ class PurchaseOrdersAPI:
         unit. Lines with nothing outstanding are left out; an order with no
         date comes last.
         """
-        from sqlalchemy import select
-
-        from app.core.public_api import core_api
-        from app.modules.purchase_orders.models import (
-            PurchaseOrder,
-            PurchaseOrderLine,
-        )
 
         if not product_template_ids:
             return []
@@ -752,12 +689,6 @@ class PurchaseOrdersAPI:
         and the line's position on it, as the order's own screen lists it.
         Ids that are unknown, or belong to somebody else, are absent.
         """
-        from sqlalchemy import select
-
-        from app.modules.purchase_orders.models import (
-            PurchaseOrder,
-            PurchaseOrderLine,
-        )
 
         if not po_line_ids:
             return {}
@@ -789,12 +720,6 @@ class PurchaseOrdersAPI:
         can lead back to each one. Each order is named once; ids that are
         unknown, or belong to somebody else, name nothing.
         """
-        from sqlalchemy import select
-
-        from app.modules.purchase_orders.models import (
-            PurchaseOrder,
-            PurchaseOrderLine,
-        )
 
         if not po_line_ids:
             return []
@@ -828,12 +753,6 @@ class PurchaseOrdersAPI:
         A line that already names a product keeps it, and only the lines of
         this organization's orders are touched. Does NOT commit.
         """
-        from sqlalchemy import select
-
-        from app.modules.purchase_orders.models import (
-            PurchaseOrder,
-            PurchaseOrderLine,
-        )
 
         if not products:
             return
@@ -870,9 +789,6 @@ class PurchaseOrdersAPI:
         from a field the client fills in: only the lines of this
         organization's orders are counted.
         """
-        from app.modules.purchase_orders._service_po_completion import (
-            recalculate_po_quantities,
-        )
 
         own = list(await self.get_currencies_for_lines_async(db, org_id, po_line_ids))
         await recalculate_po_quantities(db, org_id, own)

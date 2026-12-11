@@ -273,12 +273,15 @@ function readCreated(
 ): string {
   if (changes.reason === UNIT_CHOSEN_REASON)
     return readUnitChosen(changes, ctx);
-  const qty = changes.quantity as number | undefined;
+  // `initial_quantity` is what every creation records; `quantity` is what a
+  // writer that names its own amount sends.
+  const qty = (changes.initial_quantity ?? changes.quantity) as
+    Amount | undefined;
   // `count` still picks the plural form; the number itself is printed with
   // the record's unit, in the reader's format.
-  return qty
+  return qty !== undefined
     ? ctx.t("items:history.createdWith", {
-        count: qty,
+        count: Number(qty),
         amount: amountText(qty, ctx),
       })
     : "";

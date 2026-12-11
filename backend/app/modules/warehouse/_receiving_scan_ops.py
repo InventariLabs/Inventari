@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-from typing import Any
+from typing import Unpack
 from uuid import UUID
 
 from sqlalchemy import select
@@ -36,6 +36,7 @@ from ._lot_parts import (
 from ._receipt_planning import attach_receipt_plans
 from ._receiving_helpers import _get_active_session_async
 from ._receiving_session_ops import confirm_short_receive_async
+from ._types import ScanAnswer, ShortReceiveDetail
 from ._wms_direction import RECEIVING
 from ._wms_line_utils import _line_matches_scan, _line_template_id
 from ._wms_scan_ops import execute_scan_async, scan_response
@@ -65,7 +66,7 @@ async def refuse_short_receive_unconfirmed_async(
     org_id: UUID,
     line_id: UUID,
     quantity: Decimal,
-) -> dict[str, Any] | None:
+) -> ScanAnswer | None:
     """The scan's shelf refusal for a quantity keyed in by hand.
 
     The short-receive route — which "Receive full amount" calls — books a
@@ -112,7 +113,7 @@ def _needs_lot_expiry(
     )
 
 
-def _needs_lot_expiry_answer(line: WmsPickLine) -> dict[str, Any]:
+def _needs_lot_expiry_answer(line: WmsPickLine) -> ScanAnswer:
     """The answer that records nothing and asks for the lot and expiry."""
     return scan_response(
         RECEIVING,
@@ -128,7 +129,7 @@ def _needs_lot_expiry_answer(line: WmsPickLine) -> dict[str, Any]:
 
 def _lot_expiry_conflict_answer(
     line: WmsPickLine, lot_name: str, stated: date, known: date
-) -> dict[str, Any]:
+) -> ScanAnswer:
     """The answer that records nothing and asks which date is right."""
     return scan_response(
         RECEIVING,
@@ -171,7 +172,7 @@ async def _ask_about_booking_async(
     batch_number: str | None,
     expiry_date: date | None,
     rejected_expiry_date: date | None,
-) -> dict[str, Any] | None:
+) -> ScanAnswer | None:
     """What has to be answered before goods are booked under a lot and date."""
     if _needs_lot_expiry(doc_line, template, batch_number, expiry_date):
         return _needs_lot_expiry_answer(line)
@@ -199,7 +200,7 @@ async def _ask_about_parts_async(
     doc_line: DocumentLine,
     template: object | None,
     parts: list[LotPart],
-) -> dict[str, Any] | None:
+) -> ScanAnswer | None:
     """The same questions for a count stated lot by lot."""
     if core_api.stock.resolve_removal_strategy(template) == 'FEFO' and any(
         part.expiry_date is None for part in parts
@@ -273,8 +274,8 @@ async def short_receive_async(
     expiry_date: date | None = None,
     rejected_expiry_date: date | None = None,
     parts: list[LotPart] | None = None,
-    **confirm: Any,
-) -> WmsPickLine | dict[str, Any]:
+    **confirm: Unpack[ShortReceiveDetail],
+) -> WmsPickLine | ScanAnswer:
     """The one door "Receive full amount" and the short-receive sheet share.
 
     Returns the booked line, or, as a dict, the scan-style answer that asks
@@ -387,7 +388,7 @@ async def scan_receive_async(
     rejected_expiry_date: date | None = None,
     may_exceed_over_receipt: bool = False,
     identify: bool = False,
-) -> dict[str, Any]:
+) -> ScanAnswer:
     session = await _get_active_session_async(db, session_id, org_id)
 
     all_session_lines = (

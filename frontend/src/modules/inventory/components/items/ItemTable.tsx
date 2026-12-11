@@ -44,16 +44,15 @@ interface ItemTableProps {
 /**
  * How wide the actions column has to be, derived rather than guessed.
  *
- * It was `9rem`, a round number nobody had checked against the row. Four 28px
- * icon buttons, three 4px gaps and a 9px divider come to 133px, and the cell
- * spends 32px of its own on padding — so the buttons overflowed 9px past the
- * column's left edge into the quantity beside them, leaving 7px between a
- * number and a bin icon. They read as one cluster because they were one.
+ * Five 28px icon buttons, their 4px gaps, the 9px divider and the cell's own
+ * 32px of padding. A guessed width lets the buttons overflow the column's left
+ * edge into the quantity beside them, where a number and a bin icon read as
+ * one cluster.
  *
- * Adding a fifth action means changing `ACTION_BUTTONS` here, and
- * `ItemTableRow` has a test that fails if the two stop agreeing.
+ * Adding an action means changing `ACTION_BUTTONS` here, and `ItemTableRow`
+ * has a test that fails if the two stop agreeing.
  */
-export const ACTION_BUTTONS = 4;
+export const ACTION_BUTTONS = 5;
 const ACTION_BUTTON_PX = 28; // size="icon"
 const ACTION_GAP_PX = 4; // gap-1
 const ACTION_DIVIDER_PX = 9; // w-px + mx-1, before the destructive action

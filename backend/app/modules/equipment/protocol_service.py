@@ -54,7 +54,7 @@ async def _build_context_async(
     db: AsyncSession,
     assignment: EquipmentAssignment,
     lang: str = 'en',
-) -> dict[str, Any]:
+) -> dict[str, object]:
     item = await core_api.items.get_any_async(
         db, assignment.organization_id, assignment.item_id
     )

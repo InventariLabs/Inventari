@@ -1,4 +1,4 @@
-from typing import Any
+from collections.abc import Sequence
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
@@ -20,6 +20,7 @@ from app.core.exceptions import (
 )
 from app.core.public_api import core_api
 
+from ._types import ProductHit
 from .product_search_service import search_products_async, search_stock_items_async
 from .product_stub_service import quick_create_stub_async
 from .schemas import ProductSearchResult, QuickCreateStub
@@ -71,12 +72,13 @@ async def product_search(
     ),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> list[ProductSearchResult]:
     if not q or not q.strip():
         raise ServiceRejectionError('search_query_empty')
     org_id = require_org(current_user)
+    found: Sequence[ProductHit]
     if stock or location_id is not None:
-        return await search_stock_items_async(
+        found = await search_stock_items_async(
             db,
             org_id,
             q,
@@ -85,7 +87,9 @@ async def product_search(
             merge=merge,
             partner_id=partner_id,
         )
-    return await search_products_async(db, org_id, q, limit=limit)
+    else:
+        found = await search_products_async(db, org_id, q, limit=limit)
+    return [ProductSearchResult.model_validate(row) for row in found]
 
 
 @router.post(
@@ -100,7 +104,7 @@ async def product_quick_create(
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> ProductSearchResult:
     org_id = require_org(current_user)
     try:
         tpl = await quick_create_stub_async(

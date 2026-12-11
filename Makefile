@@ -212,6 +212,7 @@ LINT_CHECKS := \
 	"Checking that backend tests read the held clock (baseline)...|python3 backend/scripts/check_wall_clock_reads.py" \
 	"Checking that refusals do not print a stored status or type (baseline)...|python3 backend/scripts/check_raw_stored_values_in_refusals.py" \
 	"Checking that backend comments describe the code as it is (baseline)...|python3 backend/scripts/check_history_comments.py --tree backend" \
+	"Checking that signatures typed Any and imports inside functions only get fewer (baseline)...|python3 backend/scripts/check_signature_ratchets.py" \
 	"Checking the size budget of the agent instruction files...|python3 backend/scripts/check_agents_md_budget.py" \
 	"Auditing dependencies (uv audit)...|$(MAKE) --no-print-directory audit"
 
@@ -252,9 +253,10 @@ lint-frontend: ## Check frontend code style with eslint
 	@echo "$(BLUE)[INFO]$(NC) Checking frontend code style with eslint..."
 	docker compose exec frontend npm run lint
 
-# The line check-raw-palette judges a change against: the one it is merged
-# onto. The gates name it in DIFF_BASE_REF or FLOTA_BASE; by hand, origin/dev.
-RAW_PALETTE_BASE ?= $(or $(DIFF_BASE_REF),$(FLOTA_BASE),origin/dev)
+# The line the change-relative gates judge against: the one the change is
+# merged onto. The gates name it in DIFF_BASE_REF or FLOTA_BASE; by hand,
+# origin/dev.
+DIFF_BASE ?= $(or $(DIFF_BASE_REF),$(FLOTA_BASE),origin/dev)
 
 # The checks read one tree and share no file, so they run side by side
 # (scripts/run_checks.py): each is mostly a process start and a tree scan, and
@@ -296,7 +298,8 @@ FRONTEND_CHECKS := \
 	"Checking the type scale and one job per weight...|docker compose exec frontend npm run check:type-scale" \
 	"Checking every page empty state carries a description...|docker compose exec frontend npm run check:empty-state" \
 	"Checking every colour class resolves in the theme...|docker compose exec frontend npm run check:theme-colors" \
-	"Checking no module screen gains a raw palette colour against $(RAW_PALETTE_BASE)...|node frontend/scripts/raw-palette-base.mjs --base "$(RAW_PALETTE_BASE)" --out frontend/.raw-palette-base.json && docker compose exec frontend npm run check:raw-palette -- --base .raw-palette-base.json" \
+	"Checking no module screen gains a raw palette colour against $(DIFF_BASE)...|node frontend/scripts/raw-palette-base.mjs --base "$(DIFF_BASE)" --out frontend/.raw-palette-base.json && docker compose exec frontend npm run check:raw-palette -- --base .raw-palette-base.json" \
+	"Checking a raised phone budget carries a fresh measurement against $(DIFF_BASE)...|node frontend/scripts/check-phone-budget-raise.mjs --base "$(DIFF_BASE)"" \
 	"Checking primaryTabs stay a fixed set, not a network collection...|docker compose exec frontend npm run check:primary-tabs" \
 	"Checking no new table is built by hand (baseline)...|docker compose exec frontend npm run check:hand-built-tables" \
 	"Checking test code casts no more than it did (baseline)...|docker compose exec frontend npm run check:test-casts" \

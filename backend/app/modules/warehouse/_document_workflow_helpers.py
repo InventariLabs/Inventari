@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Collection, Iterable
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from sqlalchemy import inspect as sa_inspect
@@ -22,6 +22,7 @@ from ._over_receipt import (
     assert_over_receipt_allowed_async,
     is_surplus,
 )
+from ._types import UndatedLine
 from ._wms_line_utils import _line_template_id, _resolve_uom_symbol
 from .document_profile_service import resolve_document_tax_rate
 from .inventory_period_service import (
@@ -31,6 +32,11 @@ from .inventory_period_service import (
 from .models import QUARANTINE_CODES, Document, DocumentLine, TaxHandling
 from .schemas import DocumentComplete
 from .tax_rate_assignment_service import product_tax_rates_async
+
+if TYPE_CHECKING:
+    from app.core.contracts import OrganizationDTO
+
+    from .models import DocumentProfile
 
 
 class ReceiptExpiryRequiredError(AppException):
@@ -43,7 +49,7 @@ class ReceiptExpiryRequiredError(AppException):
     ask for each date without parsing the sentence.
     """
 
-    def __init__(self, lines: list[dict[str, Any]]) -> None:
+    def __init__(self, lines: list[UndatedLine]) -> None:
         super().__init__(
             status_code=400,
             code='RECEIPT_EXPIRY_REQUIRED',
@@ -92,7 +98,10 @@ def keep_line_tracking(
 
 
 async def _apply_line_tax_rates(
-    db: AsyncSession, org_id: UUID, profile: Any, lines: list[DocumentLine]
+    db: AsyncSession,
+    org_id: UUID,
+    profile: DocumentProfile,
+    lines: list[DocumentLine],
 ) -> None:
     """Put a tax rate on every line that names none.
 
@@ -152,7 +161,9 @@ def _build_partner_snapshot(partner: PartnerDTO) -> dict[str, Any]:
     }
 
 
-def _freeze_print_details(doc: Document, organization: Any) -> dict[str, Any]:
+def _freeze_print_details(
+    doc: Document, organization: OrganizationDTO | None
+) -> dict[str, Any]:
     """What the printout states about the issuer and the places, as of now."""
     return {
         'issuer': issuer_snapshot(organization),
@@ -475,7 +486,7 @@ async def assert_receipt_lines_dated_async(
             if template_id is not None
         ],
     )
-    undated: list[dict[str, Any]] = []
+    undated: list[UndatedLine] = []
     for line in candidates:
         template_id = template_id_by_line[line.id]
         template = templates.get(template_id) if template_id is not None else None

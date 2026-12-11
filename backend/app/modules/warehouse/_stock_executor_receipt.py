@@ -177,7 +177,7 @@ async def _open_received_row(
     template: Any,
     location_id: UUID,
     quantity: Decimal,
-    history: dict[str, Any],
+    history: dict[str, str],
     unit_price: Decimal | None,
     named: Any = None,
     lot_id: UUID | None = None,
@@ -257,7 +257,7 @@ async def _the_number_the_delivery_lands_on(
     doc: Document,
     row: Any,
     executed_quantity: Decimal,
-    history: dict[str, Any],
+    history: dict[str, str],
 ) -> tuple[Decimal, list[RecordPostDTO]]:
     """What the found record says once this delivery lands, as a record post.
 
@@ -285,7 +285,7 @@ async def _note_a_rule_the_delivery_ignored(
     planner: ReceiptLocationPlanner,
     decision: Any,
     receive_location: UUID,
-    history: dict[str, Any],
+    history: dict[str, str],
 ) -> None:
     """Landing somewhere the rule did not point is a decision, not a detail.
 
@@ -426,7 +426,7 @@ async def _land_the_delivery_async(
     stock_template_id: UUID,
     receive_location: UUID,
     quantity: Decimal,
-    history: dict[str, Any],
+    history: dict[str, str],
     unit_price: Decimal | None,
 ) -> tuple[Any, UUID | None]:
     """Book one quantity onto one shelf: the record and the movement.

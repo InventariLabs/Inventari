@@ -433,7 +433,6 @@
   "minStockLevel": "Warnung bei Unterschreitung von:",
   "minStockHelp": "Legen Sie einen Schwellenwert fest, um dieses Produkt in der Liste „Wird knapp“ zu sehen.",
   "minQuantityPlaceholder": "z. B. 2",
-  "configureStorage": "Konfigurieren",
   "configureStorageTitle": "Lagerort konfigurieren",
   "manageStorages": "Lagerorte verwalten",
   "manageStoragesTitle": "Lagerortliste öffnen",
@@ -471,6 +470,7 @@
   },
   "history": {
     "title": "Änderungsverlauf",
+    "caption": "Was an diesem Datensatz geändert wurde, wann und von wem.",
     "noEntries": "Kein Verlauf aufgezeichnet",
     "loadMore": "Mehr laden",
     "from": "Von",

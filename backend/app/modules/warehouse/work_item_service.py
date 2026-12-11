@@ -17,7 +17,7 @@ the custom tasks themselves.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -45,6 +45,7 @@ from ._schemas_work_items import (
     WorkItemState,
     WorkItemView,
 )
+from ._types import WorkStage
 from ._wms_session_ops import cancel_empty_session_holding_async
 from .backorder_cover_service import StockCover, backorder_cover_async
 from .document_query_service import LocationEpochs
@@ -72,7 +73,7 @@ def _document_item(
     *,
     kind: str,
     date_to: date,
-    stage: dict[str, Any] | None = None,
+    stage: WorkStage | None = None,
     next_action: str | None = None,
     origin_number: str | None = None,
     scheduled: bool = True,
@@ -96,7 +97,6 @@ def _document_item(
                 if (line.done_quantity or 0) >= line.expected_quantity
             ),
         )
-    stage = stage or {}
     due = (doc.scheduled_date or doc.created_at.date()) if scheduled else None
     inbound = dt.is_receipt(doc.type)
     place = doc.target_location if inbound else doc.source_location
@@ -106,13 +106,13 @@ def _document_item(
         state='done'
         if done
         else 'todo'
-        if stage.get('work_stage', 'to_start') == 'to_start'
+        if stage is None or stage['work_stage'] == 'to_start'
         else 'in_progress',
         source_kind='document',
         source_id=doc.id,
         due_date=due,
         overdue=not done and due is not None and due < date_to,
-        next_action=None if done else stage.get('next_action', next_action),
+        next_action=None if done else stage['next_action'] if stage else next_action,
         subject=_partner_name(doc),
         number=doc.number,
         count=tally[0],
@@ -120,7 +120,7 @@ def _document_item(
         place_id=place.id if place else None,
         document_type=doc.type,
         document_status=doc.status,
-        stage_holder_name=stage.get('stage_holder_name'),
+        stage_holder_name=stage['stage_holder_name'] if stage else None,
         origin_number=origin_number,
         stock_cover=stock_cover,
         lines_done=tally[1],
@@ -312,7 +312,7 @@ async def assemble_work_items_async(
     assignee: str | None = None,
     inbound: list[Document],
     outbound: list[Document],
-    stage_updates: dict[UUID, dict[str, Any]],
+    stage_updates: dict[UUID, WorkStage],
     backorders: list[Document],
     approvals: list[Document],
     documents_total: int,
@@ -449,7 +449,7 @@ async def _journal_async(
     user_id: UUID,
     action: AuditAction,
     target_id: UUID,
-    snapshot: dict[str, Any],
+    snapshot: Mapping[str, object],
 ) -> None:
     """One row in the organization log: who did what to which task."""
     await core_api.audit_log.log_action_async(
@@ -459,7 +459,7 @@ async def _journal_async(
         action=action,
         target_type=AuditTargetType.WORK_ITEM,
         target_id=target_id,
-        snapshot=snapshot,
+        snapshot=dict(snapshot),
     )
 
 
@@ -471,7 +471,7 @@ async def _assignment_snapshot_async(
     source_id: UUID,
     assignee_id: UUID | None,
     assignee_name: str | None,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """What the log keeps of an assignment: the task in words, and the person.
 
     A document's task is known by the document's number and a task somebody

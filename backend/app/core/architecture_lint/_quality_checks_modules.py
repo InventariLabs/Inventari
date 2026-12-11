@@ -19,6 +19,7 @@ from ._baselines import _load_get_db_baseline
 from ._constants import (
     CROSS_MODULE_WHITELIST_MODULES,
     CROSS_MODULE_WHITELIST_SUFFIXES,
+    _is_model_file,
     _is_test_file,
     _rel,
     _rel_parts,
@@ -292,6 +293,10 @@ def collect_module_surface_imports(
     parsed is skipped here — the cross-module walk names it as "not read", and
     a second silent answer to the same question is how one of the two gates
     ends up lying.
+
+    One import is not a reach at all: a models file naming a Core model under
+    ``if TYPE_CHECKING:``, which is how a relationship to a Core table gets a
+    type. It never runs; the same import outside that block is counted.
     """
     modules_prefix: tuple[str, ...] = ('app', modules_root.name)
     modules_package = '.'.join(modules_prefix)
@@ -316,6 +321,7 @@ def collect_module_surface_imports(
                 continue
             rel = py_file.relative_to(modules_root)
             package_parts = (*modules_prefix, *rel.parts[:-1])
+            type_only = _type_only_imports(tree) if _is_model_file(rel) else set()
             for node in ast.walk(tree):
                 if not isinstance(node, (ast.Import, ast.ImportFrom)):
                     continue
@@ -331,6 +337,8 @@ def collect_module_surface_imports(
                         continue
                     if on_module_import_surface(module_path, module_dir.name):
                         continue
+                    if node in type_only and module_path.startswith('app.models.'):
+                        continue
                     if module_path.startswith(
                         modules_package + '.'
                     ) and not _is_cross_module_import_whitelisted(module_path):
@@ -339,6 +347,22 @@ def collect_module_surface_imports(
                         continue
                     module_entries.setdefault(module_path, (py_file, node.lineno))
     return found
+
+
+def _type_only_imports(tree: ast.Module) -> set[ast.AST]:
+    """The imports standing in the body of an ``if TYPE_CHECKING:`` block.
+
+    The ``else`` branch runs, so it is not one of them.
+    """
+    return {
+        child
+        for node in ast.walk(tree)
+        if isinstance(node, ast.If)
+        and isinstance(node.test, ast.Name)
+        and node.test.id == 'TYPE_CHECKING'
+        for child in node.body
+        if isinstance(child, (ast.Import, ast.ImportFrom))
+    }
 
 
 def _check_module_import_surface(

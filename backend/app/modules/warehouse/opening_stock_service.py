@@ -16,7 +16,6 @@ the company its own stock.
 from __future__ import annotations
 
 from datetime import UTC, date, datetime
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,6 +26,7 @@ from app.core.public_api import core_api
 
 from . import document_types as dt
 from ._document_workflow_helpers import _apply_line_tax_rates
+from ._types import OpeningStockOutcome
 from .document_import_service import import_lines_from_dataframe
 from .document_numbering_service import temporary_number
 from .document_profile_service import get_or_create_profile, resolve_document_currency
@@ -43,11 +43,11 @@ async def import_opening_stock(
     *,
     file_content: bytes,
     filename: str,
-    mapping: dict[str, Any],
+    mapping: dict[str, str],
     target_location_id: UUID,
     create_stubs_for_unmatched: bool = True,
     scheduled_date: date | None = None,
-) -> dict[str, Any]:
+) -> OpeningStockOutcome:
     """One draft receipt out of the sheet, or none when no row could be read."""
     df = read_rows(file_content, filename)
     await check_period_not_closed_async(
@@ -84,15 +84,26 @@ async def import_opening_stock(
         user_id=user_id,
         filename=filename,
     )
-    result['total'] = len(df)
-    result.pop('lines', None)
+    report: OpeningStockOutcome = {
+        'total': len(df),
+        'imported': result['imported'],
+        'matched': result['matched'],
+        'unmatched': result['unmatched'],
+        'stubs_created': result['stubs_created'],
+        'failed': result['failed'],
+        'errors': result['errors'],
+        'refused_file': result['refused_file'],
+        'no_stock': result['no_stock'],
+        'document_id': None,
+        'number': None,
+    }
 
-    if result['imported'] == 0:
+    if report['imported'] == 0:
         # Nothing to review: a draft with no lines would only be found empty.
         # The caller's commit applies the delete — nothing of this import
         # can survive it.
         await db.delete(doc)
-        return {**result, 'document_id': None, 'number': None}
+        return report
 
     await db.refresh(doc, attribute_names=['lines'])
     # The profile's tax rate goes on every line the way the form's path puts
@@ -112,4 +123,4 @@ async def import_opening_stock(
     # One unit of work: the draft, its lines and the entry above land with
     # the caller's commit, or none of them do.
     await db.flush()
-    return {**result, 'document_id': str(doc.id), 'number': doc.number}
+    return {**report, 'document_id': str(doc.id), 'number': doc.number}

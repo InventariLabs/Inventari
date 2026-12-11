@@ -6,8 +6,16 @@ from app.core.product_template_metadata import get_template_nutrition
 from app.modules.recipes.defaults_service import lookup_default
 from app.modules.recipes.models import Recipe
 
+from ._types import IngredientNutritionRow, NutritionEstimate
+
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
+
+    from app.core.contracts import ProductTemplateDTO
+    from app.models.product_template import ProductTemplate
+
+    from ._availability import StockContext
+    from .models import RecipeIngredient
 
 
 # Food densities — domain input for the one conversion service: a volume
@@ -145,11 +153,11 @@ def _default_to_nutrition_info(default: Any) -> dict[str, float]:
 
 async def _resolve_ingredient_nutrition(
     db: 'AsyncSession',
-    ingredient: Any,
-    stock: Any,
+    ingredient: RecipeIngredient,
+    stock: 'StockContext',
     organization_id: UUID,
     lang: str,
-) -> tuple[dict[str, float] | None, Any]:
+) -> tuple[dict[str, float] | None, 'ProductTemplate | ProductTemplateDTO | None']:
     """Find the macros for one ingredient, and the template they came from.
 
     Three sources in order of authority: the linked product, the product the
@@ -160,7 +168,7 @@ async def _resolve_ingredient_nutrition(
 
     from ._availability import measures_meet, resolve_template
 
-    template = ingredient.template
+    template: ProductTemplate | ProductTemplateDTO | None = ingredient.template
 
     if not template or not get_template_nutrition(template):
         if ingredient.template_id and template is None:
@@ -206,7 +214,7 @@ async def _resolve_ingredient_nutrition(
 
 async def _resolve_grams(
     db: 'AsyncSession',
-    ingredient: Any,
+    ingredient: RecipeIngredient,
     template: Any,
     required_qty: Decimal,
     uom: Any,
@@ -249,13 +257,13 @@ async def _resolve_grams(
 
 
 def _ingredient_row(
-    ingredient: Any,
+    ingredient: RecipeIngredient,
     required_qty: Decimal,
     uom_symbol: str | None,
     *,
     is_negligible: bool,
     nutrition: dict[str, float | None] | None,
-) -> dict[str, Any]:
+) -> IngredientNutritionRow:
     """One entry of the per-ingredient breakdown; ``nutrition=None`` means no data."""
     return {
         'ingredient_name': ingredient.name,
@@ -292,7 +300,7 @@ def _round_totals(
 def _unknown_unless_measured(
     figures: dict[str, float | None],
     total: dict[str, float | None],
-    ingredients: list[dict[str, Any]],
+    ingredients: list[IngredientNutritionRow],
 ) -> dict[str, float | None]:
     """Blank a figure whose sum is 0 while some ingredient has no value for it.
 
@@ -318,7 +326,7 @@ async def get_recipe_nutrition(
     servings_requested: int | Decimal,
     lang: str = 'en',
     scale: Decimal | None = None,
-) -> dict[str, Any]:
+) -> NutritionEstimate:
     from ._availability import build_stock_context
 
     stock = await build_stock_context(db, list(recipe.ingredients), organization_id)

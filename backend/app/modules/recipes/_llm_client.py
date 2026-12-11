@@ -29,7 +29,6 @@ from each consumer? Three reasons:
 
 from __future__ import annotations
 
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -42,6 +41,8 @@ from app.core.public_api.llm import (
     LlmRequest,
 )
 
+from ._types import UsageContext
+
 logger = get_logger(__name__)
 
 
@@ -49,7 +50,7 @@ _RECIPES_PURPOSE = 'recipes.text_parse'
 
 
 def build_text_request(
-    prompt: str, *, json_schema: dict[str, Any] | None = None
+    prompt: str, *, json_schema: dict[str, object] | None = None
 ) -> LlmRequest:
     """The request every recipes text call sends, prompt aside.
 
@@ -82,10 +83,10 @@ async def call_llm_async(
     db: AsyncSession,
     org_id: UUID,
     prompt: str,
-    usage_ctx: dict[str, Any] | None = None,
+    usage_ctx: UsageContext | None = None,
     *,
     action_type: str = 'recipe_import',
-    json_schema: dict[str, Any] | None = None,
+    json_schema: dict[str, object] | None = None,
 ) -> str:
     """Resolve the bound ``recipes.text_parse`` client and return the
     provider's text response.

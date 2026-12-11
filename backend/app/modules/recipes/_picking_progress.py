@@ -7,7 +7,7 @@ Extracted from _picking_scan.py to keep the orchestrator under the
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import select
@@ -18,7 +18,7 @@ from app.i18n.service import get_current_lang, get_error_message
 
 from ._picking_helpers import check_opened_suggestion
 from .models import PickingSession, PickingSessionItem, Recipe, RecipeIngredient
-from .schemas import PickingScanResponse
+from .schemas import OpenedSuggestion, PickingScanResponse
 
 if TYPE_CHECKING:
     from app.core.contracts import ItemDTO, UomDTO
@@ -117,7 +117,7 @@ async def compute_session_completion(
 
 async def build_opened_suggestion(
     db: AsyncSession, org_id: UUID, scanned_item: ItemDTO
-) -> Any:
+) -> OpenedSuggestion | None:
     """Return the next opened-product suggestion after this pick, or None."""
     if not scanned_item.template_id:
         return None
@@ -141,7 +141,7 @@ def build_picking_response(
     remaining_qty: Decimal,
     quantity_to_consume: Decimal,
     session_complete: bool,
-    opened_suggestion: Any,
+    opened_suggestion: OpenedSuggestion | None,
 ) -> PickingScanResponse:
     """Compose the final PickingScanResponse for a successful pick."""
     uom_symbol = matched_ingredient.uom.symbol if matched_ingredient.uom else None

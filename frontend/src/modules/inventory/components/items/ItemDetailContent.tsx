@@ -122,7 +122,12 @@ export default function ItemDetailContent({ item }: { item: Item }) {
           )}
         </>
       ) : tab === "history" ? (
-        <ItemHistoryTimeline itemId={item.id} unit={item.uom} />
+        <div className="space-y-2">
+          {/* Beside a Movements tab, "history" alone does not say which of
+              the two it is; that tab states its own contents the same way. */}
+          <p className="text-sm text-on-muted">{t("items:history.caption")}</p>
+          <ItemHistoryTimeline itemId={item.id} unit={item.uom} />
+        </div>
       ) : (
         <RecentStockMoves
           showProduct={false}

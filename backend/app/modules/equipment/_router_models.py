@@ -1,4 +1,3 @@
-from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
@@ -31,7 +30,7 @@ async def list_models(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> PaginatedResponse[EquipmentModelSchema]:
     from .model_service import list_equipment_models
 
     models = await list_equipment_models(db, org_id)
@@ -45,7 +44,7 @@ async def create_model(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> EquipmentModelSchema:
     from .model_service import create_equipment_model
 
     result = await create_equipment_model(
@@ -71,7 +70,7 @@ async def update_model(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> EquipmentModelSchema:
     from .model_service import update_equipment_model
 
     return await update_equipment_model(
@@ -110,7 +109,7 @@ async def clone_model(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> EquipmentModelSchema:
     from app.core.public_api import core_api
 
     from .model_service import clone_equipment_model

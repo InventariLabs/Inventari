@@ -1,3 +1,4 @@
+from collections.abc import Mapping, Sequence
 from datetime import date
 from decimal import Decimal
 from typing import Any
@@ -17,6 +18,7 @@ from ._schemas_equipment import (
     ValuationAssetWithoutStatus,
 )
 from ._serial import serial_of
+from ._types import AssetBookValue, BookValue
 from .status_machine import resolve_previous_status
 
 DEFAULT_USEFUL_LIFE_YEARS = 5
@@ -42,7 +44,7 @@ def compute_book_value(
     useful_life_years: int = DEFAULT_USEFUL_LIFE_YEARS,
     *,
     as_of: date,
-) -> dict[str, Any]:
+) -> BookValue:
     """Straight-line book value of one asset as at *as_of*.
 
     *as_of* is required on purpose: a default of ``date.today()`` would be the
@@ -108,9 +110,9 @@ def compute_book_value(
 
 
 def _resolve_useful_life_years(
-    eq_meta: dict[str, Any],
-    category_field_defs: list[dict[str, Any]] | None,
-    module_settings: dict[str, Any],
+    eq_meta: Mapping[str, object],
+    category_field_defs: Sequence[Mapping[str, object]] | None,
+    module_settings: Mapping[str, object],
 ) -> int:
     """Asset meta → category default → module setting.
 
@@ -118,33 +120,25 @@ def _resolve_useful_life_years(
     per-asset value wins, the category declaration provides the sensible
     default, and the module setting is the last fallback.
     """
-    raw = eq_meta.get('useful_life_years')
-    if raw is not None:
-        try:
-            return int(raw)
-        except (TypeError, ValueError):
-            pass
-    for field in category_field_defs or []:
-        if field.get('key') != 'useful_life_years':
-            continue
-        default = field.get('default')
-        if default is not None:
+    candidates = [eq_meta.get('useful_life_years')]
+    candidates += [
+        field.get('default')
+        for field in category_field_defs or []
+        if field.get('key') == 'useful_life_years'
+    ]
+    candidates.append(module_settings.get('default_useful_life_years'))
+    for raw in candidates:
+        if isinstance(raw, (int, float, str, Decimal)):
             try:
-                return int(default)
-            except (TypeError, ValueError):
+                return int(raw)
+            except ValueError:
                 pass
-    raw = module_settings.get('default_useful_life_years')
-    if raw is not None:
-        try:
-            return int(raw)
-        except (TypeError, ValueError):
-            pass
     return DEFAULT_USEFUL_LIFE_YEARS
 
 
 async def get_asset_valuation_async(
     db: AsyncSession, org_id: UUID, item_id: UUID
-) -> dict[str, Any] | None:
+) -> AssetBookValue | None:
     # Reads for the card's Info tab survive the archive. The asset's book
     # value stays a fact about the record an archived asset still is.
     item = await get_asset_async(db, org_id, item_id, include_archived=True)
@@ -165,10 +159,12 @@ async def get_asset_valuation_async(
 
     today = await core_api.organizations.today_async(db, org_id)
     val = compute_book_value(purchase_price, purchase_date, useful_life, as_of=today)
-    val['item_id'] = str(item_id)
-    val['item_name'] = item.name
-    val['serial_number'] = serial_of(item)
-    return val
+    return {
+        **val,
+        'item_id': str(item_id),
+        'item_name': item.name,
+        'serial_number': serial_of(item),
+    }
 
 
 async def get_fleet_valuation_async(db: AsyncSession, org_id: UUID) -> FleetValuation:

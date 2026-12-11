@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation
-from typing import Any
+from typing import Any, SupportsInt
 from uuid import UUID
 
 import pandas as pd
@@ -32,6 +32,7 @@ from app.core.uom_resolver import UomResolverAsync
 
 from . import document_types as dt
 from ._import_line_builder import _build_document_line, _extract_string
+from ._types import ImportedLines, PastedPreview, UnstockedRow
 from .models import Document, DocumentLine
 
 logger = get_logger(__name__)
@@ -76,7 +77,7 @@ def parse_pasted_text(text: str) -> pd.DataFrame:
     return df
 
 
-async def analyze_pasted_text(text: str) -> dict[str, Any]:
+async def analyze_pasted_text(text: str) -> PastedPreview:
     """Analyse pasted text and return the same shape as :func:`analyze_import_file`.
 
     The frontend reuses the same preview UI for file uploads and pasted text,
@@ -104,7 +105,7 @@ async def analyze_pasted_text(text: str) -> dict[str, Any]:
     }
 
 
-def _row_number(index: Any) -> int:
+def _row_number(index: SupportsInt) -> int:
     """The row as the import preview numbers it: data rows from 1, no header.
 
     One numbering for the whole import screen — the preview the reader
@@ -142,7 +143,7 @@ async def _load_draft_document_or_raise(
     return doc
 
 
-def _text_or_none(value: Any) -> str | None:
+def _text_or_none(value: object) -> str | None:
     return str(value) if value is not None else None
 
 
@@ -153,9 +154,9 @@ def _build_import_response(
     stubs_created: int,
     errors: list[dict[str, Any]],
     created_lines: list[DocumentLine],
-    no_stock: list[dict[str, Any]],
+    no_stock: list[UnstockedRow],
     refused_file: dict[str, str] | None,
-) -> dict[str, Any]:
+) -> ImportedLines:
     """Compose the response body for the import call.
 
     A line carries everything the line form holds, so the create form can
@@ -311,7 +312,7 @@ async def _lines_from_rows(
     db: AsyncSession,
     org_id: UUID,
     df: pd.DataFrame,
-    column_mapping: dict[str, Any],
+    column_mapping: dict[str, str],
     *,
     doc_type: str,
     source_location_id: UUID | None,
@@ -322,7 +323,7 @@ async def _lines_from_rows(
     stubs_need_barcode: bool = True,
     user_id: UUID | None,
     filename: str,
-) -> dict[str, Any]:
+) -> ImportedLines:
     """Build a line from every row and report what became of each.
 
     With *doc_id* the lines join that document's session; without one they
@@ -337,7 +338,7 @@ async def _lines_from_rows(
     unmatched = 0
     stubs_created = 0
     errors: list[dict[str, Any]] = []
-    no_stock: list[dict[str, Any]] = []
+    no_stock: list[UnstockedRow] = []
     created_lines: list[DocumentLine] = []
 
     line_number = first_line_number
@@ -431,14 +432,14 @@ async def import_lines_from_dataframe(
     db: AsyncSession,
     doc_id: UUID,
     df: pd.DataFrame,
-    column_mapping: dict[str, Any],
+    column_mapping: dict[str, str],
     org_id: UUID,
     *,
     create_stubs_for_unmatched: bool = False,
     stubs_need_barcode: bool = True,
     user_id: UUID | None = None,
     filename: str = _PASTED_FILENAME,
-) -> dict[str, Any]:
+) -> ImportedLines:
     """Import lines from an already-parsed DataFrame into a DRAFT document.
 
     Shared by :func:`import_lines_from_file` (CSV/Excel upload) and
@@ -476,14 +477,14 @@ async def read_lines_for_new_document(
     db: AsyncSession,
     org_id: UUID,
     df: pd.DataFrame,
-    column_mapping: dict[str, Any],
+    column_mapping: dict[str, str],
     *,
     doc_type: str,
     source_location_id: UUID | None,
     create_stubs_for_unmatched: bool = False,
     user_id: UUID | None = None,
     filename: str = _PASTED_FILENAME,
-) -> dict[str, Any]:
+) -> ImportedLines:
     """Read the rows into lines for a document still being written.
 
     The create form had no import at all: import wrote into a saved draft,
@@ -517,12 +518,12 @@ async def import_lines_from_file(
     doc_id: UUID,
     file_content: bytes,
     filename: str,
-    column_mapping: dict[str, Any],
+    column_mapping: dict[str, str],
     org_id: UUID,
     *,
     create_stubs_for_unmatched: bool = False,
     user_id: UUID | None = None,
-) -> dict[str, Any]:
+) -> ImportedLines:
     """Import lines from a CSV/Excel file into a DRAFT document."""
     df = read_rows(file_content, filename)
     return await import_lines_from_dataframe(
@@ -541,12 +542,12 @@ async def import_lines_from_text(
     db: AsyncSession,
     doc_id: UUID,
     text: str,
-    column_mapping: dict[str, Any],
+    column_mapping: dict[str, str],
     org_id: UUID,
     *,
     create_stubs_for_unmatched: bool = False,
     user_id: UUID | None = None,
-) -> dict[str, Any]:
+) -> ImportedLines:
     """Import lines from pasted clipboard text into a DRAFT document.
 
     Parses the text with :func:`parse_pasted_text` (auto-detected delimiter)

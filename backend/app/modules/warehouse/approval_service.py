@@ -13,7 +13,7 @@ that workflow then carries out. It reads this half through
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Literal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,6 +23,9 @@ from app.core.public_api import core_api
 
 from . import document_types as dt
 from .models import Document, DocumentLine
+
+if TYPE_CHECKING:
+    from .models import DocumentProfile
 
 
 class ApprovalError(ValueError):
@@ -88,7 +91,7 @@ async def weighed_value_async(db: AsyncSession, doc: Document) -> Decimal | None
     return quantise(total)
 
 
-def required_types(profile: Any) -> list[str]:
+def required_types(profile: DocumentProfile) -> list[str]:
     """The profile's "always require approval for" list, however it is stored.
 
     A JSON list in the column, but a comma-joined string was written by an
@@ -102,7 +105,7 @@ def required_types(profile: Any) -> list[str]:
     return list(types)
 
 
-def profile_names_what_needs_approval(profile: Any) -> bool:
+def profile_names_what_needs_approval(profile: DocumentProfile) -> bool:
     """Whether the profile itself names what needs signing off.
 
     A threshold — zero counts, it is still a limit — or a non-empty type
@@ -116,7 +119,7 @@ def profile_names_what_needs_approval(profile: Any) -> bool:
 
 def is_approval_required(
     doc: Document,
-    profile: Any,
+    profile: DocumentProfile,
     *,
     value: Decimal | None,
     status: str | None = None,
@@ -155,7 +158,7 @@ SignOff = Literal['required', 'not_required', 'unspecified']
 
 def document_sign_off(
     doc: Document,
-    profile: Any,
+    profile: DocumentProfile,
     *,
     value: Decimal | None,
     status: str | None = None,

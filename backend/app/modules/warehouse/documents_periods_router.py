@@ -1,4 +1,4 @@
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -47,12 +47,17 @@ async def list_inventory_periods(
     offset: int = Query(0, ge=0),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PaginatedResponse[InventoryPeriodSchema]:
     org_id = require_org(current_user)
     periods, total = await list_periods(
         db, org_id, year=year, limit=limit, offset=offset
     )
-    return PaginatedResponse.from_slice(periods, offset, limit, total)
+    return PaginatedResponse.from_slice(
+        [InventoryPeriodSchema.model_validate(row) for row in periods],
+        offset,
+        limit,
+        total,
+    )
 
 
 @router.get(
@@ -64,11 +69,13 @@ async def list_open_documents_in_period(
     _: None = require_permission('warehouse:manage'),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> OpenDocumentsInPeriod:
     """The documents closing this month would leave unfinished."""
     org_id = require_org(current_user)
     count, documents = await open_documents_in_period(db, org_id, year, month)
-    return {'count': count, 'documents': documents}
+    return OpenDocumentsInPeriod.model_validate(
+        {'count': count, 'documents': documents}
+    )
 
 
 @router.post('/periods/{year}/{month}/close', response_model=InventoryPeriodSchema)
@@ -79,7 +86,7 @@ async def close_inventory_period(
     _: None = require_permission('warehouse:manage'),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> InventoryPeriodSchema:
     org_id = require_org(current_user)
     try:
         period = await close_period(
@@ -91,7 +98,7 @@ async def close_inventory_period(
             message=refusal_text(exc),
             details={'lang': get_current_lang()},
         ) from exc
-    return period
+    return InventoryPeriodSchema.model_validate(period)
 
 
 @router.post('/periods/{year}/{month}/reopen', response_model=InventoryPeriodSchema)
@@ -102,7 +109,7 @@ async def reopen_inventory_period(
     _: None = require_permission('warehouse:manage'),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> InventoryPeriodSchema:
     org_id = require_org(current_user)
     try:
         period = await reopen_period(
@@ -114,4 +121,4 @@ async def reopen_inventory_period(
             message=refusal_text(exc),
             details={'lang': get_current_lang()},
         ) from exc
-    return period
+    return InventoryPeriodSchema.model_validate(period)

@@ -18,7 +18,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from functools import partial
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from app.core.async_utils import run_sync_in_thread
 from app.core.logging import get_logger
@@ -54,8 +54,12 @@ from ._pdf_labels import (  # noqa: F401
     _get_scrap_reason_map,
     _resolve_doc_title,
 )
+from ._types import PickListRow, PrintedPackage, UnitTotal
 from .document_types import carries_value, is_scrap
 from .models import Document, DocumentLine, DocumentProfile
+
+if TYPE_CHECKING:
+    from app.core.contracts import OrganizationDTO
 
 logger = get_logger(__name__)
 
@@ -64,7 +68,7 @@ _TEMPLATES_DIR = Path(__file__).parent / 'templates'
 
 
 def _render_stored_layout(
-    template_html: str, context: dict[str, Any], built_in: str
+    template_html: str, context: dict[str, object], built_in: str
 ) -> str:
     """Render an organization's stored layout, else the built-in file *built_in*.
 
@@ -214,7 +218,7 @@ def _resolve_template_and_lang(
 
 def _quantity_totals_by_unit(
     lines: Iterable[DocumentLine],
-) -> list[dict[str, Any]]:
+) -> list[UnitTotal]:
     """Quantity totals grouped by the unit the lines are in.
 
     A grand total means something only inside one unit — 123 pieces and 2.5
@@ -222,7 +226,7 @@ def _quantity_totals_by_unit(
     that. The groups come back in the order their units first appear, so a
     layout printing them prints them in the order the document carries them.
     """
-    groups: dict[str | None, dict[str, Any]] = {}
+    groups: dict[str | None, UnitTotal] = {}
     for line in lines:
         symbol = line.uom.symbol if line.uom else None
         group = groups.setdefault(
@@ -288,7 +292,7 @@ def build_pdf_context(
     profile: DocumentProfile | None,
     lang: str = 'en',
     issuer: IssuerContext | None = None,
-    packages: list[dict[str, Any]] | None = None,
+    packages: list[PrintedPackage] | None = None,
     country: str | None = None,
 ) -> dict[str, Any]:
     """Build the Jinja2 render context for a document.
@@ -594,7 +598,7 @@ def generate_pdf(
 
 def print_packages(
     document: Document, packages: Sequence[Any], total: int
-) -> list[dict[str, Any]]:
+) -> list[PrintedPackage]:
     """The packages as the packing slip prints them, each with its barcode.
 
     The barcode carries the package code — the same code the package label
@@ -605,7 +609,7 @@ def print_packages(
     from .packing_service import package_code
 
     by_id = {line.id: line for line in document.lines}
-    printed = []
+    printed: list[PrintedPackage] = []
     for package in packages:
         code = package_code(document.number, package.number)
         codes = core_api.pdf.printed_codes(code)
@@ -642,11 +646,11 @@ def print_packages(
 async def generate_packing_slip_pdf_async(
     document: Document,
     profile: DocumentProfile | None,
-    packages: list[dict[str, Any]],
+    packages: list[PrintedPackage],
     *,
     template_html: str,
     lang: str = 'en',
-    organization: Any = None,
+    organization: OrganizationDTO | None = None,
 ) -> bytes:
     """Render the packing slip — one sheet per package in *packages*.
 
@@ -675,7 +679,7 @@ async def generate_packing_slip_pdf_async(
 
 def build_pick_list_context(
     documents: Sequence[Document],
-    pick_lines: list[dict[str, Any]],
+    pick_lines: list[PickListRow],
     lang: str,
     issuer: IssuerContext | None,
 ) -> dict[str, Any]:
@@ -715,11 +719,11 @@ def build_pick_list_context(
 
 async def generate_pick_list_pdf_async(
     documents: Sequence[Document],
-    pick_lines: list[dict[str, Any]],
+    pick_lines: list[PickListRow],
     *,
     template_html: str,
     lang: str = 'en',
-    organization: Any = None,
+    organization: OrganizationDTO | None = None,
 ) -> bytes:
     """Render the pick list through *template_html* (see ``pick_pick_list_html``)."""
     effective_lang = print_lang(template_html, lang)
@@ -741,7 +745,7 @@ async def generate_pdf_async(
     document: Document,
     profile: DocumentProfile | None,
     lang: str = 'en',
-    organization: Any = None,
+    organization: OrganizationDTO | None = None,
     user_template_html: str | None = None,
 ) -> bytes:
     """Async wrapper: offloads WeasyPrint PDF rendering to a thread pool.
@@ -776,7 +780,7 @@ async def generate_merged_pdf_async(
     parts: Sequence[tuple[Document, str | None]],
     profile: DocumentProfile | None,
     lang: str = 'en',
-    organization: Any = None,
+    organization: OrganizationDTO | None = None,
 ) -> bytes:
     """One PDF holding every document in ``parts``, in the order given.
 

@@ -1,5 +1,8 @@
 import importlib.util
 from typing import Any
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import get_logger
 from app.core.modules import BaseModule
@@ -59,7 +62,7 @@ def _register_approval_target_summaries() -> None:
     # (or its serial) — the asset list's own search, the same matches.
     from ._assets_service import list_matching_asset_ids_async
 
-    async def _search(db: Any, org_id: Any, text: str) -> list[Any]:
+    async def _search(db: AsyncSession, org_id: UUID, text: str) -> list[UUID]:
         return await list_matching_asset_ids_async(db, org_id, search=text)
 
     approvals_api.register_target_search_provider('equipment_checkout', _search)
@@ -232,7 +235,7 @@ class EquipmentModule(BaseModule):
         _register_document_outflow_guard()
 
     async def _attestation_reminder_worker(
-        self, payload: dict[str, Any] | None = None
+        self, payload: dict[str, object] | None = None
     ) -> None:
         from .attestation_service import run_attestation_reminder_self_contained
 
@@ -243,7 +246,7 @@ class EquipmentModule(BaseModule):
             log.exception('[equipment] Error in attestation reminder worker')
 
     async def _equipment_notification_worker(
-        self, payload: dict[str, Any] | None = None
+        self, payload: dict[str, object] | None = None
     ) -> None:
         from .notification_worker import run_notification_check_self_contained
 

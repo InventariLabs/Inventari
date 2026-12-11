@@ -15,7 +15,8 @@
     "openSettings": "Einstellungen öffnen"
   },
   "picker": {
-    "moduleBadge": "Modul: {{module}}"
+    "moduleBadge": "Modul: {{module}}",
+    "keptOut": "In diesem Feld nicht wählbar (Lagerorte des Moduls {{module}}): {{names}}"
   },
   "form": {
     "location": "Wegbeschreibung (optional)",

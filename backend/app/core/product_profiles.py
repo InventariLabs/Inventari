@@ -366,7 +366,9 @@ PRODUCT_PROFILES: dict[str, ProductProfile] = {
             'categories': 'business',
             'stock_takes': 'business',
             'equipment': 'business',
-            'warehouse': 'business',
+            # Beside Inventory in the first section: the two this mode is
+            # opened for lead the launcher, however many modules follow.
+            'warehouse': 'core',
             'partners': 'business',
             'purchase_orders': 'business',
             'approvals': 'business',

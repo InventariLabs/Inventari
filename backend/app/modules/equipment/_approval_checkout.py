@@ -10,13 +10,14 @@ an older record that carries none) names nobody, and covers the next checkout.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import datetime
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ._holder import holder_of_parts
+from ._types import CheckoutRequest
 
 #: Where in the request's ``meta_data`` the checkout it asks for is kept.
 CHECKOUT_KEY = 'checkout'
@@ -30,7 +31,7 @@ async def checkout_request_meta(
     assignee_partner_id: UUID | None = None,
     checkout_location_id: UUID | None = None,
     expected_return_at: datetime | None = None,
-) -> dict[str, Any] | None:
+) -> dict[str, CheckoutRequest] | None:
     """The ``meta_data`` a checkout request carries, or None when it names nobody.
 
     ``holder`` is the name the approvals card shows — the person, or the
@@ -97,7 +98,7 @@ def _holder_identity(
 
 
 def _same_checkout(
-    asked: dict[str, Any],
+    asked: Mapping[str, str | None],
     *,
     assigned_to_name: str | None,
     assignee_partner_id: UUID | None,

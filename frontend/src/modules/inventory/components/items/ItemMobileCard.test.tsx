@@ -32,7 +32,6 @@ const baseProps = () => ({
   categories: [],
   onItemClick: vi.fn(),
   onConsume: vi.fn(),
-  onSetThreshold: vi.fn(),
   onOpenActions: vi.fn(),
   consumingId: null,
   isSelected: false,
@@ -65,22 +64,17 @@ describe("ItemMobileCard — row as a button", () => {
     );
   });
 
-  it("keeps the quantity badge out of the row button", async () => {
+  it("shows the quantity as a figure that opens nothing", async () => {
     const user = userEvent.setup();
     const props = baseProps();
     render(<ItemMobileCard item={makeItem()} {...props} />);
 
-    // The badge is a separate control — activating it opens the threshold
-    // dialog and must not bubble into the row's open action.
-    await user.click(screen.getByTitle("Set stock alert"));
-    expect(props.onSetThreshold).toHaveBeenCalledTimes(1);
-    expect(props.onItemClick).not.toHaveBeenCalled();
+    await user.click(screen.getByText("3"));
 
-    // …and structurally: no button nested inside the row button.
-    const rowButton = screen.getByRole("button", {
-      name: /^Rack 42U Open Frame/,
-    });
-    expect(rowButton.querySelector("button")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /set stock alert/i }),
+    ).not.toBeInTheDocument();
+    expect(props.onItemClick).not.toHaveBeenCalled();
   });
 
   it("still fires onItemClick on a plain tap of the text block", () => {
@@ -182,31 +176,6 @@ describe("ItemMobileCard — quick actions keep their own touch targets", () => 
   });
 });
 
-/**
- * The badge shows the quantity over its unit and was named by an
- * `aria-label` that spelled them "3 kg" mid-sentence; axe reads the shown
- * parts as one run — "3kg" — so the name did not contain what the badge
- * shows (WCAG 2.5.3, `label-content-name-mismatch`).
- */
-it("ItemMobileCard — starts the badge's name with the quantity and unit it shows", () => {
-  render(
-    <ItemMobileCard
-      item={makeItem({ uom: { symbol: "kg" } as Item["uom"] })}
-      {...baseProps()}
-    />,
-  );
-
-  const badge = screen.getByTitle("Set stock alert");
-  // The shown parts joined as axe joins inline elements: without a space.
-  const shown = Array.from(badge.children)
-    .filter((el) => !el.classList.contains("sr-only"))
-    .map((el) => el.textContent)
-    .join("");
-  expect(shown).toBe("3kg");
-  expect(badge).toHaveAccessibleName(/^3kg\b.*set stock alert for rack 42u/i);
-  expect(badge).not.toHaveAttribute("aria-label");
-});
-
 it("ItemMobileCard — shows a partly used pack as the fraction left", () => {
   render(
     <ItemMobileCard
@@ -218,12 +187,10 @@ it("ItemMobileCard — shows a partly used pack as the fraction left", () => {
     />,
   );
 
-  expect(screen.getByTitle("Set stock alert").children[0]).toHaveTextContent(
-    /^0\.9$/,
-  );
+  expect(screen.getByText("0.9")).toBeInTheDocument();
 });
 
-it("ItemMobileCard — keeps the unit in the name of the badge over a photo", () => {
+it("ItemMobileCard — keeps the unit readable beside the badge over a photo", () => {
   render(
     <ItemMobileCard
       item={makeItem({
@@ -234,10 +201,8 @@ it("ItemMobileCard — keeps the unit in the name of the badge over a photo", ()
     />,
   );
 
-  // The photo leaves room for the number alone; the name still says the unit.
-  expect(screen.getByTitle("Set stock alert")).toHaveAccessibleName(
-    /^3\b.*kg.*set stock alert for rack 42u/i,
-  );
+  // The photo leaves room for the number alone; a screen reader gets the unit.
+  expect(screen.getByText("kg")).toHaveClass("sr-only");
 });
 
 describe("ItemMobileCard — selection mode", () => {
@@ -250,7 +215,7 @@ describe("ItemMobileCard — selection mode", () => {
     expect(
       screen.getByRole("checkbox", { name: /rack 42u/i }),
     ).toBeInTheDocument();
-    expect(screen.queryByTitle("Set stock alert")).toBeNull();
+    expect(screen.queryByText("3")).toBeNull();
     // …and the quick actions stand down so the models never share the card.
     expect(
       screen.queryByRole("button", { name: /product actions/i }),
@@ -512,27 +477,6 @@ describe("ItemMobileCard — swiping a record off asks what happened to it", () 
  * already has content.
  */
 describe("ItemMobileCard — focus ring and the quantity badge's name", () => {
-  it("names the quantity badge after what it does", async () => {
-    const user = userEvent.setup();
-    const props = baseProps();
-    render(
-      <ItemMobileCard
-        item={makeItem({
-          quantity: "3",
-          uom: { symbol: "pcs" },
-        } as Partial<Item>)}
-        {...props}
-      />,
-    );
-
-    const badge = screen.getByRole("button", { name: /set stock alert/i });
-    expect(badge).toHaveAccessibleName(/Rack 42U Open Frame/);
-    expect(badge).toHaveAccessibleName(/3/);
-
-    await user.click(badge);
-    expect(props.onSetThreshold).toHaveBeenCalledTimes(1);
-  });
-
   it("draws the app's focus ring on the row button", () => {
     const props = baseProps();
     render(<ItemMobileCard item={makeItem()} {...props} />);

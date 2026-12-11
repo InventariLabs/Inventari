@@ -1,6 +1,5 @@
 from collections.abc import Sequence
 from decimal import Decimal
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select
@@ -16,6 +15,7 @@ from app.i18n.service import get_unit_label, stated_quantity
 
 from . import document_types as dt
 from ._line_reversals import reversible_quantities_async, reversible_quantity_async
+from ._types import ReturnedLine
 from .document_numbering_service import temporary_number
 from .document_query_service import get_document
 from .models import Document, DocumentLine, DocumentRelation, DocumentStatus
@@ -87,7 +87,7 @@ async def _record_the_goods_stand_in(
 async def create_return(
     db: AsyncSession,
     original_id: UUID,
-    lines: list[dict[str, Any]],
+    lines: list[ReturnedLine],
     org_id: UUID,
     user_id: UUID,
     notes: str | None = None,

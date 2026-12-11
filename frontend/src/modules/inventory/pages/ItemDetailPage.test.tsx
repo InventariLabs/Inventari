@@ -239,6 +239,9 @@ describe("ItemDetailPage", () => {
     await user.click(screen.getByRole("tab", { name: /history/i }));
 
     expect(await screen.findByText(/Administrator/)).toBeInTheDocument();
+    expect(
+      screen.getByText("What was changed on this record, when and by whom."),
+    ).toBeInTheDocument();
   });
 
   it("says so when the record is gone", async () => {
