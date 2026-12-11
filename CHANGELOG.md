@@ -12,6 +12,16 @@ says what the release does rather than what changed since them.
 
 ## Unreleased
 
+### Changed
+
+- The overview pages of the modules read as one product. The figures at the
+  top of Equipment, Statistics and a stock take's report are one ruled strip
+  with the label above the number and everything aligned left, instead of
+  grey boxes with centred captions, coloured tints and icons. The "needs
+  attention" list on the Inventory and Equipment overviews is a plain card
+  with coloured dots, not a yellow slab, and the Equipment overview no longer
+  repeats its warranty and maintenance counts in two banners under the strip.
+
 ### Fixed
 
 - A Google AI connection reads photographs again: each picture was closed

@@ -164,6 +164,9 @@ export { StaleEditNotice } from "@/components/ui/StaleEditNotice";
 // The top of a module's overview: what needs doing, most urgent first.
 export { AttentionCard } from "@/components/ui/AttentionCard";
 export type { AttentionItem } from "@/components/ui/AttentionCard";
+// The figures at the top of an overview: one ruled strip, label above number.
+export { StatStrip } from "@/components/ui/StatStrip";
+export type { StatItem, StatTone } from "@/components/ui/StatStrip";
 export { Button, buttonVariants } from "@/components/ui/Button";
 export { Checkbox } from "@/components/ui/Checkbox";
 export { Input } from "@/components/ui/Input";

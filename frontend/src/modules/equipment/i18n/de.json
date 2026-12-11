@@ -47,8 +47,6 @@
     "active_assignments": "Ausgeliehen",
     "in_maintenance": "In Wartung",
     "retired": "Ausgemustert",
-    "warrantyAlertsCount_one": "{{count}} Garantie läuft bald ab",
-    "warrantyAlertsCount_other": "{{count}} Garantien laufen bald ab",
     "add_asset": "Gerät hinzufügen",
     "attention": {
       "heading_one": "{{count}} Gerät braucht Aufmerksamkeit",

@@ -28,8 +28,8 @@ const SEVERITY_DOT: Record<AttentionSeverity, string> = {
   info: "bg-gray-500",
 };
 
-// The row sits on the amber tint, so its coloured text uses the `text-on-*`
-// half of each pair (UI_GUIDELINES §1.1) and needs no `dark:` override.
+// Coloured row text uses the `text-on-*` half of each pair (UI_GUIDELINES
+// §1.1) and needs no `dark:` override.
 const SEVERITY_TEXT: Record<AttentionSeverity, string> = {
   expired: "text-on-danger",
   expiring: "text-on-warning",
@@ -164,7 +164,7 @@ export function AttentionCard({
   }
 
   return (
-    <Card className={cn("p-4 sm:px-5", busy && "border-amber-100 bg-amber-50")}>
+    <Card className="p-4 sm:px-5">
       {busy && (
         <StatusLine
           icon={
@@ -175,7 +175,7 @@ export function AttentionCard({
             />
           }
           heading={unavailable?.partialLabel ?? attentionLabel}
-          headingClassName="text-on-warning"
+          headingClassName="text-on"
           summary={summary}
           link={{ label: linkLabel, href: linkHref }}
           actions={actions}
@@ -205,7 +205,7 @@ export function AttentionCard({
         </div>
       )}
       {busy && (
-        <ul className="mt-2 divide-y divide-amber-100">
+        <ul className="mt-3 divide-y divide-border border-t border-border">
           {rows.map((item) => (
             <AttentionRow key={item.id} item={item} />
           ))}
