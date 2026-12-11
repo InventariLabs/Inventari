@@ -384,6 +384,32 @@ describe("the inventory overview", () => {
     await settle();
   });
 
+  it("does not call the places fine when an expiry read failed", async () => {
+    serve({ expired: [record("milk", "UHT milk", "fridge")] });
+    server.use(
+      http.get("/api/v1/items", ({ request }) => {
+        const p = new URL(request.url).searchParams;
+        if (p.get("only_expired")) {
+          return HttpResponse.json({ detail: "boom" }, { status: 500 });
+        }
+        return HttpResponse.json({
+          items: [],
+          total: p.get("limit") === "1" ? 76 : 0,
+          offset: 0,
+          limit: Number(p.get("limit")),
+          has_more: false,
+        });
+      }),
+    );
+    render(<InventoryDashboard />, { wrapper });
+
+    await screen.findByText("Fridge");
+    await screen.findByRole("alert");
+    expect(screen.queryByText("In order")).toBeNull();
+    expect(document.querySelector('[data-segment="ok"]')).toBeNull();
+    await settle();
+  });
+
   it("opens the replenish preview without creating a shopping list", async () => {
     serve({
       modules: ["core", "items", "locations", "shopping_lists"],
