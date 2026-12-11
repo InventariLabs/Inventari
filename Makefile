@@ -212,6 +212,7 @@ LINT_CHECKS := \
 	"Checking that backend tests read the held clock (baseline)...|python3 backend/scripts/check_wall_clock_reads.py" \
 	"Checking that refusals do not print a stored status or type (baseline)...|python3 backend/scripts/check_raw_stored_values_in_refusals.py" \
 	"Checking that backend comments describe the code as it is (baseline)...|python3 backend/scripts/check_history_comments.py --tree backend" \
+	"Checking that signatures typed Any and imports inside functions only get fewer (baseline)...|python3 backend/scripts/check_signature_ratchets.py" \
 	"Checking the size budget of the agent instruction files...|python3 backend/scripts/check_agents_md_budget.py" \
 	"Auditing dependencies (uv audit)...|$(MAKE) --no-print-directory audit"
 
