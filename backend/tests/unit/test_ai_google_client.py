@@ -527,6 +527,39 @@ class TestGoogleClientOverTheRealSdk:
         assert 'responseSchema' in generation
         assert generation['thinkingConfig']['thinking_budget'] == 0
 
+    async def test_a_photo_reaches_the_wire_inside_inline_data(self):
+        """The SDK serialises a picture part when the call is made, so the
+        image has to stay open until then: the request carries its bytes as
+        inline data."""
+        import base64
+        import io
+
+        from PIL import Image as PILImage
+
+        from app.core.llm.base import LlmRequest
+        from app.core.llm.google_client import GoogleClient
+
+        buffer = io.BytesIO()
+        PILImage.new('RGB', (3, 5), 'red').save(buffer, 'PNG')
+        photo = buffer.getvalue()
+
+        bodies: list[dict] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            bodies.append(json.loads(request.content))
+            return httpx.Response(200, json=_gemini_response('a red rectangle'))
+
+        response = await GoogleClient(
+            _make_connection(), _transport=httpx.MockTransport(handler)
+        ).complete(LlmRequest(prompt='describe', images=[photo]))
+
+        assert response.content == 'a red rectangle'
+        parts = bodies[0]['contents'][0]['parts']
+        inline = next(part['inlineData'] for part in parts if 'inlineData' in part)
+        sent_bytes = base64.urlsafe_b64decode(inline['data'])
+        with PILImage.open(io.BytesIO(sent_bytes)) as sent:
+            assert sent.size == (3, 5)
+
     async def test_a_refused_connection_is_a_named_transport_failure(self):
         from app.core.llm.base import LlmRequest
         from app.core.llm.errors import LlmTransportError
