@@ -576,6 +576,8 @@ apart.
 | `PASTE_EMPTY` | No rows to import — paste at least a header row and one data row |
 | `PDF_GENERATION_FAILED` | PDF generation failed |
 | `PERIOD_ALREADY_CLOSED` | Period {period} is already closed. |
+| `PERIOD_CLOSED_FOR_CORRECTION` | Period {period} is closed, so the correction cannot be applied. Ask someone who may reopen the period. |
+| `PERIOD_CLOSED_FOR_STOCK_CHANGE` | Period {period} is closed, so no stock can be recorded in it. Ask someone who may reopen the period. |
 | `PERIOD_NOT_CLOSED` | Period {period} is not closed. |
 | `PICKING_CANCEL_AFTER_LEFTOVERS` | Leftovers of this cooking are already in stock, so its ingredients cannot be put back |
 | `PICKING_LOT_NO_LONGER_AVAILABLE` | Cannot close picking: lot {lot} can no longer give the {quantity} units picked from it |

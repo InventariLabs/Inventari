@@ -46,6 +46,11 @@ says what the release does rather than what changed since them.
   supplier, custom unit, batch or user is refused, with the same "not found"
   answer as an id that does not exist. Built-in units and shared products work
   as before.
+- A module changing or cancelling the document it created in a closed
+  inventory month now receives `DocumentChangeRefusedError` with the reason
+  `invalid`, as it does for every other rule, and the document keeps its lines
+  and its hold. A period-closed error outside that contract no longer escapes
+  the module's handler.
 #### Accounts and access
 
 - A temporary account lock now starts a fresh allowance when it runs out:
