@@ -136,7 +136,7 @@ class AIUsageLimitExceededError(ServiceRejectionError):
         return 'AI_USAGE_LIMIT_EXCEEDED'
 
     @property
-    def details(self) -> dict[str, Any]:
+    def details(self) -> dict[str, object]:
         return {
             'limit_key': self.limit_key,
             'used': self.used,

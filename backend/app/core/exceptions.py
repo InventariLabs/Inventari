@@ -219,7 +219,7 @@ class ServiceRejectionError(ValueError):
         return rejection_code(self.key)
 
     @property
-    def details(self) -> dict[str, Any]:
+    def details(self) -> dict[str, object]:
         """The data the envelope carries beside the code and the sentence."""
         return {}
 
@@ -242,8 +242,16 @@ class FieldRejectionError(ServiceRejectionError):
     The name fills a ``{field}`` in the sentence too.
     """
 
-    def __init__(self, key: str, /, *, field: str, **kwargs: Any) -> None:
-        super().__init__(key, field=field, **kwargs)
+    def __init__(
+        self,
+        key: str,
+        /,
+        *,
+        field: str,
+        plural: int | None = None,
+        **kwargs: object,
+    ) -> None:
+        super().__init__(key, field=field, plural=plural, **kwargs)
         self.field = field
 
 
@@ -316,7 +324,7 @@ class CodedConflictError(CodedRejectionError):
     status_code = 409
 
     @property
-    def details(self) -> dict[str, Any]:
+    def details(self) -> dict[str, object]:
         return self.context
 
 
