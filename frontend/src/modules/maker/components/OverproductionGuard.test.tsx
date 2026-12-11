@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { runOverproductionBasis } from "./OverproductionGuard";
-import type { ProductionOrder } from "@/modules/maker/types/maker";
+import { productionOrder } from "@/test/factories/maker";
 
 /** A cut trimmed into two classes, 2 kg and 1 kg, beside 1 kg of another. */
-const order = {
+const order = productionOrder({
   planned_qty: "4",
   output_uom_symbol: "kg",
   from_ingredients: {
+    method: "WEIGHT",
+    batches: "1",
+    recipe_yield_qty: "4",
     put_in_qty: "4",
     ingredients: [
       { template_id: "shoulder", qty: "2", put_in_qty: "2" },
@@ -14,7 +17,7 @@ const order = {
       { template_id: "jowl", qty: "1", put_in_qty: "1" },
     ],
   },
-} as unknown as ProductionOrder;
+});
 
 const shoulder = {
   templateId: "shoulder",
