@@ -6,10 +6,17 @@ import { useWebhookAvailableEvents } from "@/modules/webhooks/hooks/useWebhooks"
 import { Input } from "@/components/ui/Input";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
-import { SheetActions, SheetBody, SheetFooter } from "@/components/ui/Sheet";
+import {
+  Sheet,
+  SheetActions,
+  SheetBody,
+  SheetFooter,
+  SheetHeader,
+} from "@/components/ui/Sheet";
 import { FIELD_LABEL_CLASS } from "@/components/ui/fieldLabel";
 import { extractApiError, extractApiErrorField } from "@/lib/errors";
 import { useModuleLabels } from "@/hooks/useModuleLabels";
+import { DiscardDraftDialog, useDiscardGuard } from "@/module-sdk";
 import { QueryFailure } from "@/components/ui/QueryResult";
 import type {
   WebhookAvailableEvent,
@@ -134,6 +141,36 @@ function splitByModule(events: WebhookAvailableEvent[]) {
   };
 }
 
+/**
+ * Whether the fields differ from what the form opened with. An edit starts
+ * filled in from the endpoint, so "typed something" is not "not empty".
+ */
+function differsFromOpening(
+  webhook: WebhookEndpoint | null | undefined,
+  draft: {
+    name: string;
+    url: string;
+    secret: string;
+    httpMethod: string;
+    selectedEvents: string[];
+    maxRetries: number;
+    timeoutSeconds: number;
+    isActive: boolean;
+  },
+): boolean {
+  return (
+    draft.name !== (webhook?.name ?? "") ||
+    draft.url !== (webhook?.url ?? "") ||
+    draft.secret !== "" ||
+    draft.httpMethod !== (webhook?.http_method ?? "POST") ||
+    draft.selectedEvents.join("\n") !==
+      (webhook?.event_types ?? []).join("\n") ||
+    draft.maxRetries !== (webhook?.max_retries ?? 3) ||
+    draft.timeoutSeconds !== (webhook?.timeout_seconds ?? 10) ||
+    draft.isActive !== (webhook?.is_active ?? true)
+  );
+}
+
 interface WebhookFormProps {
   webhook?: WebhookEndpoint | null;
   onSave: (
@@ -141,6 +178,11 @@ interface WebhookFormProps {
   ) => Promise<void>;
   onCancel: () => void;
   isSaving?: boolean;
+  /**
+   * Told whether the fields differ from what the form opened with, so the
+   * sheet around it can ask before it is dismissed over typed work.
+   */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 export default function WebhookForm({
@@ -148,6 +190,7 @@ export default function WebhookForm({
   onSave,
   onCancel,
   isSaving = false,
+  onDirtyChange,
 }: WebhookFormProps) {
   const { t } = useTranslation(["webhooks", "common"]);
 
@@ -170,6 +213,19 @@ export default function WebhookForm({
     webhook?.timeout_seconds ?? 10,
   );
   const [isActive, setIsActive] = useState(webhook?.is_active ?? true);
+  const dirty = differsFromOpening(webhook, {
+    name,
+    url,
+    secret,
+    httpMethod,
+    selectedEvents,
+    maxRetries,
+    timeoutSeconds,
+    isActive,
+  });
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
   /**
    * What the server said when it refused the save. `await onSave(...)` used
    * to run without a `catch`, so a 422 — naming the address it rejected and
@@ -462,5 +518,47 @@ export default function WebhookForm({
         </SheetActions>
       </SheetFooter>
     </form>
+  );
+}
+
+interface WebhookFormSheetProps {
+  title: string;
+  /** The endpoint being edited; none for a new one. */
+  webhook?: WebhookEndpoint | null;
+  isSaving: boolean;
+  onClose: () => void;
+  onSave: (
+    data: WebhookEndpointCreate | WebhookEndpointUpdate,
+  ) => Promise<void>;
+}
+
+/**
+ * The sheet a webhook is created or edited in.
+ *
+ * A name, an address, a secret and a list of events are minutes of work, so
+ * Escape, a tap on the backdrop, the close button and Cancel ask before
+ * dropping them. A saved form closes through `onSave`, which does not ask.
+ */
+export function WebhookFormSheet({
+  title,
+  webhook,
+  isSaving,
+  onClose,
+  onSave,
+}: WebhookFormSheetProps) {
+  const [dirty, setDirty] = useState(false);
+  const discard = useDiscardGuard(dirty, onClose, title);
+  return (
+    <Sheet open onClose={discard.requestClose} maxWidth="xl" aria-label={title}>
+      <SheetHeader title={title} onClose={discard.requestClose} />
+      <WebhookForm
+        webhook={webhook}
+        isSaving={isSaving}
+        onCancel={discard.requestClose}
+        onDirtyChange={setDirty}
+        onSave={onSave}
+      />
+      <DiscardDraftDialog {...discard.dialogProps} />
+    </Sheet>
   );
 }

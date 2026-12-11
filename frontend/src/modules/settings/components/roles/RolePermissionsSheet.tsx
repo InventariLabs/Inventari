@@ -23,6 +23,7 @@ import {
   SheetHeader,
 } from "@/components/ui/Sheet";
 import { useModuleLabels } from "@/hooks/useModuleLabels";
+import { DiscardDraftDialog, useDiscardGuard } from "@/module-sdk";
 import {
   useDeleteRole,
   useRenameRole,
@@ -117,6 +118,14 @@ export function RolePermissionsSheet({
     );
   }, [granted, role.permissions]);
 
+  // Every way out but a save or a delete — Escape, the backdrop, the close
+  // button, Cancel — asks first once a permission has been ticked or cleared.
+  const discard = useDiscardGuard(
+    dirty,
+    onClose,
+    t("settings.rbac.editTitle", { name: displayName }),
+  );
+
   // Keys from a module that is no longer enabled. They have no checkbox, so
   // without carrying them the save would revoke access nobody touched.
   const carried = useMemo(
@@ -187,11 +196,11 @@ export function RolePermissionsSheet({
   return (
     <Sheet
       open
-      onClose={onClose}
+      onClose={discard.requestClose}
       maxWidth="2xl"
       aria-label={t("settings.rbac.editTitle", { name: displayName })}
     >
-      <SheetHeader onClose={onClose}>
+      <SheetHeader onClose={discard.requestClose}>
         <div className="min-w-0 flex-1">
           <h2 className="font-semibold text-on text-lg truncate">
             {displayName}
@@ -298,7 +307,7 @@ export function RolePermissionsSheet({
             <Lock size={14} aria-hidden />
             {t("settings.rbac.systemRoleFooter")}
           </p>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" onClick={discard.requestClose}>
             {t("actions.close")}
           </Button>
         </SheetFooter>
@@ -309,10 +318,12 @@ export function RolePermissionsSheet({
           cancelText={t("actions.cancel")}
           submitText={t("actions.save")}
           submitDisabled={!dirty}
-          onCancel={onClose}
+          onCancel={discard.requestClose}
           onSubmit={(event) => void save(event)}
         />
       )}
+
+      <DiscardDraftDialog {...discard.dialogProps} />
 
       <ConfirmDialog
         open={renaming}

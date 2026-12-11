@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { SheetActions } from "@/components/ui/Sheet";
 import { useTranslation } from "react-i18next";
 import { Package, Loader2 } from "lucide-react";
@@ -13,6 +13,7 @@ import {
   DialogDescription,
 } from "@/components/ui/Dialog";
 import { InlineQueryError } from "@/components/ui/QueryResult";
+import { DiscardDraftDialog, useDiscardGuard } from "@/module-sdk";
 import { useAllCategories } from "@/modules/shared/hooks/useCategories";
 import type { EquipmentModel } from "@/modules/equipment/api/equipment";
 import type { CategoryDTO } from "@/types";
@@ -117,6 +118,33 @@ export default function ModelEditModal({
     );
   }, [isOpen, model]);
 
+  // What the fields hold when the dialog opens — the record, or nothing. An
+  // edit starts filled in, so "dirty" means changed from this, not non-empty.
+  const opening = useMemo(() => {
+    const saved = (model?.equipment_meta ?? {}) as Record<string, unknown>;
+    return {
+      name: model?.name ?? "",
+      brand: model?.brand ?? "",
+      description: model?.description ?? "",
+      categoryId: model?.category_id ?? "",
+      meta: model
+        ? {
+            model: String(saved.model ?? ""),
+            group_tag: String(saved.group_tag ?? ""),
+          }
+        : EMPTY_META,
+    };
+  }, [model]);
+  const discard = useDiscardGuard(
+    isOpen &&
+      JSON.stringify({ name, brand, description, categoryId, meta }) !==
+        JSON.stringify(opening),
+    onClose,
+    isEdit
+      ? t("models.edit", "Edit Model")
+      : t("models.create", "Create Model"),
+  );
+
   if (!isOpen) return null;
 
   const setMetaField = (key: string, value: string) => {
@@ -145,7 +173,10 @@ export default function ModelEditModal({
   // the modal participates in the focus-trap + z-index token system used
   // by the rest of the module.
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => !open && discard.requestClose()}
+    >
       <DialogContent className="w-full max-w-lg mx-0 sm:mx-4 gap-0 p-0 rounded-t-3xl sm:rounded-2xl max-h-[90vh] flex flex-col overflow-hidden">
         <DialogHeader className="p-4 border-b border-border shrink-0">
           <DialogTitle className="flex items-center gap-2">
@@ -253,7 +284,7 @@ export default function ModelEditModal({
             <Button
               type="button"
               variant="outline"
-              onClick={onClose}
+              onClick={discard.requestClose}
               disabled={isSubmitting}
             >
               {t("common:form.cancel", "Cancel")}
@@ -268,6 +299,7 @@ export default function ModelEditModal({
             </Button>
           </SheetActions>
         </form>
+        <DiscardDraftDialog {...discard.dialogProps} />
       </DialogContent>
     </Dialog>
   );

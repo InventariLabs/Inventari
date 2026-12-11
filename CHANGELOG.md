@@ -14,6 +14,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A form in a sheet or dialog no longer throws away what you typed when you
+  press Escape, tap beside it or press close: it asks first, and an untouched
+  form still closes at once. This covers a role's permissions and the new-role
+  name, an API key, a webhook, an AI connection, and in equipment the
+  maintenance entry, check-out, check-in, bulk return, model edit, new
+  attestation, category and document template forms.
 - In Polish and the other languages that write a decimal comma, an
   ingredient's price, a recipe's processing loss, what a batch made and what
   it used now show and take the comma while you type.

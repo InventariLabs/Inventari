@@ -13,11 +13,11 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { Sheet, SheetHeader } from "@/components/ui/Sheet";
+import { Sheet } from "@/components/ui/Sheet";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { extractApiError } from "@/lib/errors";
 import { QueryFailure } from "@/components/ui/QueryResult";
-import WebhookForm from "../components/WebhookForm";
+import { WebhookFormSheet } from "../components/WebhookForm";
 import WebhookDeliveryLogs, {
   causeText,
 } from "../components/WebhookDeliveryLogs";
@@ -191,45 +191,31 @@ export default function WebhooksPage() {
 
       {/* Create / Edit modal */}
       {(modal.type === "create" || modal.type === "edit") && (
-        <Sheet
-          open
-          onClose={() => setModal({ type: "none" })}
-          maxWidth="xl"
-          aria-label={
+        <WebhookFormSheet
+          key={modal.type === "edit" ? modal.webhook?.id : "new"}
+          title={
             modal.type === "create"
               ? t("form.titleCreate")
               : t("form.titleEdit")
           }
-        >
-          <SheetHeader
-            title={
-              modal.type === "create"
-                ? t("form.titleCreate")
-                : t("form.titleEdit")
+          webhook={modal.type === "edit" ? modal.webhook : null}
+          isSaving={createMutation.isPending || updateMutation.isPending}
+          onClose={() => setModal({ type: "none" })}
+          onSave={async (data) => {
+            if (modal.type === "create") {
+              await createMutation.mutateAsync(data as WebhookEndpointCreate);
+              setModal({ type: "none" });
+              toast.success(t("createSuccess"));
+            } else {
+              await updateMutation.mutateAsync({
+                id: modal.webhook.id,
+                data,
+              });
+              setModal({ type: "none" });
+              toast.success(t("updateSuccess"));
             }
-            onClose={() => setModal({ type: "none" })}
-          />
-          <WebhookForm
-            key={modal.type === "edit" ? modal.webhook?.id : "new"}
-            webhook={modal.type === "edit" ? modal.webhook : null}
-            isSaving={createMutation.isPending || updateMutation.isPending}
-            onCancel={() => setModal({ type: "none" })}
-            onSave={async (data) => {
-              if (modal.type === "create") {
-                await createMutation.mutateAsync(data as WebhookEndpointCreate);
-                setModal({ type: "none" });
-                toast.success(t("createSuccess"));
-              } else {
-                await updateMutation.mutateAsync({
-                  id: modal.webhook.id,
-                  data,
-                });
-                setModal({ type: "none" });
-                toast.success(t("updateSuccess"));
-              }
-            }}
-          />
-        </Sheet>
+          }}
+        />
       )}
 
       {/* Delivery logs modal */}

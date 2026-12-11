@@ -71,6 +71,8 @@ test.describe("API Keys — CRUD flow", () => {
 
     const cancelBtn = page.getByRole("button", { name: /cancel/i });
     await cancelBtn.click();
+    // The typed name is not dropped without a question.
+    await page.getByRole("button", { name: /^discard$/i }).click();
     await expect(
       page.getByRole("heading", { name: /generate new api key/i }),
     ).not.toBeVisible({ timeout: 5000 });

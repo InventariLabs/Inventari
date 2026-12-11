@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/Dialog";
 import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
 import { Textarea } from "@/components/ui/Textarea";
+import { DiscardDraftDialog, useDiscardGuard } from "@/module-sdk";
 import {
   checkinConditionOptions,
   type BulkReturnChoice,
@@ -54,6 +55,14 @@ export function BulkReturnModal({
   // The assets may have different homes; by default each goes back to its own.
   const [returnTo, setReturnTo] = useState(OWN_PLACE);
 
+  // A condition other than the default, a note or a chosen place is an answer
+  // the reader gave: every exit asks before dropping it.
+  const discard = useDiscardGuard(
+    condition !== "GOOD" || notes.trim() !== "" || returnTo !== OWN_PLACE,
+    onClose,
+    t("bulk_return.title", { count: returnableCount }),
+  );
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onConfirm({
@@ -64,7 +73,7 @@ export function BulkReturnModal({
   };
 
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
+    <Dialog open onOpenChange={(o) => !o && discard.requestClose()}>
       <DialogContent
         className="w-full max-w-md gap-0 p-0 rounded-t-3xl sm:rounded-2xl max-h-[90vh] flex flex-col overflow-hidden"
         data-testid="bulk-return-modal-card"
@@ -121,7 +130,7 @@ export function BulkReturnModal({
             <Button
               type="button"
               variant="outline"
-              onClick={onClose}
+              onClick={discard.requestClose}
               disabled={isPending}
             >
               {t("common:actions.cancel", "Cancel")}
@@ -132,6 +141,7 @@ export function BulkReturnModal({
             </Button>
           </SheetActions>
         </form>
+        <DiscardDraftDialog {...discard.dialogProps} />
       </DialogContent>
     </Dialog>
   );

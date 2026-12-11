@@ -232,6 +232,44 @@ describe("AiConnectionsTab", () => {
     });
   });
 
+  it("asks before Escape throws away a typed connection, and closes on Discard", async () => {
+    renderTab();
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("button", { name: /Add connection/i }));
+    await user.type(await screen.findByLabelText(/^Name/i), "Pool B");
+    await user.keyboard("{Escape}");
+
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    // Still there, behind the question (which hides it from the tree).
+    expect(
+      screen.getByRole("heading", { name: /Add connection/i, hidden: true }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("heading", { name: /Add connection/i }),
+      ).toBeNull();
+    });
+  });
+
+  it("closes an untouched form on Escape without asking", async () => {
+    renderTab();
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("button", { name: /Add connection/i }));
+    await screen.findByRole("heading", { name: /Add connection/i });
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("heading", { name: /Add connection/i }),
+      ).toBeNull();
+    });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
   it("refuses delete when connection is bound to a purpose", async () => {
     renderTab();
     const user = userEvent.setup();
