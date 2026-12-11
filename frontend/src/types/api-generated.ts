@@ -7558,6 +7558,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recipes/{recipe_id}/picking/{session_id}/leftovers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put Leftovers Away Endpoint
+         * @description Put what is left of a finished cook into stock as the dish's product.
+         *
+         *     The record is dated by the product's shelf life unless a date is sent,
+         *     and costs the share of the ingredients its portions are. The recipe
+         *     remembers the product. ``Idempotency-Key`` names the request: sent
+         *     again after a lost answer, it puts nothing away twice.
+         */
+        post: operations["put_leftovers_away_endpoint_api_v1_recipes__recipe_id__picking__session_id__leftovers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recipes/{recipe_id}/picking/{session_id}/scan": {
         parameters: {
             query?: never;
@@ -15540,6 +15565,8 @@ export interface components {
             items_skipped: number;
             /** Items Total */
             items_total: number;
+            /** Leftover Portions */
+            leftover_portions?: string | null;
         };
         /** CopyPlanRequest */
         CopyPlanRequest: {
@@ -19951,6 +19978,49 @@ export interface components {
              */
             language: "en" | "pl" | "de" | "fr" | "es" | "pt";
         };
+        /** LeftoversRequest */
+        LeftoversRequest: {
+            /** Portions */
+            portions: number | string;
+            /**
+             * Location Id
+             * Format: uuid
+             */
+            location_id: string;
+            /** Product Template Id */
+            product_template_id?: string | null;
+            /** New Product Name */
+            new_product_name?: string | null;
+            /** Quantity */
+            quantity?: number | string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+        };
+        /** LeftoversResponse */
+        LeftoversResponse: {
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /**
+             * Product Template Id
+             * Format: uuid
+             */
+            product_template_id: string;
+            /** Product Name */
+            product_name: string;
+            /** Quantity */
+            quantity: string;
+            /** Uom Symbol */
+            uom_symbol?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Unit Cost */
+            unit_cost?: string | null;
+            /** Portions Left */
+            portions_left: string;
+        };
         /** LineCheck */
         LineCheck: {
             /** Index */
@@ -23947,6 +24017,8 @@ export interface components {
             item_id?: string | null;
             /** From Checklist */
             from_checklist?: boolean;
+            /** Quantity */
+            quantity?: number | string | null;
         };
         /** PickingScanResponse */
         PickingScanResponse: {
@@ -26758,6 +26830,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Dish Template Id */
+            dish_template_id?: string | null;
             /**
              * Ingredients
              * @default []
@@ -47830,6 +47904,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_leftovers_away_endpoint_api_v1_recipes__recipe_id__picking__session_id__leftovers_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
+            path: {
+                recipe_id: string;
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeftoversRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeftoversResponse"];
                 };
             };
             /** @description Validation Error */

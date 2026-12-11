@@ -6,6 +6,7 @@ import {
   ChevronRight,
   AlertTriangle,
   RotateCcw,
+  Pencil,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -52,6 +53,8 @@ interface Props {
   refusal?: PickingRefusal;
   onTap: (item: PickingItem) => void;
   onUndo: (item: PickingItem) => void;
+  /** Takes another amount than the line proposes. */
+  onChangeAmount?: (item: PickingItem) => void;
   /** Set to offer linking in place on rows nothing could match. */
   recipeId?: string;
   onLinked?: () => void;
@@ -169,6 +172,7 @@ function RowActions({
   needsLink,
   recipeId,
   onUndo,
+  onChangeAmount,
   onLinked,
   t,
 }: {
@@ -180,9 +184,11 @@ function RowActions({
   needsLink: boolean;
   recipeId?: string;
   onUndo: (item: PickingItem) => void;
+  onChangeAmount?: (item: PickingItem) => void;
   onLinked?: () => void;
   t: TFunction;
 }) {
+  const canTake = (item.status === "pending" || partial) && hasStock;
   return (
     <div className="flex max-w-full flex-wrap items-center justify-end gap-2 shrink-0 self-end sm:self-auto">
       <span
@@ -216,9 +222,26 @@ function RowActions({
           />
         </span>
       )}
-      {(item.status === "pending" || partial) && hasStock && (
-        <ChevronRight size={14} className="text-on-muted" />
+      {canTake && onChangeAmount && (
+        // Tapping the row takes the proposed amount; this asks how much.
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="rounded text-on-muted hover:bg-surface-inset"
+          title={t("picking.amount.change")}
+          aria-label={t("picking.amount.change")}
+          onClick={(e) => {
+            e.stopPropagation();
+            onChangeAmount(item);
+          }}
+          // Enter and Space on the button are its own, not the row's tap.
+          onKeyDown={(e) => e.stopPropagation()}
+        >
+          <Pencil size={16} />
+        </Button>
       )}
+      {canTake && <ChevronRight size={14} className="text-on-muted" />}
       {partial && (
         // Tapping the row takes the rest; this puts back the part already
         // taken without closing the row's way to the next record.
@@ -249,6 +272,7 @@ const PickingItemRow = memo(function PickingItemRow({
   refusal,
   onTap,
   onUndo,
+  onChangeAmount,
   recipeId,
   onLinked,
 }: Props) {
@@ -323,6 +347,7 @@ const PickingItemRow = memo(function PickingItemRow({
         needsLink={needsLink}
         recipeId={recipeId}
         onUndo={onUndo}
+        onChangeAmount={onChangeAmount}
         onLinked={onLinked}
         t={t}
       />

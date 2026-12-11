@@ -64,6 +64,8 @@ async def read_picking_session(
             uoms_by_id,
             quantity_picked=float(row.quantity_consumed or 0) if row else 0,
         )
+        if row is not None and row.chosen_quantity is not None:
+            item.quantity_to_pick = float(row.chosen_quantity)
         if row is not None and row.status in _USER_DECIDED:
             item.status = row.status
         elif row is not None and row.status != item.status:
