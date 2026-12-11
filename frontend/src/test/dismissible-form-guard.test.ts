@@ -204,8 +204,8 @@ describe("a sheet or dialog with fields does not close over typed work", () => {
   });
 
   it("the survey's entries all name files the scan still flags", () => {
-    // A stale entry (the form guarded since, or renamed) would keep reading
-    // as an exception that no longer is one.
+    // A stale entry (a guarded or renamed form) would keep reading as an
+    // exception the scan does not flag.
     const stale = Object.keys(ALLOWED_UNGUARDED).filter(
       (rel) =>
         findUnguarded([rel.replace(/\/[^/]+$/, "")], process.cwd(), {}).indexOf(
