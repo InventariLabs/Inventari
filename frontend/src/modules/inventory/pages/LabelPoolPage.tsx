@@ -177,9 +177,9 @@ export default function LabelPoolPage() {
     (l) => Boolean(l.description) || Boolean(l.assigned_item_name),
   );
 
-  // The row as it stands now, not as it stood when it was ticked: a label
-  // freed after the tick is no longer in use. Only a selection from a page
-  // the table no longer holds falls back to the copy stored with its id.
+  // The row as it stands now decides what Delete Selected does with a label,
+  // so one freed after the tick is deletable. A selection from a page the
+  // table does not hold falls back to the copy stored with its id.
   const selectedLabels = useMemo(
     () =>
       selectedIds.flatMap((id) => {
@@ -311,8 +311,8 @@ export default function LabelPoolPage() {
             const chosen = selectedLabels;
             const deletable = chosen.filter((label) => !label.is_assigned);
             // A label on an archived product is still assigned, so it stays
-            // out too — but it is no longer "in use", and the sentence says
-            // the state the row's pill shows.
+            // out too — but its state is "archived", not "in use", and the
+            // sentence says what the row's pill shows.
             const inUse = chosen.filter(
               (label) => label.is_assigned && !label.is_item_deleted,
             );
