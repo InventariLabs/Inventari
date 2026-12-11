@@ -180,6 +180,15 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- A module describes its own events to the webhook catalog.
+  `core_api.events.register_payload` takes an optional third argument, the key
+  of a sentence in the module's own i18n catalog; the catalog and the webhook
+  form show that sentence in the reader's language, and mark the event
+  unavailable, with an endpoint listening only to it shown as silent, while
+  the registering module is off. An event registered without one still shows
+  its name and can still be subscribed to. Existing calls keep working. The
+  scaffold's notes and the module guide say that a module's manifest
+  permissions are what an API key can be given.
 - The frontend module SDK exports `Table` and `Th` for a list's table and its
   sortable headings, `TableOrCards` for the switch to cards on a phone, and
   `useFilteredList` for search, filters and page held in the address.

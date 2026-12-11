@@ -1,1 +1,6 @@
-{}
+{
+  "event.purchase_order.cancelled": "A purchase order was cancelled",
+  "event.purchase_order.completed": "A purchase order was completed",
+  "event.purchase_order.confirmed": "A purchase order was confirmed",
+  "event.receipt.created_from_po": "A receipt was created from a purchase order"
+}

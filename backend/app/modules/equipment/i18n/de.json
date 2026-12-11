@@ -2,5 +2,7 @@
   "campaign_cannot_delete_launched": "Eine gestartete Kampagne kann nicht gelöscht werden — brechen Sie sie stattdessen ab.",
   "campaign_already_completed": "Die Kampagne ist bereits abgeschlossen.",
   "campaign_already_cancelled": "Die Kampagne ist bereits abgebrochen.",
-  "storage_delete_blocked_by_checkouts": "Dieser Ort kann nicht gelöscht werden: Es wurde Ausrüstung dorthin ausgegeben, und die Historie des Objekts nennt ihn. Archivieren Sie ihn stattdessen."
+  "storage_delete_blocked_by_checkouts": "Dieser Ort kann nicht gelöscht werden: Es wurde Ausrüstung dorthin ausgegeben, und die Historie des Objekts nennt ihn. Archivieren Sie ihn stattdessen.",
+  "event.equipment.checkin": "Ein Gerät wurde zurückgegeben",
+  "event.equipment.checkout": "Ein Gerät wurde ausgegeben"
 }

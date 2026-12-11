@@ -1,1 +1,6 @@
-{}
+{
+  "event.document.cancelled": "Un document a été annulé",
+  "event.document.completed": "Un document a été terminé",
+  "event.document.confirmed": "Un document a été confirmé",
+  "event.document.shipped": "Une expédition a été finalisée avec son transporteur et son numéro de suivi"
+}

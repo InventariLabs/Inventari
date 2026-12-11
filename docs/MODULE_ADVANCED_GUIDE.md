@@ -281,6 +281,18 @@ class MyModule(BaseModule):
 
 Module-owned events are **not** in that enum. For example, `equipment.checkout` and `equipment.checkin` live in `app.modules.equipment.events`, `document.*` in `app.modules.warehouse.events`, and `purchase_order.*` and `receipt.created_from_po` in `app.modules.purchase_orders.events`; each module registers its payload contract in its `on_startup` (`core_api.events.register_payload`). A subscriber names another module's event by its string and never imports that module's enum.
 
+**An event becomes a webhook event with its description.** `register_payload(name, Payload, description_key)` takes the key of a sentence in the module's own backend catalog (`i18n/<lang>.json`), saying what the event is:
+
+```python
+core_api.events.register_payload(
+    "rental.reservation_created", ReservationCreated, "event.rental.reservation_created"
+)
+```
+
+The webhook catalog and its form read that sentence in the reader's language (ship it in every language the module has), and mark the event unavailable in an organization where the registering module is off, so an endpoint listening only to it shows as silent. An event registered without a description still shows its name and can still be subscribed to. Register inside `on_startup`: the module that registers is the event's source module.
+
+**An API key carries a module's permissions.** The permissions a module declares in its `manifest.json` are what an API key can be given: a key holding `<module>:read` reads through the module's routes the way a session with that permission does, with no change to the module. A route that asks for more than the module's own permissions (an administrator role, a core permission) refuses a key that holds only those.
+
 ---
 
 ## Data Interceptors (Modifying Data in Flight)

@@ -113,6 +113,22 @@ _RUNTIME_PAYLOAD_TYPES: dict[str, type[EventPayload]] = {}
 #: a fact the registrar stated, not a spelling to re-parse at emission time.
 _RUNTIME_PAYLOAD_OWNERS: dict[str, str] = {}
 
+#: The module whose registration declared each event, for core-table events as
+#: well (a module re-declaring one claims it), so the webhook catalog can tell
+#: that an event only fires while its module is on.
+_EVENT_SOURCE_MODULES: dict[str, str] = {}
+
+#: The key, in the registering module's own i18n catalog, of each event's
+#: description.
+_EVENT_DESCRIPTION_KEYS: dict[str, str] = {}
+
+#: Core events a core-run virtual module emits: the module has no code that
+#: could register them, and it is toggled per organization like any other.
+_CORE_EVENT_SOURCES: dict[str, str] = {
+    'partner.activated': 'partners',
+    'partner.deactivated': 'partners',
+}
+
 _EVENT_NAME_RE = re.compile(r'^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$')
 
 
@@ -121,13 +137,42 @@ def event_owner(event_name: str) -> str | None:
     return _RUNTIME_PAYLOAD_OWNERS.get(str(event_name))
 
 
+def event_source_module(event_name: str) -> str | None:
+    """The module that has to be on for *event_name* to fire, or ``None``."""
+    name = str(event_name)
+    return _EVENT_SOURCE_MODULES.get(name) or _CORE_EVENT_SOURCES.get(name)
+
+
+def event_description_key(event_name: str) -> str | None:
+    """The i18n key of *event_name*'s description in its source module's catalog."""
+    return _EVENT_DESCRIPTION_KEYS.get(str(event_name))
+
+
 def is_core_event(event_name: str) -> bool:
     """Whether *event_name* belongs to the core contract table."""
     return str(event_name) in EVENT_PAYLOAD_TYPES
 
 
-def register_payload(event_name: str, model: type[EventPayload]) -> None:
+def _record_source(name: str, description_key: str | None) -> None:
+    """Remember who registered *name* and how it describes itself."""
+    caller = current_module()
+    if caller is None:
+        return
+    _EVENT_SOURCE_MODULES[name] = caller
+    if description_key is not None:
+        _EVENT_DESCRIPTION_KEYS[name] = description_key
+
+
+def register_payload(
+    event_name: str,
+    model: type[EventPayload],
+    description_key: str | None = None,
+) -> None:
     """Register *model* as the payload contract for *event_name*.
+
+    *description_key* names the sentence that says what the event is, in the
+    registering module's own i18n catalog. It is what the webhook catalog
+    shows; without it the catalog shows the event's name.
 
     Modules call this from ``on_startup``. The name must be namespaced as
     ``<module>.<event>`` — an unnamespaced name would sit in the same flat
@@ -156,6 +201,7 @@ def register_payload(event_name: str, model: type[EventPayload]) -> None:
             # still lives in the core table (the move to the module is
             # planned). An ownership claim, not a shadowing attempt — tolerate
             # it as a no-op and keep the core table as the single source.
+            _record_source(name, description_key)
             return
         raise OperatorError(
             f'{name!r} is a core event; its payload is owned by the core contract '
@@ -186,6 +232,7 @@ def register_payload(event_name: str, model: type[EventPayload]) -> None:
     caller = current_module()
     if caller is not None:
         _RUNTIME_PAYLOAD_OWNERS[name] = caller
+    _record_source(name, description_key)
 
 
 def registered_payloads() -> Mapping[str, type[EventPayload]]:

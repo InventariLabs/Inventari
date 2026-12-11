@@ -45,7 +45,9 @@ from ._payloads import (
 )
 from ._registry import (
     EVENT_PAYLOAD_TYPES,
+    event_description_key,
     event_owner,
+    event_source_module,
     get_payload_type,
     is_core_event,
     register_payload,
@@ -87,7 +89,9 @@ __all__ = [
     'TenantEventPayload',
     'UserJoinedOrgPayload',
     'UserLeftOrgPayload',
+    'event_description_key',
     'event_owner',
+    'event_source_module',
     'get_payload_type',
     'is_core_event',
     'RecipeCreatedPayload',

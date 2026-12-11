@@ -121,7 +121,7 @@ describe("WebhookForm — every control says what it is", () => {
         HttpResponse.json([
           {
             event_type: "document.shipped",
-            description: "API sentence that must not be shown",
+            description: "A dispatch was completed with its carrier",
             available: false,
             source_module: "warehouse",
           },
@@ -140,9 +140,9 @@ describe("WebhookForm — every control says what it is", () => {
       name: /modules this organization has not enabled/i,
     });
     // The event that fires sits outside the group; the silent one inside it,
-    // described from the catalogue and not by the API's English fallback.
+    // described by the sentence the catalogue sent.
     expect(group).toHaveTextContent("document.shipped");
-    expect(group).toHaveTextContent(/dispatch was completed/i);
+    expect(group).toHaveTextContent(/dispatch was completed with its carrier/i);
     expect(group).not.toHaveTextContent("item.created");
   });
 
@@ -413,13 +413,14 @@ describe("WebhookForm — warnings and failures", () => {
     expect(url.scrollIntoView).toHaveBeenCalled();
   });
 
-  it("describes a partial use as stock taken, not as the item running out", async () => {
+  it("shows the sentence the catalogue sends for an event, whatever the module", async () => {
     server.use(
       http.get("*/webhooks/events", () =>
         HttpResponse.json([
           {
             event_type: "item.used",
-            description: "An item was used up",
+            description:
+              "Stock was taken from a product, part or all; the record's quantity in the payload is what is left",
             available: true,
             source_module: null,
           },
