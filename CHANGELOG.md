@@ -14,6 +14,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A Google AI connection reads photographs again: each picture was closed
+  before the request left the server, so every request with a photo to Google
+  failed with "Operation on closed image" and neither photo scanning nor the
+  vision connection test could use it. The picture now stays open until the
+  request has been serialised.
 - Adding the stock a recipe is short of asks which location it goes to instead
   of taking the first one for every ingredient, keeps long ingredient names
   whole on a phone, and reads the amount paid back as a price per kilogram or
