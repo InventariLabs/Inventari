@@ -1513,7 +1513,9 @@ async def _take_for_run(
             found,
             confirmed=used.confirm_difference,
         )
-        flat, standards = used_ingredients.apply(flat, standards, found)
+        flat, standards = await used_ingredients.apply(
+            db, organization_id, flat, standards, found
+        )
     # The formula's answer is read before anything leaves the shelf: it is
     # the promise this run is measured against, and the rates behind it do
     # not move because the run consumed the layers they described.
@@ -1989,8 +1991,9 @@ async def _take_what_was_used(
     went in. An ingredient used beyond that is taken off the records now,
     from the same scope the start drew on; one used less goes back to the
     records the run took it from, the latest draw first, at what it cost the
-    run. The ingredient's lines become one at what it really used, its
-    standard kept, and the run's material cost follows.
+    run. The ingredient's lines stay as many as the start wrote, at the
+    shares of what it really used, its standards kept, and the run's
+    material cost follows.
     """
     from .availability_service import resolve_check_location, shortages_in_stock_units
     from .exceptions import InsufficientStockError
@@ -2034,6 +2037,7 @@ async def _take_what_was_used(
             | {(order.output_template_id, None)}
         ),
     )
+    changes: dict[UUID, _Change] = {}
     for each in found:
         child_lines = [
             line for line in lines if line.child_template_id == each.template_id
@@ -2041,10 +2045,11 @@ async def _take_what_was_used(
         change = await _draw_or_give_back(
             db, organization_id, order, user, each, child_lines[0].unit, scope
         )
-        await _one_line_at_what_was_used(db, child_lines, each.used, change)
+        changes[each.template_id] = change
         order.material_cost = quantise(
             (order.material_cost or Decimal('0')) + change.value, 2
         )
+    await _lines_at_what_was_used(db, organization_id, lines, found, changes)
     await ingredient_run.restate(
         db,
         organization_id,
@@ -2095,56 +2100,64 @@ async def _draw_or_give_back(
     return _Change(-returned, True)
 
 
-async def _one_line_at_what_was_used(
+async def _lines_at_what_was_used(
     db: AsyncSession,
+    organization_id: UUID,
     lines: list[ProductionOrderLine],
-    used: Decimal,
-    change: _Change,
+    found: list[used_ingredients.Difference],
+    changes: dict[UUID, _Change],
 ) -> None:
-    """The ingredient's lines as one, at what it used and what that cost the run.
+    """The ingredient's lines at what it used, split as they were taken.
 
-    The lines are replaced by one written as the run writes its lines: what
-    was used, at the rate it cost the run (the old lines' value plus what the
-    correction moved), beside the standards added up. An ingredient any part
+    Each line keeps its place, its standard and its shelf; the amount used is
+    shared between the changed ingredient's lines as the start took it. Every
+    line of one ingredient carries the rate it comes to: the old lines' value
+    plus what the correction moved, over what it used. An ingredient any part
     of which nobody priced stays unpriced.
     """
-    first = lines[0]
-    value = (
-        sum(
-            (
-                (line.unit_cost_snapshot or Decimal('0')) * line.consumed_qty
-                for line in lines
-            ),
-            Decimal('0'),
-        )
-        + change.value
+    flat = [(line.child_template_id, line.consumed_qty, line.unit) for line in lines]
+    standards = [
+        line.estimated_qty if line.estimated_qty is not None else Decimal('0')
+        for line in lines
+    ]
+    adjusted, _ = await used_ingredients.apply(
+        db, organization_id, flat, standards, found
     )
-    rate: Decimal | None = None
-    if change.priced and all(
-        line.unit_cost_snapshot is not None for line in lines if line.consumed_qty > 0
-    ):
-        rate = (
-            quantise(value / used, PRICE_SCALE)
-            if used > 0
-            else first.unit_cost_snapshot
+    rates: dict[UUID, Decimal | None] = {}
+    for each in found:
+        child_lines = [
+            line for line in lines if line.child_template_id == each.template_id
+        ]
+        change = changes[each.template_id]
+        value = (
+            sum(
+                (
+                    (line.unit_cost_snapshot or Decimal('0')) * line.consumed_qty
+                    for line in child_lines
+                ),
+                Decimal('0'),
+            )
+            + change.value
         )
-    standards = [line.estimated_qty for line in lines if line.estimated_qty is not None]
-    db.add(
-        ProductionOrderLine(
-            production_order_id=first.production_order_id,
-            child_template_id=first.child_template_id,
-            consumed_qty=used,
-            unit=first.unit,
-            source_storage_location_id=first.source_storage_location_id,
-            unit_cost_snapshot=rate,
-            cost_source='fifo' if rate is not None else 'none',
-            shortfall_qty=first.shortfall_qty,
-            estimated_qty=sum(standards, Decimal('0')) if standards else None,
-            estimated_unit_cost_snapshot=first.estimated_unit_cost_snapshot,
-        )
-    )
-    for line in lines:
-        await db.delete(line)
+        rate: Decimal | None = None
+        if change.priced and all(
+            line.unit_cost_snapshot is not None
+            for line in child_lines
+            if line.consumed_qty > 0
+        ):
+            rate = (
+                quantise(value / each.used, PRICE_SCALE)
+                if each.used > 0
+                else child_lines[0].unit_cost_snapshot
+            )
+        rates[each.template_id] = rate
+    for line, (_child, qty, _unit) in zip(lines, adjusted, strict=True):
+        if line.child_template_id not in rates:
+            continue
+        rate = rates[line.child_template_id]
+        line.consumed_qty = qty
+        line.unit_cost_snapshot = rate
+        line.cost_source = 'fifo' if rate is not None else 'none'
 
 
 async def finish_production(

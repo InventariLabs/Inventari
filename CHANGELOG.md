@@ -61,8 +61,9 @@ says what the release does rather than what changed since them.
   with the product another line already takes. Both were refused with "An
   ingredient is listed more than once". Closing the run asks about that
   product once, and an amount used that differs is shared between its lines in
-  proportion to what went into each. The unit field of a class filled with
-  another product is now named after that product.
+  proportion to what went into each; the closed run keeps both lines at those
+  shares instead of showing one row with the total. The unit field of a class
+  filled with another product is now named after that product.
 - With **Show inventory value** off, editing products in bulk and importing
   them still offer the purchase price where the records' location, or a
   location above it, tracks Price, and an imported price is kept instead of
