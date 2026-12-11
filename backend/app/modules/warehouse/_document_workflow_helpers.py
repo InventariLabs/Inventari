@@ -21,6 +21,7 @@ from ._over_receipt import (
     assert_over_receipt_allowed_async,
     is_surplus,
 )
+from ._types import UndatedLine
 from ._wms_line_utils import _resolve_uom_symbol
 from .document_profile_service import resolve_document_tax_rate
 from .inventory_period_service import (
@@ -47,7 +48,7 @@ class ReceiptExpiryRequiredError(AppException):
     ask for each date without parsing the sentence.
     """
 
-    def __init__(self, lines: list[dict[str, Any]]) -> None:
+    def __init__(self, lines: list[UndatedLine]) -> None:
         super().__init__(
             status_code=400,
             code='RECEIPT_EXPIRY_REQUIRED',
@@ -460,7 +461,7 @@ async def assert_receipt_lines_dated_async(
             if template_id is not None
         ],
     )
-    undated: list[dict[str, Any]] = []
+    undated: list[UndatedLine] = []
     for line in candidates:
         template_id = template_id_by_line[line.id]
         template = templates.get(template_id) if template_id is not None else None

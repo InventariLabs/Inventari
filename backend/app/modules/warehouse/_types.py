@@ -56,6 +56,54 @@ class PickLineFields(TypedDict, total=False):
     location_id: UUID | None
 
 
+class Shortfall(TypedDict):
+    """The figures of a stock refusal, written the way the screen writes them."""
+
+    available: str
+    needed: str
+    missing: str
+
+
+class UndatedLine(TypedDict):
+    """A receipt line that needs an expiry date before it can be booked."""
+
+    line_id: str
+    line_number: int
+    product: str
+
+
+class CorrectionDelta(TypedDict):
+    """How much one line of the original document is restated by.
+
+    The line is named by ``original_line_number``, or by ``line_number``.
+    """
+
+    quantity_delta: Decimal
+    original_line_number: NotRequired[int]
+    line_number: NotRequired[int]
+    notes: NotRequired[str | None]
+
+
+class ReturnedLine(TypedDict):
+    """How much of one line of the original document comes back."""
+
+    original_line_number: int
+    return_quantity: Decimal
+    reason: NotRequired[str | None]
+
+
+class SiblingLine(TypedDict, total=False):
+    """The columns in which a split-off line differs from the one it left."""
+
+    source_location_id: UUID | None
+    item_id: UUID | None
+    batch_number: str | None
+    expiry_date: date | None
+    quantity: Decimal
+    expected_quantity: Decimal
+    done_quantity: Decimal
+
+
 class PeriodData(TypedDict):
     """One inventory period and who closed or reopened it."""
 

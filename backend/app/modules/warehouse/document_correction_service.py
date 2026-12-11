@@ -1,6 +1,5 @@
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select
@@ -25,6 +24,7 @@ from ._line_reversals import (
 )
 from ._over_receipt import assert_over_receipt_allowed_async
 from ._po_receipt_guard import order_line_remaining_async
+from ._types import CorrectionDelta
 from .document_numbering_service import generate_number, temporary_number
 from .document_profile_service import get_or_create_profile, resolve_document_currency
 from .document_type_config_service import get_type_config
@@ -65,7 +65,7 @@ _UNDO_STOCK_KEYS: frozenset[str] = frozenset(
 )
 
 
-def _line_number_of(delta: dict[str, Any]) -> int:
+def _line_number_of(delta: CorrectionDelta) -> int:
     """The number of the original line a correction delta restates."""
     number = delta.get('original_line_number') or delta.get('line_number')
     assert number is not None
@@ -100,7 +100,7 @@ async def _read_correction_back(db: AsyncSession, correction_id: UUID) -> Docume
 async def create_correction(
     db: AsyncSession,
     corrects_document_id: UUID,
-    correction_lines: list[dict[str, Any]],
+    correction_lines: list[CorrectionDelta],
     org_id: UUID,
     user_id: UUID,
     notes: str | None = None,
@@ -353,7 +353,7 @@ async def get_corrections_for_document(
 async def _create_reversing_return(
     db: AsyncSession,
     original: Document,
-    correction_lines: list[dict[str, Any]],
+    correction_lines: list[CorrectionDelta],
     org_id: UUID,
     user_id: UUID,
 ) -> Document:
@@ -499,7 +499,7 @@ async def _undo_document(
     if dt.is_transfer(original.type):
         await acquire_advisory_lock(db, f'document_return:{doc_id}')
 
-    correction_lines: list[dict[str, Any]] = []
+    correction_lines: list[CorrectionDelta] = []
     reversible = await reversible_quantities_async(db, org_id, original.lines)
     for line in original.lines:
         left = reversible[line.id]

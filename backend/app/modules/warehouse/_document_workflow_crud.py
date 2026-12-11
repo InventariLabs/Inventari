@@ -34,6 +34,7 @@ from ._stock_executor_helpers import (
     lock_document_stock_async,
 )
 from ._stock_executor_outbound import refuse_another_partners_place
+from ._types import Shortfall
 from .document_line_resolver import build_document_line
 from .document_line_split import insert_sibling_lines_async
 from .document_numbering_service import (
@@ -360,7 +361,7 @@ async def _hold_line_on_shelf(
         raise ServiceRejectionError('document_insufficient_stock', **shortfall)
 
 
-def _shortfall(available: Decimal, needed: Decimal) -> dict[str, Any]:
+def _shortfall(available: Decimal, needed: Decimal) -> Shortfall:
     """The figures of a stock refusal: what is there, what was asked, what is missing.
 
     The numbers enter a translated sentence a person reads beside the
