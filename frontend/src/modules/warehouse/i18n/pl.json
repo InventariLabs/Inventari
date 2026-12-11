@@ -1377,7 +1377,11 @@
         "saveFailed": "Nie udało się zapisać szablonu kodów",
         "printLabels": "Drukuj etykiety",
         "giveCodes": "Nadaj kody półek",
-        "printList": "Drukuj etykiety z tej listy"
+        "printList": "Drukuj etykiety z tej listy",
+        "printNeedsCode_one": "Nie ma czego drukować: {{names}} nie ma kodu. Nadaj mu kod w ustawieniach miejsca.",
+        "printNeedsCode_few": "Nie ma czego drukować: {{names}} nie mają kodu. Nadaj każdemu miejscu kod w jego ustawieniach.",
+        "printNeedsCode_many": "Nie ma czego drukować: {{names}} nie mają kodu. Nadaj każdemu miejscu kod w jego ustawieniach.",
+        "printNeedsCode_other": "Nie ma czego drukować: {{names}} nie mają kodu. Nadaj każdemu miejscu kod w jego ustawieniach."
       }
     },
     "receiving": {

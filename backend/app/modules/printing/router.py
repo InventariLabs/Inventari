@@ -290,7 +290,8 @@ async def location_labels_png(
     """Shelf labels as one PNG: the code large, in Code 128, a QR if asked.
 
     A location with no code to print is left out; ``X-Labels-Without-Code``
-    says how many were.
+    says how many were. When none of the chosen locations has a code, the
+    refusal says so and how to give one.
     """
     from app.modules.printing.services.product_label_service import (
         DOWNLOAD_SHEET_COLUMNS,

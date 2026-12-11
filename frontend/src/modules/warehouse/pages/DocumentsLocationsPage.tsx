@@ -531,10 +531,7 @@ export default function DocumentsLocationsPage() {
             onSelect={selectWarehouse}
             onPrint={
               rows.length > 0
-                ? () =>
-                    void every(true).then((all) =>
-                      labels.print(all.map((row) => row.id)),
-                    )
+                ? () => void every(true).then((all) => labels.print(all))
                 : undefined
             }
           />
@@ -606,7 +603,7 @@ export default function DocumentsLocationsPage() {
         rows={selectedRows}
         canWrite={canWriteStorages}
         onClear={clearSelected}
-        onPrint={() => labels.print([...selected])}
+        onPrint={() => labels.print(selectedRows)}
         onNumberWalk={() => void numberSelected()}
       />
       {labels.sheet}

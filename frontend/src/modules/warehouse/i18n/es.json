@@ -1263,7 +1263,9 @@
         "saveFailed": "No se pudo guardar la plantilla de códigos",
         "printLabels": "Imprimir etiquetas",
         "giveCodes": "Asignar códigos de estante",
-        "printList": "Imprimir las etiquetas de esta lista"
+        "printList": "Imprimir las etiquetas de esta lista",
+        "printNeedsCode_one": "Nada que imprimir: {{names}} no tiene código. Asígnele uno en los ajustes de la ubicación.",
+        "printNeedsCode_other": "Nada que imprimir: {{names}} no tienen código. Asigne un código a cada ubicación en sus ajustes."
       }
     },
     "receiving": {

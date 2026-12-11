@@ -550,6 +550,7 @@ class ErrorMessages(TypedDict):
     print_agent_not_found: str
     print_job_not_found: str
     print_job_nothing_to_print: str
+    location_label_no_code: str
     product_label_no_code: str
     product_label_too_narrow: str
     product_label_too_short: str

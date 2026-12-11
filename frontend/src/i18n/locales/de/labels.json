@@ -209,6 +209,11 @@
   "deleteOne": "Etikett {{code}} löschen? Ein bereits gedruckter Aufkleber mit diesem Code wird beim Scannen nicht mehr erkannt.",
   "deleteMany_one": "{{count}} Etikett löschen? Ein bereits gedruckter Aufkleber mit seinem Code wird beim Scannen nicht mehr erkannt.",
   "deleteMany_other": "{{count}} Etiketten löschen? Bereits gedruckte Aufkleber mit diesen Codes werden beim Scannen nicht mehr erkannt.",
+  "deleteManySkipped_one": "{{count}} Etikett in Verwendung wird ausgelassen: {{codes}}. Geben Sie es zuerst frei, wenn Sie es löschen wollen.",
+  "deleteManySkipped_other": "{{count}} Etiketten in Verwendung werden ausgelassen: {{codes}}. Geben Sie sie zuerst frei, wenn Sie sie löschen wollen.",
+  "deleteAssignedOnly_one": "Nichts zu löschen: Das gewählte Etikett ist in Verwendung ({{codes}}). Geben Sie es zuerst frei — das Produkt bleibt.",
+  "deleteAssignedOnly_other": "Nichts zu löschen: Alle {{count}} gewählten Etiketten sind in Verwendung ({{codes}}). Geben Sie sie zuerst frei — das Produkt bleibt.",
+  "bulkDeleteResult": "Gelöscht: {{deleted}}. Nicht gelöscht: {{failed}} — {{details}}",
   "printQueue": {
     "send": "An Drucker senden",
     "choose": "Drucker wählen",

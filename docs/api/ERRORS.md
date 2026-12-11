@@ -495,7 +495,7 @@ apart.
 | `ITEM_UNIT_DIFFERS_FROM_TEMPLATE_CONFIRMATION_REQUIRED` | {product} is kept in {template_unit}, and this quantity is given in {chosen_unit}. It will be converted into {template_unit} when saved, so confirm that {chosen_unit} is the unit you meant, or enter the quantity in {template_unit}. |
 | `ITEM_UNIT_NOT_CONVERTIBLE_TO_CARD` | {product} is kept in {template_unit}, and a quantity in {chosen_unit} cannot be converted into it. Enter the quantity in {template_unit} — or, for pieces, record on the product how much one piece weighs or holds. |
 | `LABEL_ALREADY_ASSIGNED` | Label already assigned |
-| `LABEL_IN_USE_BY_PRODUCT` | Cannot delete a label assigned to an active product. Delete the product first. |
+| `LABEL_IN_USE_BY_PRODUCT` | Cannot delete a label assigned to an active product. Free the label first — the product stays — and then delete it. |
 | `LABEL_NOT_FOUND` | Label not found |
 | `LABEL_SIZE_INVALID` | A label height and width must be > 0. |
 | `LINE_TARGET_ALREADY_RECEIVED` | This line was already received in the open receiving session; its goods stay on the shelf they were received to |
@@ -510,6 +510,7 @@ apart.
 | `LLM_CONNECTION_TEST_FAILED` | The connection test could not be completed. Check the address and try again. |
 | `LOCATION_ARCHIVED` | '{name}' is archived — restore it first, or choose a location the lists still show |
 | `LOCATION_CHAIN_STEP_INCOMPLETE` | Each step of a location chain needs an id or a name. |
+| `LOCATION_LABEL_NO_CODE` | Nothing to print: none of the chosen locations has a code. Generate one in the location's settings |
 | `LOCATION_NOT_INTERNAL` | '{name}' is a virtual location — goods can only be put away in real storage locations |
 | `MARGIN_NEGATIVE` | The margin must be 0% or more |
 | `MARGIN_TOO_HIGH` | The margin must be below 100% to give a finite price |

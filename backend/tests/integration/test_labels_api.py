@@ -348,6 +348,30 @@ class TestLabelsAPI:
             )
             assert response.status_code == status.HTTP_404_NOT_FOUND, path
 
+    async def test_deleting_a_label_on_a_product_points_at_freeing_it(
+        self, real_async_client, real_async_db_session, lbl_user, lbl_org, lbl_item
+    ):
+        """An assigned label is freed, not deleted: the refusal says so."""
+        label = LabelPool(
+            short_code='STM-USED1',
+            organization_id=lbl_org.id,
+            created_by=lbl_user.id,
+            is_assigned=True,
+            item_id=lbl_item.id,
+        )
+        real_async_db_session.add(label)
+        await real_async_db_session.commit()
+
+        response = await real_async_client.delete(
+            f'/api/v1/labels/pool/{label.id}',
+            headers=auth_headers_for(lbl_user),
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST, response.text
+        detail = response.json()['detail']
+        assert detail['code'] == 'LABEL_IN_USE_BY_PRODUCT'
+        assert 'Free the label' in detail['message']
+
     async def test_scan_label_assigned(
         self, real_async_client, real_async_db_session, lbl_user, lbl_org, lbl_item
     ):

@@ -5937,7 +5937,8 @@ export interface paths {
          * @description Shelf labels as one PNG: the code large, in Code 128, a QR if asked.
          *
          *     A location with no code to print is left out; ``X-Labels-Without-Code``
-         *     says how many were.
+         *     says how many were. When none of the chosen locations has a code, the
+         *     refusal says so and how to give one.
          */
         post: operations["location_labels_png_api_v1_printing_location_labels_png_post"];
         delete?: never;

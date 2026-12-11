@@ -567,11 +567,12 @@ describe("LabelPoolPage", () => {
    * fine until somebody uses the screen.
    */
   describe("what the page's controls do", () => {
-    const poolItem = (id: string, code: string) => ({
+    const poolItem = (id: string, code: string, assigned = false) => ({
       id,
       short_code: code,
       label_type: "GENERIC",
-      is_assigned: false,
+      is_assigned: assigned,
+      assigned_item_name: assigned ? "Router" : null,
       printed_at: null,
       is_item_deleted: false,
       description: null,
@@ -783,6 +784,80 @@ describe("LabelPoolPage", () => {
       );
       expect(await screen.findByRole("alertdialog")).toHaveTextContent(
         "Delete 2 labels? Stickers already printed with their codes are no longer recognized when they are scanned.",
+      );
+    });
+
+    it("leaves labels in use out of Delete Selected and names them", async () => {
+      servePool(2, [
+        poolItem("1", "STM-0001"),
+        poolItem("2", "STM-0002", true),
+      ]);
+      const deleted: string[] = [];
+      server.use(
+        http.delete("/api/v1/labels/pool/:id", ({ params }) => {
+          deleted.push(String(params.id));
+          return new HttpResponse(null, { status: 204 });
+        }),
+      );
+      renderPage();
+      await screen.findByText(/STM-0001/i);
+
+      fireEvent.click(screen.getByRole("checkbox", { name: "Select all" }));
+      const toolbar = await screen.findByRole("toolbar");
+      fireEvent.click(
+        within(toolbar).getByRole("button", { name: /Delete Selected/i }),
+      );
+
+      const dialog = await screen.findByRole("alertdialog");
+      expect(dialog).toHaveTextContent("Delete 1 label?");
+      expect(dialog).toHaveTextContent("1 label in use is left out: STM-0002.");
+      fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+      await waitFor(() => expect(deleted).toEqual(["1"]));
+    });
+
+    it("keeps deleting after a refused label and says what stayed", async () => {
+      servePool(3, [
+        poolItem("1", "STM-0001"),
+        poolItem("2", "STM-0002"),
+        poolItem("3", "STM-0003"),
+      ]);
+      const deleted: string[] = [];
+      server.use(
+        http.delete("/api/v1/labels/pool/:id", ({ params }) => {
+          const id = String(params.id);
+          if (id === "2") {
+            return HttpResponse.json(
+              {
+                detail: {
+                  code: "LABEL_IN_USE_BY_PRODUCT",
+                  message: "Free the label first.",
+                },
+              },
+              { status: 400 },
+            );
+          }
+          deleted.push(id);
+          return new HttpResponse(null, { status: 204 });
+        }),
+      );
+      renderPage();
+      await screen.findByText(/STM-0001/i);
+
+      fireEvent.click(screen.getByRole("checkbox", { name: "Select all" }));
+      const toolbar = await screen.findByRole("toolbar");
+      fireEvent.click(
+        within(toolbar).getByRole("button", { name: /Delete Selected/i }),
+      );
+      fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+
+      await waitFor(() => expect(deleted).toEqual(["1", "3"]));
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith(
+          expect.stringContaining(
+            "Deleted: 2. Not deleted: 1 — STM-0002: Free the label first.",
+          ),
+        ),
       );
     });
 

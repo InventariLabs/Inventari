@@ -209,6 +209,11 @@
   "deleteOne": "Excluir a etiqueta {{code}}? Um adesivo já impresso com este código deixa de ser reconhecido ao escanear.",
   "deleteMany_one": "Excluir {{count}} etiqueta? Um adesivo já impresso com o código dela deixa de ser reconhecido ao escanear.",
   "deleteMany_other": "Excluir {{count}} etiquetas? Adesivos já impressos com esses códigos deixam de ser reconhecidos ao escanear.",
+  "deleteManySkipped_one": "{{count}} etiqueta em uso fica de fora: {{codes}}. Libere a etiqueta primeiro se quiser excluí-la.",
+  "deleteManySkipped_other": "{{count}} etiquetas em uso ficam de fora: {{codes}}. Libere as etiquetas primeiro se quiser excluí-las.",
+  "deleteAssignedOnly_one": "Nada para excluir: a etiqueta escolhida está em uso ({{codes}}). Libere a etiqueta primeiro — o produto permanece.",
+  "deleteAssignedOnly_other": "Nada para excluir: as {{count}} etiquetas escolhidas estão em uso ({{codes}}). Libere as etiquetas primeiro — o produto permanece.",
+  "bulkDeleteResult": "Excluídas: {{deleted}}. Não excluídas: {{failed}} — {{details}}",
   "printQueue": {
     "send": "Enviar para a impressora",
     "choose": "Escolha uma impressora",

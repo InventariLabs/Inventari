@@ -1263,7 +1263,9 @@
         "saveFailed": "Não foi possível salvar o modelo de código",
         "printLabels": "Imprimir etiquetas",
         "giveCodes": "Atribuir códigos do modelo",
-        "printList": "Imprimir etiquetas desta lista"
+        "printList": "Imprimir etiquetas desta lista",
+        "printNeedsCode_one": "Nada para imprimir: {{names}} não tem código. Atribua um nas configurações do local.",
+        "printNeedsCode_other": "Nada para imprimir: {{names}} não têm código. Atribua um código a cada local nas suas configurações."
       }
     },
     "receiving": {
