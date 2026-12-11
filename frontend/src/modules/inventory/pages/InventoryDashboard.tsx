@@ -134,9 +134,19 @@ export default function InventoryDashboard() {
         // The link opens the list, not the rows above it. Without this, a
         // count of seven over five visible rows left two records — and the
         // short product among them — with nothing on the card saying so.
-        showAllLabel={t("common:dashboard.attention.showAll", {
-          count: attentionItems.length,
-        })}
+        // A count built while a read is still coming, or after one failed,
+        // is not the whole set, so the button waits for each read to answer:
+        // the attention lists and the location tree the zones come from.
+        showAllLabel={
+          isTreePending ||
+          isTreeError ||
+          attention.isLoading ||
+          attention.isError
+            ? undefined
+            : t("common:dashboard.attention.showAll", {
+                count: attentionItems.length,
+              })
+        }
         quiet={{
           okText: t("common:dashboard.attention.quiet"),
           linkLabel: t("common:dashboard.products"),
