@@ -46,6 +46,11 @@ says what the release does rather than what changed since them.
   supplier, custom unit, batch or user is refused, with the same "not found"
   answer as an id that does not exist. Built-in units and shared products work
   as before.
+- Notifications stop retrying a sign-in the server has refused. A tab left
+  open after its session ended kept opening a notification connection every
+  thirty seconds for as long as it stayed open, because the refusal reached
+  the browser as a dropped connection; the tab now reads the refusal, stops
+  asking, and reconnects by itself once the session is restored.
 #### Accounts and access
 
 - A temporary account lock now starts a fresh allowance when it runs out:
