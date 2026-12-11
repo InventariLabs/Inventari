@@ -29,7 +29,7 @@ export function DateTimeField({
 }) {
   const { t } = useTranslation("rentals");
   return (
-    <div className="flex flex-col gap-1">
+    <div className="space-y-1.5">
       <span className={FIELD_LABEL_CLASS}>{label}</span>
       {/* The date takes the larger share: a numeric day is longer than the
           four digits and colon of a time, and the track floors keep both
