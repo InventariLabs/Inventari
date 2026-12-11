@@ -213,6 +213,10 @@
   "deleteManySkipped_other": "{{count}} Etiketten in Verwendung werden ausgelassen: {{codes}}. Geben Sie sie zuerst frei, wenn Sie sie löschen wollen.",
   "deleteAssignedOnly_one": "Nichts zu löschen: Das gewählte Etikett ist in Verwendung ({{codes}}). Geben Sie es zuerst frei — das Produkt bleibt.",
   "deleteAssignedOnly_other": "Nichts zu löschen: Alle {{count}} gewählten Etiketten sind in Verwendung ({{codes}}). Geben Sie sie zuerst frei — das Produkt bleibt.",
+  "deleteManySkippedArchived_one": "{{count}} Etikett an einem archivierten Produkt wird ausgelassen: {{codes}}. Geben Sie es zuerst frei, wenn Sie es löschen wollen.",
+  "deleteManySkippedArchived_other": "{{count}} Etiketten an archivierten Produkten werden ausgelassen: {{codes}}. Geben Sie sie zuerst frei, wenn Sie sie löschen wollen.",
+  "deleteAssignedOnlyArchived_one": "Nichts zu löschen: Das gewählte Etikett gehört zu einem archivierten Produkt ({{codes}}). Geben Sie es zuerst frei — das archivierte Produkt bleibt.",
+  "deleteAssignedOnlyArchived_other": "Nichts zu löschen: Alle {{count}} gewählten Etiketten gehören zu archivierten Produkten ({{codes}}). Geben Sie sie zuerst frei — die archivierten Produkte bleiben.",
   "bulkDeleteResult": "Gelöscht: {{deleted}}. Nicht gelöscht: {{failed}} — {{details}}",
   "printQueue": {
     "send": "An Drucker senden",

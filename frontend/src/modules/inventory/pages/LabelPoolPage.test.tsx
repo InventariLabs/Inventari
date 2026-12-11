@@ -816,6 +816,108 @@ describe("LabelPoolPage", () => {
       await waitFor(() => expect(deleted).toEqual(["1"]));
     });
 
+    it("leaves a label on an archived product out of the count and says why", async () => {
+      servePool(2, [
+        poolItem("1", "STM-0001"),
+        { ...poolItem("2", "ARCH-0002", true), is_item_deleted: true },
+      ]);
+      const deleted: string[] = [];
+      server.use(
+        http.delete("/api/v1/labels/pool/:id", ({ params }) => {
+          deleted.push(String(params.id));
+          return new HttpResponse(null, { status: 204 });
+        }),
+      );
+      renderPage();
+      await screen.findByText(/STM-0001/i);
+
+      fireEvent.click(screen.getByRole("checkbox", { name: "Select all" }));
+      const toolbar = await screen.findByRole("toolbar");
+      fireEvent.click(
+        within(toolbar).getByRole("button", { name: /Delete Selected/i }),
+      );
+
+      const dialog = await screen.findByRole("alertdialog");
+      expect(dialog).toHaveTextContent("Delete 1 label?");
+      expect(dialog).toHaveTextContent(
+        "1 label on an archived product is left out: ARCH-0002.",
+      );
+      fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+      await waitFor(() => expect(deleted).toEqual(["1"]));
+    });
+
+    it("calls a label on an archived product archived, not in use", async () => {
+      servePool(1, [
+        { ...poolItem("1", "ARCH-0001", true), is_item_deleted: true },
+      ]);
+      renderPage();
+      await screen.findByText(/ARCH-0001/i);
+
+      fireEvent.click(screen.getByRole("checkbox", { name: "Select all" }));
+      const toolbar = await screen.findByRole("toolbar");
+      fireEvent.click(
+        within(toolbar).getByRole("button", { name: /Delete Selected/i }),
+      );
+
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith(
+          "Nothing to delete: the selected label is on an archived product (ARCH-0001). Free it first — the archived product stays.",
+        ),
+      );
+    });
+
+    it("deletes a label freed from its row although the confirmation ticked it", async () => {
+      let assigned = true;
+      const deleted: string[] = [];
+      server.use(
+        http.get("/api/v1/labels/pool", () =>
+          HttpResponse.json({
+            items: [poolItem("9", "OLD-0009", assigned)],
+            total: 1,
+            limit: 50,
+            offset: 0,
+            has_more: false,
+          }),
+        ),
+        http.post("/api/v1/labels/pool/:code/unassign", () => {
+          assigned = false;
+          return HttpResponse.json({ message: "Label is now free for reuse" });
+        }),
+        http.delete("/api/v1/labels/pool/:id", ({ params }) => {
+          deleted.push(String(params.id));
+          return new HttpResponse(null, { status: 204 });
+        }),
+      );
+      renderPage();
+      await screen.findByText(/OLD-0009/i);
+
+      fireEvent.click(
+        screen.getByRole("button", { name: "Free label OLD-0009" }),
+      );
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Free label" }),
+      );
+
+      // The refetched row is free; the dialog's click left it ticked with the
+      // row as it was, and Delete Selected must still read the freed row.
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "Delete label OLD-0009" }),
+        ).toBeInTheDocument(),
+      );
+      expect(screen.getByText("1 selected")).toBeInTheDocument();
+      const toolbar = screen.getByRole("toolbar");
+      fireEvent.click(
+        within(toolbar).getByRole("button", { name: /Delete Selected/i }),
+      );
+      const dialog = await screen.findByRole("alertdialog");
+      expect(dialog).toHaveTextContent("Delete 1 label?");
+      fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+      await waitFor(() => expect(deleted).toEqual(["9"]));
+    });
+
     it("keeps deleting after a refused label and says what stayed", async () => {
       servePool(3, [
         poolItem("1", "STM-0001"),
@@ -1152,11 +1254,12 @@ describe("LabelPoolPage", () => {
  * The list becomes one row per label, with the same actions.
  */
 describe("LabelPoolPage on a phone", () => {
-  const realMatchMedia = window.matchMedia;
+  let realMatchMedia: typeof window.matchMedia;
   let queryClient: QueryClient;
 
   beforeEach(() => {
     queryClient = createQueryClient();
+    realMatchMedia = window.matchMedia;
     mockPhoneViewport();
     server.use(
       http.get("/api/v1/labels/pool", () =>
@@ -1212,5 +1315,78 @@ describe("LabelPoolPage on a phone", () => {
         name: "Print preview of label ARCH-0001",
       }),
     ).toBeInTheDocument();
+  });
+
+  it("deletes a label freed after it was ticked, as the row now stands", async () => {
+    let assigned = true;
+    const deleted: string[] = [];
+    server.use(
+      http.get("/api/v1/labels/pool", () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: "9",
+              short_code: "OLD-0009",
+              label_type: "GENERIC",
+              is_assigned: assigned,
+              assigned_item_name: assigned ? "Router" : null,
+              printed_at: null,
+              is_item_deleted: false,
+              description: null,
+              created_at: "2026-04-02T00:00:00Z",
+            },
+          ],
+          total: 1,
+          limit: 50,
+          offset: 0,
+          has_more: false,
+        }),
+      ),
+      http.post("/api/v1/labels/pool/:code/unassign", () => {
+        assigned = false;
+        return HttpResponse.json({ message: "Label is now free for reuse" });
+      }),
+      http.delete("/api/v1/labels/pool/:id", ({ params }) => {
+        deleted.push(String(params.id));
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    render(
+      <PageHeaderContext.Provider
+        value={{ data: {}, setHeader: mockSetHeader }}
+      >
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter>
+            <LabelPoolPage />
+          </MemoryRouter>
+        </QueryClientProvider>
+      </PageHeaderContext.Provider>,
+    );
+
+    const row = await screen.findByTestId("label-phone-row");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select all" }));
+    await screen.findByText("1 selected");
+
+    fireEvent.click(
+      within(row).getByRole("button", { name: "Free label OLD-0009" }),
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Free label" }));
+
+    // The refetched row is free, so Delete Selected must judge it as free.
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Delete label OLD-0009" }),
+      ).toBeInTheDocument(),
+    );
+
+    const toolbar = screen.getByRole("toolbar");
+    fireEvent.click(
+      within(toolbar).getByRole("button", { name: /Delete Selected/i }),
+    );
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Delete 1 label?");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(deleted).toEqual(["9"]));
   });
 });

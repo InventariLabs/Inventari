@@ -215,6 +215,10 @@
   "deleteManySkipped_other": "{{count}} etiquetas en uso se quedan fuera: {{codes}}. Libere las etiquetas primero si quiere eliminarlas.",
   "deleteAssignedOnly_one": "Nada que eliminar: la etiqueta elegida está en uso ({{codes}}). Libere la etiqueta primero — el producto permanece.",
   "deleteAssignedOnly_other": "Nada que eliminar: las {{count}} etiquetas elegidas están en uso ({{codes}}). Libere las etiquetas primero — el producto permanece.",
+  "deleteManySkippedArchived_one": "{{count}} etiqueta de un producto archivado se queda fuera: {{codes}}. Libere la etiqueta primero si quiere eliminarla.",
+  "deleteManySkippedArchived_other": "{{count}} etiquetas de productos archivados se quedan fuera: {{codes}}. Libere las etiquetas primero si quiere eliminarlas.",
+  "deleteAssignedOnlyArchived_one": "Nada que eliminar: la etiqueta elegida pertenece a un producto archivado ({{codes}}). Libere la etiqueta primero — el producto archivado permanece.",
+  "deleteAssignedOnlyArchived_other": "Nada que eliminar: las {{count}} etiquetas elegidas pertenecen a productos archivados ({{codes}}). Libere las etiquetas primero — los productos archivados permanecen.",
   "bulkDeleteResult": "Eliminadas: {{deleted}}. No eliminadas: {{failed}} — {{details}}",
   "printQueue": {
     "send": "Enviar a la impresora",

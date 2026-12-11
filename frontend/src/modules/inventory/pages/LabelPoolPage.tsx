@@ -54,6 +54,10 @@ function usePoolLabels(filterStatus: string, offset: number) {
 const codeOf = (labels: LabelPool[], id: string) =>
   labels.find((l) => l.id === id)?.short_code ?? "";
 
+/** The codes of the labels a sentence names, in the order they appear. */
+const codesOf = (labels: LabelPool[]) =>
+  labels.map((label) => label.short_code).join(", ");
+
 /** Why a download failed — a refused size names its field. */
 const downloadFailure = (error: unknown, fallback: string, t: TFunction) =>
   extractApiError(error, fallback, {
@@ -173,6 +177,19 @@ export default function LabelPoolPage() {
     (l) => Boolean(l.description) || Boolean(l.assigned_item_name),
   );
 
+  // The row as it stands now, not as it stood when it was ticked: a label
+  // freed after the tick is no longer in use. Only a selection from a page
+  // the table no longer holds falls back to the copy stored with its id.
+  const selectedLabels = useMemo(
+    () =>
+      selectedIds.flatMap((id) => {
+        const label =
+          labels.find((row) => row.id === id) ?? selectedById.get(id);
+        return label ? [label] : [];
+      }),
+    [selectedIds, labels, selectedById],
+  );
+
   const previewLabels = labels.filter((l) => previewIds.includes(l.id)) || [];
   const deleteMutation = useDeleteLabel();
   const bulkDeleteMutation = useBulkDeleteLabels();
@@ -196,7 +213,7 @@ export default function LabelPoolPage() {
           typeof update === "function" ? update([...prev.keys()]) : update;
         const next = new Map<string, LabelPool>();
         for (const id of nextIds) {
-          const label = prev.get(id) ?? labels.find((row) => row.id === id);
+          const label = labels.find((row) => row.id === id) ?? prev.get(id);
           if (label) next.set(id, label);
         }
         return next;
@@ -291,30 +308,60 @@ export default function LabelPoolPage() {
           bulkDeleteMutation={bulkDeleteMutation}
           onClearSelection={() => setSelectedIds([])}
           onDeleteSelected={async () => {
-            const chosen = [...selectedById.values()];
+            const chosen = selectedLabels;
             const deletable = chosen.filter((label) => !label.is_assigned);
-            const inUse = chosen.filter((label) => label.is_assigned);
+            // A label on an archived product is still assigned, so it stays
+            // out too — but it is no longer "in use", and the sentence says
+            // the state the row's pill shows.
+            const inUse = chosen.filter(
+              (label) => label.is_assigned && !label.is_item_deleted,
+            );
+            const archived = chosen.filter(
+              (label) => label.is_assigned && label.is_item_deleted,
+            );
             if (deletable.length === 0) {
               toast.error(
-                t("labels:deleteAssignedOnly", {
-                  count: inUse.length,
-                  codes: inUse.map((label) => label.short_code).join(", "),
-                }),
+                [
+                  inUse.length > 0
+                    ? t("labels:deleteAssignedOnly", {
+                        count: inUse.length,
+                        codes: codesOf(inUse),
+                      })
+                    : "",
+                  archived.length > 0
+                    ? t("labels:deleteAssignedOnlyArchived", {
+                        count: archived.length,
+                        codes: codesOf(archived),
+                      })
+                    : "",
+                ]
+                  .filter(Boolean)
+                  .join(" "),
               );
               return;
             }
-            const skipped =
+            const skipped = [
               inUse.length > 0
-                ? ` ${t("labels:deleteManySkipped", {
+                ? t("labels:deleteManySkipped", {
                     count: inUse.length,
-                    codes: inUse.map((label) => label.short_code).join(", "),
-                  })}`
-                : "";
+                    codes: codesOf(inUse),
+                  })
+                : "",
+              archived.length > 0
+                ? t("labels:deleteManySkippedArchived", {
+                    count: archived.length,
+                    codes: codesOf(archived),
+                  })
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" ");
             if (
               await confirm({
                 title: t("common:actions.delete"),
                 message:
-                  t("labels:deleteMany", { count: deletable.length }) + skipped,
+                  t("labels:deleteMany", { count: deletable.length }) +
+                  (skipped ? ` ${skipped}` : ""),
                 variant: "danger",
                 confirmLabel: t("common:actions.delete"),
               })
@@ -334,7 +381,9 @@ export default function LabelPoolPage() {
                     }
                     const details = failed
                       .map(({ id, error }) => {
-                        const code = selectedById.get(id)?.short_code ?? id;
+                        const code =
+                          chosen.find((label) => label.id === id)?.short_code ??
+                          id;
                         return `${code}: ${extractApiError(
                           error,
                           t("common:errors.actionFailed"),

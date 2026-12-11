@@ -1376,6 +1376,62 @@ describe("DocumentsLocationsPage — codes and shelf labels", () => {
     error.mockRestore();
   });
 
+  it("prints a location whose code was given after it was ticked", async () => {
+    const previewed: unknown[] = [];
+    const shelf = { ...shelfA, short_code: null as string | null };
+    serveOverview({
+      tree: [{ ...warehouse, children: [shelf] }],
+    });
+    server.use(
+      http.post("/api/v1/locations/:id/number", () => {
+        shelf.short_code = "A-01";
+        return HttpResponse.json({
+          changes: [
+            {
+              id: "shelf-a",
+              name: "Shelf A",
+              old_code: null,
+              new_code: "A-01",
+            },
+          ],
+          codes: shelfCodes,
+        });
+      }),
+      http.post("/api/v1/printing/location-labels/png", async ({ request }) => {
+        previewed.push(await request.json());
+        return new HttpResponse(new Uint8Array([0x89, 0x50]), {
+          headers: { "Content-Type": "image/png" },
+        });
+      }),
+      http.get("/api/v1/printing/agents", () => HttpResponse.json([])),
+    );
+    const error = vi.spyOn(toast, "error").mockImplementation(() => "");
+    render(<DocumentsLocationsPage />);
+
+    await userEvent.click(
+      await screen.findByRole("checkbox", { name: "Select Shelf A" }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Renumber by template" }),
+    );
+    await userEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Renumber by template",
+      }),
+    );
+
+    // The refetched row carries the code; the tick stays with it.
+    expect(await screen.findByText("A-01")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Print labels" }));
+
+    await waitFor(() => expect(previewed.length).toBeGreaterThan(0));
+    expect(previewed.at(-1)).toMatchObject({ location_ids: ["shelf-a"] });
+    expect(error).not.toHaveBeenCalledWith(
+      expect.stringContaining("has no code"),
+    );
+    error.mockRestore();
+  });
+
   it("prints the labels of the whole list without selecting a row first", async () => {
     const previewed: unknown[] = [];
     serveOverview();
