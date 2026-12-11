@@ -1210,6 +1210,7 @@ name invented here has nowhere to hide.
 | `category` | `'core' \| 'business' \| 'analytics' \| 'integrations' \| 'system' \| 'other'` | `'other'` | Where the module sits in the store |
 | `optional_requires` | `list[str]` | `[]` | Modules this one integrates with but does not depend on; enabling is allowed without them and the store says so |
 | `is_reference` | `bool` | `False` | A worked example: registered and testable, but not offered in the store or switched on by default |
+| `not_released` | `bool` | `False` | The module ships in the code but is not part of a release yet: a production instance neither offers nor enables it — see [A module that is not released yet](#a-module-that-is-not-released-yet) |
 | `has_settings_schema` | `bool` | `False` | Declares that the module has per-organization settings (a `settings_schema`); a test keeps the two in step |
 | `homepage` | `str \| None` | `None` | Project page, carried from `module.yaml` at install time |
 | `capabilities` | `list[str]` | `[]` | Declared resources: `network`, `filesystem`, `process`, `database`. Not a security boundary (ADR-019) — it is shown to operators on the store card, so say what the module really touches |
@@ -1219,6 +1220,19 @@ name invented here has nowhere to hide.
 | `requires_api_key` | `bool` | `False` | Whether an API key is required to use the module |
 | `author` | `str \| None` | `None` | Author name |
 | `license` | `str \| None` | `None` | SPDX identifier |
+
+### A module that is not released yet
+
+A module built over several releases lands on `dev` step by step, and a release is cut from `dev` with whatever has landed. Mark the module `"not_released": true` in its `manifest.json` in the branch of its first step, and the release leaves it out without a branch kept apart from `dev`.
+
+What the field does depends on one setting, `ALLOW_UNRELEASED_MODULES`, whose default is off:
+
+- **Off (a production instance).** The module is absent from the module list. No path switches it on — the modules toggle, a product-profile switch, onboarding, focus mode, an always-on grant or the default of an organization that stored no choice — and its routes answer `403` as for any module that is off. An organization that already has it enabled finds it off and hidden; its stored data and its entry in `enabled_modules` stay as they were.
+- **On (a development or test stack).** The module behaves as one without the field, so it is built and tested, end-to-end specs included. `docker-compose.yml` and the CI workflow turn it on; the production compose does not set it, and `.env.example` documents it.
+
+Changes the module needs in the core (a new door, a warehouse rule) are ordinary core changes: they carry no mark and ship in the release that contains them.
+
+The module's **last step removes the field**, in its own branch, and moves the module's entries from *Not yet released* into *Added*, *Changed* or *Fixed* (see *Changelog* in `AGENTS.md`). Until then a release cut leaves those entries under `## Unreleased`, so the release notes name nothing the release does not offer.
 
 ### Icons
 

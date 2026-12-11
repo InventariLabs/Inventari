@@ -283,7 +283,9 @@ or an installation ships only in a minor release, is marked **Breaking** in
 `CHANGELOG.md` and says what the affected party must do. A patch release (the
 third number of the version) is cut only for a security fix, data loss or an
 upgrade that breaks; nothing else waits for one. The maintainers cut the
-release: they turn `## Unreleased` into the version's section, bring the
+release: they turn `## Unreleased` into the version's section (the *Not yet released*
+group, which holds the entries of a module whose manifest says `not_released`,
+stays under a fresh `## Unreleased`), bring the
 version numbers (listed in `AGENTS.md`, "Changelog") to it, add the release
 database below, push `main` and the tag, and publish the GitHub release, which
 attaches the installer.

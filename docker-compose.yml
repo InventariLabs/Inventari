@@ -156,6 +156,9 @@ services:
       PREVIOUS_ENCRYPTION_KEY: ${PREVIOUS_ENCRYPTION_KEY:-}
       FRONTEND_URL: http://localhost:5173
       DEBUG: ${DEBUG:-true}
+      # A module marked not_released in its manifest works on this stack so it
+      # can be built and tested; the production compose leaves it off.
+      ALLOW_UNRELEASED_MODULES: ${ALLOW_UNRELEASED_MODULES:-true}
       LOAD_TESTING: ${LOAD_TESTING:-false}
       TESTING: ${TESTING:-false}
       # TESTING is refused with DEBUG=false unless acknowledged (config.py).

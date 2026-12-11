@@ -80,6 +80,15 @@ The author writes it and the reviewer checks it.
   configuration variable, a stored format) is marked **Breaking** and says
   what the affected party must do.
 - Refactors, tests, baselines and CI changes get no entry.
+- A change to a module whose manifest says `"not_released": true` (see
+  `MODULES_GUIDE.md`, *A module that is not released yet*) is not something a
+  release offers, so its entry goes under `## Unreleased` in a *Not yet
+  released* group (created with the first such entry), headed by the module's
+  name. A release cut turns the other
+  groups into the version's section and leaves *Not yet released* under
+  `## Unreleased`, so the release notes name no feature the release does not
+  offer. The step that removes the mark moves the module's entries into the
+  groups above, in the release that carries it.
 - A branch that ships something the README's *What's next* names removes it
   from that paragraph in the same change.
 - When a release is cut, `## Unreleased` becomes `## v<version> - <date>` and

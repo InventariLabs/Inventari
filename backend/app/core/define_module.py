@@ -76,6 +76,7 @@ def _manifest_to_metadata(manifest: ModuleManifest) -> ModuleMetadata:
         module_type=manifest.module_type,
         category=manifest.category,
         is_reference=manifest.is_reference,
+        not_released=manifest.not_released,
         requires=list(manifest.requires),
         optional_requires=list(manifest.optional_requires),
         capabilities=[str(capability) for capability in manifest.capabilities],

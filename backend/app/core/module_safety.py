@@ -100,6 +100,25 @@ ALWAYS_ON_MODULES = {
 ALWAYS_ON_SHIPPED_MODULES = frozenset(ALWAYS_ON_MODULES & REPO_SHIPPED_MODULES)
 
 
+def is_withheld(module_name: str) -> bool:
+    """Whether *module_name* is a module this instance keeps off.
+
+    A module whose manifest says ``not_released`` is withheld unless the
+    instance sets ``ALLOW_UNRELEASED_MODULES``. A withheld module is hidden
+    from the module list, refused by every path that switches a module on,
+    and off wherever enablement is read, whatever an organization stored.
+    Its data stays where it is.
+    """
+    from app.config import settings
+
+    if settings.ALLOW_UNRELEASED_MODULES:
+        return False
+    from app.core.module_registry import module_registry
+
+    registered = module_registry.get(module_name)
+    return registered is not None and registered.metadata.not_released
+
+
 def is_always_on(module_name: str) -> bool:
     """Whether *module_name* is effectively always-on.
 
@@ -113,7 +132,7 @@ def is_always_on(module_name: str) -> bool:
     alone. (A shipped name cannot be impersonated by a drop — the
     repository's own directory already stands on that path.)
     """
-    if module_name not in ALWAYS_ON_MODULES:
+    if module_name not in ALWAYS_ON_MODULES or is_withheld(module_name):
         return False
     if module_name in ALWAYS_ON_SHIPPED_MODULES:
         return True

@@ -216,6 +216,12 @@ class Settings(BaseSettings):
     # its own fake store where a test needs one.
     TESTING_TOKEN_REVOCATION: bool = True
     STRICT_STARTUP: bool = False
+    # A module whose manifest says ``not_released`` ships in the code but is
+    # hidden and cannot be switched on unless this is true (MODULES_GUIDE.md,
+    # "A module that is not released yet"). Off is the production behaviour;
+    # the development compose file and the test runs turn it on so the module
+    # is built and tested while it waits.
+    ALLOW_UNRELEASED_MODULES: bool = False
 
     # Logging
     LOG_LEVEL: str = 'INFO'
