@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readableQty } from "@/modules/maker/lib/readableQty";
+import { coarserUnitOf, readableQty } from "@/modules/maker/lib/readableQty";
 
 describe("a small amount reads in the finer unit", () => {
   it("says 18 g, not 0.018 kg", () => {
@@ -27,5 +27,18 @@ describe("a small amount reads in the finer unit", () => {
     expect(readableQty("0", "kg").symbol).toBe("kg");
     expect(readableQty("0.5", "pcs").symbol).toBe("pcs");
     expect(readableQty(null, "kg").qty).toBe("");
+  });
+});
+
+describe("a fine unit's price reads in the coarse one", () => {
+  it("names the kilogram a gram price is quoted in", () => {
+    expect(coarserUnitOf("g")).toEqual({ symbol: "kg", factor: 1000 });
+    expect(coarserUnitOf("ml")).toEqual({ symbol: "l", factor: 1000 });
+  });
+
+  it("leaves a unit with no coarse neighbour as it is", () => {
+    expect(coarserUnitOf("kg")).toBeNull();
+    expect(coarserUnitOf("pcs")).toBeNull();
+    expect(coarserUnitOf(null)).toBeNull();
   });
 });

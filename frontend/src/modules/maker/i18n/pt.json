@@ -730,6 +730,7 @@
     "addStockTitle": "Adicionar o que você tem",
     "addStockHint": "Quanto você tem e quanto custou. O custo de um lote é calculado a partir disso; o preço pode ficar de fora.",
     "location": "Local",
+    "locationPlaceholder": "Escolher um local",
     "noLocations": "Nenhum local disponível",
     "quantity": "Quantidade",
     "paid": "Pago",
