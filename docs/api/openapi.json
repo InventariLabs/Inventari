@@ -49442,6 +49442,11 @@
             ],
             "title": "Group Name"
           },
+          "meta_data": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Meta Data"
+          },
           "notes": {
             "anyOf": [
               {
@@ -81257,6 +81262,11 @@
             ],
             "title": "Cancel Reason"
           },
+          "meta_data": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Meta Data"
+          },
           "produced_item_id": {
             "anyOf": [
               {
@@ -86112,6 +86122,11 @@
             "title": "Consumption Rule",
             "default": "WARN"
           },
+          "meta_data": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Meta Data"
+          },
           "is_default": {
             "type": "boolean",
             "title": "Is Default"
@@ -87987,6 +88002,11 @@
             ],
             "title": "Consumption Rule",
             "default": "WARN"
+          },
+          "meta_data": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Meta Data"
           },
           "is_default": {
             "type": "boolean",

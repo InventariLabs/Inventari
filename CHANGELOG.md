@@ -180,6 +180,17 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- **For module authors**: Production opens entry points for a trade's own
+  add-ons. A module that lists `maker` under `requires` can draw a panel on the
+  recipe page and a section on the batch page (`maker_recipe_extra`,
+  `maker_batch_extra`); hear `maker.batch_started`, `maker.portion_added` and
+  `maker.batch_finished`, with what went in, what came out and the loss; keep
+  its own fields on a recipe, a recipe line and a batch (the REST reads return
+  them as `meta_data`); supply label rules for its products; and create a
+  recipe with its lines, or a batch sized from a base ingredient, under the
+  same checks as the screens. Stock posting, costing and batch numbering stay
+  with Production. `examples/cured_meats` is a worked example. The upgrade
+  adds a `meta_data` column to three Production tables.
 - The frontend module SDK exports `Table` and `Th` for a list's table and its
   sortable headings, `TableOrCards` for the switch to cards on a phone, and
   `useFilteredList` for search, filters and page held in the address.

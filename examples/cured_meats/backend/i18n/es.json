@@ -1,0 +1,5 @@
+{
+  "salt_above_limit": "Una receta puede usar como máximo {limit} g de sal nitrificada por kg de carne: así el nitrito añadido queda dentro del límite europeo de 150 mg/kg.",
+  "recipe_not_set_up": "Primero indica en la receta el ingrediente base y la sal nitrificada.",
+  "not_a_cured_batch": "Este lote no se hizo con la calculadora de curado."
+}

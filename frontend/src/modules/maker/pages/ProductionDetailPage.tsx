@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { Hammer, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
+import { TypedSlot } from "@/module-sdk";
 import { isNotFoundError } from "@/lib/errors";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
@@ -325,6 +326,9 @@ export default function ProductionDetailPage() {
           <RunAttachmentsSection orderId={order.id} />
         </>
       )}
+
+      {/* A trade add-on's log of the batch, after what production shows. */}
+      <TypedSlot name="maker_batch_extra" data={{ order }} />
 
       <CompleteRunDialog
         order={order}

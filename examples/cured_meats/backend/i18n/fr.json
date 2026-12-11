@@ -1,0 +1,5 @@
+{
+  "salt_above_limit": "Une recette peut utiliser au plus {limit} g de sel nitrité par kg de viande : cela garde le nitrite ajouté sous la limite européenne de 150 mg/kg.",
+  "recipe_not_set_up": "Réglez d’abord l’ingrédient de base et le sel nitrité dans la recette.",
+  "not_a_cured_batch": "Ce lot n’a pas été fait avec le calculateur de salaison."
+}

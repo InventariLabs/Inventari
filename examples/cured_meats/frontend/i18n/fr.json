@@ -1,0 +1,31 @@
+{
+  "calculator": {
+    "title": "Sel nitrité",
+    "base": "Viande sur la balance",
+    "saltPerKg": "Sel nitrité par kg de viande (g)",
+    "meatKg": "Viande (kg)",
+    "result": "{{salt}} g de sel nitrité pour {{kg}} kg de viande",
+    "save": "Enregistrer",
+    "saved": "Enregistré dans la recette.",
+    "saveFailed": "Les réglages n’ont pas été enregistrés. Réessayez.",
+    "limit": "Au plus {{limit}} g par kg garde le nitrite ajouté sous la limite européenne."
+  },
+  "log": {
+    "title": "Journal de salaison",
+    "empty": "Rien n’est encore noté.",
+    "temperature": "Température (°C)",
+    "note": "Note",
+    "add": "Ajouter un relevé",
+    "addFailed": "Le relevé n’a pas été enregistré. Réessayez.",
+    "portion_added": "Portion ajoutée : {{qty}}",
+    "batch_finished": "Terminé : {{out}} obtenus",
+    "batch_started": "Démarré",
+    "reading": "Relevé : {{temperature}} °C"
+  },
+  "permissions": {
+    "read": "Voir les données de salaison",
+    "readDesc": "Voir les réglages de salaison des recettes et le journal d’un lot.",
+    "write": "Modifier les données de salaison",
+    "writeDesc": "Régler le sel nitrité d’une recette et noter des relevés dans le journal d’un lot."
+  }
+}

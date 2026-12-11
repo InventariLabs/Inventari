@@ -1,0 +1,5 @@
+{
+  "salt_above_limit": "A recipe may use at most {limit} g of curing salt per kg of meat: that keeps the added nitrite within the EU limit of 150 mg/kg.",
+  "recipe_not_set_up": "Set the base ingredient and the curing salt on the recipe first.",
+  "not_a_cured_batch": "This batch was not made with the curing calculator."
+}
