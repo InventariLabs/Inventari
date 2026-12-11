@@ -24,6 +24,13 @@ says what the release does rather than what changed since them.
   refused, and says how many were deleted and which stayed, with the reason.
   Deleting a label assigned to a product now points at Free label, which
   keeps the product, instead of only at deleting the product.
+- A production run started from its ingredients accepts one product on two
+  lines: a shoulder trimmed into meat class I and class II, or a class filled
+  with the product another line already takes. Both were refused with "An
+  ingredient is listed more than once". Closing the run asks about that
+  product once, and an amount used that differs is shared between its lines in
+  proportion to what went into each. The unit field of a class filled with
+  another product is now named after that product.
 - Exporting the movement ledger, the stock on a date, the value statement or
   a batch trace no longer stalls the rest of the application while the
   spreadsheet is written. A 50,000-row movement export took about eight

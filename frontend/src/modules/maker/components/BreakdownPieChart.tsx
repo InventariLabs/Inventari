@@ -46,9 +46,10 @@ export function BreakdownPieChart({ breakdown }: BreakdownPieChartProps) {
   const slices = useMemo(() => {
     const ingredients = breakdown.entries
       .filter((e) => e.cost !== null)
-      .map((e) => ({
+      .map((e, index) => ({
         name: e.child_template_name ?? shortTemplateId(e.child_template_id),
-        fullId: e.child_template_id,
+        // A run may take one ingredient on two lines, so the id alone is no key.
+        fullId: `${e.child_template_id}:${index}`,
         value: Number(e.cost ?? "0"),
         percentage: e.percentage_of_total,
       }));

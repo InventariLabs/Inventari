@@ -3,6 +3,7 @@ import {
   act,
   fireEvent,
   render,
+  renderHook,
   screen,
   waitFor,
   within,
@@ -20,6 +21,7 @@ import {
   type PreselectedProduct,
 } from "@/modules/maker/hooks/useProductionSheet";
 import { useCompleteRun } from "@/modules/maker/hooks/useCompleteRun";
+import { useIngredientRun } from "@/modules/maker/hooks/useIngredientRun";
 import { productionApi } from "@/modules/maker/api/production";
 import { batchesApi } from "@/modules/maker/api/batches";
 import { recipeApi } from "@/modules/maker/api/recipes";
@@ -740,5 +742,57 @@ describe("the recipe's yields", () => {
     expect(update).toHaveBeenCalledWith("recipe-1", {
       batch_yield_qty: "7.5000",
     });
+  });
+});
+
+describe("one cut filling two classes", () => {
+  it("is stated once for each class it fills", async () => {
+    const meat = (id: string, name: string, group: string) => ({
+      template_id: id,
+      name,
+      batch_qty: "1",
+      uom_id: "kg",
+      uom_symbol: "kg",
+      group_name: group,
+    });
+    vi.spyOn(productionApi, "estimate").mockResolvedValue({
+      recipe_id: "recipe-1",
+      method: "WEIGHT",
+      batch_yield_qty: "2",
+      ingredients: [
+        meat("shoulder", "Pork shoulder", "Class I"),
+        meat("belly", "Pork belly", "Class II"),
+      ],
+      planned_qty: "2",
+      batches: "1",
+    });
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const { result } = renderHook(
+      () => useIngredientRun({ templateId: "sausage", recipeId: null }, true),
+      {
+        wrapper: ({ children }) => (
+          <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        ),
+      },
+    );
+    await waitFor(() => expect(result.current.rows).toHaveLength(2));
+
+    act(() =>
+      result.current.setProduct("belly", {
+        id: "shoulder",
+        name: "Pork shoulder",
+      }),
+    );
+
+    await waitFor(
+      () =>
+        expect(result.current.input?.ingredients).toEqual([
+          { template_id: "shoulder", qty: "1", uom_id: "kg" },
+          { template_id: "shoulder", qty: "1", uom_id: "kg", fills: "belly" },
+        ]),
+      { timeout: 3000 },
+    );
   });
 });

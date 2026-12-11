@@ -48,4 +48,21 @@ describe("BreakdownPieChart — the legend follows its labels", () => {
     const label = within(legend).getByText(longName);
     expect(label).toHaveClass("row-name");
   });
+
+  it("lists a product taken on two lines once for each, under its own key", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const [entry] = breakdown.entries;
+
+    render(
+      <BreakdownPieChart
+        breakdown={{ ...breakdown, entries: [entry, { ...entry }] }}
+      />,
+    );
+
+    expect(
+      within(screen.getByRole("list")).getAllByText(longName),
+    ).toHaveLength(2);
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
+  });
 });
