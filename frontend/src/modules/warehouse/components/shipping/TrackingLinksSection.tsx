@@ -91,7 +91,7 @@ export function TrackingLinksSection() {
           {rows.map((row) => (
             <div
               key={row.key}
-              className="grid grid-cols-1 gap-2 sm:grid-cols-[12rem_1fr_auto] sm:items-end"
+              className="field-row grid grid-cols-1 gap-2 sm:grid-cols-[12rem_1fr_auto]"
             >
               <Input
                 label={t("shipping.carrier")}

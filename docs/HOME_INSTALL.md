@@ -76,9 +76,16 @@ On each phone, and on any computer that should open Inventari:
    [tailscale.com/download](https://tailscale.com/download).
 2. Sign in with the account the installation used, and leave Tailscale
    switched on.
-3. Open the address the installation printed and sign in. To keep it as an
-   app: *Share → Add to Home Screen* on an iPhone, *⋮ → Add to Home screen*
-   on Android.
+3. Open the address the installation printed and sign in. To install it as an
+   app: in Chrome or Edge choose **Install** in the address bar or the browser
+   menu (*⋮ → Add to Home screen* on Android), and on an iPhone use
+   *Share → Add to Home Screen*. The same **Install** button is in Chrome or
+   Edge on a computer. The installed app gets its own icon and opens in its own
+   window, without the address bar.
+
+The app has no offline mode: it needs the connection to the Inventari computer,
+and every open loads the current page. There is no stored copy to fall back on,
+so a new release shows up the next time the app opens.
 
 The address works away from home too, wherever the phone has internet, and
 only on devices signed in to your Tailscale network.

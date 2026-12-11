@@ -92,3 +92,13 @@ describe("Input", () => {
     expect(screen.getByTestId("right-icon")).toBeInTheDocument();
   });
 });
+
+describe("Input in a row of fields", () => {
+  it("marks its hint as a note, so the row lines up by the tops", () => {
+    render(<Input label="Name" description="As on the invoice" />);
+
+    expect(screen.getByText("As on the invoice")).toHaveAttribute(
+      "data-field-note",
+    );
+  });
+});

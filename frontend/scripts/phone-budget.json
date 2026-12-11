@@ -9,13 +9,14 @@
       "chunks": [
         "LoginPage"
       ],
+      "signedOut": true,
       "budget": {
-        "jsKiB": 430,
+        "jsKiB": 310,
         "loadMs": 5500
       },
       "measured": {
-        "loadMs": 4014,
-        "wireKiB": 403.6,
+        "loadMs": 3554,
+        "wireKiB": 300.8,
         "runs": 3,
         "date": "2026-12-10"
       }
@@ -29,8 +30,8 @@
         "loadMs": 8500
       },
       "measured": {
-        "loadMs": 6014,
-        "wireKiB": 521.8,
+        "loadMs": 6031,
+        "wireKiB": 522.1,
         "runs": 3,
         "date": "2026-12-10"
       }
@@ -40,12 +41,12 @@
         "DocumentsTodoPage"
       ],
       "budget": {
-        "jsKiB": 565,
+        "jsKiB": 570,
         "loadMs": 8000
       },
       "measured": {
-        "loadMs": 5516,
-        "wireKiB": 584.1,
+        "loadMs": 5509,
+        "wireKiB": 584.4,
         "runs": 3,
         "date": "2026-12-10"
       }
@@ -59,8 +60,8 @@
         "loadMs": 10000
       },
       "measured": {
-        "loadMs": 6521,
-        "wireKiB": 538.1,
+        "loadMs": 6535,
+        "wireKiB": 538.3,
         "runs": 3,
         "date": "2026-12-10"
       }
@@ -74,8 +75,8 @@
         "loadMs": 11000
       },
       "measured": {
-        "loadMs": 9087,
-        "wireKiB": 851.2,
+        "loadMs": 6603,
+        "wireKiB": 542.5,
         "runs": 3,
         "date": "2026-12-10"
       }
@@ -85,12 +86,12 @@
         "DocumentHistoryPage"
       ],
       "budget": {
-        "jsKiB": 535,
+        "jsKiB": 540,
         "loadMs": 8000
       },
       "measured": {
-        "loadMs": 5560,
-        "wireKiB": 561.6,
+        "loadMs": 5566,
+        "wireKiB": 561.9,
         "runs": 3,
         "date": "2026-12-10"
       }
@@ -104,8 +105,8 @@
         "loadMs": 7500
       },
       "measured": {
-        "loadMs": 5525,
-        "wireKiB": 571.7,
+        "loadMs": 5561,
+        "wireKiB": 572.4,
         "runs": 3,
         "date": "2026-12-10"
       }

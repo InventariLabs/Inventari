@@ -8,15 +8,15 @@ import Root from "./Root";
 import { initWebVitals } from "./utils/webVitals";
 import { watchSystemTheme } from "./store/themeStore";
 import { installToastDefaults } from "./lib/toastDefaults";
+import { unregisterLeftoverServiceWorkers } from "./lib/serviceWorkerCleanup";
 import { installStaleChunkRecovery } from "./lib/staleChunk";
 
-// Clean up old Service Workers (since PWA is currently disabled)
+// Installability comes from the manifest alone, so this build registers no
+// service worker and keeps no cache. Any registration at this origin is a
+// leftover from an earlier build; removing it drops that build's precache
+// and navigation fallback, and the next open fetches the current document.
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.getRegistrations().then((registrations) => {
-    for (const registration of registrations) {
-      registration.unregister();
-    }
-  });
+  unregisterLeftoverServiceWorkers(navigator.serviceWorker);
 }
 
 initWebVitals();

@@ -21,6 +21,7 @@ import { useDocumentLanguage } from "./hooks/useDocumentLanguage";
 import { useNativeValidationMessages } from "./hooks/useNativeValidationMessages";
 import { useAuthStore } from "./store/authStore";
 import { useModules } from "./contexts/ModulesContext";
+import { loadModuleCatalogs } from "./i18n/config";
 import { FocusLockGate } from "./components/FocusLockGate";
 import {
   moduleRegistry,
@@ -203,29 +204,37 @@ function App({ initialEntries }: AppProps = {}) {
   const [registeredFor, setRegisteredFor] = useState<readonly string[] | null>(
     null,
   );
-  // The enabled modules whose chunk did not import. Their routes are not in
-  // the router, so without this the reader met Page Not Found on a module
-  // that is switched on.
-  const [failedModules, setFailedModules] = useState<readonly string[]>([]);
+  // Whether an enabled module's code or a module's translations did not
+  // arrive. Without the code its routes are not in the router, and the reader
+  // would meet Page Not Found on a module that is switched on; without the
+  // translations, a screen of keys.
+  const [chunksFailed, setChunksFailed] = useState(false);
   useEffect(() => {
     // The context hands the default install's list while the real one is in
     // flight — importing eighteen modules off that guess is exactly the
     // waste this replaced, and the gate above keeps the screen up anyway.
     // The list that survived a failed read is empty on purpose; a retry
     // re-runs this with whatever it brings.
-    if (!isAuthenticated || isLoadingModules) return;
+    if (!isAuthenticated) return;
+    // Every module's translations, whatever the list says, so they are asked
+    // for beside it: one request per module, which after it would cost a
+    // reader on a slow phone several more round trips.
+    const catalogs = loadModuleCatalogs();
+    if (isLoadingModules) return;
     let cancelled = false;
-    registerModules(enabledModules).then((failed) => {
-      if (cancelled) return;
-      setFailedModules(failed);
-      // ModulesContext applied the overrides when this list changed —
-      // before these imports landed, so modules bringing i18n or theme
-      // overrides had nothing in the registry to override with. Now they
-      // are in, and the application has to read them again.
-      moduleRegistry.applyI18nOverrides(enabledModules);
-      moduleRegistry.applyThemeOverrides(enabledModules);
-      setRegisteredFor(enabledModules);
-    });
+    Promise.all([registerModules(enabledModules), catalogs]).then(
+      ([failed, translated]) => {
+        if (cancelled) return;
+        setChunksFailed(failed.length > 0 || !translated);
+        // ModulesContext applied the overrides when this list changed —
+        // before these imports landed, so modules bringing i18n or theme
+        // overrides had nothing in the registry to override with. Now they
+        // are in, and the application has to read them again.
+        moduleRegistry.applyI18nOverrides(enabledModules);
+        moduleRegistry.applyThemeOverrides(enabledModules);
+        setRegisteredFor(enabledModules);
+      },
+    );
     return () => {
       cancelled = true;
     };
@@ -301,9 +310,10 @@ function App({ initialEntries }: AppProps = {}) {
   // button names the attempt in flight. `authUnavailable` stands through the
   // retry for exactly this reason — see authStore.checkAuth.
   // The registration gate stands next to the two loads it depends on: the
-  // module list and the module chunks themselves. Signed out, neither runs —
-  // the sign-in screen needs no module registry, and holding it behind a
-  // spinner would be waiting for work that is never coming.
+  // module list, then the module chunks and their translations. Signed out,
+  // none runs — the sign-in screen needs no module registry and reads the
+  // core's translations alone, and holding it behind a spinner would be
+  // waiting for work that is never coming.
   if (
     (isLoading && !authUnavailable) ||
     isLoadingModules ||
@@ -320,10 +330,10 @@ function App({ initialEntries }: AppProps = {}) {
     return <ModulesUnavailable onRetry={refreshModules} />;
   }
 
-  // A module that is on but whose code did not arrive has no routes. Say so
-  // and offer a reload: it fetches the current index.html, so a chunk renamed
-  // by a deploy is found under its new name.
-  if (failedModules.length > 0) {
+  // Part of a module did not arrive. Say so and offer a reload: it fetches
+  // the current index.html, so a chunk renamed by a deploy is found under its
+  // new name.
+  if (chunksFailed) {
     return (
       <ModulesUnavailable
         reason="chunks"

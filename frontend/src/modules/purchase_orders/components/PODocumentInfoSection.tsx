@@ -66,7 +66,7 @@ export function PODocumentInfoSection({
         <p className="text-sm text-on-secondary">{hint}</p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 items-end gap-4">
+      <div className="field-row grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1">
           <SearchableCombobox
             id={PO_PARTNER_FIELD_ID}
@@ -86,7 +86,9 @@ export function PODocumentInfoSection({
           {/* The rule lived on the receipt, three screens away, in English
 . Say it where the supplier can still be picked. */}
           {!partnerId && (
-            <p className="text-xs text-on-muted">{partnerRequiredHint}</p>
+            <p data-field-note className="text-xs text-on-muted">
+              {partnerRequiredHint}
+            </p>
           )}
         </div>
         <DateInput

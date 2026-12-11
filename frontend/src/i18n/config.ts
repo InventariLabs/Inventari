@@ -19,15 +19,23 @@ import { SUPPORTED_LANGUAGES, type Language, resolveLang } from "./languages";
  * emits them as chunks of their own and the browser fetches the language it
  * needs. Which one that is, is known before the first render — it comes from
  * localStorage or the browser — so nothing flashes in English on the way.
+ *
+ * `initI18n` fetches the core's namespaces alone, which is all a page reached
+ * without an account reads. A module's namespace is fetched by
+ * {@link loadModuleCatalogs}, awaited before anything of the module is drawn.
  */
 type Bundle = Record<string, unknown>;
-type Loader = () => Promise<{ default: Bundle }>;
+type Loader = () => Promise<Bundle>;
 
-const coreLocales = import.meta.glob<{ default: Bundle }>("./locales/*/*.json");
+// The default export alone: asked for the whole module, the bundler also
+// emits an export for every top-level key of every file.
+const coreLocales = import.meta.glob<Bundle>("./locales/*/*.json", {
+  import: "default",
+});
 
-const moduleLocales = import.meta.glob<{ default: Bundle }>(
-  "../modules/*/i18n/*.json",
-);
+const moduleLocales = import.meta.glob<Bundle>("../modules/*/i18n/*.json", {
+  import: "default",
+});
 
 /**
  * `${language}/${namespace}` → the import that fetches it.
@@ -36,14 +44,15 @@ const moduleLocales = import.meta.glob<{ default: Bundle }>(
  * the file under `modules/equipment/i18n/`.
  */
 const LOADERS: Record<string, Loader> = {};
-const NAMESPACES = new Set<string>();
+const CORE_NAMESPACES = new Set<string>();
+const MODULE_NAMESPACES = new Set<string>();
 
 for (const [path, load] of Object.entries(coreLocales)) {
   const match = path.match(/locales\/(\w+)\/(\w+)\.json$/);
   if (!match) continue;
   const [, lang, ns] = match;
   LOADERS[`${lang}/${ns}`] = load;
-  NAMESPACES.add(ns);
+  CORE_NAMESPACES.add(ns);
 }
 
 for (const [path, load] of Object.entries(moduleLocales)) {
@@ -52,7 +61,7 @@ for (const [path, load] of Object.entries(moduleLocales)) {
   const [, ns, lang] = match;
   if (!SUPPORTED_LANGUAGES.includes(lang as Language)) continue;
   LOADERS[`${lang}/${ns}`] = load;
-  NAMESPACES.add(ns);
+  MODULE_NAMESPACES.add(ns);
 }
 
 /**
@@ -65,7 +74,7 @@ for (const [path, load] of Object.entries(moduleLocales)) {
  * namespace the ordering guarantee reaches from one it does not.
  */
 export function servedNamespaces(): Set<string> {
-  return new Set(NAMESPACES);
+  return new Set([...CORE_NAMESPACES, ...MODULE_NAMESPACES]);
 }
 
 /** A catalog that has just been merged into the i18next store. */
@@ -115,12 +124,11 @@ const dynamicBundles: BackendModule = {
       return;
     }
     load().then(
-      (module) => {
+      (catalog) => {
         // `callback` hands the bundle to i18next synchronously, so by the
         // time it returns the catalog is in the store and the listeners see
         // the same state i18next does.
-        callback(null, module.default as never);
-        const catalog = module.default as Record<string, unknown>;
+        callback(null, catalog as never);
         catalogListeners.forEach((listener) => {
           listener(language, namespace, catalog);
         });
@@ -197,8 +205,11 @@ export async function initI18n(): Promise<typeof i18n> {
       // it renders the key.
       returnEmptyString: true,
       defaultNS: "common",
-      ns: [...NAMESPACES],
-      preload: [lang],
+      ns: [...CORE_NAMESPACES],
+      // Every module's catalog is a request of its own, asked for together.
+      // At i18next's default of ten at a time the signed-in start would wait
+      // three round trips for them.
+      maxParallelReads: CORE_NAMESPACES.size + MODULE_NAMESPACES.size,
       // A missing key asks for English, once, instead of having it carried
       // beside every language. `current` names the language that missed, so
       // the handler never asks for English when English is the miss.
@@ -220,7 +231,8 @@ export async function initI18n(): Promise<typeof i18n> {
         if (!languages.includes("en")) void loadEnglish();
       },
       // The screens read their namespaces synchronously; everything they can
-      // ask for is in memory by the time the first one mounts.
+      // ask for is in memory by the time the first one mounts (see
+      // `loadModuleCatalogs`).
       react: { useSuspense: false },
 
       interpolation: {
@@ -262,14 +274,36 @@ export async function initI18n(): Promise<typeof i18n> {
 }
 
 /**
+ * Fetch module catalogs, on top of the core's: every module's unless named.
+ *
+ * The signed-in application awaits this before its first render, and a page
+ * without an account that draws a module's screen awaits it for that module.
+ * i18next remembers what was asked for, so a later change of language fetches
+ * these too.
+ *
+ * False means a screen would speak in keys: a catalog arrived neither in the
+ * reader's language nor in English.
+ */
+export async function loadModuleCatalogs(
+  modules: readonly string[] = [...MODULE_NAMESPACES],
+): Promise<boolean> {
+  await i18n.loadNamespaces(modules);
+  const arrived = (language: string) =>
+    modules.every((ns) => i18n.hasResourceBundle(language, ns));
+  if (arrived(i18n.language)) return true;
+  await loadEnglish();
+  return arrived("en");
+}
+
+/**
  * Whether the reader has a catalog to read: their own language, or English
  * behind it.
  *
  * Read once `initI18n` has settled. False means the chunks did not arrive — a
  * dropped connection, most often — and a browser keeps a failed `import()`
  * failed for the life of the page, so only a reload can fetch them again.
- * `common` stands for the whole language: every namespace of it ships in one
- * chunk, and every language has the core's `common`.
+ * `common` stands for the whole core: its namespaces ship in one chunk per
+ * language, and every language has `common`.
  */
 export function catalogArrived(): boolean {
   return (

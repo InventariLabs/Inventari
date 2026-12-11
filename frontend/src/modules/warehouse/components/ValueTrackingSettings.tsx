@@ -45,7 +45,7 @@ export function ValueTrackingSettings({
       />
 
       {valueTracking && (
-        <div className="grid grid-cols-1 md:grid-cols-2 items-end gap-4 animate-in slide-in-from-top-2 duration-200">
+        <div className="field-row grid grid-cols-1 md:grid-cols-2 gap-4 animate-in slide-in-from-top-2 duration-200">
           <NativeSelect
             label={t("profile.taxHandling")}
             value={taxHandling}

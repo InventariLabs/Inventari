@@ -14,6 +14,16 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Exporting the movement ledger, the stock on a date, the value statement or
+  a batch trace no longer stalls the rest of the application while the
+  spreadsheet is written. A 50,000-row movement export took about eight
+  seconds, and every other request of that worker waited for the file; the
+  workbook is now built beside the request, so the screens keep answering,
+  and the file itself is unchanged.
+- Form fields standing side by side stay level when one of them has a hint or
+  an error message under it. In a new purchase order, for instance, the
+  scheduled date sat lower than the supplier next to it until a supplier was
+  chosen.
 - A purchase order counts what its receipts brought in the order line's own
   unit. Ten kilograms received against a line of 10 000 g now completes it,
   and 5 000 g against a line of 10 kg leaves it half received; the receipt
@@ -75,6 +85,12 @@ says what the release does rather than what changed since them.
   its label carries, and several batches by id in a single read, so a module
   that knows which batch it needs never lists the product's batches to find
   it.
+- Inventari installs as an app from Chrome and Edge: the browser offers
+  **Install**, the installed app has its own icon and opens in its own window
+  without the address bar, on desktop and on Android. On an iPhone, *Add to
+  Home Screen* opens it without Safari's interface. It is online only: there
+  is no offline mode and no precache, and every open loads the current
+  version from the server.
 
 ### Changed
 
@@ -109,6 +125,11 @@ says what the release does rather than what changed since them.
   could not be loaded, with a retry, instead of leaving the section blank.
 - The unit picker offers the seeded can, bottle, box and bag, and any other
   unit the catalogue holds for the field, beside the units it already listed.
+- The sign-in, registration, invitation and password-reset pages download only
+  the translations they share with every screen, not those of every module:
+  about 120 KiB less for a Polish reader, and half a second sooner on a slow
+  phone. The equipment confirmation page opened from an e-mail adds the
+  equipment translations alone.
 
 ## v0.14.0 - 2026-12-09
 

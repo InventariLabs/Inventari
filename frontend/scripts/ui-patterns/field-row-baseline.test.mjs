@@ -16,7 +16,7 @@ describe("field-row-baseline", () => {
   });
 
   it("accepts a row that has answered the question", () => {
-    for (const alignment of ["items-end", "items-start", "sm:items-end"]) {
+    for (const alignment of ["field-row", "items-start"]) {
       const { findings } = fieldRowBaseline.run(
         file(`<div className="grid grid-cols-2 gap-3 ${alignment}">
   <Input label={t("width")} value={w} />
@@ -26,6 +26,34 @@ describe("field-row-baseline", () => {
 
       expect(findings, alignment).toEqual([]);
     }
+  });
+
+  it("reports fields lined up by their bottoms, however the row is drawn", () => {
+    // A hint or an error under one field would push its neighbour down.
+    for (const row of [
+      "grid grid-cols-2 items-end gap-3",
+      "grid grid-cols-1 gap-2 sm:grid-cols-[12rem_1fr_auto] sm:items-end",
+    ]) {
+      const { findings } = fieldRowBaseline.run(
+        file(`<div className="${row}">
+  <Input label={t("width")} value={w} />
+  <DateInput label={t("until")} value={u} />
+</div>`),
+      );
+
+      expect(findings, row).toEqual(["modules/things/ThingForm.tsx:1"]);
+    }
+  });
+
+  it("leaves a bottom-aligned grid with no field in it alone", () => {
+    const { findings } = fieldRowBaseline.run(
+      file(`<div className="grid grid-cols-2 items-end gap-2">
+  <Button>{t("less")}</Button>
+  <Button>{t("more")}</Button>
+</div>`),
+    );
+
+    expect(findings).toEqual([]);
   });
 
   it("leaves a row alone when only one of its children carries a label", () => {
@@ -44,7 +72,7 @@ describe("field-row-baseline", () => {
     const { findings } = fieldRowBaseline.run(
       file(`<div className="grid grid-cols-2 gap-6">
   <section>
-    <div className="grid grid-cols-2 gap-3 items-end">
+    <div className="field-row grid grid-cols-2 gap-3">
       <Input label={t("width")} value={w} />
       <Input label={t("height")} value={h} />
     </div>

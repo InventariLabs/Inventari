@@ -546,9 +546,15 @@ jobs:
         working-directory: ./frontend
         run: npm ci
 
-      # The dev server, on purpose. Serving a production build (`vite build`, then
-      # `vite preview` behind the same /api proxy) was measured against it in the
-      # local rehearsal of this very job (a 2-CPU, 7 GB runner container with the
+      # A production build, not the dev server: the dev server can crash. On
+      # 2026-12-07 its Node process died 10.5 minutes into the specs; the kernel
+      # logged `traps: node-MainThread ... trap int3 ... in node`, the process's
+      # own log ended with a V8 heap dump and `Trace/breakpoint trap (core
+      # dumped)`, and the rest of the run met ECONNREFUSED on :5173 (236 failed,
+      # 196 did not run). The backend still listened; the process that failed is
+      # the dev server. Serving the build (`vite build`, then `vite preview`
+      # behind the same /api proxy) was measured against the dev server in the
+      # local rehearsal of this job (a 2-CPU, 7 GB runner container with the
       # postgres and valkey services, Node 26.11), two runs each on one commit
       # that differed only in this step:
       #   dev server      job 576 s and 563 s, E2E step 351 s and 366 s,
@@ -556,18 +562,19 @@ jobs:
       #   build + preview job 426 s and 398 s, E2E step 193 s and 199 s (build
       #                   4 s and 3 s), first-attempt failures 0 and 1 outside
       #                   transient-module-load
-      # So the build is a third shorter and no worse, but two runs cannot show it
-      # removes the flakes (password-reset still failed its first attempt on the
-      # build once). The transient-module-load spec used to fail all three
-      # attempts against it; it now aborts the page's chunk on either server and
-      # the fixture recovers from a build's chunk failure, so that no longer
-      # stands in the way of switching.
-      - name: Start frontend dev server
+      # So the build is a third shorter and no worse, and it removes the process
+      # that crashed. `vite preview` inherits `server.proxy` and `server.host`
+      # from vite.config.ts; the port alone is not inherited, so it is passed
+      # here with --strictPort. The transient-module-load spec aborts the page's
+      # chunk on either server and the fixture recovers from a build's chunk
+      # failure.
+      - name: Build and serve the frontend
         working-directory: ./frontend
         env:
           VITE_BACKEND_TARGET: http://localhost:8000
         run: |
-          nohup npm run dev > /tmp/frontend.log 2>&1 &
+          npm run build
+          nohup npm run preview -- --host 0.0.0.0 --port 5173 --strictPort > /tmp/frontend.log 2>&1 &
           disown
           sleep 2
 
@@ -614,9 +621,9 @@ jobs:
 
       # The debug step above runs only for a failure before the specs. A spec
       # failing against a 500 needs the server's traceback, and one refused on
-      # :5173 needs what the dev server printed, whether either server still
-      # listens, and whether the kernel recorded a crash or an out-of-memory
-      # kill, which leaves nothing in the process's own log.
+      # :5173 needs what the frontend server printed, whether either server
+      # still listens, and whether the kernel recorded a crash or an
+      # out-of-memory kill, which leaves nothing in the process's own log.
       - name: Service logs (only when the specs fail)
         if: ${{ failure() && steps.e2e.outcome == 'failure' }}
         run: |

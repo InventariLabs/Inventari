@@ -117,7 +117,11 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
         )}
         {select}
         {description && (
-          <p id={descriptionId} className="text-xs text-on-muted ml-1">
+          <p
+            id={descriptionId}
+            data-field-note
+            className="text-xs text-on-muted ml-1"
+          >
             {description}
           </p>
         )}

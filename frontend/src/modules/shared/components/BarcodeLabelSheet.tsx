@@ -152,7 +152,7 @@ export function BarcodeLabelSheet({
             </Button>
           ))}
         </div>
-        <div className="grid grid-cols-3 gap-3 items-end">
+        <div className="field-row grid grid-cols-3 gap-3">
           <Input
             label={`${t("labels:previewModal.width")} (mm)`}
             type="number"

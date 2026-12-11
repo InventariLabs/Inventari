@@ -205,7 +205,7 @@ export default function ImportReviewModal({
       {/* Scrollable body */}
       <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
         {/* Recipe metadata */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 items-end gap-3">
+        <div className="field-row grid grid-cols-1 sm:grid-cols-3 gap-3">
           <Input
             wrapperClassName="sm:col-span-3"
             label={t("import_export.review_recipe_name")}

@@ -480,7 +480,12 @@ export const UomSelect: React.FC<UomSelectProps> = ({
         </PopoverPrimitive.Portal>
         {loadError}
         {error && (
-          <p className="text-xs text-red-600 mt-1.5 font-medium">{error}</p>
+          <p
+            data-field-note
+            className="text-xs text-red-600 mt-1.5 font-medium"
+          >
+            {error}
+          </p>
         )}
       </PopoverPrimitive.Root>
     );
@@ -491,7 +496,9 @@ export const UomSelect: React.FC<UomSelectProps> = ({
       {trigger}
       {loadError}
       {error && (
-        <p className="text-xs text-red-600 mt-1.5 font-medium">{error}</p>
+        <p data-field-note className="text-xs text-red-600 mt-1.5 font-medium">
+          {error}
+        </p>
       )}
 
       {isOpen && (

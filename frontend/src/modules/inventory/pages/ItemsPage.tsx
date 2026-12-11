@@ -551,7 +551,7 @@ export default function ItemsPage() {
       {filters.showFilters && (
         <div
           id="items-domain-filters"
-          className="grid grid-cols-1 gap-2 sm:grid-cols-2 items-end sm:gap-3 lg:grid-cols-3 xl:grid-cols-4 p-3 sm:p-4 bg-surface-card rounded-xl border border-border animate-in slide-in-from-top-2 duration-200"
+          className="field-row grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3 xl:grid-cols-4 p-3 sm:p-4 bg-surface-card rounded-xl border border-border animate-in slide-in-from-top-2 duration-200"
         >
           <LocationCombobox
             label={t("table.location")}

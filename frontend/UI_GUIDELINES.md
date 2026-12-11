@@ -1115,7 +1115,7 @@ Field labels are `font-medium` (as `<Input>` renders them) — never `font-bold`
   <Input label="Name" ... />
 
   {/* Two columns */}
-  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+  <div className="field-row grid grid-cols-1 md:grid-cols-2 gap-4">
     <Input label="Quantity" ... />
     <Select ... />
   </div>
@@ -1127,6 +1127,11 @@ Field labels are `font-medium` (as `<Input>` renders them) — never `font-bold`
   </div>
 </div>
 ```
+
+Fields side by side take `field-row` (`lint:ui`, `field-row-baseline`), never
+`items-end`: it lines them up by their bottoms, and by their tops while one of
+them has a hint or an error under it. `Input` and `NativeSelect` mark their own
+hint; a hint written by hand carries `data-field-note`.
 
 ### 5.3 Error display
 
