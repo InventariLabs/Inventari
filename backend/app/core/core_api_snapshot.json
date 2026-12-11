@@ -6373,6 +6373,45 @@
             }
           ]
         },
+        "set_lot_expiry_async": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "organization_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "lot_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "expiry_date",
+              "required": true
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "rejected_expiry_date",
+              "required": false
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "document_number",
+              "required": false
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "user_id",
+              "required": false
+            }
+          ]
+        },
         "set_lot_status_async": {
           "params": [
             {

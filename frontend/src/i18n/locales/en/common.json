@@ -724,7 +724,10 @@
         "consumption_rule": "Another amount than in the recipe",
         "expected_loss_pct": "Expected processing loss",
         "good_batch": "Especially good batch",
-        "group_name": "Class"
+        "group_name": "Class",
+        "document_number": "Document number",
+        "previous_expiry_date": "Previous expiry date",
+        "rejected_expiry_date": "Date turned down"
       },
       "showWholeChange": "Show the whole change",
       "showLess": "Show less",

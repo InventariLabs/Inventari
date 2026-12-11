@@ -726,7 +726,10 @@
         "consumption_rule": "Inna ilość niż w recepturze",
         "expected_loss_pct": "Oczekiwany ubytek technologiczny",
         "good_batch": "Wyjątkowo udana partia",
-        "group_name": "Klasa"
+        "group_name": "Klasa",
+        "document_number": "Numer dokumentu",
+        "previous_expiry_date": "Poprzednia data „ważne do”",
+        "rejected_expiry_date": "Odrzucona data"
       },
       "showWholeChange": "Pokaż całą zmianę",
       "showLess": "Pokaż mniej",

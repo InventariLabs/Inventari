@@ -4,9 +4,11 @@ import { extractApiError, extractApiErrorCode } from "@/lib/errors";
 import { scanLookupError } from "@/module-sdk";
 import { documentsReceivingApi } from "../api/documents_receiving";
 import type {
+  WmsReceiveCountTracking,
   WmsReceiveLine,
   WmsReceiveScanResult,
   WmsReceiveSession,
+  WmsReceiveTracking,
 } from "../api/documents_receiving";
 import { OPEN_SESSION_STATUSES, useWmsSession } from "./useWmsSession";
 import type { WmsSessionTransport } from "./useWmsSession";
@@ -96,7 +98,7 @@ export function useWmsReceiving(documentId: string) {
     async (
       barcode: string,
       quantity: number,
-      tracking?: { batch_number?: string; expiry_date?: string },
+      tracking?: WmsReceiveTracking,
       // The phone's scan brings a card up and counts nothing: the count is
       // confirmed on the card. The answer is "identified", which leaves the
       // rows as they are.
@@ -204,7 +206,7 @@ export function useWmsReceiving(documentId: string) {
       reason?: string,
       replaceScans = false,
       heldQuantity = 0,
-      tracking?: { batch_number?: string; expiry_date?: string },
+      tracking?: WmsReceiveCountTracking,
       confirmSurplus = false,
     ): Promise<WmsReceiveScanResult | null> => {
       return session.run("shortfall", async (live) => {
@@ -227,10 +229,12 @@ export function useWmsReceiving(documentId: string) {
             throw e;
           });
         // A dated product asks for its lot and expiry first, as its scan
-        // does, and a surplus past the tolerance asks its holder: nothing
-        // was recorded, so the rows and the dialog stay.
+        // does, a lot known with another date asks which is right, and a
+        // surplus past the tolerance asks its holder: nothing was recorded,
+        // so the rows and the dialog stay.
         if (
           result.status === "needs_lot_expiry" ||
+          result.status === "lot_expiry_conflict" ||
           result.status === "needs_surplus_confirmation"
         )
           return result;

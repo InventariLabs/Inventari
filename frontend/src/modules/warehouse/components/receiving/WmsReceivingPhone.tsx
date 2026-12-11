@@ -32,7 +32,11 @@ import ScanRefusal from "../ScanRefusal";
 import { readSessionJson, writeSessionJson } from "@/lib/localStorage";
 import { buzzRefusal } from "../refusalBuzz";
 import { receivingRefusal } from "./announceScanResult";
-import { HeldBackNote, PlannedShelfReason } from "./WmsReceiveLineRow";
+import {
+  HeldBackNote,
+  LotPartsNote,
+  PlannedShelfReason,
+} from "./WmsReceiveLineRow";
 
 interface Props {
   documentId: string;
@@ -56,6 +60,9 @@ interface Props {
   /** Part of the count on the card is damaged or on hold: the sheet that
    *  records which part, and why, opens with the count already set. */
   onReportHeld: (line: WmsReceiveLine, quantity: number) => void;
+  /** The goods of this line are of several lots: the sheet that shares the
+   *  count between them opens with the count already set. */
+  onSplitLots: (line: WmsReceiveLine, quantity: number) => void;
   onComplete: () => void;
   onClose: () => void;
 }
@@ -440,6 +447,7 @@ export default function WmsReceivingPhone({
   onConfirm,
   onFinishWithoutRest,
   onReportHeld,
+  onSplitLots,
   onComplete,
   onClose,
 }: Props) {
@@ -518,11 +526,14 @@ export default function WmsReceivingPhone({
 
   const shelf = line ? cardShelf(t, line, locations) : null;
 
-  const confirm = async () => {
+  // Booking the count, whichever way, books it where the card said.
+  const book = async (
+    send: (line: WmsReceiveLine, quantity: number) => void | Promise<void>,
+  ) => {
     if (!line) return;
     setChosenId(line.id);
     if (shelf?.offered && !(await onTargetChange(line, shelf.id))) return;
-    await onConfirm(line, quantity);
+    await send(line, quantity);
   };
 
   const note = line ? differenceNote(t, line, quantity) : null;
@@ -628,6 +639,7 @@ export default function WmsReceivingPhone({
                     {lineFigures(t, line)}
                   </p>
                 )}
+                <LotPartsNote line={line} />
               </div>
               <CountStepper
                 line={line}
@@ -637,6 +649,14 @@ export default function WmsReceivingPhone({
                 }
               />
               {note && <p className="text-sm text-on-warning">{note}</p>}
+              <Button
+                variant="ghost"
+                className="w-full"
+                disabled={isLoading}
+                onClick={() => void book(onSplitLots)}
+              >
+                {t("receiving.lots.open")}
+              </Button>
               <Button
                 variant="ghost"
                 className="w-full"
@@ -703,7 +723,7 @@ export default function WmsReceivingPhone({
             <Button
               size="lg"
               isLoading={isLoading}
-              onClick={() => void confirm()}
+              onClick={() => void book(onConfirm)}
             >
               {isLast ? t("receiving.phone.finish") : t("receiving.phone.next")}
             </Button>

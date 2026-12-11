@@ -552,6 +552,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `release_unbacked_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, location_id: UUID \| None, leaving_quantity: Decimal, *, document_ids: Sequence[UUID] \| None=None) -> Decimal` | WRITE | Release only the hold the remaining stock cannot cover. |
 | `reserve_for_document_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, location_id: UUID \| None, needed_qty: Decimal, removal_strategy: str \| None=None, *, document_id: UUID, document_line_id: UUID \| None=None, lot_id: UUID \| None=None, require_active_lot: bool=True) -> ReservationResultDTO` | WRITE | Atomically reserve stock for one document, under the groups' anchors. |
 | `resolve_removal_strategy` | `(template: object \| None, override: str \| None=None) -> str` | READ | Pick FIFO/FEFO for a (template, override) pair. |
+| `set_lot_expiry_async` | `(db: AsyncSession, organization_id: UUID, lot_id: UUID, expiry_date: date, *, rejected_expiry_date: date \| None=None, document_number: str \| None=None, user_id: UUID \| None=None) -> StockLotDTO \| None` | WRITE | Give a batch the expiry date a person chose for it, in the audit log. |
 | `set_lot_status_async` | `(db: AsyncSession, organization_id: UUID, lot_id: UUID, status: str, reason: str \| None=None, user_id: UUID \| None=None) -> StockLotDTO \| None` | WRITE | — |
 | `shelf_contents_async` | `(db: AsyncSession, organization_id: UUID, product_template_ids: Collection[UUID]=()) -> list[ShelfContentsDTO]` | READ | What stands on every shelf, told in one row per shelf. |
 | `take_from_the_records_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, storage_location_id: UUID \| None, quantity: Decimal, lot_id: UUID \| None=None, owner_id: UUID \| None=None, *, require_active_lot: bool=True, any_owner: bool=False, removal_strategy: str \| None=None, user_id: UUID \| None=None, source_document_id: UUID \| None=None, history_changes: dict[str, Any] \| None=None, reference_type: str \| None=None, reference_id: UUID \| None=None, file_when_emptied: bool=False) -> list[QuantConsumptionDTO]` | WRITE | Take ``quantity`` off the records the draw plan names, one write each. |
@@ -612,9 +613,9 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 ## Statistics
 
-- **Total methods:** 329
+- **Total methods:** 330
 - **Namespaces:** 33
-- **Documented methods:** 329 (100%)
+- **Documented methods:** 330 (100%)
 - **READ methods:** 233 (71%)
-- **WRITE methods:** 96 (29%)
+- **WRITE methods:** 97 (29%)
 

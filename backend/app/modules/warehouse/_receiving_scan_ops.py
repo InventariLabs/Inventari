@@ -19,12 +19,25 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ServiceRejectionError
 from app.core.public_api import core_api
+from app.i18n.service import get_current_lang, get_error_message
 
+from ._lot_expiry_question import delivery_expiry_async, known_expiry_async
+from ._lot_parts import (
+    LotPart,
+    book_parts,
+    lot_name_of,
+    merged,
+    parts_of,
+    record_parts,
+    refuse_held_goods_over_several_lots,
+    restate_lot_expiry,
+    tracking_for,
+)
 from ._receipt_planning import attach_receipt_plans
 from ._receiving_helpers import _get_active_session_async
 from ._receiving_session_ops import confirm_short_receive_async
 from ._wms_direction import RECEIVING
-from ._wms_line_utils import _line_matches_scan
+from ._wms_line_utils import _line_matches_scan, _line_template_id
 from ._wms_scan_ops import execute_scan_async, scan_response
 from ._wms_shelf import (
     answer_shelf_scan_async,
@@ -78,18 +91,23 @@ async def refuse_short_receive_unconfirmed_async(
 
 
 def _needs_lot_expiry(
-    doc_line: DocumentLine | None, template: object | None, expiry_date: date | None
+    doc_line: DocumentLine | None,
+    template: object | None,
+    batch_number: str | None,
+    expiry_date: date | None,
 ) -> bool:
     """Whether a quantity booked against this line must first be dated.
 
     One question for every door that books a received quantity: a FEFO
-    product reaches the shelf undated and sorts last unless the expiry is
-    on the document line or arrives with the call. The lot may stay empty.
+    product reaches the shelf undated and sorts last unless the lot the goods
+    arrive under has a date, from the document line or with the call. A lot
+    other than the one the line holds needs a date of its own. The lot may
+    stay empty.
     """
     return (
         doc_line is not None
-        and expiry_date is None
-        and doc_line.expiry_date is None
+        and tracking_for(doc_line, doc_line.done_quantity, batch_number, expiry_date)[1]
+        is None
         and core_api.stock.resolve_removal_strategy(template) == 'FEFO'
     )
 
@@ -108,54 +126,140 @@ def _needs_lot_expiry_answer(line: WmsPickLine) -> dict[str, Any]:
     )
 
 
-def _keep_lot_expiry(
-    doc_line: DocumentLine | None,
+def _lot_expiry_conflict_answer(
+    line: WmsPickLine, lot_name: str, stated: date, known: date
+) -> dict[str, Any]:
+    """The answer that records nothing and asks which date is right."""
+    return scan_response(
+        RECEIVING,
+        'lot_expiry_conflict',
+        line_id=line.id,
+        product_name=line.product_name,
+        quantity=float(line.picked_quantity),
+        expected_quantity=float(line.expected_quantity),
+        uom_symbol=line.uom_symbol,
+        lot_name=lot_name,
+        expiry_date=stated,
+        known_expiry_date=known,
+        message=get_error_message(
+            'document_lot_expiry_conflict',
+            get_current_lang(),
+            lot=lot_name,
+            product=line.product_name or '',
+            known=known.isoformat(),
+            stated=stated.isoformat(),
+        ),
+    )
+
+
+async def _lines_beside_async(
+    db: AsyncSession, doc_line: DocumentLine
+) -> list[DocumentLine]:
+    """Every line of the document *doc_line* is on, itself included."""
+    rows = await db.scalars(
+        select(DocumentLine).where(DocumentLine.document_id == doc_line.document_id)
+    )
+    return list(rows.all())
+
+
+async def _ask_about_booking_async(
+    db: AsyncSession,
+    org_id: UUID,
     line: WmsPickLine,
+    doc_line: DocumentLine,
+    template: object | None,
     batch_number: str | None,
     expiry_date: date | None,
-) -> None:
-    """Put the lot and expiry that rode along with an accepted booking on the line."""
-    if doc_line is None:
-        return
-    if expiry_date is not None and doc_line.expiry_date is None:
-        doc_line.expiry_date = expiry_date
-    if batch_number and doc_line.batch_number is None:
-        doc_line.batch_number = batch_number
-        line.lot_name = batch_number
-
-
-async def _refuse_short_receive_undated_async(
-    db: AsyncSession,
-    session_id: UUID,
-    org_id: UUID,
-    line_id: UUID,
-    quantity: Decimal,
-    expiry_date: date | None = None,
+    rejected_expiry_date: date | None,
 ) -> dict[str, Any] | None:
-    """The scan's lot-and-expiry question for a quantity booked by tap.
+    """What has to be answered before goods are booked under a lot and date."""
+    if _needs_lot_expiry(doc_line, template, batch_number, expiry_date):
+        return _needs_lot_expiry_answer(line)
+    if rejected_expiry_date is not None:
+        return None
+    batch, expiry = tracking_for(
+        doc_line, doc_line.done_quantity, batch_number, expiry_date
+    )
+    name = doc_line.serial_number or batch
+    template_id = _line_template_id(doc_line)
+    if not name or not expiry or template_id is None:
+        return None
+    known = await delivery_expiry_async(
+        db, org_id, await _lines_beside_async(db, doc_line), template_id, name
+    )
+    if known is None or known == expiry:
+        return None
+    return _lot_expiry_conflict_answer(line, name, expiry, known)
 
-    "Receive full amount" and the short-receive sheet book a quantity
-    without a scan, so a FEFO product would arrive undated through them as
-    well. Zero stays free: nothing arrived, so there is nothing to date.
-    """
-    if quantity <= 0:
+
+async def _ask_about_parts_async(
+    db: AsyncSession,
+    org_id: UUID,
+    line: WmsPickLine,
+    doc_line: DocumentLine,
+    template: object | None,
+    parts: list[LotPart],
+) -> dict[str, Any] | None:
+    """The same questions for a count stated lot by lot."""
+    if core_api.stock.resolve_removal_strategy(template) == 'FEFO' and any(
+        part.expiry_date is None for part in parts
+    ):
+        raise ServiceRejectionError('wms_lot_part_needs_expiry')
+    template_id = _line_template_id(doc_line)
+    if template_id is None:
         return None
-    line = await db.scalar(
-        select(WmsPickLine).where(
-            WmsPickLine.id == line_id, WmsPickLine.session_id == session_id
+    others = [
+        other
+        for other in await _lines_beside_async(db, doc_line)
+        if other.id != doc_line.id
+    ]
+    for name in dict.fromkeys(lot_name_of(doc_line, part) for part in parts):
+        if not name:
+            continue
+        stated = [
+            part
+            for part in parts
+            if lot_name_of(doc_line, part) == name and part.expiry_date
+        ]
+        elsewhere = [
+            part
+            for other in others
+            for part in parts_of(other, other.done_quantity)
+            if lot_name_of(other, part) == name and part.expiry_date
+        ]
+        known = await known_expiry_async(
+            db, org_id, template_id, name, [*elsewhere, *stated]
         )
-    )
-    if line is None:
-        return None
-    doc_line = await db.get(DocumentLine, line.document_line_id)
-    if doc_line is None or doc_line.product_template_id is None:
-        return None
-    template = await core_api.product_templates.get_async(
-        db, org_id, doc_line.product_template_id
-    )
-    if not _needs_lot_expiry(doc_line, template, expiry_date):
-        return None
-    return _needs_lot_expiry_answer(line)
+        for part in stated:
+            if known and part.expiry_date and part.expiry_date != known:
+                return _lot_expiry_conflict_answer(line, name, part.expiry_date, known)
+    return None
+
+
+async def _answer_the_lot_async(
+    db: AsyncSession,
+    doc_line: DocumentLine,
+    lot_name: str | None,
+    expiry_date: date | None,
+    rejected_expiry_date: date | None,
+) -> None:
+    """Put a chosen date on every part of the lot this delivery already holds."""
+    template_id = _line_template_id(doc_line)
+    if lot_name and expiry_date and rejected_expiry_date and template_id:
+        restate_lot_expiry(
+            await _lines_beside_async(db, doc_line),
+            template_id,
+            lot_name,
+            expiry_date,
+            rejected_expiry_date,
+        )
+
+
+def _show_the_lot(line: WmsPickLine, doc_line: DocumentLine) -> None:
+    """Name on the session line the lot booked last."""
+    parts = parts_of(doc_line, line.picked_quantity)
+    if parts and parts[-1].batch_number:
+        line.lot_name = parts[-1].batch_number
 
 
 async def short_receive_async(
@@ -167,33 +271,106 @@ async def short_receive_async(
     *,
     batch_number: str | None = None,
     expiry_date: date | None = None,
+    rejected_expiry_date: date | None = None,
+    parts: list[LotPart] | None = None,
     **confirm: Any,
 ) -> WmsPickLine | dict[str, Any]:
     """The one door "Receive full amount" and the short-receive sheet share.
 
     Returns the booked line, or, as a dict, the scan-style answer that asks
-    first and records nothing: the shelf to confirm, or the lot and expiry
-    of a FEFO product. Both questions sit here, not in the route, so a door
-    added later that books a quantity through this function cannot skip
-    them. *confirm* is passed on to ``confirm_short_receive_async``.
+    first and records nothing: the shelf to confirm, the lot and expiry of a
+    FEFO product, or which date is right for a lot known with another. The
+    questions sit here, not in the route, so a door added later that books a
+    quantity through this function cannot skip them. A quantity of zero is
+    asked nothing but the shelf rule's own: nothing arrived.
+
+    *parts* states the whole count lot by lot and replaces what the line
+    held; without it, what the count adds arrived under *batch_number* and
+    *expiry_date*. *confirm* is passed on to ``confirm_short_receive_async``.
     """
+    if parts is not None:
+        parts = merged(parts)
+        if sum((part.quantity for part in parts), Decimal('0')) != quantity:
+            raise ServiceRejectionError('wms_lot_parts_do_not_add_up')
+        # The parts are the count, whatever was scanned before them.
+        confirm['replace_scans'] = True
     refusal = await refuse_short_receive_unconfirmed_async(
         db, session_id, org_id, line_id, quantity
-    ) or await _refuse_short_receive_undated_async(
-        db, session_id, org_id, line_id, quantity, expiry_date
     )
     if refusal is not None:
         return refusal
+    pending = await db.scalar(
+        select(WmsPickLine).where(
+            WmsPickLine.id == line_id, WmsPickLine.session_id == session_id
+        )
+    )
+    doc_line = (
+        await db.get(DocumentLine, pending.document_line_id)
+        if pending is not None
+        else None
+    )
+    received = pending.picked_quantity if pending is not None else Decimal('0')
+    if pending is not None and doc_line is not None and quantity > 0:
+        template_id = _line_template_id(doc_line)
+        template = (
+            await core_api.product_templates.get_async(db, org_id, template_id)
+            if template_id is not None
+            else None
+        )
+        question = (
+            await _ask_about_booking_async(
+                db,
+                org_id,
+                pending,
+                doc_line,
+                template,
+                batch_number,
+                expiry_date,
+                rejected_expiry_date,
+            )
+            if parts is None
+            else await _ask_about_parts_async(
+                db, org_id, pending, doc_line, template, parts
+            )
+        )
+        if question is not None:
+            return question
     line = await confirm_short_receive_async(
         db, session_id, org_id, line_id, quantity, **confirm
     )
-    # Only an accepted booking keeps the lot and expiry that rode along.
-    _keep_lot_expiry(
-        await db.get(DocumentLine, line.document_line_id),
-        line,
-        batch_number,
-        expiry_date,
-    )
+    # Only an accepted booking records the lots that rode along.
+    doc_line = await db.get(DocumentLine, line.document_line_id, populate_existing=True)
+    if doc_line is not None:
+        if parts is None:
+            await _answer_the_lot_async(
+                db,
+                doc_line,
+                doc_line.serial_number or batch_number or doc_line.batch_number,
+                expiry_date,
+                rejected_expiry_date,
+            )
+            book_parts(
+                doc_line,
+                received,
+                quantity,
+                batch_number,
+                expiry_date,
+                rejected_expiry_date,
+            )
+        else:
+            for part in parts:
+                await _answer_the_lot_async(
+                    db,
+                    doc_line,
+                    lot_name_of(doc_line, part),
+                    part.expiry_date,
+                    part.rejected_expiry_date,
+                )
+            record_parts(doc_line, parts)
+        refuse_held_goods_over_several_lots(
+            doc_line.held_quantity, len(parts_of(doc_line, quantity))
+        )
+        _show_the_lot(line, doc_line)
     await db.flush()
     return line
 
@@ -207,6 +384,7 @@ async def scan_receive_async(
     *,
     batch_number: str | None = None,
     expiry_date: date | None = None,
+    rejected_expiry_date: date | None = None,
     may_exceed_over_receipt: bool = False,
     identify: bool = False,
 ) -> dict[str, Any]:
@@ -263,14 +441,17 @@ async def scan_receive_async(
         ).all()
     }
 
-    matched_line = next(
-        (
-            ln
-            for ln in pending_lines
-            if _line_matches(doc_lines.get(ln.document_line_id))
-        ),
-        None,
-    )
+    matching = [
+        ln for ln in pending_lines if _line_matches(doc_lines.get(ln.document_line_id))
+    ]
+    # Two lines of one product waiting for two lots: the goods go to the line
+    # that names theirs.
+    named = [
+        ln
+        for ln in matching
+        if batch_number and doc_lines[ln.document_line_id].batch_number == batch_number
+    ]
+    matched_line = next(iter(named or matching), None)
 
     if not matched_line:
         already_received = [
@@ -328,11 +509,23 @@ async def scan_receive_async(
         return refusal
 
     doc_line = doc_lines.get(matched_line.document_line_id)
-    if _needs_lot_expiry(doc_line, template, expiry_date):
+    if doc_line is not None:
         # A scan carries a code and a quantity, so a FEFO product would reach
-        # the shelf undated and sort last. Nothing is recorded: the same scan
-        # is sent again with the lot and expiry the worker read off the pack.
-        return _needs_lot_expiry_answer(matched_line)
+        # the shelf undated and sort last, and a known lot could arrive with
+        # another date. Nothing is recorded: the same scan is sent again with
+        # the answer.
+        question = await _ask_about_booking_async(
+            db,
+            org_id,
+            matched_line,
+            doc_line,
+            template,
+            batch_number,
+            expiry_date,
+            rejected_expiry_date,
+        )
+        if question is not None:
+            return question
 
     result = await execute_scan_async(
         db,
@@ -342,9 +535,36 @@ async def scan_receive_async(
         quantity,
         may_exceed_over_receipt=may_exceed_over_receipt,
     )
-    if doc_line is not None and result['status'] == RECEIVING.done_word:
-        # Only an accepted scan keeps them: they land on the document line the
-        # delivery is received from, and name the batch on the session line.
-        _keep_lot_expiry(doc_line, matched_line, batch_number, expiry_date)
+    carries_a_lot = batch_number is not None or expiry_date is not None
+    if (
+        doc_line is not None
+        and carries_a_lot
+        and result['status'] == RECEIVING.done_word
+    ):
+        # Only an accepted scan records its lot; one that says nothing is more
+        # of the lot booked last, which the count alone already says. Read
+        # again: the scan took the document's lock, and another writer of the
+        # line may have committed meanwhile.
+        await db.refresh(doc_line)
+        total = doc_line.done_quantity
+        await _answer_the_lot_async(
+            db,
+            doc_line,
+            doc_line.serial_number or batch_number or doc_line.batch_number,
+            expiry_date,
+            rejected_expiry_date,
+        )
+        book_parts(
+            doc_line,
+            total - quantity,
+            total,
+            batch_number,
+            expiry_date,
+            rejected_expiry_date,
+        )
+        refuse_held_goods_over_several_lots(
+            doc_line.held_quantity, len(parts_of(doc_line, total))
+        )
+        _show_the_lot(matched_line, doc_line)
         await db.flush()
     return result

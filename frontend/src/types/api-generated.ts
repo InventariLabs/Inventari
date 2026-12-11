@@ -16283,6 +16283,8 @@ export interface components {
             discrepancy_code?: components["schemas"]["DocumentDiscrepancyCode"] | null;
             /** Discrepancy Reason */
             discrepancy_reason?: string | null;
+            /** Rejected Expiry Date */
+            rejected_expiry_date?: string | null;
         };
         /** DocumentLineExecution */
         DocumentLineExecution: {
@@ -16302,6 +16304,8 @@ export interface components {
             batch_number?: string | null;
             /** Expiry Date */
             expiry_date?: string | null;
+            /** Rejected Expiry Date */
+            rejected_expiry_date?: string | null;
         };
         /** DocumentLineSchema */
         DocumentLineSchema: {
@@ -16447,6 +16451,8 @@ export interface components {
             batch_number?: string | null;
             /** Expiry Date */
             expiry_date?: string | null;
+            /** Rejected Expiry Date */
+            rejected_expiry_date?: string | null;
         };
         /**
          * DocumentListLineSchema
@@ -32364,6 +32370,11 @@ export interface components {
             product_name?: string | null;
             /** Lot Name */
             lot_name?: string | null;
+            /**
+             * Parts
+             * @default []
+             */
+            parts: components["schemas"]["WmsReceiveLotPart-Output"][];
             /** Expected Quantity */
             expected_quantity: number;
             /** Uom Symbol */
@@ -32412,6 +32423,34 @@ export interface components {
             /** Suggested Source */
             suggested_source?: ("stock" | "zone") | null;
         };
+        /**
+         * WmsReceiveLotPart
+         * @description One lot's share of what arrived on a line.
+         */
+        "WmsReceiveLotPart-Input": {
+            /** Batch Number */
+            batch_number?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Quantity */
+            quantity: number | string;
+            /** Rejected Expiry Date */
+            rejected_expiry_date?: string | null;
+        };
+        /**
+         * WmsReceiveLotPart
+         * @description One lot's share of what arrived on a line.
+         */
+        "WmsReceiveLotPart-Output": {
+            /** Batch Number */
+            batch_number?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Quantity */
+            quantity: string;
+            /** Rejected Expiry Date */
+            rejected_expiry_date?: string | null;
+        };
         /** WmsReceiveScanRequest */
         WmsReceiveScanRequest: {
             /** Barcode */
@@ -32424,6 +32463,8 @@ export interface components {
             batch_number?: string | null;
             /** Expiry Date */
             expiry_date?: string | null;
+            /** Rejected Expiry Date */
+            rejected_expiry_date?: string | null;
         };
         /** WmsReceiveScanResponse */
         WmsReceiveScanResponse: {
@@ -32449,6 +32490,12 @@ export interface components {
             shelf?: string | null;
             /** Shelf Id */
             shelf_id?: string | null;
+            /** Lot Name */
+            lot_name?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Known Expiry Date */
+            known_expiry_date?: string | null;
             /**
              * Message
              * @default
@@ -32528,6 +32575,10 @@ export interface components {
             batch_number?: string | null;
             /** Expiry Date */
             expiry_date?: string | null;
+            /** Rejected Expiry Date */
+            rejected_expiry_date?: string | null;
+            /** Parts */
+            parts?: components["schemas"]["WmsReceiveLotPart-Input"][] | null;
         };
         /** WmsReceiveUndoResponse */
         WmsReceiveUndoResponse: {

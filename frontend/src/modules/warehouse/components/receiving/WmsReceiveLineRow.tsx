@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { unitLabel } from "@/lib/i18nHelpers";
+import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import type { WmsReceiveLine } from "@/modules/warehouse/api/documents_receiving";
 import { floorPutaway } from "@/modules/warehouse/landedLocation";
 import { isRaisedTypedCount } from "@/modules/warehouse/lineStatus";
@@ -16,7 +16,11 @@ import { cn } from "@/lib/utils";
 import ShelfConfirmation, {
   type ShelfConfirmationState,
 } from "../ShelfConfirmation";
-import { formatQuantityLocale, formatQuantityValue } from "@/utils/formatters";
+import {
+  formatDate,
+  formatQuantityLocale,
+  formatQuantityValue,
+} from "@/utils/formatters";
 
 interface Props {
   line: WmsReceiveLine;
@@ -101,6 +105,33 @@ function PlannedShelf({ line }: { line: WmsReceiveLine }) {
       </p>
       <PlannedShelfReason line={line} />
     </div>
+  );
+}
+
+/** Which lots a line that arrived in several is in, and how much of each. */
+export function LotPartsNote({ line }: { line: WmsReceiveLine }) {
+  const { t } = useTranslation("warehouse");
+  if (!line.parts || line.parts.length < 2) return null;
+  return (
+    <ul aria-label={t("receiving.lots.title")} className="space-y-0.5">
+      {line.parts.map((part) => (
+        <li
+          key={`${part.batch_number}|${part.expiry_date}`}
+          className="text-xs text-on-secondary [overflow-wrap:anywhere]"
+        >
+          {[
+            part.batch_number ?? t("receiving.lots.noNumber"),
+            part.expiry_date &&
+              t("receiving.lots.expires", {
+                date: formatDate(part.expiry_date),
+              }),
+            formatQuantityLocalized(t, Number(part.quantity), line.uom_symbol),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -223,11 +254,13 @@ export default function WmsReceiveLineRow({
         <p className="text-sm font-medium text-on [overflow-wrap:anywhere]">
           {line.product_name ?? line.document_line_id}
         </p>
-        {line.lot_name && (
+        {/* Several lots are listed below, each with its own name. */}
+        {line.lot_name && !(line.parts && line.parts.length > 1) && (
           <p className="text-xs text-on-muted [overflow-wrap:anywhere]">
             {line.lot_name}
           </p>
         )}
+        <LotPartsNote line={line} />
         <HeldBackNote line={line} />
         <PlannedShelf line={line} />
         {shelfState && line.status === "pending" && (

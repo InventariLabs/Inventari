@@ -1463,6 +1463,20 @@
     "shelf": {
       "confirmed": "Emplacement confirmé",
       "toScan": "Scannez l'emplacement pour confirmer"
+    },
+    "lots": {
+      "open": "Plusieurs lots",
+      "title": "Lots de cette livraison",
+      "hint": "Indiquez pour chaque lot sa date de péremption et sa quantité.",
+      "group": "Lot nº {{number}}",
+      "quantity": "Quantité",
+      "add": "Ajouter un autre lot",
+      "remove": "Retirer le lot {{name}}",
+      "quantityRequired": "Saisissez la quantité reçue pour chaque lot.",
+      "total": "Au total : {{quantity}}",
+      "confirm": "Réceptionner",
+      "noNumber": "Sans numéro de lot",
+      "expires": "périme le {{date}}"
     }
   },
   "scanSession": {
@@ -2237,7 +2251,9 @@
       "extra": "Il est arrivé quelque chose qui n’est pas sur la commande ? Scannez-le ou cherchez-le par son nom, et indiquez combien sont arrivés ; il est réceptionné avec la marchandise commandée.",
       "onOrder": "{{product}} est sur la commande : comptez-le une fois la réception commencée."
     },
-    "unpricedLines": "Lignes sans prix : {{total}}. Elles seront enregistrées sans valeur et absentes des totaux du registre."
+    "unpricedLines": "Lignes sans prix : {{total}}. Elles seront enregistrées sans valeur et absentes des totaux du registre.",
+    "addLot": "Ajouter un autre lot",
+    "addLotFor": "Ajouter un autre lot de {{product}}"
   },
   "posted": {
     "pendingTitle": "Envoyé pour approbation",
@@ -2386,5 +2402,11 @@
     "submit": "Enregistrer la vente",
     "settled": "Vente enregistrée sous {{number}}",
     "failed": "Le règlement n'a pas pu être enregistré"
+  },
+  "lotDate": {
+    "title": "Quelle date de péremption est la bonne ?",
+    "message": "Le lot {{lot}} de {{product}} est déjà enregistré avec la date de péremption {{known}}. Cette livraison indique {{stated}}. Le lot portera la date que vous choisissez.",
+    "keep": "Garder le {{date}}",
+    "change": "Passer au {{date}}"
   }
 }

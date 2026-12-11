@@ -176,8 +176,8 @@ error that surfaced as a 400. A 422 entry of the list shape carries the same
 
 A few refusals carry a code of their own that is not a catalogue key, with the
 data the screen needs next to it (for example `RECEIPT_EXPIRY_REQUIRED`,
-`RECORD_UNIT_MISMATCH`, `CORRECTION_ITEM_MISSING` and `SURPLUS_NEEDS_CONFIRMATION`);
-they are not in the table.
+`LOT_EXPIRY_CONFLICT`, `RECORD_UNIT_MISMATCH`, `CORRECTION_ITEM_MISSING` and
+`SURPLUS_NEEDS_CONFIRMATION`); they are not in the table.
 
 The table is generated from the catalogue by
 `backend/scripts/generate_error_codes.py` and checked by the test suite, so it
@@ -338,6 +338,7 @@ apart.
 | `DOCUMENT_FILTER_UNKNOWN` | This filter is not available: no enabled module offers it ({name}). |
 | `DOCUMENT_HELD_QUANTITY_ABOVE_RECEIVED` | The held quantity {quantity} exceeds the quantity received ({received}). |
 | `DOCUMENT_HELD_QUANTITY_NEEDS_CODE` | A held quantity needs the code Damage or Quality hold. |
+| `DOCUMENT_HELD_QUANTITY_NEEDS_ONE_LOT` | This line arrived in several lots, so it cannot say which one is held back. Receive it, then put that lot on hold from its batch page |
 | `DOCUMENT_HELD_QUANTITY_NEEDS_RECEIPT` | Only a receipt can hold goods back. |
 | `DOCUMENT_HELD_QUANTITY_NEGATIVE` | The held quantity cannot be negative: {quantity}. |
 | `DOCUMENT_INSUFFICIENT_STOCK` | Insufficient stock to confirm: {available} of {needed} available, {missing} missing |
@@ -874,6 +875,8 @@ apart.
 | `WMS_LINE_DOCUMENT_CLOSED` | Document {number} is {status}, so its lines in this session can no longer be changed. |
 | `WMS_LINE_NOT_FOUND` | The session line was not found. |
 | `WMS_LINE_NOT_PENDING` | The session line was not found or is no longer pending. |
+| `WMS_LOT_PARTS_DO_NOT_ADD_UP` | The lots do not add up to the quantity received |
+| `WMS_LOT_PART_NEEDS_EXPIRY` | Every lot of this product needs an expiry date |
 | `WMS_NOTHING_TO_UNDO` | This line has nothing recorded to undo. |
 | `WMS_PICK_DOCUMENT_IN_OWN_SESSION` | Document {number} is already being picked in your own session, so the picking session was not started. |
 | `WMS_PICK_DOCUMENT_IN_SESSION` | Document {number} is already being picked in another session (opened by {owner}), so the picking session was not started. |

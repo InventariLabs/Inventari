@@ -41,6 +41,7 @@ function line(
     received_quantity: received,
     product_name: id,
     lot_name: null,
+    parts: [],
     expected_quantity: 10,
     uom_symbol: "pcs",
   };

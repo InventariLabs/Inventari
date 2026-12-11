@@ -1463,6 +1463,20 @@
     "shelf": {
       "confirmed": "Location confirmed",
       "toScan": "Scan the location to confirm"
+    },
+    "lots": {
+      "open": "Several lots",
+      "title": "Lots in this delivery",
+      "hint": "Give each lot its own expiry date and quantity.",
+      "group": "Lot {{number}}",
+      "quantity": "Quantity",
+      "add": "Add another lot",
+      "remove": "Remove lot {{name}}",
+      "quantityRequired": "Enter how many arrived in each lot.",
+      "total": "In total: {{quantity}}",
+      "confirm": "Receive",
+      "noNumber": "No lot number",
+      "expires": "expires {{date}}"
     }
   },
   "scanSession": {
@@ -2237,7 +2251,9 @@
       "extra": "Something came that is not on the order? Scan it or search it by name, and set how many came; it is received with the order's goods.",
       "onOrder": "{{product}} is on the order: count it once receiving starts."
     },
-    "unpricedLines": "Lines without a price: {{total}}. They will be posted without a value and left out of the register totals."
+    "unpricedLines": "Lines without a price: {{total}}. They will be posted without a value and left out of the register totals.",
+    "addLot": "Add another lot",
+    "addLotFor": "Add another lot of {{product}}"
   },
   "posted": {
     "pendingTitle": "Sent for approval",
@@ -2386,5 +2402,11 @@
     "submit": "Book the sale",
     "settled": "Sale booked as {{number}}",
     "failed": "The settlement could not be booked"
+  },
+  "lotDate": {
+    "title": "Which expiry date is right?",
+    "message": "Lot {{lot}} of {{product}} is already known with the expiry date {{known}}. This delivery says {{stated}}. The lot will carry the date you choose.",
+    "keep": "Keep {{date}}",
+    "change": "Change to {{date}}"
   }
 }

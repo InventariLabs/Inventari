@@ -23,6 +23,7 @@ from app.core.contracts import AuditAction, AuditTargetType
 from app.core.exceptions import ServiceRejectionError
 from app.core.public_api import core_api
 
+from ._lot_parts import forget_parts
 from ._stock_executor_helpers import line_source_shelf
 from ._wms_direction import PICKING
 from ._wms_line_utils import (
@@ -540,6 +541,7 @@ async def rollback_session_lines_async(
             doc_line.held_quantity = Decimal('0')
             doc_line.discrepancy_code = None
             doc_line.discrepancy_reason = None
+            forget_parts(doc_line)
 
         line.status = 'pending'
         line.picked_quantity = Decimal('0')
