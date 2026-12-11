@@ -21,6 +21,9 @@ says what the release does rather than what changed since them.
   attention" list on the Inventory and Equipment overviews is a plain card
   with coloured dots, not a yellow slab, and the Equipment overview no longer
   repeats its warranty and maintenance counts in two banners under the strip.
+  The bars of "My locations" and "Fleet by category" stop at a readable
+  length with the count right beside them, instead of running across the whole
+  card with the number at the far edge.
 
 ### Fixed
 
