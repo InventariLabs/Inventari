@@ -906,6 +906,7 @@
     "date": "À consommer avant",
     "date_hint": "Si le champ reste vide, la date suit la durée de conservation du produit, s’il en a une.",
     "save": "Ranger",
-    "saved": "Les restes sont en stock sous {{product}}"
+    "saved": "Les restes sont en stock sous {{product}}",
+    "guardName": "Ranger les restes"
   }
 }

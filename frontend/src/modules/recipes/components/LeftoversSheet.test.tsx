@@ -1,5 +1,5 @@
 import { http, HttpResponse } from "msw";
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -8,6 +8,7 @@ import { QueryWrapper } from "@/test/queryWrapper";
 import { server } from "@/test/mocks/server";
 import { onePage } from "@/test/mocks/page";
 import { serveLocations } from "@/test/serveLocations";
+import { useFormGuardStore } from "@/store/formGuardStore";
 import { keepsUntil } from "@/utils/shelfLife";
 import { formatDate } from "@/utils/formatters";
 
@@ -147,5 +148,35 @@ describe("putting leftovers away", () => {
       screen.getByText("Only 4 portions are left to put away"),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Put away" })).toBeDisabled();
+  });
+});
+
+describe("the leftovers sheet guards the way out", () => {
+  beforeEach(() => useFormGuardStore.getState().setDirtyForm(null));
+  afterEach(() => useFormGuardStore.getState().setDirtyForm(null));
+
+  it("asks nothing while the sheet still holds its proposal", async () => {
+    serveDish("uom-pcs");
+    renderSheet();
+    await screen.findByDisplayValue("Stew portions");
+
+    expect(useFormGuardStore.getState().dirtyForm).toBeNull();
+  });
+
+  it("tells the navigation gate once the cook types", async () => {
+    serveDish("uom-pcs");
+    const user = userEvent.setup();
+    renderSheet();
+    await screen.findByDisplayValue("Stew portions");
+    const portions = screen.getByRole("spinbutton", {
+      name: "Portions left over",
+    });
+
+    await user.clear(portions);
+    await user.type(portions, "2");
+
+    expect(useFormGuardStore.getState().dirtyForm).toBe(
+      "Putting leftovers away",
+    );
   });
 });

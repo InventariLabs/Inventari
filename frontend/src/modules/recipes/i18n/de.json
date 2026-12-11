@@ -904,6 +904,7 @@
     "date": "Verbrauchen bis",
     "date_hint": "Bleibt das Feld leer, bestimmt die Haltbarkeit des Produkts das Datum, falls eine angegeben ist.",
     "save": "Wegräumen",
-    "saved": "Die Reste sind als {{product}} im Bestand"
+    "saved": "Die Reste sind als {{product}} im Bestand",
+    "guardName": "Reste wegräumen"
   }
 }

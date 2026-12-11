@@ -906,6 +906,7 @@
     "date": "Consumir antes de",
     "date_hint": "Si queda vacío, la fecha sale de la vida útil del producto, si la tiene.",
     "save": "Guardar",
-    "saved": "Las sobras están en existencias como {{product}}"
+    "saved": "Las sobras están en existencias como {{product}}",
+    "guardName": "Guardar las sobras"
   }
 }

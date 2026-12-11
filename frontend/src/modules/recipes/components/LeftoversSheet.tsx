@@ -18,6 +18,7 @@ import {
   SheetHeader,
 } from "@/components/ui/Sheet";
 import { LocationCombobox, keepsUntil, useLocationsById } from "@/module-sdk";
+import { useFormGuard } from "@/hooks/useFormGuard";
 import { useFlatUoms } from "@/modules/shared/hooks/useUoms";
 import { productTemplatesApi } from "@/lib/api/productTemplates";
 import type { ProductTemplate } from "@/lib/api/productTemplates";
@@ -69,6 +70,9 @@ function useDishProduct(recipeId: string) {
   return {
     product,
     setProduct: setChosen,
+    // Whether the cook has made the product their own choice — picked one,
+    // created one, or cleared the recipe's — rather than the recipe's answer.
+    touched: chosen !== undefined,
     recipeName: recipe.data?.name,
     // The search opens on the recipe's name only once it is known that no
     // product is remembered, or the box would flash it over the answer.
@@ -121,12 +125,25 @@ export function LeftoversSheet({
   onSaved,
 }: LeftoversSheetProps) {
   const { t } = useTranslation(["recipes", "common"]);
-  const { product, setProduct, recipeName, ready } = useDishProduct(recipeId);
+  const { product, setProduct, touched, recipeName, ready } =
+    useDishProduct(recipeId);
   const unit = useMeasuredUnit(product);
   const [portions, setPortions] = useState("1");
   const [amount, setAmount] = useState("");
   const [locationId, setLocationId] = useState("");
   const date = useLeftoverDate(product, locationId);
+
+  // What the cook typed, against the state the sheet opens with: one portion,
+  // no amount or place, the recipe's product and the date its shelf life
+  // proposes. Picking a product or a place, or typing over any field, is work
+  // a navigation started from the palette would throw away with no word.
+  const dirty =
+    touched ||
+    portions !== "1" ||
+    amount.trim() !== "" ||
+    locationId !== "" ||
+    date.typed !== null;
+  useFormGuard(dirty, t("leftovers.guardName"));
 
   const portionCount = Number(portions);
   const tooMany = portionsLeft !== undefined && portionCount > portionsLeft;

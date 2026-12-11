@@ -906,6 +906,7 @@
     "date": "Consumir até",
     "date_hint": "Se ficar vazio, a data vem da validade do produto, se ele tiver uma.",
     "save": "Guardar",
-    "saved": "As sobras estão no estoque como {{product}}"
+    "saved": "As sobras estão no estoque como {{product}}",
+    "guardName": "Guardar as sobras"
   }
 }

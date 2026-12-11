@@ -904,6 +904,7 @@
     "date": "Use by",
     "date_hint": "Left empty, the product’s shelf life dates it, if it has one.",
     "save": "Put away",
-    "saved": "Leftovers are in stock as {{product}}"
+    "saved": "Leftovers are in stock as {{product}}",
+    "guardName": "Putting leftovers away"
   }
 }

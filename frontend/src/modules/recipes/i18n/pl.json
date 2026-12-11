@@ -1001,6 +1001,7 @@
     "date": "Zużyć do",
     "date_hint": "Puste pole: datę wyznaczy trwałość produktu, jeśli ją ma.",
     "save": "Odłóż",
-    "saved": "Resztki są na stanie jako {{product}}"
+    "saved": "Resztki są na stanie jako {{product}}",
+    "guardName": "Odkładanie resztek"
   }
 }
