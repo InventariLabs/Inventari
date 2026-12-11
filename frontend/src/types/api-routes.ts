@@ -361,6 +361,7 @@ export const API_ROUTES = [
   "/api/v1/recipes/{recipe_id}/picking/start",
   "/api/v1/recipes/{recipe_id}/picking/{session_id}",
   "/api/v1/recipes/{recipe_id}/picking/{session_id}/complete",
+  "/api/v1/recipes/{recipe_id}/picking/{session_id}/leftovers",
   "/api/v1/recipes/{recipe_id}/picking/{session_id}/scan",
   "/api/v1/recipes/{recipe_id}/picking/{session_id}/undo",
   "/api/v1/recipes/{recipe_id}/planned",

@@ -101,11 +101,14 @@ async def compute_session_completion(
         if not ing:
             continue
         ing_uom = (uoms_by_id or {}).get(ing.uom_id) if ing.uom_id else None
-        # Same rounding as the requirement the session was started with —
-        # a different one here would leave a session one step short forever.
-        needed = core_api.uoms.round_up(
-            Decimal(str(ing.quantity)) * multiplier, ing_uom
-        )
+        # The cook's own amount where one was given, else the same rounding as
+        # the requirement the session was started with — a different one here
+        # would leave a session one step short forever.
+        needed = si.chosen_quantity
+        if needed is None:
+            needed = core_api.uoms.round_up(
+                Decimal(str(ing.quantity)) * multiplier, ing_uom
+            )
         consumed = Decimal(str(si.quantity_consumed or 0))
         if consumed < needed:
             return False

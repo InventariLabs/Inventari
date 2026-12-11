@@ -23,6 +23,7 @@ import { unitLabel } from "@/lib/i18nHelpers";
 import { fmtQty, isPickingItemPartial, needsProductLink } from "../utils";
 import PickingItemRow from "./PickingItemRow";
 import { DisambiguationOverlay } from "./PickingDisambiguation";
+import { PickingAmountSheet } from "./PickingAmount";
 import type { PickingRefusal } from "../hooks/usePickingSession";
 import type { TFunction } from "i18next";
 
@@ -40,6 +41,8 @@ interface Props {
   onScan: (barcode: string) => void;
   onTapIngredient: (item: PickingItem) => void;
   onUndoIngredient: (item: PickingItem) => void;
+  /** Takes an amount the cook typed in place of the line's. */
+  onTakeAmount: (item: PickingItem, quantity: string) => void;
   recipeId: string;
   /** Re-reads the session after an ingredient was linked in place. */
   onLinked: () => void;
@@ -161,6 +164,7 @@ export default function PickingActivePhase({
   onScan,
   onTapIngredient,
   onUndoIngredient,
+  onTakeAmount,
   recipeId,
   onLinked,
   onComplete,
@@ -174,6 +178,7 @@ export default function PickingActivePhase({
   const [showCompleteConfirm, setShowCompleteConfirm] = useState(false);
   const [barcodeValue, setBarcodeValue] = useState("");
   const [skippedExpanded, setSkippedExpanded] = useState(false);
+  const [amountFor, setAmountFor] = useState<PickingItem | null>(null);
 
   const trackableItems = items.filter((i) => i.status !== "skipped");
   const skippedItems = items.filter((i) => i.status === "skipped");
@@ -298,6 +303,7 @@ export default function PickingActivePhase({
               refusal={refusals[item.ingredient_id]}
               onTap={onTapIngredient}
               onUndo={onUndoIngredient}
+              onChangeAmount={setAmountFor}
               recipeId={recipeId}
               onLinked={onLinked}
             />
@@ -468,6 +474,11 @@ export default function PickingActivePhase({
           </SheetActions>
         </SheetFooter>
       </Sheet>
+      <PickingAmountSheet
+        item={amountFor}
+        onTake={onTakeAmount}
+        onClose={() => setAmountFor(null)}
+      />
       <ConfirmDialog
         open={showCompleteConfirm}
         onCancel={() => setShowCompleteConfirm(false)}

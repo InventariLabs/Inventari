@@ -86,6 +86,14 @@ says what the release does rather than what changed since them.
 - The frontend module SDK exports `Table` and `Th` for a list's table and its
   sortable headings, `TableOrCards` for the switch to cards on a phone, and
   `useFilteredList` for search, filters and page held in the address.
+- Cooking takes the amount you really used. While taking the ingredients
+  from stock, **Take another amount** on a line takes more, less or part of
+  what the recipe says, and stock moves by what you type.
+- **Put leftovers away**, at the end of cooking step by step or from a
+  recipe's cooking history, puts what is left into stock as portions of the
+  dish: in any location, dated by the product's shelf life or a date you type,
+  and valued at their share of the ingredients. The recipe remembers which
+  product the dish is. Neither needs the Production module.
 - The frontend module SDK exports `useTorchAvailable`, so a module view that
   draws its own torch button reads it without loading the camera reader.
 - The stock API reads one batch by its id, one batch of a product by the name

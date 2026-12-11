@@ -57,6 +57,11 @@ class Recipe(Base):
     source_url: Mapped[str | None] = mapped_column(Text)  # original import URL
     tags: Mapped[list[Any] | None] = mapped_column(JSONB)
     is_favorite: Mapped[bool] = mapped_column(default=False, index=True)
+    #: The product this dish's leftovers are put into stock as: named the
+    #: first time somebody puts some away, and proposed from then on.
+    dish_template_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey('product_templates.id', ondelete='SET NULL'), index=True
+    )
 
     created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id'))
     created_at: Mapped[datetime] = mapped_column(

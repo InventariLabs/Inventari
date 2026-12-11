@@ -272,6 +272,13 @@
       "scan": "Nie udało się zapisać skanu. Spróbuj ponownie.",
       "undo": "Nie udało się cofnąć ostatniego skanu. Spróbuj ponownie.",
       "refresh": "Nie udało się odświeżyć listy. Spróbuj ponownie."
+    },
+    "amount": {
+      "change": "Pobierz inną ilość",
+      "proposed": "Według przepisu potrzeba jeszcze {{quantity}} {{uom}}",
+      "label": "Zużyta ilość",
+      "label_with_unit": "Zużyta ilość ({{uom}})",
+      "take": "Pobierz tę ilość"
     }
   },
   "actions": {
@@ -367,7 +374,11 @@
     "duration_minutes_one": "{{count}} min",
     "duration_minutes_few": "{{count}} min",
     "duration_minutes_many": "{{count}} min",
-    "duration_minutes_other": "{{count}} min"
+    "duration_minutes_other": "{{count}} min",
+    "leftovers_put_away_one": "Odłożono {{count}} porcję",
+    "leftovers_put_away_few": "Odłożono {{count}} porcje",
+    "leftovers_put_away_many": "Odłożono {{count}} porcji",
+    "leftovers_put_away_other": "Odłożono {{count}} porcji"
   },
   "image": {
     "unavailable": "Nie udało się wczytać zdjęcia tego przepisu",
@@ -971,5 +982,26 @@
   "background": {
     "pantry": "Spiżarnia",
     "shopping": "Lista zakupów"
+  },
+  "leftovers": {
+    "open": "Odłóż resztki",
+    "open_named": "Odłóż resztki: gotowanie {{date}}",
+    "title": "Odłóż resztki",
+    "product": "Trafi na stan jako",
+    "product_placeholder": "Znajdź lub dodaj danie",
+    "create_product": "Dodaj „{{name}}” jako nowy produkt",
+    "portions": "Liczba porcji, które zostały",
+    "too_many_one": "Do odłożenia została tylko {{count}} porcja",
+    "too_many_few": "Do odłożenia zostały tylko {{count}} porcje",
+    "too_many_many": "Do odłożenia zostało tylko {{count}} porcji",
+    "too_many_other": "Do odłożenia zostało tylko {{count}} porcji",
+    "amount": "Ile tego jest ({{uom}})",
+    "location": "Gdzie",
+    "location_placeholder": "Wybierz miejsce",
+    "date": "Zużyć do",
+    "date_hint": "Puste pole: datę wyznaczy trwałość produktu, jeśli ją ma.",
+    "save": "Odłóż",
+    "saved": "Resztki są na stanie jako {{product}}",
+    "guardName": "Odkładanie resztek"
   }
 }

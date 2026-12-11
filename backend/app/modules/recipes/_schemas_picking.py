@@ -1,7 +1,10 @@
+from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
+
+from ._schemas_recipe import INGREDIENT_QUANTITY_MAX
 
 # === Availability ===
 
@@ -165,6 +168,12 @@ class PickingScanRequest(BaseModel):
     #: an open pack beside a sealed one with an earlier date is still the
     #: cook's call.
     from_checklist: bool = False
+    #: How much to take now, in the ingredient's unit, when the cook uses more
+    #: or less than the recipe says: the line then asks for what was taken
+    #: before plus this. Left out, the pick takes what the line still needs.
+    quantity: Decimal | None = Field(
+        default=None, gt=0, le=INGREDIENT_QUANTITY_MAX, decimal_places=3
+    )
 
 
 class OpenedSuggestion(BaseModel):
@@ -243,3 +252,40 @@ class UndoPickResponse(BaseModel):
     ingredient_name: str
     restored_quantity: Decimal
     uom_symbol: str | None = None
+
+
+# === Leftovers ===
+
+
+class LeftoversRequest(BaseModel):
+    #: How many of the portions cooked are left. The leftovers cost this share
+    #: of what the ingredients cost.
+    portions: Decimal = Field(gt=0, le=INGREDIENT_QUANTITY_MAX, decimal_places=3)
+    #: Where they go: any location, a freezer included.
+    location_id: UUID
+    #: The dish's product. Left out, the one the recipe remembers.
+    product_template_id: UUID | None = None
+    #: Names the dish's product when there is none yet: a product of this name
+    #: is used if the catalogue has one, and created counted in pieces if not.
+    new_product_name: str | None = Field(default=None, min_length=1, max_length=255)
+    #: How much it is, in the product's unit. A product counted in pieces
+    #: needs none: a portion is a piece.
+    quantity: Decimal | None = Field(
+        default=None, gt=0, le=INGREDIENT_QUANTITY_MAX, decimal_places=3
+    )
+    #: The date on the record. Left out, today plus the product's shelf life —
+    #: the frozen one in a freezer — or no date when the product names none.
+    expiry_date: date | None = None
+
+
+class LeftoversResponse(BaseModel):
+    item_id: UUID
+    product_template_id: UUID
+    product_name: str
+    quantity: Decimal
+    uom_symbol: str | None = None
+    expiry_date: date | None = None
+    #: What one unit of it cost; null when no ingredient carried a price.
+    unit_cost: Decimal | None = None
+    #: How many of the cooked portions are still not put away.
+    portions_left: Decimal

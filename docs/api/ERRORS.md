@@ -498,6 +498,10 @@ apart.
 | `LABEL_IN_USE_BY_PRODUCT` | Cannot delete a label assigned to an active product. Delete the product first. |
 | `LABEL_NOT_FOUND` | Label not found |
 | `LABEL_SIZE_INVALID` | A label height and width must be > 0. |
+| `LEFTOVERS_AMOUNT_REQUIRED` | {product} is not counted in pieces, so say how much of it you are putting away |
+| `LEFTOVERS_LOCATION_HELD_BACK` | Goods only wait or are held back in that location. Choose the location the leftovers will be kept in |
+| `LEFTOVERS_MORE_THAN_COOKED` | Only {left} of the {cooked} portions cooked are left to put away |
+| `LEFTOVERS_PRODUCT_REQUIRED` | Name the product the leftovers go into stock as |
 | `LINE_TARGET_ALREADY_RECEIVED` | This line was already received in the open receiving session; its goods stay on the shelf they were received to |
 | `LINE_TARGET_RECEIPT_ONLY` | A destination can be named on receipt lines only — dispatch and transfer lines take their shelves from the document |
 | `LLM_BASE_URL_LOOPBACK` | AI connection base URL targets a loopback hostname ({host}). External URLs only — ask whoever runs this installation to allow a local model server (the LLM_ALLOW_PRIVATE_NETWORKS setting). |
@@ -573,6 +577,7 @@ apart.
 | `PDF_GENERATION_FAILED` | PDF generation failed |
 | `PERIOD_ALREADY_CLOSED` | Period {period} is already closed. |
 | `PERIOD_NOT_CLOSED` | Period {period} is not closed. |
+| `PICKING_CANCEL_AFTER_LEFTOVERS` | Leftovers of this cooking are already in stock, so its ingredients cannot be put back |
 | `PICKING_LOT_NO_LONGER_AVAILABLE` | Cannot close picking: lot {lot} can no longer give the {quantity} units picked from it |
 | `PICKING_QUANTITY_ABOVE_CEILING` | The scaled amount of ingredient '{ingredient}' is past what a picking holds — the largest is {ceiling}. Choose fewer servings |
 | `PICKING_TERMINATE_REASON_INVALID` | Invalid terminate reason: {reason} |
