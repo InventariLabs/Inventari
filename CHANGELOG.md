@@ -23,7 +23,10 @@ says what the release does rather than what changed since them.
   closed inventory period and a partner refused for a taken name wherever it
   is created. A client that branched on 400 for these must accept 409; the
   `code` in the body is unchanged, except that a closed period that answered
-  `VALIDATION_ERROR` now says `PERIOD_CLOSED`.
+  `VALIDATION_ERROR` now says `PERIOD_CLOSED`. The document quick-create route
+  (`POST /warehouse/product-search/quick-create`) answered every refusal 409;
+  one that is not a conflict, such as a catalogue with no piece unit, now
+  answers 400.
 - **Breaking** (module authors): the core's services raise domain errors, not
   HTTP exceptions. A module that catches `NotFoundException`,
   `ConflictException`, `ValidationException` or `HTTPException` around a
