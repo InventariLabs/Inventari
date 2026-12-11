@@ -11,8 +11,9 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Any, Literal, cast
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.core.contracts import (
     CountDifferenceDTO,
@@ -21,19 +22,55 @@ from app.core.contracts import (
     ReplenishmentProposalDTO,
 )
 from app.core.logging import get_logger
+from app.core.public_api import core_api
 
-from ._module_documents import DocumentChangeRefusedError
+from . import document_types as dt
+from ._document_rework_service import rework_to_draft_after_reject
+from ._document_workflow_crud import get_or_raise, set_module_meta_data_async
+from ._document_workflow_helpers import _apply_line_tax_rates
+from ._document_workflow_transitions import (
+    confirm_after_approval,
+    hold_document,
+    release_after_approval_withdrawn,
+)
+from ._module_documents import (
+    DocumentChangeRefusedError,
+    cancel_document_async,
+    change_document_lines_async,
+)
 from ._over_receipt import OverReceiptRefusedError, order_surplus_async
+from ._po_receipt_guard import (
+    committed_by_others_async,
+    order_line_units_async,
+    quantity_in_unit_async,
+)
+from ._replenishment_move import post_reserve_replenishment_async
+from .approval_service import document_sign_off, weighed_value_async
+from .document_correction_service import record_count_differences
+from .document_filters import register_document_filter
+from .document_numbering_service import (
+    generate_number,
+    highest_sequence,
+    number_for_date_async,
+)
+from .document_profile_service import get_or_create_profile
+from .document_query_service import number_matches
+from .document_workflow_service import confirm_document, create_document
+from .line_remainder_owners import register_line_remainder_owner
+from .models import Document, DocumentLine, DocumentStatus, PutawayCapacity
+from .pick_order_strategies import register_pick_order_strategy
+from .pre_post_checks import register_pre_post_check
+from .putaway_criteria import register_putaway_criterion
+from .schemas import DocumentCreate, DocumentLineCreate, DocumentTargetSummaryDTO
+from .work_item_providers import register_work_item_provider
 
 if TYPE_CHECKING:
     from .document_filters import DocumentFilterProvider
     from .document_numbering_service import HighestInUse
     from .line_remainder_owners import LineClaim
-    from .models import Document
     from .pick_order_strategies import PickOrderStrategy
     from .pre_post_checks import PrePostCheck, WithdrawalListener
     from .putaway_criteria import PutawayCriterion
-    from .schemas import DocumentCreate, DocumentLineCreate
     from .work_item_providers import WorkItemProvider
 
 logger = get_logger(__name__)
@@ -60,7 +97,6 @@ class WarehouseAPI:
         no entry has no limit, and a caller must not read the absence as a
         full or an empty shelf.
         """
-        from .models import PutawayCapacity
 
         max_quantity = await db.scalar(
             select(PutawayCapacity.max_quantity).where(
@@ -85,7 +121,6 @@ class WarehouseAPI:
         the map — no limit is not zero, the same contract as the single
         read above.
         """
-        from .models import PutawayCapacity
 
         wanted = set(pairs)
         if not wanted:
@@ -137,7 +172,6 @@ class WarehouseAPI:
         differently from its history: the organization's format stays the
         organization's, and only the digits on the paper stay put.
         """
-        from .document_numbering_service import generate_number
 
         return await generate_number(
             db,
@@ -164,7 +198,6 @@ class WarehouseAPI:
         A record moved to another period carries the period its number was
         drawn in; left alone, the register and the number disagree.
         """
-        from .document_numbering_service import number_for_date_async
 
         return await number_for_date_async(
             db,
@@ -184,7 +217,6 @@ class WarehouseAPI:
         register with this instead of importing the numbering service
         directly — same floor-finding the engine itself uses.
         """
-        from .document_numbering_service import highest_sequence
 
         return highest_sequence(numbers, prefix)
 
@@ -210,7 +242,6 @@ class WarehouseAPI:
         (``cancel_document_async``). A document created without it is a
         person's to change, through the screens.
         """
-        from .document_workflow_service import confirm_document, create_document
 
         doc = await create_document(
             db, org_id, data, user_id, currency=currency, created_by_module=module
@@ -254,7 +285,6 @@ class WarehouseAPI:
         then stands when it is posted. The document's journal records the
         change with your module and ``user_id``. Flushes; the caller commits.
         """
-        from ._module_documents import change_document_lines_async
 
         return await change_document_lines_async(
             db,
@@ -285,7 +315,6 @@ class WarehouseAPI:
         picked. The document's journal records the cancellation with your
         module and ``user_id``. Runs in a savepoint; the caller commits.
         """
-        from ._module_documents import cancel_document_async
 
         return await cancel_document_async(db, org_id, document_id, module, user_id)
 
@@ -303,7 +332,6 @@ class WarehouseAPI:
         and must not touch the database. The purchase orders module claims
         the lines that name an order line (``source_po_line_id``).
         """
-        from .line_remainder_owners import register_line_remainder_owner
 
         register_line_remainder_owner(module, claims)
 
@@ -323,7 +351,6 @@ class WarehouseAPI:
         completing it moves nothing, so finishing it cannot take the goods
         off the shelf a second time.
         """
-        from ._document_workflow_crud import create_document
 
         doc = await create_document(
             db, org_id, data, user_id, stock_already_applied=True
@@ -349,7 +376,6 @@ class WarehouseAPI:
         document's id and number, or ``None`` when there is no difference or
         the warehouse module is off for the organization.
         """
-        from app.core.public_api import core_api
 
         if not differences:
             return None
@@ -357,7 +383,6 @@ class WarehouseAPI:
             db, org_id, 'warehouse'
         ):
             return None
-        from .document_correction_service import record_count_differences
 
         doc = await record_count_differences(
             db,
@@ -379,8 +404,6 @@ class WarehouseAPI:
         notes: str | None = None,
         lines: list[ReceiptLineFromPODTO] | None = None,
     ) -> DocumentCreate:
-        from .schemas import DocumentCreate, DocumentLineCreate
-
         doc_lines = [
             DocumentLineCreate.carrying(
                 product_template_id=line.product_template_id,
@@ -444,7 +467,6 @@ class WarehouseAPI:
         po_line_ids: list[UUID],
     ) -> list[Any]:
         """Async: list IN documents linked to the given PO line IDs."""
-        from .models import Document, DocumentLine
 
         if not po_line_ids:
             return []
@@ -486,7 +508,6 @@ class WarehouseAPI:
         transfer uses, under the period, approval and stock rules. An empty
         proposal — the shortage went away meanwhile — is refused.
         """
-        from ._replenishment_move import post_reserve_replenishment_async
 
         doc = await post_reserve_replenishment_async(
             db, org_id, user_id, proposal, scanned_code=scanned_code
@@ -515,7 +536,6 @@ class WarehouseAPI:
         brought, an open one what it expects, a cancelled one nothing, and
         the document being weighed (*excluding_document_id*) is left out.
         """
-        from ._po_receipt_guard import committed_by_others_async
 
         return await committed_by_others_async(
             db, org_id, excluding_document_id, order_line_ids
@@ -568,7 +588,6 @@ class WarehouseAPI:
         disappear, and an error in it is logged and leaves the rest of the
         list intact.
         """
-        from .work_item_providers import register_work_item_provider
 
         register_work_item_provider(module, provider)
 
@@ -611,7 +630,6 @@ class WarehouseAPI:
         a module that holds documents can drop what it keeps about one. It
         must not commit, and an exception it raises refuses the withdrawal.
         """
-        from .pre_post_checks import register_pre_post_check
 
         register_pre_post_check(module, check, on_withdrawn)
 
@@ -638,7 +656,6 @@ class WarehouseAPI:
         is enabled for the organization; an exception it raises fails the
         read or the posting that asked.
         """
-        from .putaway_criteria import register_putaway_criterion
 
         register_putaway_criterion(module, criterion)
 
@@ -646,7 +663,6 @@ class WarehouseAPI:
         self, db: AsyncSession, org_id: UUID, document_id: UUID
     ) -> DocumentStateDTO | None:
         """Where a document of this organization stands, or ``None``."""
-        from .models import Document
 
         doc = await db.scalar(
             select(Document).where(
@@ -682,9 +698,6 @@ class WarehouseAPI:
         weighs the document at another status than its own: a draft about
         to be confirmed is asked about as ``CONFIRMED``.
         """
-        from ._document_workflow_crud import get_or_raise
-        from .approval_service import document_sign_off, weighed_value_async
-        from .document_profile_service import get_or_create_profile
 
         doc = await get_or_raise(db, org_id, document_id)
         profile = await get_or_create_profile(db, org_id)
@@ -710,11 +723,6 @@ class WarehouseAPI:
         organization is left out of the answer — a list screen asks about the
         rows it has just read, and a row that vanished needs nothing signed.
         """
-        from sqlalchemy.orm import selectinload
-
-        from .approval_service import document_sign_off, weighed_value_async
-        from .document_profile_service import get_or_create_profile
-        from .models import Document
 
         if not document_ids:
             return {}
@@ -750,8 +758,6 @@ class WarehouseAPI:
         ``product_template_id`` and ``tax_rate``; a rate already on a line
         stays.
         """
-        from ._document_workflow_helpers import _apply_line_tax_rates
-        from .document_profile_service import get_or_create_profile
 
         profile = await get_or_create_profile(db, org_id)
         await _apply_line_tax_rates(db, org_id, profile, list(lines))
@@ -766,7 +772,6 @@ class WarehouseAPI:
         module; a document in another state, or waiting for another module,
         is left as it is. Flushes; the caller commits.
         """
-        from ._document_workflow_transitions import hold_document
 
         return await hold_document(db, org_id, document_id, module)
 
@@ -787,7 +792,6 @@ class WarehouseAPI:
         expected to refuse what released it. ``user_id`` is who let it go.
         A document ``module`` does not hold is left as it is.
         """
-        from ._document_workflow_transitions import confirm_after_approval
 
         await confirm_after_approval(db, org_id, document_id, module, user_id=user_id)
 
@@ -799,7 +803,6 @@ class WarehouseAPI:
         Nothing is announced — the document was confirmed when it was held.
         A document ``module`` does not hold is left as it is.
         """
-        from ._document_workflow_transitions import release_after_approval_withdrawn
 
         await release_after_approval_withdrawn(db, org_id, document_id, module)
 
@@ -822,7 +825,6 @@ class WarehouseAPI:
         ``user_id`` and ``reason`` are who sent it back and why; the
         document's journal carries both.
         """
-        from ._document_rework_service import rework_to_draft_after_reject
 
         await rework_to_draft_after_reject(
             db, org_id, document_id, module, user_id=user_id, reason=reason
@@ -849,7 +851,6 @@ class WarehouseAPI:
         once per session start, inside the start's transaction; it must not
         commit.
         """
-        from .pick_order_strategies import register_pick_order_strategy
 
         register_pick_order_strategy(module, name, strategy)
 
@@ -870,7 +871,6 @@ class WarehouseAPI:
         — and must not write. A filter of a module switched off for the
         organization is refused with a 400, never silently dropped.
         """
-        from .document_filters import register_document_filter
 
         register_document_filter(module, name, provider)
 
@@ -895,7 +895,6 @@ class WarehouseAPI:
         Refused once the document is completed or cancelled. Flushes; the
         caller's transaction commits.
         """
-        from ._document_workflow_crud import set_module_meta_data_async
 
         await set_module_meta_data_async(
             db, org_id, doc_id, module, values, user_id, line_id=line_id
@@ -911,7 +910,6 @@ class WarehouseAPI:
         it would be the same work twice. A draft receipt does not: nobody
         has asked the floor to receive anything yet.
         """
-        from .models import Document, DocumentLine
 
         rows = await db.scalars(
             select(DocumentLine.source_po_line_id)
@@ -943,8 +941,6 @@ class WarehouseAPI:
         ``quantity_ordered`` and ``quantity_received`` are kept in: a receipt
         expecting 10 kg reserves 10000 of a line written in grams.
         """
-        from ._po_receipt_guard import order_line_units_async, quantity_in_unit_async
-        from .models import Document, DocumentLine
 
         if not po_line_ids:
             return {}
@@ -1005,10 +1001,6 @@ class WarehouseAPI:
         not here: it holds nothing and may never be posted. A line that
         names only a record takes its product from the record.
         """
-        from app.core.public_api import core_api
-
-        from . import document_types as dt
-        from .models import Document, DocumentLine, DocumentStatus
 
         wanted = set(product_template_ids)
         if not wanted:
@@ -1078,8 +1070,6 @@ class WarehouseAPI:
         ``quantity_ordered`` and ``quantity_received`` are kept in: a receipt
         that brought 10 kg counts 10000 against a line written in grams.
         """
-        from ._po_receipt_guard import order_line_units_async, quantity_in_unit_async
-        from .models import Document, DocumentLine
 
         if not po_line_ids:
             return {}
@@ -1132,8 +1122,6 @@ class WarehouseAPI:
         ``app.modules.warehouse.models`` directly. Unscoped by status —
         callers combine with their own request filters.
         """
-        from .document_query_service import number_matches
-        from .models import Document
 
         result = await db.execute(
             select(Document.id).where(
@@ -1174,15 +1162,6 @@ class WarehouseAPI:
         # for documents without a partner (typically INT). Stored
         # locations are Core entities; resolved via core_api to keep
         # the architecture boundary clean (one batched get_by_ids).
-        from sqlalchemy import func
-        from sqlalchemy.orm import selectinload
-
-        from app.core.public_api import core_api
-
-        from . import document_types as dt
-        from .approval_service import weighed_value_async
-        from .models import Document, DocumentLine
-        from .schemas import DocumentTargetSummaryDTO
 
         if not target_ids:
             return {}
