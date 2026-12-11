@@ -51,6 +51,7 @@
     "available": "Verfügbar",
     "available_approx": "Ähnlich",
     "missing": "Fehlt",
+    "missing_named": "Fehlt: {{list}}",
     "unknown": "Unbekannt",
     "link_to_product": "Mit Produkt verknüpfen",
     "linked_product": "Verknüpftes Produkt: {{name}}",
@@ -361,7 +362,8 @@
   },
   "cost": {
     "title": "Geschätzte Kosten",
-    "per_servings": "für {{servings}} Portionen",
+    "per_servings_one": "für {{count}} Portion",
+    "per_servings_other": "für {{count}} Portionen",
     "coverage": "{{pct}} % der Zutaten bepreist",
     "mixed_currencies": "Preise in gemischten Währungen",
     "no_data": "Keine Preisdaten für dieses Rezept verfügbar",

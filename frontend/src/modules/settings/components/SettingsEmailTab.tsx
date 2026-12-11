@@ -164,7 +164,7 @@ export default function SettingsEmailTab() {
         },
       },
       {
-        onSuccess: () => toast.success(t("messages.success")),
+        onSuccess: () => toast.success(t("messages.saved")),
         onError: (err: unknown) =>
           toast.error(extractApiError(err, t("messages.error"))),
       },

@@ -764,6 +764,30 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("names what is missing, and how much of it", () => {
+    availabilityData.ingredients = [
+      ...availabilityData.ingredients,
+      {
+        ...availabilityData.ingredients[0],
+        ingredient_id: "i2",
+        name: "Rye flour",
+        required_quantity: 250,
+        required_uom: "g",
+      },
+    ];
+    render(
+      <RecipeAvailabilityChecker
+        recipeId="r1"
+        activeServings={4}
+        onServingsChange={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByText("Missing: Tomatoes (2 kg), Rye flour (250 g)"),
+    ).toBeInTheDocument();
+  });
+
   it("hides the shopping-list action from a reader", () => {
     // The button writes through `recipes:write`, so it is offered only to a
     // reader who holds it, on an installation that has the module.

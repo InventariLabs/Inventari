@@ -193,6 +193,41 @@ function YieldCard({
 }
 
 /**
+ * What the product field says above itself: the refusal after a save, or,
+ * while a name is being typed, that typing it has not picked it yet.
+ */
+function ProductFieldNote({
+  error,
+  typed,
+}: {
+  error: string | undefined;
+  typed: boolean;
+}) {
+  const { t } = useTranslation("maker");
+  if (error) {
+    return (
+      <p
+        className="mb-1 text-xs text-red-600"
+        role="alert"
+        data-testid="maker-new-recipe-product-error"
+      >
+        {error}
+      </p>
+    );
+  }
+  if (!typed) return null;
+  return (
+    <p
+      className="mb-1 text-xs text-on-warning"
+      role="status"
+      data-testid="maker-new-recipe-product-unpicked"
+    >
+      {t("newRecipe.notPicked")}
+    </p>
+  );
+}
+
+/**
  * A new recipe, written the way a cook writes one: what it makes, what goes
  * in, how it is done, and — only at the end, and only if known — how much it
  * loses. Nothing is saved until the reader saves the whole recipe, and the
@@ -223,6 +258,8 @@ export default function RecipeNewPage() {
       null,
   );
   const [name, setName] = useState("");
+  // What stands in the product field while nothing is picked from its list.
+  const [typedProduct, setTypedProduct] = useState("");
   const [nameTaken, setNameTaken] = useState(false);
   const [rows, setRows] = useState<DraftIngredient[]>([]);
   const [steps, setSteps] = useState<DraftStep[]>([EMPTY_STEP]);
@@ -261,6 +298,7 @@ export default function RecipeNewPage() {
   function pick(next: ProductOption | null) {
     setProduct(next);
     setName(next?.name ?? "");
+    setTypedProduct("");
     setNameTaken(false);
     setMadeAsked(false);
     setErrors((prev) => ({ ...prev, product: undefined, name: undefined }));
@@ -385,17 +423,13 @@ export default function RecipeNewPage() {
             {/* Above the field, not under it: Save brings the field's list
               back, and the list opens below the field, over whatever stands
               there. */}
-            {errors.product && (
-              <p
-                className="mb-1 text-xs text-red-600"
-                role="alert"
-                data-testid="maker-new-recipe-product-error"
-              >
-                {errors.product}
-              </p>
-            )}
+            <ProductFieldNote
+              error={errors.product}
+              typed={typedProduct !== ""}
+            />
             <ProductSearchInput
               onSelect={pick}
+              onQueryChange={setTypedProduct}
               placeholder={t("newRecipe.makingPlaceholder")}
               testId="maker-new-recipe-product-search"
               formulaBadge

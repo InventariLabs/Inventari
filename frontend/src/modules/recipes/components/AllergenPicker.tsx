@@ -32,7 +32,7 @@ export function AllergenPicker({ value, onChange }: AllergenPickerProps) {
       onOpenChange={setIsOpen}
       label={t("allergens.title")}
       align="start"
-      className="w-64 max-w-[calc(100vw-2rem)] p-3"
+      className="w-72 max-w-[calc(100vw-2rem)] p-3"
       trigger={
         <Button
           size="content"
@@ -76,7 +76,7 @@ export function AllergenPicker({ value, onChange }: AllergenPickerProps) {
                   )}
                 >
                   <Checkbox checked={checked} onChange={() => toggle(key)} />
-                  <span className="truncate">{t(`allergens.${key}`)}</span>
+                  <span className="min-w-0">{t(`allergens.${key}`)}</span>
                   {checked && (
                     <Check
                       size={11}

@@ -580,7 +580,8 @@
     "warnTitle": "Brakuje niektórych składników",
     "warnHint": "Możesz utworzyć szkic — dostępność zostanie sprawdzona ponownie przy zakończeniu.",
     "warnConfirm": "Utwórz mimo to",
-    "completeShortage": "Nie można ukończyć — brak stanu",
+    "completeShortage": "Nie można zakończyć partii — brak stanu",
+    "completeNeedsStock": "Zakończenie partii zdejmuje składniki ze stanu, więc najpierw dodaj tam to, czego brakuje. Tylko „Już zrobione” zapisuje partię mimo braków, bo opisuje to, co już się stało.",
     "startShortage": "Nie można zacząć — brakuje składników",
     "completeShortageHint": "Te składniki skończyły się od utworzenia szkicu.",
     "unknown_one": "{{count}} składnika nie da się porównać",
@@ -1134,6 +1135,7 @@
     }
   },
   "newRecipe": {
+    "notPicked": "Jeszcze niewybrane: wskaż pozycję z listy albo dodaj tam jako nowy produkt.",
     "title": "Nowa receptura",
     "subtitle": "Nazwa, składniki, sposób. Ile wyjdzie — na końcu, jeśli wiesz.",
     "making": "Co robisz?",

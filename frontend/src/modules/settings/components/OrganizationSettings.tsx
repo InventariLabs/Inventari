@@ -355,7 +355,7 @@ function IssuerCard({
     uploadLogoMutation.mutate(file, {
       onSuccess: (result) => {
         setLogoUrl(result.logo_url);
-        toast.success(t("messages.success"));
+        toast.success(t("messages.saved"));
       },
       // The server names the refusal — the file is not an image, the image is
       // over the ceiling — in the language the request asked for.
@@ -368,7 +368,7 @@ function IssuerCard({
     deleteLogoMutation.mutate(undefined, {
       onSuccess: () => {
         setLogoUrl(null);
-        toast.success(t("messages.success"));
+        toast.success(t("messages.saved"));
       },
       onError: (err: unknown) =>
         toast.error(extractApiError(err, t("messages.error"))),

@@ -93,13 +93,18 @@ const soap = product("Lavender soap", "tpl-soap", PCS);
 vi.mock("@/modules/maker/components/ProductSearchInput", () => ({
   ProductSearchInput: ({
     onSelect,
+    onQueryChange,
     testId,
   }: {
     onSelect: (p: ProductOption) => void;
+    onQueryChange?: (query: string) => void;
     testId: string;
   }) => (
     <div data-testid={testId}>
-      <input aria-label={`${testId} search`} />
+      <input
+        aria-label={`${testId} search`}
+        onChange={(e) => onQueryChange?.(e.target.value.trim())}
+      />
       {[bacon, belly, salt, soap].map((p) => (
         <button key={p.name} type="button" onClick={() => onSelect(p)}>
           {`pick ${p.name}`}
@@ -152,6 +157,24 @@ describe("RecipeNewPage", () => {
       ),
     ).toBeInTheDocument();
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it("marks a typed name as not picked yet, before any save", () => {
+    renderPage();
+    const marked = () =>
+      screen.queryByTestId("maker-new-recipe-product-unpicked");
+    expect(marked()).toBeNull();
+    const field = screen.getByLabelText(
+      "maker-new-recipe-product-search search",
+    );
+
+    fireEvent.change(field, { target: { value: "Boczek" } });
+
+    expect(marked()).toHaveTextContent(
+      "Not picked yet: choose it from the list, or add it there as a new product.",
+    );
+    pickIn("maker-new-recipe-product-search", "Smoked bacon");
+    expect(marked()).toBeNull();
   });
 
   it("takes the reader back to the name, where its list offers to add it", () => {

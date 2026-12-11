@@ -235,8 +235,7 @@ export function ProductionIngredientsTable({
   // numbers for one event with nothing saying which to trust. The ledger is
   // what the reader compares against: this table reads at the move's scale.
   const consumptionRounding = "0.001";
-  // A small amount reads in the finer unit (18 g of salt, not 0.018 kg);
-  // its rate stays per the unit it is kept in, and says so beside it.
+  // A small amount reads in the finer unit (18 g of salt, not 0.018 kg).
   const readable = (
     qty: string | number | null | undefined,
     unit: string,
@@ -256,9 +255,14 @@ export function ProductionIngredientsTable({
     const figures = short.in_stock_unit ?? short;
     return readable(figures.shortage, figures.uom_symbol ?? "");
   };
+  // Every rate names the unit it is per, which is the unit the ingredient is
+  // kept in: one column holds 0.0025 per gram beside 23.90 per kilogram.
   const perUnit = (amount: string, row: Row) =>
-    readableQty(row.qty, row.unit).finer
-      ? `${amount} / ${unitLabel(t, row.unit)}`
+    row.unit
+      ? t("common:priceForAmount.perUnit", {
+          price: amount,
+          unit: unitLabel(t, row.unit),
+        })
       : amount;
   // The column header's words, under each figure, for the phone's card.
   const phoneLabel =

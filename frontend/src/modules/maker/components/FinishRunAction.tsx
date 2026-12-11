@@ -9,17 +9,13 @@ import { DateInput } from "@/components/ui/DateInput";
 import { PastDayNote } from "@/modules/maker/components/PastDayNote";
 import { Input } from "@/components/ui/Input";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
-import {
-  Checkbox,
-  QUANTITY_STEP,
-  keepsUntil,
-  useFormGuard,
-} from "@/module-sdk";
+import { Checkbox, keepsUntil, useFormGuard } from "@/module-sdk";
 import { Disclosure } from "@/modules/shared/components/Disclosure";
 import {
   formatDecimalQty,
   formatQuantityValue,
   todayIso,
+  typedDecimal,
 } from "@/utils/formatters";
 import { BestBeforeField } from "@/modules/maker/components/BestBeforeField";
 import { HoldNote } from "@/modules/maker/components/HoldNote";
@@ -72,7 +68,10 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
   const { t } = useTranslation("maker");
   const finish = useFinishProduction();
   const [asking, setAsking] = useState(false);
-  const [qty, setQty] = useState("");
+  // Kept as typed, decimal comma and all, for the field; read as the API
+  // writes a number everywhere else.
+  const [qtyText, setQty] = useState("");
+  const qty = typedDecimal(qtyText);
   const [day, setDay] = useState(todayIso());
   const [lot, setLot] = useState("");
   const [acknowledged, setAcknowledged] = useState("");
@@ -195,10 +194,8 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
           <Input
             label={t("progress.finishQty")}
             suffix={unitLabel(t, order.output_uom_symbol) || undefined}
-            type="number"
-            step={QUANTITY_STEP}
-            min="0"
-            value={qty}
+            inputMode="decimal"
+            value={qtyText}
             onChange={(e) => setQty(e.target.value)}
             placeholder={portions.length > 0 ? portionsSum : undefined}
             data-testid="maker-finish-actual-qty-input"

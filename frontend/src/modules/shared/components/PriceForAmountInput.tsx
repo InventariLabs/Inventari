@@ -3,7 +3,12 @@ import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { unitLabel } from "@/lib/i18nHelpers";
-import { currencySymbol, formatUnitPrice } from "@/utils/formatters";
+import {
+  currencySymbol,
+  decimalForInput,
+  formatUnitPrice,
+  typedDecimal,
+} from "@/utils/formatters";
 import { findUom, useUoms } from "@/modules/shared/hooks/useUoms";
 import {
   defaultPriceUnit,
@@ -13,9 +18,9 @@ import {
 
 /** A price as it was typed, and the rate it makes. */
 export interface PriceForAmount {
-  /** What was paid, as typed. */
+  /** What was paid, with a decimal point whatever mark was typed. */
   paid: string;
-  /** For how much of `uomId`, as typed. */
+  /** For how much of `uomId`, likewise. */
   amount: string;
   /** The unit the amount is in, and the rate is per. */
   uomId: string | null;
@@ -54,8 +59,12 @@ interface PriceForAmountInputProps {
  * base unit's category; a unit the price was quoted in before the line moved
  * to another category stays offered, so the select never names a unit the
  * price is not per. A line with no unit has no amount to ask for, so only
- * the price is asked. Lays out in one line at a phone's width and wraps
- * rather than pushing the unit off the row.
+ * the price is asked, and the caption says the unit is still to come. Lays
+ * out in one line at a phone's width and wraps rather than pushing the unit
+ * off the row.
+ *
+ * Both numbers are text fields: a number field writes the decimal mark of the
+ * browser's own language, not the reader's.
  */
 export function PriceForAmountInput({
   baseUomId,
@@ -70,9 +79,12 @@ export function PriceForAmountInput({
 }: PriceForAmountInputProps) {
   const { t, i18n } = useTranslation("common");
   const { data: categories } = useUoms();
-  const [paid, setPaid] = useState(initialRate ?? "");
+  const [paid, setPaid] = useState(() =>
+    initialRate ? decimalForInput(initialRate) : "",
+  );
   const [amount, setAmount] = useState("1");
   const errorId = useId();
+  const paidErrorId = useId();
   const paidRef = useRef<HTMLInputElement>(null);
   // Read once: a field that opens unfocused is not pulled to the paid field
   // later, when the reader is already typing in another part of it.
@@ -89,24 +101,33 @@ export function PriceForAmountInput({
     unit && !offered.some((u) => u.id === unit.id)
       ? [...offered, unit]
       : offered;
-  const rate = ratePer(paid, amount);
-  const amountInvalid = paid.trim() !== "" && !(Number(amount) > 0);
+  const rate = ratePer(typedDecimal(paid), typedDecimal(amount));
+  const started = paid.trim() !== "";
+  const paidInvalid = started && !(Number(typedDecimal(paid)) >= 0);
+  const amountInvalid = started && !(Number(typedDecimal(amount)) > 0);
 
   const emit = (next: Partial<Omit<PriceForAmount, "rate">>) => {
     const value = { paid, amount, uomId: unitId, ...next };
-    onChange({ ...value, rate: ratePer(value.paid, value.amount) });
+    const numbers = {
+      paid: typedDecimal(value.paid),
+      amount: typedDecimal(value.amount),
+    };
+    onChange({
+      ...value,
+      ...numbers,
+      rate: ratePer(numbers.paid, numbers.amount),
+    });
   };
 
   const symbol = currencySymbol(currency, i18n.language);
   return (
     <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
       <Input
-        type="number"
         inputMode="decimal"
-        min={0}
-        step="any"
         ref={paidRef}
         aria-label={label}
+        aria-invalid={paidInvalid || undefined}
+        aria-describedby={paidInvalid ? paidErrorId : undefined}
         value={paid}
         onChange={(e) => {
           setPaid(e.target.value);
@@ -123,10 +144,7 @@ export function PriceForAmountInput({
             {t("priceForAmount.for", { currency: symbol }).trim()}
           </span>
           <Input
-            type="number"
             inputMode="decimal"
-            min={0}
-            step="any"
             aria-label={t("priceForAmount.amount")}
             aria-invalid={amountInvalid || undefined}
             aria-describedby={amountInvalid ? errorId : undefined}
@@ -155,9 +173,11 @@ export function PriceForAmountInput({
           </NativeSelect>
         </>
       ) : (
-        <span className="text-xs text-on-muted shrink-0">{symbol}</span>
+        <span className="text-xs text-on-muted shrink-0">
+          {t("priceForAmount.forNoUnit", { currency: symbol }).trim()}
+        </span>
       )}
-      {rate !== null && Number(amount) !== 1 && unit && (
+      {rate !== null && Number(typedDecimal(amount)) !== 1 && unit && (
         <p
           className="basis-full text-xs text-on-muted tabular-nums"
           data-testid="price-for-amount-rate"
@@ -166,6 +186,15 @@ export function PriceForAmountInput({
             price: formatUnitPrice(rate, currency, i18n.language),
             unit: unitLabel(t, unit.symbol),
           })}
+        </p>
+      )}
+      {paidInvalid && (
+        <p
+          id={paidErrorId}
+          role="alert"
+          className="basis-full text-xs text-red-600 font-medium"
+        >
+          {t("priceForAmount.paidInvalid")}
         </p>
       )}
       {amountInvalid && (

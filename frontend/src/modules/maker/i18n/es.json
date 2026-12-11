@@ -564,7 +564,8 @@
     "warnTitle": "Faltan algunos ingredientes",
     "warnHint": "Puedes crear el borrador — la disponibilidad se re-verificará al completar.",
     "warnConfirm": "Crear de todos modos",
-    "completeShortage": "No se puede completar — stock insuficiente",
+    "completeShortage": "No se puede terminar el lote — stock insuficiente",
+    "completeNeedsStock": "Al terminar, los ingredientes salen de las existencias, así que añade primero lo que falta. Solo «Ya fabricado» guarda un lote sin ello, porque registra lo que ya ha ocurrido.",
     "startShortage": "No se puede empezar — faltan ingredientes",
     "completeShortageHint": "Estos ingredientes se agotaron desde la creación del borrador.",
     "unknown_one": "{{count}} ingrediente no comparable",
@@ -1080,6 +1081,7 @@
     }
   },
   "newRecipe": {
+    "notPicked": "Aún sin elegir: selecciónalo en la lista o añádelo allí como producto nuevo.",
     "title": "Nueva fórmula",
     "subtitle": "Nombre, ingredientes, preparación. Cuánto sale va al final, si lo sabes.",
     "making": "¿Qué haces?",

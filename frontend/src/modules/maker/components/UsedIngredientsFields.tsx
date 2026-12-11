@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next";
-import { Checkbox, QUANTITY_STEP } from "@/module-sdk";
+import { Checkbox } from "@/module-sdk";
 import { Input } from "@/components/ui/Input";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
-import { formatDecimalQty } from "@/utils/formatters";
+import { decimalForInput } from "@/utils/formatters";
 import type { UsedIngredients } from "@/modules/maker/hooks/useUsedIngredients";
 import { parseUsed, type UsedRow } from "@/modules/maker/lib/usedIngredients";
 
@@ -60,11 +60,9 @@ export function UsedIngredientsFields({
           <Input
             key={row.templateId}
             label={row.name}
-            type="number"
-            step={QUANTITY_STEP}
-            min="0"
+            inputMode="decimal"
             suffix={unitLabel(t, row.unit) || undefined}
-            value={used.values[row.templateId] ?? formatDecimalQty(row.taken)}
+            value={used.values[row.templateId] ?? decimalForInput(row.taken, 4)}
             onChange={(e) => used.setValue(row.templateId, e.target.value)}
             error={
               row.templateId in used.values &&

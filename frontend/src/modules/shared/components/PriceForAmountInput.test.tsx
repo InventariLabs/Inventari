@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import i18n from "@/i18n/config";
 import type { Uom, UomCategory } from "@/types";
 import {
   PriceForAmountInput,
@@ -70,7 +71,7 @@ describe("PriceForAmountInput — what was paid, for how much", () => {
     renderInput();
 
     expect(unitField()).toHaveValue("u-kg");
-    expect(amountField()).toHaveValue(1);
+    expect(amountField()).toHaveValue("1");
     expect(
       offeredUnits(),
       "the units of the line's own category, and only those",
@@ -132,17 +133,61 @@ describe("PriceForAmountInput — what was paid, for how much", () => {
   });
 
   it("takes a price below a grosz", () => {
-    renderInput();
+    const { onChange } = renderInput();
 
-    // A step of 0.01 made the browser refuse 0.125 as an invalid value.
-    expect(paidField()).toHaveAttribute("step", "any");
-    expect(amountField()).toHaveAttribute("step", "any");
+    fireEvent.change(paidField(), { target: { value: "0.125" } });
+
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ rate: "0.125" }),
+    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("writes and reads the decimal comma of a Polish reader", async () => {
+    await act(() => i18n.changeLanguage("pl"));
+    try {
+      const { onChange } = renderInput({
+        initialRate: "23.9",
+        uomId: "u-kg",
+        label: "Price",
+      });
+      expect(paidField()).toHaveValue("23,9");
+
+      fireEvent.change(paidField(), { target: { value: "23,90" } });
+
+      expect(paidField()).toHaveValue("23,90");
+      expect(onChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({ paid: "23.90", rate: "23.9" }),
+      );
+    } finally {
+      await act(() => i18n.changeLanguage("en"));
+    }
+  });
+
+  it("says a price that is no number is none", () => {
+    const { onChange } = renderInput();
+
+    fireEvent.change(paidField(), { target: { value: "four" } });
+
+    expect(paidField()).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Enter the price as a number",
+    );
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ rate: null }),
+    );
+  });
+
+  it("says the unit is still to come on a line that has none", () => {
+    renderInput({ baseUomId: null });
+
+    expect(screen.getByText("PLN for …")).toBeInTheDocument();
   });
 
   it("starts from a stored rate in the unit it is quoted per", () => {
     renderInput({ initialRate: "0.125", uomId: "u-g" });
 
-    expect(paidField()).toHaveValue(0.125);
+    expect(paidField()).toHaveValue("0.125");
     expect(unitField()).toHaveValue("u-g");
   });
 

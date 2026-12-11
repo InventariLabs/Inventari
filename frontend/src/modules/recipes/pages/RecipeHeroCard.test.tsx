@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 import { RecipeHeroCard } from "./RecipeHeroCard";
 import en from "@/modules/recipes/i18n/en.json";
 import type { Recipe } from "@/modules/recipes/types/core";
-import { withLanguage } from "@/test/mocks/i18n";
+import { tFor, withLanguage } from "@/test/mocks/i18n";
 
 const t = (key: string, opts?: Record<string, unknown>) => {
   const path = key.replace("recipes:", "").split(".");
@@ -52,6 +52,30 @@ const renderCard = (recipe: Recipe, nutritionCalories?: number) =>
       t={t}
     />,
   );
+
+describe("RecipeHeroCard — estimated cost", () => {
+  it("says how many servings the figure is for", () => {
+    render(
+      <RecipeHeroCard
+        recipe={baseRecipe}
+        estimatedCost={1.05}
+        costServings={1}
+        currency="PLN"
+        uploadImageMutation={{ isPending: false }}
+        deleteImageMutation={{ isPending: false }}
+        onImageUpload={vi.fn()}
+        onDeleteImage={vi.fn()}
+        onEditRequest={vi.fn()}
+        tagInput=""
+        onTagInputChange={vi.fn()}
+        onAddTag={vi.fn()}
+        t={tFor("recipes")}
+      />,
+    );
+
+    expect(screen.getByText("for 1 serving")).toBeInTheDocument();
+  });
+});
 
 describe("RecipeHeroCard — allergen badges", () => {
   it("shows allergen badges with translated names", () => {

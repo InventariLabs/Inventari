@@ -326,30 +326,34 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
                 {t("detail.cost.emptyLines")}
               </p>
             ) : (
-              breakdown.entries.map((entry, index) => (
-                <div
-                  key={`${entry.child_template_id}:${index}`}
-                  className="flex items-center justify-between gap-2 text-sm px-1 py-1"
-                >
-                  <span className="min-w-0 text-on">
-                    <span className="block truncate">
-                      {entry.child_template_name ??
-                        entry.child_template_id.slice(0, 8)}
-                    </span>
-                    {entry.cost_source === "last_purchase" && (
-                      <span className="block text-xs text-on-muted">
-                        {t("costSource.last_purchase")}
+              // One grid for every row, so the quantities end on one line
+              // down the list and so do the costs.
+              <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-3 gap-y-2">
+                {breakdown.entries.map((entry, index) => (
+                  <div
+                    key={`${entry.child_template_id}:${index}`}
+                    className="col-span-3 grid grid-cols-subgrid items-center text-sm px-1 py-1"
+                  >
+                    <span className="min-w-0 text-on">
+                      <span className="block truncate">
+                        {entry.child_template_name ??
+                          entry.child_template_id.slice(0, 8)}
                       </span>
-                    )}
-                  </span>
-                  <span className="text-on-muted shrink-0">
-                    {amountOf(t, entry.consumed_qty, entry.unit)}
-                  </span>
-                  <span className="font-medium text-on shrink-0">
-                    {formatMoney(entry.cost, currency, i18n.language)}
-                  </span>
-                </div>
-              ))
+                      {entry.cost_source === "last_purchase" && (
+                        <span className="block text-xs text-on-muted">
+                          {t("costSource.last_purchase")}
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-right tabular-nums text-on-muted">
+                      {amountOf(t, entry.consumed_qty, entry.unit)}
+                    </span>
+                    <span className="text-right tabular-nums font-medium text-on">
+                      {formatMoney(entry.cost, currency, i18n.language)}
+                    </span>
+                  </div>
+                ))}
+              </div>
             )}
             <div className="border-t border-border pt-2 flex items-center justify-between text-sm px-1">
               <span className="font-semibold text-on">

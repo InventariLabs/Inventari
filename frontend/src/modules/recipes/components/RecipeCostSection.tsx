@@ -66,7 +66,7 @@ export default function RecipeCostSection({
                 {formatMoney(data.estimated_cost, data.currency ?? "")}
               </span>
               <span className="text-xs text-on-muted">
-                {t("cost.per_servings", { servings: data.servings })}
+                {t("cost.per_servings", { count: data.servings })}
               </span>
             </div>
 
