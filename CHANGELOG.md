@@ -32,8 +32,9 @@ says what the release does rather than what changed since them.
   broken or cut; the ingredient name field shows the same focus ring as the
   others; the quantities on a recipe's cost tab line up; `/maker/recipes`
   opens the recipe list instead of "not found"; saving mail or organization
-  settings answers "Saved" instead of "Success"; and a module card describes
-  a missing companion module the same way before and after you switch it on.
+  settings answers "Saved" instead of "Success"; a module card describes a
+  missing companion module the same way before and after you switch it on; and
+  an always-on module shows one status badge, "Always on", instead of two.
 
 - A shelf label request for locations that exist but have no code now says
   that and where to give one, instead of claiming no label was found.

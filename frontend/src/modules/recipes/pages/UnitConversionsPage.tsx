@@ -225,13 +225,14 @@ export default function UnitConversionsPage() {
             <div className="overflow-x-auto rounded-lg border border-border">
               {/* One set of column widths for every category: each group
                   sized by its own contents put the same column in five
-                  places down the page. */}
-              <table className="w-full min-w-[40rem] table-fixed text-sm [overflow-wrap:anywhere]">
+                  places down the page. The name takes what is left; on a
+                  phone the narrow fixed columns keep the value on screen. */}
+              <table className="w-full min-w-[34rem] table-fixed text-sm [overflow-wrap:anywhere]">
                 <colgroup>
-                  <col className="w-[30%]" />
-                  <col className="w-[20%]" />
-                  <col className="w-[20%]" />
                   <col />
+                  <col className="w-28 sm:w-[20%]" />
+                  <col className="w-28 sm:w-[20%]" />
+                  <col className="w-24 sm:w-[15%]" />
                   {canWrite && <col className="w-24" />}
                 </colgroup>
                 <thead>

@@ -186,10 +186,13 @@ function ModuleCardBadges({
           {t(TRUST_BADGES[trustLevel(module.module_type, isAlwaysOn)])}
         </Badge>
       )}
-      {isEnabled ? (
+      {/* One status badge on every card. An always-on module says so in the
+          place its neighbours say "Enabled": a second badge beside that one
+          wrapped onto a line of its own, out of step with theirs. */}
+      {isEnabled || isAlwaysOn ? (
         <Badge variant="success" className="text-[10px] px-1.5 py-0">
           <Check size={8} className="mr-0.5" />
-          {t("modules:enabled")}
+          {isAlwaysOn ? t("appStore.alwaysOn") : t("modules:enabled")}
         </Badge>
       ) : (
         // The card carries its own status as well as the button label, so a
@@ -197,11 +200,6 @@ function ModuleCardBadges({
         // switched on.
         <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
           {t("modules:disabled")}
-        </Badge>
-      )}
-      {isAlwaysOn && (
-        <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
-          {t("appStore.alwaysOn")}
         </Badge>
       )}
       {module.degraded && (

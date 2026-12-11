@@ -216,6 +216,25 @@ describe("AppStore trust badges", () => {
     });
   });
 
+  it("gives an always-on module one status badge, saying so", async () => {
+    // Two badges, "Enabled" and "Always on", wrapped the second onto a line
+    // of its own, out of step with the status on the neighbouring cards.
+    vi.spyOn(modulesCtx, "useModules").mockReturnValue({
+      enabledModules: ["webhooks"],
+      isModuleEnabled: (name: string) => name === "webhooks",
+      isLoading: false,
+      refreshModules: vi.fn(),
+      focusModule: null,
+      hiddenModules: [],
+    });
+    await withLanguage("en", async () => {
+      render(<AppStore />, { wrapper: Wrapper });
+
+      expect(await screen.findByText("Always on")).toBeInTheDocument();
+      expect(screen.queryByText("Enabled")).not.toBeInTheDocument();
+    });
+  });
+
   it("draws Deactivate as a button on the tinted card of a module that is on", async () => {
     // The raised fill all but vanished on that tint: the word sat on the card
     // like plain text beside a solid Activate on the cards that are off.

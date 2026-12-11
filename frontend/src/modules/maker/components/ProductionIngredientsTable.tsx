@@ -262,7 +262,9 @@ export function ProductionIngredientsTable({
       ? t("common:priceForAmount.perUnit", {
           price: amount,
           unit: unitLabel(t, row.unit),
-        })
+          // A phone's column breaks before the slash, never between it and
+          // the unit, which would leave a lone "g" on a line.
+        }).replace("/ ", "/\u00a0")
       : amount;
   // The column header's words, under each figure, for the phone's card.
   const phoneLabel =
