@@ -123,6 +123,27 @@ says what the release does rather than what changed since them.
   view. Their column headings share one style, and the columns a list can be
   ordered by there can be clicked. Searching partners waits until the typing
   pauses instead of asking the server at every key.
+- Adding or editing a product asks for the quantity and unit right after the
+  name and location, so they are on screen without scrolling. On a phone the
+  photo box sits above the name instead of squeezing it, and the two bars at
+  the bottom of the screen are shorter.
+- In the product list a quantity is only a number: **Set stock alert** is a
+  bell button on each row (on a phone, in the row's menu), and **Remove 1
+  unit** is drawn as a minus instead of a check mark.
+- A location search names the places a module keeps that the field does not
+  offer, such as equipment's server room, and the module — beside other
+  matches as well as instead of "No results".
+- The "Created" line of a product's change history says what quantity the
+  record started with, for records created from now on, and the tab says what
+  it lists.
+- The *Equipment & Warehouse* workspace shows Warehouse beside Inventory at
+  the top of the home screen.
+- On a product page opened on a phone, **Delete** stands apart from **Edit**.
+  The settings sidebar shows "Organization modules" whole, the open
+  Statistics tab is marked in bold as well as colour, and the confirm button
+  of a warning dialog has readable contrast.
+- A public demo greets every visit the same way and does not tell a visitor
+  that they set the demo company up.
 - The start path downloads only the reader's own language: English is fetched
   when a key is missing, which takes about 148 KiB off a Polish reader's first
   screen. Document screens load the camera reader when the camera opens, not

@@ -220,4 +220,15 @@ describe("the stats tabs with a request of their own", () => {
     );
     await waitFor(() => expect(alerts.asked).toBeGreaterThan(alertsBefore));
   });
+
+  it("marks the open tab as the current page, in weight as well as colour", async () => {
+    renderAt("/inventory/stats");
+
+    const open = await screen.findByRole("link", { name: "Overview" });
+    expect(open).toHaveAttribute("aria-current", "page");
+    expect(open).toHaveClass("font-semibold");
+    const other = screen.getByRole("link", { name: "Analytics" });
+    expect(other).not.toHaveAttribute("aria-current");
+    expect(other).not.toHaveClass("font-semibold");
+  });
 });

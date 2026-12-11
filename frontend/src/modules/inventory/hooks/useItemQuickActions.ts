@@ -1,7 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { CheckCircle, Move, Package, Trash2 } from "lucide-react";
+import { CircleMinus, Move, Package, Trash2 } from "lucide-react";
 import { extractApiError } from "@/lib/errors";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { useHasPermission } from "@/hooks/useHasPermission";
@@ -201,7 +201,7 @@ export function useItemQuickActions(
           !isEquipmentItem && {
             id: "consume",
             label: t("items:quickActions.consume"),
-            icon: CheckCircle,
+            icon: CircleMinus,
             color: "text-accent-600",
             accentBorder: "border-l-accent-500",
             onClick: consume,

@@ -1,5 +1,8 @@
 import { useTranslation } from "react-i18next";
-import { storageModuleBadge } from "@/utils/storageModuleBadge";
+import {
+  storageModuleBadge,
+  storageModuleName,
+} from "@/utils/storageModuleBadge";
 import {
   SearchableCombobox,
   type SearchableComboboxProps,
@@ -7,6 +10,9 @@ import {
 import { LocationSearchFailed } from "@/components/LocationSearchFailed";
 import { useLocationPicker } from "@/hooks/useLocationPicker";
 import type { LocationScope } from "@/hooks/queries/useLocations";
+
+/** How many left-out matches the note names; the rest stay named by the module. */
+const KEPT_OUT_NAMED = 3;
 
 type LocationComboboxProps = Omit<
   SearchableComboboxProps,
@@ -37,6 +43,22 @@ export function LocationCombobox({
     ...option,
     badge: storageModuleBadge(t, contextTag),
   }));
+  // A place the reader can see in a module's tree but not pick here is named
+  // with the module, whether the search offered other places or none: an
+  // unexplained absence reads as a broken search.
+  const owned = picker.keptOut
+    .flatMap(({ name, contextTag }) => {
+      const module = storageModuleName(t, contextTag);
+      return module ? [{ name, module }] : [];
+    })
+    .slice(0, KEPT_OUT_NAMED);
+  const keptOutMessage =
+    owned.length > 0
+      ? t("locations:picker.keptOut", {
+          module: [...new Set(owned.map((place) => place.module))].join(", "),
+          names: owned.map((place) => place.name).join(", "),
+        })
+      : undefined;
   return (
     <SearchableCombobox
       {...rest}
@@ -44,13 +66,14 @@ export function LocationCombobox({
       options={options}
       loading={picker.loading}
       onSearchChange={picker.setSearch}
+      listNote={keptOutMessage}
       // A search that failed says nothing about whether there are places: the
       // panel says it failed and offers a retry, not "no results".
       emptyMessage={
         picker.error ? (
           <LocationSearchFailed error={picker.error} onRetry={picker.retry} />
         ) : (
-          rest.emptyMessage
+          (keptOutMessage ?? rest.emptyMessage)
         )
       }
     />

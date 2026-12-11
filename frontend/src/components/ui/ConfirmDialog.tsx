@@ -353,7 +353,8 @@ export function ConfirmDialog({
                 variant === "danger"
                   ? "bg-red-600 hover:bg-red-700 text-white"
                   : variant === "warning"
-                    ? "bg-amber-600 hover:bg-amber-700 text-white"
+                    ? // White on amber-600 is 3.2:1; amber-700 is 5:1.
+                      "bg-amber-700 hover:bg-amber-800 text-white"
                     : ""
               }
             >

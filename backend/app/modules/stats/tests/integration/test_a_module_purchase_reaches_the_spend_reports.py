@@ -409,6 +409,7 @@ async def test_the_marker_lands_on_the_history_row(
     )
     assert history == {
         'created': True,
+        'initial_quantity': '4.000',
         'reason': 'supplier_invoice',
         'purchase': True,
     }

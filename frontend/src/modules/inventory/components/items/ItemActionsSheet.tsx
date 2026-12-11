@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Bell, CheckCircle, Edit2, Move, Plus, Trash2 } from "lucide-react";
+import { Bell, CircleMinus, Edit2, Move, Plus, Trash2 } from "lucide-react";
 import Button from "@/components/ui/Button";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { isInVirtualPlace } from "@/modules/shared/lib/storageUsage";
@@ -76,7 +76,7 @@ export default function ItemActionsSheet({
             <Button
               variant="ghost"
               className="w-full justify-start"
-              leftIcon={<CheckCircle size={16} />}
+              leftIcon={<CircleMinus size={16} />}
               onClick={() => {
                 onClose();
                 onConsume(item.id);

@@ -54,13 +54,12 @@ describe("ProductFormContent — the row above the sections", () => {
   });
 
   it("opens the chosen location in the mode the link promises", () => {
-    // "Configure" opens the location's edit sheet, the mode its link promises.
+    // The link keeps one name; with a place chosen it opens its edit sheet.
     renderForm({ name: "", location_id: "loc-1" });
 
-    expect(screen.getByRole("link", { name: /configure/i })).toHaveAttribute(
-      "href",
-      "/inventory/locations/loc-1?configure=true",
-    );
+    expect(
+      screen.getByRole("link", { name: /manage locations/i }),
+    ).toHaveAttribute("href", "/inventory/locations/loc-1?configure=true");
   });
 
   it("falls back to the list, and says so, when nothing is chosen", () => {
@@ -141,6 +140,26 @@ describe("ProductFormContent — the row above the sections", () => {
   });
 });
 
+describe("ProductFormContent — the order of the sections", () => {
+  it("asks how many before it asks what exactly", () => {
+    render(
+      <ProductFormContent
+        formData={{ name: "" }}
+        onChange={vi.fn()}
+        errors={{}}
+        fieldDefinitions={[
+          { ...nameField, key: "brand", required: false },
+          { ...nameField, key: "quantity", type: "number" },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
+    ).toEqual(["Location & stock", "Product Identification"]);
+  });
+});
+
 describe("ProductFormContent — read-only", () => {
   function renderReadOnly() {
     return render(
@@ -166,7 +185,7 @@ describe("ProductFormContent — read-only", () => {
     renderReadOnly();
 
     expect(
-      screen.queryByRole("link", { name: /configure/i }),
+      screen.queryByRole("link", { name: /manage locations/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -184,7 +203,7 @@ describe("ProductFormContent — read-only", () => {
 
     expect(container.querySelector('input[type="file"]')).not.toBeNull();
     expect(
-      screen.getByRole("link", { name: /configure/i }),
+      screen.getByRole("link", { name: /manage locations/i }),
     ).toBeInTheDocument();
   });
 });
