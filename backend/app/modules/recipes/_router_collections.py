@@ -1,6 +1,5 @@
 """Recipe collections routes."""
 
-from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
@@ -40,7 +39,7 @@ def register_collection_routes(router: APIRouter) -> None:
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+    ) -> RecipeCollectionSchema:
         collection = await create_collection_async(db, org_id, current_user.id, data)
         return RecipeCollectionSchema(
             id=collection.id,
@@ -58,9 +57,13 @@ def register_collection_routes(router: APIRouter) -> None:
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+    ) -> PaginatedResponse[RecipeCollectionSchema]:
         collections = await list_collections_async(db, org_id)
-        return PaginatedResponse.from_full_list(collections, offset=offset, limit=limit)
+        return PaginatedResponse.from_full_list(
+            [RecipeCollectionSchema.model_validate(row) for row in collections],
+            offset=offset,
+            limit=limit,
+        )
 
     @router.put(
         '/collections/{collection_id}',
@@ -73,7 +76,7 @@ def register_collection_routes(router: APIRouter) -> None:
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+    ) -> RecipeCollectionSchema:
         collection = await update_collection_async(db, org_id, collection_id, data)
         if collection is None:
             raise catalogue_status_refusal(
@@ -116,7 +119,7 @@ def register_collection_routes(router: APIRouter) -> None:
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+    ) -> RecipeCollectionMemberResponse:
         await add_recipe_to_collection_async(db, org_id, collection_id, data.recipe_id)
         # Idempotent: already a member returns the same mapping.
         return RecipeCollectionMemberResponse(

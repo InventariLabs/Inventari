@@ -1,6 +1,6 @@
 """Shared file import utilities (CSV/XLS analysis)."""
 
-from typing import Any
+from typing import Any, TypedDict
 from uuid import UUID
 
 import pandas as pd
@@ -77,7 +77,17 @@ def _stored_date(value: Any, column: str, sheet: SheetColumns) -> Any:
     return format_skeleton('yMMMd', day, locale=get_current_lang())
 
 
-async def analyze_import_file(file_content: bytes, filename: str) -> dict[str, Any]:
+class FileAnalysis(TypedDict):
+    """What :func:`analyze_import_file` reads off an uploaded sheet."""
+
+    headers: list[str]
+    preview_rows: list[dict[str, object]]
+    preview_rows_as_written: list[dict[str, object]]
+    total_rows: int
+    filled_counts: dict[str, int]
+
+
+async def analyze_import_file(file_content: bytes, filename: str) -> FileAnalysis:
     """Return headers, a short preview, the total row count and per-column
     filled counts.
 

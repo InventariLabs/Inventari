@@ -213,7 +213,7 @@ async def list_putaway_capacity(
     offset: int = Query(0, ge=0),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PaginatedResponse[PutawayCapacityOut]:
     org_id = require_org(current_user)
     query = select(PutawayCapacity).where(PutawayCapacity.organization_id == org_id)
     if location_id is not None:
@@ -233,7 +233,7 @@ async def create_putaway_capacity(
     data: PutawayCapacityCreate,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PutawayCapacityOut:
     org_id = require_org(current_user)
     await _validate_location(db, org_id, data.location_id)
     template = await _validate_product(db, org_id, data.product_template_id)
@@ -271,7 +271,7 @@ async def update_putaway_capacity(
     data: PutawayCapacityUpdate,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PutawayCapacityOut:
     org_id = require_org(current_user)
     entry = await _capacity_for_update(db, org_id, entry_id)
     template = await _validate_product(db, org_id, entry.product_template_id)
@@ -307,7 +307,7 @@ async def list_putaway_location_settings(
     offset: int = Query(0, ge=0),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PaginatedResponse[PutawayLocationSettingOut]:
     """Every shelf whose product mix was chosen, in one answer.
 
     A shelf nobody restricted has no row — mixed is the default — so this
@@ -339,7 +339,7 @@ async def get_putaway_location_setting(
     location_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PutawayLocationSettingOut:
     org_id = require_org(current_user)
     await _validate_location(db, org_id, location_id)
     setting = await db.scalar(
@@ -364,7 +364,7 @@ async def put_putaway_location_setting(
     data: PutawayLocationSettingUpdate,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PutawayLocationSettingOut:
     org_id = require_org(current_user)
     await _validate_location(db, org_id, location_id)
     setting = await db.scalar(
@@ -434,7 +434,7 @@ async def list_warehouse_receiving(
     offset: int = Query(0, ge=0),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PaginatedResponse[WarehouseReceivingOut]:
     """The warehouses that chose how they receive; any other receives in one step."""
     org_id = require_org(current_user)
     rows = await list_receiving_modes_async(db, org_id)
@@ -453,7 +453,7 @@ async def put_warehouse_receiving(
     data: WarehouseReceivingUpdate,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> WarehouseReceivingOut:
     """Receive in one step, or into the receiving area with putaway later;
     keep fixed places per product, or store wherever there is room.
 
@@ -533,7 +533,7 @@ async def get_putaway_occupancy(
     location_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PutawayOccupancyOut:
     """Occupancy of every shelf under one location, plus the two
     sentences the company overview quotes: which shelf is nearly full, and
     how many open receipt lines have nowhere to go.
@@ -683,4 +683,4 @@ async def get_putaway_occupancy(
         signals.append({'code': 'receipt_lines_without_space', 'count': stuck})
 
     cells.sort(key=lambda c: c['location_name'] or '')
-    return {'locations': cells, 'signals': signals}
+    return PutawayOccupancyOut.model_validate({'locations': cells, 'signals': signals})

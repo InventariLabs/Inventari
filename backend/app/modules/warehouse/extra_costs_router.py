@@ -96,7 +96,7 @@ async def list_extra_costs(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> ExtraCostsView:
     """The costs on this receipt, and what they do to each line."""
     doc = await _get_doc_for_update(db, org_id, doc_id)
     return await _view(db, doc)
@@ -114,7 +114,7 @@ async def add_extra_cost(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
     _: None = require_permission('warehouse:manage'),
-) -> Any:
+) -> ExtraCostsView:
     """Add a cost to an unposted receipt."""
     doc = await _get_doc_for_update(db, org_id, doc_id)
     if not dt.is_receipt(doc.type):
@@ -145,7 +145,7 @@ async def delete_extra_cost(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
     _: None = require_permission('warehouse:manage'),
-) -> Any:
+) -> ExtraCostsView:
     """Take a cost off an unposted receipt."""
     doc = await _get_doc_for_update(db, org_id, doc_id)
     await svc.delete_async(db, org_id, doc, cost_id, user_id=current_user.id)
@@ -166,7 +166,7 @@ async def add_cost_variance(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
     _: None = require_permission('warehouse:manage'),
-) -> Any:
+) -> ExtraCostsView:
     """Record a delivery cost that reached no product.
 
     The choice a posted receipt gives instead of the refusal: the amount is
@@ -200,7 +200,7 @@ async def delete_cost_variance(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
     _: None = require_permission('warehouse:manage'),
-) -> Any:
+) -> ExtraCostsView:
     """Remove a recorded variance."""
     doc = await _get_doc_for_update(db, org_id, doc_id)
     await variances_svc.delete_async(

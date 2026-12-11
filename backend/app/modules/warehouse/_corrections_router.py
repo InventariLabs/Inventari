@@ -1,6 +1,5 @@
 """Document corrections / returns endpoints — extracted from main router."""
 
-from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
@@ -37,7 +36,7 @@ async def create_correction_document(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> DocumentSchema:
     correction = await create_correction(
         db,
         corrects_document_id=data.corrects_document_id,
@@ -57,7 +56,7 @@ async def create_correction_document(
             'warehouse:receive_over_tolerance'
         ),
     )
-    return correction
+    return DocumentSchema.model_validate(correction)
 
 
 @router.get(
@@ -70,9 +69,13 @@ async def list_document_corrections(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> PaginatedResponse[DocumentSummary]:
     corrections = await get_corrections_for_document(db, doc_id, org_id)
-    return PaginatedResponse.from_full_list(corrections, offset=offset, limit=limit)
+    return PaginatedResponse.from_full_list(
+        [DocumentSummary.model_validate(row) for row in corrections],
+        offset=offset,
+        limit=limit,
+    )
 
 
 @router.post('/documents/{doc_id}/undo', response_model=DocumentSchema)
@@ -82,7 +85,7 @@ async def undo_document_endpoint(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> DocumentSchema:
     """Reverse a just-posted receipt, issue or move in one transaction.
 
     Answers with the reversing correction: it is a document of the register
@@ -90,14 +93,16 @@ async def undo_document_endpoint(
     Where an approval stands in front of the correction, the reversal waits at
     PENDING_APPROVAL and posts when the approval is granted.
     """
-    return await undo_document(
-        db,
-        org_id,
-        doc_id,
-        current_user.id,
-        may_exceed_over_receipt=current_user.has_permission(
-            'warehouse:receive_over_tolerance'
-        ),
+    return DocumentSchema.model_validate(
+        await undo_document(
+            db,
+            org_id,
+            doc_id,
+            current_user.id,
+            may_exceed_over_receipt=current_user.has_permission(
+                'warehouse:receive_over_tolerance'
+            ),
+        )
     )
 
 
@@ -112,20 +117,22 @@ async def create_return_document(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
-    return await create_return(
-        db,
-        original_id=document_id,
-        lines=[
-            {
-                'original_line_number': line.original_line_number,
-                'return_quantity': line.return_quantity,
-                'reason': line.reason,
-            }
-            for line in data.lines
-        ],
-        org_id=org_id,
-        user_id=current_user.id,
-        notes=data.notes,
-        reason_code=data.reason_code,
+) -> DocumentSchema:
+    return DocumentSchema.model_validate(
+        await create_return(
+            db,
+            original_id=document_id,
+            lines=[
+                {
+                    'original_line_number': line.original_line_number,
+                    'return_quantity': line.return_quantity,
+                    'reason': line.reason,
+                }
+                for line in data.lines
+            ],
+            org_id=org_id,
+            user_id=current_user.id,
+            notes=data.notes,
+            reason_code=data.reason_code,
+        )
     )

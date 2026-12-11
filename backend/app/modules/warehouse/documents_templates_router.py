@@ -660,7 +660,7 @@ async def list_templates(
     offset: int = Query(0, ge=0),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PaginatedResponse[DocumentTemplateSchema]:
     org_id = require_org(current_user)
     # Passing the built-ins is what lets a copy be told from the layout it
     # came from — nothing is rewritten, the screen just stops being
@@ -699,7 +699,7 @@ def _read_built_ins() -> list[tuple[str, str, str]]:
 )
 async def list_built_in_templates(
     current_user: UserContextDTO = Depends(get_current_user_context),
-) -> Any:
+) -> list[BuiltInTemplate]:
     """The built-in layouts, readable before anyone copies them.
 
     Without this the only way to find out what a printed document looks like
@@ -742,7 +742,7 @@ async def import_template(
     file: UploadFile = File(...),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> DocumentTemplateSchema:
     """Save a template from an exported file: validated, then the ordinary door.
 
     The file is untrusted data. It is parsed, its field references are
@@ -777,7 +777,7 @@ async def import_template(
 async def seed_default_templates(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> list[DocumentTemplateSchema]:
     org_id = require_org(current_user)
     built_ins = _read_built_ins()
 
@@ -799,7 +799,7 @@ async def refresh_builtin_copy(
     template_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> DocumentTemplateSchema:
     """Copy the current built-in next to an organization's older copy.
 
     Alongside, not over: whatever the organization has edited into its own
@@ -822,7 +822,7 @@ async def reset_template_to_built_in(
     template_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> DocumentTemplateSchema:
     """Put a copy back as the built-in it came from, in place.
 
     Whatever was written into the copy is gone; its name, its place among
@@ -845,7 +845,7 @@ async def get_template(
     template_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> DocumentTemplateSchema:
     org_id = require_org(current_user)
     tpl = await core_api.templates.get_async(
         db, org_id, template_id, module='warehouse'
@@ -862,7 +862,7 @@ async def create_template(
     data: DocumentTemplateCreate,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> DocumentTemplateSchema:
     org_id = require_org(current_user)
     if data.module != 'warehouse':
         raise ServiceRejectionError('document_template_wrong_module')
@@ -886,7 +886,7 @@ async def update_template(
     data: DocumentTemplateUpdate,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> DocumentTemplateSchema:
     org_id = require_org(current_user)
     return await core_api.templates.update_async(
         db=db,

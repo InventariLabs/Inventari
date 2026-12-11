@@ -133,7 +133,7 @@ async def _floor_locations(db: AsyncSession, org_id: UUID) -> list[StorageDTO]:
 async def get_putaway_occupancy_overview(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PutawayOccupancyOverview:
     """Every location in walk order with its fill, and the roll-up above it.
 
     A shelf is a location with nothing under it, or one that holds stock or
@@ -242,4 +242,6 @@ async def get_putaway_occupancy_overview(
 
     for root in roots:
         totals.add(visit(root, 0))
-    return {'nodes': nodes, 'totals': totals.out()}
+    return PutawayOccupancyOverview.model_validate(
+        {'nodes': nodes, 'totals': totals.out()}
+    )

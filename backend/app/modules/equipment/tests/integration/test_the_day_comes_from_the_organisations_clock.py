@@ -26,6 +26,7 @@ from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
 from app.modules.equipment import dashboard_service, depreciation_service
+from app.modules.equipment._types import BookValue
 from tests.integration._far_clock import zone_where_today_differs
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
@@ -194,7 +195,7 @@ async def test_book_value_is_struck_as_at_the_organisations_day(
     seen: dict[str, date] = {}
     real_compute = depreciation_service.compute_book_value
 
-    def _spy(*args: object, **kwargs: object) -> dict[str, object]:
+    def _spy(*args: object, **kwargs: object) -> BookValue:
         seen['as_of'] = kwargs['as_of']  # type: ignore[assignment]
         return real_compute(*args, **kwargs)  # type: ignore[arg-type]
 

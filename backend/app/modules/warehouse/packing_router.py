@@ -8,11 +8,10 @@ second round trip for that would be the common case rather than the rare one.
 from __future__ import annotations
 
 import io
-from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response, status
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts.dtos import UserContextDTO
@@ -51,7 +50,7 @@ async def list_packages(
     doc_id: UUID,
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> PackingView:
     """The dispatch's packages, and what of each line is left to pack."""
     return await _view(db, org_id, doc_id)
 
@@ -68,7 +67,7 @@ async def create_package(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> PackingView:
     """Open an empty package under the next number."""
     await svc.create_package_async(
         db, org_id, doc_id, current_user.id, weight_kg=data.weight_kg
@@ -87,7 +86,7 @@ async def pack_all(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> PackingView:
     """One package with everything picked and not packed yet."""
     await svc.pack_all_async(db, org_id, doc_id, current_user.id)
     return await _view(db, org_id, doc_id)
@@ -102,7 +101,7 @@ async def update_package(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> PackingView:
     """Record the package's weight, or clear it with a named null."""
     await svc.update_package_async(
         db,
@@ -127,7 +126,7 @@ async def set_package_line(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> PackingView:
     """Set how much of a document line the package holds; zero takes it out."""
     await svc.set_line_async(
         db, org_id, doc_id, package_id, line_id, data.quantity, current_user.id
@@ -145,14 +144,14 @@ async def scan_into_package(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
     once: Idempotency = Depends(idempotency),
-) -> Any:
+) -> PackingView | JSONResponse:
     """Put one more of the scanned product into the package.
 
     ``Idempotency-Key`` names the scan: sent again after a lost answer, it is
     answered with the first answer instead of packing the unit twice.
     """
 
-    async def scan() -> Any:
+    async def scan() -> PackingView:
         await svc.scan_into_package_async(
             db, org_id, doc_id, package_id, data.code, data.quantity, current_user.id
         )
@@ -169,7 +168,7 @@ async def delete_package(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> PackingView:
     """Remove a package; its contents go back to the unpacked picked goods."""
     await svc.delete_package_async(db, org_id, doc_id, package_id, current_user.id)
     return await _view(db, org_id, doc_id)
@@ -236,7 +235,7 @@ async def print_package_label(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> PackageLabelQueued:
     """Send the package's label to a printer's queue, as the download draws it."""
     job_id = await svc.print_package_label_async(
         db,

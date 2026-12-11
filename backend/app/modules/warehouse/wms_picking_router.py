@@ -1,7 +1,7 @@
-from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response
+from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -228,7 +228,7 @@ async def start_picking(
     document_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> WmsPickSessionOut:
     org_id = require_org(current_user)
 
     try:
@@ -248,7 +248,7 @@ async def picking_coverage(
     data: WmsPickStartRequest,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> WmsPickCoverageOut:
     """The dispatches of a selection whose lines stock cannot cover.
 
     Asked before a session starts, so the person learns at the start — not at
@@ -281,7 +281,7 @@ async def start_picking_documents(
     data: WmsPickStartRequest,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> WmsPickSessionOut:
     """One picking session over several confirmed dispatches.
 
     The session is reached afterwards through any of its documents, under
@@ -308,7 +308,7 @@ async def scan_picking(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     once: Idempotency = Depends(idempotency),
-) -> Any:
+) -> WmsPickScanResponse | JSONResponse:
     """Pick what one scan counted.
 
     ``Idempotency-Key`` names the scan: sent again after a lost answer, it is
@@ -316,7 +316,7 @@ async def scan_picking(
     """
     org_id = require_org(current_user)
 
-    async def scan() -> Any:
+    async def scan() -> WmsPickScanResponse:
         await _get_owned_session_for_document_async(
             db,
             session_id=session_id,
@@ -349,7 +349,7 @@ async def short_pick(
     data: WmsShortPickRequest,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> WmsPickScanResponse:
     org_id = require_org(current_user)
 
     await _get_owned_session_for_document_async(
@@ -400,7 +400,7 @@ async def complete_picking(
     session_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> WmsPickSessionOut:
     org_id = require_org(current_user)
 
     await _get_owned_session_for_document_async(
@@ -426,7 +426,7 @@ async def undo_picking(
     line_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> WmsUndoPickResponse:
     org_id = require_org(current_user)
 
     await _get_owned_session_for_document_async(
@@ -458,7 +458,7 @@ async def skip_picking(
     line_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> WmsPickScanResponse:
     org_id = require_org(current_user)
 
     await _get_owned_session_for_document_async(
@@ -569,7 +569,7 @@ async def take_over_picking(
     session_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> WmsPickSessionOut:
     org_id = require_org(current_user)
     # The handover path: the session moves to the caller with its scans, so
     # unlike the operations it asks for the document and not for the holder.
@@ -594,7 +594,7 @@ async def list_picking_sessions(
     offset: int = Query(0, ge=0),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PaginatedResponse[WmsPickSessionOut]:
     org_id = require_org(current_user)
     sessions = await list_pick_sessions_for_document_async(db, document_id, org_id)
     page = [
@@ -612,7 +612,7 @@ async def get_picking_session(
     session_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> WmsPickSessionOut:
     org_id = require_org(current_user)
     session = await _get_session_for_document_async(
         db,

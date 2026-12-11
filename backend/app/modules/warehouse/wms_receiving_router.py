@@ -3,6 +3,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
+from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts.dtos import UserContextDTO
@@ -204,7 +205,7 @@ async def start_receiving(
     document_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> WmsReceiveSessionOut:
     org_id = require_org(current_user)
 
     try:
@@ -231,7 +232,7 @@ async def scan_receiving(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     once: Idempotency = Depends(idempotency),
-) -> Any:
+) -> WmsReceiveScanResponse | JSONResponse:
     """Receive what one scan counted.
 
     ``Idempotency-Key`` names the scan: sent again after a lost answer, it is
@@ -240,7 +241,7 @@ async def scan_receiving(
     """
     org_id = require_org(current_user)
 
-    async def scan() -> Any:
+    async def scan() -> WmsReceiveScanResponse:
         await _get_owned_session_for_document_async(
             db,
             session_id=session_id,
@@ -279,7 +280,7 @@ async def short_receive(
     confirm_surplus: bool = Query(False),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> WmsReceiveScanResponse:
     org_id = require_org(current_user)
 
     await _get_owned_session_for_document_async(
@@ -331,7 +332,7 @@ async def complete_receiving(
     session_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> WmsReceiveSessionOut:
     org_id = require_org(current_user)
 
     await _get_owned_session_for_document_async(
@@ -357,7 +358,7 @@ async def undo_receiving(
     line_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> WmsReceiveUndoResponse:
     org_id = require_org(current_user)
 
     await _get_owned_session_for_document_async(
@@ -391,7 +392,7 @@ async def skip_receiving(
     line_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> WmsReceiveScanResponse:
     org_id = require_org(current_user)
 
     await _get_owned_session_for_document_async(
@@ -502,7 +503,7 @@ async def take_over_receiving(
     session_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> WmsReceiveSessionOut:
     org_id = require_org(current_user)
     # The handover path: the session moves to the caller with its scans, so
     # unlike the operations it asks for the document and not for the holder.
@@ -527,7 +528,7 @@ async def list_receiving_sessions(
     offset: int = Query(0, ge=0),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PaginatedResponse[WmsReceiveSessionOut]:
     org_id = require_org(current_user)
     sessions = await list_receive_sessions_for_document_async(db, document_id, org_id)
     page = [
@@ -546,7 +547,7 @@ async def get_receiving_session(
     session_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> WmsReceiveSessionOut:
     org_id = require_org(current_user)
     session = await _get_session_for_document_async(
         db,

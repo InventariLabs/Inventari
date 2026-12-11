@@ -23,10 +23,11 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.contracts import ItemDTO
 from app.core.public_api import core_api
 
 from ._assets_service import list_equipment_assets_async
-from ._schemas_assignment import AssignmentCheckin, AssignmentCreate
+from ._schemas_assignment import AssignmentCheckin, AssignmentCreate, AssignmentSchema
 from .models import EquipmentAssignment
 
 
@@ -60,7 +61,7 @@ class EquipmentAssignmentRefDTO(BaseModel):
     checked_in_at: datetime | None = None
 
 
-def _model_of(item: Any) -> str | None:
+def _model_of(item: ItemDTO) -> str | None:
     """Which model a unit is: its catalogue row, else the free-text field.
 
     An asset created through the register names a product template, and that
@@ -77,7 +78,9 @@ def _model_of(item: Any) -> str | None:
     return model or None
 
 
-def _asset_dto(item: Any, assignment: EquipmentAssignment | None) -> EquipmentAssetDTO:
+def _asset_dto(
+    item: ItemDTO, assignment: EquipmentAssignment | None
+) -> EquipmentAssetDTO:
     meta = item.meta_data or {}
     equipment_ns = meta.get('equipment') or {}
     serial = item.serial_number or equipment_ns.get('serial_number')
@@ -308,7 +311,9 @@ class EquipmentAPI:
         return True
 
 
-def _assignment_ref_from_schema(schema: Any) -> EquipmentAssignmentRefDTO:
+def _assignment_ref_from_schema(
+    schema: AssignmentSchema,
+) -> EquipmentAssignmentRefDTO:
     return EquipmentAssignmentRefDTO(
         assignment_id=schema.id,
         item_id=schema.item_id,
