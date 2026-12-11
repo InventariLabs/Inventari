@@ -5,20 +5,20 @@ in ``app.main``. The handler does not copy ``str(exc)`` and stamp the request
 language on it, a claim it could not keep: a Polish reader asking for a
 production order without a recipe would get an English sentence wearing a
 ``lang: pl`` label. Provenance rides on the type: ``ServiceRejectionError`` carries the i18n key it
-was built from and earns the language field; a plain ``ValueError`` speaks
-its own internal text and the envelope stops claiming otherwise.
+was built from and earns the language field.
 
 Provenance decides the message itself, too (the rule:
 the reader gets a generic sentence, the details go to the log): a sentence
-this codebase wrote — a plain ``ValueError`` or a subclass defined under
-``app.*`` — reaches the reader as-is; a library's subclass (pydantic's
-``ValidationError`` names DTOs and echoes ``input_value``) never does.
+this codebase wrote — a subclass defined under ``app.*`` — reaches the
+reader as-is; a built-in ``ValueError`` (Python's own, from parsing a UUID)
+and a library's subclass (pydantic's ``ValidationError`` names DTOs and
+echoes ``input_value``) never do.
 
 What each test discriminates (the reviewer's measuring stick: revert the
 handler and say which test falls):
 
-- ``test_a_plain_value_error_carries_no_language_claim`` — falls on the
-  old handler: it stamped ``lang`` on every ValueError it passed through.
+- ``test_a_builtin_value_error_never_reaches_the_reader`` — falls on a
+  handler that copies ``str(exc)`` of a plain ``ValueError`` into the body.
 - ``test_the_response_translates_in_the_readers_language_not_the_raises`` —
   falls on the old handler for the body, not just the label: the rejection
   is built under one language and answered under another, and the old
@@ -47,6 +47,7 @@ handler and say which test falls):
 import json
 import logging
 from types import SimpleNamespace
+from uuid import UUID
 
 import pytest
 from pydantic import ValidationError
@@ -64,15 +65,41 @@ def _request() -> SimpleNamespace:
     return SimpleNamespace(method='POST', url=SimpleNamespace(path='/api/v1/x'))
 
 
-async def test_a_plain_value_error_carries_no_language_claim() -> None:
-    resp = await value_error_handler(
-        _request(), ValueError('No recipe for this product')
-    )
+async def test_a_builtin_value_error_never_reaches_the_reader() -> None:
+    with pytest.raises(ValueError) as caught:
+        UUID('not-a-uuid')
+
+    resp = await value_error_handler(_request(), caught.value)
 
     detail = json.loads(resp.body)['detail']
+    assert resp.status_code == 400
     assert detail['code'] == 'VALIDATION_ERROR'
-    assert detail['message'] == 'No recipe for this product'
-    assert 'lang' not in detail
+    assert detail['message'] == get_error_message('invalid_input', get_current_lang())
+    assert 'UUID' not in resp.body.decode()
+
+
+async def test_a_closed_period_is_a_conflict_on_every_route() -> None:
+    from app.core.exceptions import PeriodClosedError
+
+    resp = await value_error_handler(_request(), PeriodClosedError('Period closed'))
+
+    assert resp.status_code == 409
+    assert json.loads(resp.body)['detail'] == {
+        'code': 'PERIOD_CLOSED',
+        'message': 'Period closed',
+    }
+
+
+async def test_a_refusal_is_answered_with_the_status_of_its_class() -> None:
+    from app.core.exceptions import UnauthenticatedRejectionError
+
+    resp = await value_error_handler(
+        _request(), UnauthenticatedRejectionError('token_invalid')
+    )
+
+    assert resp.status_code == 401
+    assert resp.headers['WWW-Authenticate'] == 'Bearer'
+    assert json.loads(resp.body)['detail']['code'] == 'TOKEN_INVALID'
 
 
 async def test_a_keyed_rejection_translates_and_earns_the_language() -> None:
@@ -260,9 +287,7 @@ async def test_a_plain_value_error_is_logged_with_its_traceback(
 ) -> None:
     """A 400 answered over a bare ``ValueError`` leaves a traceback.
 
-    The handler cannot tell a business refusal from a defect wearing one,
-    so every bare ``ValueError`` it answers is logged — the log is the
-    census that separates the two afterwards.
+    The reader is told nothing of it, so the log is where its text is.
     """
     try:
         raise ValueError('boom on a plain refusal path')
@@ -270,9 +295,9 @@ async def test_a_plain_value_error_is_logged_with_its_traceback(
         with caplog.at_level(logging.WARNING, logger='app'):
             await value_error_handler(_request(), caught)
 
-    refused = [r for r in caplog.records if 'refused' in r.message]
-    assert len(refused) == 1
-    assert refused[0].exc_info is not None
+    logged = [r for r in caplog.records if 'generic message' in r.message]
+    assert len(logged) == 1
+    assert logged[0].exc_info is not None
 
 
 async def test_a_keyed_rejection_is_not_logged(

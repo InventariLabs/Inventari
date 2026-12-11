@@ -9,11 +9,15 @@ the second export ends up without the defusing.
 
 from __future__ import annotations
 
+import asyncio
 import io
 import math
+import multiprocessing
+import os
 import re
 import tempfile
 from collections.abc import Iterable, Iterator, Sequence
+from contextlib import suppress
 from datetime import datetime
 from typing import IO, Any
 
@@ -22,6 +26,7 @@ from fastapi.responses import StreamingResponse
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
 
+from app.core.async_utils import run_sync_in_thread
 from app.core.export_hygiene import defuse_worksheet, is_formula_like
 
 XLSX_MEDIA_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
@@ -38,6 +43,22 @@ _STREAM_CHUNK = 64 * 1024
 #: tab, line feed and carriage return, and U+FFFE and U+FFFF. openpyxl raises
 #: on the former and writes the latter into a file nothing can open.
 _UNWRITABLE = re.compile('[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]')
+
+#: A fresh interpreter for a workbook long enough to go to a process: writing
+#: a sheet is Python from the first row to the last, and on a thread it still
+#: holds the interpreter the event loop needs. A fork would copy the worker's
+#: loop, its connections and its threads.
+_PROCESSES = multiprocessing.get_context('spawn')
+
+#: How often a request checks whether its workbook process has ended. Short,
+#: because the request waits for the file; the process reports no progress.
+_PROCESS_POLL_SECONDS = 0.05
+
+#: Rows a workbook may hold and still be written on a thread of the worker.
+#: A process takes about as long to start as a sheet this size takes to
+#: write; a longer sheet keeps the interpreter for seconds, which a thread
+#: still shares with the event loop.
+THREAD_ROW_LIMIT = 5_000
 
 
 def _writable(value: Any) -> Any:
@@ -79,21 +100,16 @@ def _write_numbers_as_written(worksheet: Any) -> None:
                 cell.data_type = 'n'
 
 
-def to_xlsx_response(
+def _write_table(
     df: pd.DataFrame,
+    target: IO[bytes] | str,
     *,
     sheet_name: str,
-    filename_stem: str,
-    readme: pd.DataFrame | None = None,
-    readme_sheet: str = 'Read me',
-) -> StreamingResponse:
-    """One data sheet, defused, as an attachment named after today.
-
-    ``readme`` is an optional second sheet for what the data sheet cannot
-    say about itself — which of its columns come back on import, say.
-    """
-    output = io.BytesIO()
-    with pd.ExcelWriter(output, engine='openpyxl') as writer:
+    readme: pd.DataFrame | None,
+    readme_sheet: str,
+) -> None:
+    """Write *df*, defused, to *target* — a path or a file open for writing."""
+    with pd.ExcelWriter(target, engine='openpyxl') as writer:
         _writable_table(df).to_excel(writer, index=False, sheet_name=sheet_name)
         # Every text column here came from a user at some point; openpyxl
         # would type a leading '=' as a formula.
@@ -105,6 +121,31 @@ def to_xlsx_response(
             )
             defuse_worksheet(writer.sheets[readme_sheet])
 
+
+def to_xlsx_response(
+    df: pd.DataFrame,
+    *,
+    sheet_name: str,
+    filename_stem: str,
+    readme: pd.DataFrame | None = None,
+    readme_sheet: str = 'Read me',
+) -> StreamingResponse:
+    """One data sheet, defused, as an attachment named after today.
+
+    A route on the event loop calls :func:`xlsx_response_async` instead: this
+    function writes the whole workbook before it answers.
+
+    ``readme`` is an optional second sheet for what the data sheet cannot
+    say about itself — which of its columns come back on import, say.
+    """
+    output = io.BytesIO()
+    _write_table(
+        df,
+        output,
+        sheet_name=sheet_name,
+        readme=readme,
+        readme_sheet=readme_sheet,
+    )
     output.seek(0)
     filename = f'{filename_stem}_{datetime.now().strftime("%Y%m%d_%H%M")}.xlsx'
     return StreamingResponse(
@@ -112,6 +153,88 @@ def to_xlsx_response(
         media_type=XLSX_MEDIA_TYPE,
         headers={'Content-Disposition': f'attachment; filename={filename}'},
     )
+
+
+def _write_table_to_path(
+    path: str,
+    df: pd.DataFrame,
+    sheet_name: str,
+    readme: pd.DataFrame | None,
+    readme_sheet: str,
+) -> None:
+    """The body of a workbook process: write *df* to *path*."""
+    _write_table(
+        df,
+        path,
+        sheet_name=sheet_name,
+        readme=readme,
+        readme_sheet=readme_sheet,
+    )
+
+
+def _open_and_unlink(path: str) -> IO[bytes]:
+    """Open *path* for reading and drop its name; the open file still reads."""
+    try:
+        return open(path, 'rb')
+    finally:
+        os.unlink(path)
+
+
+async def xlsx_response_async(
+    df: pd.DataFrame,
+    *,
+    sheet_name: str,
+    filename_stem: str,
+    readme: pd.DataFrame | None = None,
+    readme_sheet: str = 'Read me',
+) -> StreamingResponse:
+    """Like :func:`to_xlsx_response`, written off the event loop.
+
+    ``to_excel`` holds the interpreter from the first row to the last, so on
+    the event loop it stops every other request of the worker until the
+    workbook is ready. A sheet within :data:`THREAD_ROW_LIMIT` is written on
+    a thread; a longer one goes to a process of its own, where the sheet does
+    not share the interpreter with the loop at all. Either way the request
+    waits for the file, not for the interpreter. The frame reaches that
+    process on a thread as well: starting it pickles the frame into the
+    child's pipe, and a long frame takes about a second to write there. A
+    workbook from a process is streamed from a temporary file that disappears
+    once the response has it open.
+    """
+    if len(df) <= THREAD_ROW_LIMIT:
+        return await run_sync_in_thread(
+            lambda: to_xlsx_response(
+                df,
+                sheet_name=sheet_name,
+                filename_stem=filename_stem,
+                readme=readme,
+                readme_sheet=readme_sheet,
+            )
+        )
+    handle, path = tempfile.mkstemp(prefix='inventari-', suffix='.xlsx')
+    os.close(handle)
+    writer = _PROCESSES.Process(
+        target=_write_table_to_path,
+        args=(path, df, sheet_name, readme, readme_sheet),
+        daemon=True,
+    )
+    try:
+        # start() pickles the frame and writes it into the child's pipe; for a
+        # long frame that is about a second, and on the loop every request of
+        # the worker would wait for the child to read it.
+        await run_sync_in_thread(writer.start)
+        while writer.is_alive():
+            await asyncio.sleep(_PROCESS_POLL_SECONDS)
+        if writer.exitcode != 0:
+            raise RuntimeError(f'the spreadsheet process ended with {writer.exitcode}')
+        workbook = await asyncio.to_thread(_open_and_unlink, path)
+    finally:
+        if writer.is_alive():
+            writer.terminate()
+            writer.join()
+        with suppress(FileNotFoundError):
+            os.unlink(path)
+    return xlsx_file_response(workbook, filename_stem=filename_stem)
 
 
 def _defused(sheet: Any, value: Any) -> Any:

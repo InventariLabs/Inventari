@@ -524,8 +524,9 @@ step 8 may be left to English); step 3 declares what it has.
    `backend/tests/unit/test_every_server_side_label_map_speaks_every_maintained_language.py`
    finds them and names each one a maintained language is missing from
 9. The frontend tables kept by hand: the date-fns locale in
-   `frontend/src/utils/formatters.ts` (`DATE_FNS_LOCALES`; no gate reads it,
-   and a language without a row gets English weekday and month names), the
+   `frontend/src/modules/recipes/dateFnsLocale.ts` (`DATE_FNS_LOCALES`; no gate
+   reads it, and a language without a row gets English weekday and month
+   names), the
    plural forms in `frontend/scripts/check-i18n-keys.mjs`
    (`REQUIRED_PLURAL_FORMS`; a language without a row is skipped),
    `TEST_LANGUAGES` in `frontend/src/test/mocks/i18n.ts`, `ERROR_CATALOGS` in
@@ -612,7 +613,7 @@ disagree, those files win.
 - **Type hints**: Required for all function arguments and return values
 - **Pydantic v2**: Use for all API input/output schemas
 - **SQLAlchemy 2.0**: Use `select()` + `scalars()`, not legacy `query()`
-- **Error handling**: Raise the coded exceptions from `backend/app/core/exceptions.py` (`NotFoundException`, `ForbiddenException`, `ConflictException`, …) or use `@map_service_errors` in a service, never a raw `HTTPException` — a raw one answers a bare sentence with no error code, and the architecture lint refuses a new one. The mapping table is in [`backend/AGENTS.md`](backend/AGENTS.md)
+- **Error handling**: A service raises a domain error from `backend/app/core/exceptions.py` (`ServiceRejectionError`, `ConflictRejectionError`, `EntityNotFoundError`, …) and the application turns it into the response; a router raises `NotFoundException`, `ForbiddenException`, `ConflictException`, … for what it checks itself. Never a raw `HTTPException` — a raw one answers a bare sentence with no error code, and the architecture lint refuses a new one. See [`docs/api/ERRORS.md`](docs/api/ERRORS.md#how-a-service-refusal-becomes-a-response)
 - **No hardcoded i18n strings**: Use `get_error_message(key, lang)` for backend error messages
 
 ### TypeScript (Frontend)

@@ -11,6 +11,17 @@ import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
 import { onePage } from "@/test/mocks/page";
 
+// Both layouts at once: these tests hold the table and the cards to the
+// same content, and each screen shows one of the two.
+vi.mock("@/components/ui/TableOrCards", () => ({
+  TableOrCards: (p: { table: ReactNode; cards: ReactNode }) => (
+    <>
+      {p.cards}
+      {p.table}
+    </>
+  ),
+}));
+
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), loading: vi.fn() },
 }));

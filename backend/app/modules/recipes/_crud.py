@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from datetime import UTC, datetime
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import and_, delete, select
@@ -26,6 +25,7 @@ from app.i18n.service import (
 from ._allergens import ALLERGEN_KEYS
 from ._picking_lifecycle import terminate_session
 from ._recipe_cover import adopt_remote_cover
+from ._references import ensure_references_visible
 from .events import RecipeEvent
 from .models import PickingSession, Recipe, RecipeCollectionMember, RecipeIngredient
 from .schemas import RecipeCreate, RecipeIngredientCreate, RecipeUpdate
@@ -73,10 +73,24 @@ def refuse_lines_without_a_unit(
             )
 
 
+async def _ensure_ingredient_references(
+    db: AsyncSession,
+    organization_id: UUID,
+    ingredients: list[RecipeIngredientCreate],
+) -> None:
+    await ensure_references_visible(
+        db,
+        organization_id,
+        template_ids=[ing.template_id for ing in ingredients],
+        uom_ids=[i for ing in ingredients for i in (ing.uom_id, ing.price_uom_id)],
+    )
+
+
 async def create_recipe(
     db: AsyncSession, data: RecipeCreate, organization_id: UUID, user_id: UUID
 ) -> Recipe:
     refuse_lines_without_a_unit(data.ingredients)
+    await _ensure_ingredient_references(db, organization_id, data.ingredients)
     recipe = Recipe(
         organization_id=organization_id,
         created_by=user_id,
@@ -170,7 +184,7 @@ async def list_recipes(
     return await paginate_async(db, stmt, limit=limit, offset=offset)
 
 
-def _ingredient_values(ing_data: RecipeIngredientCreate, idx: int) -> dict[str, Any]:
+def _ingredient_values(ing_data: RecipeIngredientCreate, idx: int) -> dict[str, object]:
     """The writable columns of one ingredient, for both insert and update."""
     return {
         'template_id': ing_data.template_id,
@@ -246,6 +260,9 @@ async def update_recipe(
     # session first.
     if data.ingredients is not None:
         refuse_lines_without_a_unit(data.ingredients)
+        await _ensure_ingredient_references(
+            db, recipe.organization_id, data.ingredients
+        )
         active_session_result = await db.execute(
             select(PickingSession)
             .where(

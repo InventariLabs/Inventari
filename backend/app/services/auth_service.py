@@ -3,15 +3,16 @@ from functools import partial
 from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import case, func, or_, select, text, update
+from sqlalchemy import and_, case, func, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 
 from app.config import settings
 from app.core.async_utils import run_sync_in_thread
 from app.core.exceptions import (
+    EntityNotFoundError,
+    FieldRejectionError,
     ServiceRejectionError,
-    catalogue_refusal,
 )
 from app.core.logging import get_logger
 from app.core.token_blacklist import token_blacklist
@@ -106,8 +107,22 @@ async def _record_failed_attempt_async(
     ``set_committed_value``: a plain assignment would mark it dirty, and this
     session's next flush would then write its stale count over a concurrent
     increment — the very loss the atomic statement is here to prevent.
+
+    An expired lock leaves no strike behind. Its count still sits at the
+    threshold, so counting from it would lock the account again on the first
+    wrong password after the thirty minutes were up — one attempt every half
+    hour kept any known address locked for good. The same statement that
+    notices the expiry starts the fresh allowance at one.
     """
-    new_count = func.coalesce(User.failed_login_count, 0) + 1
+    now = datetime.now(UTC)
+    lock_expired = and_(
+        User.locked_until.is_not(None),
+        User.locked_until <= now,
+    )
+    new_count = case(
+        (lock_expired, 1),
+        else_=func.coalesce(User.failed_login_count, 0) + 1,
+    )
     result = await db.execute(
         update(User)
         .where(User.id == user.id)
@@ -116,8 +131,9 @@ async def _record_failed_attempt_async(
             locked_until=case(
                 (
                     new_count >= MAX_FAILED_ATTEMPTS,
-                    datetime.now(UTC) + timedelta(minutes=LOCKOUT_DURATION_MINUTES),
+                    now + timedelta(minutes=LOCKOUT_DURATION_MINUTES),
                 ),
+                (lock_expired, None),
                 else_=User.locked_until,
             ),
         )
@@ -208,7 +224,7 @@ def refuse_credential_change_in_demo() -> None:
     ``settings.INVENTARI_DEMO``, like the SMTP lock.
     """
     if settings.INVENTARI_DEMO:
-        raise catalogue_refusal('demo_credentials_locked')
+        raise ServiceRejectionError('demo_credentials_locked')
 
 
 class AuthService:
@@ -442,9 +458,9 @@ class AuthService:
         # empty installation both pass the router gate, and the loser must not
         # fall through into an account nobody granted.
         if not (is_first_user or target_organization_id or registration_request):
-            raise catalogue_refusal(
-                'organization_invite_invalid', lang=user_in.preferred_language
-            )
+            refusal = ServiceRejectionError('organization_invite_invalid')
+            refusal.lang = user_in.preferred_language
+            raise refusal
 
         hashed_password = await run_sync_in_thread(
             partial(get_password_hash, user_in.password)
@@ -678,7 +694,7 @@ class AuthService:
     async def get_profile_async(db: AsyncSession, user_id: UUID) -> User:
         user = await db.scalar(select(User).where(User.id == user_id))
         if not user:
-            raise ServiceRejectionError('user_not_found')
+            raise EntityNotFoundError('user')
         return user
 
     @staticmethod
@@ -687,7 +703,7 @@ class AuthService:
     ) -> User:
         user = await db.scalar(select(User).where(User.id == user_id))
         if not user:
-            raise ServiceRejectionError('user_not_found')
+            raise EntityNotFoundError('user')
 
         if 'full_name' in update_data:
             user.full_name = update_data['full_name']
@@ -703,9 +719,7 @@ class AuthService:
             else:
                 current_ok = False
             if not current_ok:
-                # ValidationException (400), not ValueError — the router maps a
-                # bare ValueError from this method to 404 "user not found".
-                raise catalogue_refusal(
+                raise FieldRejectionError(
                     'current_password_incorrect', field='current_password'
                 )
             user.hashed_password = await run_sync_in_thread(
@@ -786,15 +800,21 @@ class AuthService:
     ) -> User:
         """Verify a reset token and replace the user's password.
 
-        Raises ``ValueError`` for any failure mode (invalid token, unknown
-        user) so the router can map it to a 400. On success the new hash is
-        flushed for the caller to commit; the returned instance reflects it.
+        Raises ``ServiceRejectionError('invalid_reset_token')``, a 400, for
+        any failure mode (invalid token, unknown user). On success the new hash
+        is flushed for the caller to commit; the returned instance reflects it.
         """
         refuse_credential_change_in_demo()
         user, jti, expires_at = await AuthService._live_reset_token_async(db, token)
         user.hashed_password = await run_sync_in_thread(
             partial(get_password_hash, new_password)
         )
+        # A reset is also the way out of a lock: the person proved control of
+        # the mailbox the account is bound to, so the failed attempts that
+        # locked it are spent. Left in place, the old count would lock the
+        # account again on the first wrong password after the reset.
+        user.failed_login_count = 0
+        user.locked_until = None
         await db.flush()
         await db.refresh(user)
         # A reset is the incident-response path — every session issued

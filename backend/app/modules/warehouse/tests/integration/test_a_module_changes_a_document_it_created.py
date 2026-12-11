@@ -12,6 +12,7 @@ backorder for them.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Iterator
 from decimal import Decimal
 from typing import Any, cast
@@ -20,11 +21,12 @@ from uuid import UUID
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
+from sqlalchemy import func, select, text
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import Session
 
-from app.core.contracts import DocumentLineToPostDTO
+from app.core.contracts import DocumentLineToPostDTO, DocumentToPostDTO
+from app.core.interceptors import InterceptorError
 from app.models.audit_log import AuditLog
 from app.models.item import Item
 from app.models.organization import Organization
@@ -32,7 +34,14 @@ from app.models.partner import Partner
 from app.models.stock_reservation import StockReservation
 from app.models.storage_location import StorageLocation
 from app.models.user import User
-from app.modules.warehouse.models import Document, DocumentLine, DocumentStatus
+from app.modules.approvals.models import ApprovalWorkflow
+from app.modules.warehouse._picking_helpers import start_pick_session_async
+from app.modules.warehouse.models import (
+    Document,
+    DocumentLine,
+    DocumentStatus,
+    WmsPickLine,
+)
 from app.modules.warehouse.schemas import DocumentCreate, DocumentLineCreate
 from app.modules.warehouse.tests.integration._documents import (
     DOCUMENTS,
@@ -208,6 +217,28 @@ def scene(
 
 def _lines(doc: Document) -> list[DocumentLine]:
     return sorted(doc.lines, key=lambda line: line.line_number)
+
+
+def _set_approval_threshold(
+    client: TestClient, headers: dict[str, str], threshold: str
+) -> None:
+    """The profile's value rule: a document over this needs a sign-off."""
+    profile = client.get('/api/v1/warehouse/profile', headers=headers).json()
+    resp = client.put(
+        '/api/v1/warehouse/profile',
+        headers=headers,
+        json={
+            **{
+                k: v
+                for k, v in profile.items()
+                if k not in ('id', 'organization_id', 'created_at', 'updated_at')
+            },
+            'approval_threshold': threshold,
+            'approval_required_for_types': [],
+            'value_tracking_enabled': True,
+        },
+    )
+    assert resp.status_code == status.HTTP_200_OK, resp.text
 
 
 @pytest.mark.integration
@@ -422,6 +453,222 @@ class TestAModuleChangesADocumentItCreated:
         assert cancel.value.reason == 'status'
         assert scene.document(doc.id).lines[0].done_quantity == Decimal('5')
 
+    def test_a_closed_month_refuses_as_a_document_change_refusal(
+        self,
+        scene: _Scene,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+    ) -> None:
+        """A closed month is a rule every document keeps, refused as invalid."""
+        doc = scene.dispatch(5)
+        (line,) = _lines(doc)
+        on = doc.scheduled_date or doc.created_at.date()
+        closed = client.post(
+            f'/api/v1/warehouse/periods/{on.year}/{on.month}/close',
+            headers=doc_auth_headers,
+        )
+        assert closed.status_code == status.HTTP_200_OK, closed.text
+
+        refused = scene.refusal(doc.id, quantities={line.id: Decimal('2')})
+        with pytest.raises(DocumentChangeRefusedError) as cancel:
+            scene.cancel(doc.id)
+
+        assert (refused.reason, cancel.value.reason) == ('invalid', 'invalid')
+        after = scene.document(doc.id)
+        assert after.status == DocumentStatus.CONFIRMED.value
+        assert after.lines[0].expected_quantity == Decimal('5')
+        assert scene.held(line.id) == Decimal('5')
+
+
+class _RefusingCheck:
+    """A module's check that may refuse the document it is asked about."""
+
+    def __init__(self) -> None:
+        self.refuse = False
+
+    async def __call__(self, db: Any, org_id: UUID, doc: DocumentToPostDTO) -> None:
+        if self.refuse:
+            raise InterceptorError(
+                'A certificate is missing', error_code='CERTIFICATE_MISSING'
+            )
+
+
+@pytest.fixture
+def refusing_check(
+    db_session: Session, doc_org: Organization
+) -> Iterator[_RefusingCheck]:
+    """A module enabled for the organization, with a check it can arm."""
+    doc_org.enabled_modules = [*doc_org.enabled_modules, 'sample_checks']
+    db_session.commit()
+    check = _RefusingCheck()
+    warehouse_api.register_pre_post_check('sample_checks', check)
+    yield check
+
+    # The registry is process-wide; leave the module with nothing to refuse.
+    async def _passes(db: Any, org_id: UUID, doc: DocumentToPostDTO) -> None:
+        return None
+
+    warehouse_api.register_pre_post_check('sample_checks', _passes)
+
+
+@pytest.mark.integration
+class TestAChangeIsWeighedForSignOffAgain:
+    """A changed document asks the confirmation's checks once the change is in.
+
+    A change is not a confirmation, but the document it leaves is the one that
+    will post. Raising a line past the profile's threshold therefore parks it
+    for the sign-off it now needs, on a request of its own; an approval given
+    for the lighter document does not stand for the heavier one.
+    """
+
+    def _approved_dispatch(
+        self,
+        scene: _Scene,
+        client: TestClient,
+        headers: dict[str, str],
+        doc_approval_workflow: ApprovalWorkflow,
+    ) -> tuple[Document, str]:
+        """A module's dispatch under the threshold, approved by hand."""
+        _set_approval_threshold(client, headers, '100.00')
+        doc = scene.dispatch(5)
+        assert doc.status == DocumentStatus.CONFIRMED.value
+        asked = client.post(
+            f'/api/v1/approvals/documents/{doc.id}/request-approval',
+            headers=headers,
+        )
+        assert asked.status_code == status.HTTP_200_OK, asked.text
+        approved = client.post(
+            f'/api/v1/approvals/documents/{doc.id}/approve', headers=headers
+        )
+        assert approved.status_code == status.HTTP_200_OK, approved.text
+        assert approved.json()['status'] == 'APPROVED'
+        return doc, approved.json()['id']
+
+    def test_raising_a_line_past_the_threshold_parks_it_for_a_new_sign_off(
+        self,
+        scene: _Scene,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_approval_workflow: ApprovalWorkflow,
+    ) -> None:
+        doc, first_request = self._approved_dispatch(
+            scene, client, doc_auth_headers, doc_approval_workflow
+        )
+        (line,) = _lines(doc)
+
+        changed = scene.change(doc.id, quantities={line.id: Decimal('50')})
+
+        assert changed.total_net == Decimal('500.00')
+        assert changed.status == DocumentStatus.PENDING_APPROVAL.value
+        assert changed.held_by == 'approvals'
+        current = client.get(
+            f'/api/v1/approvals/documents/{doc.id}/approval',
+            headers=doc_auth_headers,
+        ).json()
+        assert current['id'] != first_request
+        assert current['status'] in ('PENDING', 'IN_PROGRESS')
+        refused = client.patch(
+            f'{DOCUMENTS}/{doc.id}/complete',
+            headers=doc_auth_headers,
+            json={'complete_as_planned': True},
+        )
+        assert refused.status_code == status.HTTP_409_CONFLICT, refused.text
+
+        decided = client.post(
+            f'/api/v1/approvals/documents/{doc.id}/approve',
+            headers=doc_auth_headers,
+        )
+        assert decided.status_code == status.HTTP_200_OK, decided.text
+        assert decided.json()['status'] == 'APPROVED'
+        done = client.patch(
+            f'{DOCUMENTS}/{doc.id}/complete',
+            headers=doc_auth_headers,
+            json={'complete_as_planned': True},
+        )
+        assert done.status_code == status.HTTP_200_OK, done.text
+        assert done.json()['status'] == DocumentStatus.COMPLETED.value
+
+    def test_a_change_that_stays_under_the_threshold_keeps_it_confirmed(
+        self,
+        scene: _Scene,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_approval_workflow: ApprovalWorkflow,
+    ) -> None:
+        doc, first_request = self._approved_dispatch(
+            scene, client, doc_auth_headers, doc_approval_workflow
+        )
+        (line,) = _lines(doc)
+
+        changed = scene.change(doc.id, quantities={line.id: Decimal('8')})
+
+        assert changed.total_net == Decimal('80.00')
+        assert changed.status == DocumentStatus.CONFIRMED.value
+        assert changed.held_by is None
+        current = client.get(
+            f'/api/v1/approvals/documents/{doc.id}/approval',
+            headers=doc_auth_headers,
+        ).json()
+        assert current['id'] == first_request
+        assert current['status'] == 'APPROVED'
+        done = client.patch(
+            f'{DOCUMENTS}/{doc.id}/complete',
+            headers=doc_auth_headers,
+            json={'complete_as_planned': True},
+        )
+        assert done.status_code == status.HTTP_200_OK, done.text
+
+    def test_a_checks_refusal_refuses_the_change(
+        self, scene: _Scene, refusing_check: _RefusingCheck
+    ) -> None:
+        doc = scene.dispatch(5)
+        (line,) = _lines(doc)
+        refusing_check.refuse = True
+
+        refused = scene.refusal(doc.id, quantities={line.id: Decimal('8')})
+
+        assert refused.reason == 'invalid'
+        assert 'A certificate is missing' in str(refused)
+        after = scene.document(doc.id)
+        assert after.status == DocumentStatus.CONFIRMED.value
+        assert after.lines[0].expected_quantity == Decimal('5')
+        assert scene.held(line.id) == Decimal('5')
+
+    def test_withdrawing_the_new_request_does_not_revive_the_old_approval(
+        self,
+        scene: _Scene,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_approval_workflow: ApprovalWorkflow,
+    ) -> None:
+        doc, _first_request = self._approved_dispatch(
+            scene, client, doc_auth_headers, doc_approval_workflow
+        )
+        (line,) = _lines(doc)
+        scene.change(doc.id, quantities={line.id: Decimal('50')})
+        current = client.get(
+            f'/api/v1/approvals/documents/{doc.id}/approval',
+            headers=doc_auth_headers,
+        ).json()
+        assert current['status'] in ('PENDING', 'IN_PROGRESS')
+
+        withdrawn = client.post(
+            f'/api/v1/approvals/requests/{current["id"]}/cancel',
+            headers=doc_auth_headers,
+        )
+        assert withdrawn.status_code == status.HTTP_200_OK, withdrawn.text
+        assert withdrawn.json()['status'] == 'CANCELLED'
+
+        refused = client.patch(
+            f'{DOCUMENTS}/{doc.id}/complete',
+            headers=doc_auth_headers,
+            json={'complete_as_planned': True},
+        )
+        assert refused.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT, (
+            refused.text
+        )
+        assert refused.json()['detail']['code'] == 'APPROVAL_REQUIRED'
+
 
 @pytest.mark.integration
 class TestTheWarehouseHasItInHand:
@@ -490,6 +737,91 @@ class TestTheWarehouseHasItInHand:
         with pytest.raises(DocumentChangeRefusedError) as cancel:
             scene.cancel(doc.id)
         assert cancel.value.reason == 'picked'
+
+
+#: Seconds a start gets to reach the row a change holds, or to end without it.
+_PARK_TIMEOUT = 15.0
+
+
+async def _until_parked_or_done(
+    engine: AsyncEngine, door: asyncio.Task[Any], door_pid: int, holder_pid: int
+) -> None:
+    """Return once *door* waits on the holder's lock, or has ended."""
+    probe_engine = engine.execution_options(isolation_level='AUTOCOMMIT')
+    async with probe_engine.connect() as probe:
+        deadline = asyncio.get_running_loop().time() + _PARK_TIMEOUT
+        while not door.done():
+            if await probe.scalar(
+                text('SELECT :holder = ANY(pg_blocking_pids(:door))'),
+                {'holder': holder_pid, 'door': door_pid},
+            ):
+                return
+            if asyncio.get_running_loop().time() > deadline:
+                raise AssertionError('the start neither waited nor ended')
+            await asyncio.sleep(0.02)
+
+
+@pytest.mark.integration
+class TestAStartAndAChangeTakeTurns:
+    def test_a_start_waits_for_a_change_and_reads_the_lines_it_left(
+        self, scene: _Scene
+    ) -> None:
+        """A start takes the document's row before it reads the lines.
+
+        A change holds that row until it commits. The start waits for it and
+        builds its session from the lines the change left: the removed line is
+        gone and the kept one carries the new quantity, rather than the two
+        lines the document held before.
+        """
+        doc = scene.dispatch(5, 3)
+        removed, kept = _lines(doc)
+
+        async def _start_while_the_change_holds_the_row() -> UUID:
+            maker = async_sessionmaker(bind=scene.engine, expire_on_commit=False)
+            async with maker() as changer, maker() as starter:
+                await warehouse_api.change_document_lines_async(
+                    changer,
+                    scene.org.id,
+                    doc.id,
+                    _MODULE,
+                    scene.user.id,
+                    quantities={kept.id: Decimal('1')},
+                    remove=[removed.id],
+                    add=[],
+                )
+                changer_pid = int(await changer.scalar(text('SELECT pg_backend_pid()')))
+                starter_pid = int(await starter.scalar(text('SELECT pg_backend_pid()')))
+                task = asyncio.create_task(
+                    start_pick_session_async(
+                        starter, doc.id, scene.org.id, scene.user.id
+                    )
+                )
+                try:
+                    await _until_parked_or_done(
+                        scene.engine, task, starter_pid, changer_pid
+                    )
+                except BaseException:
+                    await changer.rollback()
+                    await asyncio.gather(task, return_exceptions=True)
+                    raise
+                await changer.commit()
+                session = await task
+                await starter.commit()
+                return session.id
+
+        session_id = asyncio.run(_start_while_the_change_holds_the_row())
+
+        scene.db.expire_all()
+        session_lines = list(
+            scene.db.scalars(
+                select(WmsPickLine)
+                .where(WmsPickLine.session_id == session_id)
+                .order_by(WmsPickLine.pick_order)
+            ).all()
+        )
+        assert [
+            (line.document_line_id, line.expected_quantity) for line in session_lines
+        ] == [(kept.id, Decimal('1'))]
 
 
 def _claims_its_order_lines(line: DocumentLineToPostDTO) -> bool:

@@ -105,18 +105,21 @@ async def plan_ingredient_batches(
     names, units = await _names_and_units(db, organization_id, list(needs))
     plans: list[IngredientBatchPlan] = []
     for child_id, need in needs.items():
-        lots = {
-            lot.id: lot
-            for lot in await core_api.stock.list_lots_async(
-                db, organization_id, child_id
-            )
-        }
         draw = await core_api.stock.plan_draw_async(
             db, organization_id, child_id, location_id, need, any_owner=True
         )
         free = await core_api.stock.plan_draw_async(
             db, organization_id, child_id, location_id, None, any_owner=True
         )
+        # The batches the two plans named, not every batch of the ingredient.
+        lots = {
+            lot.id: lot
+            for lot in await core_api.stock.get_lots_by_ids_async(
+                db,
+                organization_id,
+                [part.lot_id for part in [*draw, *free] if part.lot_id is not None],
+            )
+        }
         plans.append(
             IngredientBatchPlan(
                 template_id=child_id,
@@ -325,14 +328,13 @@ async def _naming(
 ) -> _Named:
     template_ids = list({c.template_id for c in choices})
     names, _units = await _names_and_units(db, organization_id, template_ids)
-    lot_names: dict[UUID, str] = {}
-    lot_products: dict[UUID, UUID] = {}
-    for template_id in template_ids:
-        for lot in await core_api.stock.list_lots_async(
-            db, organization_id, template_id
-        ):
-            lot_names[lot.id] = lot.name
-            lot_products[lot.id] = lot.product_template_id
+    # The batches the choices name; a choice whose id names no batch stays
+    # unnamed, and the caller refuses it.
+    lots = await core_api.stock.get_lots_by_ids_async(
+        db, organization_id, [choice.lot_id for choice in choices]
+    )
+    lot_names = {lot.id: lot.name for lot in lots}
+    lot_products = {lot.id: lot.product_template_id for lot in lots}
     return _Named(names, lot_names, lot_products)
 
 

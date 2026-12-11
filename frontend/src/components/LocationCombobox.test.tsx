@@ -66,3 +66,65 @@ describe("LocationCombobox", () => {
     expect(row.closest("button")).toHaveTextContent("Warehouse");
   });
 });
+
+describe("LocationCombobox — a search that matches only a module's places", () => {
+  const TREE = [
+    { id: "wh", name: "Warehouse" },
+    { id: "srv", name: "Server Room", context_tag: "equipment" },
+  ];
+
+  const search = (text: string) => {
+    fireEvent.click(screen.getByRole("combobox", { name: "To" }));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: text } });
+  };
+
+  it("names the place and the module that keeps it, instead of no results", async () => {
+    serveLocations(TREE);
+    renderPicker();
+
+    search("server");
+
+    expect(
+      await screen.findByText(
+        "Not available in this field (Equipment Tracking locations): Server Room",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("names the module places a mixed answer leaves out", async () => {
+    const mixed = [
+      { id: "wh", name: "Warehouse" },
+      { id: "storage", name: "Storage Room" },
+      { id: "it", name: "IT Storage", context_tag: "equipment" },
+    ];
+    serveLocations(mixed);
+    renderPicker();
+
+    search("storage");
+
+    expect(await screen.findByText("Storage Room")).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        "Not available in this field (Equipment Tracking locations): IT Storage",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("says nothing of the kind when no place matches at all", async () => {
+    const requests = serveLocations(TREE);
+    renderPicker();
+
+    search("nowhere");
+
+    await waitFor(() =>
+      expect(
+        requests.some(
+          (r) => r.get("q") === "nowhere" && !r.get("exclude_module_contexts"),
+        ),
+      ).toBe(true),
+    );
+    expect(
+      screen.queryByText(/not available in this field/i),
+    ).not.toBeInTheDocument();
+  });
+});

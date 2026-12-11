@@ -186,10 +186,13 @@ function ModuleCardBadges({
           {t(TRUST_BADGES[trustLevel(module.module_type, isAlwaysOn)])}
         </Badge>
       )}
-      {isEnabled ? (
+      {/* One status badge on every card. An always-on module says so in the
+          place its neighbours say "Enabled": a second badge beside that one
+          wrapped onto a line of its own, out of step with theirs. */}
+      {isEnabled || isAlwaysOn ? (
         <Badge variant="success" className="text-[10px] px-1.5 py-0">
           <Check size={8} className="mr-0.5" />
-          {t("modules:enabled")}
+          {isAlwaysOn ? t("appStore.alwaysOn") : t("modules:enabled")}
         </Badge>
       ) : (
         // The card carries its own status as well as the button label, so a
@@ -197,11 +200,6 @@ function ModuleCardBadges({
         // switched on.
         <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
           {t("modules:disabled")}
-        </Badge>
-      )}
-      {isAlwaysOn && (
-        <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
-          {t("appStore.alwaysOn")}
         </Badge>
       )}
       {module.degraded && (
@@ -380,18 +378,15 @@ export default function ModuleStoreCard({
                 : t("appStore.changesUiHintOff")}
             </p>
           )}
-          {/* A soft companion never blocks enabling. Before the press it is a
-              fact for the decision; once the module is on, the same gap is
-              why part of it is missing, said in the tense that is true. */}
+          {/* A soft companion never blocks enabling, and the module works
+              without it, so one sentence is true before and after the press.
+              A second one for the module that is on ("the integration is
+              unavailable") read as a fault the first had ruled out. */}
           {!isAlwaysOn && missingCompanionNames && (
             <p className="text-xs text-on-warning mt-1 leading-snug">
-              {isEnabled
-                ? t("appStore.optionalCompanionsOffHint", {
-                    names: missingCompanionNames,
-                  })
-                : t("appStore.optionalCompanionsHint", {
-                    names: missingCompanionNames,
-                  })}
+              {t("appStore.optionalCompanionsHint", {
+                names: missingCompanionNames,
+              })}
             </p>
           )}
           <ModuleMetaLine

@@ -26,9 +26,10 @@ from app.core.deps import (
     require_permission,
 )
 from app.core.exceptions import (
+    AppException,
     map_service_errors,
-    refusal_exception,
 )
+from app.core.interceptors import InterceptorError
 from app.core.public_api import core_api
 from app.schemas._common import BulkUpdateResponse
 from app.schemas.item import (
@@ -256,5 +257,11 @@ async def bulk_update_items(
             db=db, bulk_data=bulk_data, user=current_user
         )
         return {'updated': count}
-    except ValueError as exc:
-        raise refusal_exception(exc) from exc
+    except InterceptorError as exc:
+        # The same answer the single edit gives a module's veto: 422 with the
+        # interceptor's sentence, not a 500 from an unmapped exception.
+        raise AppException(
+            status_code=422,
+            code='INTERCEPTOR_ERROR',
+            message=exc.message,
+        ) from exc

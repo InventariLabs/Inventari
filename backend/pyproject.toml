@@ -1,6 +1,6 @@
 [project]
 name = "inventari-backend"
-version = "0.13.0"
+version = "0.14.0"
 description = "Inventari — Modular Inventory Management API (FastAPI Core)"
 requires-python = ">=3.14"
 license = "AGPL-3.0-only"
@@ -31,7 +31,7 @@ dependencies = [
     "pyarrow>=17.0.0",
     "openpyxl>=3.1.5",
     "slowapi>=0.1.9",
-    "google-genai>=1.0.0",
+    "google-genai[httpx]>=3.0.0",  # the client injects httpx; 3.x defaults to httpx2
     "aioboto3>=12.4.0",
     "botocore>=1.40.61",  # the S3 client's error types are matched on in providers/s3
     "typer[all]>=0.27.1",
@@ -713,6 +713,10 @@ exclude = [
     # see being used.
     "app/i18n/_types.py",
     "app/i18n/_email_content.py",
+    "app/core/_file_import_types.py",
+    "app/modules/equipment/_types.py",
+    "app/modules/recipes/_types.py",
+    "app/modules/warehouse/_types.py",
     # Pydantic DTO/schema fields are consumed by (de)serialization, not by
     # attribute access — inherent false positives. Functions still get
     # scanned everywhere else, so real orphans in services are not masked.
@@ -852,6 +856,12 @@ ignore_names = [
     # The same, on a line: what a return can still take, stamped by the
     # document read and serialized by ``DocumentLineSchema``.
     "returnable_quantity",
+    # A production line's own cost basis, written when the line is created
+    # and again when a closing correction re-rates it
+    # (production_service.py). The ingredients page reads it from the API
+    # response to label the line's rate; the schema that carries it is
+    # excluded above, so the scan sees only the assignment.
+    "cost_source",
 ]
 
 # ---------------------------------------------------------------------------

@@ -1,15 +1,24 @@
 """Shared database utilities: pagination, org-scoped 404 lookups, after-commit work.
 
-The pagination and lookup helpers exist in sync (``Session``) and async (``AsyncSession``)
-variants. Services that paginate or fetch a single org-owned row should use
-these instead of duplicating the count/limit/offset or id+org query pattern.
+Use these instead of duplicating the count/limit/offset or id+org query
+pattern. Pagination exists in sync (``Session``) and async (``AsyncSession``)
+variants; the lookup that answers 404 is for routers and modules.
 """
 
 from collections.abc import Awaitable, Callable, Iterable
 from typing import Any, TypeVar, cast
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Select, any_, func, literal, select, text
+from sqlalchemy import (
+    ColumnElement,
+    Select,
+    any_,
+    func,
+    literal,
+    or_,
+    select,
+    text,
+)
 from sqlalchemy import event as sa_event
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.exc import IntegrityError
@@ -296,7 +305,7 @@ def _require_org_id(org_id: UUID | None) -> UUID:
     """
     if org_id is None:
         raise RuntimeError(
-            'get_org_owned_or_404 requires an organization id; None would '
+            'get_org_owned_or_404_async requires an organization id; None would '
             'query for rows with organization_id IS NULL. Resolve the tenant '
             'first (require_org), or query global rows explicitly.'
         )
@@ -339,26 +348,46 @@ async def get_org_owned_or_404_async(  # noqa: UP047
     return cast(M, obj)
 
 
-def get_org_owned_or_404(  # noqa: UP047
-    db: Session,
-    model_cls: type[M],
-    item_id: UUID,
-    org_id: UUID,
+async def ensure_org_visible_ids_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    ids: Iterable[UUID],
     *,
-    resource: str | None = None,
-    lang: Language | None = None,
-) -> M:
-    """Sync variant of ``get_org_owned_or_404_async``."""
-    org_id = _require_org_id(org_id)
-    result = db.execute(
-        select(model_cls).where(
-            model_cls.id == item_id,
-            model_cls.organization_id == org_id,
-        )
+    id_column: Any,
+    owner_column: Any,
+    joins: Iterable[Any] = (),
+    not_found: Callable[[UUID], Exception],
+) -> None:
+    """Refuse the ids among *ids* whose row this organization may not use.
+
+    A reference that arrives in a request body is not covered by the scoped
+    session: the column names whatever id the client sent, and a foreign key
+    checks existence, not the tenant. This is the batch check for those
+    references — **the row is visible when its owner is this organization or
+    when it belongs to nobody** (``owner_column IS NULL``: the built-in units
+    and the shared catalogue, which every organization is meant to use).
+
+    ``owner_column`` is the column the row's tenant lives in: the row's own
+    ``organization_id``, or the one of the row it belongs to when the table
+    carries none (an order line's order). *joins* brings that owner's table
+    into the statement when it is not the id column's own table.
+
+    A foreign id is absent from the answer exactly as an unknown one is, so
+    the caller words one refusal for both through *not_found* and does not
+    confirm that the row exists elsewhere.
+    """
+    named = tuple(dict.fromkeys(ids))
+    if not named:
+        return
+
+    statement = select(id_column)
+    for join in joins:
+        statement = statement.join(join)
+    statement = statement.where(
+        in_ids(id_column, named),
+        or_(owner_column == organization_id, owner_column.is_(None)),
     )
-    obj = result.scalar_one_or_none()
-    if obj is None:
-        raise NotFoundException(
-            resource or _resource_name_from_table(model_cls.__tablename__), lang
-        )
-    return cast(M, obj)
+    found = set((await db.scalars(statement)).all())
+    for item_id in named:
+        if item_id not in found:
+            raise not_found(item_id)

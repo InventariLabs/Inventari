@@ -28,7 +28,7 @@ export function PurchaseNotesSection({
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 items-end gap-4">
+        <div className="field-row grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* The label is the component's, not hand-rolled: an inline label
               sits in a line box the wrapper's line-height sizes, which left
               this field about 8px below the date field beside it in the same

@@ -10,8 +10,10 @@ import { scanWithHardwareScanner } from "@/test/scanner";
 
 const torch = vi.hoisted(() => ({ available: false }));
 vi.mock("@/hooks/useScanCamera", () => ({
-  useTorchAvailable: () => torch.available,
   useScanCamera: vi.fn(),
+}));
+vi.mock("@/hooks/useTorchAvailable", () => ({
+  useTorchAvailable: () => torch.available,
 }));
 
 vi.mock("@/lib/api/labels", () => ({

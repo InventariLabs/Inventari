@@ -140,7 +140,7 @@ async def test_invalid_module_config_is_skipped_not_fatal(
     patched_org_service,
     restored_module_registry,
 ) -> None:
-    from app.core.exceptions import ValidationException
+    from app.core.exceptions import ServiceRejectionError
     from app.core.module_registry import module_registry
     from app.core.product_profiles import ProductProfile
     from app.services import onboarding_service
@@ -165,7 +165,7 @@ async def test_invalid_module_config_is_skipped_not_fatal(
     )
 
     async def failing_set_bulk(db, org_id, module_name, values):
-        raise ValidationException(message='threshold must be <= 100')
+        raise ServiceRejectionError('invalid_input')
 
     from app.services import module_settings_service
 

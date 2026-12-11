@@ -101,6 +101,7 @@
     "column_recipe": "Recipe",
     "column_product": "Product",
     "column_actions": "Link",
+    "not_checked": "Not checked yet",
     "no_proposal": "No match",
     "select_all": "Select all proposals",
     "select_row": "Select the proposal for {{name}}",
@@ -207,7 +208,7 @@
       "disambiguation": "Multiple items found — select one:",
       "candidate_opened": "Opened",
       "candidate_opened_on": "Opened {{date}}",
-      "open_versus_sealed_hint": "An open pack and a sealed one that expires earlier — the earlier date is suggested, the choice is yours.",
+      "open_versus_sealed_hint": "An open pack and a sealed one that expires earlier — the open pack is suggested, the choice is yours.",
       "unit_mismatch": "Units do not match for {{ingredient}}: the recipe asks for {{required}} while the stock holds {{available}} (nothing was taken).",
       "unit_mismatch_hint": "Record what one unit of stock weighs or holds on the product, then scan again."
     },
@@ -246,6 +247,13 @@
       "scan": "The scan could not be recorded. Try again.",
       "undo": "The last scan could not be undone. Try again.",
       "refresh": "The list could not be refreshed. Try again."
+    },
+    "amount": {
+      "change": "Take another amount",
+      "proposed": "The recipe still needs {{quantity}} {{uom}}",
+      "label": "Amount you used",
+      "label_with_unit": "Amount you used ({{uom}})",
+      "take": "Take this amount"
     }
   },
   "actions": {
@@ -331,7 +339,9 @@
     "no_items_picked": "No items picked",
     "document_link": "View document",
     "duration_minutes_one": "{{count}} min",
-    "duration_minutes_other": "{{count}} min"
+    "duration_minutes_other": "{{count}} min",
+    "leftovers_put_away_one": "{{count}} portion put away",
+    "leftovers_put_away_other": "{{count}} portions put away"
   },
   "image": {
     "unavailable": "This recipe's picture could not be loaded",
@@ -351,7 +361,8 @@
   },
   "cost": {
     "title": "Estimated cost",
-    "per_servings": "for {{servings}} servings",
+    "per_servings_one": "for {{count}} serving",
+    "per_servings_other": "for {{count}} servings",
     "coverage": "{{pct}}% of ingredients priced",
     "mixed_currencies": "Prices in mixed currencies",
     "no_data": "No price data available for this recipe",
@@ -443,7 +454,7 @@
     "example_replace_message": "The example would replace the JSON in the field.",
     "example_replace_confirm": "Replace",
     "invalid_json": "The pasted text is not valid JSON",
-    "ai_connection_required": "Reading a recipe from a page needs an AI connection — \"{{purpose}}\" is not configured yet.",
+    "ai_connection_required": "Reading a recipe from a page needs an AI connection.",
     "set_up_ai_connection": "Set one up in Settings → AI Connections",
     "import_error_ai_not_configured": "Import failed: \"{{purpose}}\" needs an AI connection, and none is set up yet. Configure one in Settings → AI Connections."
   },
@@ -877,5 +888,24 @@
   "background": {
     "pantry": "Pantry",
     "shopping": "Shopping list"
+  },
+  "leftovers": {
+    "open": "Put leftovers away",
+    "open_named": "Put leftovers away: cooked {{date}}",
+    "title": "Put leftovers away",
+    "product": "Goes into stock as",
+    "product_placeholder": "Find or add the dish",
+    "create_product": "Add “{{name}}” as a new product",
+    "portions": "Portions left over",
+    "too_many_one": "Only {{count}} portion is left to put away",
+    "too_many_other": "Only {{count}} portions are left to put away",
+    "amount": "How much it is ({{uom}})",
+    "location": "Where",
+    "location_placeholder": "Choose a location",
+    "date": "Use by",
+    "date_hint": "Left empty, the product’s shelf life dates it, if it has one.",
+    "save": "Put away",
+    "saved": "Leftovers are in stock as {{product}}",
+    "guardName": "Putting leftovers away"
   }
 }

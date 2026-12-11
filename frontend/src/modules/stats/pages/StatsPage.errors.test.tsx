@@ -72,4 +72,61 @@ describe("the statistics tabs when the numbers do not arrive", () => {
     expect(await screen.findByText("An error occurred")).toBeInTheDocument();
     expect(document.querySelector(".animate-spin")).toBeNull();
   });
+
+  it("names the forecast and purchase-pattern sections when they fail", async () => {
+    // Those two sections render nothing when their query fails, which reads
+    // exactly like a section with no data. Every other analytics section
+    // takes the same failure card, with the same retry.
+    server.use(
+      http.get("/api/v1/stats/config", () =>
+        HttpResponse.json({ enable_analytics: true }),
+      ),
+      http.get("/api/v1/stats/overview", () =>
+        HttpResponse.json({
+          total_items: 0,
+          total_value: 0,
+          expiring_soon: 0,
+          expired: 0,
+          low_stock: 0,
+          currency: "PLN",
+        }),
+      ),
+      http.get("/api/v1/items/attention-counts", () =>
+        HttpResponse.json({
+          expired: 0,
+          expiring_soon: 0,
+          low_stock: 0,
+          records: 0,
+        }),
+      ),
+      http.get("/api/v1/stats/rotation-analysis", () =>
+        HttpResponse.json({
+          average_stock_age_days: null,
+          median_stock_age_days: null,
+          consumed_items_count: 0,
+          slow_movers_count: 0,
+          dead_stock_count: 0,
+          dead_stock_value: 0,
+          slow_movers: [],
+          dead_stock: [],
+          rotation_by_category: [],
+        }),
+      ),
+      http.get("/api/v1/stats/smart-alerts", () =>
+        HttpResponse.json({ alerts: [], total_alerts: 0 }),
+      ),
+    );
+
+    renderAt("/inventory/stats/analytics");
+
+    expect(
+      await screen.findByText("Failed to load the expense forecast"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Failed to load the purchase patterns"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("button", { name: /try again/i }).length,
+    ).toBeGreaterThanOrEqual(2);
+  });
 });

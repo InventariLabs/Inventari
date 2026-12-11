@@ -9,13 +9,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.contracts import AuditAction, AuditTargetType
 from app.core.events import SystemEvent, TenantEventPayload, event_bus
 from app.core.exceptions import (
-    ConflictException,
-    NotFoundException,
+    CodedConflictError,
+    ConflictRejectionError,
+    EntityNotFoundError,
+    ForbiddenRejectionError,
     ServiceRejectionError,
-    catalogue_refusal,
 )
 from app.core.logging import get_logger
-from app.i18n.service import get_current_lang, get_error_message
 from app.models.organization import Organization, OrganizationInvitation
 from app.models.user import User
 from app.services.audit_service import log_action_async
@@ -53,6 +53,25 @@ async def _drop_org_role_links(
             user_id,
             organization_id,
         )
+
+
+async def _refuse_admin_level_from_custom_role(
+    db: AsyncSession, actor_user_id: UUID, role: str | None
+) -> None:
+    """Only a built-in administrator hands out the built-in administrator level.
+
+    A custom role carrying ``admin:access`` reaches the administration
+    endpoints, but it does not make its holder a built-in administrator
+    (docs/subsystems/ROLES.md). Letting that holder grant the level would be a
+    way past the role catalogue and the person who delegated to them: the
+    level short-circuits every permission check, and the grant could not be
+    taken back by the custom role's own holder.
+    """
+    if role != 'admin':
+        return
+    actor = await db.get(User, actor_user_id)
+    if actor is None or actor.role != 'admin':
+        raise ForbiddenRejectionError('builtin_admin_required')
 
 
 # Crockford-style base32: no 0/O or 1/I, so a code read out loud or copied off
@@ -159,6 +178,7 @@ async def create_invitation_code(
     send one person the invitation meant for another, bound to that other
     person's address.
     """
+    await _refuse_admin_level_from_custom_role(db, user_id, role)
     role_label = role
     if role_id is not None:
         from app.models.role import Role
@@ -354,7 +374,7 @@ async def resend_invitation(
         .with_for_update()
     )
     if invitation is None or not invitation.invited_email:
-        raise ServiceRejectionError('invitation_not_found')
+        raise EntityNotFoundError('invitation')
 
     old_expires_at = invitation.expires_at
     invitation.expires_at = datetime.now(UTC) + INVITE_TTL
@@ -417,7 +437,7 @@ async def revoke_invitation(
         .with_for_update()
     )
     if invitation is None:
-        raise ServiceRejectionError('invitation_not_found')
+        raise EntityNotFoundError('invitation')
 
     invitation.revoked_at = datetime.now(UTC)
     await db.flush()
@@ -500,7 +520,7 @@ async def join_organization(db: AsyncSession, code: str, user_id: UUID) -> Organ
             'Invitation %s refused: issued for another address',
             invitation.id,
         )
-        raise ServiceRejectionError('invitation_other_address')
+        raise ConflictRejectionError('invitation_other_address')
 
     # Already one of them. The invitation names the role of an arrival, and
     # nobody arrives here: writing it over the member's own role would let
@@ -525,7 +545,11 @@ async def join_organization(db: AsyncSession, code: str, user_id: UUID) -> Organ
         current_org = await db.scalar(
             select(Organization).where(Organization.id == old_organization_id)
         )
-        if current_org and current_org.created_by == user.id:
+        # The level, not the founder, decides: a successor administrator can
+        # be the last one too, and moving would leave the organization with
+        # members and nobody who can administer it. The sole member may still
+        # move, which is how an empty organization is left behind.
+        if current_org and user.role == 'admin':
             other_admins = await db.scalar(
                 select(func.count())
                 .select_from(User)
@@ -542,11 +566,8 @@ async def join_organization(db: AsyncSession, code: str, user_id: UUID) -> Organ
                     .where(User.organization_id == old_organization_id)
                 )
                 if (members_count or 0) > 1:
-                    raise ConflictException(
-                        code='SOLE_ADMINISTRATOR',
-                        message=get_error_message(
-                            'sole_administrator_cannot_leave', get_current_lang()
-                        ),
+                    raise CodedConflictError(
+                        'sole_administrator_cannot_leave', code='SOLE_ADMINISTRATOR'
                     )
 
     old_role = user.role
@@ -640,12 +661,15 @@ async def leave_organization(
 ) -> None:
     user = await db.scalar(select(User).where(User.id == user_id))
     if not user:
-        raise ServiceRejectionError('user_not_found')
+        raise ConflictRejectionError('user_not_found')
 
     org = await db.scalar(
         select(Organization).where(Organization.id == organization_id)
     )
-    if org and org.created_by == user.id:
+    # The level, not the founder, decides: a successor administrator can be
+    # the last one too, and leaving would strand the organization. Refused
+    # for every administrator, whoever created the organization.
+    if org and user.role == 'admin':
         other_admins = await db.scalar(
             select(func.count())
             .select_from(User)
@@ -656,11 +680,8 @@ async def leave_organization(
             )
         )
         if other_admins == 0:
-            raise ConflictException(
-                code='SOLE_ADMINISTRATOR',
-                message=get_error_message(
-                    'sole_administrator_cannot_leave', get_current_lang()
-                ),
+            raise CodedConflictError(
+                'sole_administrator_cannot_leave', code='SOLE_ADMINISTRATOR'
             )
 
     old_role = user.role
@@ -687,6 +708,29 @@ async def leave_organization(
 
 
 async def remove_member(db: AsyncSession, user_to_remove: User) -> None:
+    """Take a member out of their organization.
+
+    Refuses to remove the organization's last built-in administrator: an
+    organization whose every administrator is gone cannot manage its modules,
+    members or approvals, and nothing short of database access gets it back.
+    The guard sits in the service so every caller reaches it — the custom-role
+    administrator who could otherwise remove the one account that holds the
+    built-in level is refused here, not only when they remove themselves.
+    """
+    if user_to_remove.role == 'admin' and user_to_remove.organization_id is not None:
+        other_admins = await db.scalar(
+            select(func.count())
+            .select_from(User)
+            .where(
+                User.organization_id == user_to_remove.organization_id,
+                User.id != user_to_remove.id,
+                User.role == 'admin',
+            )
+        )
+        if not other_admins:
+            raise CodedConflictError(
+                'sole_administrator_cannot_be_removed', code='SOLE_ADMINISTRATOR'
+            )
     if user_to_remove.organization_id is not None:
         await _drop_org_role_links(
             db, user_to_remove.id, user_to_remove.organization_id
@@ -736,11 +780,8 @@ async def change_member_role(
             )
         )
         if not other_admins:
-            raise ConflictException(
-                code='SOLE_ADMINISTRATOR',
-                message=get_error_message(
-                    'sole_administrator_role_locked', get_current_lang()
-                ),
+            raise CodedConflictError(
+                'sole_administrator_role_locked', code='SOLE_ADMINISTRATOR'
             )
 
     if role is not None:
@@ -795,17 +836,17 @@ async def change_member_role_audited(
     from app.services.permissions_service import org_role_map_async
     from app.services.user_service import UserService
 
-    lang = get_current_lang()
     if role is not None and role not in VALID_MEMBER_ROLES:
-        raise catalogue_refusal(
+        raise ServiceRejectionError(
             'invalid_role', roles=', '.join(sorted(VALID_MEMBER_ROLES))
         )
+    await _refuse_admin_level_from_custom_role(db, actor_user_id, role)
     if member_id == actor_user_id:
-        raise catalogue_refusal('cannot_change_own_role')
+        raise ServiceRejectionError('cannot_change_own_role')
 
     member = await UserService.get_by_id_in_org_async(db, member_id, organization_id)
     if not member:
-        raise NotFoundException('member', lang)
+        raise EntityNotFoundError('member')
 
     previous_role = member.role
     # Both paths remove a custom role — a built-in level and another custom
@@ -825,10 +866,12 @@ async def change_member_role_audited(
             role_id=role_id,
             actor_user_id=actor_user_id,
         )
+    except CodedConflictError:
+        raise  # the last administrator keeps the role: a reason of its own
     except ValueError as exc:
         # A role_id that does not exist here or belongs to another
         # organization (assign_role_async refuses both).
-        raise catalogue_refusal('role_not_in_organization') from exc
+        raise ServiceRejectionError('role_not_in_organization') from exc
     # The side the member landed on is named the way the side they left is: a
     # role is deletable and the journal is opened months later, so the name is
     # written with the entry (`role_name` beside `role_id`,

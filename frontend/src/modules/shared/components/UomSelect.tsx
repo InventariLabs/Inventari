@@ -266,13 +266,20 @@ export const UomSelect: React.FC<UomSelectProps> = ({
   const selectedUom = allUoms.find((u) => u.id === value);
   const shownSymbol = symbolToShow(selectedUom, unitWhenUnset);
 
-  // Build ordered arrays from COMMON_ORDER / RARE_ORDER
-  const commonUoms = COMMON_ORDER.map((sym) =>
-    allUoms.find((u) => u.symbol === sym),
-  ).filter((u): u is Uom => Boolean(u));
-  const rareUoms = RARE_ORDER.map((sym) =>
-    allUoms.find((u) => u.symbol === sym),
-  ).filter((u): u is Uom => Boolean(u));
+  // COMMON_ORDER and RARE_ORDER say where a unit stands, never whether it is
+  // offered: a unit the catalogue answers for this field and neither list
+  // names (the seeded can, bottle, box and bag, or one the organization
+  // added) joins the default grid after the named common ones. Reading the
+  // lists as the whole catalogue left those units unpickable.
+  const inOrder = (order: string[]) =>
+    order.flatMap((sym) => allUoms.filter((u) => u.symbol === sym));
+  const commonOrdered = inOrder(COMMON_ORDER);
+  const rareUoms = inOrder(RARE_ORDER);
+  const orderedIds = new Set([...commonOrdered, ...rareUoms].map((u) => u.id));
+  const commonUoms = [
+    ...commonOrdered,
+    ...allUoms.filter((u) => !orderedIds.has(u.id)),
+  ];
   const recentUoms = recentIds
     .map((id) => allUoms.find((u) => u.id === id))
     .filter((u): u is Uom => Boolean(u));
@@ -297,16 +304,12 @@ export const UomSelect: React.FC<UomSelectProps> = ({
       disabled={disabled || isLoading}
       onClick={() => setIsOpen(true)}
       className={cn(
-        // One border weight for every control (UI_GUIDELINES §2.10): at 2px
-        // this trigger drew a visibly heavier box than the quantity and price
-        // fields on the same line. Emphasis is colour, not thickness.
+        // The box every field and select on the line draws: one border weight
+        // (UI_GUIDELINES §2.10), and no tint for holding a value, which a
+        // neighbouring select holding one does not wear.
         "w-full justify-between gap-1.5 px-3 py-0",
         "border rounded-lg outline-none",
-        error
-          ? "border-red-300"
-          : value
-            ? "border-primary-500 bg-primary-50"
-            : "border-border",
+        error ? "border-red-300" : "border-border",
         className,
       )}
     >
@@ -319,7 +322,7 @@ export const UomSelect: React.FC<UomSelectProps> = ({
       <span
         className={cn(
           "text-xs font-medium",
-          shownSymbol ? "text-primary-700" : "text-on-muted",
+          shownSymbol ? "text-on" : "text-on-muted",
         )}
       >
         {shownSymbol
@@ -330,10 +333,7 @@ export const UomSelect: React.FC<UomSelectProps> = ({
             // control ever shows is a unit symbol, so "Set" read as "a set".
             t("items:form.unitEmpty", { defaultValue: "Choose" })}
       </span>
-      <ChevronDown
-        size={14}
-        className={shownSymbol ? "text-primary-500" : "text-on-muted"}
-      />
+      <ChevronDown size={14} className="text-on-muted" />
     </Button>
   ) : (
     <Button
@@ -448,7 +448,7 @@ export const UomSelect: React.FC<UomSelectProps> = ({
         <PopoverPrimitive.Portal>
           <PopoverPrimitive.Content
             aria-label={t("items:itemUnit", { defaultValue: "Unit" })}
-            className="z-[var(--z-popover)] w-80 max-w-[calc(100vw-2rem)] bg-surface-card rounded-2xl border border-border shadow-xl animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-80 overflow-hidden"
+            className="z-[var(--z-popover)] w-[22rem] max-w-[calc(100vw-2rem)] bg-surface-card rounded-2xl border border-border shadow-xl animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-80 overflow-hidden"
             sideOffset={4}
           >
             <div className="flex items-center justify-between px-4 py-2.5 border-b border-border shrink-0">
@@ -473,7 +473,12 @@ export const UomSelect: React.FC<UomSelectProps> = ({
         </PopoverPrimitive.Portal>
         {loadError}
         {error && (
-          <p className="text-xs text-red-600 mt-1.5 font-medium">{error}</p>
+          <p
+            data-field-note
+            className="text-xs text-red-600 mt-1.5 font-medium"
+          >
+            {error}
+          </p>
         )}
       </PopoverPrimitive.Root>
     );
@@ -484,7 +489,9 @@ export const UomSelect: React.FC<UomSelectProps> = ({
       {trigger}
       {loadError}
       {error && (
-        <p className="text-xs text-red-600 mt-1.5 font-medium">{error}</p>
+        <p data-field-note className="text-xs text-red-600 mt-1.5 font-medium">
+          {error}
+        </p>
       )}
 
       {isOpen && (

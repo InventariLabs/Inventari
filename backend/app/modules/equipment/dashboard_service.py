@@ -4,7 +4,6 @@
 # reason: open-assignment counts joined against Core items need is_deleted and category filters CoreAPI cannot express
 
 from datetime import date, timedelta
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -157,7 +156,7 @@ async def get_dashboard(db: AsyncSession, org_id: UUID) -> EquipmentDashboard:
     )
     recent_assignments = list(recent_result.scalars().all())
 
-    def _assignment_item_name(a: Any) -> str:
+    def _assignment_item_name(a: EquipmentAssignment) -> str:
         return a.item.name if a.item else ''
 
     return EquipmentDashboard(

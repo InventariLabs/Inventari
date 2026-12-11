@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useFilteredList } from "@/module-sdk";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { toast } from "sonner";
@@ -25,7 +25,6 @@ import { downloadBlob } from "@/utils/helpers";
 import { getTodayFilename } from "@/utils/formatters";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { queryKeys } from "@/hooks/queries/keys";
-import { useKeysetPaging } from "@/module-sdk";
 import { getEquipmentMeta } from "@/modules/equipment/components/assetUtils";
 import {
   bulkReturnPayload,
@@ -51,221 +50,124 @@ const PAGE_SIZE = 50;
 
 export { ASSET_STATUSES };
 
+const SORT_KEYS: readonly EquipmentSortKey[] = [
+  "created_at",
+  "name",
+  "warranty_until",
+  "location",
+  "purchase_price",
+];
+
+/** The filters the Archive tab cannot honour. */
+const ARCHIVE_IGNORES = [
+  "status",
+  "checked_out",
+  "hide_retired",
+  "location",
+  "category",
+] as const;
+
 /**
- * The four filters the address carries, the search phrase and the tab the list is on are read
- * from it on every render, not copied into state at mount. The module's own
- * navigation ("Assets" in the module bar, a location card's link) replaces
- * the search string without unmounting this page: a mount-time copy kept the
- * old narrowing — chip, rows, dropdown — behind an address that no longer
- * had it. The handlers write the address; this render follows.
+ * The list's search (`?q=`), filters, tab, order and page, all read from the
+ * address on every render. The module's own navigation ("Assets" in the module
+ * bar, a location card's link) replaces the search string without unmounting
+ * this page, and the screen follows it; a reload, a shared link and Back land
+ * on the same narrowed list.
  */
 function useAssetListAddress() {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const list = useFilteredList(
+    {
+      status: { default: "" },
+      // "checked out" = assets with an open assignment, as the dashboard
+      // tile links here.
+      checkedOut: { default: false, urlKey: "checked_out" },
+      // The fleet cards link here with the retired assets nobody holds left
+      // out, as they are left out of the numbers the card shows.
+      hideRetired: { default: false, urlKey: "hide_retired" },
+      location: { default: "" },
+      category: { default: "" },
+      tab: { default: "active", narrows: false },
+      sort: { default: "created_at", narrows: false },
+      sortDir: { default: "desc", urlKey: "sort_dir", narrows: false },
+    },
+    { limit: PAGE_SIZE, urlSearchKey: "q", searchDebounceMs: 300 },
+  );
+  const { setFilter, writeParams } = list;
 
-  const statusFilter = (searchParams.get("status") as AssetStatus | null) ?? "";
-  const checkedOut =
-    searchParams.get("checked_out") === "1" ||
-    searchParams.get("checked_out") === "true";
-  const locationFilter = searchParams.get("location") ?? "";
-  const categoryFilter = searchParams.get("category") ?? "";
-  // The fleet cards link here with the retired assets nobody holds left out,
-  // as they are left out of the numbers the card shows.
-  const hideRetired =
-    searchParams.get("hide_retired") === "1" ||
-    searchParams.get("hide_retired") === "true";
-  // Same rule for the tab: it was readable from the address and written
-  // nowhere, so a copied archive address opened the active list.
+  const statusFilter =
+    ASSET_STATUSES.find((status) => status === list.values.status) ?? "";
   const listTab: ListTab =
-    searchParams.get("tab") === "archived" ? "archived" : "active";
+    list.values.tab === "archived" ? "archived" : "active";
+  const sort =
+    SORT_KEYS.find((key) => key === list.values.sort) ?? "created_at";
+  const sortDir: EquipmentSortDir =
+    list.values.sortDir === "asc" ? "asc" : "desc";
 
   // The status segment is one control for every status-like narrowing, so a
-  // pick drops the address's checked-out flag along with the old status:
-  // "All" cleared only `status` and left a list that was still narrowed.
-  function handleStatusFilter(status: AssetStatus | "") {
-    setSearchParams(
-      (prev) => {
-        if (status) prev.set("status", status);
-        else prev.delete("status");
-        prev.delete("checked_out");
-        prev.delete("hide_retired");
-        return prev;
-      },
-      { replace: true },
-    );
-  }
+  // pick drops the address's checked-out flag along with the old status.
+  const handleStatusFilter = (status: AssetStatus | "") => {
+    setFilter("status", status);
+    setFilter("checkedOut", false);
+    setFilter("hideRetired", false);
+  };
 
-  // "checked out" = assets with an open assignment. Driven by
-  // the dashboard tile link /?checked_out=1 and cleared like other filters.
-  // The location filter speaks through the URL like status and checked-out
-  // do: /equipment/locations links here with ?location=<id>, and a refresh
-  // or a shared link has to land on the same narrowed list. The dropdown
-  // writes the param back, so the address never drifts from the view.
-  function handleLocationFilter(value: string) {
-    setSearchParams(
-      (prev) => {
-        if (value) prev.set("location", value);
-        else prev.delete("location");
-        return prev;
-      },
-      { replace: true },
-    );
-  }
+  const clearLocationAndCategory = () => {
+    setFilter("location", "");
+    setFilter("category", "");
+  };
 
-  function handleCheckedOutChange(value: boolean) {
-    setSearchParams(
-      (prev) => {
-        if (value) prev.set("checked_out", "1");
-        else prev.delete("checked_out");
-        return prev;
-      },
-      { replace: true },
-    );
-  }
-
-  function handleHideRetiredChange(value: boolean) {
-    setSearchParams(
-      (prev) => {
-        if (value) prev.set("hide_retired", "1");
-        else prev.delete("hide_retired");
-        return prev;
-      },
-      { replace: true },
-    );
-  }
-
-  // The category filter arrives the same way the location one does — the
-  // dashboard's composition card links here with ?category=<id> — so it
-  // answers the address on every render like the other three.
-  const setCategoryFilter = useCallback(
-    (value: string) => {
-      setSearchParams(
-        (prev) => {
-          if (value) prev.set("category", value);
-          else prev.delete("category");
-          return prev;
-        },
-        { replace: true },
-      );
-    },
-    [setSearchParams],
-  );
-
-  // One navigation for several params. Separate setSearchParams calls in the
-  // same tick all start from the same snapshot, so the last one wins — a
-  // "Clear" naming four filters left the other three behind in the address.
-  const clearFilterParams = useCallback(
-    (keys: readonly string[]) => {
-      setSearchParams(
-        (prev) => {
-          for (const key of keys) prev.delete(key);
-          return prev;
-        },
-        { replace: true },
-      );
-    },
-    [setSearchParams],
-  );
-
-  const clearAllFilters = useCallback(
-    () =>
-      clearFilterParams([
-        "status",
-        "checked_out",
-        "hide_retired",
-        "location",
-        "category",
-      ]),
-    [clearFilterParams],
-  );
-  // The empty state's "Clear" undoes everything that narrowed the list,
-  // the phrase included, in the one navigation the note above asks for.
-  const clearFiltersAndSearch = useCallback(
-    () =>
-      clearFilterParams([
-        "status",
-        "checked_out",
-        "hide_retired",
-        "location",
-        "category",
-        "q",
-      ]),
-    [clearFilterParams],
-  );
-  const clearLocationAndCategory = useCallback(
-    () => clearFilterParams(["location", "category"]),
-    [clearFilterParams],
-  );
-
-  const writeListTab = useCallback(
-    (tab: ListTab) => {
-      setSearchParams(
-        (prev) => {
-          if (tab === "archived") prev.set("tab", "archived");
-          else prev.delete("tab");
-          return prev;
-        },
-        { replace: true },
-      );
-    },
-    [setSearchParams],
-  );
+  // The explicit order for the dropdown; the table headers toggle.
+  const applySort = (key: EquipmentSortKey, dir: EquipmentSortDir) => {
+    setFilter("sort", key);
+    setFilter("sortDir", dir);
+  };
 
   // The Archive tab answers a different question — what the module archived
-  // — and narrows by none of the four. A param it cannot honour is dropped
-  // from the address however that tab is reached, the tab click or a typed
+  // — and narrows by none of these. A param it cannot honour is dropped from
+  // the address however that tab is reached, the tab click or a typed
   // ?tab=archived: a narrowing the screen does not apply must not survive in
   // the address that gets copied.
+  const unhonoured =
+    listTab === "archived" &&
+    Boolean(
+      statusFilter ||
+      list.values.checkedOut ||
+      list.values.hideRetired ||
+      list.values.location ||
+      list.values.category,
+    );
   useEffect(() => {
-    if (listTab !== "archived") return;
-    const narrowedByAddress =
-      searchParams.get("status") ||
-      searchParams.get("checked_out") ||
-      searchParams.get("hide_retired") ||
-      searchParams.get("location") ||
-      searchParams.get("category");
-    if (!narrowedByAddress) return;
-    clearAllFilters();
-  }, [listTab, searchParams, clearAllFilters]);
+    if (!unhonoured) return;
+    writeParams((next) => {
+      for (const key of ARCHIVE_IGNORES) next.delete(key);
+    });
+  }, [unhonoured, writeParams]);
 
   return {
+    list,
     statusFilter,
     handleStatusFilter,
-    checkedOut,
-    handleCheckedOutChange,
-    hideRetired,
-    handleHideRetiredChange,
-    locationFilter,
-    handleLocationFilter,
-    categoryFilter,
-    setCategoryFilter,
-    clearFiltersAndSearch,
+    checkedOut: list.values.checkedOut,
+    handleCheckedOutChange: (value: boolean) => setFilter("checkedOut", value),
+    hideRetired: list.values.hideRetired,
+    handleHideRetiredChange: (value: boolean) =>
+      setFilter("hideRetired", value),
+    locationFilter: list.values.location,
+    handleLocationFilter: (value: string) => setFilter("location", value),
+    categoryFilter: list.values.category,
+    setCategoryFilter: (value: string) => setFilter("category", value),
+    // The empty state's "Clear" undoes everything that narrowed the list,
+    // the phrase included.
+    clearFiltersAndSearch: list.clearFilters,
     clearLocationAndCategory,
     listTab,
-    writeListTab,
+    writeListTab: (tab: ListTab) => setFilter("tab", tab),
+    sort,
+    sortDir,
+    applySort,
+    handleSortChange: (key: EquipmentSortKey) =>
+      applySort(key, sort === key && sortDir === "asc" ? "desc" : "asc"),
   };
-}
-
-/**
- * The search phrase lives in the address too (`?q=`): a reload or a shared
- * link lands on the same narrowed list instead of the whole register, and
- * both tabs read the one phrase.
- */
-function useSearchPhrase() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const setSearch = useCallback(
-    (value: string) => {
-      setSearchParams(
-        (prev) => {
-          if (value) prev.set("q", value);
-          else prev.delete("q");
-          return prev;
-        },
-        { replace: true },
-      );
-    },
-    [setSearchParams],
-  );
-  return [searchParams.get("q") ?? "", setSearch] as const;
 }
 
 /**
@@ -277,9 +179,18 @@ function useSearchPhrase() {
  * phrase — or coming back to the tab — starts it from its first page: a
  * position in one answer means nothing in another.
  */
-function useArchivedListing(listTab: ListTab, search: string) {
-  const archivedSearch = listTab === "archived" ? search : "";
-  const paging = useKeysetPaging({ listTab, archivedSearch });
+function useArchivedListing(
+  listTab: ListTab,
+  list: ReturnType<typeof useFilteredList>,
+) {
+  const archivedSearch = listTab === "archived" ? list.search : "";
+  // The one address holds one position: the tab on screen's.
+  const paging = {
+    page: listTab === "archived" ? list.page : 0,
+    cursor: listTab === "archived" ? list.cursor : undefined,
+    goNext: list.goNext,
+    goPrev: list.goPrev,
+  };
 
   const { data, isLoading, error, isPlaceholderData, refetch } = useQuery({
     queryKey: [
@@ -364,9 +275,12 @@ export function useAssetListActions() {
     categoryFilter,
     listTab,
     writeListTab,
+    sort,
+    sortDir,
+    list,
   } = address;
-  const [search, setSearch] = useSearchPhrase();
-  const [skip, setSkip] = useState(0);
+  const { search } = list;
+  const skip = listTab === "active" ? list.skip : 0;
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   // The selection is a set of ids from one page. This flag widens it to
@@ -383,11 +297,6 @@ export function useAssetListActions() {
   const [bulkEditAction, setBulkEditAction] = useState<
     "change_status" | "change_location" | "assign_to" | null
   >(null);
-
-  // server-side sorting (8a). Default mirrors the historical list
-  // order (created_at desc).
-  const [sort, setSort] = useState<EquipmentSortKey>("created_at");
-  const [sortDir, setSortDir] = useState<EquipmentSortDir>("desc");
 
   // What the list shows and what a whole-set action covers are one scope.
   const scope = useMemo<AssetFilter>(
@@ -415,14 +324,13 @@ export function useAssetListActions() {
     sort,
     sort_dir: sortDir,
     offset: skip,
-    limit: PAGE_SIZE,
+    limit: list.limit,
   });
 
-  // Reset to the first page whenever any filter changes. The selection goes
-  // with it: ids a new result set no longer shows are the stale-selection
-  // lie behind bulk actions aimed at rows the reader cannot see.
+  // The selection goes with the result set: ids a new one no longer shows
+  // are the stale-selection lie behind bulk actions aimed at rows the reader
+  // cannot see.
   useEffect(() => {
-    setSkip(0);
     setSelectedIds(new Set());
     setAllMatching(false);
   }, [
@@ -436,41 +344,9 @@ export function useAssetListActions() {
     sortDir,
   ]);
 
-  const handleSortChange = useCallback((key: EquipmentSortKey) => {
-    setSort((prev) => {
-      if (prev === key) {
-        setSortDir((dir) => (dir === "asc" ? "desc" : "asc"));
-        return prev;
-      }
-      setSortDir("asc");
-      return key;
-    });
-  }, []);
-
-  // Explicit sort for the dropdown (8c): table headers toggle, the select
-  // sets both parts at once.
-  const applySort = useCallback(
-    (key: EquipmentSortKey, dir: EquipmentSortDir) => {
-      setSort(key);
-      setSortDir(dir);
-    },
-    [],
-  );
-
-  const onPrev = useCallback(
-    () => setSkip((s) => Math.max(0, s - PAGE_SIZE)),
-    [],
-  );
-  const onNext = useCallback(() => {
-    const total = data?.total ?? 0;
-    if (total === 0) {
-      return;
-    }
-    if (skip + PAGE_SIZE < total) {
-      setSkip(skip + PAGE_SIZE);
-    }
-  }, [skip, data?.total]);
-  const resetPagination = useCallback(() => setSkip(0), []);
+  const onNext = () => {
+    if (list.skip + list.limit < (data?.total ?? 0)) list.onNext();
+  };
 
   const {
     archivedSearch,
@@ -479,7 +355,7 @@ export function useAssetListActions() {
     error: archiveError,
     refetch: refetchArchived,
     pagination: archivedPagination,
-  } = useArchivedListing(listTab, search);
+  } = useArchivedListing(listTab, list);
 
   const bulkRetireMutation = useBulkRetireEquipment();
   const bulkArchiveMutation = useBulkArchiveEquipment();
@@ -785,8 +661,8 @@ export function useAssetListActions() {
 
   return {
     ...address,
-    search,
-    setSearch,
+    search: list.searchInput,
+    setSearch: list.setSearchInput,
     setListTab: (v: string) => {
       const tab = v as ListTab;
       writeListTab(tab);
@@ -820,10 +696,6 @@ export function useAssetListActions() {
     setPurgeTarget,
     bulkEditAction,
     setBulkEditAction,
-    sort,
-    sortDir,
-    handleSortChange,
-    applySort,
     isLoading,
     error,
     refetch,
@@ -834,12 +706,12 @@ export function useAssetListActions() {
     equipmentArchived,
     hasSelection: selectedIds.size > 0,
     skip,
-    limit: PAGE_SIZE,
+    limit: list.limit,
     total: data?.total ?? 0,
     hasMore: data?.has_more ?? false,
-    onPrev,
+    onPrev: list.onPrev,
     onNext,
-    resetPagination,
+    resetPagination: list.resetPagination,
     archivedPagination,
     bulkRetireMutation,
     bulkArchiveMutation,

@@ -3,7 +3,7 @@
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     CheckConstraint,
@@ -21,10 +21,14 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship, synonym
 from app.core.module_sdk import PRICE_MAX_DIGITS, PRICE_SCALE, utc_now
 from app.database import Base
 
-# Core tables this module may not import, even for typing, stay ``Any`` here:
-# the relationship names its class to SQLAlchemy as a string.
+# Core classes are named for the type checker only: SQLAlchemy resolves each
+# relationship by that name when the mappers are configured.
 if TYPE_CHECKING:
+    from app.models.organization import Organization
+    from app.models.partner import Partner
     from app.models.product_template import ProductTemplate
+    from app.models.storage_location import StorageLocation
+    from app.models.uom import Uom
 
 
 class PurchaseOrder(Base):
@@ -82,8 +86,8 @@ class PurchaseOrder(Base):
         lazy='selectin',
     )
 
-    organization: Mapped[Any] = relationship('Organization', lazy='selectin')
-    partner: Mapped[Any] = relationship('Partner', lazy='selectin')
+    organization: Mapped['Organization'] = relationship(lazy='selectin')
+    partner: Mapped['Partner | None'] = relationship(lazy='selectin')
 
     def __repr__(self) -> str:
         return f'<PurchaseOrder(number="{self.number}", status="{self.status}")>'
@@ -141,7 +145,7 @@ class PurchaseOrderLine(Base):
         back_populates='lines', lazy='selectin'
     )
     product_template: Mapped['ProductTemplate | None'] = relationship(lazy='selectin')
-    uom: Mapped[Any] = relationship('Uom', lazy='joined', foreign_keys=[uom_id])
+    uom: Mapped['Uom | None'] = relationship(lazy='joined', foreign_keys=[uom_id])
 
     def __repr__(self) -> str:
         return f'<PurchaseOrderLine(name="{self.name}", qty={self.quantity_ordered})>'
@@ -229,8 +233,8 @@ class ReorderRule(Base):
     )
 
     product_template: Mapped['ProductTemplate'] = relationship(lazy='selectin')
-    storage_location: Mapped[Any] = relationship('StorageLocation', lazy='selectin')
-    preferred_partner: Mapped[Any] = relationship('Partner', lazy='selectin')
+    storage_location: Mapped['StorageLocation'] = relationship(lazy='selectin')
+    preferred_partner: Mapped['Partner | None'] = relationship(lazy='selectin')
 
     @property
     def product_name(self) -> str:
@@ -354,9 +358,9 @@ class PartnerPricelist(Base):
         onupdate=utc_now,
     )
 
-    partner: Mapped[Any] = relationship('Partner', lazy='selectin')
+    partner: Mapped['Partner'] = relationship(lazy='selectin')
     product_template: Mapped['ProductTemplate'] = relationship(lazy='selectin')
-    uom: Mapped[Any] = relationship('Uom', lazy='joined', foreign_keys=[uom_id])
+    uom: Mapped['Uom | None'] = relationship(lazy='joined', foreign_keys=[uom_id])
 
     @property
     def product_name(self) -> str:

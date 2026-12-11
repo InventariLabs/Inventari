@@ -13,7 +13,6 @@ rules list shows and edits it like any other.
 
 from __future__ import annotations
 
-from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response, status
@@ -49,7 +48,7 @@ async def put_home_shelf(
     data: HomeShelfSet,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> HomeShelfOut:
     """Make a shelf the product's home: the head of the product's own rule.
 
     A receiving area, the quarantine location and a location that does not
@@ -74,7 +73,7 @@ async def list_receipt_home_shelf_offers(
     doc_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PaginatedResponse[HomeShelfOffer]:
     """Which shelves a posted receipt in one step offers as a product's home.
 
     One entry for each product whose line was put on a shelf other than the
@@ -98,7 +97,7 @@ async def list_silenced(
     offset: int = Query(0, ge=0),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PaginatedResponse[HomeShelfSilencedOut]:
     """The products whose put-away does not ask for a home shelf."""
     org_id = require_org(current_user)
     rows = await list_silenced_async(db, org_id)

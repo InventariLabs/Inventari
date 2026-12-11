@@ -4,6 +4,7 @@ import { Plus, Trash2, Wrench } from "lucide-react";
 
 import {
   Button,
+  ConfirmDialog,
   EmptyState,
   Input,
   NativeSelect,
@@ -31,18 +32,31 @@ import {
   useCreateBlock,
   useRentalCategories,
   useDeleteBlock,
-  useDeleteBufferRule,
   useModels,
   useRentalAssets,
   useSetBufferRule,
 } from "../hooks/useRentals";
-import { wallTimeToIso } from "../lib/datetime";
+import { addDays, isoToWall, wallTimeToIso } from "../lib/datetime";
 import { holdText } from "../lib/hold";
 
 const SOURCE_KEYS: Record<string, string> = {
   MANUAL: "blocks.source.manual",
   SERVICE: "blocks.source.service",
 };
+
+const HOUR_MS = 60 * 60 * 1000;
+
+/** From the next full hour to the following afternoon: never a start already past. */
+function upcomingWindow(timezone?: string) {
+  const next = new Date(Math.ceil(Date.now() / HOUR_MS) * HOUR_MS);
+  const start = isoToWall(next.toISOString(), timezone);
+  return {
+    startDate: start.date,
+    startTime: start.time,
+    endDate: addDays(start.date, 1),
+    endTime: "16:00",
+  };
+}
 
 type BlockConflict = {
   borrower_name: string;
@@ -65,9 +79,12 @@ export default function BlocksPage() {
   const rules = useBufferRules();
   const deleteBlock = useDeleteBlock();
   const setRule = useSetBufferRule();
-  const deleteRule = useDeleteBufferRule();
   const optionsFailed = assets.isError || models.isError || categories.isError;
   const [open, setOpen] = useState(false);
+  const [toDelete, setToDelete] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
 
   useEffect(() => {
     setHeader({
@@ -88,6 +105,7 @@ export default function BlocksPage() {
 
   return (
     <div className="flex flex-col gap-5">
+      <RentalsTabs />
       <ReadOnlyNotice module="rentals" />
       {optionsFailed ? (
         <p
@@ -97,7 +115,6 @@ export default function BlocksPage() {
           {t("errors.loadChoices")}
         </p>
       ) : null}
-      <RentalsTabs />
       <section className="overflow-hidden rounded-xl border border-border bg-surface-card">
         <h2 className="border-b border-border px-4 py-3.5 text-base font-semibold">
           {t("blocks.title")}
@@ -141,7 +158,9 @@ export default function BlocksPage() {
                       name: block.item_name,
                     })}
                     disabled={!canWrite}
-                    onClick={() => deleteBlock.mutate(block.id)}
+                    onClick={() =>
+                      setToDelete({ id: block.id, name: block.item_name })
+                    }
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
@@ -157,57 +176,66 @@ export default function BlocksPage() {
         models={models.data ?? []}
         categories={categories.data ?? []}
         canWrite={canWrite}
-        onSave={(data) => setRule.mutate(data)}
-        onDelete={(id) => deleteRule.mutate(id)}
+        onSave={(data, onSaved) => setRule.mutate(data, { onSuccess: onSaved })}
       />
 
-      <BlockSheet
-        open={open}
-        onClose={() => setOpen(false)}
-        assets={assets.data ?? []}
-        timezone={timezone}
-        canWrite={canWrite}
-        onCreated={() => setOpen(false)}
+      {/* Mounted per opening, so a saved or abandoned block leaves no field
+          filled for the next one. */}
+      {open ? (
+        <BlockSheet
+          onClose={() => setOpen(false)}
+          assets={assets.data ?? []}
+          timezone={timezone}
+          canWrite={canWrite}
+        />
+      ) : null}
+
+      <ConfirmDialog
+        open={toDelete !== null}
+        title={t("blocks.delete")}
+        message={t("blocks.deleteConfirmMessage", {
+          name: toDelete?.name ?? "",
+        })}
+        confirmLabel={t("blocks.delete")}
+        cancelLabel={t("form.cancel")}
+        variant="danger"
+        errorFallback={t("errors.generic")}
+        onConfirm={async () => {
+          if (!toDelete) return;
+          await deleteBlock.mutateAsync(toDelete.id);
+          setToDelete(null);
+        }}
+        onCancel={() => setToDelete(null)}
       />
     </div>
   );
 }
 
 function BlockSheet({
-  open,
   onClose,
   assets,
   timezone,
   canWrite,
-  onCreated,
 }: {
-  open: boolean;
   onClose: () => void;
   assets: { id: string; name: string }[];
   timezone?: string;
   canWrite: boolean;
-  onCreated: () => void;
 }) {
   const { t } = useTranslation("rentals");
-  const today = new Date().toISOString().slice(0, 10);
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
+  const [initial] = useState(() => upcomingWindow(timezone));
   const [itemId, setItemId] = useState("");
-  const [startDate, setStartDate] = useState(today);
-  const [startTime, setStartTime] = useState("09:00");
-  const [endDate, setEndDate] = useState(tomorrow.toISOString().slice(0, 10));
-  const [endTime, setEndTime] = useState("16:00");
+  const [startDate, setStartDate] = useState(initial.startDate);
+  const [startTime, setStartTime] = useState(initial.startTime);
+  const [endDate, setEndDate] = useState(initial.endDate);
+  const [endTime, setEndTime] = useState(initial.endTime);
   const [reason, setReason] = useState("");
   const create = useCreateBlock();
   const [refusal, setRefusal] = useState<Refusal | null>(null);
 
-  useEffect(() => {
-    if (!itemId && assets.length) setItemId(assets[0].id);
-  }, [assets, itemId]);
-
   return (
     <Sheet
-      open={open}
+      open
       onClose={onClose}
       maxWidth="lg"
       aria-label={t("blocks.newBlock")}
@@ -220,13 +248,14 @@ function BlockSheet({
             value={itemId}
             onChange={(event) => setItemId(event.target.value)}
           >
+            <option value="">{t("form.chooseAsset")}</option>
             {assets.map((asset) => (
               <option key={asset.id} value={asset.id}>
                 {asset.name}
               </option>
             ))}
           </NativeSelect>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="field-row grid grid-cols-1 gap-3 sm:grid-cols-2">
             <DateTimeField
               id="block-start"
               label={t("blocks.from")}
@@ -300,10 +329,7 @@ function BlockSheet({
                   reason: reason.trim(),
                 },
                 {
-                  onSuccess: () => {
-                    setRefusal(null);
-                    onCreated();
-                  },
+                  onSuccess: onClose,
                   onError: (failure) => {
                     const conflicts = extractApiErrorRows(failure, "conflicts");
                     setRefusal(

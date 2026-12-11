@@ -5,7 +5,7 @@ import uuid
 import pytest
 from sqlalchemy import func, select
 
-from app.core.exceptions import NotFoundException
+from app.core.exceptions import EntityNotFoundError
 from app.core.template_models import DocumentTemplate
 from app.services.template_crud import (
     create_template_async,
@@ -369,7 +369,7 @@ class TestUpdateTemplate:
     async def test_update_not_found_raises(
         self, real_async_db_session, async_test_household
     ):
-        with pytest.raises(NotFoundException):
+        with pytest.raises(EntityNotFoundError):
             await update_template_async(
                 db=real_async_db_session,
                 org_id=async_test_household.id,
@@ -432,7 +432,7 @@ class TestDeleteTemplate:
     async def test_delete_not_found_raises(
         self, real_async_db_session, async_test_household
     ):
-        with pytest.raises(NotFoundException):
+        with pytest.raises(EntityNotFoundError):
             await delete_template_async(
                 real_async_db_session,
                 async_test_household.id,

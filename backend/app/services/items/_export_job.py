@@ -36,7 +36,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import db_facade, worker_recycle
 from app.core.contracts import UserContextDTO
-from app.core.exceptions import NotFoundException
+from app.core.exceptions import (
+    EntityNotFoundError,
+)
 from app.core.file_storage.errors import StoredFileNotFoundError
 from app.core.file_storage.service import FileStorageService
 from app.core.logging import get_logger
@@ -204,7 +206,7 @@ async def read_job_async(
         or job.organization_id != user.organization_id
         or job.user_id != user.id
     ):
-        raise NotFoundException('export_job', get_current_lang())
+        raise EntityNotFoundError('export_job')
     lost_before = datetime.now(UTC) - STALE_AFTER
     if job.status == 'running' and job.updated_at < lost_before:
         # The statement decides again under the row's lock: a worker that is
@@ -232,11 +234,11 @@ async def read_file_async(
     """
     job = await read_job_async(db, user, job_id)
     if job.status != 'done' or not job.file_path:
-        raise NotFoundException('export_job', get_current_lang())
+        raise EntityNotFoundError('export_job')
     try:
         workbook = await FileStorageService().get(job.file_path)
     except StoredFileNotFoundError as exc:
-        raise NotFoundException('export_job', get_current_lang()) from exc
+        raise EntityNotFoundError('export_job') from exc
     return workbook, job.created_at
 
 

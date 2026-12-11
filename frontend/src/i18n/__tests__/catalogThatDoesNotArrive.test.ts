@@ -28,9 +28,9 @@ describe("a catalog that does not arrive", () => {
     window.localStorage.removeItem("i18nextLng");
   });
 
-  // i18next fetches the fallback language together with the reader's own
-  // during `init`, so this holds without anything of ours: it pins that, and
-  // with it the English a reader gets instead of keys.
+  // The reader's own catalogue is the one the start path fetches; English is
+  // the fallback for the case where that fetch fails, and `initI18n` waits
+  // for it before the boot screen would be the only thing left.
   it("gives a reader whose own language failed the English behind it", async () => {
     window.localStorage.setItem("i18nextLng", "pl");
     vi.doMock("../locales/pl/common.json", () => {

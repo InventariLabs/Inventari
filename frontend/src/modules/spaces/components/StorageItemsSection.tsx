@@ -1,4 +1,5 @@
 import type { CategoryDTO, Item } from "@/types";
+import { TableOrCards } from "@/module-sdk";
 import { TranslateFn } from "@/types/i18n";
 import { categoryLabel } from "@/lib/i18nHelpers";
 import { StorageItemsFilters } from "./StorageItems/StorageItemsFilters";
@@ -77,33 +78,36 @@ export default function StorageItemsSection({
       />
 
       {filteredItems && filteredItems.length > 0 ? (
-        <>
-          <StorageItemsTable
-            t={t}
-            canWriteItems={canWriteItems}
-            filteredItems={filteredItems}
-            behaviorMode={behaviorMode}
-            onItemClick={onItemClick}
-            onConsumeItem={onConsumeItem}
-            onEditItem={onEditItem}
-            onDeleteItem={onDeleteItem}
-            isConsumePending={isConsumePending}
-            consumePendingId={consumePendingId}
-            isDeletePending={isDeletePending}
-            getCategoryName={getCategoryName}
-          />
-
-          <StorageItemsCards
-            t={t}
-            canWriteItems={canWriteItems}
-            filteredItems={filteredItems}
-            onItemClick={onItemClick}
-            onConsumeItem={onConsumeItem}
-            isConsumePending={isConsumePending}
-            consumePendingId={consumePendingId}
-            getCategoryName={getCategoryName}
-          />
-        </>
+        <TableOrCards
+          table={
+            <StorageItemsTable
+              t={t}
+              canWriteItems={canWriteItems}
+              filteredItems={filteredItems}
+              behaviorMode={behaviorMode}
+              onItemClick={onItemClick}
+              onConsumeItem={onConsumeItem}
+              onEditItem={onEditItem}
+              onDeleteItem={onDeleteItem}
+              isConsumePending={isConsumePending}
+              consumePendingId={consumePendingId}
+              isDeletePending={isDeletePending}
+              getCategoryName={getCategoryName}
+            />
+          }
+          cards={
+            <StorageItemsCards
+              t={t}
+              canWriteItems={canWriteItems}
+              filteredItems={filteredItems}
+              onItemClick={onItemClick}
+              onConsumeItem={onConsumeItem}
+              isConsumePending={isConsumePending}
+              consumePendingId={consumePendingId}
+              getCategoryName={getCategoryName}
+            />
+          }
+        />
       ) : (
         <StorageItemsEmpty
           t={t}

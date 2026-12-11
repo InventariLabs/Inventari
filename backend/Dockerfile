@@ -74,7 +74,10 @@ ENTRYPOINT ["/app/entrypoint.sh"]
 # --config gunicorn.conf.py: routes the arbiter's own lines through the same
 # log format as the app (it replaces --access-logfile/--error-logfile, which
 # force gunicorn's format onto stdout).
-CMD gunicorn app.main:app \
+# `exec` keeps gunicorn on the container's PID 1, where Docker's SIGTERM
+# reaches it; a shell left in front swallows the signal and the stop waits out
+# the whole grace period.
+CMD exec gunicorn app.main:app \
     --config gunicorn.conf.py \
     --worker-class uvicorn.workers.UvicornWorker \
     --workers "${WEB_CONCURRENCY:-4}" \

@@ -19,6 +19,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import ServiceRejectionError
 from app.models.product_template import ProductTemplate
+from app.modules.purchase_orders._references import ensure_references_visible
 from app.modules.purchase_orders._service_settings import UNSET, _Unset
 from app.modules.purchase_orders.models import ReorderRule
 
@@ -70,6 +71,14 @@ async def create_async(
         raise ServiceRejectionError(
             'reorder_min_quantity_negative', min_quantity=min_quantity
         )
+
+    await ensure_references_visible(
+        db,
+        organization_id,
+        partner_id=preferred_partner_id,
+        template_id=product_template_id,
+        location_id=storage_location_id,
+    )
 
     rule = ReorderRule(
         organization_id=organization_id,
@@ -184,6 +193,9 @@ async def update_async(
     if safety_stock is not None:
         rule.safety_stock = safety_stock
     if not isinstance(preferred_partner_id, _Unset):
+        await ensure_references_visible(
+            db, organization_id, partner_id=preferred_partner_id
+        )
         rule.preferred_partner_id = preferred_partner_id
     if not isinstance(notes, _Unset):
         rule.notes = notes

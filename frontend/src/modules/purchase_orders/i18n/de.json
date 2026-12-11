@@ -207,6 +207,7 @@
     "addPrice": "Preis hinzufügen",
     "product": "Produkt",
     "price": "Preis",
+    "pricePerUnit": "Preis je 1 {{unit}}",
     "validity": "Gültigkeit",
     "minQuantity": "Mindestmenge",
     "anyQuantity": "Beliebige Menge",

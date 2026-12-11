@@ -31,10 +31,13 @@ _SETTINGS_SCHEMA = {
             'title_key': 'stats:settings.showInventoryValue',
             'description_key': 'stats:settings.showInventoryValueDescription',
             'description': (
-                'Show stock values across the app: on the stats overview, the '
-                'product screens, and in exports and printouts. It is a '
-                'business metric — disable for home inventories that keep no '
-                'purchase prices for it to add up.'
+                'Show aggregated stock values across the app: on the stats '
+                'overview, the product screens, and in exports and printouts. '
+                'It is a business metric — disable for home inventories that '
+                "keep no purchase prices for it to add up. A product's own "
+                'purchase price is not affected: it follows the fields its '
+                'location tracks, so a location that tracks Price still '
+                'offers it.'
             ),
         },
     },

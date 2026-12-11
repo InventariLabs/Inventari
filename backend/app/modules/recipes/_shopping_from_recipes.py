@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from decimal import Decimal, InvalidOperation
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Literal
 from uuid import UUID
 
 from app.core.contracts import ShoppingListItemCreateDTO, ShoppingListItemDTO, UomDTO
@@ -30,6 +30,7 @@ from ._shopping_rule import (
     load_exclusions,
     quantity_to_buy,
 )
+from ._types import WantedLine
 from .schemas import AddToShoppingListResponse
 from .services import get_recipe, get_recipe_availability
 
@@ -71,7 +72,7 @@ async def collect_shopping_items(
     servings: int | Decimal | None,
     scale: Decimal | None,
     lang: Language,
-) -> tuple[dict[GoodsKey, dict[str, Any]], list[str]]:
+) -> tuple[dict[GoodsKey, WantedLine], list[str]]:
     """Aggregate what the given recipes need, keyed by the goods (``goods_key``).
 
     Returns the merged lines and the recipe names they came from — two
@@ -94,7 +95,8 @@ async def collect_shopping_items(
     asked: each need and each shelf reading is restated in it, so the shelf
     is netted once against 500 g rather than once per unit.
     """
-    merged: dict[GoodsKey, dict[str, Any]] = {}
+    merged: dict[GoodsKey, WantedLine] = {}
+    shelves: dict[GoodsKey, dict[UUID, Decimal]] = {}
     recipe_names: list[str] = []
     exclusions = await load_exclusions(db, org_id)
     recipes = []
@@ -133,7 +135,8 @@ async def collect_shopping_items(
                     'name': ing.name,
                     'uom_id': ing.required_uom_id,
                     'by_recipe': {},
-                    'shelves': {},
+                    'available': Decimal(0),
+                    'quantity': Decimal(0),
                 },
             )
             by_recipe = line['by_recipe']
@@ -153,15 +156,15 @@ async def collect_shopping_items(
             # requirement is bought.
             product = resolve_template(source, stock)
             if product is not None and ing.quantities_comparable:
-                line['shelves'][product.id] = in_unit(
+                shelves.setdefault(key, {})[product.id] = in_unit(
                     Decimal(str(ing.available_quantity or 0)),
                     ing.required_uom_id,
                     line['uom_id'],
                     stock.uoms_by_id,
                 )
 
-    for line in merged.values():
-        line['available'] = sum(line.pop('shelves').values(), Decimal(0))
+    for key, line in merged.items():
+        line['available'] = sum(shelves.get(key, {}).values(), Decimal(0))
         line['quantity'] = _shortfall(line['by_recipe'].values(), line['available'])
     return merged, recipe_names
 
@@ -176,7 +179,7 @@ def _recipe_note(recipes: list[str], lang: Language) -> str:
     return localized(_SHOPPING_NOTE_LABELS, lang, name=', '.join(recipes))
 
 
-def _recipe_note_data(needs: dict[str, Decimal]) -> dict[str, Any]:
+def _recipe_note_data(needs: dict[str, Decimal]) -> dict[str, object]:
     # ``for_recipe`` is what the list renders; ``for_recipes`` keeps the
     # names apart and ``needs`` what each recipe asked for, before the shelf,
     # so a later press knows what the line already covers.
@@ -231,10 +234,10 @@ def _open_recipe_line(
 
 
 def _in_the_lines_unit(
-    wanted: dict[str, Any],
+    wanted: WantedLine,
     lines: list[ShoppingListItemDTO],
     uoms_by_id: Mapping[UUID, UomDTO],
-) -> dict[str, Any]:
+) -> WantedLine:
     """*wanted*, restated in the unit of the line a press would raise.
 
     The goods may already stand on the list in another unit of their measure
@@ -263,7 +266,7 @@ async def _put_on_list(
     db: AsyncSession,
     org_id: UUID,
     list_id: UUID,
-    wanted: dict[str, Any],
+    wanted: WantedLine,
     uom: UomDTO | None,
     lines: list[ShoppingListItemDTO],
     lang: Language,

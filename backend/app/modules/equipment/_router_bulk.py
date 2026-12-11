@@ -1,5 +1,4 @@
 from collections.abc import Awaitable, Callable
-from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -15,6 +14,7 @@ from app.core.deps import (
 )
 from app.core.exceptions import (
     AppException,
+    EntityNotFoundError,
     ServiceRejectionError,
     map_service_errors,
 )
@@ -64,7 +64,13 @@ async def _for_each(
         try:
             await act(item_id)
             done += 1
-        except (HTTPException, InterceptorError, ValueError, SQLAlchemyError) as exc:
+        except (
+            HTTPException,
+            EntityNotFoundError,
+            InterceptorError,
+            ValueError,
+            SQLAlchemyError,
+        ) as exc:
             # A checked-out asset (interceptor veto) or a bad state
             # transition is reported per row, like every other rejection.
             errors.append({'item_id': str(item_id), **row_error(exc)})
@@ -104,7 +110,7 @@ async def bulk_create_equipment(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
-) -> Any:
+) -> BulkEquipmentResponse:
     return await bulk_create_items(db, data, current_user)
 
 

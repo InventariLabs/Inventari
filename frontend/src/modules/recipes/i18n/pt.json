@@ -101,6 +101,7 @@
     "column_recipe": "Receita",
     "column_product": "Produto",
     "column_actions": "Vincular",
+    "not_checked": "Ainda não verificado",
     "no_proposal": "Sem correspondência",
     "select_all": "Selecionar todas as propostas",
     "select_row": "Selecionar a proposta para {{name}}",
@@ -207,7 +208,7 @@
       "disambiguation": "Vários itens encontrados — selecione um:",
       "candidate_opened": "Aberto",
       "candidate_opened_on": "Aberto em {{date}}",
-      "open_versus_sealed_hint": "Uma embalagem aberta e outra lacrada que vence antes — a data mais próxima é sugerida, mas a escolha é sua.",
+      "open_versus_sealed_hint": "Uma embalagem aberta e outra lacrada que vence antes — a embalagem aberta é sugerida, mas a escolha é sua.",
       "unit_mismatch": "As unidades não correspondem para {{ingredient}}: a receita pede {{required}} para {{available}} na prateleira (nada foi retirado).",
       "unit_mismatch_hint": "Informe no produto quanto pesa ou contém uma unidade de estoque e escaneie de novo."
     },
@@ -246,6 +247,13 @@
       "scan": "Não foi possível registrar a leitura. Tente novamente.",
       "undo": "Não foi possível desfazer a última leitura. Tente novamente.",
       "refresh": "Não foi possível atualizar a lista. Tente novamente."
+    },
+    "amount": {
+      "change": "Retirar outra quantidade",
+      "proposed": "A receita ainda precisa de {{quantity}} {{uom}}",
+      "label": "Quantidade usada",
+      "label_with_unit": "Quantidade usada ({{uom}})",
+      "take": "Retirar esta quantidade"
     }
   },
   "actions": {
@@ -331,7 +339,10 @@
     "no_items_picked": "Nenhum item separado",
     "document_link": "Ver documento",
     "duration_minutes_one": "{{count}} min",
-    "duration_minutes_other": "{{count}} min"
+    "duration_minutes_other": "{{count}} min",
+    "leftovers_put_away_one": "{{count}} porção guardada",
+    "leftovers_put_away_many": "{{count}} porções guardadas",
+    "leftovers_put_away_other": "{{count}} porções guardadas"
   },
   "image": {
     "unavailable": "Não foi possível carregar a imagem desta receita",
@@ -351,7 +362,8 @@
   },
   "cost": {
     "title": "Custo estimado",
-    "per_servings": "para {{servings}} porções",
+    "per_servings_one": "para {{count}} porção",
+    "per_servings_other": "para {{count}} porções",
     "coverage": "{{pct}}% dos ingredientes com preço",
     "mixed_currencies": "Preços em moedas diferentes",
     "no_data": "Não há dados de preço para esta receita",
@@ -443,7 +455,7 @@
     "example_replace_message": "O exemplo substituirá o JSON que está no campo.",
     "example_replace_confirm": "Substituir",
     "invalid_json": "O texto colado não é um JSON válido",
-    "ai_connection_required": "Ler uma receita de uma página exige uma conexão de IA — \"{{purpose}}\" ainda não foi configurada.",
+    "ai_connection_required": "Ler uma receita de uma página exige uma conexão de IA.",
     "set_up_ai_connection": "Configure uma em Configurações → Conexões de IA",
     "import_error_ai_not_configured": "Falha na importação: \"{{purpose}}\" precisa de uma conexão de IA, e nenhuma foi configurada ainda. Configure uma em Configurações → Conexões de IA."
   },
@@ -877,5 +889,25 @@
   "background": {
     "pantry": "Despensa",
     "shopping": "Lista de compras"
+  },
+  "leftovers": {
+    "open": "Guardar as sobras",
+    "open_named": "Guardar as sobras: cozinhado em {{date}}",
+    "title": "Guardar as sobras",
+    "product": "Entra no estoque como",
+    "product_placeholder": "Buscar ou adicionar o prato",
+    "create_product": "Adicionar “{{name}}” como novo produto",
+    "portions": "Porções que sobraram",
+    "too_many_one": "Resta apenas {{count}} porção para guardar",
+    "too_many_many": "Restam apenas {{count}} porções para guardar",
+    "too_many_other": "Restam apenas {{count}} porções para guardar",
+    "amount": "Quanto é ({{uom}})",
+    "location": "Onde",
+    "location_placeholder": "Escolher um local",
+    "date": "Consumir até",
+    "date_hint": "Se ficar vazio, a data vem da validade do produto, se ele tiver uma.",
+    "save": "Guardar",
+    "saved": "As sobras estão no estoque como {{product}}",
+    "guardName": "Guardar as sobras"
   }
 }

@@ -70,6 +70,10 @@ export type PickingScanResponse = components["schemas"]["PickingScanResponse"];
 
 export type UndoPickResponse = components["schemas"]["UndoPickResponse"];
 
+/** What the cook puts away of a finished cook, and the record it became. */
+export type LeftoversRequest = components["schemas"]["LeftoversRequest"];
+export type LeftoversResponse = components["schemas"]["LeftoversResponse"];
+
 /** A collection in the sidebar tree. A mirror of `RecipeCollectionSchema`
  *  under the shorter name. */
 export type RecipeCollection = components["schemas"]["RecipeCollectionSchema"];

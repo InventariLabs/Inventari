@@ -8,16 +8,50 @@ import { ConsumeDialog } from "@/modules/inventory/components/ConsumeDialog";
 import { useScanConsume } from "./useScanActions";
 import { useStockExit } from "./useStockExit";
 
+type StockRecord = NonNullable<LabelScanView["stock_summary"]>["items"][number];
+
+/** The earlier moment, with an empty one after every moment that exists. */
+function byTimeThenEmpty(
+  a: string | null | undefined,
+  b: string | null | undefined,
+): number {
+  if (!a || !b) return a ? -1 : b ? 1 : 0;
+  return new Date(a).getTime() - new Date(b).getTime();
+}
+
 /**
- * Taking stock off a scanned label: one unit of the record with the nearest
- * expiry.
+ * The record a draw takes stock from first: an opened pack, then the earliest
+ * date, then the oldest record. Only a record that still holds stock takes
+ * part, as in the core draw: an emptied pack stays on the shelf at quantity 0
+ * and the sheet hides it. The id settles what is still tied, as it does in the
+ * core draw, so the pick never depends on the order the server listed the
+ * records in.
+ */
+function firstToLeave(items: StockRecord[]): StockRecord | undefined {
+  return items
+    .filter((item) => item.quantity > 0)
+    .sort(
+      (a, b) =>
+        Number(Boolean(b.opened_at)) - Number(Boolean(a.opened_at)) ||
+        byTimeThenEmpty(a.expiry_date, b.expiry_date) ||
+        byTimeThenEmpty(a.created_at, b.created_at) ||
+        (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+    )[0];
+}
+
+/**
+ * Taking stock off a scanned label: one unit of the record the draw would
+ * give first.
  *
- * The button under the list names one unit and its own unit ("Remove 1 kg
- * (first to expire)"), and this is the only entry to that rule; it takes one
- * unit, not the whole record, so a reader asking for one kilogram keeps the
- * other. The per-location "−" asks the same question and answers it the same
- * way. A record holding less than one unit cannot give "1": the sheet asks
- * how much instead, the way the product list does.
+ * The button under the list names one unit, its own unit and the pack that
+ * leaves first ("Remove 1 kg (opened pack first)"), and this is the only entry
+ * to that rule; it takes one unit, not the whole record, so a reader asking
+ * for one kilogram keeps the other. The per-location "−" asks the same
+ * question and answers it the same way. The pick follows every stock draw: an
+ * opened pack before a sealed one, then the earliest date, then the oldest
+ * record, so with no opened pack on the shelf the earliest date is the answer
+ * the name gives. A record holding less than one unit cannot give "1": the
+ * sheet asks how much instead, the way the product list does.
  */
 export function useScanStockConsume(
   scanned: LabelScanView | null,
@@ -35,15 +69,8 @@ export function useScanStockConsume(
     async (itemId?: string) => {
       const items = scanned?.stock_summary?.items ?? [];
       let itemToConsumeId = itemId;
-      if (!itemToConsumeId && items.length) {
-        itemToConsumeId = [...items].sort((a, b) => {
-          if (!a.expiry_date) return 1;
-          if (!b.expiry_date) return -1;
-          return (
-            new Date(a.expiry_date).getTime() -
-            new Date(b.expiry_date).getTime()
-          );
-        })[0].id;
+      if (!itemToConsumeId) {
+        itemToConsumeId = firstToLeave(items)?.id;
       }
       if (!itemToConsumeId) return;
 

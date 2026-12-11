@@ -234,8 +234,8 @@ when one is missing.
 | `renumber_for_date_async` | stable | keep a number filed in the period its date names |
 | `highest_sequence` | stable | seed a register kept outside the documents table |
 | `record_count_differences_async` | stable | write the adjustment a count found, from `CountDifferenceDTO` |
-| `get_pending_receipt_quantities_async` | stable | per order line, what open receipts still expect |
-| `get_active_received_quantities_async` | stable | per order line, what completed receipts brought |
+| `get_pending_receipt_quantities_async` | stable | per order line, what open receipts still expect, in that line's own unit |
+| `get_active_received_quantities_async` | stable | per order line, what completed receipts brought, in that line's own unit |
 | `in_flight_inbound_map_async` | experimental | per shelf, what confirmed or approval-held transfers have promised into it, in the product's stock unit; a move waiting for a signature is already on its way |
 | `list_po_line_ids_with_confirmed_receipt_async` | stable | order lines a confirmed receipt is waiting to receive |
 | `search_document_ids_by_number_async` | stable | find documents by their number |

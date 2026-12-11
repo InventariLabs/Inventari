@@ -39,7 +39,7 @@
     },
     "src/modules/shared/components/LineItemsEditor/LineItemRow.tsx": {
       "LineItemRow": [
-        31
+        29
       ]
     },
     "src/modules/shared/components/LineItemsEditor/LineItemsEditor.tsx": {
@@ -47,14 +47,9 @@
         33
       ]
     },
-    "src/modules/shared/components/UomSelect.tsx": {
-      "Arrow function": [
-        27
-      ]
-    },
     "src/modules/stats/pages/StatsPage.tsx": {
       "StatsPage": [
-        46
+        44
       ]
     },
     "src/modules/warehouse/components/DocumentActionButtons.tsx": {

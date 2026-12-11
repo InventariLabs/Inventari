@@ -44,19 +44,19 @@ is what it is — the measurements behind it — is in [`UI_RATIONALE.md`](UI_RA
 
 ### 0.1 What to read for your change
 
-| Your change                                 | Read                                                    |
-| ------------------------------------------- | ------------------------------------------------------- |
-| A new list page                             | §11.1, §2.7, §11.6, §11.7, §13.4, §14.1, §14.1a         |
-| A detail page                               | §11.8, §2.6, §11.4                                      |
-| A form, or a field in one                   | §2.10, §2.8, §2.0, §5                                   |
-| A modal, a sheet or a picker                | §4.3, §4.1, §13.3                                       |
-| Buttons and the actions on a row            | §2.2, §2.13a, §2.13b, §2.13c, §11.4                     |
-| A settings page or a module's navigation    | §11.9, §2.14, §2.14a                                    |
-| Colour, type, spacing, borders              | §1, §2.9, §2.12                                         |
-| A status, a badge, a count                  | §2.4, §13.2                                             |
-| Words the reader sees                       | §14, `frontend/AGENTS.md` §4                            |
-| A row that scrolls sideways, or tabs        | §2.13, §2.5                                             |
-| Headings, icons, motion, accessibility      | §2.11, §6, §7, §8                                       |
+| Your change                              | Read                                            |
+| ---------------------------------------- | ----------------------------------------------- |
+| A new list page                          | §11.1, §2.7, §11.6, §11.7, §13.4, §14.1, §14.1a |
+| A detail page                            | §11.8, §2.6, §11.4                              |
+| A form, or a field in one                | §2.10, §2.8, §2.0, §5                           |
+| A modal, a sheet or a picker             | §4.3, §4.1, §13.3                               |
+| Buttons and the actions on a row         | §2.2, §2.13a, §2.13b, §2.13c, §11.4             |
+| A settings page or a module's navigation | §11.9, §2.14, §2.14a                            |
+| Colour, type, spacing, borders           | §1, §2.9, §2.12                                 |
+| A status, a badge, a count               | §2.4, §13.2                                     |
+| Words the reader sees                    | §14, `frontend/AGENTS.md` §4                    |
+| A row that scrolls sideways, or tabs     | §2.13, §2.5                                     |
+| Headings, icons, motion, accessibility   | §2.11, §6, §7, §8                               |
 
 ### 0.2 Quick decision matrix
 
@@ -72,7 +72,7 @@ is what it is — the measurements behind it — is in [`UI_RATIONALE.md`](UI_RA
 | Show a full-screen loading state  | `<LoadingSpinner>`                                         |
 | Layout 2 fields side by side      | `grid grid-cols-1 md:grid-cols-2 gap-4`                    |
 | Start a new list/dashboard page   | Copy the canonical layout from §11.1                       |
-| Write a page title                | `text-lg md:text-xl font-semibold text-on` (§11.2) |
+| Write a page title                | `text-lg md:text-xl font-semibold text-on` (§11.2)         |
 | Add a "Create" CTA to page header | `<Button leftIcon={<Plus size={16} />}>` rightmost (§11.4) |
 | Add search + filters bar          | Follow toolbar pattern from §11.6                          |
 | Show an empty list state          | `<EmptyState>` (§11.7, §13.4)                              |
@@ -83,7 +83,6 @@ is what it is — the measurements behind it — is in [`UI_RATIONALE.md`](UI_RA
 | Render loading/error/data states  | `<QueryResult query={...}>` (§13.4)                        |
 | Resize or reposition a component  | A variant, or `wrapperClassName` — not `className` (§2.0)  |
 | Add an action row to a modal      | `<SheetFooter>` + `<SheetActions>` (§4.3)                  |
-
 
 ---
 
@@ -167,28 +166,28 @@ x-height the scale below was drawn for (form controls too: the browser resets it
 drawn tight, so an `h1` or `h2` takes no `tracking-tight`, `CardTitle` and `DialogTitle` included
 (`typeface.test.ts` fails on one).
 
-| Role                   | Classes                                                              |
-| ---------------------- | -------------------------------------------------------------------- |
-| Page title             | `text-lg md:text-xl font-semibold text-on`                           |
-| Card title             | `text-lg font-semibold text-on` (`CardTitle`, an `h2`)               |
-| Section title          | `text-base font-semibold text-on`                                    |
-| **Record name**        | `text-sm font-semibold text-on`                                      |
-| Body text              | `text-sm text-on-secondary`                                          |
-| Secondary/hint text    | `text-sm text-on-secondary font-medium`                              |
-| Muted/disabled text    | `text-on-muted`                                                      |
-| Form label             | `text-xs font-medium uppercase text-on-secondary tracking-wide`       |
-| Micro label (metadata) | `text-[10px] font-medium uppercase tracking-widest text-on-muted`    |
-| Navigation label       | `text-[10px] font-medium uppercase tracking-widest`                  |
-| Code/mono              | `font-mono text-[10px] font-bold tracking-tighter`                   |
+| Role                   | Classes                                                           |
+| ---------------------- | ----------------------------------------------------------------- |
+| Page title             | `text-lg md:text-xl font-semibold text-on`                        |
+| Card title             | `text-lg font-semibold text-on` (`CardTitle`, an `h2`)            |
+| Section title          | `text-base font-semibold text-on`                                 |
+| **Record name**        | `text-sm font-semibold text-on`                                   |
+| Body text              | `text-sm text-on-secondary`                                       |
+| Secondary/hint text    | `text-sm text-on-secondary font-medium`                           |
+| Muted/disabled text    | `text-on-muted`                                                   |
+| Form label             | `text-xs font-medium uppercase text-on-secondary tracking-wide`   |
+| Micro label (metadata) | `text-[10px] font-medium uppercase tracking-widest text-on-muted` |
+| Navigation label       | `text-[10px] font-medium uppercase tracking-widest`               |
+| Code/mono              | `font-mono text-[10px] font-bold tracking-tighter`                |
 
 #### ⛔ RULE: each weight has one job
 
-| Weight              | Its one job                                                                                           |
-| ------------------- | ----------------------------------------------------------------------------------------------------- |
+| Weight              | Its one job                                                                                                |
+| ------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `font-semibold` 600 | **Titles only**: page (20), card (18), section (16), **record name (14)** — and the selected state (§1.1). |
-| `font-medium` 500   | Labels: form label, column header, micro-label, status pill.                                          |
-| (none) 400          | Content and data. Digits get `tabular-nums`, not weight.                                              |
-| `font-bold` 700     | **Retired**, except a monospace code — there weight is the only thing separating a serial from prose. |
+| `font-medium` 500   | Labels: form label, column header, micro-label, status pill.                                               |
+| (none) 400          | Content and data. Digits get `tabular-nums`, not weight.                                                   |
+| `font-bold` 700     | **Retired**, except a monospace code — there weight is the only thing separating a serial from prose.      |
 
 - **Nothing below `text-sm` may carry `font-semibold`** (`check-type-scale` fails on it). A
   micro-label is the smaller and lesser of the two label roles; the heavier weight inverts the pair.
@@ -247,16 +246,16 @@ custom field (`DynamicFieldsCard`, any other) matches it rather than writing its
 
 ### 1.3 Spacing Scale
 
-| Use case           | Standard values                            |
-| ------------------ | ------------------------------------------ |
-| Inline gaps        | `gap-1.5` (xs), `gap-2` (sm), `gap-3` (md) |
-| Section gaps       | `gap-4` (lg), `gap-6` (xl)                 |
-| Card padding       | `p-6`                                      |
+| Use case           | Standard values                                                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| Inline gaps        | `gap-1.5` (xs), `gap-2` (sm), `gap-3` (md)                                                                                |
+| Section gaps       | `gap-4` (lg), `gap-6` (xl)                                                                                                |
+| Card padding       | `p-6`                                                                                                                     |
 | Modal padding      | `p-5` header, `px-4 pt-3 sm:px-5` footer (`SheetHeader`/`SheetFooter`); `p-5` body, by the caller (`SheetBody` sets none) |
-| Page container     | `p-3 lg:p-4 2xl:p-6 3xl:p-8`               |
-| Form section space | `space-y-4` or `space-y-5`                 |
-| Form field space   | `space-y-1.5` (label-to-input)             |
-| Section divider    | `border-t border-border mt-4 pt-4`         |
+| Page container     | `p-3 lg:p-4 2xl:p-6 3xl:p-8`                                                                                              |
+| Form section space | `space-y-4` or `space-y-5`                                                                                                |
+| Form field space   | `space-y-1.5` (label-to-input)                                                                                            |
+| Section divider    | `border-t border-border mt-4 pt-4`                                                                                        |
 
 A divider separates **sections of a form**. A list card is not a form: its
 header and its action row are already told apart by spacing and by the
@@ -279,15 +278,15 @@ look at. Card footers carry `pt-3` and no border.
 
 ### 1.5 Shadows
 
-| Context        | Class              |
-| -------------- | ------------------ |
-| Card default   | none (border only) |
-| Card elevated  | `shadow-md`        |
-| Card hover     | `hover:shadow-lg`  |
-| Button primary | `shadow-sm`        |
-| Modal          | `shadow-xl`        |
-| Dropdown menu  | `shadow-2xl`       |
-| Select listbox, date popover | `shadow-lg` |
+| Context                      | Class              |
+| ---------------------------- | ------------------ |
+| Card default                 | none (border only) |
+| Card elevated                | `shadow-md`        |
+| Card hover                   | `hover:shadow-lg`  |
+| Button primary               | `shadow-sm`        |
+| Modal                        | `shadow-xl`        |
+| Dropdown menu                | `shadow-2xl`       |
+| Select listbox, date popover | `shadow-lg`        |
 
 ---
 
@@ -620,6 +619,13 @@ import { ListControlBar } from "@/components/ui/ListControlBar";
 - An ESLint rule forbids a raw `<select>`, and a raw `<input>` with no `type` or `type="text"`, in `src/modules/**/pages/*.tsx`.
 - Use `primaryTabs` for **mutually exclusive** status/type filters; use `secondaryFilters` chips for **independent** boolean toggles.
 
+**State:** a list's search, filters, order and page live in the address, through
+`useFilteredList` (`@/hooks/useFilteredList`), so Back returns the list as it stood.
+Name each filter with its default; mark one that only orders or switches the view
+`narrows: false`, so it neither counts as narrowing nor goes with "clear filters".
+The hook debounces the search; a page-numbered list reads `skip` / `limit`, a
+cursor-paged one `cursor` / `goNext` / `goPrev`.
+
 ---
 
 ### 2.8 DateInput — the only date field
@@ -686,15 +692,15 @@ role in §1.2); `check-type-scale.mjs` fails on a smaller one.
 Controls that do the same job must **look** like they do the same job. Every form control — `Input`, `Textarea`, `NativeSelect`, `Select`, `DateInput`,
 `SearchableCombobox` — uses one scale:
 
-| Property        | Value                                                        |
-| --------------- | ------------------------------------------------------------ |
-| Height          | `h-11 md:h-10` (44px touch target, 40px desktop density); `Textarea` is `min-h-24 resize-y` |
-| Radius          | `rounded-lg` (8px)                                           |
-| Border          | `border border-border` (1px, in every context)               |
-| Horizontal pad  | `px-3`; a `<select>` takes `pr-10` for its indicator         |
-| Text            | `text-sm`                                                    |
-| Label → control | `space-y-1.5` (6px), owned by the control's own wrapper      |
-| Label display   | `block` — an inline label inherits the wrapper's line-height |
+| Property        | Value                                                                                             |
+| --------------- | ------------------------------------------------------------------------------------------------- |
+| Height          | `h-11 md:h-10` (44px touch target, 40px desktop density); `Textarea` is `min-h-24 resize-y`       |
+| Radius          | `rounded-lg` (8px)                                                                                |
+| Border          | `border border-border` (1px, in every context)                                                    |
+| Horizontal pad  | `px-3`; a `<select>` takes `pr-10` for its indicator                                              |
+| Text            | `text-sm`                                                                                         |
+| Label → control | `space-y-1.5` (6px), owned by the control's own wrapper                                           |
+| Label display   | `block` — an inline label inherits the wrapper's line-height                                      |
 | Error message   | `text-xs text-red-600 font-medium ml-1`, below the control (`Select` shows it inside its trigger) |
 
 - **Pass `label` to the control; never hand-roll a `<label>` beside it** — the wrapper owns the
@@ -758,7 +764,9 @@ A row with `overflow-x-auto` and nothing else hides its overflow behind a hard
 edge, while the browser's own scrollbar reads like a UI element. Use `<ScrollRow>` (`@/components/ui/ScrollRow`) for any horizontally scrolling
 row of controls. It hides the scrollbar and fades the content at whichever end
 still has content behind it, using a mask so it works on any background. A `TabsList` scrolls its
-own tabs; one that must not goes inside a `<ScrollRow>` (`lint:ui`, `overflow-row`).
+own tabs; one that must not goes inside a `<ScrollRow>` (`lint:ui`, `overflow-row`). A page's own
+handful of sections, whose labels have to be read at once, takes `<TabsList wrap>` and breaks onto a
+second line instead.
 
 ### 2.13a Destructive actions in a row are separated and coloured
 
@@ -777,8 +785,10 @@ messages do not say:
 A filled red button that is right says so at the call site, with a reason of five words or more:
 
 ```tsx
-{/* ui-pattern: filled-destructive — the section has already expanded into its
-    confirmation step, so this button is the confirm and not the trigger */}
+{
+  /* ui-pattern: filled-destructive — the section has already expanded into its
+    confirmation step, so this button is the confirm and not the trigger */
+}
 ```
 
 ### 2.13b Card-row actions hug the right edge in both layouts
@@ -888,10 +898,10 @@ import { PageContainer } from '@/components/ui/PageContainer';
 </PageContainer>
 ```
 
-| Tier     | Max-width                   | When to use                                              |
-| -------- | --------------------------- | -------------------------------------------------------- |
+| Tier     | Max-width                   | When to use                                                           |
+| -------- | --------------------------- | --------------------------------------------------------------------- |
 | Standard | `max-w-screen-2xl` (1536px) | A page outside the shells that reads as a column (forms, text, gates) |
-| Wide     | `max-w-[1920px]`            | A page outside the shells that needs the full width (the app store)    |
+| Wide     | `max-w-[1920px]`            | A page outside the shells that needs the full width (the app store)   |
 
 Module pages take 1920px from `ModuleShell` and settings pages from `SettingsShell`, whatever
 their content; the tiers are for pages outside both. `<PageContainer>` also sets `pb-32`, so a
@@ -915,15 +925,15 @@ Page padding:
 
 ### 3.3 Breakpoints
 
-| Breakpoint | Width  | Purpose                                             |
-| ---------- | ------ | --------------------------------------------------- |
-| `xs`       | 475px  | Small phone adjustments                             |
-| `sm`       | 640px  | Modal layout shift, padding increase                |
+| Breakpoint | Width  | Purpose                                                                                                 |
+| ---------- | ------ | ------------------------------------------------------------------------------------------------------- |
+| `xs`       | 475px  | Small phone adjustments                                                                                 |
+| `sm`       | 640px  | Modal layout shift, padding increase                                                                    |
 | `md`       | 768px  | **Major shift**: desktop module nav and settings sidebar appear, mobile bottom nav hides; grid 2-column |
-| `lg`       | 1024px | Wider page gutter (`lg:p-4`); no navigation change   |
-| `xl`       | 1280px | Larger modals, 4-column grids                       |
-| `2xl`      | 1536px | Wide desktop: 4–5 columns, larger padding           |
-| `3xl`      | 1920px | Ultra-wide / 4K: 5–6 columns, max-width cap         |
+| `lg`       | 1024px | Wider page gutter (`lg:p-4`); no navigation change                                                      |
+| `xl`       | 1280px | Larger modals, 4-column grids                                                                           |
+| `2xl`      | 1536px | Wide desktop: 4–5 columns, larger padding                                                               |
+| `3xl`      | 1920px | Ultra-wide / 4K: 5–6 columns, max-width cap                                                             |
 
 ### 3.4 Page Container Standard (MANDATORY)
 
@@ -963,20 +973,20 @@ The widths are the two tiers of §3.2a — `<PageContainer>` (1536px) and `<Page
 > write `zIndex: "var(--z-sticky)"` there. Tailwind's own `z-10`/`z-50` steps stay legal for
 > stacking inside one component, never for a layer that has to beat another component's.
 
-| Layer                           | Token              | Class                       | Components                                                                                               |
-| ------------------------------- | ------------------ | --------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Page content                    | —                  | `z-0`                       | Normal content                                                                                           |
-| Sticky headers                  | `--z-sticky`       | `z-[var(--z-sticky)]`       | `sticky` elements within page                                                                            |
-| ModuleShell nav                 | `--z-module-nav`   | `z-[var(--z-module-nav)]`   | Module nav (`sticky`, under the top bar), mobile bottom bar, the AppShell notice strip (demo, notifications slot) |
-| AppShell top bar                | `--z-app-bar`      | `z-[var(--z-app-bar)]`      | Persistent top bar (`AppShell.tsx`)                                                                      |
-| Standard modals                 | `--z-modal`        | `z-[var(--z-modal)]`        | ItemEditModal, ImportModal, StockActionSheet, WebhooksPage                                               |
-| Popovers                        | `--z-popover`      | `z-[var(--z-popover)]`      | EmojiPicker, dropdowns anchored to a trigger                                                             |
-| Nested modals                   | `--z-modal-nested` | `z-[var(--z-modal-nested)]` | BulkEditModal, the mobile SettingsShell nav sheet, every other `<Sheet zIndex="modal-nested">`           |
+| Layer                           | Token              | Class                       | Components                                                                                                                                                |
+| ------------------------------- | ------------------ | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Page content                    | —                  | `z-0`                       | Normal content                                                                                                                                            |
+| Sticky headers                  | `--z-sticky`       | `z-[var(--z-sticky)]`       | `sticky` elements within page                                                                                                                             |
+| ModuleShell nav                 | `--z-module-nav`   | `z-[var(--z-module-nav)]`   | Module nav (`sticky`, under the top bar), mobile bottom bar, the AppShell notice strip (demo, notifications slot)                                         |
+| AppShell top bar                | `--z-app-bar`      | `z-[var(--z-app-bar)]`      | Persistent top bar (`AppShell.tsx`)                                                                                                                       |
+| Standard modals                 | `--z-modal`        | `z-[var(--z-modal)]`        | ItemEditModal, ImportModal, StockActionSheet, WebhooksPage                                                                                                |
+| Popovers                        | `--z-popover`      | `z-[var(--z-popover)]`      | EmojiPicker, dropdowns anchored to a trigger                                                                                                              |
+| Nested modals                   | `--z-modal-nested` | `z-[var(--z-modal-nested)]` | BulkEditModal, the mobile SettingsShell nav sheet, every other `<Sheet zIndex="modal-nested">`                                                            |
 | Confirm / high-priority dialogs | `--z-confirm`      | `z-[var(--z-confirm)]`      | ConfirmDialog (ui/), Select, SearchableCombobox (desktop panel; its phone sheet is `modal-nested`), DateInput, AssetStatusMenu, ReplenishSuggestionsModal |
-| Fullscreen wizards              | `--z-fullscreen`   | `z-[var(--z-fullscreen)]`   | StorageWizard (onboarding), CookingMode, FinishedScreen, CommandPalette (portaled to `body`)             |
-| Notifications & loading screen  | `--z-notification` | `z-[var(--z-notification)]` | NotificationTray, LoadingSpinner (full-screen)                                                           |
+| Fullscreen wizards              | `--z-fullscreen`   | `z-[var(--z-fullscreen)]`   | StorageWizard (onboarding), CookingMode, FinishedScreen, CommandPalette (portaled to `body`)                                                              |
+| Notifications & loading screen  | `--z-notification` | `z-[var(--z-notification)]` | NotificationTray, LoadingSpinner (full-screen)                                                                                                            |
 
-A surface that opens over *whatever* is on screen — the command palette, reachable with Ctrl+K from
+A surface that opens over _whatever_ is on screen — the command palette, reachable with Ctrl+K from
 any sheet or wizard — stands on the highest sheet tier and renders at the end of `body`: equal tiers
 paint in document order, so the one opened last lands on top. On a lower tier it opens under the
 sheet it was called from, invisible and pointer-dead while it still takes the keyboard. A question it
@@ -996,13 +1006,22 @@ Use `backdrop-blur-sm` sparingly — only for high-priority overlays like catego
 focus trap and Escape handling built in. Compose it — never hand-roll the `fixed inset-0` wrapper:
 
 ```tsx
-<Sheet open={isOpen} onClose={onClose} maxWidth="md" aria-label={t("dialogTitle")}>
+<Sheet
+  open={isOpen}
+  onClose={onClose}
+  maxWidth="md"
+  aria-label={t("dialogTitle")}
+>
   <SheetHeader title={t("dialogTitle")} onClose={onClose} />
   <SheetBody>{/* scrollable content */}</SheetBody>
   <SheetFooter>
     <SheetActions>
-      <Button variant="outline" onClick={onClose}>{t("common:actions.cancel")}</Button>
-      <Button variant="primary" onClick={save}>{t("common:actions.save")}</Button>
+      <Button variant="outline" onClick={onClose}>
+        {t("common:actions.cancel")}
+      </Button>
+      <Button variant="primary" onClick={save}>
+        {t("common:actions.save")}
+      </Button>
     </SheetActions>
   </SheetFooter>
 </Sheet>
@@ -1098,7 +1117,7 @@ Field labels are `font-medium` (as `<Input>` renders them) — never `font-bold`
   <Input label="Name" ... />
 
   {/* Two columns */}
-  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+  <div className="field-row grid grid-cols-1 md:grid-cols-2 gap-4">
     <Input label="Quantity" ... />
     <Select ... />
   </div>
@@ -1110,6 +1129,11 @@ Field labels are `font-medium` (as `<Input>` renders them) — never `font-bold`
   </div>
 </div>
 ```
+
+Fields side by side take `field-row` (`lint:ui`, `field-row-baseline`), never
+`items-end`: it lines them up by their bottoms, and by their tops while one of
+them has a hint or an error under it. `Input` and `NativeSelect` mark their own
+hint; a hint written by hand carries `data-field-note`.
 
 ### 5.3 Error display
 
@@ -1128,7 +1152,11 @@ Field labels are `font-medium` (as `<Input>` renders them) — never `font-bold`
 ```tsx
 import { Checkbox } from "@/components/ui/Checkbox";
 
-<Checkbox label={t("fields.archived")} checked={archived} onChange={(e) => setArchived(e.target.checked)} />
+<Checkbox
+  label={t("fields.archived")}
+  checked={archived}
+  onChange={(e) => setArchived(e.target.checked)}
+/>;
 ```
 
 A raw `<input type="checkbox">` or a hand-styled toggle `<button>` is not the `<Checkbox>` of §2.1. There is no shared
@@ -1147,13 +1175,13 @@ import { Plus, X, ChevronDown, Loader2 } from "lucide-react";
 
 ### Size standards
 
-| Context              | Size prop | strokeWidth |
-| -------------------- | --------- | ----------- |
+| Context              | Size prop                                 | strokeWidth |
+| -------------------- | ----------------------------------------- | ----------- |
 | Button icon (any)    | `16` (`14` on `sm`, `20` on `lg` — §11.4) | `2`         |
-| Navigation icon      | `20-22`   | `2`         |
-| Card header icon     | `24`      | `2`         |
-| Hero/decorative icon | `32`      | `1.5`       |
-| Icon-only button     | `18`      | `2`         |
+| Navigation icon      | `20-22`                                   | `2`         |
+| Card header icon     | `24`                                      | `2`         |
+| Hero/decorative icon | `32`                                      | `1.5`       |
+| Icon-only button     | `18`                                      | `2`         |
 
 ### Dynamic icons
 
@@ -1170,14 +1198,14 @@ import { DynamicIcon } from "@/components/ui/DynamicIcon";
 
 ### Transitions
 
-| Element      | Duration                                            | Easing      |
-| ------------ | --------------------------------------------------- | ----------- |
-| Button hover | `duration-200`                                      | default     |
-| Input focus  | `duration-200`                                      | default     |
+| Element      | Duration                                                                                         | Easing           |
+| ------------ | ------------------------------------------------------------------------------------------------ | ---------------- |
+| Button hover | `duration-200`                                                                                   | default          |
+| Input focus  | `duration-200`                                                                                   | default          |
 | Modal open   | `duration-200` (fade) + `duration-300` (`Sheet` slide/zoom; `ui/Dialog` zooms in `duration-200`) | default (`ease`) |
-| Card hover   | `duration-200`                                      | default     |
-| Color change | `transition-colors`                                 | default     |
-| All props    | `transition-all`                                    | default     |
+| Card hover   | `duration-200`                                                                                   | default          |
+| Color change | `transition-colors`                                                                              | default          |
+| All props    | `transition-all`                                                                                 | default          |
 
 ### Modal animations
 
@@ -1274,7 +1302,11 @@ return (
   <div className="space-y-6">
     {/* === TOOLBAR (search + filters) — §11.6 === */}
     <ListControlBar
-      search={{ value: search, onChange: setSearch, placeholder: t("searchPlaceholder") }}
+      search={{
+        value: search,
+        onChange: setSearch,
+        placeholder: t("searchPlaceholder"),
+      }}
     />
 
     {/* === CONTENT (list / grid / cards) === */}
@@ -1287,10 +1319,10 @@ A page outside any shell (§11.5) renders the same header itself (§11.3) inside
 
 ### 11.2 Page Title Rules
 
-| Token             | Classes                                        | Usage                                                                                               |
-| ----------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Token             | Classes                                                               | Usage                                                                                                        |
+| ----------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | **Page title**    | `text-lg md:text-xl font-semibold text-on` (18px phone, 20px desktop) | ALL page h1 titles. The files ESLint's `<h1>` rule exempts are listed in its `ignores` (`eslint.config.js`). |
-| **Page subtitle** | `text-sm text-on-muted mt-0.5 hidden sm:block` | Optional description below title; **desktop-only** (product standard — mobile headers stay compact) |
+| **Page subtitle** | `text-sm text-on-muted mt-0.5 hidden sm:block`                        | Optional description below title; **desktop-only** (product standard — mobile headers stay compact)          |
 
 #### ⛔ RULES
 
@@ -1312,7 +1344,9 @@ what a page outside any shell writes itself. The header is always a `flex` row t
 <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 sm:gap-4">
   {/* Left: title + subtitle */}
   <div>
-    <h1 className="text-lg md:text-xl font-semibold text-on text-balance">{title}</h1>
+    <h1 className="text-lg md:text-xl font-semibold text-on text-balance">
+      {title}
+    </h1>
     <p className="text-sm text-on-muted mt-0.5 hidden sm:block">{subtitle}</p>
   </div>
   {/* Right: action buttons */}
@@ -1371,11 +1405,11 @@ Buttons in the page header follow a strict hierarchy, **always left-to-right by 
 
 ### 11.5 Page Container Rules
 
-| Page type                                     | Container                                    | Example                                          |
-| --------------------------------------------- | -------------------------------------------- | ------------------------------------------------ |
-| Module page inside `ModuleShell` (list, detail, settings tab, CRUD) | none — return `<div className="space-y-6">` | Items, Storages, Stats, Asset Detail, Categories |
-| Page outside `ModuleShell`, full width        | `<PageContainer wide className="space-y-6">` | App Store (`modules/settings/components/AppStore.tsx`) |
-| Page outside `ModuleShell`, standard width    | `<PageContainer className="space-y-6">`      | the focus-mode gate (`components/FocusLockGate.tsx`)   |
+| Page type                                                           | Container                                    | Example                                                |
+| ------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------ |
+| Module page inside `ModuleShell` (list, detail, settings tab, CRUD) | none — return `<div className="space-y-6">`  | Items, Storages, Stats, Asset Detail, Categories       |
+| Page outside `ModuleShell`, full width                              | `<PageContainer wide className="space-y-6">` | App Store (`modules/settings/components/AppStore.tsx`) |
+| Page outside `ModuleShell`, standard width                          | `<PageContainer className="space-y-6">`      | the focus-mode gate (`components/FocusLockGate.tsx`)   |
 
 #### ⛔ RULES
 
@@ -1393,7 +1427,11 @@ whole row, never a hand-built `<Input>` + `<Button>` row or a row of raw tab `<b
 
 ```tsx
 <ListControlBar
-  search={{ value: search, onChange: setSearch, placeholder: t("searchPlaceholder") }}
+  search={{
+    value: search,
+    onChange: setSearch,
+    placeholder: t("searchPlaceholder"),
+  }}
   primaryTabs={{
     value: statusFilter,
     onChange: setStatusFilter,
@@ -1420,7 +1458,9 @@ type and spacing:
   icon={Package}
   title={t("empty.title")}
   description={t("empty.description")}
-  primaryAction={<Button leftIcon={<Plus size={16} />}>{t("empty.action")}</Button>}
+  primaryAction={
+    <Button leftIcon={<Plus size={16} />}>{t("empty.action")}</Button>
+  }
 />
 ```
 
@@ -1592,17 +1632,22 @@ words each one retires. §14.2–14.4 below are the rulings that table grew from
 
 ### 14.1 A list of records is a `<table>`
 
-Product-style lists MUST be built from `<table>` / `<thead>` / `<tbody>` / `<tr>` /
-`<th scope="col">` / `<td>` — not from `div`s in a CSS grid. A grid gives a sighted
+Product-style lists MUST be tables — not `div`s in a CSS grid. A grid gives a sighted
 reader columns and gives a screen reader nothing: no cell-to-heading association,
 no table navigation, no place to put `aria-sort`.
 
-- The column the list is ordered by carries `aria-sort="ascending" | "descending"`.
-  Columns with no bearing on the current order carry no `aria-sort` at all.
-- Sorting may still be driven by a control outside the table. `aria-sort` states the
-  resulting order; it does not imply the heading is clickable.
-- Card layouts on a phone are a separate render branch and stay as they are — this
-  rule is about the desktop list.
+Build one from `<Table caption={…}>` and `<Th>` (`@/components/ui/Table`) around plain
+`<thead>` / `<tbody>` / `<tr>` / `<td>`. The pair carries the header style, the
+caption that names the table and `scope="col"`. `npm run check:hand-built-tables`
+fails a new `<table>` written by hand.
+
+- The column the list is ordered by passes `sort="asc" | "desc"`, which sets
+  `aria-sort`. Columns with no bearing on the current order pass nothing.
+- A column the server can order by also passes `onSort`, which makes its heading a
+  button. Sorting may instead be driven by a control outside the table.
+- A list with a phone layout hands both to `<TableOrCards table={…} cards={…}>`
+  (`below="sm" | "md" | "lg"`, `md` by default). It renders one of the two; do not
+  render both and hide one with CSS.
 - A table has no `fr` unit. Translate grid proportions into percentages of the
   flexible total and let `table-fixed` scale them (see `ItemTable`).
 - Virtualise with spacer rows, never with absolutely positioned `<tr>` elements: a
@@ -1631,14 +1676,14 @@ one. Do not pad it to 44 — the measurement is in `UI_RATIONALE.md` §14.1b.
 
 A place stock is kept has one word, at every level of the tree:
 
-| Language | Word         | Example                                          |
-| -------- | ------------ | ------------------------------------------------ |
-| en       | **Location** | `Cold Storage`, `Receiving`, `Shelf A - Top`     |
-| pl       | **Miejsce**  | `Chłodnia`, `Przyjęcia`, `Półka A - góra`        |
-| de       | **Lagerort** | `Kühllager`, `Wareneingang`, `Regal A - oben`    |
-| fr       | **Emplacement** | `Chambre froide`, `Réception`, `Rayon A`      |
-| es       | **Ubicación** | `Cámara frigorífica`, `Recepción`, `Estante A`  |
-| pt       | **Local**    | `Câmara fria`, `Recebimento`, `Prateleira A`     |
+| Language | Word            | Example                                        |
+| -------- | --------------- | ---------------------------------------------- |
+| en       | **Location**    | `Cold Storage`, `Receiving`, `Shelf A - Top`   |
+| pl       | **Miejsce**     | `Chłodnia`, `Przyjęcia`, `Półka A - góra`      |
+| de       | **Lagerort**    | `Kühllager`, `Wareneingang`, `Regal A - oben`  |
+| fr       | **Emplacement** | `Chambre froide`, `Réception`, `Rayon A`       |
+| es       | **Ubicación**   | `Cámara frigorífica`, `Recepción`, `Estante A` |
+| pt       | **Local**       | `Câmara fria`, `Recebimento`, `Prateleira A`   |
 
 "Storage", "place", "room", "zone", "spot" and "shelf" (as a generic noun) are not
 synonyms to reach for — one concept, one word. In Polish, "magazyn" and "lokalizacja" are

@@ -14,13 +14,13 @@ from app.core.db_utils import (
 )
 from app.core.events import SystemEvent, TenantEventPayload, event_bus
 from app.core.exceptions import (
-    ConflictException,
-    NotFoundException,
+    CodedConflictError,
+    ConflictRejectionError,
+    EntityNotFoundError,
+    FieldRejectionError,
     ServiceRejectionError,
-    catalogue_refusal,
 )
 from app.core.interceptors import interceptor_pipeline
-from app.i18n.service import get_current_lang, get_error_message
 from app.models.audit_log import AuditAction, AuditTargetType
 from app.models.label_pool import LabelPool
 from app.models.partner import Partner
@@ -69,7 +69,7 @@ async def _get_parent_in_org(
         )
     )
     if parent is None:
-        raise NotFoundException('storage')
+        raise EntityNotFoundError('storage')
     return parent
 
 
@@ -89,15 +89,12 @@ async def _validate_parent_id(
     if parent_id is None:
         return None
     if storage_id is not None and parent_id == storage_id:
-        raise catalogue_refusal('storage_own_parent')
+        raise ServiceRejectionError('storage_own_parent')
     parent = await _get_parent_in_org(db, organization_id, parent_id)
     if storage_id is not None and await is_descendant_async(
         db, parent.organization_id, storage_id, parent_id
     ):
-        raise ConflictException(
-            code='STORAGE_CYCLE',
-            message=get_error_message('storage_would_cycle', get_current_lang()),
-        )
+        raise CodedConflictError('storage_would_cycle', code='STORAGE_CYCLE')
     return parent
 
 
@@ -162,7 +159,7 @@ async def _assert_partner_available(
 ) -> None:
     """The partner a place is to stand at is one of this organization's."""
     if await _partner_name(db, organization_id, partner_id) is None:
-        raise NotFoundException('partner')
+        raise EntityNotFoundError('partner')
 
 
 async def _assert_may_stand_at_partner(
@@ -176,7 +173,7 @@ async def _assert_may_stand_at_partner(
     The virtual places count no stock, so a partner there would say nothing.
     """
     if storage.usage != LocationUsage.INTERNAL.value:
-        raise catalogue_refusal('storage_partner_internal_only', field='partner_id')
+        raise FieldRejectionError('storage_partner_internal_only', field='partner_id')
     await _assert_partner_available(db, organization_id, partner_id)
 
 
@@ -246,11 +243,10 @@ async def _check_short_code_unique(
         )
     )
     if result.first() or label is not None:
-        raise ConflictException(
+        raise CodedConflictError(
+            'storage_short_code_in_use',
             code='STORAGE_SHORT_CODE_CONFLICT',
-            message=get_error_message(
-                'storage_short_code_in_use', get_current_lang(), short_code=short_code
-            ),
+            short_code=short_code,
         )
 
 
@@ -275,7 +271,7 @@ async def _assert_storage_type_available(
         )
     )
     if not found.first():
-        raise NotFoundException('storage_type')
+        raise EntityNotFoundError('storage_type')
 
 
 async def create_storage(
@@ -409,7 +405,7 @@ async def update_storage(
     # in the app offers the change any more; this is the other bar on the
     # same door.
     if 'usage' in update_data and update_data['usage'] != storage.usage:
-        raise catalogue_refusal('storage_usage_immutable', field='usage')
+        raise FieldRejectionError('storage_usage_immutable', field='usage')
 
     # The same rule as on create, and it was missing entirely here: the
     # field went from the payload onto the model without so much as an
@@ -566,7 +562,7 @@ async def archive_storage(
             raise ServiceRejectionError('storage_archive_target_is_self')
         target = await get_storage_async(db, org_id, data.move_items_to)
         if target is None:
-            raise NotFoundException('storage')
+            raise EntityNotFoundError('storage')
         if (target.settings or {}).get('archived') is True:
             raise ServiceRejectionError('storage_archive_target_archived')
 
@@ -722,7 +718,7 @@ async def delete_storage(
 
     named = await item_counts_naming_locations_async(db, _org_id(user), [storage.id])
     if named.get(storage.id, 0) > 0:
-        raise ServiceRejectionError('storage_delete_failed_items')
+        raise ConflictRejectionError('storage_delete_failed_items')
 
     # Server-side guard: prevent deleting storage referenced by StockMove ledger.
     # The FK on from_location_id / to_location_id uses ON DELETE SET NULL,
@@ -739,7 +735,7 @@ async def delete_storage(
         )
     )
     if move_count and move_count > 0:
-        raise ServiceRejectionError(
+        raise ConflictRejectionError(
             'storage_delete_blocked_by_movements',
             plural=move_count,
             count=move_count,
@@ -750,7 +746,7 @@ async def delete_storage(
     # location would leave the register with the location, and no movement
     # would say so.
     if await locations_holding_stock_async(db, _org_id(user), [storage.id]):
-        raise ServiceRejectionError('storage_delete_blocked_by_stock')
+        raise ConflictRejectionError('storage_delete_blocked_by_stock')
 
     # The children are lifted onto this place's level (below): one that bears
     # the name of a place already standing there would meet it in the
@@ -758,7 +754,7 @@ async def delete_storage(
     # index's violation.
     namesake = await _lifted_child_meeting_a_namesake(db, storage)
     if namesake is not None:
-        raise ServiceRejectionError(
+        raise ConflictRejectionError(
             'storage_delete_blocked_by_child_name',
             location=storage.name,
             name=namesake,
@@ -832,10 +828,10 @@ async def delete_storage(
         # caller ends it; the request-scoped session rolls back on teardown.
         constraint = constraint_name_of(exc)
         if constraint == 'ck_stock_moves_at_least_one_location':
-            raise ServiceRejectionError(
+            raise ConflictRejectionError(
                 'storage_delete_concurrent_movements', error=exc.orig
             ) from exc
-        raise ServiceRejectionError(
+        raise ConflictRejectionError(
             'storage_delete_blocked_by_references', constraint=constraint
         ) from exc
 

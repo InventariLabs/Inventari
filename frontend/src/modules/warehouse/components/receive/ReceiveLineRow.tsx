@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { TypedSlot } from "@/components/Slot";
 import type { RegisterBeforeSubmit } from "@/lib/moduleRegistry";
@@ -46,6 +46,8 @@ interface Props {
   onFocusHandled: () => void;
   onUpdate: (key: string, patch: RowPatch) => void;
   onRemove: (key: string) => void;
+  /** The goods came in more than one lot: a row for the next one. */
+  onAddLot: (key: string) => void;
   /** Enter in a count moves to the next row, or back to the scan field. */
   onQuantityEnter: (index: number) => void;
 }
@@ -66,12 +68,15 @@ export function ReceiveLineRow({
   onFocusHandled,
   onUpdate,
   onRemove,
+  onAddLot,
   onQuantityEnter,
 }: Props) {
   const { t } = useTranslation("warehouse");
   const quantityRef = useRef<HTMLInputElement>(null);
   const hasDetails = Boolean(line.batchNumber || line.expiryDate);
-  const [detailsOpen, setDetailsOpen] = useState(hasDetails);
+  const [detailsOpen, setDetailsOpen] = useState(
+    hasDetails || line.anotherLot === true,
+  );
   // A row that holds goods back shows it: the quantity is not a detail to hide.
   const [heldOpen, setHeldOpen] = useState(isHeld(line));
 
@@ -284,7 +289,18 @@ export function ReceiveLineRow({
                 disabled={!canWrite}
                 error={expiryMissing ? t("receive.expiryNeeded") : undefined}
                 onChange={(value) => onUpdate(line.key, { expiryDate: value })}
+                wrapperClassName="w-56"
               />
+              <Button
+                type="button"
+                variant="ghost"
+                leftIcon={<Plus size={16} />}
+                aria-label={t("receive.addLotFor", { product: line.name })}
+                disabled={!canWrite}
+                onClick={() => onAddLot(line.key)}
+              >
+                {t("receive.addLot")}
+              </Button>
             </div>
           </td>
         </tr>

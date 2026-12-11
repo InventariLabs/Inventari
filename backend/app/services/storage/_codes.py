@@ -41,7 +41,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import flag_modified
 
 from app.core.db_utils import acquire_advisory_lock
-from app.core.exceptions import ValidationException, catalogue_refusal
+from app.core.exceptions import (
+    FieldRejectionError,
+)
 from app.core.label_codes import LABEL_PREFIX_MAX_LENGTH
 from app.core.location_path import join_location_path
 from app.core.product_profiles import DEFAULT_PROFILE_ID, get_profile
@@ -154,8 +156,8 @@ def _from_letters(text: str) -> int:
     return number
 
 
-def _refuse(key: str, **params: Any) -> ValidationException:
-    return catalogue_refusal(key, **params, field='code_template')
+def _refuse(key: str, **params: Any) -> FieldRejectionError:
+    return FieldRejectionError(key, **params, field='code_template')
 
 
 def parse_template(raw: str, *, known_names_only: bool = False) -> CodeTemplate:
@@ -230,7 +232,7 @@ async def template_of_async(
     )
     try:
         return parse_template(raw)
-    except ValidationException:
+    except FieldRejectionError:
         # A template written by hand into settings that does not parse:
         # the profile's answer rather than no code at all.
         return parse_template(

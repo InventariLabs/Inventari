@@ -2293,6 +2293,98 @@ describe("ReceiveGoodsPage", () => {
     ]);
   });
 
+  describe("goods that came in several lots", () => {
+    it("takes each lot on a row of its own, against the one order line", async () => {
+      const user = userEvent.setup();
+      renderAt("/warehouse/receive?order=po-1");
+      await screen.findByText("Jasmine Rice");
+
+      await user.click(screen.getByRole("button", { name: "Lot and expiry" }));
+      await user.type(screen.getByLabelText("Lot"), "L-1");
+      await user.click(
+        screen.getByRole("button", {
+          name: "Add another lot of Jasmine Rice",
+        }),
+      );
+
+      const [first, second] = screen.getAllByLabelText(
+        "How many arrived: Jasmine Rice",
+      );
+      expect(second).toHaveFocus();
+      await user.clear(first);
+      await user.type(first, "25");
+      await user.type(second, "15");
+      await user.type(screen.getAllByLabelText("Lot")[1], "L-2");
+      await user.click(
+        screen.getByRole("button", { name: "Receive into stock" }),
+      );
+
+      await waitFor(() => expect(state.postNew).toHaveBeenCalled());
+      expect(state.postNew.mock.calls[0][0].data.lines).toMatchObject([
+        {
+          batch_number: "L-1",
+          expected_quantity: "25",
+          source_po_line_id: "pol-1",
+        },
+        {
+          batch_number: "L-2",
+          expected_quantity: "15",
+          source_po_line_id: "pol-1",
+        },
+      ]);
+    });
+
+    it("asks which date is right for a lot on record, and posts again with the answer", async () => {
+      state.postNew.mockRejectedValueOnce(
+        new AxiosError("Conflict", "ERR_BAD_REQUEST", undefined, undefined, {
+          status: 409,
+          statusText: "Conflict",
+          headers: {},
+          config: { headers: new AxiosHeaders() },
+          data: {
+            detail: {
+              code: "LOT_EXPIRY_CONFLICT",
+              message: "Lot L-1 is on record with another date",
+              lines: [
+                {
+                  line_id: "x",
+                  line_number: 1,
+                  product: "Jasmine Rice",
+                  lot_name: "L-1",
+                  expiry_date: "2020-05-01",
+                  known_expiry_date: "2020-03-01",
+                },
+              ],
+            },
+          },
+        }),
+      );
+      const user = userEvent.setup();
+      renderAt("/warehouse/receive?order=po-1");
+      await screen.findByText("Jasmine Rice");
+      await user.click(screen.getByRole("button", { name: "Lot and expiry" }));
+      await user.type(screen.getByLabelText("Lot"), "L-1");
+      await user.click(
+        screen.getByRole("button", { name: "Receive into stock" }),
+      );
+
+      const question = await screen.findByRole("dialog", {
+        name: "Which expiry date is right?",
+      });
+      expect(question).toHaveTextContent(/L-1.*Jasmine Rice.*2020.*2020/);
+      await user.click(
+        within(question).getByRole("button", { name: /^Keep / }),
+      );
+
+      await waitFor(() => expect(state.postNew).toHaveBeenCalledTimes(2));
+      expect(state.postNew.mock.calls[1][0].data.lines[0]).toMatchObject({
+        batch_number: "L-1",
+        expiry_date: "2020-03-01",
+        rejected_expiry_date: "2020-05-01",
+      });
+    });
+  });
+
   describe("fields another module adds to the sheet", () => {
     const beforeSubmit = vi.fn();
 

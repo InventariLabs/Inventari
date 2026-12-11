@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { categoryLabel } from "@/lib/i18nHelpers";
 import { useNavigate } from "react-router-dom";
@@ -12,6 +12,7 @@ import { ListControlBar } from "@/components/ui/ListControlBar";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { Pagination, useAllowPermanentDelete, useCanPurge } from "@/module-sdk";
 import { Textarea } from "@/components/ui/Textarea";
+import { Table, Th } from "@/module-sdk";
 import { QueryResult } from "@/components/ui/QueryResult";
 import {
   useRestoreItem,
@@ -23,7 +24,6 @@ import { PurgeOffHint } from "@/modules/shared/components/PurgeOffHint";
 import { useArchiveTabs } from "@/hooks/useArchiveTabs";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { useFilteredList } from "@/hooks/useFilteredList";
-import { useKeysetPaging } from "@/hooks/useKeysetPaging";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useShowModuleData } from "@/modules/settings/hooks/useOrganization";
 import { formatDate } from "@/utils/helpers";
@@ -33,7 +33,6 @@ const PAGE_SIZE = 50;
 
 /** The product list's own cell geometry, so the two tables read as one table
  *  showing the same records in two states. */
-const headerCell = "bg-surface px-4 py-2 border-b border-border";
 const bodyCell = "px-4 py-2 align-middle border-b border-border";
 
 /** Columns that give way below `sm`: five columns of a table are wider than
@@ -98,17 +97,13 @@ function ArchivedNameCell({
  *  so the server pages it by the last row seen: the next page is asked for
  *  with the cursor the page on screen carried, and a new question (the
  *  phrase, the module-data policy) starts again from its first page. */
-function useArchivePage(search: string, excludeModuleContexts: boolean) {
-  const question = useMemo(
-    () => ({
-      search: search || undefined,
-      exclude_module_contexts: excludeModuleContexts,
-    }),
-    [search, excludeModuleContexts],
-  );
-  const paging = useKeysetPaging(question);
+function useArchivePage(
+  paging: ReturnType<typeof useFilteredList>,
+  excludeModuleContexts: boolean,
+) {
   const archivedQuery = useArchivedItems({
-    ...question,
+    search: paging.search || undefined,
+    exclude_module_contexts: excludeModuleContexts,
     limit: PAGE_SIZE,
     cursor: paging.cursor,
   });
@@ -142,13 +137,13 @@ export default function ArchivedItemsPage() {
   const { setHeader } = useModulePageHeader();
   // The same debounced search the active list runs on — the phrase goes to
   // the server, so a match on a later page answers.
-  const f = useFilteredList({}, { searchDebounceMs: 400 });
+  const f = useFilteredList({}, { searchDebounceMs: 400, limit: PAGE_SIZE });
   // The archive is the active list in another state, so it follows the same
   // module-data policy — a restore is confirmed on the tab the row reappears
   // on, and two tabs of one screen must describe one population.
   const excludeModuleContexts = !useShowModuleData();
   const { archivedQuery, pagination } = useArchivePage(
-    f.search,
+    f,
     excludeModuleContexts,
   );
   const items = archivedQuery.data?.items ?? [];
@@ -282,31 +277,17 @@ export default function ArchivedItemsPage() {
              on any list in the product. */
           return (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <Table caption={t("items:archivedItems")}>
                 <thead>
-                  <tr className="text-xs font-medium uppercase tracking-wider text-on-muted">
-                    <th scope="col" className={headerCell + " text-left"}>
-                      {t("items:table.product")}
-                    </th>
-                    <th
-                      scope="col"
-                      className={cn(headerCell, "text-left", wideOnly)}
-                    >
-                      {t("items:table.category")}
-                    </th>
-                    <th scope="col" className={headerCell + " text-left"}>
-                      {t("items:archivedReasonLabel")}
-                    </th>
-                    <th
-                      scope="col"
-                      className={cn(headerCell, "text-left", wideOnly)}
-                    >
+                  <tr>
+                    <Th>{t("items:table.product")}</Th>
+                    <Th className={wideOnly}>{t("items:table.category")}</Th>
+                    <Th>{t("items:archivedReasonLabel")}</Th>
+                    <Th className={wideOnly}>
                       {t("items:archivedDeletedAtLabel")}
-                    </th>
+                    </Th>
                     {showActions && (
-                      <th scope="col" className={headerCell + " text-right"}>
-                        {t("items:table.actions")}
-                      </th>
+                      <Th className="text-right">{t("items:table.actions")}</Th>
                     )}
                   </tr>
                 </thead>
@@ -415,7 +396,7 @@ export default function ArchivedItemsPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </Table>
             </div>
           );
         }}

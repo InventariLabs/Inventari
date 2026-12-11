@@ -381,7 +381,7 @@ export default function WebhookForm({
         </div>
 
         {/* Retries + Timeout */}
-        <div className="grid grid-cols-2 items-end gap-4">
+        <div className="field-row grid grid-cols-2 gap-4">
           <Input
             label={t("form.maxRetries")}
             type="number"

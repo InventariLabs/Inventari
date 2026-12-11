@@ -39,6 +39,20 @@ export function finerUnitOf(coarse: string | null): string | null {
   return (coarse && FINER[coarse]?.symbol) || null;
 }
 
+/**
+ * The coarse unit a fine one is read in — kilograms for grams — and how many
+ * of the fine one make one; null for a unit with no coarse neighbour. A price
+ * for a gram is quoted per kilogram the same way a small amount reads in
+ * grams: a receipt says 6.99 for a kilogram, not 0.00699 a gram.
+ */
+export function coarserUnitOf(
+  fine: string | null | undefined,
+): { symbol: string; factor: number } | null {
+  if (!fine) return null;
+  const found = Object.entries(FINER).find(([, unit]) => unit.symbol === fine);
+  return found ? { symbol: found[0], factor: found[1].factor } : null;
+}
+
 /** What the records count for a quantity typed in the finer unit of
  *  ``coarse``: 1000 g typed for salt kept in kilograms is 1. */
 export function fromFinerQty(typed: string, coarse: string): string {

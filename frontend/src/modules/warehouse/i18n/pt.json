@@ -334,6 +334,7 @@
     "step1": {
       "title": "Crie seu primeiro documento",
       "description": "Comece com um recebimento ({{code}}) para registrar as mercadorias que chegam de um parceiro.",
+      "descriptionWithoutCode": "Comece com um recebimento para registrar as mercadorias que chegam de um parceiro.",
       "cta": "Criar seu primeiro documento"
     },
     "step2": {
@@ -516,6 +517,7 @@
     },
     "linesCount": "{{count}} linhas",
     "executionSummary": "Feito {{done}} / Planejado {{expected}}",
+    "executionSummaryShortOnLot": "Feito {{done}} / Planejado {{expected}} · faltante neste lote: {{short}}",
     "executionSummaryPerUnit": "Feito: {{progress}}",
     "correctionSummary": "Correção: +{{added}} / −{{removed}}",
     "correctionAddsToStock": "entra no estoque",
@@ -1262,7 +1264,9 @@
         "saveFailed": "Não foi possível salvar o modelo de código",
         "printLabels": "Imprimir etiquetas",
         "giveCodes": "Atribuir códigos do modelo",
-        "printList": "Imprimir etiquetas desta lista"
+        "printList": "Imprimir etiquetas desta lista",
+        "printNeedsCode_one": "Nada para imprimir: {{names}} não tem código. Atribua um nas configurações do local.",
+        "printNeedsCode_other": "Nada para imprimir: {{names}} não têm código. Atribua um código a cada local nas suas configurações."
       }
     },
     "receiving": {
@@ -1462,6 +1466,20 @@
     "shelf": {
       "confirmed": "Local confirmado",
       "toScan": "Escaneie o local para confirmar"
+    },
+    "lots": {
+      "open": "Vários lotes",
+      "title": "Lotes desta entrega",
+      "hint": "Informe a validade e a quantidade de cada lote.",
+      "group": "Lote nº {{number}}",
+      "quantity": "Quantidade",
+      "add": "Adicionar outro lote",
+      "remove": "Remover o lote {{name}}",
+      "quantityRequired": "Informe quanto chegou de cada lote.",
+      "total": "No total: {{quantity}}",
+      "confirm": "Receber",
+      "noNumber": "Sem número de lote",
+      "expires": "vence em {{date}}"
     }
   },
   "scanSession": {
@@ -2236,7 +2254,9 @@
       "extra": "Chegou algo que não está no pedido? Escaneie ou busque pelo nome e informe quantos vieram; ele é recebido junto com a mercadoria do pedido.",
       "onOrder": "{{product}} está no pedido: conte-o quando o recebimento começar."
     },
-    "unpricedLines": "Linhas sem preço: {{total}}. Elas serão lançadas sem valor e ficarão fora dos totais do registro."
+    "unpricedLines": "Linhas sem preço: {{total}}. Elas serão lançadas sem valor e ficarão fora dos totais do registro.",
+    "addLot": "Adicionar outro lote",
+    "addLotFor": "Adicionar outro lote de {{product}}"
   },
   "posted": {
     "pendingTitle": "Enviado para aprovação",
@@ -2385,5 +2405,11 @@
     "submit": "Lançar a venda",
     "settled": "Venda lançada como {{number}}",
     "failed": "Não foi possível lançar o acerto"
+  },
+  "lotDate": {
+    "title": "Qual data de validade está certa?",
+    "message": "O lote {{lot}} de {{product}} já está registrado com a validade {{known}}. Esta entrega informa {{stated}}. O lote ficará com a data que você escolher.",
+    "keep": "Manter {{date}}",
+    "change": "Mudar para {{date}}"
   }
 }

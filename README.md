@@ -20,7 +20,7 @@
 
 <br/>
 
-![A small wholesaler's warehouse at work on the desk and on the phone. On the desk, the work board: three cards to do — Sam Okafor's own card to wrap the pallet for Northside Grocers, their order to pick and a delivery from Ortolana Imports to receive — two orders being picked by Priya Nair, and four done this morning between 08:01 and 10:11, the two receipts and the two orders shipped to Harbour Street Deli and The Copper Kettle Café. On the phone, the same picking walk: take ten packs of Arborio rice from shelf B-01-03, with the camera open and aimed at the barcode on the carton](docs/images/warehouse-desk-and-phone.webp)
+![A small wholesaler's warehouse at work on the desk and on the phone. On the desk, the work board: two cards to do — the order for Northside Grocers to pick and Sam Okafor's own card to wrap the pallet for it — two orders being picked by Priya Nair, for Fennel & Fig Bistro and Laneway Espresso Bar, and four done this morning between 08:02 and 10:11, the two receipts and the two orders shipped to Harbour Street Deli and The Copper Kettle Café. On the phone, the same picking walk: take ten packs of Arborio rice from shelf B-01-03, with the camera open and aimed at the barcode on the carton](docs/images/warehouse-desk-and-phone.webp)
 
 </div>
 
@@ -94,6 +94,8 @@ have, and scan a label instead of typing it.
 maintenance and who signed for what, and bookings for the equipment that is
 lent out. QR labels for every asset.
 
+![The Rentals Today tab for 9 December 2026: one thing to hand out, one to take back and one loan late; the late APC Smart-UPS 3000VA with James Walker and its Extend and Take back buttons, the APC reserved for Riverside Primary School to hand out, the Cisco Catalyst 9200L due back from Green Garden Foundation, and in service the Cisco Meraki MR46 until 13 December and a Dell PowerEdge R750 in repair with no return date](docs/images/rentals-today.webp)
+
 **For Business** — goods received, goods dispatched and internal transfers as
 numbered documents, with stock moved for you; goods received and picked with a
 phone's camera, several deliveries in one walk along the warehouse's route,
@@ -101,10 +103,10 @@ then packed and shipped with the carrier's tracking number; purchase orders
 matched against deliveries; stock takes that check the system against the
 shelf; FIFO valuation of what leaves.
 
-**For Makers** — bills of materials; production runs, done in a day or over
-several, that take the materials off the shelf and put the product on it as a
-dated batch with a best-before and labels; what every batch cost, from the cost
-layers its components came from; and a batch's trace for a recall.
+**For Makers** — recipes; batches, done in a day or over several, that take the
+materials off the shelf and put the product on it as a dated batch with a
+best-before and labels; what every batch cost, from the cost layers its
+components came from; and a batch's trace for a recall.
 
 ## Build on Inventari
 
@@ -192,7 +194,7 @@ The table below compares the included functionality. The examples in
 | Numbered warehouse documents (GRN · DN · transfer) | ✅ | — | — | orders: purchase · sales · return · transfer | — | — |
 | Purchase orders | ✅ | — | — | ✅ | Ultra plan and up | — |
 | Supplier records | ✅ | stores only (name, description) | ✅ | ✅ | vendors, with purchase orders (Ultra plan and up) | free-text field |
-| Bills of materials & production runs | ✅ | recipes only: cooking books one product | — | ✅ | folders as a manual kit list | — |
+| Production recipes & batches | ✅ | recipes only: cooking books one product | — | ✅ | folders as a manual kit list | — |
 | FIFO removal from cost layers | ✅ | price per stock entry; consumed from the default location, then opened stock, then earliest due date | — | purchase price per item; FIFO/FEFO pick order, no cost layers | — | — |
 | Product recognition from a photograph | ✅ | — | — | — | — | third-party only |
 | Third-party module system | ✅ | barcode-lookup plugins only | — | ✅ | — | — |
@@ -290,31 +292,31 @@ In a business every location has a code that follows the rack and level
 (`A-01-02`), and the **Codes and labels** screen prints a label for each: the code in bars for a
 USB or Bluetooth scanner and as a QR code for a phone camera.
 
-![Twelve shelf labels as the Codes and labels screen prints them, laid out on one sheet: the nine shelves of aisle A from A-01-01 to A-03-03, Goods In, the Dispatch Bay and rack A-01, each with a QR code beside a barcode of the same code and the location's name under it](docs/images/label-sheet.webp)
+![Twelve shelf labels as the Codes and labels screen prints them, laid out on one sheet in four rows of three: the nine shelves of aisle A from A-01-01 to A-03-03, Goods In, the Dispatch Bay and rack A-01, each with a QR code beside a barcode of the same code and the location's name under it](docs/images/label-sheet.webp)
 
 ### Statistics
 
-![The statistics overview: the health check says one product needs attention because it is running low and the stock is worth A$13,250.00 at cost, above the counts of records, places, expiring and expired; under it, cut out of the same page, the stock by category as bars with the value of each — coffee and tea, oils and vinegars, canned and jarred goods, pasta and grains, pantry and drinks](docs/images/statistics.webp)
+![The statistics overview, with its tabs Overview, Analytics, Waste and Reconciliation: the health check says one record needs attention because its product is running low and the stock is worth A$4,028.60 at cost, above the counts of 18 records, 30 places, none expiring soon and none expired; under it, cut out of the same page, the stock by category as bars with the value of each — canned and jarred goods, oils and vinegars, coffee and tea, pasta and grains, pantry and drinks](docs/images/statistics.webp)
 
 ### Beyond the warehouse
 
 The same core under an IT desk, a kitchen and a workshop — three of the
 modules the demo seed switches on beside the warehouse.
 
-![The equipment overview: ten assets need attention — warranties ending within weeks and a server in maintenance — above the totals, 84 assets with four checked out, and the fleet by category as bars: network devices, laptops, phones and tablets, servers, peripherals and desktop computers, each with its size and, in colour, the share that is checked out or has a warranty ending soon](docs/images/equipment-overview.webp)
+![The equipment overview: twelve assets need attention — a return overdue by a day and warranties ending within weeks — above the totals, 83 assets with six checked out and two in maintenance, and the fleet by category as bars: peripherals, network devices, desktop computers, phones and tablets, laptops and monitors, each with its size and, in colour, the share that is checked out, in maintenance or has a warranty ending soon](docs/images/equipment-overview.webp)
 
 **Equipment** — what needs attention first, then the whole fleet by category;
 serials, warranties, maintenance and who signed for what are a click below.
 
-![Shakshuka: its photograph, an estimated cost of $10.44, two servings in 25 minutes and eggs as its allergen; each ingredient with the shelf it is on — eggs in the walk-in cooler, the tomatoes and the olive oil on shelves — the onion missing, and a button that puts what is missing on the shopping list](docs/images/recipe.webp)
+![Shakshuka: its photograph, an estimated cost of $10.56, two servings in 25 minutes and eggs as its allergen; each ingredient with the shelf it is on — the eggs in Fridge A, the tomatoes and the olive oil on shelf B — the onion missing, and a button that puts what is missing on the shopping list](docs/images/recipe.webp)
 
 **A recipe** — which ingredients are in the house and where each one is; the
 missing ones go onto the shopping list.
 
-![A finished production run in dark mode: 11.4 kg of plum butter made from a 12 kg plan with 0.6 kg of scrap, a total cost of $95.36 and a margin of $109.90, the damson plums, sugar and cinnamon it consumed at their FIFO cost, and the stock moves it made](docs/images/production-run-dark.webp)
+![A finished batch in dark mode: 11.4 kg of plum butter made from a 12 kg plan, a total cost of $95.36 and a margin of $109.84, the buttons Undo finish, Especially good batch, Make again like this and Duplicate, the damson plums, sugar and cinnamon it consumed at their FIFO cost, and the stock moves it made](docs/images/production-run-dark.webp)
 
-**A production run** — what went in at its FIFO cost, what came out, and every
-shelf it touched.
+**A batch** — what went in at its FIFO cost, what came out, and every shelf it
+touched.
 
 ### One core, many workspaces
 
@@ -327,7 +329,7 @@ all of them.
 
 ### In the dark
 
-![The warehouse Start in dark mode: four actions — receive, issue, move, count — above today's to-do list: Sam Okafor's card to wrap the pallet for Northside Grocers, the order for Northside Grocers to pick, the two orders Priya Nair is picking and the delivery from Ortolana Imports to receive, each with a selector for who it is assigned to; beside it today's activity, the two receipts at 08:01 and 08:33 and the two shipped orders at 10:03 and 10:11; below them a field for a new task](docs/images/warehouse-start-dark.webp)
+![The warehouse Start in dark mode: four actions — receive, issue, move, count — above today's to-do list: the two orders Priya Nair is picking, the order for Northside Grocers to pick and Sam Okafor's card to wrap the pallet for Northside Grocers, each with a selector for who it is assigned to; beside it today's activity, the two receipts at 08:02 and 08:33 and the two shipped orders at 10:03 and 10:11; below them a field for a new task](docs/images/warehouse-start-dark.webp)
 
 ### A phone that is not an afterthought
 
@@ -336,7 +338,7 @@ rather than a narrowed table.
 
 | | | |
 |---|---|---|
-| ![The warehouse Start on a phone: "Hello, Sam", the four actions as large tiles and today's work in order, beginning with Sam's card to wrap the pallet for Northside Grocers and the delivery order for Laneway Espresso Bar, above the bottom bar of Start, Scan document, History and More](docs/images/mobile-start.webp) | ![A picking session over two orders on a phone: a progress chip for each — OUT/2026/003 one of four lines picked, OUT/2026/004 two of three — the next line to take, ten packs of Arborio rice from shelf B-01-03, the scan field with the note that a barcode scanner can be used, and the lines already picked with their shelf and expiry date](docs/images/picking-several.webp) | ![The launcher on a phone: "Welcome, Olivia", the profile Equipment & Warehouse and the modules of a business as tiles — inventory with one thing needing attention, equipment tracking, approvals, purchase orders, warehouse with five things to do today, partners and settings](docs/images/mobile-launcher.webp) |
+| ![The warehouse Start on a phone: "Hello, Sam", the four actions as large tiles and today's work in order, beginning with the order for Fennel & Fig Bistro that Priya Nair is picking, above the bottom bar of Start, Scan document, History and More](docs/images/mobile-start.webp) | ![A picking session over two orders on a phone: a progress chip for each — OUT/2026/003 one of four lines picked, OUT/2026/004 two of three — the next line to take, ten packs of Arborio rice from shelf B-01-03, the scan field and the field for the batch code on the label, with the note that a barcode scanner can be used, and the lines already picked with their shelf, batch and expiry date](docs/images/picking-several.webp) | ![The launcher on a phone: "Welcome back, Olivia", the profile Equipment & Warehouse and the modules of a business as tiles — inventory with one thing needing attention, equipment tracking, approvals, purchase orders, warehouse with four things to do today, partners and settings](docs/images/mobile-launcher.webp) |
 | **Start** — the day's work for the person holding the phone. | **Picking several orders at once** — one walk in the warehouse's order, every line naming the order it is for. | **The launcher** — the modules this business runs, with what waits in each. |
 
 ---
@@ -367,11 +369,11 @@ rather than a narrowed table.
 - **Rentals** — equipment promised to a partner, a member or an outside
   borrower for a window, a calendar of what is free, hand-out and return unit
   by unit, and the loans that are late.
-- **Production** — bills of materials, production runs over a day or several,
-  started from the output wanted or from the ingredients put in, a plan of the
-  week with what is missing and orders for it, dated batches with best-before,
-  labels and a recall trace, the ingredient list, allergens and nutrition for a
-  product's label, and the cost of each batch.
+- **Production** — recipes, batches over a day or several, started from the
+  output wanted or from the ingredients put in, a plan of the week with what is
+  missing and orders for it, dated batches with best-before, labels and a
+  recall trace, the ingredient list, allergens and nutrition for a product's
+  label, and the cost of each batch.
 - **Photo recognition** — a product read from a photograph of its label.
 - **Around it** — several organizations on one installation, custom roles,
   webhooks, API keys, a REST API with OpenAPI docs, an MCP server through
@@ -459,7 +461,7 @@ how to add your own.
 | **Warehouse** | Receive, issue, move and count stock — goods are received and picked with a phone's camera, several dispatches in one walk, packed into packages and shipped with a tracking number, and the numbered, registered documents behind each move are written in the background — with putaway rules |
 | **Purchase Orders** | Orders to suppliers, received in part or in full, with the goods receipt generated from the order |
 | **Stock Takes** | Periodic checks of the system against the shelf |
-| **Production** | Bills of materials (BOM), production runs planned by the week and filled over one day or several, dated batches with labels and a recall trace, and cost rollup |
+| **Production** | Recipes, batches planned by the week and filled over one day or several, dated output batches with labels and a recall trace, and the cost of each batch |
 | **Approvals** | Multi-stage configurable approval workflows |
 | **Partners** | Suppliers, customers and service providers for B2B workflows |
 
@@ -575,9 +577,9 @@ it reports success. Run `make help` to see all available commands.
 
 **Optional — AI label scanning.** Put the API key of your AI provider
 into `.env` as `LLM_API_KEY=...` and run `docker compose up -d backend`.
-Everything else works without it. OpenRouter is the default; for DeepSeek,
-MiMo, OpenAI or another provider set `LLM_PROVIDER` and `LLM_API_BASE_URL`
-as well — the examples are in `.env.example`.
+Everything else works without it. OpenRouter is the default; `.env.example`
+shows its settings beside DeepSeek's and MiMo's, and for another provider set
+`LLM_PROVIDER` and `LLM_API_BASE_URL` as well.
 
 > 💡 **Label printing:** if you have a Brother P710BT (or similar) label printer, see [`print-agent/`](print-agent/) for the standalone print agent setup. The main app does not need printer configuration.
 
@@ -785,12 +787,13 @@ application-level rate limiting on the login, AI and vision endpoints.
 
 ## Releases
 
-Inventari 0.13.0 is mostly the production module, which now follows a small
-producer's batch from the plan to the label and the recall; the rest makes
-Inventari something an AI agent can work with — a module package a coding agent
-can be handed, and an MCP server an agent can read and correct the stock
-through. What an installation of 0.12.0 has to do on the way is in the
-[changelog](CHANGELOG.md#v0130---2026-11-23).
+Inventari 0.14.0 is mostly a new module, Rentals, which promises equipment for
+a window and follows it to the desk and back, and a pass over production that
+makes it speak a cook's language and count what a cook weighs. The rest makes
+it easier to move in, to install and to keep up to date: a file from another
+tool, or Grocy's own database, brings the stock across, and one command
+installs or updates an instance. What an installation of 0.13.0 has to do on
+the way is in the [changelog](CHANGELOG.md#v0140---2026-12-09).
 
 **Release rhythm:** the version is 0.x, and a minor release goes out every two
 weeks, on a Monday. A change that breaks a client, a module or an installation

@@ -111,31 +111,13 @@ class UnprocessableException(AppException):
         super().__init__(status_code=422, code=code, message=message, extra=details)
 
 
-class TooManyRequestsException(AppException):
-    """429 — the caller stands at a limit on how much it may ask for.
-
-    ``details`` lands verbatim in the structured ``detail`` payload, like
-    ``ConflictException``'s: a screen labels the numbers of the limit from it.
-    """
-
-    def __init__(
-        self,
-        code: str,
-        message: str,
-        *,
-        details: dict[str, Any] | None = None,
-    ) -> None:
-        super().__init__(status_code=429, code=code, message=message, extra=details)
-
-
 class EntityNotFoundError(LookupError):
-    """Service-layer 'not found'. Mapped to 404 by ``map_service_errors``.
+    """Service-layer 'not found'. Answered 404 by the handler in ``app.main``.
 
-    Subclasses ``LookupError`` so routers that still catch the bare
-    ``LookupError`` keep working — the migration can go endpoint by endpoint
-    instead of big-bang.
+    Not ``LookupError`` itself, which is also the base of ``KeyError`` and
+    ``IndexError``: a coding mistake stays the 500 it deserves.
 
-    Carries a **resource slug**, not a sentence. The mapping builds a
+    Carries a **resource slug**, not a sentence. The handler builds a
     ``NotFoundException`` from it, and that class derives both the i18n key
     (``f'{resource}_not_found'``) and the machine code
     (``resource.upper() + '_NOT_FOUND'``) from the value — so a sentence here
@@ -144,8 +126,7 @@ class EntityNotFoundError(LookupError):
     guards the direct ``NotFoundException`` call sites; this docstring is the
     guard for the indirect path.
 
-    ``detail`` is for logs and for the routers that still format ``str(exc)``
-    themselves; it never reaches the HTTP body once the decorator maps it.
+    ``detail`` is for logs; it never reaches the HTTP body.
     """
 
     def __init__(self, resource: str, detail: str | None = None) -> None:
@@ -184,20 +165,28 @@ def rejection_code(key: str) -> str:
 class ServiceRejectionError(ValueError):
     """A business-rule refusal whose text reaches a user.
 
-    Services raise plain ``ValueError`` for these and the global handler in
-    ``app.main`` maps them to 400 — but the handler cannot tell a
-    reader-facing sentence from an internal invariant, so it stamped every
-    response with ``lang`` while translating nothing: a Polish reader could
-    get an English sentence labelled ``lang: pl``. The key is the proof of
-    provenance — the handler translates keyed rejections with the request
-    language and stamps ``lang`` truthfully; plain ``ValueError`` responses
-    carry no language claim.
+    What a service raises when it refuses: the catalogue key of the sentence,
+    and — through the class — the status the refusal is answered with (400
+    here; the subclasses below state the others). The handler in ``app.main``
+    turns it into the response (:meth:`answer`), so a router neither catches
+    it nor decides its status.
+
+    The key is the proof of provenance: the sentence is translated into the
+    request language and the envelope's ``lang`` is true.
 
     Subclasses ``ValueError`` and translates eagerly (with the request
     language when raised inside one), so ``except ValueError`` blocks and
     ``str(exc)`` readers — email builders, background jobs — keep seeing
     the translated sentence, not the key.
     """
+
+    status_code: int = 400
+    #: Response headers, beside the envelope.
+    headers: dict[str, str] | None = None
+    #: The request field at fault, when the envelope names one.
+    field: str | None = None
+    #: The language to answer in, where it is not the request's.
+    lang: Language | None = None
 
     def __init__(
         self, key: str, /, *, plural: int | None = None, **kwargs: Any
@@ -229,17 +218,79 @@ class ServiceRejectionError(ValueError):
         """
         return rejection_code(self.key)
 
+    @property
+    def details(self) -> dict[str, object]:
+        """The data the envelope carries beside the code and the sentence."""
+        return {}
+
+    def answer(self) -> AppException:
+        """The response this refusal is: status, code, sentence and its data."""
+        lang = self.lang or get_current_lang()
+        return AppException(
+            status_code=self.status_code,
+            code=self.code,
+            message=self.sentence(lang),
+            field=self.field,
+            extra={**self.details, 'lang': lang},
+            headers=self.headers,
+        )
+
+
+class FieldRejectionError(ServiceRejectionError):
+    """A 400 about one request field, which the envelope names in ``field``.
+
+    The name fills a ``{field}`` in the sentence too.
+    """
+
+    def __init__(
+        self,
+        key: str,
+        /,
+        *,
+        field: str,
+        plural: int | None = None,
+        **kwargs: object,
+    ) -> None:
+        super().__init__(key, field=field, plural=plural, **kwargs)
+        self.field = field
+
+
+class UnauthenticatedRejectionError(ServiceRejectionError):
+    """401 — the request carries no credential that is accepted."""
+
+    status_code = 401
+    headers = {'WWW-Authenticate': 'Bearer'}
+
+
+class ForbiddenRejectionError(ServiceRejectionError):
+    """403 — the caller is known and may not do this."""
+
+    status_code = 403
+
+
+class NotFoundRejectionError(ServiceRejectionError):
+    """404 with a reason of its own — an item that exists but is archived.
+
+    A record that is simply not there is :class:`EntityNotFoundError`.
+    """
+
+    status_code = 404
+
+
+class ConflictRejectionError(ServiceRejectionError):
+    """409 — what is already stored stands in the way: a taken name, a last holder."""
+
+    status_code = 409
+
 
 class CodedRejectionError(ServiceRejectionError):
     """A catalogued refusal that also names the reason by a code of its own.
 
-    The profile switch and focus mode answer ``409`` with a machine code a
-    client branches on (``unknown_module``, ``already_in_focus``) that is not
-    the upper-cased catalogue key, and with the structured context that
-    explains it. Raised as ``Error('<key>', code='<machine code>', **context)``:
-    ``code`` is that machine code, ``context`` the rest, and the sentence
-    comes from the catalogue *key* in the request language — a list in the
-    context is joined with commas for the sentence and stays a list here.
+    Raised as ``Error('<key>', code='<machine code>', **context)``: ``code``
+    is the machine code a client branches on, which is not the upper-cased
+    catalogue key, ``context`` the rest, and the sentence comes from the
+    catalogue *key* in the request language — a list in the context is joined
+    with commas for the sentence and stays a list here.
     """
 
     @property
@@ -262,20 +313,32 @@ class CodedRejectionError(ServiceRejectionError):
             },
         )
 
-    def conflict(self) -> AppException:
-        """The 409 a route answers this refusal with.
 
-        The code, the sentence in the request language, the language it is
-        written in, and the context beside them — a client that shows which
-        modules were refused reads them as data, not out of the sentence.
-        """
-        lang = get_current_lang()
-        return AppException(
-            status_code=409,
-            code=self.code,
-            message=self.sentence(lang),
-            extra={**self.context, 'lang': lang},
-        )
+class CodedConflictError(CodedRejectionError):
+    """A :class:`CodedRejectionError` answered 409, with its context as data.
+
+    A client that shows which modules were refused reads them from the body,
+    not out of the sentence.
+    """
+
+    status_code = 409
+
+    @property
+    def details(self) -> dict[str, object]:
+        return self.context
+
+
+class LimitReachedError(Exception):
+    """A call refused at its gate because a limit is spent; answered as *refusal*.
+
+    Not a ``ValueError``: the code around a model call reads a ``ValueError``
+    as an answer it could not use and carries on without the model, which
+    would hide a spent budget from the person who hit it.
+    """
+
+    def __init__(self, refusal: ServiceRejectionError) -> None:
+        super().__init__(str(refusal))
+        self.refusal = refusal
 
 
 class ContractViolationError(Exception):
@@ -294,11 +357,10 @@ class ContractViolationError(Exception):
 class PeriodClosedError(ValueError):
     """Raised when a stock-mutating operation targets a closed inventory period.
 
-    A plain ``ValueError`` marker (not an ``AppException``) so service-layer
-    code can raise it freely; routers catch it explicitly and map to
-    ``ConflictException('PERIOD_CLOSED')`` → HTTP 409. Defined in Core so
-    every module can import it without a cross-module dependency on the
-    warehouse module.
+    A ``ValueError`` marker (not an ``AppException``) so service-layer code
+    can raise it freely; the handler in ``app.main`` answers it 409
+    ``PERIOD_CLOSED``. Defined in Core so every module can import it without
+    a cross-module dependency on the warehouse module.
     """
 
 
@@ -335,8 +397,8 @@ class StockUnavailableError(ValueError):
     """Raised when a location cannot give up the stock an operation asked for.
 
     A plain ``ValueError`` marker, like ``PeriodClosedError`` and
-    ``RoleInUseError``: the service raises it freely and the router's existing
-    ``ValueError`` mapping turns it into a 400 with the message intact.
+    ``RoleInUseError``: the service raises it freely and the application's
+    ``ValueError`` handler answers it with a 400, the message intact.
 
     It carries a **code** because the reason can have a second reader. The
     item service once decided whether to hydrate a quant for a legacy item
@@ -372,15 +434,14 @@ class StockUnavailableError(ValueError):
 def is_reader_facing_value_error(exc: ValueError) -> bool:
     """Did this codebase write the sentence ``str(exc)`` speaks?
 
-    A plain ``ValueError`` is what our services raise for business
-    refusals (AGENTS.md §3), and every ``ValueError`` subclass defined
-    under ``app.*`` is a deliberate marker of the same kind —
-    ``StockUnavailableError``, ``ApprovalError``, ... — whose text a
-    reader is meant to see. A library's subclass (pydantic's
-    ``ValidationError``, ``json.JSONDecodeError``) was written for a
-    programmer: its text names DTOs and echoes input values, so the
-    answer it earns is a generic sentence plus a traceback in the log,
-    never the library's words on the screen.
+    Every ``ValueError`` subclass defined under ``app.*`` is a deliberate
+    refusal — ``ServiceRejectionError``, ``StockUnavailableError``, ... —
+    whose text a reader is meant to see. A built-in ``ValueError`` is not:
+    ``uuid.UUID``, ``int`` and ``Decimal`` raise that very class, and its text
+    is Python's. A library's subclass (pydantic's ``ValidationError``,
+    ``json.JSONDecodeError``) was written for a programmer too: its text names
+    DTOs and echoes input values. Both earn a generic sentence plus a
+    traceback in the log, never their own words on the screen.
 
     A class defined here can still say its text is for operators — a
     ``reader_facing = False`` attribute (``LlmContractError``: it carries a
@@ -394,7 +455,7 @@ def is_reader_facing_value_error(exc: ValueError) -> bool:
     exc_type = type(exc)
     if not getattr(exc_type, 'reader_facing', True):
         return False  # the class says its text is for logs
-    return exc_type is ValueError or exc_type.__module__.startswith('app.')
+    return exc_type.__module__.startswith('app.')
 
 
 def keyed_refusal(exc: ValueError) -> ServiceRejectionError | None:
@@ -420,8 +481,9 @@ def keyed_refusal(exc: ValueError) -> ServiceRejectionError | None:
 def refusal_text(exc: ValueError) -> str:
     """The sentence a router may hand on from a ``ValueError`` it caught.
 
-    A router that maps a service's refusal to a status of its own — a 409, a
-    404, a 413 — speaks the refusal's text. It never speaks ``str(exc)``, because a
+    A router that answers a refusal with a status of its own — see
+    ``docs/api/ERRORS.md`` for where one may — speaks the refusal's text. It
+    never speaks ``str(exc)``, because a
     router-local catch that did would decide provenance by not deciding it:
     pydantic's ``ValidationError``, raised when a service builds a DTO from
     the request, reached a Polish reader as the DTO's name, the echoed input
@@ -450,24 +512,6 @@ def refusal_code(exc: ValueError, fallback: str) -> str:
     return exc.code if isinstance(exc, ServiceRejectionError) else fallback
 
 
-def refusal_exception(exc: ValueError) -> ValidationException:
-    """The 400 a router answers with for a refusal it caught itself.
-
-    Same envelope as the global ``ValueError`` handler: a keyed refusal keeps
-    its code and is translated into the request language, any other sentence
-    this codebase wrote keeps ``VALIDATION_ERROR``, and a library's error is
-    raised again (see :func:`refusal_text`). A router that wrapped
-    ``refusal_text(exc)`` in a ``ValidationException`` by hand dropped the code.
-    """
-    keyed = keyed_refusal(exc)
-    if keyed is not None:
-        lang = get_current_lang()
-        return ValidationException(
-            keyed.sentence(lang), extra={'lang': lang}, code=keyed.code
-        )
-    return ValidationException(refusal_text(exc))
-
-
 def catalogue_refusal(
     key: str,
     /,
@@ -479,14 +523,9 @@ def catalogue_refusal(
 ) -> ValidationException:
     """The 400 for the refusal catalogued under *key*, raised where it is decided.
 
-    The envelope of a keyed ``ServiceRejectionError``: ``code`` is the key,
-    upper-cased, and ``message`` its sentence in the request language. A
-    router or service that built ``ValidationException(get_error_message(key))``
-    — or a raw ``HTTPException`` with that sentence as ``detail`` — answered
-    ``VALIDATION_ERROR`` or no code at all, so the reason a client could
-    branch on stayed inside a translated sentence. Unlike the
-    ``ServiceRejectionError`` it is not a ``ValueError``, so no
-    ``except ValueError`` on the way out turns it into another answer.
+    For a router or a dependency; a service raises ``ServiceRejectionError``.
+    Both answer the same envelope: ``code`` is the key, upper-cased, and
+    ``message`` its sentence in the request language.
 
     *field* names the request field the refusal is about, and fills a
     ``{field}`` in the sentence too — the same name in both places; *lang*
@@ -551,6 +590,10 @@ def refusal_code_of(exc: BaseException) -> str | None:
     """
     if isinstance(exc, ServiceRejectionError):
         return exc.code
+    if isinstance(exc, LimitReachedError):
+        return exc.refusal.code
+    if isinstance(exc, EntityNotFoundError):
+        return rejection_code(f'{exc.resource}_not_found')
     if isinstance(exc, InterceptorError):
         return exc.error_code
     if isinstance(exc, HTTPException) and isinstance(exc.detail, dict):
@@ -600,13 +643,6 @@ def _map_exception(exc: Exception) -> HTTPException | None:
             code='LLM_PURPOSE_UNBOUND',
             message=get_error_message('llm_purpose_unbound', get_current_lang()),
         )
-    if isinstance(exc, EntityNotFoundError):
-        # Deliberately NOT `LookupError` — that is the base class of KeyError
-        # and IndexError, so a plain coding mistake anywhere under a decorated
-        # endpoint would surface as a quiet 404 instead of the 500 it deserves.
-        return NotFoundException(exc.resource, get_current_lang())
-    if isinstance(exc, PeriodClosedError):
-        return ConflictException('PERIOD_CLOSED', str(exc))
     if isinstance(exc, QuotaExceededError):
         return ForbiddenException(message=str(exc))
     if isinstance(exc, PermissionError):
@@ -618,52 +654,30 @@ def _map_exception(exc: Exception) -> HTTPException | None:
         # would give the same refusal two shapes depending on which layer
         # mapped it.
         return ForbiddenException(message=str(exc))
-    if isinstance(exc, ServiceRejectionError):
-        # Same envelope contract as the global ValueError handler in app.main:
-        # a keyed rejection is translated here and the envelope claims the
-        # language the message is written in; a plain ValueError keeps its own
-        # text, which this layer never processed, and travels unclaimed.
-        return refusal_exception(exc)
-    if isinstance(exc, ValueError):
-        # A library's ValueError subclass is left to the global handler in
-        # app.main, which logs the traceback and answers with the generic
-        # sentence; mapping it here would answer with the library's words
-        # and swallow both. Everything we wrote — a plain ValueError or an
-        # app-defined marker — keeps §3's 400 with its own text.
-        if not is_reader_facing_value_error(exc):
-            return None
-        # Structured envelope identical to the global ValueError handler in
-        # app.main — keeps the {'detail': {'code', 'message'}} contract intact.
-        return ValidationException(str(exc) or 'invalid input')
+    # Everything else a service raises has a handler of its own in app.main
+    # (``EntityNotFoundError``, ``PeriodClosedError``, every ``ValueError``),
+    # so it travels there unchanged.
     return None
 
 
 def map_service_errors(func: Callable[..., T]) -> Callable[..., T]:  # noqa: UP047
-    """Decorator that maps service-layer exceptions to canonical HTTP responses.
+    """Decorator for the exceptions ``app.main`` has no handler for.
 
-    Mapping (per AGENTS.md §3):
-    - ValueError → 400 (``ValidationException``, same structured envelope as the
-      global ``ValueError`` handler in ``app.main``) — for ValueErrors this
-      codebase wrote; a library's subclass (pydantic's ``ValidationError``) is
-      left to that handler, which logs the traceback and answers with the
-      generic sentence (see :func:`is_reader_facing_value_error`)
+    A service's refusal needs no decorator: ``ServiceRejectionError`` and its
+    subclasses, ``EntityNotFoundError`` and ``PeriodClosedError`` are answered
+    by the handlers in ``app.main`` on every route (``docs/api/ERRORS.md``).
+    A route carries this one when a call under it may raise:
+
+    - ``PermissionError`` or ``QuotaExceededError`` → 403 (``FORBIDDEN``
+      envelope with the message). Not a global handler, because the operating
+      system raises ``PermissionError`` too;
+    - ``InterceptorError`` → 422 (a module's veto; some routes answer it 409
+      and catch it themselves);
     - ``LlmPurposeUnboundError`` → 503 (``LLM_PURPOSE_UNBOUND`` — a feature
-      whose AI connection was never picked; a configuration gap, not a fault)
-    - PeriodClosedError → 409 (conflict — period is closed)
-    - QuotaExceededError → 403 (``FORBIDDEN`` envelope with the message)
-    - PermissionError → 403 (``FORBIDDEN`` envelope with the message)
-    - InterceptorError → 422 (validation in interceptor pipeline)
-    - EntityNotFoundError → 404 (translated, via the carried resource slug)
-    - NotFoundException → 404
-    - ConflictException → 409
+      whose AI connection was never picked; a configuration gap, not a fault).
 
-    Note the asymmetry: ``EntityNotFoundError`` is mapped, its base class
-    ``LookupError`` is not. Mapping the base would turn every stray
-    ``KeyError``/``IndexError`` under the 38 decorated endpoints into a silent
-    404 instead of the 500 it deserves.
-
-    Typed ``AppException`` subclasses pass through untouched. Works on both
-    sync and async functions (detected via ``asyncio.iscoroutinefunction``).
+    Everything else passes through untouched. Works on both sync and async
+    functions (detected via ``asyncio.iscoroutinefunction``).
     """
 
     @wraps(func)

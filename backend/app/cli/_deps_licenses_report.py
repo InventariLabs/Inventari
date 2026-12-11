@@ -60,6 +60,16 @@ ASSET_COMPONENTS: tuple[Dependency, ...] = (
         'Authors',
     ),
     Dependency(
+        name='frontend/public/icons',
+        version='bundled',
+        licence='AGPL-3.0-only',
+        verdict='allowed',
+        ecosystem='asset',
+        note='the application icon and its maskable variant, drawn for this '
+        'project from the same package-and-search mark as the wordmark; no '
+        'third-party artwork',
+    ),
+    Dependency(
         name='frontend/public/logos',
         version='bundled',
         licence='CC0-1.0 / Trademark',

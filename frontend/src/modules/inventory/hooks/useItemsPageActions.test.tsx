@@ -10,13 +10,17 @@ import { act, renderHook } from "@testing-library/react";
 import i18next from "i18next";
 import { toast } from "sonner";
 import { MemoryRouter } from "react-router-dom";
+import { AxiosError, type AxiosResponse } from "axios";
 import { withLanguage } from "@/test/mocks/i18n";
+import { ReadableError } from "@/lib/errors";
+import { buildItem } from "@/test/factories/item";
 
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   consumeMutate: vi.fn(),
   discardMutate: vi.fn(),
   deleteMutateAsync: vi.fn(),
+  deleteItemsMutateAsync: vi.fn(),
   consumeOptions: null as {
     onSuccess: (item: unknown) => void;
     onError: (error: unknown) => void;
@@ -50,6 +54,10 @@ vi.mock("./useItemMutations", () => ({
     isPending: false,
     variables: null,
   }),
+  useDeleteItems: () => ({
+    mutateAsync: mocks.deleteItemsMutateAsync,
+    isPending: false,
+  }),
   useDiscardItem: () => ({
     mutate: mocks.discardMutate,
     mutateAsync: vi.fn(),
@@ -71,7 +79,9 @@ type ToastOptions = {
   action?: { label: string; onClick: () => void };
 };
 
-function renderActions() {
+function renderActions(
+  over: Partial<Parameters<typeof useItemsPageActions>[0]> = {},
+) {
   return renderHook(
     () =>
       useItemsPageActions({
@@ -80,6 +90,7 @@ function renderActions() {
         exportParams: {},
         setConsumeDialogItem: vi.fn(),
         setDeleteReasonItem: vi.fn(),
+        ...over,
       }),
     {
       wrapper: ({ children }: { children: React.ReactNode }) => (
@@ -271,44 +282,157 @@ describe("useItemsPageActions — a swipe books the exit, a bulk delete asks onc
     const toastSuccess = vi
       .spyOn(toast, "success")
       .mockImplementation(() => "");
-    const onDone = vi.fn();
+    mocks.deleteItemsMutateAsync.mockResolvedValueOnce({
+      deletedIds: ["item-1", "item-2"],
+      failures: [],
+    });
+    const onDeleted = vi.fn();
     const { result } = renderActions();
     act(() => {
-      result.current.handleBulkDelete(["item-1", "item-2"], onDone);
+      result.current.handleBulkDelete(["item-1", "item-2"], onDeleted);
     });
 
     await act(async () => {
       await result.current.bulkDelete.mutateAsync("EXPIRED", "");
     });
 
-    const variables = mocks.deleteMutateAsync.mock.calls.map(
-      (call: unknown[]) => (call as [unknown])[0],
-    );
-    expect(variables).toEqual([
-      { itemId: "item-1", reason: "EXPIRED", notes: undefined },
-      { itemId: "item-2", reason: "EXPIRED", notes: undefined },
-    ]);
+    expect(mocks.deleteItemsMutateAsync).toHaveBeenCalledWith({
+      itemIds: ["item-1", "item-2"],
+      reason: "EXPIRED",
+      notes: undefined,
+    });
     // A bulk delete names the count, not one product's word for a whole selection.
     expect(toastSuccess).toHaveBeenCalledWith("2 products deleted");
-    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(onDeleted).toHaveBeenCalledWith(["item-1", "item-2"]);
     expect(result.current.bulkDelete.ids).toBeNull();
   });
 
-  it("hands a refused bulk delete back to the dialog that asked", async () => {
+  it("names the rows a partly refused batch left behind and keeps them selected", async () => {
+    const toastWarning = vi
+      .spyOn(toast, "warning")
+      .mockImplementation(() => "");
+    mocks.deleteItemsMutateAsync.mockResolvedValueOnce({
+      deletedIds: ["item-1", "item-3"],
+      failures: [
+        {
+          itemId: "item-2",
+          error: new AxiosError(
+            "conflict",
+            "ERR_BAD_REQUEST",
+            undefined,
+            undefined,
+            {
+              status: 409,
+              data: { detail: "Product is locked" },
+            } as AxiosResponse,
+          ),
+        },
+      ],
+    });
+    const onDeleted = vi.fn();
+    const { result } = renderActions({
+      items: [
+        buildItem({ id: "item-1", name: "Flour" }),
+        buildItem({ id: "item-2", name: "Sugar" }),
+        buildItem({ id: "item-3", name: "Salt" }),
+      ],
+    });
+    act(() => {
+      result.current.handleBulkDelete(
+        ["item-1", "item-2", "item-3"],
+        onDeleted,
+      );
+    });
+
+    await act(async () => {
+      await result.current.bulkDelete.mutateAsync("EXPIRED", "");
+    });
+
+    // The count says what went; the refused row is named with the server's
+    // own reason, and only the rows that went leave the selection.
+    expect(toastWarning).toHaveBeenCalledWith(
+      "2 products deleted, 1 product refused",
+      { description: "Sugar — Product is locked" },
+    );
+    expect(onDeleted).toHaveBeenCalledWith(["item-1", "item-3"]);
+    expect(result.current.bulkDelete.ids).toBeNull();
+  });
+
+  it("hands a wholly refused bulk delete back to the dialog that asked", async () => {
     const refusal = new Error("Network Error");
-    mocks.deleteMutateAsync.mockRejectedValueOnce(refusal);
+    mocks.deleteItemsMutateAsync.mockResolvedValueOnce({
+      deletedIds: [],
+      failures: [{ itemId: "item-1", error: refusal }],
+    });
     const toastSuccess = vi
       .spyOn(toast, "success")
       .mockImplementation(() => "");
-    const { result } = renderActions();
+    const toastWarning = vi
+      .spyOn(toast, "warning")
+      .mockImplementation(() => "");
+    const { result } = renderActions({
+      items: [buildItem({ id: "item-1", name: "Flour" })],
+    });
     act(() => {
       result.current.handleBulkDelete(["item-1"]);
     });
 
-    await expect(
-      result.current.bulkDelete.mutateAsync("LOST", "note"),
-    ).rejects.toBe(refusal);
+    const attempt = result.current.bulkDelete.mutateAsync("LOST", "note");
+    await expect(attempt).rejects.toBeInstanceOf(ReadableError);
+    await expect(attempt).rejects.toThrow(
+      "Flour — Could not delete the product",
+    );
     expect(toastSuccess).not.toHaveBeenCalled();
+    expect(toastWarning).not.toHaveBeenCalled();
     expect(result.current.bulkDelete.ids).toEqual(["item-1"]);
+  });
+
+  it("still names a refused row after the list stops showing it", async () => {
+    const refusal = new AxiosError(
+      "already gone",
+      "ERR_BAD_REQUEST",
+      undefined,
+      undefined,
+      {
+        status: 400,
+        data: { detail: "Item is already deleted" },
+      } as AxiosResponse,
+    );
+    mocks.deleteItemsMutateAsync.mockResolvedValueOnce({
+      deletedIds: [],
+      failures: [{ itemId: "item-2", error: refusal }],
+    });
+    const { result, rerender } = renderHook(
+      ({ items }: { items: ReturnType<typeof buildItem>[] }) =>
+        useItemsPageActions({
+          items,
+          storageFilter: "",
+          exportParams: {},
+          setConsumeDialogItem: vi.fn(),
+          setDeleteReasonItem: vi.fn(),
+        }),
+      {
+        initialProps: {
+          items: [
+            buildItem({ id: "item-1", name: "Flour" }),
+            buildItem({ id: "item-2", name: "Sugar" }),
+          ],
+        },
+        wrapper: ({ children }: { children: React.ReactNode }) => (
+          <MemoryRouter>{children}</MemoryRouter>
+        ),
+      },
+    );
+
+    // The list has shown Sugar; the refresh drops it because another tab
+    // deleted it, while its id is still selected for the retry.
+    rerender({ items: [buildItem({ id: "item-1", name: "Flour" })] });
+    act(() => {
+      result.current.handleBulkDelete(["item-2"]);
+    });
+
+    const attempt = result.current.bulkDelete.mutateAsync("LOST", "note");
+    await expect(attempt).rejects.toBeInstanceOf(ReadableError);
+    await expect(attempt).rejects.toThrow("Sugar — Item is already deleted");
   });
 });

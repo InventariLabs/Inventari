@@ -35,6 +35,7 @@ from app.i18n.service import stated_quantity
 from . import document_types as dt
 from ._document_workflow_crud import document_of_press
 from ._document_workflow_transitions import post_new_document
+from ._po_receipt_guard import quantity_in_unit_async
 from .document_register_service import document_date_column
 from .models import Document, DocumentLine, DocumentStatus
 from .schemas import DocumentCreate, DocumentLineCreate
@@ -244,6 +245,10 @@ async def sold_at_partner_async(
     register and the document list file each dispatch under
     (``document_date_column``), so a period asked here and of the register
     names the same dispatches.
+
+    Each line's ``done_quantity`` is stated in the unit that line names,
+    which is not always the product's; the sum is put into the product's
+    stock unit before products are added up, the unit the report labels.
     """
     sold = PartnerSold(date_from=date_from, date_to=date_to)
     places = await core_api.locations.places_of_partner_async(db, org_id, partner_id)
@@ -254,10 +259,11 @@ async def sold_at_partner_async(
         await db.execute(
             select(
                 DocumentLine.product_template_id,
-                func.max(DocumentLine.name),
-                func.sum(DocumentLine.done_quantity),
-                func.sum(DocumentLine.line_value),
-                func.array_agg(func.distinct(Document.currency)),
+                DocumentLine.name,
+                DocumentLine.done_quantity,
+                DocumentLine.uom_id,
+                DocumentLine.line_value,
+                Document.currency,
             )
             .join(Document, Document.id == DocumentLine.document_id)
             .where(
@@ -272,25 +278,48 @@ async def sold_at_partner_async(
                 filed_on <= date_to,
                 DocumentLine.done_quantity > 0,
             )
-            .group_by(DocumentLine.product_template_id)
-            .order_by(func.max(DocumentLine.name))
+            .order_by(DocumentLine.name, DocumentLine.id)
         )
     ).all()
-    units = await _unit_symbols_async(
-        db, org_id, [row[0] for row in rows if row[0] is not None]
-    )
     currencies: set[str | None] = set()
-    for template_id, name, quantity, value, row_currencies in rows:
-        currencies.update(row_currencies)
-        sold.lines.append(
-            PartnerSoldLine(
-                product_template_id=template_id,
-                product_name=name,
-                quantity=quantity,
-                uom_symbol=units.get(template_id),
-                value=value,
-            )
+    quantities: dict[UUID | None, Decimal] = {}
+    values: dict[UUID | None, Decimal | None] = {}
+    names: dict[UUID | None, str | None] = {}
+    for template_id, name, done, uom_id, value, currency in rows:
+        quantity = await quantity_in_unit_async(
+            db, org_id, template_id, done or Decimal('0'), uom_id, None
         )
+        quantities[template_id] = quantities.get(template_id, Decimal('0')) + quantity
+        if value is not None:
+            values[template_id] = (values.get(template_id) or Decimal('0')) + value
+        else:
+            values.setdefault(template_id, None)
+        if name is not None and (
+            names.get(template_id) is None or name > names[template_id]
+        ):
+            names[template_id] = name
+        currencies.add(currency)
+    units = await _unit_symbols_async(
+        db,
+        org_id,
+        [template_id for template_id in quantities if template_id is not None],
+    )
+    sold.lines = [
+        PartnerSoldLine(
+            product_template_id=template_id,
+            product_name=names.get(template_id),
+            quantity=quantity,
+            uom_symbol=units.get(template_id),
+            value=values.get(template_id),
+        )
+        for template_id, quantity in sorted(
+            quantities.items(),
+            key=lambda item: (
+                names.get(item[0]) is None,
+                names.get(item[0]) or '',
+            ),
+        )
+    ]
     if len(currencies) == 1:
         sold.currency = next(iter(currencies))
     return sold

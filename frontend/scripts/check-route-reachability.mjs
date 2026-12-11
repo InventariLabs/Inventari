@@ -132,6 +132,9 @@ const DEEPLINK_ALLOWLIST = [
   // `/maker/bom` was the second formula editor, removed when composing a
   // formula moved onto the recipe screen; redirects to the catalog.
   "/maker/bom",
+  // The parent of every recipe's address, typed or cut short by hand; the
+  // list of recipes is the catalog, so it redirects there.
+  "/maker/recipes",
   // The old zone drill-down: a card on the storages list and the zone page
   // itself handed this address out, and links written then outlive the
   // screen. It now opens the storages screen with that node selected.

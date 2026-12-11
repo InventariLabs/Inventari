@@ -190,8 +190,9 @@ export default function AddItemPage() {
           </div>
 
           {/* Footer — on a phone it sticks above the bottom navigation, which
-              is fixed and would otherwise cover it. */}
-          <SheetFooter className="sticky bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px))] md:bottom-0 z-[var(--z-sticky)] pb-3 sm:rounded-b-2xl">
+              is fixed and would otherwise cover it, and keeps its padding
+              short there: two bars stand on top of each other. */}
+          <SheetFooter className="sticky bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px))] md:bottom-0 z-[var(--z-sticky)] pt-1.5 pb-1.5 md:pt-3 md:pb-3 sm:rounded-b-2xl">
             <SheetActions>
               {/* Cancel ends this task, so it names the list it belongs to
                   rather than popping the history stack: entered by address

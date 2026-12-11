@@ -2,10 +2,11 @@
 
 import re
 import unicodedata
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal, InvalidOperation
-from typing import Any, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 from uuid import UUID
 
 import pandas as pd
@@ -16,6 +17,7 @@ from app.core.contracts import ItemCreateDTO, ItemUpdateDTO, UserContextDTO
 from app.core.datetimes import DATE_FORMAT
 from app.core.exceptions import (
     AppException,
+    EntityNotFoundError,
     ServiceRejectionError,
     is_reader_facing_value_error,
     refusal_row,
@@ -37,7 +39,11 @@ from app.core.module_sdk import PRICE_MAX, refused_rows_file
 
 from ._import_dedup_service import find_item_by_serial_async
 from ._serial import serial_of, without_serial
+from ._types import ImportAnalysis, ImportOutcome
 from .status_machine import validate_transition
+
+if TYPE_CHECKING:
+    from app.models.item import Item
 
 logger = get_logger(__name__)
 
@@ -277,7 +283,7 @@ _STATUS_INDEX: dict[str, str] = {
 }
 
 
-def _sheet_status(row: Any, column: str | None) -> str | None:
+def _sheet_status(row: pd.Series, column: str | None) -> str | None:
     """A status cell as the stored code; an unknown word goes on as written,
     for the status gate to refuse by name.
 
@@ -292,7 +298,7 @@ def _sheet_status(row: Any, column: str | None) -> str | None:
     return _STATUS_INDEX.get(_normalize_header(text), text)
 
 
-def _sheet_date(row: Any, column: str | None, sheet: SheetColumns) -> str | None:
+def _sheet_date(row: pd.Series, column: str | None, sheet: SheetColumns) -> str | None:
     """A date column as a date, or a refusal naming the cell.
 
     A date column is stored as a date or refused. Text such as "kiedys w maju"
@@ -313,7 +319,7 @@ def _sheet_date(row: Any, column: str | None, sheet: SheetColumns) -> str | None
 
 
 def _sheet_warranty(
-    row: Any,
+    row: pd.Series,
     column: str | None,
     sheet: SheetColumns,
     purchase_date: str | None,
@@ -335,7 +341,9 @@ def _sheet_warranty(
     return end.strftime(DATE_FORMAT)
 
 
-def _sheet_price(row: Any, column: str | None, sheet: SheetColumns) -> Decimal | None:
+def _sheet_price(
+    row: pd.Series, column: str | None, sheet: SheetColumns
+) -> Decimal | None:
     """A price column as a number, or a refusal naming the cell.
 
     A value that does not parse is refused with its cell named. It must not be
@@ -368,7 +376,7 @@ def _suggested_mapping(headers: list[str]) -> dict[str, str]:
     return suggested
 
 
-async def analyze_equipment_import(content: bytes, filename: str) -> dict[str, Any]:
+async def analyze_equipment_import(content: bytes, filename: str) -> ImportAnalysis:
     """Headers, preview and row count, as every module's analyze reports them.
 
     The shared analyze parses the file once — the nrows preview plus a full
@@ -384,14 +392,14 @@ async def execute_equipment_import(
     db: AsyncSession,
     content: bytes,
     filename: str,
-    mapping: dict[str, Any],
+    mapping: dict[str, str],
     org_id: UUID,
     user: UserContextDTO,
     default_location_id: str | None = None,
     default_category_id: str | None = None,
     create_missing_locations: bool = True,
     create_missing_categories: bool = True,
-) -> dict[str, Any]:
+) -> ImportOutcome:
     """Import equipment items from a file with column mapping.
 
     A place or a category the sheet names and the organization has not got is
@@ -450,9 +458,10 @@ async def execute_equipment_import(
             InvalidOperation,
             InterceptorError,
             AppException,
+            EntityNotFoundError,
         ) as exc:
             founding.forget_since(mark)
-            if isinstance(exc, AppException):
+            if isinstance(exc, AppException | EntityNotFoundError):
                 # A name an archived place still holds, a limit reached: the
                 # sentence the form would answer with.
                 errors.append(explained_row(exc, mapping, row=row_num))
@@ -563,13 +572,13 @@ class _RowCells(NamedTuple):
     """
 
     name: str
-    equipment_meta: dict[str, Any]
+    equipment_meta: dict[str, str]
     purchase_price: Decimal | None
     refusals: list[Exception]
 
 
 def _read_row_cells(
-    row: Any, mapping: dict[str, Any], sheet: SheetColumns
+    row: pd.Series, mapping: dict[str, str], sheet: SheetColumns
 ) -> _RowCells:
     """Read every cell of a row, collecting the ones the importer cannot use.
 
@@ -578,7 +587,7 @@ def _read_row_cells(
     """
     refusals: list[Exception] = []
 
-    def read_cell(read: Any) -> Any:
+    def read_cell[T](read: Callable[[], T]) -> T | None:
         try:
             return read()
         except ServiceRejectionError as exc:
@@ -589,7 +598,7 @@ def _read_row_cells(
     if not name:
         refusals.append(ServiceRejectionError('import_asset_name_missing'))
 
-    equipment_meta: dict[str, Any] = {}
+    equipment_meta: dict[str, str] = {}
     for key in ('serial_number', 'asset_tag', 'model', 'notes'):
         val = row_text(row, mapping.get(key))
         if val:
@@ -631,8 +640,8 @@ def _read_row_cells(
 async def _deferred_refusals(
     db: AsyncSession,
     org_id: UUID,
-    row: Any,
-    mapping: dict[str, Any],
+    row: pd.Series,
+    mapping: dict[str, str],
     default_location_id: str | None,
     default_category_id: str | None,
     founding: _Founding,
@@ -660,7 +669,7 @@ async def _deferred_refusals(
             founded=founding.locations,
             context_tag='equipment',
         )
-    except (ServiceRejectionError, AppException) as exc:
+    except (ServiceRejectionError, AppException, EntityNotFoundError) as exc:
         refusals.append(exc)
     else:
         if not resolved:
@@ -683,7 +692,7 @@ async def _deferred_refusals(
             founded=founding.categories,
             context_tag='equipment',
         )
-    except (ServiceRejectionError, AppException) as exc:
+    except (ServiceRejectionError, AppException, EntityNotFoundError) as exc:
         refusals.append(exc)
     return refusals
 
@@ -691,8 +700,8 @@ async def _deferred_refusals(
 async def _process_row(
     *,
     db: AsyncSession,
-    row: Any,
-    mapping: dict[str, Any],
+    row: pd.Series,
+    mapping: dict[str, str],
     sheet: SheetColumns,
     org_id: UUID,
     user: UserContextDTO,
@@ -816,11 +825,11 @@ async def _process_row(
 async def _apply_update_async(
     db: AsyncSession,
     org_id: UUID,
-    item: Any,
+    item: Item,
     *,
     name: str,
     brand: str | None,
-    equipment_meta: dict[str, Any],
+    equipment_meta: dict[str, str],
     purchase_price: Decimal | None,
     user: UserContextDTO,
 ) -> None:

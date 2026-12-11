@@ -26,7 +26,8 @@
     "sort_name": "Nazwa A-Z",
     "results_one": "wynik",
     "results_few": "wyniki",
-    "results_many": "wyników"
+    "results_many": "wyników",
+    "results_other": "wyniku"
   },
   "recipe": {
     "servings": "porcje",
@@ -116,6 +117,7 @@
     "column_recipe": "Przepis",
     "column_product": "Produkt",
     "column_actions": "Powiąż",
+    "not_checked": "Jeszcze nie sprawdzono",
     "no_proposal": "Brak dopasowania",
     "select_all": "Zaznacz wszystkie propozycje",
     "select_row": "Zaznacz propozycję dla {{name}}",
@@ -226,7 +228,7 @@
       "disambiguation": "Znaleziono kilka pasujących przedmiotów — wybierz jeden:",
       "candidate_opened": "Otwarte",
       "candidate_opened_on": "Otwarte {{date}}",
-      "open_versus_sealed_hint": "Jest otwarte opakowanie i zamknięte z wcześniejszą datą — podpowiadamy wcześniejszą datę, wybór należy do Ciebie.",
+      "open_versus_sealed_hint": "Jest otwarte opakowanie i zamknięte z wcześniejszą datą — podpowiadamy otwarte opakowanie, wybór należy do Ciebie.",
       "unit_mismatch": "Niezgodne jednostki dla: {{ingredient}} — przepis prosi o {{required}} przy {{available}} na stanie (nic nie zdjęto).",
       "unit_mismatch_hint": "Zapisz przy produkcie, ile waży lub mieści jedna sztuka na stanie, i zeskanuj ponownie."
     },
@@ -271,6 +273,13 @@
       "scan": "Nie udało się zapisać skanu. Spróbuj ponownie.",
       "undo": "Nie udało się cofnąć ostatniego skanu. Spróbuj ponownie.",
       "refresh": "Nie udało się odświeżyć listy. Spróbuj ponownie."
+    },
+    "amount": {
+      "change": "Pobierz inną ilość",
+      "proposed": "Według przepisu potrzeba jeszcze {{quantity}} {{uom}}",
+      "label": "Zużyta ilość",
+      "label_with_unit": "Zużyta ilość ({{uom}})",
+      "take": "Pobierz tę ilość"
     }
   },
   "actions": {
@@ -366,7 +375,11 @@
     "duration_minutes_one": "{{count}} min",
     "duration_minutes_few": "{{count}} min",
     "duration_minutes_many": "{{count}} min",
-    "duration_minutes_other": "{{count}} min"
+    "duration_minutes_other": "{{count}} min",
+    "leftovers_put_away_one": "Odłożono {{count}} porcję",
+    "leftovers_put_away_few": "Odłożono {{count}} porcje",
+    "leftovers_put_away_many": "Odłożono {{count}} porcji",
+    "leftovers_put_away_other": "Odłożono {{count}} porcji"
   },
   "image": {
     "unavailable": "Nie udało się wczytać zdjęcia tego przepisu",
@@ -386,7 +399,10 @@
   },
   "cost": {
     "title": "Szacowany koszt",
-    "per_servings": "na {{servings}} porcji",
+    "per_servings_one": "za {{count}} porcję",
+    "per_servings_few": "za {{count}} porcje",
+    "per_servings_many": "za {{count}} porcji",
+    "per_servings_other": "za {{count}} porcji",
     "coverage": "{{pct}}% składników z cenami",
     "mixed_currencies": "Ceny w różnych walutach",
     "no_data": "Brak danych cenowych dla tego przepisu",
@@ -486,7 +502,7 @@
     "example_replace_message": "Przykład zastąpi JSON, który jest w polu.",
     "example_replace_confirm": "Zastąp",
     "invalid_json": "Wklejony tekst nie jest poprawnym JSON-em",
-    "ai_connection_required": "Wczytanie przepisu ze strony wymaga połączenia AI — cel „{{purpose}}” nie jest jeszcze skonfigurowany.",
+    "ai_connection_required": "Wczytanie przepisu ze strony wymaga połączenia AI.",
     "set_up_ai_connection": "Skonfiguruj w Ustawieniach → Połączenia AI",
     "import_error_ai_not_configured": "Import nieudany: „{{purpose}}” wymaga połączenia AI, a żadnego jeszcze nie ustawiono. Skonfiguruj je w Ustawieniach → Połączenia AI."
   },
@@ -970,5 +986,26 @@
   "background": {
     "pantry": "Spiżarnia",
     "shopping": "Lista zakupów"
+  },
+  "leftovers": {
+    "open": "Odłóż resztki",
+    "open_named": "Odłóż resztki: gotowanie {{date}}",
+    "title": "Odłóż resztki",
+    "product": "Trafi na stan jako",
+    "product_placeholder": "Znajdź lub dodaj danie",
+    "create_product": "Dodaj „{{name}}” jako nowy produkt",
+    "portions": "Liczba porcji, które zostały",
+    "too_many_one": "Do odłożenia została tylko {{count}} porcja",
+    "too_many_few": "Do odłożenia zostały tylko {{count}} porcje",
+    "too_many_many": "Do odłożenia zostało tylko {{count}} porcji",
+    "too_many_other": "Do odłożenia zostało tylko {{count}} porcji",
+    "amount": "Ile tego jest ({{uom}})",
+    "location": "Gdzie",
+    "location_placeholder": "Wybierz miejsce",
+    "date": "Zużyć do",
+    "date_hint": "Puste pole: datę wyznaczy trwałość produktu, jeśli ją ma.",
+    "save": "Odłóż",
+    "saved": "Resztki są na stanie jako {{product}}",
+    "guardName": "Odkładanie resztek"
   }
 }

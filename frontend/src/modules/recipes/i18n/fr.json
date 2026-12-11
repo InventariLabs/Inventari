@@ -101,6 +101,7 @@
     "column_recipe": "Recette",
     "column_product": "Produit",
     "column_actions": "Lier",
+    "not_checked": "Pas encore vérifié",
     "no_proposal": "Aucune correspondance",
     "select_all": "Sélectionner toutes les propositions",
     "select_row": "Sélectionner la proposition pour {{name}}",
@@ -207,7 +208,7 @@
       "disambiguation": "Plusieurs articles trouvés – sélectionnez-en un :",
       "candidate_opened": "Ouvert",
       "candidate_opened_on": "Ouvert le {{date}}",
-      "open_versus_sealed_hint": "Un emballage ouvert et un emballage fermé qui expire plus tôt : la date la plus proche est proposée, le choix vous appartient.",
+      "open_versus_sealed_hint": "Un emballage ouvert et un emballage fermé qui expire plus tôt : l'emballage ouvert est proposé, le choix vous appartient.",
       "unit_mismatch": "Unités incompatibles pour {{ingredient}} : la recette demande {{required}} pour {{available}} en stock (rien n’a été prélevé).",
       "unit_mismatch_hint": "Renseignez sur le produit le poids ou le contenu d’une unité de stock, puis scannez à nouveau."
     },
@@ -246,6 +247,13 @@
       "scan": "Impossible d'enregistrer le scan. Réessayez.",
       "undo": "Impossible d'annuler le dernier scan. Réessayez.",
       "refresh": "Impossible d'actualiser la liste. Réessayez."
+    },
+    "amount": {
+      "change": "Prélever une autre quantité",
+      "proposed": "La recette demande encore {{quantity}} {{uom}}",
+      "label": "Quantité utilisée",
+      "label_with_unit": "Quantité utilisée ({{uom}})",
+      "take": "Prélever cette quantité"
     }
   },
   "actions": {
@@ -331,7 +339,10 @@
     "no_items_picked": "Aucun ingrédient collecté",
     "document_link": "Voir le document",
     "duration_minutes_one": "{{count}} min",
-    "duration_minutes_other": "{{count}} min"
+    "duration_minutes_other": "{{count}} min",
+    "leftovers_put_away_one": "{{count}} portion rangée",
+    "leftovers_put_away_many": "{{count}} portions rangées",
+    "leftovers_put_away_other": "{{count}} portions rangées"
   },
   "image": {
     "unavailable": "L'image de cette recette n'a pas pu être chargée",
@@ -351,7 +362,8 @@
   },
   "cost": {
     "title": "Coût estimé",
-    "per_servings": "pour {{servings}} portions",
+    "per_servings_one": "pour {{count}} portion",
+    "per_servings_other": "pour {{count}} portions",
     "coverage": "{{pct}} % des ingrédients avec prix",
     "mixed_currencies": "Prix en devises mixtes",
     "no_data": "Aucune donnée de prix disponible pour cette recette",
@@ -443,7 +455,7 @@
     "example_replace_message": "L'exemple remplacerait le JSON saisi dans le champ.",
     "example_replace_confirm": "Remplacer",
     "invalid_json": "Le texte collé n'est pas un JSON valide",
-    "ai_connection_required": "Lire une recette depuis une page nécessite une connexion IA — « {{purpose}} » n'est pas encore configurée.",
+    "ai_connection_required": "Lire une recette depuis une page nécessite une connexion IA.",
     "set_up_ai_connection": "En créer une dans Paramètres → Connexions IA",
     "import_error_ai_not_configured": "Échec de l'import : « {{purpose}} » nécessite une connexion IA, et aucune n'est encore configurée. Configurez-en une dans Paramètres → Connexions IA."
   },
@@ -877,5 +889,25 @@
   "background": {
     "pantry": "Garde-manger",
     "shopping": "Liste de courses"
+  },
+  "leftovers": {
+    "open": "Ranger les restes",
+    "open_named": "Ranger les restes : cuisiné le {{date}}",
+    "title": "Ranger les restes",
+    "product": "Entre en stock sous",
+    "product_placeholder": "Chercher ou ajouter le plat",
+    "create_product": "Ajouter « {{name}} » comme nouveau produit",
+    "portions": "Portions restantes",
+    "too_many_one": "Il ne reste que {{count}} portion à ranger",
+    "too_many_many": "Il ne reste que {{count}} portions à ranger",
+    "too_many_other": "Il ne reste que {{count}} portions à ranger",
+    "amount": "Quelle quantité ({{uom}})",
+    "location": "Où",
+    "location_placeholder": "Choisir un emplacement",
+    "date": "À consommer avant",
+    "date_hint": "Si le champ reste vide, la date suit la durée de conservation du produit, s’il en a une.",
+    "save": "Ranger",
+    "saved": "Les restes sont en stock sous {{product}}",
+    "guardName": "Ranger les restes"
   }
 }

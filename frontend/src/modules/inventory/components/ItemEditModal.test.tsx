@@ -1119,6 +1119,31 @@ describe("the unit of a record that holds stock", () => {
 
     expect(picker).toBeDisabled();
   });
+
+  it("keeps the stock amount a quantity when the unit is a weight", async () => {
+    server.use(
+      http.get("/api/v1/items/:id", () =>
+        HttpResponse.json({
+          id: "1",
+          name: "Test Item",
+          quantity: "5",
+          // Kilogram, from the uoms the test server serves.
+          uom_id: "2",
+          added_date: new Date().toISOString(),
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        }),
+      ),
+    );
+    render(<ItemEditModal itemId="1" onClose={() => {}} />);
+    await screen.findByDisplayValue(/Test Item/i);
+
+    // The stock amount is not the weight of one piece: it keeps the name the
+    // new-product form and the product page give it, and the picker beside it
+    // says "kg".
+    expect(await screen.findByLabelText("Quantity")).toHaveValue(5);
+    expect(screen.queryByLabelText("Net weight")).not.toBeInTheDocument();
+  });
 });
 
 describe("ItemEditModal saved over by somebody else", () => {

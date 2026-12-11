@@ -6,14 +6,23 @@
  * ~389 KiB gzip of translations alone and grew linearly with the number of
  * modules, and nothing in the build failed when it did. This script reads
  * `dist/` the way a browser does — index.html, then the closure of its
- * static imports — and fails the build when the two paid paths outgrow
- * their budgets:
+ * static imports — and fails the build when the paid paths outgrow their
+ * budgets:
  *
- *   initial      — what a signed-out visitor downloads before anything
- *                  renders: index.html plus the closure of the entry chunk.
- *   appFirstPaint — the same plus the App tree's closure and the heaviest
- *                  single language file, which i18next preloads before the
- *                  first render. This is the signed-in reader's price.
+ *   initial      — index.html plus the closure of the entry chunk.
+ *   signIn       — what a page reached without an account downloads before it
+ *                  renders, short of the page's own chunk: initial, the App
+ *                  tree's closure and the reader's core translations.
+ *   appFirstPaint — the signed-in start: signIn plus, in the reader's
+ *                  language, the catalog of each module the measured
+ *                  organization has on (`modules` in phone-budget.json). No
+ *                  other module's catalog is downloaded, so none is priced;
+ *                  the report adds what every module on would cost.
+ *
+ * A reader pays for one language, their own. English is the fallback and is
+ * fetched only when a key misses, so a non-English reader does not pay for
+ * it; the report prints both readers' figures, and a budget covers the
+ * heavier one.
  *
  * Chunk sizes drift a few KiB between builds; the budgets sit one step
  * above the measured values so ordinary churn stays green and a regression
@@ -970,10 +979,112 @@ const dist = join(root, "dist");
  * 426.0 of 430, launcher 440.9 of 445, start 711.7 of 715, receive 510.0 of
  * 515, issue 663.3 of 665, history 682.5 of 685, products 541.4 of 695,
  * initial 197.7 of 245).
+ *
+ * Re-measured 2026-12-10 on the branch that fetches English only when a key
+ * misses and loads the camera reader with the camera: a Polish reader's app
+ * first paint is 421.4 KiB gz and an English reader's 397.7, where the Polish
+ * reader stood at 569.5 with the English fallback behind it and the English
+ * reader at 397.6. What moved is what a reader downloads before the first
+ * screen, not new code: the Polish file stays at 171.9 and English at 148.2,
+ * and only one of them is fetched now. The camera reader's two chunks (104.6
+ * and 45.6) leave the screens that draw a scan button but only load it when
+ * a camera opens: start measures 563.0, issue 514.6 and history 533.7, down
+ * from 712.0, 663.6 and 682.8. Those three phone budgets move down a step of
+ * five, to 565, 520 and 535; the others stand as they were (login 426.4 of
+ * 430, launcher 441.3 of 445, receive 510.4 of 515, products 541.8 of 695,
+ * initial 197.8 of 245).
+ *
+ * Re-measured 2026-12-10 on the branch that loads each module's translations
+ * apart from the core's. One language was one chunk, 172 KiB gz in Polish, and
+ * a sign-in page waited for all of it; now it fetches the core's 51 and the
+ * signed-in app fetches the core's and every module's catalog. Before, on the
+ * same tree: initial 197.9, app first paint 421.6, login 426.6, launcher
+ * 441.5, start 563.2, receive 510.6, issue 514.8, history 534.0, products
+ * 542.5. After: initial 198.9 (the entry names 126 more files), sign-in 301.8,
+ * app first paint 423.4 (files compressed apart share less), login 306.8,
+ * launcher 443.3, start 565.0, receive 512.4, issue 516.6, history 535.8,
+ * products 544.3. The sign-in budget is new, 305; the login phone budget moves
+ * down to 310; start and history, which stood within 2 KiB of theirs, move a
+ * step of five, to 570 and 540.
+ *
+ * Re-measured 2026-12-11 on the merge of the one data table and list-state
+ * hook with the line that receives a line in several lots: each fits under
+ * the receive budget alone (the line 514.1 of 515, the branch 513.6 on its
+ * own base), but together they measure 515.1. The branch adds Table, Th,
+ * TableOrCards and useFilteredList to the module SDK, which the receive
+ * screen loads for useLocationOffer; that chunk grows from 13.4 to 14.8 KiB
+ * gz. It is the task's own public API, not a module that walked in. The
+ * receive phone budget moves a step of five, to 520; the other screens stand
+ * under theirs (app first paint 423.8 of 425, login 306.9 of 310, launcher
+ * 443.7 of 445, start 566.5 of 570, issue 518.1 of 520, history 537.3 of 540,
+ * products 544.5 of 695, initial 198.9 of 245).
+ *
+ * Re-measured 2026-12-11 on the development line that loads each module's
+ * translations apart from the core's and splits a receipt line into lots: the
+ * seven core screens measure login 3520 ms / 300.9 KiB on the wire, launcher
+ * 6057 / 522.5, start 5547 / 584.9, receive 6552 / 539.9, issue 7070 / 543.0,
+ * history 5556 / 562.4 and products 5569 / 572.9 (medians of three on a host
+ * at load 16.7 on 24 cores). The build measures login 307.0, launcher 443.7,
+ * start 565.5, receive 514.1, issue 517.1, history 536.3 and products 544.8
+ * KiB gz, against app first paint 423.8.
+ *
+ * The products screen measured 498.2 KiB gz when it was last weighed at
+ * v0.11.0, and the 46.6 it gained since is 33.7 of translated copy in the
+ * per-language files every signed-in first paint loads (139.4 to 173.1), 4.8
+ * of shared code (initial plus the App chunk, 245.9 to 250.7) and 8.2 of the
+ * screen's own code. Of the 195 its ceiling gained since that release, 155 was
+ * added for the barcode camera: 500 to 610 for the first decoder, 107 KiB gz,
+ * and 640 to 685 for the second, 45.1 KiB. The camera reader loads only when a
+ * camera opens, so the list's first load fell from about 690 to 538, but the
+ * ceiling kept that room; 145 of it comes back, from 695 to 550 — a step of
+ * five above the 544.8 build. The eager English fallback never entered a screen
+ * budget, so it is not the source of this room.
+ *
+ * Re-measured 2026-12-11 on the merge of the Polish plural forms with the
+ * development line: the line alone measures app first paint 424.961 of 425,
+ * 0.039 KiB of headroom, and the forms the key check now demands — ten unit
+ * names in the core catalogue and `results_other` in the recipes one — add
+ * 0.075 KiB gz of the Polish file the first paint loads. The merge measures
+ * 425.036. Ordinary builds drift by tenths, so a ceiling with no room
+ * left fails its next copy change; app first paint moves one step, 425 to
+ * 430. The phone screens stand under theirs (login 307.7, launcher 444.9,
+ * start 567.9, receive 516.5, issue 519.6, history 538.7, products 545.8).
+ *
+ * Re-measured 2026-12-11 on the merge of those plural forms with the branch
+ * that keeps the purchase price where a location tracks it: the forms leave
+ * the launcher at 444.9 of 445, and the branch's longer description of the
+ * "Show inventory value" switch — one sentence more, in six languages, in
+ * the stats catalogue every signed-in screen loads — takes it to 445.0. It
+ * is copy, not an import that walked into the screen. The launcher phone
+ * budget moves a step of five, to 450, beside a fresh measurement (launcher
+ * 6012 ms, 524.6 KiB on the wire); the others stand under theirs (app first
+ * paint 425.1 of 430, login 307.7 of 310, start 568.0 of 570, receive 516.6
+ * of 520, issue 519.7 of 520, history 538.8 of 540, products 546.1 of 550).
+ *
+ * Re-measured 2026-12-11 on the branch that downloads the catalogs of the
+ * modules switched on and no others. The measured organization is the
+ * warehouse profile phone-budget.json names, 11 of the 21 module catalogs. A
+ * Polish reader's app first paint is 379.9 KiB gz, against 425.1 with all 21
+ * on; with the three modules that are warehouse, equipment and recipes on top
+ * of the ones always on it is 374.5, and with shopping lists, stock takes and
+ * recipes 332.2. The screens measure login 307.8, launcher 399.8, start 522.8,
+ * receive 471.4, issue 474.4, history 493.6 and products 500.7; initial 199.1
+ * and sign-in 302.8 read no module catalog. The budgets that price one move
+ * down to the first step of five that leaves 2 KiB: app first paint 385,
+ * launcher 405, start 525, receive 475, issue 480, history 500, products 505.
+ * Copy in a module outside the list moves none of them.
+ *
+ * Re-measured 2026-12-11 on the merge of that line with the branch that closes
+ * small recipe, production and settings findings: its copy in the maker and
+ * recipes catalogs takes app first paint from 379.9 to 380.0, still under the
+ * 385 the line set, and the phone screens stand under theirs (login 307.9 of
+ * 310, launcher 399.9 of 405, start 523.0 of 525, receive 471.6 of 475, issue
+ * 474.6 of 480, history 493.7 of 500, products 501.0 of 505).
  */
 const BUDGETS = {
   initial: 245,
-  appFirstPaint: 425,
+  signIn: 305,
+  appFirstPaint: 385,
 };
 
 /**
@@ -1048,29 +1159,90 @@ if (!appChunk) {
 }
 const appFiles = closure([`assets/${appChunk}`]);
 
-// One language file is preloaded before the first render; the heaviest is
-// the honest number.
-const languageFiles = readdirSync(distDir)
-  .filter((name) => /^i18n-[a-z-]+[\w-]*\.js$/.test(name))
-  .map((name) => ({ name, gzip: gz(join(distDir, name)) }))
-  .sort((a, b) => b.gzip - a.gzip);
+// One language's files are fetched before the first render: the reader's own.
+// The core's chunk is what every page waits for; the signed-in application
+// waits for the catalogs of the modules switched on, one chunk each
+// (vite.config.ts names both).
+const coreKib = {};
+const moduleKib = {};
+for (const name of readdirSync(distDir)) {
+  const core = name.match(/^i18n-core-([a-z]{2,3})-.+\.js$/);
+  if (core) {
+    coreKib[core[1]] = (coreKib[core[1]] ?? 0) + gz(join(distDir, name));
+  }
+  // A module's name has no hyphen; the hash after it may.
+  const own = name.match(/^i18n-module-([a-z]{2,3})-([a-z0-9_]+)-.+\.js$/);
+  if (own) {
+    const [, language, module] = own;
+    moduleKib[module] ??= {};
+    moduleKib[module][language] = gz(join(distDir, name));
+  }
+}
+if (Object.keys(coreKib).length === 0) {
+  console.error(
+    "check-bundle-budget: no i18n-core-*.js chunk in dist/assets — unexpected build shape.",
+  );
+  process.exit(2);
+}
+// Modules ship catalogs too; without them in chunks, the two starts would be
+// priced the same and the split this script measures would have been undone.
+if (Object.keys(moduleKib).length === 0) {
+  console.error(
+    "check-bundle-budget: no i18n-module-*.js chunk in dist/assets — unexpected build shape.",
+  );
+  process.exit(2);
+}
+// A name that matches no chunk would be priced at nothing and pass.
+const measuredModules = PHONE_BUDGET.modules ?? [];
+const unknownModules = measuredModules.filter((name) => !moduleKib[name]);
+if (measuredModules.length === 0 || unknownModules.length > 0) {
+  console.error(
+    "check-bundle-budget: `modules` in phone-budget.json has to name the " +
+      "modules the measured organization has on" +
+      (unknownModules.length > 0
+        ? `; no i18n-module-*.js chunk for ${unknownModules.join(", ")}.`
+        : "."),
+  );
+  process.exit(2);
+}
 
 const initialKib = initialFiles.reduce((sum, f) => sum + gz(join(dist, f)), 0);
 const appOnlyKib = appFiles
   .filter((f) => !initialFiles.includes(f))
   .reduce((sum, f) => sum + gz(join(dist, f)), 0);
-const languageKib = languageFiles[0]?.gzip ?? 0;
-const appFirstPaintKib = initialKib + appOnlyKib + languageKib;
 
-// A screen's price is the signed-in first paint plus the closure of its own
-// lazy chunks — the part nothing else on the way in had already paid for.
+// A start's price for the English reader and for the worst other one: not the
+// single heaviest file, but the language whose files together cost the most.
+function startKib(modules) {
+  const priced = (language) =>
+    initialKib +
+    appOnlyKib +
+    (coreKib[language] ?? 0) +
+    modules.reduce((sum, name) => sum + (moduleKib[name][language] ?? 0), 0);
+  const english = priced("en");
+  const [language, other] = Object.keys(coreKib)
+    .filter((code) => code !== "en")
+    .map((code) => [code, priced(code)])
+    .sort((a, b) => b[1] - a[1])[0] ?? ["en", english];
+  return { english, language, other, worst: Math.max(english, other) };
+}
+const signIn = startKib([]);
+const signedIn = startKib(measuredModules);
+const everyModule = Object.keys(moduleKib);
+const allOn = startKib(everyModule);
+
+// A screen's price is the start that leads to it — `signedOut` screens in
+// phone-budget.json take the sign-in one — plus the closure of its own lazy
+// chunks: the part nothing else on the way in had already paid for.
 const chunkNamed = (prefix) =>
   readdirSync(distDir).find((name) =>
     new RegExp(`^${prefix}-[\\w-]+\\.js$`).test(name),
   );
 const screenKib = {};
 const screenErrors = [];
-for (const [screen, { chunks }] of Object.entries(PHONE_BUDGET.screens)) {
+for (const [screen, { chunks, signedOut }] of Object.entries(
+  PHONE_BUDGET.screens,
+)) {
   const paid = new Set([...initialFiles, ...appFiles]);
   let own = 0;
   for (const prefix of chunks) {
@@ -1085,7 +1257,7 @@ for (const [screen, { chunks }] of Object.entries(PHONE_BUDGET.screens)) {
       own += gz(join(dist, file));
     }
   }
-  screenKib[screen] = appFirstPaintKib + own;
+  screenKib[screen] = (signedOut ? signIn : signedIn).worst + own;
 }
 
 const report = (label, value, budget) => {
@@ -1096,11 +1268,26 @@ const report = (label, value, budget) => {
 };
 
 console.log("check-bundle-budget:");
-report("initial", initialKib, BUDGETS.initial);
-report("appFirstPaint", appFirstPaintKib, BUDGETS.appFirstPaint);
+const totals = {
+  initial: initialKib,
+  signIn: signIn.worst,
+  appFirstPaint: signedIn.worst,
+};
+for (const [name, value] of Object.entries(totals)) {
+  report(name, value, BUDGETS[name]);
+}
+const readers = ({ english, language, other }) =>
+  `English ${english.toFixed(1)} KiB gz; ${language} ${other.toFixed(1)} KiB gz`;
+console.log(`         sign-in, one language per reader: ${readers(signIn)}`);
 console.log(
-  `         heaviest language: ${languageFiles[0]?.name ?? "none"} ${languageKib.toFixed(1)} KiB gz; ` +
-    `App chunk ${appChunk} adds ${appOnlyKib.toFixed(1)} KiB gz over initial`,
+  `         signed in, one language per reader: ${readers(signedIn)}`,
+);
+console.log(
+  `         signed in with all ${everyModule.length} module catalogs ` +
+    `instead of ${measuredModules.length}: ${readers(allOn)}`,
+);
+console.log(
+  `         App chunk ${appChunk} adds ${appOnlyKib.toFixed(1)} KiB gz over initial`,
 );
 
 console.log(
@@ -1110,10 +1297,9 @@ for (const [screen, kibValue] of Object.entries(screenKib)) {
   report(screen, kibValue, PHONE_BUDGET.screens[screen].budget.jsKiB);
 }
 
-const breaches = Object.entries({
-  initial: initialKib,
-  appFirstPaint: appFirstPaintKib,
-}).filter(([name, value]) => value > BUDGETS[name]);
+const breaches = Object.entries(totals).filter(
+  ([name, value]) => value > BUDGETS[name],
+);
 
 const screenBreaches = Object.entries(screenKib).filter(
   ([screen, value]) => value > PHONE_BUDGET.screens[screen].budget.jsKiB,

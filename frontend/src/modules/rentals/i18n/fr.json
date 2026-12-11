@@ -64,11 +64,11 @@
     "all": "Toutes",
     "empty": "Aucune réservation ne correspond.",
     "emptyHint": "Modifiez la recherche ou le statut, ou créez une nouvelle réservation.",
-    "noBookings": "Aucune réservation pour l’instant.",
-    "noBookingsHint": "Les réservations apparaîtront ici dès qu’elles seront créées.",
     "partnerFilter": "Réservations de ce partenaire",
     "itemFilter": "Réservations de cet équipement",
-    "clearFilter": "Afficher toutes les réservations"
+    "clearFilter": "Afficher toutes les réservations",
+    "nothingYet": "Aucune réservation pour l’instant.",
+    "nothingYetHint": "Ajoutez d’abord votre matériel, puis appuyez sur « Nouvelle réservation »."
   },
   "calendar": {
     "previous": "Deux semaines précédentes",
@@ -91,8 +91,6 @@
     "equipment": "Matériel",
     "empty": "Aucun matériel ne correspond à ces filtres.",
     "emptyHint": "Modifiez le filtre de modèle ou de catégorie ci-dessus.",
-    "noEquipment": "Aucun matériel à louer pour l’instant.",
-    "noEquipmentHint": "Le matériel disponible à la location apparaîtra ici.",
     "anyUnitNote": "La ligne « n’importe quel bien » est une réservation sur un modèle : le système garde assez de biens libres, et le scan à la remise choisit le bien précis.",
     "noModel": "Sans modèle",
     "units_one": "{{count}} bien",
@@ -101,7 +99,9 @@
     "inService_other": "{{count}} en service",
     "anyUnit": "n’importe quel bien",
     "anyUnitLabel_one": "{{name}} · {{quantity}} bien",
-    "anyUnitLabel_other": "{{name}} · {{quantity}} biens"
+    "anyUnitLabel_other": "{{name}} · {{quantity}} biens",
+    "nothingYet": "Aucun matériel pour l’instant.",
+    "nothingYetHint": "Ajoutez votre premier équipement et il apparaîtra ici."
   },
   "form": {
     "newTitle": "Nouvelle réservation",
@@ -127,6 +127,10 @@
     "windowOrder": "Le retour suit le retrait",
     "bufferHint": "Entre deux réservations du même modèle, le système laisse les heures tampon réglées pour le modèle ou sa catégorie.",
     "what": "Quoi",
+    "noEquipment": "Aucun équipement à réserver pour le moment",
+    "noEquipmentHint": "Ajoutez d'abord de l'équipement ; il apparaîtra ensuite ici avec ses unités.",
+    "addEquipment": "Ajouter de l'équipement",
+    "needEquipment": "Ajoutez d'abord de l'équipement ; il n'y a encore rien à réserver.",
     "modelLine": "Modèle",
     "assetLine": "Bien",
     "model": "Modèle",
@@ -161,14 +165,14 @@
     "timeOf": "{{label}} : heure",
     "heldBy_one": "Retenu par une réservation de modèle : {{name}} ({{count}} bien)",
     "heldBy_other": "Retenu par une réservation de modèle : {{name}} ({{count}} biens)",
-    "modelWithCount": "{{model}} × {{quantity}}",
     "kitLine": "Kit",
     "chooseKit": "Choisir un kit",
-    "kitHint": "Un kit se réserve en une ligne ; sa disponibilité vient de ses membres, et un scan à la remise emporte tout le kit.",
+    "kitHint": "Un kit se réserve en une ligne ; un scan à la remise emporte tout le kit.",
     "duplicateUnit": "Cet équipement figure déjà sur une autre ligne. Supprimez l'une des deux.",
     "bookAgainHint": "Copié depuis la réservation de {{name}}. Choisissez de nouvelles dates et vérifiez les lignes avant d'enregistrer.",
     "openRepair": "Ouvrir la réparation",
-    "openRepairNamed": "Ouvrir la réparation : {{name}}"
+    "openRepairNamed": "Ouvrir la réparation : {{name}}",
+    "needLine": "Choisissez ce qui est prêté"
   },
   "detail": {
     "title": "Réservation",
@@ -221,7 +225,9 @@
     "returnSelected_other": "Rendre {{count}} unités",
     "staysOut": "Reste dehors — non rendu maintenant",
     "partlyReturned": "Rendus jusqu'ici",
-    "returnedOf": "{{returned}} sur {{total}} unités"
+    "returnedOf": "{{returned}} sur {{total}} unités",
+    "windowPassed": "La période de cette réservation est passée, le matériel ne peut plus être remis. Prolongez-la ou annulez-la.",
+    "keepBooking": "Garder la réservation"
   },
   "pickup": {
     "title": "Remise",
@@ -269,7 +275,9 @@
       "service": "Service"
     },
     "bookingInTheWay": "Une réservation retient ce bien sur cette période :",
-    "deleteNamed": "Supprimer le blocage de {{name}}"
+    "deleteNamed": "Supprimer le blocage de {{name}}",
+    "delete": "Supprimer le blocage",
+    "deleteConfirmMessage": "{{name}} pourra de nouveau être réservé sur cette période."
   },
   "buffers": {
     "title": "Temps tampon",
@@ -283,16 +291,18 @@
     "before": "Heures avant",
     "after": "Heures après",
     "save": "Enregistrer la règle",
-    "deleteNamed": "Supprimer la règle de {{name}}"
+    "deleteNamed": "Supprimer la règle de {{name}}",
+    "delete": "Supprimer la règle",
+    "deleteConfirmMessage": "Les réservations de {{name}} pourront alors se suivre sans cet intervalle.",
+    "chooseCategory": "Choisir une catégorie"
   },
   "guide": {
-    "title": "Guide",
     "heading": "Comment prêter du matériel",
-    "intro": "Une réservation promet des biens pour une période ; la remise et le retour sont les deux scans autour.",
+    "intro": "Réservez le matériel, remettez-le puis reprenez-le.",
     "steps": {
       "book": {
         "title": "Réserver",
-        "body": "Nouvelle réservation : qui le prend, retrait et retour, puis un modèle avec un nombre ou un bien précis. La feuille refuse une ligne qui ne tient pas et propose moins de biens ou la période libre la plus proche."
+        "body": "Appuyez sur « Nouvelle réservation ». Choisissez qui, quand et quoi : un modèle et un nombre, ou un bien précis. S’il n’est pas libre, prenez-en moins ou changez de date."
       },
       "handOut": {
         "title": "Remettre",
@@ -300,30 +310,30 @@
       },
       "takeBack": {
         "title": "Récupérer",
-        "body": "Enregistrez l’état de chaque bien. « Endommagé » et « À réparer » retirent le bien de la circulation vers la réparation : le premier jusqu’à la clôture de la réparation dans le registre, sans date de retour, le second jusqu’à la date indiquée. Si une réservation ultérieure perd son bien, l’écran propose de la déplacer ou de terminer un blocage avant elle."
+        "body": "Enregistrez l’état de chaque bien. « Endommagé » l’envoie en réparation jusqu’à sa clôture, « À réparer » jusqu’à la date indiquée. Si une réservation ultérieure perd son bien, vous pouvez la déplacer ou terminer un blocage avant elle."
       },
       "late": {
         "title": "Surveiller les retards",
-        "body": "Aujourd’hui liste les remises et retours du jour et tout prêt dépassé. Le retard se lit dans la période ; aucun statut ne peut diverger."
+        "body": "Aujourd’hui montre ce qu’il faut remettre, reprendre et ce qui est en retard. Reprenez un matériel en retard ou prolongez."
       },
       "kits": {
         "title": "Kits",
-        "body": "Un kit est un ensemble nommé d'équipements et de modèles. Réservez-le en une ligne ; sa disponibilité vient de ses membres, donc il est indisponible dès que l'un d'eux est pris. Scannez le code du kit à la remise et tout l'ensemble part d'un coup."
+        "body": "Un kit réunit ce que vous prêtez ensemble, par exemple une tente et son réchaud. Choisissez-le à la réservation et scannez son code à la remise."
       },
       "borrower": {
         "title": "Emprunteurs sans compte",
-        "body": "Une réservation peut désigner un partenaire, un membre ou une personne extérieure au système. Un nom donné avec une adresse e-mail est enregistré comme partenaire, si vous avez le droit d'en ajouter, et la réservation suivante rejoint le même historique. La fiche d'un partenaire montre ses locations passées et à venir, et la chronologie d'un équipement montre les réservations dont il a fait partie."
+        "body": "Une réservation peut être au nom d’un partenaire, d’un membre ou d’une autre personne. Un nom avec e-mail est enregistré comme partenaire, si vous pouvez en ajouter, et réunit son historique."
       }
     },
     "rulesTitle": "Règles tenues par le module",
     "rules": {
-      "buffer": "Les heures tampon autour d’une réservation appartiennent au modèle ou à sa catégorie ; le bien n’y est pas réservable.",
-      "block": "Un blocage manuel ou de service ne peut pas couvrir une réservation existante, et une réservation ne peut pas entrer dans un blocage.",
-      "overdue": "Le retard se lit dans la période et le statut, jamais stocké ; prolonger déplace aussi le retour attendu de la remise.",
-      "partial": "Une réservation peut revenir en partie : les unités encore dehors la gardent remise et en retard, celles qui sont revenues sont libres aussitôt.",
-      "kits": "Un kit ne peut pas être réservé tant que l'un de ses éléments est occupé. Il se réserve et se remet en un seul ensemble ; ses unités peuvent revenir ensemble ou une par une.",
-      "reminders": "L'emprunteur reçoit un rappel par e-mail avant la fin de la période, puis une fois par jour tant que la réservation est en retard, à l'heure de l'organisation.",
-      "bookAgain": "« Réserver à nouveau » copie l'emprunteur et les lignes d'une réservation terminée dans un nouveau brouillon avec de nouvelles dates ; rien n'est enregistré avant « Réserver »."
+      "buffer": "Les heures tampon, par modèle ou catégorie, laissent le bien libre autour d’une réservation.",
+      "block": "Un blocage et une réservation ne peuvent pas se chevaucher.",
+      "overdue": "Prolonger une réservation déplace aussi la date de retour.",
+      "partial": "Une réservation peut revenir en partie : ce qui est revenu est libre aussitôt.",
+      "kits": "Un kit n’est pas réservable tant qu’un de ses éléments est occupé. Ses unités peuvent revenir ensemble ou une par une.",
+      "reminders": "L’emprunteur reçoit un e-mail avant le retour, puis chaque jour de retard.",
+      "bookAgain": "« Réserver à nouveau » copie une réservation terminée dans un brouillon. Rien n’est enregistré avant « Réserver »."
     },
     "back": "Retour à aujourd’hui"
   },
@@ -351,7 +361,6 @@
     "past": "Passées"
   },
   "kits": {
-    "title": "Kits",
     "new": "Nouveau kit",
     "edit": "Modifier le kit",
     "empty": "Aucun kit pour l'instant.",

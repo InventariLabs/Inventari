@@ -9,6 +9,7 @@ import pytest
 from pydantic import BaseModel, ValidationError, field_validator
 
 from app.core.exceptions import (
+    PeriodClosedError,
     QuotaExceededError,
     ServiceRejectionError,
     catalogue_refusal,
@@ -46,8 +47,9 @@ def _invalid(**cells) -> ValidationError:
         (catalogue_refusal('import_line_name_missing'), 'IMPORT_LINE_NAME_MISSING'),
         (_invalid(name='a', sku='keyed'), 'IMPORT_LINE_NAME_MISSING'),
         (RuntimeError('unforeseen'), 'IMPORT_ROW_FAILED'),
+        (ValueError('badly formed hexadecimal UUID string'), 'IMPORT_ROW_FAILED'),
     ],
-    ids=['keyed', 'envelope', 'keyed-inside-validation', 'unforeseen'],
+    ids=['keyed', 'envelope', 'keyed-inside-validation', 'unforeseen', 'builtin'],
 )
 def test_a_catalogue_refusal_is_reported_with_its_code(refusal, code):
     row = explained_row(refusal, {}, row=3)
@@ -59,7 +61,7 @@ def test_a_catalogue_refusal_is_reported_with_its_code(refusal, code):
 @pytest.mark.parametrize(
     'refusal',
     [
-        ValueError('a sentence of its own'),
+        PeriodClosedError('a sentence of its own'),
         _invalid(sku='plain'),
         QuotaExceededError('the limit is reached'),
     ],

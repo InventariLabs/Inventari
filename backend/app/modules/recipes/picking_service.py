@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts.events import RecipePickingCompletedPayload
-from app.core.exceptions import NotFoundException
+from app.core.exceptions import NotFoundException, ServiceRejectionError
 from app.core.public_api import core_api
 
 from ._picking_fefo import (
@@ -154,9 +154,15 @@ async def cancel_picking_session(
     db: AsyncSession, session_id: UUID, org_id: UUID
 ) -> None:
     # Include terminal sessions for idempotent cancel
-    session = await _get_session_or_404(db, session_id, org_id, include_terminal=True)
+    session = await _get_session_or_404(
+        db, session_id, org_id, for_update=True, include_terminal=True
+    )
     if session.status == 'cancelled':
         # Already cancelled — idempotent no-op
         return
+    # The ingredients are in the dish that went back on the shelf; returning
+    # them too would count the same food twice.
+    if session.leftover_portions:
+        raise ServiceRejectionError('picking_cancel_after_leftovers')
     await terminate_session(db, session, reason='cancel')
     await db.flush()

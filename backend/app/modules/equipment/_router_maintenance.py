@@ -1,4 +1,3 @@
-from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
@@ -36,7 +35,7 @@ async def add_maintenance_log(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> MaintenanceLogSchema:
     return await create_log(db, org_id, data, current_user.id)
 
 
@@ -51,7 +50,7 @@ async def item_maintenance_history(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> PaginatedResponse[MaintenanceLogSchema]:
     rows = await get_item_logs(db, org_id, item_id, limit=limit, offset=offset)
     total = await count_item_logs(db, org_id, item_id)
     return PaginatedResponse.from_slice(rows, offset=offset, limit=limit, total=total)
@@ -65,7 +64,7 @@ async def edit_maintenance_log(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> MaintenanceLogSchema:
     return await update_log(db, org_id, log_id, data, current_user.id)
 
 

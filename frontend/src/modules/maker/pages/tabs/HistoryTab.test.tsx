@@ -1,8 +1,20 @@
+import type { ReactNode } from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { HistoryTab } from "./HistoryTab";
 import type { MakerRecipe } from "@/modules/maker/types/maker";
+
+// Both layouts at once: these tests hold the table and the cards to the
+// same content, and each screen shows one of the two.
+vi.mock("@/components/ui/TableOrCards", () => ({
+  TableOrCards: (p: { table: ReactNode; cards: ReactNode }) => (
+    <>
+      {p.table}
+      {p.cards}
+    </>
+  ),
+}));
 
 const read = vi.hoisted(() => ({
   failed: false,

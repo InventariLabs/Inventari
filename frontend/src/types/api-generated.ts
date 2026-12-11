@@ -5937,7 +5937,8 @@ export interface paths {
          * @description Shelf labels as one PNG: the code large, in Code 128, a QR if asked.
          *
          *     A location with no code to print is left out; ``X-Labels-Without-Code``
-         *     says how many were.
+         *     says how many were. When none of the chosen locations has a code, the
+         *     refusal says so and how to give one.
          */
         post: operations["location_labels_png_api_v1_printing_location_labels_png_post"];
         delete?: never;
@@ -7552,6 +7553,31 @@ export interface paths {
         put?: never;
         /** Complete Picking Endpoint */
         post: operations["complete_picking_endpoint_api_v1_recipes__recipe_id__picking__session_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recipes/{recipe_id}/picking/{session_id}/leftovers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put Leftovers Away Endpoint
+         * @description Put what is left of a finished cook into stock as the dish's product.
+         *
+         *     The record is dated by the product's shelf life unless a date is sent,
+         *     and costs the share of the ingredients its portions are. The recipe
+         *     remembers the product. ``Idempotency-Key`` names the request: sent
+         *     again after a lost answer, it puts nothing away twice.
+         */
+        post: operations["put_leftovers_away_endpoint_api_v1_recipes__recipe_id__picking__session_id__leftovers_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -15540,6 +15566,8 @@ export interface components {
             items_skipped: number;
             /** Items Total */
             items_total: number;
+            /** Leftover Portions */
+            leftover_portions?: string | null;
         };
         /** CopyPlanRequest */
         CopyPlanRequest: {
@@ -16283,6 +16311,8 @@ export interface components {
             discrepancy_code?: components["schemas"]["DocumentDiscrepancyCode"] | null;
             /** Discrepancy Reason */
             discrepancy_reason?: string | null;
+            /** Rejected Expiry Date */
+            rejected_expiry_date?: string | null;
         };
         /** DocumentLineExecution */
         DocumentLineExecution: {
@@ -16302,6 +16332,8 @@ export interface components {
             batch_number?: string | null;
             /** Expiry Date */
             expiry_date?: string | null;
+            /** Rejected Expiry Date */
+            rejected_expiry_date?: string | null;
         };
         /** DocumentLineSchema */
         DocumentLineSchema: {
@@ -16447,6 +16479,8 @@ export interface components {
             batch_number?: string | null;
             /** Expiry Date */
             expiry_date?: string | null;
+            /** Rejected Expiry Date */
+            rejected_expiry_date?: string | null;
         };
         /**
          * DocumentListLineSchema
@@ -18440,7 +18474,8 @@ export interface components {
          *
          *     A line that stands for a class ("Meat class I") may be filled with another
          *     product than its own: ``template_id`` is then the product that went in, and
-         *     ``fills`` the line's own product, which names the line.
+         *     ``fills`` the line's own product, which names the line. One product may
+         *     fill several lines: a cut trimmed into two classes is stated once for each.
          */
         IngredientInput: {
             /**
@@ -18538,7 +18573,7 @@ export interface components {
         };
         /**
          * IngredientRunInput
-         * @description What went into a run: every ingredient of the recipe, once each.
+         * @description What went into a run: every line of the recipe, once each.
          */
         IngredientRunInput: {
             /**
@@ -19501,6 +19536,8 @@ export interface components {
             name: string;
             /** Code */
             code: string;
+            /** Note */
+            note?: string | null;
             /** Member Count */
             member_count: number;
             /** Summary */
@@ -19944,6 +19981,49 @@ export interface components {
              * @enum {string}
              */
             language: "en" | "pl" | "de" | "fr" | "es" | "pt";
+        };
+        /** LeftoversRequest */
+        LeftoversRequest: {
+            /** Portions */
+            portions: number | string;
+            /**
+             * Location Id
+             * Format: uuid
+             */
+            location_id: string;
+            /** Product Template Id */
+            product_template_id?: string | null;
+            /** New Product Name */
+            new_product_name?: string | null;
+            /** Quantity */
+            quantity?: number | string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+        };
+        /** LeftoversResponse */
+        LeftoversResponse: {
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /**
+             * Product Template Id
+             * Format: uuid
+             */
+            product_template_id: string;
+            /** Product Name */
+            product_name: string;
+            /** Quantity */
+            quantity: string;
+            /** Uom Symbol */
+            uom_symbol?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Unit Cost */
+            unit_cost?: string | null;
+            /** Portions Left */
+            portions_left: string;
         };
         /** LineCheck */
         LineCheck: {
@@ -23941,6 +24021,8 @@ export interface components {
             item_id?: string | null;
             /** From Checklist */
             from_checklist?: boolean;
+            /** Quantity */
+            quantity?: number | string | null;
         };
         /** PickingScanResponse */
         PickingScanResponse: {
@@ -26752,6 +26834,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Dish Template Id */
+            dish_template_id?: string | null;
             /**
              * Ingredients
              * @default []
@@ -32364,6 +32448,11 @@ export interface components {
             product_name?: string | null;
             /** Lot Name */
             lot_name?: string | null;
+            /**
+             * Parts
+             * @default []
+             */
+            parts: components["schemas"]["WmsReceiveLotPart-Output"][];
             /** Expected Quantity */
             expected_quantity: number;
             /** Uom Symbol */
@@ -32412,6 +32501,34 @@ export interface components {
             /** Suggested Source */
             suggested_source?: ("stock" | "zone") | null;
         };
+        /**
+         * WmsReceiveLotPart
+         * @description One lot's share of what arrived on a line.
+         */
+        "WmsReceiveLotPart-Input": {
+            /** Batch Number */
+            batch_number?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Quantity */
+            quantity: number | string;
+            /** Rejected Expiry Date */
+            rejected_expiry_date?: string | null;
+        };
+        /**
+         * WmsReceiveLotPart
+         * @description One lot's share of what arrived on a line.
+         */
+        "WmsReceiveLotPart-Output": {
+            /** Batch Number */
+            batch_number?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Quantity */
+            quantity: string;
+            /** Rejected Expiry Date */
+            rejected_expiry_date?: string | null;
+        };
         /** WmsReceiveScanRequest */
         WmsReceiveScanRequest: {
             /** Barcode */
@@ -32424,6 +32541,8 @@ export interface components {
             batch_number?: string | null;
             /** Expiry Date */
             expiry_date?: string | null;
+            /** Rejected Expiry Date */
+            rejected_expiry_date?: string | null;
         };
         /** WmsReceiveScanResponse */
         WmsReceiveScanResponse: {
@@ -32449,6 +32568,12 @@ export interface components {
             shelf?: string | null;
             /** Shelf Id */
             shelf_id?: string | null;
+            /** Lot Name */
+            lot_name?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Known Expiry Date */
+            known_expiry_date?: string | null;
             /**
              * Message
              * @default
@@ -32528,6 +32653,10 @@ export interface components {
             batch_number?: string | null;
             /** Expiry Date */
             expiry_date?: string | null;
+            /** Rejected Expiry Date */
+            rejected_expiry_date?: string | null;
+            /** Parts */
+            parts?: components["schemas"]["WmsReceiveLotPart-Input"][] | null;
         };
         /** WmsReceiveUndoResponse */
         WmsReceiveUndoResponse: {
@@ -39657,6 +39786,8 @@ export interface operations {
                 type_ids?: string[] | null;
                 /** @description Only locations that set product fields of their own: what the import dialog offers as columns. */
                 with_fields?: boolean;
+                /** @description Only locations that track Price, themselves or from a level above: how the import dialog asks whether to offer the purchase price. */
+                tracks_price?: boolean;
                 /** @description Hide the locations goods are not kept in (a receiving area, a quarantine location, and everything inside them): what a picker offers for goods that are to stay where they are put. */
                 exclude_held_back?: boolean;
                 /** @description Count the records in each location. A picker offering places passes false: the counts are an aggregate over the records and no row of it prints one. The counts then read zero. */
@@ -47779,6 +47910,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_leftovers_away_endpoint_api_v1_recipes__recipe_id__picking__session_id__leftovers_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
+            path: {
+                recipe_id: string;
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeftoversRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeftoversResponse"];
                 };
             };
             /** @description Validation Error */

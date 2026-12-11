@@ -133,7 +133,9 @@
   "searchPlaceholder": "Szukaj list…",
   "loading": "Ładowanie list…",
   "empty": {
-    "title": "Brak list zakupów"
+    "title": "Brak list zakupów",
+    "noResultsTitle": "Brak list dla tego wyszukiwania",
+    "noResultsSubtitle": "Nic nie pasuje do „{{query}}”. Spróbuj innej nazwy albo wyczyść wyszukiwanie, żeby zobaczyć wszystkie listy."
   },
   "deleteModal": {
     "title": "Usunąć listę?",

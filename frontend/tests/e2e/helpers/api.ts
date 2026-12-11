@@ -2079,6 +2079,30 @@ export class ApiHelper {
     return await response.json();
   }
 
+  async createRentalKit(
+    token: string,
+    data: Record<string, unknown>,
+  ): Promise<Record<string, unknown>> {
+    const response = await this.request.post("/api/v1/rentals/kits", {
+      headers: { Authorization: `Bearer ${token}` },
+      data,
+    });
+    if (!response.ok())
+      throw new Error(`Failed to create rental kit: ${await response.text()}`);
+    return await response.json();
+  }
+
+  async deleteRentalKit(token: string, kitId: string): Promise<void> {
+    const response = await this.request.delete(
+      `/api/v1/rentals/kits/${kitId}`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+      },
+    );
+    if (!response.ok())
+      throw new Error(`Failed to delete rental kit: ${await response.text()}`);
+  }
+
   async pickupRentalBooking(
     token: string,
     bookingId: string,

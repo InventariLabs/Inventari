@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Coins, Save, Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -11,6 +11,7 @@ import { EmptyBomNotice } from "@/modules/maker/components/EmptyBomNotice";
 import { MissingRecipeNotice } from "@/modules/maker/components/MissingRecipeNotice";
 import type { ProductOption } from "@/modules/maker/api/products";
 import type { IngredientRunInput } from "@/modules/maker/types/maker";
+import type { components } from "@/types/api-generated";
 import { extractApiError } from "@/lib/errors";
 import { useMoney } from "@/hooks/useMoney";
 import { formatPercentLocale } from "@/utils/formatters";
@@ -51,6 +52,50 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
+const STORED_MARGIN_ID = "maker-pricing-stored-margin";
+
+/**
+ * The stored margin, in a line that names the product it is the default for,
+ * so the save button below can stay short: a name runs to any length, and a
+ * line of text wraps where a button cannot.
+ */
+function StoredMarginLine({
+  margin,
+  product,
+}: {
+  margin: components["schemas"]["MarginResponse"];
+  product: ProductOption | null | undefined;
+}) {
+  const { t } = useTranslation("maker");
+  return (
+    <div id={STORED_MARGIN_ID} className="text-xs text-on-muted">
+      {product
+        ? t("pricing.currentDefaultFor", { name: product.name })
+        : t("pricing.currentDefault")}{" "}
+      <span className="font-medium text-on">
+        {formatPercentLocale(margin.target_margin_pct, 1)}
+      </span>
+      {margin.is_default && (
+        <span className="ml-2 text-on-muted italic">
+          {t("pricing.isDefault")}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A margin saved after a failed calculation would set a default for a price
+ * nobody saw, so the action waits for a result with something to price.
+ */
+function marginDefaultSavable(
+  templateId: string | undefined,
+  result: { ingredient_count: number } | undefined,
+  saving: boolean,
+): boolean {
+  return !!templateId && !saving && !!result && result.ingredient_count > 0;
+}
+
 /**
  * Pricing calculator — live preview of unit cost → sale price given margin.
  * Optionally persists the chosen margin as a per-template default
@@ -78,6 +123,13 @@ export function PricingCalculator({
 
   const [marginInput, setMarginInput] = useState<string>("30");
   const [qtyInput, setQtyInput] = useState<string>(producedQty);
+  // The stored margin seeds the field once per opening. It must not be
+  // reapplied when the reader types "30" — that is the field's own default,
+  // not a request for the stored value — nor after the reader has chosen a
+  // margin before the answer arrived: a default is a starting point, not an
+  // override of a number already on screen.
+  const storedMarginAppliedFor = useRef<string | null>(null);
+  const marginTouchedFor = useRef<string | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -93,10 +145,24 @@ export function PricingCalculator({
   }, [templateId, open, resetCompute]);
 
   useEffect(() => {
-    if (storedMargin && !marginLoading && marginInput === "30") {
-      setMarginInput(storedMargin.target_margin_pct);
+    if (!open || !templateId) {
+      storedMarginAppliedFor.current = null;
+      marginTouchedFor.current = null;
+      return;
     }
-  }, [storedMargin, marginLoading, marginInput]);
+    if (!storedMargin || marginLoading) return;
+    if (storedMarginAppliedFor.current === templateId) return;
+    // The reader's own number stands, even when it arrived before the stored
+    // one did.
+    if (marginTouchedFor.current === templateId) return;
+    storedMarginAppliedFor.current = templateId;
+    setMarginInput(storedMargin.target_margin_pct);
+  }, [open, storedMargin, marginLoading, templateId]);
+
+  const changeMargin = (value: string) => {
+    if (templateId) marginTouchedFor.current = templateId;
+    setMarginInput(value);
+  };
 
   const margin = clamp(Number(marginInput), 0, 95);
   const qty = clamp(Number(qtyInput), 0, 9999);
@@ -130,6 +196,12 @@ export function PricingCalculator({
   }
 
   const result = computeMutation.data;
+  const storedShown = storedMargin !== undefined && !marginLoading;
+  const canSaveDefault = marginDefaultSavable(
+    templateId,
+    result,
+    setMarginMutation.isPending,
+  );
 
   // An ingredient with no rate is priced at zero so the sum can finish, and
   // all three figures came out 0.00 — including a suggested sale price, at
@@ -165,18 +237,8 @@ export function PricingCalculator({
           </Card>
         )}
 
-        {storedMargin && !marginLoading && (
-          <div className="text-xs text-on-muted">
-            {t("pricing.currentDefault")}{" "}
-            <span className="font-medium text-on">
-              {formatPercentLocale(storedMargin.target_margin_pct, 1)}
-            </span>
-            {storedMargin.is_default && (
-              <span className="ml-2 text-on-muted italic">
-                {t("pricing.isDefault")}
-              </span>
-            )}
-          </div>
+        {storedShown && (
+          <StoredMarginLine margin={storedMargin} product={product} />
         )}
 
         <Input
@@ -208,7 +270,7 @@ export function PricingCalculator({
             max={95}
             step={0.5}
             value={Number(marginInput)}
-            onChange={(e) => setMarginInput(e.target.value)}
+            onChange={(e) => changeMargin(e.target.value)}
             className="w-full accent-accent-600"
             data-testid="maker-pricing-slider"
           />
@@ -222,7 +284,7 @@ export function PricingCalculator({
             max="95"
             aria-labelledby="maker-pricing-margin-label"
             value={marginInput}
-            onChange={(e) => setMarginInput(e.target.value)}
+            onChange={(e) => changeMargin(e.target.value)}
             className="text-right tabular-nums"
           />
         </div>
@@ -368,7 +430,9 @@ export function PricingCalculator({
           variant="outline"
           onClick={handleSaveDefault}
           leftIcon={<Save size={16} />}
-          disabled={!templateId || setMarginMutation.isPending}
+          disabled={!canSaveDefault}
+          // Whose margin it saves is said in the stored margin's line.
+          aria-describedby={storedShown ? STORED_MARGIN_ID : undefined}
           data-testid="maker-pricing-save-default"
         >
           {setMarginMutation.isPending

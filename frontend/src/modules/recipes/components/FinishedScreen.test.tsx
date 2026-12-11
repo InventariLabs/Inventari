@@ -540,4 +540,17 @@ describe("FinishedScreen — the shelf learns about the dinner", () => {
     expect(mocks.completePicking).toHaveBeenCalledWith("r-1", "sess-9");
     expect(onDeducted).toHaveBeenCalledWith("sess-9");
   });
+
+  it("offers to put leftovers away once the shelf question is answered", async () => {
+    const user = userEvent.setup();
+    renderScreen(vi.fn(), undefined, { canDeduct: true, servings: 4 });
+    const offer = { name: "Put leftovers away" };
+    // Opening it first would record the dinner without the run that is
+    // about to take the ingredients.
+    expect(screen.queryByRole("button", offer)).not.toBeInTheDocument();
+
+    await user.click(screen.getByTestId("deduct-decline"));
+
+    expect(screen.getByRole("button", offer)).toBeInTheDocument();
+  });
 });

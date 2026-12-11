@@ -60,9 +60,10 @@ describe("signing in waits for the language it switches to", () => {
     const loading = new Promise<void>((resolve) => {
       arrive = resolve;
     });
-    vi.spyOn(i18n, "changeLanguage").mockReturnValue(
-      loading as unknown as ReturnType<typeof i18n.changeLanguage>,
-    );
+    vi.spyOn(i18n, "changeLanguage").mockImplementation(async () => {
+      await loading;
+      return i18n.t;
+    });
 
     let signedIn = false;
     const login = useAuthStore
@@ -81,12 +82,33 @@ describe("signing in waits for the language it switches to", () => {
     expect(signedIn).toBe(true);
   });
 
+  it("does not restore a session before its language has loaded", async () => {
+    const { tokenStore } = await import("@/lib/api/client");
+    tokenStore.set("t");
+    let arrive!: () => void;
+    const loading = new Promise<void>((resolve) => {
+      arrive = resolve;
+    });
+    vi.spyOn(i18n, "changeLanguage").mockImplementation(async () => {
+      await loading;
+      return i18n.t;
+    });
+
+    const check = useAuthStore.getState().checkAuth();
+    await flush();
+
+    // The application asks for the modules' translations once signed in, in
+    // whatever language i18next has settled on.
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+
+    arrive();
+    await check;
+
+    expect(useAuthStore.getState().isAuthenticated).toBe(true);
+  });
+
   it("asks for the account's language", async () => {
-    const spy = vi
-      .spyOn(i18n, "changeLanguage")
-      .mockResolvedValue(
-        undefined as unknown as Awaited<ReturnType<typeof i18n.changeLanguage>>,
-      );
+    const spy = vi.spyOn(i18n, "changeLanguage").mockResolvedValue(i18n.t);
 
     await useAuthStore.getState().login("admin@example.com", "pw");
 

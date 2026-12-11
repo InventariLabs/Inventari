@@ -490,7 +490,7 @@ def _example_context(lang: str = 'en') -> dict[str, Any]:
             {
                 'shelf_code': 'A-01',
                 'shelf_name': 'Shelf A-01',
-                'quantity': 2,
+                'quantity': Decimal('2'),
                 'unit': 'pcs',
                 'name': line.name,
                 'sku': 'SKU-001',
@@ -514,7 +514,7 @@ def _example_context(lang: str = 'en') -> dict[str, Any]:
     }
 
 
-def _format_scalar(value: Any) -> str:
+def _format_scalar(value: object) -> str:
     """One value as a reader writes it: no ``Decimal(...)``, no ``None``."""
     if value is None:
         return ''
@@ -527,7 +527,7 @@ def _format_scalar(value: Any) -> str:
     return str(value)
 
 
-def _format_example(value: Any) -> str:
+def _format_example(value: object) -> str:
     """A short printable example value from a context value."""
     if isinstance(value, list):
         # A list of rows is shown as what each row carries, never as the
@@ -538,7 +538,7 @@ def _format_example(value: Any) -> str:
     return text if len(text) <= 80 else f'{text[:77]}…'
 
 
-def _format_row_example(row: Any) -> str:
+def _format_row_example(row: object) -> str:
     """One row of a list-valued placeholder.
 
     A line reads ``name × quantity``; a record (``totals_by_unit``,
@@ -560,7 +560,7 @@ def _format_row_example(row: Any) -> str:
     return str(name if name is not None else row)
 
 
-def _catalog_entry(key: str, value: Any) -> PlaceholderInfo:
+def _catalog_entry(key: str, value: object) -> PlaceholderInfo:
     meta = _PLACEHOLDER_META.get(key, {})
     example = _format_example(value)
     return PlaceholderInfo(
@@ -660,7 +660,7 @@ async def list_templates(
     offset: int = Query(0, ge=0),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PaginatedResponse[DocumentTemplateSchema]:
     org_id = require_org(current_user)
     # Passing the built-ins is what lets a copy be told from the layout it
     # came from — nothing is rewritten, the screen just stops being
@@ -699,7 +699,7 @@ def _read_built_ins() -> list[tuple[str, str, str]]:
 )
 async def list_built_in_templates(
     current_user: UserContextDTO = Depends(get_current_user_context),
-) -> Any:
+) -> list[BuiltInTemplate]:
     """The built-in layouts, readable before anyone copies them.
 
     Without this the only way to find out what a printed document looks like
@@ -742,7 +742,7 @@ async def import_template(
     file: UploadFile = File(...),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> DocumentTemplateSchema:
     """Save a template from an exported file: validated, then the ordinary door.
 
     The file is untrusted data. It is parsed, its field references are
@@ -777,7 +777,7 @@ async def import_template(
 async def seed_default_templates(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> list[DocumentTemplateSchema]:
     org_id = require_org(current_user)
     built_ins = _read_built_ins()
 
@@ -799,7 +799,7 @@ async def refresh_builtin_copy(
     template_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> DocumentTemplateSchema:
     """Copy the current built-in next to an organization's older copy.
 
     Alongside, not over: whatever the organization has edited into its own
@@ -822,7 +822,7 @@ async def reset_template_to_built_in(
     template_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> DocumentTemplateSchema:
     """Put a copy back as the built-in it came from, in place.
 
     Whatever was written into the copy is gone; its name, its place among
@@ -845,7 +845,7 @@ async def get_template(
     template_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> DocumentTemplateSchema:
     org_id = require_org(current_user)
     tpl = await core_api.templates.get_async(
         db, org_id, template_id, module='warehouse'
@@ -862,7 +862,7 @@ async def create_template(
     data: DocumentTemplateCreate,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> DocumentTemplateSchema:
     org_id = require_org(current_user)
     if data.module != 'warehouse':
         raise ServiceRejectionError('document_template_wrong_module')
@@ -886,7 +886,7 @@ async def update_template(
     data: DocumentTemplateUpdate,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> DocumentTemplateSchema:
     org_id = require_org(current_user)
     return await core_api.templates.update_async(
         db=db,

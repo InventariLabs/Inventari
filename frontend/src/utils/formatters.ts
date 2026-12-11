@@ -16,7 +16,7 @@ import { QUANTITY_STEP } from "@/hooks/useUomPrecision";
 type FormatDateFn = (key: string, options?: Record<string, unknown>) => string;
 
 export type DateVariant =
-  "date" | "datetime" | "datetime-seconds" | "time" | "medium";
+  "date" | "numeric" | "datetime" | "datetime-seconds" | "time" | "medium";
 
 const dateFormatterCache = new Map<string, Intl.DateTimeFormat>();
 
@@ -77,6 +77,13 @@ function getDateFormatter(
     const day: Intl.DateTimeFormatOptions = locale.startsWith("en")
       ? { day: "numeric", month: "short", year: "numeric" }
       : { day: "2-digit", month: "2-digit", year: "numeric" };
+    // Numbers only, in the locale's own order: a day that has to fit the box
+    // of a form control cannot afford a written month.
+    const numeric: Intl.DateTimeFormatOptions = {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    };
     const hm: Intl.DateTimeFormatOptions = {
       hour: "2-digit",
       minute: "2-digit",
@@ -90,7 +97,9 @@ function getDateFormatter(
             ? { ...day, ...hm, second: "2-digit" }
             : variant === "medium"
               ? { day: "numeric", month: "short", year: "numeric" }
-              : day;
+              : variant === "numeric"
+                ? numeric
+                : day;
     formatter = new Intl.DateTimeFormat(
       locale,
       timeZone ? { ...opts, timeZone } : opts,
@@ -204,6 +213,16 @@ export const formatDate = (
   // empty placeholder ourselves.
   _t?: FormatDateFn,
 ): string => renderDate(dateString, "date", renderEmpty());
+
+/**
+ * A day as numbers only — "09.12.2026", "12/09/2026" — in the order the
+ * locale writes them. This is for a date field whose box is measured for the
+ * longest date it can hold, where the usual spelling of the month in English
+ * does not fit; lists and prose keep `formatDate`.
+ */
+export const formatDateNumeric = (
+  dateString: string | null | undefined,
+): string => renderDate(dateString, "numeric", renderEmpty());
 
 /**
  * Locale-aware "medium" date: "Jul 24, 2026" (en), "24 lip 2026" (pl).

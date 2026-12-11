@@ -101,6 +101,7 @@
     "column_recipe": "Rezept",
     "column_product": "Produkt",
     "column_actions": "Verknüpfen",
+    "not_checked": "Noch nicht geprüft",
     "no_proposal": "Kein Treffer",
     "select_all": "Alle Vorschläge auswählen",
     "select_row": "Vorschlag für {{name}} auswählen",
@@ -207,7 +208,7 @@
       "disambiguation": "Mehrere Artikel gefunden – einen auswählen:",
       "candidate_opened": "Geöffnet",
       "candidate_opened_on": "Geöffnet am {{date}}",
-      "open_versus_sealed_hint": "Eine geöffnete Packung und eine verschlossene mit früherem Datum – vorgeschlagen wird das frühere Datum, die Wahl liegt bei Ihnen.",
+      "open_versus_sealed_hint": "Eine geöffnete Packung und eine verschlossene mit früherem Datum – vorgeschlagen wird die geöffnete Packung, die Wahl liegt bei Ihnen.",
       "unit_mismatch": "Einheiten passen nicht für {{ingredient}}: Das Rezept verlangt {{required}} bei {{available}} im Bestand (es wurde nichts entnommen).",
       "unit_mismatch_hint": "Hinterlegen Sie am Produkt, wie viel eine Bestandseinheit wiegt oder fasst, und scannen Sie erneut."
     },
@@ -246,6 +247,13 @@
       "scan": "Der Scan konnte nicht gespeichert werden. Bitte erneut versuchen.",
       "undo": "Der letzte Scan konnte nicht rückgängig gemacht werden. Bitte erneut versuchen.",
       "refresh": "Die Liste konnte nicht aktualisiert werden. Bitte erneut versuchen."
+    },
+    "amount": {
+      "change": "Andere Menge entnehmen",
+      "proposed": "Laut Rezept fehlen noch {{quantity}} {{uom}}",
+      "label": "Verbrauchte Menge",
+      "label_with_unit": "Verbrauchte Menge ({{uom}})",
+      "take": "Diese Menge entnehmen"
     }
   },
   "actions": {
@@ -331,7 +339,9 @@
     "no_items_picked": "Keine Zutaten gesammelt",
     "document_link": "Dokument anzeigen",
     "duration_minutes_one": "{{count}} Min.",
-    "duration_minutes_other": "{{count}} Min."
+    "duration_minutes_other": "{{count}} Min.",
+    "leftovers_put_away_one": "{{count}} Portion weggeräumt",
+    "leftovers_put_away_other": "{{count}} Portionen weggeräumt"
   },
   "image": {
     "unavailable": "Das Bild dieses Rezepts konnte nicht geladen werden",
@@ -351,7 +361,8 @@
   },
   "cost": {
     "title": "Geschätzte Kosten",
-    "per_servings": "für {{servings}} Portionen",
+    "per_servings_one": "für {{count}} Portion",
+    "per_servings_other": "für {{count}} Portionen",
     "coverage": "{{pct}} % der Zutaten bepreist",
     "mixed_currencies": "Preise in gemischten Währungen",
     "no_data": "Keine Preisdaten für dieses Rezept verfügbar",
@@ -443,7 +454,7 @@
     "example_replace_message": "Das Beispiel ersetzt das JSON im Feld.",
     "example_replace_confirm": "Ersetzen",
     "invalid_json": "Der eingefügte Text ist kein gültiges JSON",
-    "ai_connection_required": "Das Lesen eines Rezepts von einer Seite erfordert eine KI-Verbindung – „{{purpose}}“ ist noch nicht konfiguriert.",
+    "ai_connection_required": "Das Lesen eines Rezepts von einer Seite erfordert eine KI-Verbindung.",
     "set_up_ai_connection": "Unter Einstellungen → KI-Verbindungen einrichten",
     "import_error_ai_not_configured": "Import fehlgeschlagen: „{{purpose}}“ erfordert eine KI-Verbindung, und es ist noch keine eingerichtet. Richten Sie eine unter Einstellungen → KI-Verbindungen ein."
   },
@@ -877,5 +888,24 @@
   "background": {
     "pantry": "Vorrat",
     "shopping": "Einkaufsliste"
+  },
+  "leftovers": {
+    "open": "Reste wegräumen",
+    "open_named": "Reste wegräumen: gekocht am {{date}}",
+    "title": "Reste wegräumen",
+    "product": "Kommt in den Bestand als",
+    "product_placeholder": "Gericht suchen oder anlegen",
+    "create_product": "„{{name}}“ als neues Produkt anlegen",
+    "portions": "Übrige Portionen",
+    "too_many_one": "Nur noch {{count}} Portion zum Wegräumen",
+    "too_many_other": "Nur noch {{count}} Portionen zum Wegräumen",
+    "amount": "Wie viel es ist ({{uom}})",
+    "location": "Wohin",
+    "location_placeholder": "Lagerort wählen",
+    "date": "Verbrauchen bis",
+    "date_hint": "Bleibt das Feld leer, bestimmt die Haltbarkeit des Produkts das Datum, falls eine angegeben ist.",
+    "save": "Wegräumen",
+    "saved": "Die Reste sind als {{product}} im Bestand",
+    "guardName": "Reste wegräumen"
   }
 }

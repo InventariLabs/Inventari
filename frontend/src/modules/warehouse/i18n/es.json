@@ -334,6 +334,7 @@
     "step1": {
       "title": "Cree su primer documento",
       "description": "Comience con una recepción ({{code}}) para registrar mercancías entrantes de un socio.",
+      "descriptionWithoutCode": "Comience con una recepción para registrar mercancías entrantes de un socio.",
       "cta": "Crear su primer documento"
     },
     "step2": {
@@ -516,6 +517,7 @@
     "notFound": "Documento no encontrado",
     "linesCount": "{{count}} líneas",
     "executionSummary": "Hecho {{done}} / Planificado {{expected}}",
+    "executionSummaryShortOnLot": "Hecho {{done}} / Planificado {{expected}} · faltante en este lote: {{short}}",
     "executionSummaryPerUnit": "Hecho: {{progress}}",
     "correctionSummary": "Corrección: +{{added}} / −{{removed}}",
     "correctionAddsToStock": "entra en el stock",
@@ -1262,7 +1264,9 @@
         "saveFailed": "No se pudo guardar la plantilla de códigos",
         "printLabels": "Imprimir etiquetas",
         "giveCodes": "Asignar códigos de estante",
-        "printList": "Imprimir las etiquetas de esta lista"
+        "printList": "Imprimir las etiquetas de esta lista",
+        "printNeedsCode_one": "Nada que imprimir: {{names}} no tiene código. Asígnele uno en los ajustes de la ubicación.",
+        "printNeedsCode_other": "Nada que imprimir: {{names}} no tienen código. Asigne un código a cada ubicación en sus ajustes."
       }
     },
     "receiving": {
@@ -1462,6 +1466,20 @@
     "shelf": {
       "confirmed": "Ubicación confirmada",
       "toScan": "Escanee la ubicación para confirmar"
+    },
+    "lots": {
+      "open": "Varios lotes",
+      "title": "Lotes de esta entrega",
+      "hint": "Indica para cada lote su fecha de caducidad y su cantidad.",
+      "group": "Lote n.º {{number}}",
+      "quantity": "Cantidad",
+      "add": "Añadir otro lote",
+      "remove": "Quitar el lote {{name}}",
+      "quantityRequired": "Introduce cuánto ha llegado de cada lote.",
+      "total": "En total: {{quantity}}",
+      "confirm": "Recibir",
+      "noNumber": "Sin número de lote",
+      "expires": "caduca el {{date}}"
     }
   },
   "scanSession": {
@@ -2236,7 +2254,9 @@
       "extra": "¿Llegó algo que no está en el pedido? Escanéalo o búscalo por nombre e indica cuántos llegaron; se recibe junto con la mercancía del pedido.",
       "onOrder": "{{product}} está en el pedido: cuéntalo cuando empiece la recepción."
     },
-    "unpricedLines": "Líneas sin precio: {{total}}. Se registrarán sin valor y quedarán fuera de los totales del registro."
+    "unpricedLines": "Líneas sin precio: {{total}}. Se registrarán sin valor y quedarán fuera de los totales del registro.",
+    "addLot": "Añadir otro lote",
+    "addLotFor": "Añadir otro lote de {{product}}"
   },
   "posted": {
     "pendingTitle": "Enviado para aprobación",
@@ -2385,5 +2405,11 @@
     "submit": "Registrar la venta",
     "settled": "Venta registrada como {{number}}",
     "failed": "No se pudo registrar la liquidación"
+  },
+  "lotDate": {
+    "title": "¿Qué fecha de caducidad es la correcta?",
+    "message": "El lote {{lot}} de {{product}} ya consta con la fecha de caducidad {{known}}. Esta entrega indica {{stated}}. El lote llevará la fecha que elijas.",
+    "keep": "Mantener {{date}}",
+    "change": "Cambiar a {{date}}"
   }
 }

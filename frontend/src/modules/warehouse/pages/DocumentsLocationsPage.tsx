@@ -263,9 +263,20 @@ function useRowSelection(rows: FlatLocation[]) {
       return next;
     });
   };
+  // The current row wins over the copy kept when it was ticked: a code given
+  // after the tick is what the print action must judge. A row the table no
+  // longer holds keeps the copy stored with its id.
+  const selectedRows = useMemo(
+    () =>
+      [...ticked.entries()].flatMap(([id, stored]) => {
+        const row = rows.find((location) => location.id === id) ?? stored;
+        return row ? [row] : [];
+      }),
+    [ticked, rows],
+  );
   return {
     selected,
-    selectedRows: [...ticked.values()],
+    selectedRows,
     clearSelected: () => setTicked(new Map()),
     toggleSelected,
     toggleAllVisible,
@@ -531,10 +542,7 @@ export default function DocumentsLocationsPage() {
             onSelect={selectWarehouse}
             onPrint={
               rows.length > 0
-                ? () =>
-                    void every(true).then((all) =>
-                      labels.print(all.map((row) => row.id)),
-                    )
+                ? () => void every(true).then((all) => labels.print(all))
                 : undefined
             }
           />
@@ -606,7 +614,7 @@ export default function DocumentsLocationsPage() {
         rows={selectedRows}
         canWrite={canWriteStorages}
         onClear={clearSelected}
-        onPrint={() => labels.print([...selected])}
+        onPrint={() => labels.print(selectedRows)}
         onNumberWalk={() => void numberSelected()}
       />
       {labels.sheet}

@@ -26,6 +26,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import UserContextDTO
+from app.core.exceptions import StockUnavailableError
 from app.models.item import Item
 from app.models.stock_move import StockMove
 from app.models.storage_location import StorageLocation
@@ -158,17 +159,19 @@ class TestImportFailedRowCacheRollback:
 
         # **kwargs so the double follows the real signature rather than a
         # snapshot of it: the import path also passes who is importing.
-        # ValueError on purpose: a refusal sentence is expected to name the
-        # cause, and ``explain`` passes a ValueError through verbatim — so
-        # the assertion below pins the actual reason this row failed, not
-        # just its position.
+        # An app-defined ValueError on purpose: a refusal sentence is expected
+        # to name the cause, and ``explain`` shows the sentence of a refusal
+        # this codebase wrote — so the assertion below pins the actual reason
+        # this row failed, not just its position.
         async def fail_first_call(
             db: AsyncSession, item: Item, new_quantity: Decimal, **kwargs: Any
         ) -> Any:
             nonlocal calls
             calls += 1
             if calls == 1:
-                raise ValueError('boom on first row')
+                raise StockUnavailableError(
+                    StockUnavailableError.NOT_ENOUGH, 'boom on first row'
+                )
             return await apply_quantity_change_async(db, item, new_quantity, **kwargs)
 
         # Import rows stopped calling this from _import itself: the row goes

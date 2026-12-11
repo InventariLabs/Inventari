@@ -130,12 +130,14 @@ export default function StatsPage() {
     data: expenseForecast,
     isLoading: isLoadingForecastAdvanced,
     error: forecastError,
+    refetch: refetchExpenseForecast,
   } = useExpenseForecast(showAnalytics);
 
   const {
     data: purchasePatterns,
     isLoading: isLoadingPatterns,
     error: patternsError,
+    refetch: refetchPatterns,
   } = usePurchasePatterns(showAnalytics);
 
   const {
@@ -189,6 +191,50 @@ export default function StatsPage() {
       refetchExpiry,
       costError,
       refetchCost,
+    ],
+  );
+
+  // One failure card per analytics section that did not arrive, the same
+  // shape the overview tab renders. A section without its own card stood
+  // blank, which read as "nothing to show" rather than "we could not ask".
+  const analyticsFailures = useMemo<StatsSectionFailure[]>(
+    () =>
+      [
+        {
+          key: "rotation",
+          message: t("errors.failedToLoadRotationAnalysis"),
+          error: rotationError,
+          onRetry: refetchRotation,
+        },
+        {
+          key: "alerts",
+          message: t("errors.failedToLoadAlerts"),
+          error: alertsError,
+          onRetry: refetchAlerts,
+        },
+        {
+          key: "forecast",
+          message: t("errors.failedToLoadExpenseForecast"),
+          error: forecastError,
+          onRetry: refetchExpenseForecast,
+        },
+        {
+          key: "patterns",
+          message: t("errors.failedToLoadPurchasePatterns"),
+          error: patternsError,
+          onRetry: refetchPatterns,
+        },
+      ].filter((section) => section.error),
+    [
+      t,
+      rotationError,
+      refetchRotation,
+      alertsError,
+      refetchAlerts,
+      forecastError,
+      refetchExpenseForecast,
+      patternsError,
+      refetchPatterns,
     ],
   );
 
@@ -257,22 +303,16 @@ export default function StatsPage() {
             isLoadingForecastAdvanced ||
             isLoadingPatterns) && <StatsSpinner />}
 
-          {/* What failed, and the one action that can change it. These blocks
-              name the failure and give the reader something to press. */}
-          {rotationError && (
+          {/* What failed, and the one action that can change it. Each block
+              names the failure and gives the reader something to press. */}
+          {analyticsFailures.map((failure) => (
             <QueryError
-              error={rotationError}
-              message={t("errors.failedToLoadRotationAnalysis")}
-              onRetry={() => refetchRotation()}
+              key={failure.key}
+              error={failure.error}
+              message={failure.message}
+              onRetry={failure.onRetry}
             />
-          )}
-          {alertsError && (
-            <QueryError
-              error={alertsError}
-              message={t("errors.failedToLoadAlerts")}
-              onRetry={() => refetchAlerts()}
-            />
-          )}
+          ))}
 
           {smartAlerts &&
           smartAlerts.alerts &&

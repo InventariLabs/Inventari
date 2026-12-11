@@ -164,7 +164,7 @@ export default function SettingsEmailTab() {
         },
       },
       {
-        onSuccess: () => toast.success(t("messages.success")),
+        onSuccess: () => toast.success(t("messages.saved")),
         onError: (err: unknown) =>
           toast.error(extractApiError(err, t("messages.error"))),
       },
@@ -288,7 +288,7 @@ export default function SettingsEmailTab() {
             {t("settings.smtp.help")}
           </p>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 items-end lg:grid-cols-3 gap-5">
+          <div className="field-row grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             <Input
               label={t("settings.smtp.host")}
               type="text"

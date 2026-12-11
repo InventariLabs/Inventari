@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import "@/modules/shopping_lists/module";
 import "@/modules/nutrition/module";
 import "@/modules/announcements/module";
@@ -19,6 +20,17 @@ import type { SlotDataMap } from "@/lib/moduleRegistry";
 import { api } from "@/lib/api/client";
 import { serveLocations } from "@/test/serveLocations";
 import type { UomCategory } from "@/types";
+
+// Both layouts at once: these tests hold the table and the cards to the
+// same content, and each screen shows one of the two.
+vi.mock("@/components/ui/TableOrCards", () => ({
+  TableOrCards: (p: { table: ReactNode; cards: ReactNode }) => (
+    <>
+      {p.cards}
+      {p.table}
+    </>
+  ),
+}));
 
 // The weight and volume units a price is read in, so a gram or millilitre
 // rate is shown as the kilogram or litre figure a buyer knows.
@@ -207,6 +219,80 @@ describe("DocumentDetailLinesCard — quantity column", () => {
     expect(
       screen.getAllByText(/done 4 \/ planned 10/i).length,
     ).toBeGreaterThanOrEqual(2);
+  });
+
+  it("names the shortage a lot's line carries beside its plan", () => {
+    // A delivery short of its total keeps the whole shortfall on the first
+    // lot's line, so that line's plan alone read as a plan for the lot. The
+    // shortage belongs to the lot the line names, and the label says so.
+    renderCard(
+      [
+        line({
+          id: "l1",
+          name: "Jars",
+          quantity: "25",
+          expected_quantity: "25",
+          done_quantity: "10",
+          batch_number: "A",
+          discrepancy_code: "SHORTAGE",
+        }),
+        line({
+          id: "l2",
+          line_number: 2,
+          name: "Jars",
+          quantity: "15",
+          expected_quantity: "15",
+          done_quantity: "15",
+          batch_number: "B",
+        }),
+      ],
+      { status: "COMPLETED" },
+    );
+
+    // Once in the table and once in the card.
+    expect(
+      screen.getAllByText("Done 10 / planned 25 · shortage on this lot: 15"),
+    ).toHaveLength(2);
+  });
+
+  it("does not call a lot short while the receipt is still being worked", () => {
+    // While a receipt is in progress, done < planned is work left, not a
+    // shortage: neither the lot nor the document has said anything is short.
+    renderCard([
+      line({
+        id: "l1",
+        name: "Jars",
+        quantity: "10",
+        expected_quantity: "10",
+        done_quantity: "3",
+        batch_number: "A",
+      }),
+    ]);
+
+    expect(
+      screen.getAllByText(/done 3 \/ planned 10/i).length,
+    ).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText(/shortage on this lot/i)).not.toBeInTheDocument();
+  });
+
+  it("names a declared shortage on a lot before the document completes", () => {
+    // A receiver recorded the shortage on the line, so the missing rest is a
+    // fact to name even while the rest of the document is still being worked.
+    renderCard([
+      line({
+        id: "l1",
+        name: "Jars",
+        quantity: "10",
+        expected_quantity: "10",
+        done_quantity: "3",
+        batch_number: "A",
+        discrepancy_code: "SHORTAGE",
+      }),
+    ]);
+
+    expect(
+      screen.getAllByText("Done 3 / planned 10 · shortage on this lot: 7"),
+    ).toHaveLength(2);
   });
 
   it("prints done 0 for an untouched line while its neighbours have moved", () => {

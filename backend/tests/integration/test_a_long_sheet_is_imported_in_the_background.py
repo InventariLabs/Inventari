@@ -19,7 +19,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import UserContextDTO
-from app.core.exceptions import NotFoundException
+from app.core.exceptions import EntityNotFoundError
 from app.models.item import Item
 from app.models.item_import_job import ItemImportJob
 from app.models.storage_location import StorageLocation
@@ -223,7 +223,7 @@ class TestAJobIsReadByWhoStartedIt:
         stranger = UserContextDTO(
             id=async_test_user2.id, organization_id=async_test_user.organization_id
         )
-        with pytest.raises(NotFoundException):
+        with pytest.raises(EntityNotFoundError):
             await import_jobs.read_job_async(db, stranger, job.id)
 
     async def test_a_job_nobody_is_working_on_reads_failed(

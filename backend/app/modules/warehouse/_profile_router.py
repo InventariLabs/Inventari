@@ -1,6 +1,5 @@
 """Document profile / presets endpoints — extracted from main router."""
 
-from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
@@ -41,8 +40,10 @@ async def get_profile(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
-    return await services.get_or_create_profile(db, org_id)
+) -> DocumentProfileSchema:
+    return DocumentProfileSchema.model_validate(
+        await services.get_or_create_profile(db, org_id)
+    )
 
 
 @router.put('/profile', response_model=DocumentProfileSchema)
@@ -52,7 +53,7 @@ async def update_profile(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> DocumentProfileSchema:
     profile: DocumentProfile = await services.get_or_create_profile(db, org_id)
     keys = set(data.model_fields_set)
     before = {
@@ -69,7 +70,7 @@ async def update_profile(
         before=before,
         after=result,
     )
-    return result
+    return DocumentProfileSchema.model_validate(result)
 
 
 @router.get(
@@ -82,7 +83,7 @@ async def update_profile(
 )
 async def list_pick_order_strategies(
     current_user: UserContextDTO = Depends(get_current_user_context),
-) -> Any:
+) -> list[PickOrderStrategySchema]:
     """Every pick order the registry holds, for the warehouse settings' chooser.
 
     The default is among them — registered the same way as a module's own —
@@ -115,7 +116,7 @@ async def apply_profile_preset(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> DocumentProfileSchema:
     profile = await services.get_or_create_profile(db, org_id)
     # An unknown preset is the service's 400 refusal; the keys lookup below
     # must not turn that refusal into a 500, so it answers empty for a name
@@ -135,7 +136,7 @@ async def apply_profile_preset(
         before=before,
         after=result,
     )
-    return result
+    return DocumentProfileSchema.model_validate(result)
 
 
 @router.get(

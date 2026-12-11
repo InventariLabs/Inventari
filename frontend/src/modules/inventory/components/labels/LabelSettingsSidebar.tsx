@@ -186,7 +186,7 @@ export function LabelSettingsSidebar({
           {/* items-end so a label that wraps to two lines lifts its own
               box instead of pushing its input below the neighbour's. In
               English neither wraps; in Polish the first one does. */}
-          <div className="grid grid-cols-2 gap-3 items-end">
+          <div className="field-row grid grid-cols-2 gap-3">
             <Input
               label={`${t("previewModal.width", { ns: "labels" })} (mm)`}
               type="number"

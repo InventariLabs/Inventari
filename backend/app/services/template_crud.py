@@ -11,10 +11,12 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import AuditAction, AuditTargetType
-from app.core.exceptions import NotFoundException, catalogue_refusal
+from app.core.exceptions import (
+    EntityNotFoundError,
+    ServiceRejectionError,
+)
 from app.core.logging import get_logger
 from app.core.template_models import DocumentTemplate
-from app.i18n.service import get_current_lang
 from app.services.audit_service import log_action_async
 from app.services.template_engine import TemplateEngine
 
@@ -179,7 +181,7 @@ async def update_template_async(
 ) -> DocumentTemplate:
     tpl = await get_template_async(db, org_id, template_id, module)
     if not tpl:
-        raise NotFoundException('template', get_current_lang())
+        raise EntityNotFoundError('template')
     before = _template_snapshot(tpl)
     body_before = tpl.body_html
 
@@ -247,7 +249,7 @@ async def delete_template_async(
 ) -> None:
     tpl = await get_template_async(db, org_id, template_id, module)
     if not tpl:
-        raise NotFoundException('template', get_current_lang())
+        raise EntityNotFoundError('template')
     await _log_template_async(db, tpl, user_id=user_id, action=AuditAction.HARD_DELETE)
     await db.delete(tpl)
     await db.flush()
@@ -391,10 +393,10 @@ async def reset_to_builtin_async(
     """
     tpl = await get_template_async(db, org_id, template_id, module)
     if tpl is None:
-        raise NotFoundException('template', get_current_lang())
+        raise EntityNotFoundError('template')
     body_html = builtin_body_for(tpl, built_ins)
     if body_html is None:
-        raise NotFoundException('template', get_current_lang())
+        raise EntityNotFoundError('template')
 
     changed = body_html != tpl.body_html
     tpl.body_html = body_html
@@ -434,15 +436,15 @@ async def copy_builtin_alongside_async(
     """
     tpl = await get_template_async(db, org_id, template_id, module)
     if tpl is None:
-        raise NotFoundException('template', get_current_lang())
+        raise EntityNotFoundError('template')
     if not tpl.source_builtin:
-        raise catalogue_refusal('template_not_builtin_copy')
+        raise ServiceRejectionError('template_not_builtin_copy')
     source = next(
         (b for b in built_ins if b[0] == tpl.source_builtin),
         None,
     )
     if source is None:
-        raise NotFoundException('template', get_current_lang())
+        raise EntityNotFoundError('template')
 
     _name, doc_type, body_html = source
     existing_names = {t.name for t in await list_templates_async(db, org_id, module)}

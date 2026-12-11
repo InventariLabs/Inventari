@@ -36,6 +36,7 @@ interface Props {
   onFocusHandled: () => void;
   onUpdate: (key: string, patch: RowPatch) => void;
   onRemove: (key: string) => void;
+  onAddLot: (key: string) => void;
   onQuantityEnter: (index: number) => void;
   onOpenImport: () => void;
   onTogglePrices: () => void;
@@ -60,6 +61,7 @@ export function ReceiveLinesCard({
   onFocusHandled,
   onUpdate,
   onRemove,
+  onAddLot,
   onQuantityEnter,
   onOpenImport,
   onTogglePrices,
@@ -160,6 +162,7 @@ export function ReceiveLinesCard({
                   onFocusHandled={onFocusHandled}
                   onUpdate={onUpdate}
                   onRemove={onRemove}
+                  onAddLot={onAddLot}
                   onQuantityEnter={onQuantityEnter}
                 />
               ))

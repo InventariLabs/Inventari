@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { UnitPriceInput } from "@/modules/shared/components/UnitPrice";
@@ -11,7 +12,10 @@ import { CURRENCY_CODES, currencyLabel } from "@/lib/currencies";
 import { todayIso } from "@/utils/formatters";
 import { QUANTITY_STEP } from "@/module-sdk";
 import { unitLabel } from "@/lib/i18nHelpers";
+import { useUoms } from "@/modules/shared/hooks/useUoms";
+import { defaultPriceUnit } from "@/modules/shared/lib/priceRate";
 import type { CatalogueSearchResult } from "@/modules/warehouse/moduleApi";
+import type { UomCategory } from "@/types";
 
 export interface PricelistFormState {
   id: string | null;
@@ -45,6 +49,26 @@ export const emptyForm = (): PricelistFormState => ({
   notes: "",
 });
 
+/**
+ * What the price field is called: the unit the figure is typed in, which the
+ * saved row shows after "/". A gram product's price is asked per kilogram, so
+ * the name follows the unit the field asks in, not the stored one; until the
+ * catalogue answers, the figure is the stored rate and the product's own
+ * symbol names it.
+ */
+function priceFieldLabel(
+  t: TFunction<"purchase_orders">,
+  product: CatalogueSearchResult | null,
+  categories: UomCategory[] | undefined,
+): string {
+  const unit = unitLabel(
+    t,
+    defaultPriceUnit(categories, product?.uom_id)?.symbol ??
+      product?.uom_symbol,
+  );
+  return unit ? t("pricelist.pricePerUnit", { unit }) : t("pricelist.price");
+}
+
 interface PricelistFormModalProps {
   open: boolean;
   form: PricelistFormState;
@@ -71,6 +95,7 @@ export function PricelistFormModal({
   isSaving,
 }: PricelistFormModalProps) {
   const { t, i18n } = useTranslation("purchase_orders");
+  const { data: uomCategories } = useUoms();
 
   // The API rejects these before they ever reach a row, so the form says the
   // same thing before the request leaves the browser. Errors are
@@ -80,9 +105,12 @@ export function PricelistFormModal({
     if (open) setSubmitted(false);
   }, [open]);
 
-  // The unit the entry stores: the price is per this unit, and the minimum
-  // quantity is counted in it.
+  // The unit the entry stores: the minimum quantity is counted in it.
   const unit = unitLabel(t, form.product?.uom_symbol) || undefined;
+
+  // The unit the price field asks in, named in the label so a pack's price is
+  // not taken for a kilogram's.
+  const priceLabel = priceFieldLabel(t, form.product, uomCategories);
 
   const productError =
     !form.id && !form.product ? t("pricelist.productRequired") : undefined;
@@ -164,9 +192,9 @@ export function PricelistFormModal({
 
         {/* One column on a phone: two 44px fields side by side inside a sheet
             left each about 130px wide, and a date reads as "12 Sep…". */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 items-end">
+        <div className="field-row grid grid-cols-1 gap-3 sm:grid-cols-2">
           <UnitPriceInput
-            label={t("pricelist.price")}
+            label={priceLabel}
             aria-required="true"
             value={form.unitPrice}
             uomId={form.product?.uom_id}

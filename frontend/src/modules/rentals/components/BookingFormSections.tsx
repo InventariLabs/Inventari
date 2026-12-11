@@ -1,13 +1,15 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { Plus, Trash2 } from "lucide-react";
+import { PackageOpen, Plus, Trash2 } from "lucide-react";
 
 import {
   Button,
+  EmptyState,
   Input,
   NativeSelect,
   PARTNER_TYPES,
   SearchableCombobox,
+  buttonVariants,
   formatDateInZone,
   useOrganizationTimezone,
 } from "@/module-sdk";
@@ -129,7 +131,7 @@ export function BorrowerSection({
           ))}
         </NativeSelect>
       ) : (
-        <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
+        <div className="field-row grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Input
             label={t("form.name")}
             value={name}
@@ -239,7 +241,7 @@ export function WindowSection({
   return (
     <fieldset className="flex flex-col gap-2.5">
       <legend className="mb-2 text-sm font-semibold">{t("form.when")}</legend>
-      <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
+      <div className="field-row grid grid-cols-1 gap-3 sm:grid-cols-2">
         <DateTimeField
           id="rental-start"
           label={t("form.pickup")}
@@ -269,6 +271,7 @@ export function LinesSection({
   assets,
   kits,
   checks,
+  noEquipment,
   onUpdate,
   onAdd,
   onRemove,
@@ -278,16 +281,46 @@ export function LinesSection({
   models: ModelOption[];
   assets: AssetOption[];
   kits: KitListRow[];
-  checks: LineCheck[];
+  /** One entry per line, in order; none for a line with nothing chosen. */
+  checks: (LineCheck | undefined)[];
+  /** The fleet is empty: a picker would offer nothing and cannot save. */
+  noEquipment: boolean;
   onUpdate: (key: number, patch: Partial<LineDraft>) => void;
   onAdd: () => void;
   onRemove: (key: number) => void;
   onMoveWindow: (startsAt: string, endsAt: string) => void;
 }) {
   const { t } = useTranslation("rentals");
+  if (noEquipment) {
+    return (
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-2 text-sm font-semibold">{t("form.what")}</legend>
+        <EmptyState
+          variant="compact"
+          icon={PackageOpen}
+          title={t("form.noEquipment")}
+          description={t("form.noEquipmentHint")}
+          primaryAction={
+            <Link
+              to="/equipment/add"
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              {t("form.addEquipment")}
+            </Link>
+          }
+        />
+      </fieldset>
+    );
+  }
   return (
     <fieldset className="flex flex-col gap-3">
       <legend className="mb-2 text-sm font-semibold">{t("form.what")}</legend>
+      {/* The kit explanation sits with the section, not inside a line: it is
+          shown before any kit is picked, so choosing that tab neither grows a
+          card nor moves the Add equipment line under it. */}
+      {kits.length ? (
+        <p className="-mt-1 text-xs text-on-muted">{t("form.kitHint")}</p>
+      ) : null}
       {lines.map((line, index) => (
         <LineEditor
           key={line.key}
@@ -343,15 +376,30 @@ function LineEditor({
   const modelTotal = models.find(
     (option) => option.model === line.model,
   )?.total_units;
+  const selectedKit = kits.find((kit) => kit.id === line.kitId);
+  // One hint row under the picker in every kind. The block's height then does
+  // not depend on which kind is chosen. A kit's contents occupy this row
+  // rather than adding a second one.
+  const lineHint =
+    line.kind === "model" && check?.ok && modelTotal
+      ? t("form.freeOf", {
+          available: check.available,
+          total: modelTotal,
+        })
+      : line.kind === "kit" && selectedKit
+        ? selectedKit.summary
+          ? `${selectedKit.summary} · ${t("kits.memberCount", { count: selectedKit.member_count })}`
+          : t("kits.memberCount", { count: selectedKit.member_count })
+        : null;
   return (
     <div
       className={`rounded-xl border ${
         conflicts.length ? "border-red-200" : "border-border"
       }`}
     >
-      <div className="flex flex-wrap items-center gap-3 px-3.5 py-3">
-        <div className="min-w-0 flex-1 basis-48">
-          <div className="mb-1 flex flex-wrap gap-1.5">
+      <div className="flex flex-col gap-2 px-3.5 py-3">
+        <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
             <Button
               type="button"
               size="sm"
@@ -379,62 +427,73 @@ function LineEditor({
               {t("form.kitLine")}
             </Button>
           </div>
-          <LinePicker
-            line={line}
-            models={models}
-            assets={assets}
-            kits={kits}
-            onUpdate={onUpdate}
-          />
-          {line.kind === "model" && check?.ok && modelTotal ? (
-            <span className="mt-1 block text-xs text-on-muted">
-              {t("form.freeOf", {
-                available: check.available,
-                total: modelTotal,
-              })}
-            </span>
+          {onRemove ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="shrink-0"
+              aria-label={t("form.removeLine")}
+              onClick={onRemove}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
           ) : null}
         </div>
-        {canAdd ? (
-          <div className="flex items-center gap-1">
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              aria-label={t("form.less")}
-              onClick={() =>
-                onUpdate({ quantity: Math.max(1, line.quantity - 1) })
-              }
-            >
-              −
-            </Button>
-            <span className="w-10 text-center text-sm">{line.quantity}</span>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              aria-label={t("form.more")}
-              onClick={() => onUpdate({ quantity: line.quantity + 1 })}
-            >
-              +
-            </Button>
+        {/* The count sits on the picker's own line and keeps its place in
+            every kind, so switching to a unit or a kit does not re-shape the
+            row the picker sits on. The hint row under it exists in every kind
+            for the same reason. */}
+        <div className="grid grid-cols-1 gap-2 xs:grid-cols-[minmax(0,1fr)_auto] xs:items-start">
+          <div className="min-w-0">
+            <LinePicker
+              line={line}
+              models={models}
+              assets={assets}
+              kits={kits}
+              onUpdate={onUpdate}
+            />
           </div>
-        ) : check?.ok ? (
-          <span className="rounded-full bg-success-50 px-2.5 py-1 text-xs font-medium text-success-800">
-            {t("form.fits")}
-          </span>
-        ) : null}
-        {onRemove ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={t("form.removeLine")}
-            onClick={onRemove}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        ) : null}
+          {/* The count keeps the picker's height on a desktop row. On a phone
+              it drops under the picker instead of taking a fixed 144px beside
+              it: a 44px touch stepper there left the model name clipped. */}
+          <div className="flex h-11 items-center justify-end gap-1 justify-self-end md:h-10 xs:w-[7.5rem] xs:justify-self-auto">
+            {canAdd ? (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label={t("form.less")}
+                  onClick={() =>
+                    onUpdate({ quantity: Math.max(1, line.quantity - 1) })
+                  }
+                >
+                  −
+                </Button>
+                <span className="w-6 text-center text-sm tabular-nums">
+                  {line.quantity}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label={t("form.more")}
+                  onClick={() => onUpdate({ quantity: line.quantity + 1 })}
+                >
+                  +
+                </Button>
+              </>
+            ) : check?.ok ? (
+              <span className="flex h-11 items-center rounded-full bg-success-50 px-2.5 text-xs font-medium text-success-800 md:h-10">
+                {t("form.fits")}
+              </span>
+            ) : null}
+          </div>
+          <div className="mt-1 min-h-4 text-xs leading-4 text-on-muted">
+            {lineHint}
+          </div>
+        </div>
       </div>
       {conflicts.length ? (
         <LineConflict
@@ -499,31 +558,25 @@ function LinePicker({
       </NativeSelect>
     );
   }
-  const selectedKit = kits.find((kit) => kit.id === line.kitId);
+  // A kit's name is chosen whole, not cut at the width of a phone: the
+  // trigger wraps the record it names, the same way every combobox trigger
+  // does. A native select clipped the name silently, and the name is the only
+  // place the sheet says which set is booked.
   return (
-    <>
-      <NativeSelect
-        aria-label={t("form.chooseKit")}
-        value={line.kitId}
-        onChange={(event) => onUpdate({ kitId: event.target.value })}
-      >
-        <option value="">{t("form.chooseKit")}</option>
-        {kits.map((kit) => (
-          <option key={kit.id} value={kit.id}>
-            {kit.name} · {t("kits.memberCount", { count: kit.member_count })}
-          </option>
-        ))}
-      </NativeSelect>
-      <span className="mt-1 block text-xs text-on-muted">
-        {t("form.kitHint")}
-      </span>
-      {selectedKit ? (
-        <span className="mt-0.5 block text-xs text-on-muted">
-          {selectedKit.summary} ·{" "}
-          {t("kits.memberCount", { count: selectedKit.member_count })}
-        </span>
-      ) : null}
-    </>
+    <SearchableCombobox
+      aria-label={t("form.chooseKit")}
+      placeholder={t("form.chooseKit")}
+      title={t("form.chooseKit")}
+      clearable
+      options={kits.map((kit) => ({
+        id: kit.id,
+        name: `${kit.name} · ${t("kits.memberCount", {
+          count: kit.member_count,
+        })}`,
+      }))}
+      value={line.kitId}
+      onChange={(kitId) => onUpdate({ kitId })}
+    />
   );
 }
 

@@ -171,7 +171,8 @@ export { Input } from "@/components/ui/Input";
 export { FIELD_LABEL_CLASS } from "@/components/ui/fieldLabel";
 export { NativeSelect } from "@/components/ui/NativeSelect";
 // A record chosen from a page looked up as the reader types, with the last
-// row opening the form for one that does not exist yet.
+// row opening the form for one that does not exist yet; its chosen name wraps
+// in the trigger rather than clipping the record it names.
 export { SearchableCombobox } from "@/components/ui/SearchableCombobox";
 export { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 export { CardLink } from "@/components/ui/CardLink";
@@ -207,6 +208,10 @@ export { useFocusTrap } from "@/hooks/useFocusTrap";
 export { registerOverlaySheet } from "@/components/ui/overlayStack";
 export { ScanCameraPanel } from "@/components/ui/ScanCameraPanel";
 export { scanLookupError } from "@/lib/scan/toastScanError";
+// Whether the running camera has a torch to switch, for a view that draws its
+// own button. It lives beside the camera hook rather than in it, so a screen
+// that only needs the button does not load the reader libraries.
+export { useTorchAvailable } from "@/hooks/useTorchAvailable";
 
 // Where goods stand. A screen never holds the organization's locations: it
 // searches them (LocationCombobox), names the ones its rows stand in by id,
@@ -234,6 +239,14 @@ export { default as Pagination } from "@/components/ui/Pagination";
 // The page state of a list the server pages by the last row seen: the cursors
 // of the pages visited, and the first page again when the question changes.
 export { useKeysetPaging } from "@/hooks/useKeysetPaging";
+// A list page's search, filters, order and page, held in the address so Back
+// returns the list as it stood.
+export { useFilteredList } from "@/hooks/useFilteredList";
+// A list of records: the app's table, its headings (sortable ones included),
+// and the switch between that table and a phone's cards.
+export { Table, Th } from "@/components/ui/Table";
+export type { SortOrder } from "@/components/ui/Table";
+export { TableOrCards } from "@/components/ui/TableOrCards";
 
 // What an import created beside its records, listed by name on the result.
 export { ImportFoundedList } from "@/components/import/ImportFoundedList";

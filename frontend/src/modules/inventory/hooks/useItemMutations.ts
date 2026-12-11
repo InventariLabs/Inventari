@@ -56,6 +56,52 @@ export function useDeleteItem() {
   );
 }
 
+/** One row a batch delete could not remove, with the server's refusal. */
+export interface ItemDeleteFailure {
+  itemId: string;
+  error: unknown;
+}
+
+interface ItemDeleteResult {
+  deletedIds: string[];
+  failures: ItemDeleteFailure[];
+}
+
+/**
+ * Deletes a whole selection one record at a time, as the endpoint takes one
+ * id. Every refusal stays with its row, so the caller can name the rows that
+ * did not go and keep only those in the selection. The caches refresh once
+ * for the batch, not once per row.
+ */
+export function useDeleteItems() {
+  return useAppMutation(
+    async ({
+      itemIds,
+      reason,
+      notes,
+    }: {
+      itemIds: string[];
+      reason?: string;
+      notes?: string;
+    }): Promise<ItemDeleteResult> => {
+      const results = await Promise.allSettled(
+        itemIds.map((itemId) => itemsApi.delete(itemId, reason, notes)),
+      );
+      const deletedIds: string[] = [];
+      const failures: ItemDeleteFailure[] = [];
+      results.forEach((result, index) => {
+        const itemId = itemIds[index];
+        if (result.status === "fulfilled") deletedIds.push(itemId);
+        else failures.push({ itemId, error: result.reason });
+      });
+      return { deletedIds, failures };
+    },
+    (qc) => {
+      invalidation.items(qc);
+    },
+  );
+}
+
 export function useConsumeItem() {
   return useAppMutation(
     ({

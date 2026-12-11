@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -16,6 +15,7 @@ from app.core.module_sdk import hit_constraint
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_error_message
 
+from ._types import CollectionNode
 from .models import RecipeCollection, RecipeCollectionMember
 from .schemas import RecipeCollectionCreate, RecipeCollectionUpdate
 
@@ -34,8 +34,8 @@ def _name_taken(name: str) -> ConflictException:
 def _collection_to_node(
     collection: RecipeCollection,
     counts: dict[UUID, int],
-    children: list[dict[str, Any]],
-) -> dict[str, Any]:
+    children: list[CollectionNode],
+) -> CollectionNode:
     return {
         'id': collection.id,
         'name': collection.name,
@@ -48,7 +48,7 @@ def _collection_to_node(
 
 async def list_collections_async(
     db: AsyncSession, org_id: UUID
-) -> list[dict[str, Any]]:
+) -> list[CollectionNode]:
     """Return the org's collection tree (children nested), with recipe counts."""
     collections = (
         await db.scalars(
@@ -73,8 +73,8 @@ async def list_collections_async(
     counts: dict[UUID, int] = {row[0]: row[1] for row in count_rows}
 
     by_id: dict[UUID, RecipeCollection] = {c.id: c for c in collections}
-    roots: list[dict[str, Any]] = []
-    nodes: dict[UUID, dict[str, Any]] = {}
+    roots: list[CollectionNode] = []
+    nodes: dict[UUID, CollectionNode] = {}
 
     for collection in collections:
         nodes[collection.id] = _collection_to_node(collection, counts, [])
@@ -88,7 +88,7 @@ async def list_collections_async(
         else:
             roots.append(node)
 
-    def _sort(nodes_list: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    def _sort(nodes_list: list[CollectionNode]) -> list[CollectionNode]:
         nodes_list.sort(key=lambda n: n['name'].lower())
         for n in nodes_list:
             _sort(n['children'])

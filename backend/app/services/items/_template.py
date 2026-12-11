@@ -15,14 +15,16 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 
-from app.core.db_utils import get_org_owned_or_404
-from app.core.exceptions import NotFoundException, ServiceRejectionError
+from app.core.exceptions import (
+    ConflictRejectionError,
+    EntityNotFoundError,
+    ServiceRejectionError,
+)
 from app.core.money import quantise
 from app.core.product_template_metadata import (
     get_template_nutrition,
     set_template_nutrition,
 )
-from app.i18n.service import get_current_lang
 from app.models.category import Category
 from app.models.product_template import ProductTemplate
 from app.schemas.item import ItemCreate
@@ -52,7 +54,7 @@ async def resolve_template_by_id_async(
     """
     template = await db.get(ProductTemplate, template_id)
     if template is None or template.organization_id not in (None, org_id):
-        raise NotFoundException('template', get_current_lang())
+        raise EntityNotFoundError('template')
     return template
 
 
@@ -157,7 +159,7 @@ async def refuse_sku_in_use_async(
     if except_template_id is not None:
         stmt = stmt.where(ProductTemplate.id != except_template_id)
     if await db.scalar(stmt.limit(1)) is not None:
-        raise ServiceRejectionError('sku_in_use', sku=sku)
+        raise ConflictRejectionError('sku_in_use', sku=sku)
 
 
 async def _write_card_sku_async(
@@ -445,14 +447,14 @@ def update_product_template_nutrition(
 ) -> ProductTemplate:
     """Update nutrition_info on a ProductTemplate scoped to the organization."""
 
-    template = get_org_owned_or_404(
-        db,
-        ProductTemplate,
-        template_id,
-        org_id,
-        resource='template',
-        lang=get_current_lang(),
+    template = db.scalar(
+        select(ProductTemplate).where(
+            ProductTemplate.id == template_id,
+            ProductTemplate.organization_id == org_id,
+        )
     )
+    if template is None:
+        raise EntityNotFoundError('template')
 
     set_template_nutrition(template, nutrition_info)
     db.flush()

@@ -724,7 +724,10 @@
         "consumption_rule": "Otra cantidad que en la fórmula",
         "expected_loss_pct": "Merma de proceso esperada",
         "good_batch": "Lote especialmente bueno",
-        "group_name": "Clase"
+        "group_name": "Clase",
+        "document_number": "Número de documento",
+        "previous_expiry_date": "Fecha de caducidad anterior",
+        "rejected_expiry_date": "Fecha descartada"
       },
       "showWholeChange": "Mostrar el cambio completo",
       "showLess": "Mostrar menos",
@@ -748,6 +751,7 @@
         "recipe_picking": "Cocina — ingredientes retirados",
         "recipe_picking_undo": "Cocina — ingrediente devuelto",
         "recipe_picking_cancelled": "Cocina cancelada — existencias devueltas",
+        "recipe_leftovers": "Cocina — sobras guardadas",
         "stock_take_adjustment": "Corrección de inventario",
         "production_run": "Lote de producción",
         "production_run_reversed": "Lote de producción revertido",
@@ -1241,7 +1245,6 @@
     "onResumesWebhooks_one": "El envío se reanuda hacia 1 dirección guardada en cuanto se active — la misma de antes de desactivarlo.",
     "onResumesWebhooks_other": "El envío se reanuda hacia {{count}} direcciones guardadas en cuanto se active — las mismas de antes de desactivarlo.",
     "optionalCompanionsHint": "Funciona por sí solo — activar {{names}} añade la integración.",
-    "optionalCompanionsOffHint": "La integración no está disponible aquí mientras no actives {{names}}.",
     "requiresHint": "Active primero {{names}}.",
     "screensMissing": "Faltan las pantallas",
     "screensMissingHint": "Sus páginas no se instalaron aquí, así que activarlo no añade nada que se pueda abrir. Reinstalar el módulo lo completa.",

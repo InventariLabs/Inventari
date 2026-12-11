@@ -20,7 +20,7 @@ export default function GuidePage() {
   const { setHeader } = useModulePageHeader();
 
   useEffect(() => {
-    setHeader({ title: t("guide.title"), backTo: "/rentals" });
+    setHeader({ title: t("title") });
   }, [setHeader, t]);
 
   return (

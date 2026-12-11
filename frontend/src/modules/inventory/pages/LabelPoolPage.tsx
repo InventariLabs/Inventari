@@ -54,6 +54,10 @@ function usePoolLabels(filterStatus: string, offset: number) {
 const codeOf = (labels: LabelPool[], id: string) =>
   labels.find((l) => l.id === id)?.short_code ?? "";
 
+/** The codes of the labels a sentence names, in the order they appear. */
+const codesOf = (labels: LabelPool[]) =>
+  labels.map((label) => label.short_code).join(", ");
+
 /** Why a download failed — a refused size names its field. */
 const downloadFailure = (error: unknown, fallback: string, t: TFunction) =>
   extractApiError(error, fallback, {
@@ -77,7 +81,12 @@ export default function LabelPoolPage() {
     defaultLabelPrefix,
   } = useSettingsStore();
 
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  // The rows, not only their ids: an assigned label is one Delete Selected
+  // must leave out, and its code is what the confirmation names.
+  const [selectedById, setSelectedById] = useState<Map<string, LabelPool>>(
+    () => new Map(),
+  );
+  const selectedIds = useMemo(() => [...selectedById.keys()], [selectedById]);
   const [previewIds, setPreviewIds] = useState<string[]>([]);
   // The pool opens on everything it holds. Opening on FREE meant a page full
   // of printed labels reported "No labels found" — an answer about the filter,
@@ -162,22 +171,23 @@ export default function LabelPoolPage() {
   const labels = useMemo(() => data?.items ?? [], [data?.items]);
   const total = data?.total ?? 0;
 
-  useEffect(() => {
-    if (previewIds.length === 1 && labels) {
-      const label = labels.find((l) => l.id === previewIds[0]);
-      setPrintSettings((prev) => ({
-        ...prev,
-        customDescription: label?.description || "",
-      }));
-    } else {
-      setPrintSettings((prev) => ({ ...prev, customDescription: "" }));
-    }
-  }, [previewIds, labels]);
-
   // A page of freshly generated labels has neither descriptions nor items:
   // rather than a column of dashes, drop the column.
   const showDescription = labels.some(
     (l) => Boolean(l.description) || Boolean(l.assigned_item_name),
+  );
+
+  // The row as it stands now decides what Delete Selected does with a label,
+  // so one freed after the tick is deletable. A selection from a page the
+  // table does not hold falls back to the copy stored with its id.
+  const selectedLabels = useMemo(
+    () =>
+      selectedIds.flatMap((id) => {
+        const label =
+          labels.find((row) => row.id === id) ?? selectedById.get(id);
+        return label ? [label] : [];
+      }),
+    [selectedIds, labels, selectedById],
   );
 
   const previewLabels = labels.filter((l) => previewIds.includes(l.id)) || [];
@@ -185,12 +195,31 @@ export default function LabelPoolPage() {
   const bulkDeleteMutation = useBulkDeleteLabels();
   const exportLabelPng = useExportLabelPng();
 
-  const handleToggleSelect = useCallback(
-    (id: string) =>
-      setSelectedIds((prev) =>
-        prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id],
-      ),
-    [],
+  const handleToggleSelect = useCallback((label: LabelPool) => {
+    setSelectedById((prev) => {
+      const next = new Map(prev);
+      if (next.has(label.id)) next.delete(label.id);
+      else next.set(label.id, label);
+      return next;
+    });
+  }, []);
+
+  // `LabelPageSelectAll` speaks in ids; the page keeps the row behind each
+  // one so a selection made on another page still knows whether it is free.
+  const setSelectedIds = useCallback(
+    (update: React.SetStateAction<string[]>) => {
+      setSelectedById((prev) => {
+        const nextIds =
+          typeof update === "function" ? update([...prev.keys()]) : update;
+        const next = new Map<string, LabelPool>();
+        for (const id of nextIds) {
+          const label = labels.find((row) => row.id === id) ?? prev.get(id);
+          if (label) next.set(id, label);
+        }
+        return next;
+      });
+    },
+    [labels],
   );
 
   const handleDeleteLabel = useCallback(
@@ -206,7 +235,11 @@ export default function LabelPoolPage() {
       ) {
         deleteMutation.mutate(id, {
           onSuccess: (_, deletedId) => {
-            setSelectedIds((prev) => prev.filter((item) => item !== deletedId));
+            setSelectedById((prev) => {
+              const next = new Map(prev);
+              next.delete(deletedId);
+              return next;
+            });
             toast.success(t("labelDeleted"));
           },
         });
@@ -215,10 +248,27 @@ export default function LabelPoolPage() {
     [confirm, deleteMutation, labels, t],
   );
 
-  const handlePreviewSingle = useCallback((id: string) => {
-    setPreviewIds([id]);
-    setShowPreview(true);
-  }, []);
+  // The description belongs to the label the preview opens on. Seed it when
+  // the window opens, not whenever the list refetches: a refresh must not
+  // overwrite what the reader typed into the preview.
+  const openPreview = useCallback(
+    (ids: string[]) => {
+      const label =
+        ids.length === 1 ? labels.find((l) => l.id === ids[0]) : undefined;
+      setPrintSettings((prev) => ({
+        ...prev,
+        customDescription: label?.description || "",
+      }));
+      setPreviewIds(ids);
+      setShowPreview(true);
+    },
+    [labels],
+  );
+
+  const handlePreviewSingle = useCallback(
+    (id: string) => openPreview([id]),
+    [openPreview],
+  );
 
   const handleDownloadPreview = async () => {
     if (previewIds.length === 0) return;
@@ -258,26 +308,101 @@ export default function LabelPoolPage() {
           bulkDeleteMutation={bulkDeleteMutation}
           onClearSelection={() => setSelectedIds([])}
           onDeleteSelected={async () => {
+            const chosen = selectedLabels;
+            const deletable = chosen.filter((label) => !label.is_assigned);
+            // A label on an archived product is still assigned, so it stays
+            // out too — but its state is "archived", not "in use", and the
+            // sentence says what the row's pill shows.
+            const inUse = chosen.filter(
+              (label) => label.is_assigned && !label.is_item_deleted,
+            );
+            const archived = chosen.filter(
+              (label) => label.is_assigned && label.is_item_deleted,
+            );
+            if (deletable.length === 0) {
+              toast.error(
+                [
+                  inUse.length > 0
+                    ? t("labels:deleteAssignedOnly", {
+                        count: inUse.length,
+                        codes: codesOf(inUse),
+                      })
+                    : "",
+                  archived.length > 0
+                    ? t("labels:deleteAssignedOnlyArchived", {
+                        count: archived.length,
+                        codes: codesOf(archived),
+                      })
+                    : "",
+                ]
+                  .filter(Boolean)
+                  .join(" "),
+              );
+              return;
+            }
+            const skipped = [
+              inUse.length > 0
+                ? t("labels:deleteManySkipped", {
+                    count: inUse.length,
+                    codes: codesOf(inUse),
+                  })
+                : "",
+              archived.length > 0
+                ? t("labels:deleteManySkippedArchived", {
+                    count: archived.length,
+                    codes: codesOf(archived),
+                  })
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" ");
             if (
               await confirm({
                 title: t("common:actions.delete"),
-                message: t("labels:deleteMany", { count: selectedIds.length }),
+                message:
+                  t("labels:deleteMany", { count: deletable.length }) +
+                  (skipped ? ` ${skipped}` : ""),
                 variant: "danger",
                 confirmLabel: t("common:actions.delete"),
               })
             ) {
-              bulkDeleteMutation.mutate(selectedIds, {
-                onSuccess: () => {
-                  setSelectedIds([]);
-                  toast.success(t("labelDeleted"));
+              bulkDeleteMutation.mutate(
+                deletable.map((label) => label.id),
+                {
+                  onSuccess: ({ deleted, failed }) => {
+                    setSelectedById((prev) => {
+                      const next = new Map(prev);
+                      for (const id of deleted) next.delete(id);
+                      return next;
+                    });
+                    if (failed.length === 0) {
+                      toast.success(t("labelDeleted"));
+                      return;
+                    }
+                    const details = failed
+                      .map(({ id, error }) => {
+                        const code =
+                          chosen.find((label) => label.id === id)?.short_code ??
+                          id;
+                        return `${code}: ${extractApiError(
+                          error,
+                          t("common:errors.actionFailed"),
+                        )}`;
+                      })
+                      .join("; ");
+                    toast.error(
+                      t("labels:bulkDeleteResult", {
+                        deleted: deleted.length,
+                        failed: failed.length,
+                        details,
+                      }),
+                    );
+                  },
                 },
-              });
+              );
             }
           }}
-          onPreviewSelected={() => {
-            setPreviewIds(selectedIds);
-            setShowPreview(true);
-          }}
+          onPreviewSelected={() => openPreview(selectedIds)}
           t={t}
         />
       )}
@@ -316,7 +441,7 @@ export default function LabelPoolPage() {
                   key={label.id}
                   label={label}
                   isSelected={selectedIds.includes(label.id)}
-                  onToggleSelect={() => handleToggleSelect(label.id)}
+                  onToggleSelect={() => handleToggleSelect(label)}
                   onPreviewSingle={() => handlePreviewSingle(label.id)}
                   onDelete={(e) => handleDeleteLabel(label.id, e)}
                   canWrite={canWrite}
@@ -343,7 +468,7 @@ export default function LabelPoolPage() {
                   key={label.id}
                   label={label}
                   isSelected={selectedIds.includes(label.id)}
-                  onToggleSelect={() => handleToggleSelect(label.id)}
+                  onToggleSelect={() => handleToggleSelect(label)}
                   onPreviewSingle={() => handlePreviewSingle(label.id)}
                   onDelete={(e) => handleDeleteLabel(label.id, e)}
                   canWrite={canWrite}
@@ -387,7 +512,7 @@ export default function LabelPoolPage() {
                       key={label.id}
                       label={label}
                       isSelected={selectedIds.includes(label.id)}
-                      onToggleSelect={() => handleToggleSelect(label.id)}
+                      onToggleSelect={() => handleToggleSelect(label)}
                       onPreviewSingle={() => handlePreviewSingle(label.id)}
                       onDelete={(e) => handleDeleteLabel(label.id, e)}
                       canWrite={canWrite}

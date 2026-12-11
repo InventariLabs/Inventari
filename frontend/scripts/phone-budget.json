@@ -4,98 +4,126 @@
     "network": "slow 4G: 1.6 Mbit/s down, 750 kbit/s up, 150 ms round trip",
     "cache": "cold: new browser context for every screen"
   },
+  "modules": [
+    "announcements",
+    "approvals",
+    "equipment",
+    "inventory",
+    "launcher",
+    "partners",
+    "printing",
+    "purchase_orders",
+    "stats",
+    "stock_takes",
+    "warehouse"
+  ],
   "screens": {
     "login": {
-      "chunks": ["LoginPage"],
+      "chunks": [
+        "LoginPage"
+      ],
+      "signedOut": true,
       "budget": {
-        "jsKiB": 430,
+        "jsKiB": 310,
         "loadMs": 5500
       },
       "measured": {
-        "loadMs": 3520,
-        "wireKiB": 360.7,
-        "date": "2026-10-21",
-        "runs": 3
+        "loadMs": 3504,
+        "wireKiB": 301.5,
+        "runs": 3,
+        "date": "2026-12-11"
       }
     },
     "launcher": {
-      "chunks": ["Launcher"],
+      "chunks": [
+        "Launcher"
+      ],
       "budget": {
-        "jsKiB": 445,
+        "jsKiB": 405,
         "loadMs": 8500
       },
       "measured": {
-        "loadMs": 5665,
-        "wireKiB": 438.2,
-        "date": "2026-10-21",
-        "runs": 3
+        "loadMs": 6135,
+        "wireKiB": 485.8,
+        "runs": 3,
+        "date": "2026-12-11"
       }
     },
     "start": {
-      "chunks": ["DocumentsTodoPage"],
+      "chunks": [
+        "DocumentsTodoPage"
+      ],
       "budget": {
-        "jsKiB": 715,
+        "jsKiB": 525,
         "loadMs": 8000
       },
       "measured": {
-        "loadMs": 4631,
-        "wireKiB": 613.5,
-        "date": "2026-10-21",
-        "runs": 3
+        "loadMs": 5591,
+        "wireKiB": 548.2,
+        "runs": 3,
+        "date": "2026-12-11"
       }
     },
     "receive": {
-      "chunks": ["ReceiveGoodsPage"],
+      "chunks": [
+        "ReceiveGoodsPage"
+      ],
       "budget": {
-        "jsKiB": 515,
+        "jsKiB": 475,
         "loadMs": 10000
       },
       "measured": {
-        "loadMs": 6629,
-        "wireKiB": 470.4,
-        "date": "2026-10-21",
-        "runs": 3
+        "loadMs": 6612,
+        "wireKiB": 503.3,
+        "runs": 3,
+        "date": "2026-12-11"
       }
     },
     "issue": {
-      "chunks": ["IssueGoodsPage"],
+      "chunks": [
+        "IssueGoodsPage"
+      ],
       "budget": {
-        "jsKiB": 665,
+        "jsKiB": 480,
         "loadMs": 11000
       },
       "measured": {
-        "loadMs": 6631,
-        "wireKiB": 576.8,
-        "date": "2026-10-21",
-        "runs": 3
+        "loadMs": 6619,
+        "wireKiB": 506.3,
+        "runs": 3,
+        "date": "2026-12-11"
       }
     },
     "history": {
-      "chunks": ["DocumentHistoryPage"],
+      "chunks": [
+        "DocumentHistoryPage"
+      ],
       "budget": {
-        "jsKiB": 685,
+        "jsKiB": 500,
         "loadMs": 8000
       },
       "measured": {
-        "loadMs": 4616,
-        "wireKiB": 601.3,
-        "date": "2026-10-21",
-        "runs": 3
+        "loadMs": 5546,
+        "wireKiB": 525.7,
+        "runs": 3,
+        "date": "2026-12-11"
       }
     },
     "products": {
-      "chunks": ["ItemsPage"],
+      "chunks": [
+        "ItemsPage"
+      ],
       "budget": {
-        "jsKiB": 695,
+        "jsKiB": 505,
         "loadMs": 7500
       },
       "measured": {
-        "loadMs": 4658,
-        "wireKiB": 514.9,
-        "date": "2026-10-21",
-        "runs": 3
+        "loadMs": 5567,
+        "wireKiB": 534.8,
+        "runs": 3,
+        "date": "2026-12-11"
       }
     }
   },
-  "note": "budget.jsKiB is the gzip size of the scripts a screen needs, read from dist/ on every build by check-bundle-budget.mjs; it is a different figure from measured.wireKiB, the bytes that crossed the wire until the network went idle, which moves with the data and is recorded as information only. budget.loadMs is 1.5x the measured median load time (a timing drifts) and is enforced by `npm run perf:phone`, which `make check-frontend` runs against the stack. Raising a number needs the new measurement and the reason in the commit message."
+  "note": "budget.jsKiB is the gzip size of the scripts a screen needs, read from dist/ on every build by check-bundle-budget.mjs, for an organization with the modules `modules` names on (the warehouse profile, which perf:phone measures, with the modules that are always on); it is a different figure from measured.wireKiB, the bytes that crossed the wire until the network went idle, which moves with the data and is recorded as information only. budget.loadMs is 1.5x the measured median load time (a timing drifts) and is enforced by `npm run perf:phone`, which `make check-frontend` runs against the stack. Raising a jsKiB budget needs a fresh measured block in the same change: check-phone-budget-raise.mjs fails a raise whose measurement is older than the base's, and the commit message says why the screen grew."
 }

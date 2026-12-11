@@ -18,16 +18,20 @@ package it replaced was end-of-lifed by Google and its
   that keeps a reasoning model from answering with an empty string
   under a fixed token budget.
 
-These tests mock ``google.genai`` at the ``sys.modules`` level so we
-don't need a live API key or hit the network.
+Most tests mock ``google.genai`` at the ``sys.modules`` level. The
+``TestGoogleClientOverTheRealSdk`` class instead drives the installed SDK
+through ``httpx.MockTransport``, so the URL and body it builds are real while
+no key or network is needed.
 """
 
 from __future__ import annotations
 
+import json
 import sys
 import types
 from unittest.mock import AsyncMock, MagicMock
 
+import httpx
 import pytest
 
 
@@ -359,15 +363,12 @@ class TestGoogleClientLimits:
         assert options['timeout'] == 30_000
 
     async def test_the_sdk_is_kept_on_httpx(self, monkeypatch):
-        """Left to choose, the SDK takes aiohttp wherever something installed it.
+        """Left to choose, 3.x takes httpx2.
 
-        Its async calls then raise aiohttp's errors — ``OSError``s the vision
-        route reads as an unreadable photograph — and nothing here names
-        them. A transport of our own keeps them on httpx, whose failures the
-        shared classifier reads for every provider.
+        Its calls then raise httpx2's errors, which the shared classifier does
+        not read. Clients of our own keep them on httpx, whose failures the
+        classifier reads for every provider.
         """
-        import httpx
-
         from app.core.llm.base import LlmRequest
         from app.core.llm.google_client import GoogleClient
 
@@ -376,8 +377,20 @@ class TestGoogleClientLimits:
         await GoogleClient(_make_connection()).complete(LlmRequest(prompt='hi'))
 
         options = fakes['client_cls'].call_args.kwargs['http_options']
-        transport = options['async_client_args']['transport']
-        assert isinstance(transport, httpx.AsyncHTTPTransport)
+        assert isinstance(options['httpx_client'], httpx.Client)
+        assert isinstance(options['httpx_async_client'], httpx.AsyncClient)
+
+    async def test_the_api_version_is_named_on_the_client(self, monkeypatch):
+        """The SDK defaults to ``v1``; the version is chosen here."""
+        from app.core.llm.base import LlmRequest
+        from app.core.llm.google_client import GoogleClient
+
+        fakes = _install_genai_mock(monkeypatch, response_text='ok')
+
+        await GoogleClient(_make_connection()).complete(LlmRequest(prompt='hi'))
+
+        options = fakes['client_cls'].call_args.kwargs['http_options']
+        assert options['api_version'] == 'v1beta'
 
 
 class TestGoogleClientOutages:
@@ -440,6 +453,180 @@ class TestGoogleClientOutages:
         with pytest.raises(KeyError) as caught:
             await self._complete_raising(monkeypatch, KeyError('candidates'))
         assert not isinstance(caught.value, LlmTransportError)
+
+
+def _gemini_response(text: str = 'hello back') -> dict:
+    """An answer in the Gemini Developer API shape the real SDK parses."""
+    return {
+        'candidates': [
+            {
+                'content': {'parts': [{'text': text}], 'role': 'model'},
+                'finishReason': 'STOP',
+            }
+        ],
+        'usageMetadata': {
+            'promptTokenCount': 3,
+            'candidatesTokenCount': 1,
+            'totalTokenCount': 4,
+        },
+    }
+
+
+class TestGoogleClientOverTheRealSdk:
+    """What the installed 3.x SDK puts on the wire, without mocking it.
+
+    The transport answers at the HTTP boundary, so the SDK still builds the
+    URL, headers and body: these pin the API version, the payload keys a real
+    call carries, and that a failure inside the client is still an ``httpx``
+    exception the shared classifier reads.
+    """
+
+    async def test_the_request_url_carries_the_chosen_api_version(self):
+        from app.core.llm.base import LlmRequest
+        from app.core.llm.google_client import GoogleClient
+
+        seen: list[httpx.Request] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            seen.append(request)
+            return httpx.Response(200, json=_gemini_response())
+
+        await GoogleClient(
+            _make_connection(), _transport=httpx.MockTransport(handler)
+        ).complete(LlmRequest(prompt='hi'))
+
+        assert len(seen) == 1
+        assert '/v1beta/models/gemini-2.0-flash:generateContent' in str(seen[0].url)
+
+    async def test_structured_output_and_thinking_reach_the_request(self):
+        from app.core.llm.base import LlmRequest
+        from app.core.llm.google_client import GoogleClient
+
+        bodies: list[dict] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            bodies.append(json.loads(request.content))
+            return httpx.Response(200, json=_gemini_response('{"x": 1}'))
+
+        response = await GoogleClient(
+            _make_connection(), _transport=httpx.MockTransport(handler)
+        ).complete(
+            LlmRequest(
+                prompt='extract',
+                json_schema={
+                    'type': 'object',
+                    'properties': {'x': {'type': 'number'}},
+                },
+                disable_reasoning=True,
+            )
+        )
+
+        assert response.content == '{"x": 1}'
+        generation = bodies[0]['generationConfig']
+        assert generation['responseMimeType'] == 'application/json'
+        assert 'responseSchema' in generation
+        assert generation['thinkingConfig']['thinking_budget'] == 0
+
+    async def test_a_photo_reaches_the_wire_inside_inline_data(self):
+        """The SDK serialises a picture part when the call is made, so the
+        image has to stay open until then: the request carries its bytes as
+        inline data."""
+        import base64
+        import io
+
+        from PIL import Image as PILImage
+
+        from app.core.llm.base import LlmRequest
+        from app.core.llm.google_client import GoogleClient
+
+        buffer = io.BytesIO()
+        PILImage.new('RGB', (3, 5), 'red').save(buffer, 'PNG')
+        photo = buffer.getvalue()
+
+        bodies: list[dict] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            bodies.append(json.loads(request.content))
+            return httpx.Response(200, json=_gemini_response('a red rectangle'))
+
+        response = await GoogleClient(
+            _make_connection(), _transport=httpx.MockTransport(handler)
+        ).complete(LlmRequest(prompt='describe', images=[photo]))
+
+        assert response.content == 'a red rectangle'
+        parts = bodies[0]['contents'][0]['parts']
+        inline = next(part['inlineData'] for part in parts if 'inlineData' in part)
+        sent_bytes = base64.urlsafe_b64decode(inline['data'])
+        with PILImage.open(io.BytesIO(sent_bytes)) as sent:
+            assert sent.size == (3, 5)
+
+    async def test_a_refused_connection_is_a_named_transport_failure(self):
+        from app.core.llm.base import LlmRequest
+        from app.core.llm.errors import LlmTransportError
+        from app.core.llm.google_client import GoogleClient
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            raise httpx.ConnectError('connection refused', request=request)
+
+        with pytest.raises(LlmTransportError) as caught:
+            await GoogleClient(
+                _make_connection(), _transport=httpx.MockTransport(handler)
+            ).complete(LlmRequest(prompt='hi'))
+
+        assert 'ConnectError' in str(caught.value)
+        assert caught.value.connection_name == 'test'
+
+    async def test_an_answer_that_never_came_is_a_named_timeout(self):
+        from app.core.llm.base import LlmRequest
+        from app.core.llm.errors import LlmTimeoutError
+        from app.core.llm.google_client import GoogleClient
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            raise httpx.ReadTimeout('slow', request=request)
+
+        with pytest.raises(LlmTimeoutError):
+            await GoogleClient(
+                _make_connection(), _transport=httpx.MockTransport(handler)
+            ).complete(LlmRequest(prompt='hi'))
+
+    async def test_the_model_listing_carries_the_same_api_version(self):
+        from app.core.llm.google_client import GoogleClient
+
+        seen: list[httpx.Request] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            seen.append(request)
+            return httpx.Response(
+                200,
+                json={
+                    'models': [
+                        {'name': 'models/gemini-2.0-flash'},
+                        {'name': 'models/gemini-flash-latest'},
+                    ]
+                },
+            )
+
+        models = await GoogleClient(
+            _make_connection(), _transport=httpx.MockTransport(handler)
+        ).list_models()
+
+        assert models == ['gemini-2.0-flash', 'gemini-flash-latest']
+        assert len(seen) == 1
+        assert '/v1beta/models' in str(seen[0].url)
+
+    async def test_a_listing_that_cannot_connect_is_a_named_transport_failure(
+        self,
+    ):
+        from app.core.llm.errors import LlmTransportError
+        from app.core.llm.google_client import GoogleClient
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            raise httpx.ConnectError('dns', request=request)
+
+        with pytest.raises(LlmTransportError):
+            await GoogleClient(
+                _make_connection(), _transport=httpx.MockTransport(handler)
+            ).list_models()
 
 
 class TestGoogleClientModuleShape:

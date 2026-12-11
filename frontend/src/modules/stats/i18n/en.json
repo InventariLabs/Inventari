@@ -128,6 +128,8 @@
     "failedToLoadCategoryDistribution": "Failed to load the distribution by category",
     "failedToLoadExpiryForecast": "Failed to load the expiry forecast",
     "failedToLoadCostAnalysis": "Failed to load the cost analysis",
+    "failedToLoadExpenseForecast": "Failed to load the expense forecast",
+    "failedToLoadPurchasePatterns": "Failed to load the purchase patterns",
     "failedToLoadReconciliation": "Failed to load the stock reconciliation"
   },
   "health": {
@@ -158,7 +160,7 @@
     "enableAnalytics": "Enable analytics",
     "enableAnalyticsDescription": "Show the analytics tab (rotation, spend forecasts, purchase patterns). Disable for small home inventories where there is not enough history for these to be meaningful.",
     "showInventoryValue": "Show inventory value",
-    "showInventoryValueDescription": "Show stock values across the app: on the stats overview, the product screens, and in exports and printouts. It is a business metric — disable for home inventories that keep no purchase prices for it to add up."
+    "showInventoryValueDescription": "Show aggregated stock values across the app: on the stats overview, the product screens, and in exports and printouts. It is a business metric — disable for home inventories that keep no purchase prices for it to add up. A product's own purchase price is not affected: it follows the fields its location tracks, so a location that tracks Price still offers it."
   },
   "navigation": {
     "settings": "Statistics"

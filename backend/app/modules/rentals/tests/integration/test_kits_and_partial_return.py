@@ -52,13 +52,30 @@ class TestKitCrud:
         assert fetched.status_code == 200
         assert fetched.json()['code'] == kit['code']
 
+    def test_the_list_carries_the_note_a_card_shows(
+        self, client: TestClient, rental_auth: dict[str, str], screen, projectors
+    ) -> None:
+        response = client.post(
+            f'{RENTALS}/kits',
+            headers=rental_auth,
+            json={
+                'name': 'Conference kit',
+                'note': 'The remote is in the side pocket',
+                'members': _kit_members(screen, projectors),
+            },
+        )
+        assert response.status_code == 201, response.text
+
+        listed = client.get(f'{RENTALS}/kits', headers=rental_auth).json()
+        assert listed[0]['note'] == 'The remote is in the side pocket'
+
     def test_a_kit_name_is_unique_in_the_organization(
         self, client: TestClient, rental_auth: dict[str, str], screen, projectors
     ) -> None:
         members = _kit_members(screen, projectors)
         assert _create_kit(client, rental_auth, members).status_code == 201
         second = _create_kit(client, rental_auth, members)
-        assert second.status_code == 400, second.text
+        assert second.status_code == 409, second.text
         assert second.json()['detail']['message']
 
     def test_a_member_must_be_in_the_register(

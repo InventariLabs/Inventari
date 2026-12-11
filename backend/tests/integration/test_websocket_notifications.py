@@ -77,17 +77,17 @@ class TestWebSocketEndpoint:
         from starlette.websockets import WebSocketDisconnect
 
         token = _ws_token(test_user)
-        with pytest.raises(WebSocketDisconnect) as exc_info:
-            with client.websocket_connect(f'{WS_URL}?token={token}'):
-                pass
+        with client.websocket_connect(f'{WS_URL}?token={token}') as socket:
+            with pytest.raises(WebSocketDisconnect) as exc_info:
+                socket.receive_text()
         assert exc_info.value.code == 4001
 
     def test_ws_rejects_missing_token(self, client: TestClient) -> None:
         from starlette.websockets import WebSocketDisconnect
 
-        with pytest.raises(WebSocketDisconnect) as exc_info:
-            with client.websocket_connect(WS_URL):
-                pass
+        with client.websocket_connect(WS_URL) as socket:
+            with pytest.raises(WebSocketDisconnect) as exc_info:
+                socket.receive_text()
         assert exc_info.value.code == 4001
 
     def test_ws_rejects_blacklisted_token(self, client: TestClient, test_user) -> None:
@@ -107,9 +107,11 @@ class TestWebSocketEndpoint:
 
         try:
             asyncio.run(_revoke())
-            with pytest.raises(WebSocketDisconnect) as exc_info:
-                with client.websocket_connect(WS_URL, subprotocols=_bearer(token)):
-                    pass
+            with client.websocket_connect(
+                WS_URL, subprotocols=_bearer(token)
+            ) as socket:
+                with pytest.raises(WebSocketDisconnect) as exc_info:
+                    socket.receive_text()
             assert exc_info.value.code == 4001
             assert 'revoked' in str(exc_info.value.reason or '').lower()
         finally:
@@ -133,9 +135,9 @@ class TestWebSocketEndpoint:
         monkeypatch.setattr(ws_module, 'resolve_notification_user', _stub_blocked)
 
         token = _ws_token(async_test_user)
-        with pytest.raises(WebSocketDisconnect) as exc_info:
-            with client.websocket_connect(WS_URL, subprotocols=_bearer(token)):
-                pass
+        with client.websocket_connect(WS_URL, subprotocols=_bearer(token)) as socket:
+            with pytest.raises(WebSocketDisconnect) as exc_info:
+                socket.receive_text()
         assert exc_info.value.code == 4003
         assert 'blocked' in str(exc_info.value.reason or '').lower()
 
@@ -153,9 +155,9 @@ class TestWebSocketEndpoint:
         monkeypatch.setattr(ws_module, 'resolve_notification_user', _stub_inactive)
 
         token = _ws_token(async_test_user)
-        with pytest.raises(WebSocketDisconnect) as exc_info:
-            with client.websocket_connect(WS_URL, subprotocols=_bearer(token)):
-                pass
+        with client.websocket_connect(WS_URL, subprotocols=_bearer(token)) as socket:
+            with pytest.raises(WebSocketDisconnect) as exc_info:
+                socket.receive_text()
         assert exc_info.value.code == 4001
 
 

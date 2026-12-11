@@ -128,6 +128,28 @@ describe("kits screen", () => {
     }
   });
 
+  it("shows the kit's note on its card", async () => {
+    server.use(
+      http.get("/api/v1/rentals/kits", () =>
+        HttpResponse.json([{ ...kit, note: "Battery charger in the lid" }]),
+      ),
+    );
+    renderPage();
+    expect(
+      await screen.findByText("Battery charger in the lid"),
+    ).toBeInTheDocument();
+  });
+
+  it("leads a unit's choice with its serial, which a cut-off name keeps", async () => {
+    const user = renderPage();
+    await user.click(
+      await screen.findByRole("button", { name: t("kits.new") }),
+    );
+    expect(
+      await screen.findByRole("option", { name: "PRJ-1 · Projektor 4K #1" }),
+    ).toBeInTheDocument();
+  });
+
   it("wraps a long kit name instead of cutting it off", async () => {
     const longName =
       "Field kit for the north warehouse team, first Monday of every month";

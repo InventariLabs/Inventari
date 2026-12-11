@@ -17,7 +17,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import AuditAction, AuditTargetType
-from app.core.exceptions import ServiceRejectionError
+from app.core.exceptions import (
+    ConflictRejectionError,
+    EntityNotFoundError,
+    ServiceRejectionError,
+)
 from app.models.item import Item
 from app.models.product_template import ProductTemplate
 from app.models.stock_move import StockMove
@@ -183,11 +187,11 @@ async def _flush_new_template_async(
             await db.flush()
     except IntegrityError as exc:
         if barcode and 'uq_templates_org_barcode' in str(exc.orig):
-            raise ServiceRejectionError(
+            raise ConflictRejectionError(
                 'barcode_already_exists', barcode=barcode
             ) from exc
         if tpl.sku and 'uq_templates_org_sku' in str(exc.orig):
-            raise ServiceRejectionError('sku_in_use', sku=tpl.sku) from exc
+            raise ConflictRejectionError('sku_in_use', sku=tpl.sku) from exc
         raise
 
 
@@ -215,7 +219,7 @@ async def create_stub_template_async(
             )
         )
         if existing:
-            raise ServiceRejectionError('barcode_already_exists', barcode=barcode)
+            raise ConflictRejectionError('barcode_already_exists', barcode=barcode)
 
     sku = sku or await _generate_sku_async(db, org_id)
 
@@ -259,13 +263,13 @@ async def clone_template(
     """Clone a product template with a new name and optional barcode."""
     original = await db.get(ProductTemplate, original_id)
     if not original:
-        raise ServiceRejectionError('product_template_not_found')
+        raise EntityNotFoundError('product_template')
 
     if (
         original.organization_id != organization_id
         and original.organization_id is not None
     ):
-        raise ServiceRejectionError('template_other_organization')
+        raise EntityNotFoundError('product_template')
 
     new_sku = await _generate_sku_async(db, organization_id)
 

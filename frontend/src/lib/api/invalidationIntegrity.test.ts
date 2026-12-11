@@ -39,7 +39,7 @@ describe("invalidation.documents() — what a document write touches", () => {
     expect(keys).toContainEqual(queryKeys.documents.all);
     expect(keys).toContainEqual(queryKeys.items.all);
     expect(keys).toContainEqual(queryKeys.items.allStorageItems);
-    expect(keys).toContainEqual(queryKeys.stats.overview);
+    expect(keys).toContainEqual(queryKeys.stats.all);
     expect(keys.map((k) => (k as string[])[0])).toContain("stock-quants");
     expect(keys.map((k) => (k as string[])[0])).toContain("stock-lots");
   });
@@ -166,6 +166,24 @@ describe("every detail key sits under the root its namespace invalidates", () =>
     const failing = new Set(detailKeyFailures(queryKeys));
     const stale = DELIBERATE_DETAIL_ROOTS.filter((e) => !failing.has(e.key));
     expect(stale).toEqual([]);
+  });
+});
+
+describe("webhooks() — the delivery log is one of the endpoint's answers", () => {
+  it("marks a cached delivery page invalidated, not only the endpoint list", () => {
+    // A test is a delivery, and the toast of a failed one sends the reader to
+    // this log. Its pages sit under `["webhook-deliveries", …]`, so the
+    // `["webhooks"]` prefix alone leaves them fresh and the next open shows
+    // the rows from before the test.
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const key = queryKeys.webhooks.deliveries("wh-1", null);
+    qc.setQueryData(key, { items: [], next_cursor: null, has_more: false });
+
+    invalidation.webhooks(qc);
+
+    expect(qc.getQueryState(key)?.isInvalidated).toBe(true);
   });
 });
 

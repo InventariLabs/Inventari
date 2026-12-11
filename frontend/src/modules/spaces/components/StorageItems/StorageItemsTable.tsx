@@ -56,7 +56,7 @@ export function StorageItemsTable({
   const isFreezing = behaviorMode === "FREEZING";
 
   return (
-    <div className="hidden md:block bg-surface-card rounded-xl shadow-sm border overflow-hidden">
+    <div className="bg-surface-card rounded-xl shadow-sm border overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead className="bg-surface border-b">

@@ -10,6 +10,7 @@ from app.core.module_sdk import is_open_remainder
 from app.core.public_api import core_api
 
 from . import document_types as dt
+from ._order_side import order_side_async
 from .models import DocumentLine
 from .schemas import DocumentLineCreate
 
@@ -51,6 +52,21 @@ async def build_document_line(
     org_id: UUID | None = None,
     document_type: str | None = None,
 ) -> DocumentLine:
+    # ``source_po_line_id`` is an id from the request body: the scoped
+    # session filters the tables it selects, not the foreign keys a line
+    # stores. Every document line is built here, so the order line is asked
+    # whose it is at this door — an unknown id and another organization's
+    # answer one refusal, and the caller learns nothing about the latter.
+    if (
+        db is not None
+        and org_id is not None
+        and line_data.source_po_line_id is not None
+    ):
+        orders = await order_side_async(db, org_id)
+        if orders is not None:
+            await orders.ensure_lines_visible_async(
+                db, org_id, [line_data.source_po_line_id]
+            )
     product_snapshot = None
     if db is not None:
         product_snapshot = await _build_product_snapshot(db, line_data, org_id=org_id)

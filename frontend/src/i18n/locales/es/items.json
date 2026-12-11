@@ -312,7 +312,13 @@
     "itemDeleted_other": "{{count}} productos eliminados",
     "confirmBulkDeleteBody": "Los productos van al archivo y se pueden restaurar.",
     "confirmBulkDeleteBody_one": "El producto va al archivo y se puede restaurar.",
-    "confirmBulkDeleteBody_other": "Los productos van al archivo y se pueden restaurar."
+    "confirmBulkDeleteBody_other": "Los productos van al archivo y se pueden restaurar.",
+    "bulkDeleteDone_one": "{{count}} producto eliminado",
+    "bulkDeleteDone_other": "{{count}} productos eliminados",
+    "bulkDeleteRefused_one": "{{count}} producto rechazado",
+    "bulkDeleteRefused_other": "{{count}} productos rechazados",
+    "bulkDeleteMore_one": "y uno más",
+    "bulkDeleteMore_other": "y {{count}} más"
   },
   "itemWeight": "Peso neto",
   "addToShoppingList": "Agregar a la lista de compras",
@@ -428,7 +434,6 @@
   "minStockLevel": "Alertar si la cantidad es inferior a:",
   "minStockHelp": "Establezca un umbral para ver este producto en la lista «Queda poco».",
   "minQuantityPlaceholder": "ej. 2",
-  "configureStorage": "Configurar",
   "configureStorageTitle": "Configurar ubicación",
   "manageStorages": "Gestionar ubicaciones",
   "manageStoragesTitle": "Abrir la lista de ubicaciones",
@@ -466,6 +471,7 @@
   },
   "history": {
     "title": "Historial de cambios",
+    "caption": "Qué se cambió en este registro, cuándo y quién lo hizo.",
     "noEntries": "Sin historial registrado",
     "loadMore": "Cargar más",
     "from": "Desde",
@@ -535,7 +541,6 @@
     "rateDescription": "El valor del stock es FIFO; media de las capas de coste aún en stock.",
     "title": "Valoración"
   },
-  "itemVolume": "Volumen",
   "backToActiveItems": "Ir a los productos activos",
   "detail": {
     "pageTitle": "Producto",

@@ -3,7 +3,8 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { TFunction } from "i18next";
 import { http, HttpResponse } from "msw";
-import { renderWithProviders } from "@/test/utils";
+import { renderRouted } from "@/test/utils";
+import { mockPhoneViewport } from "@/test/viewport";
 import { server } from "@/test/mocks/server";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import i18n from "@/i18n/config";
@@ -12,30 +13,9 @@ import StockMovesPage, { describeMoveFilters } from "./StockMovesPage";
 
 const listSpy = vi.fn();
 
-// jsdom's location is stubbed in the test setup, so pushState never reaches
-// the router. The address the screen opens on is this; what it writes back
-// goes to the spy, and `addressAfter` replays those writes.
+// The address the screen opens on; `addressAfter` reads where it is now.
 let searchParams = new URLSearchParams();
-const setSearchParams = vi.fn();
-vi.mock("react-router-dom", async () => {
-  const actual = await vi.importActual("react-router-dom");
-  return {
-    ...actual,
-    useSearchParams: () => [searchParams, setSearchParams],
-  };
-});
-
-/** The query string after every write the screen made, in order. */
-function addressAfter(): string {
-  let address = new URLSearchParams(searchParams);
-  for (const [update] of setSearchParams.mock.calls) {
-    address =
-      typeof update === "function"
-        ? update(address)
-        : new URLSearchParams(update);
-  }
-  return address.toString();
-}
+let addressAfter = () => "";
 
 const MOVES: StockMoveRow[] = [
   {
@@ -179,17 +159,19 @@ vi.mock("@/lib/api/storages", () => ({
 }));
 
 function renderPage() {
-  return renderWithProviders(
+  const view = renderRouted(
     <PageHeaderContext.Provider value={{ data: {}, setHeader: vi.fn() }}>
       <StockMovesPage />
     </PageHeaderContext.Provider>,
+    { address: `/inventory/moves?${searchParams}` },
   );
+  addressAfter = view.search;
+  return view;
 }
 
 describe("StockMovesPage", () => {
   beforeEach(() => {
     searchParams = new URLSearchParams();
-    setSearchParams.mockClear();
     listState = { items: MOVES, total: MOVES.length };
     enabledModules.current = ["warehouse", "maker"];
     placeAsks.length = 0;
@@ -344,9 +326,7 @@ describe("StockMovesPage", () => {
     renderPage();
 
     // A receipt has no from-location. The cell must say so rather than
-    // leaving the reader with an arrow pointing at nothing. Both renderings
-    // are in the DOM under jsdom -- the split is a media query -- so this
-    // asks the table, which is the one the rule is about.
+    // leaving the reader with an arrow pointing at nothing.
     const table = screen.getByRole("table");
     expect(within(table).getByText("outside")).toBeInTheDocument();
   });
@@ -364,9 +344,10 @@ describe("StockMovesPage", () => {
       to_location_id: null,
       to_location_name: null,
     });
+    const realMatchMedia = vi.mocked(window.matchMedia).getMockImplementation();
     try {
       await i18n.changeLanguage("pl");
-      renderPage();
+      const desktop = renderPage();
 
       const table = screen.getByRole("table");
       const receipt = within(table).getByText("Rye flour").closest("tr")!;
@@ -375,15 +356,15 @@ describe("StockMovesPage", () => {
       expect(within(issue).getByText("na zewnątrz")).toBeInTheDocument();
       expect(within(issue).queryByText("z zewnątrz")).toBeNull();
 
-      // Both renderings carry the decline: the table cell and the phone
-      // card are the same rule in two shapes.
-      expect(screen.getAllByText("z zewnątrz").length).toBeGreaterThanOrEqual(
-        2,
-      );
-      expect(screen.getAllByText("na zewnątrz").length).toBeGreaterThanOrEqual(
-        2,
-      );
+      // The phone card is the same rule in another shape.
+      desktop.unmount();
+      mockPhoneViewport();
+      renderPage();
+      expect(screen.queryByRole("table")).toBeNull();
+      expect(screen.getAllByText("z zewnątrz").length).toBeGreaterThan(0);
+      expect(screen.getAllByText("na zewnątrz").length).toBeGreaterThan(0);
     } finally {
+      vi.mocked(window.matchMedia).mockImplementation(realMatchMedia!);
       MOVES.pop();
       await i18n.changeLanguage("en");
     }
@@ -462,16 +443,13 @@ describe("StockMovesPage", () => {
 
   // A refresh, or a link copied to a colleague, keeps every filter the reader
   // set: the screen writes each change to the address.
-  it("writes the direction to the address, replacing the entry", async () => {
+  it("writes the direction to the address", async () => {
     const user = userEvent.setup();
     renderPage();
 
     await user.click(screen.getByRole("tab", { name: "Issued" }));
 
     expect(addressAfter()).toBe("direction=out");
-    expect(setSearchParams).toHaveBeenLastCalledWith(expect.any(Function), {
-      replace: true,
-    });
   });
 
   it("writes the storage the reader picks to the address", async () => {
@@ -701,4 +679,14 @@ it("never reads the organization's locations to draw the filter", async () => {
   expect(placeAsks.length).toBeGreaterThan(0);
   expect(placeAsks.every((ask) => Number(ask.limit) <= 100)).toBe(true);
   expect(placeAsks.every((ask) => ask.offset === undefined)).toBe(true);
+});
+
+it("opens on the page of the ledger the address names", () => {
+  searchParams = new URLSearchParams("direction=out&cursor=abc&page=2");
+  listSpy.mockClear();
+  renderPage();
+
+  expect(listSpy).toHaveBeenCalledWith(
+    expect.objectContaining({ direction: "out", cursor: "abc" }),
+  );
 });

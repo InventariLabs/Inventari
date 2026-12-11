@@ -8,6 +8,7 @@ import {
   PARTNER_TYPES,
   ReadOnlyNotice,
   Sheet,
+  SheetActions,
   SheetBody,
   SheetFooter,
   SheetHeader,
@@ -18,7 +19,13 @@ import {
   usePartnerPicker,
 } from "@/module-sdk";
 
-import type { Booking, BookingLineIn } from "../api/rentals";
+import type {
+  AssetOption,
+  Booking,
+  BookingLineIn,
+  KitListRow,
+  ModelOption,
+} from "../api/rentals";
 import {
   BorrowerSection,
   LinesSection,
@@ -50,8 +57,10 @@ function footerMessage(
   t: (key: string, options?: Record<string, unknown>) => string,
   state: {
     canWrite: boolean;
+    noEquipment: boolean;
     borrowerReady: boolean;
     windowReady: boolean;
+    lineChosen: boolean;
     failingLine?: { label: string };
     checkFailed: boolean;
     forbidden: boolean;
@@ -59,8 +68,12 @@ function footerMessage(
   },
 ): string {
   if (!state.canWrite) return t("errors.noWrite");
+  // Nothing can be booked whatever the reader fills in, so say that before
+  // asking for the next field: a disabled Book with no reason reads as broken.
+  if (state.noEquipment) return t("form.needEquipment");
   if (!state.borrowerReady) return t("form.needBorrower");
   if (!state.windowReady) return t("form.needWindow");
+  if (!state.lineChosen) return t("form.needLine");
   if (state.failingLine)
     return t("form.fixLine", { line: state.failingLine.label });
   // A permission refusal is final, not a hiccup: never offer "try again" for
@@ -69,6 +82,34 @@ function footerMessage(
   if (state.checkFailed) return t("errors.checkFailed");
   if (state.checking) return t("form.checking");
   return "";
+}
+
+type FleetList<T> = { data?: T[]; isError: boolean };
+
+/** All three lists have answered, and every one is empty. */
+function fleetIsEmpty(
+  models: FleetList<ModelOption>,
+  assets: FleetList<AssetOption>,
+  kits: FleetList<KitListRow>,
+): boolean {
+  if (models.isError || assets.isError || kits.isError) return false;
+  if (!models.data || !assets.data || !kits.data) return false;
+  return (
+    models.data.length === 0 &&
+    assets.data.length === 0 &&
+    kits.data.length === 0
+  );
+}
+
+/** What a line asks the API for, or null while nothing is chosen on it. */
+function payloadOf(line: LineDraft): BookingLineIn | null {
+  if (line.kind === "model") {
+    return line.model ? { model: line.model, quantity: line.quantity } : null;
+  }
+  if (line.kind === "asset") {
+    return line.itemId ? { item_id: line.itemId, quantity: 1 } : null;
+  }
+  return line.kitId ? { kit_id: line.kitId } : null;
 }
 
 /** The borrower kind of a booking, in the form's own vocabulary. */
@@ -219,17 +260,6 @@ export default function NewBookingPage() {
   }, [setHeader, t]);
 
   useEffect(() => {
-    if (!models.data?.length) return;
-    setLines((current) =>
-      current.map((line) =>
-        line.kind === "model" && !line.model
-          ? { ...line, model: models.data![0].model }
-          : line,
-      ),
-    );
-  }, [models.data]);
-
-  useEffect(() => {
     const booking = source.data;
     if (!fromId || !booking || prefilledFrom.current === fromId) return;
     prefilledFrom.current = fromId;
@@ -250,20 +280,19 @@ export default function NewBookingPage() {
 
   const startsAt = wallTimeToIso(startDate, startTime, timezone);
   const endsAt = wallTimeToIso(endDate, endTime, timezone);
-  const payloadLines: BookingLineIn[] = useMemo(
+  // Only a line with something chosen is submitted, so the check answers by
+  // position in this list, not by position on the sheet.
+  const chosen = useMemo(
     () =>
-      lines.flatMap((line): BookingLineIn[] => {
-        if (line.kind === "model") {
-          return line.model
-            ? [{ model: line.model, quantity: line.quantity }]
-            : [];
-        }
-        if (line.kind === "asset") {
-          return line.itemId ? [{ item_id: line.itemId, quantity: 1 }] : [];
-        }
-        return line.kitId ? [{ kit_id: line.kitId }] : [];
+      lines.flatMap((line): { key: number; payload: BookingLineIn }[] => {
+        const payload = payloadOf(line);
+        return payload ? [{ key: line.key, payload }] : [];
       }),
     [lines],
+  );
+  const payloadLines = useMemo(
+    () => chosen.map((entry) => entry.payload),
+    [chosen],
   );
   const payloadKey = JSON.stringify(payloadLines);
   const borrowerReady =
@@ -301,6 +330,9 @@ export default function NewBookingPage() {
     kits.isError ||
     partnerPicker.error != null ||
     members.isError;
+  // The three lists are the whole vocabulary of bookable equipment. Only once
+  // all of them have answered is an empty form a fact, not a slow request.
+  const noEquipment = fleetIsEmpty(models, assets, kits);
   const checkFailed = check.isError;
   const checkForbidden = isForbiddenError(check.error);
   const checks = check.data?.lines ?? [];
@@ -312,6 +344,17 @@ export default function NewBookingPage() {
     payloadLines.length > 0 &&
     !check.isPending &&
     Boolean(check.data?.ok);
+  const footerHint = footerMessage(t, {
+    canWrite,
+    noEquipment,
+    borrowerReady,
+    windowReady,
+    lineChosen: payloadLines.length > 0,
+    failingLine,
+    checkFailed,
+    forbidden: checkForbidden,
+    checking: check.isPending,
+  });
 
   function updateLine(key: number, patch: Partial<LineDraft>) {
     setLines((current) =>
@@ -350,7 +393,7 @@ export default function NewBookingPage() {
     <Sheet
       open
       onClose={() => navigate("/rentals")}
-      maxWidth="xl"
+      maxWidth="2xl"
       aria-label={t("form.newTitle")}
     >
       <SheetHeader
@@ -404,7 +447,11 @@ export default function NewBookingPage() {
             models={models.data ?? []}
             assets={assets.data ?? []}
             kits={kits.data ?? []}
-            checks={checks}
+            checks={lines.map(
+              (line) =>
+                checks[chosen.findIndex((entry) => entry.key === line.key)],
+            )}
+            noEquipment={noEquipment}
             onUpdate={updateLine}
             onMoveWindow={moveWindow}
             onAdd={() =>
@@ -413,7 +460,7 @@ export default function NewBookingPage() {
                 {
                   key: nextKey++,
                   kind: models.data?.length ? "model" : "asset",
-                  model: models.data?.[0]?.model ?? "",
+                  model: "",
                   itemId: "",
                   kitId: "",
                   quantity: 1,
@@ -433,21 +480,16 @@ export default function NewBookingPage() {
         </div>
       </SheetBody>
       <SheetFooter>
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <span className="mr-auto text-xs text-on-muted">
-            {footerMessage(t, {
-              canWrite,
-              borrowerReady,
-              windowReady,
-              failingLine,
-              checkFailed,
-              forbidden: checkForbidden,
-              checking: check.isPending,
-            })}
-          </span>
+        <p
+          role="status"
+          className="m-0 mb-2 text-xs text-on-secondary empty:hidden"
+        >
+          {footerHint}
+        </p>
+        <SheetActions>
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             onClick={() => navigate("/rentals")}
           >
             {t("form.cancel")}
@@ -461,7 +503,7 @@ export default function NewBookingPage() {
           >
             {t("form.save")}
           </Button>
-        </div>
+        </SheetActions>
       </SheetFooter>
     </Sheet>
   );

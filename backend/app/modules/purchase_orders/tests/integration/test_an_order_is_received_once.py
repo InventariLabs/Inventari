@@ -14,16 +14,24 @@ whichever door it came in by.
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any, cast
 
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
+from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlalchemy.orm import Session
 
 from app.core.testing import ModuleTestHelper
 from app.models.organization import Organization
-from app.modules.warehouse.tests.integration._documents import create_document
+from app.modules.purchase_orders.purchase_orders_api import purchase_orders_api
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
+from tests.integration._shelf import run_in_async_session
 
 
 def _receiver_headers_without_the_over_receipt_permission(
@@ -301,3 +309,159 @@ class TestTheOrderAndTheReceiptSpeakOneUnit:
             f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=po_auth_headers
         )
         assert confirm.status_code == status.HTTP_200_OK, confirm.text
+
+    def test_ten_kilograms_against_ten_thousand_grams_completes_the_order(
+        self,
+        client: TestClient,
+        po_auth_headers: dict[str, str],
+        po_partner: Any,
+        po_template_with_uom: Any,
+        po_location: Any,
+        po_uom_kg: Any,
+        h: Any,
+    ) -> None:
+        """The order counts its received figure in its own unit, grams."""
+        po_id, po_line_id = _confirmed_po_line(
+            client,
+            po_auth_headers,
+            partner_id=po_partner.id,
+            template_id=po_template_with_uom.id,
+            quantity=10000,
+            uom_id=h.get_uom('g').id,
+        )
+        doc_id = _receipt_against(
+            client,
+            po_auth_headers,
+            partner_id=po_partner.id,
+            location_id=po_location.id,
+            template_id=po_template_with_uom.id,
+            po_line_id=po_line_id,
+            quantity='10',
+            uom_id=po_uom_kg.id,
+        )
+        confirm_document(client, po_auth_headers, doc_id)
+        complete_document(client, po_auth_headers, doc_id)
+
+        detail = client.get(f'/api/v1/purchase-orders/{po_id}', headers=po_auth_headers)
+        assert detail.status_code == status.HTTP_200_OK, detail.text
+        assert Decimal(detail.json()['lines'][0]['quantity_received']) == Decimal(
+            '10000'
+        )
+        assert detail.json()['status'] == 'COMPLETED'
+
+    def test_five_thousand_grams_against_ten_kilograms_leaves_it_half_received(
+        self,
+        client: TestClient,
+        po_auth_headers: dict[str, str],
+        po_partner: Any,
+        po_template_with_uom: Any,
+        po_location: Any,
+        po_uom_kg: Any,
+        h: Any,
+    ) -> None:
+        """Half a kilogram order arrives as grams and counts five of ten kg."""
+        po_id, po_line_id = _confirmed_po_line(
+            client,
+            po_auth_headers,
+            partner_id=po_partner.id,
+            template_id=po_template_with_uom.id,
+            quantity=10,
+            uom_id=po_uom_kg.id,
+        )
+        doc_id = _receipt_against(
+            client,
+            po_auth_headers,
+            partner_id=po_partner.id,
+            location_id=po_location.id,
+            template_id=po_template_with_uom.id,
+            po_line_id=po_line_id,
+            quantity='5000',
+            uom_id=h.get_uom('g').id,
+        )
+        confirm_document(client, po_auth_headers, doc_id)
+        complete_document(client, po_auth_headers, doc_id)
+
+        detail = client.get(f'/api/v1/purchase-orders/{po_id}', headers=po_auth_headers)
+        assert detail.status_code == status.HTTP_200_OK, detail.text
+        assert Decimal(detail.json()['lines'][0]['quantity_received']) == Decimal('5')
+        assert detail.json()['status'] == 'CONFIRMED'
+
+    def test_an_open_receipt_counts_in_the_orders_unit(
+        self,
+        client: TestClient,
+        po_auth_headers: dict[str, str],
+        po_partner: Any,
+        po_template_with_uom: Any,
+        po_location: Any,
+        po_uom_kg: Any,
+        h: Any,
+    ) -> None:
+        """The pending figure the create-receipt panel reads is in grams too."""
+        po_id, po_line_id = _confirmed_po_line(
+            client,
+            po_auth_headers,
+            partner_id=po_partner.id,
+            template_id=po_template_with_uom.id,
+            quantity=10000,
+            uom_id=h.get_uom('g').id,
+        )
+        _receipt_against(
+            client,
+            po_auth_headers,
+            partner_id=po_partner.id,
+            location_id=po_location.id,
+            template_id=po_template_with_uom.id,
+            po_line_id=po_line_id,
+            quantity='10',
+            uom_id=po_uom_kg.id,
+        )
+
+        pending = client.get(
+            f'/api/v1/purchase-orders/{po_id}/pending-quantities',
+            headers=po_auth_headers,
+        )
+        assert pending.status_code == status.HTTP_200_OK, pending.text
+        assert Decimal(pending.json()[po_line_id]) == Decimal('10000')
+
+    def test_the_open_order_still_expects_the_missing_five_kilograms(
+        self,
+        client: TestClient,
+        async_engine_fixture: AsyncEngine,
+        po_auth_headers: dict[str, str],
+        po_org: Organization,
+        po_partner: Any,
+        po_template_with_uom: Any,
+        po_location: Any,
+        po_uom_kg: Any,
+        h: Any,
+    ) -> None:
+        """What planning reads as still coming is the order's own remainder."""
+        _, po_line_id = _confirmed_po_line(
+            client,
+            po_auth_headers,
+            partner_id=po_partner.id,
+            template_id=po_template_with_uom.id,
+            quantity=10,
+            uom_id=po_uom_kg.id,
+        )
+        doc_id = _receipt_against(
+            client,
+            po_auth_headers,
+            partner_id=po_partner.id,
+            location_id=po_location.id,
+            template_id=po_template_with_uom.id,
+            po_line_id=po_line_id,
+            quantity='5000',
+            uom_id=h.get_uom('g').id,
+        )
+        confirm_document(client, po_auth_headers, doc_id)
+        complete_document(client, po_auth_headers, doc_id)
+
+        async def _outstanding(session: Any) -> dict[Any, Decimal]:
+            return await purchase_orders_api.outstanding_ordered_quantities_async(
+                session, po_org.id, [po_template_with_uom.id]
+            )
+
+        assert run_in_async_session(async_engine_fixture, _outstanding) == {
+            po_template_with_uom.id: Decimal('5')
+        }

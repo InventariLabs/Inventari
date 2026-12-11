@@ -1,11 +1,9 @@
 """HTTP mapping for this module's two service exceptions.
 
-Eight endpoints repeated the same two ``except`` clauses. They cannot use
-``app.core.exceptions.map_service_errors``: ``ApprovalError`` subclasses
-``ValueError``, which that decorator maps to 400 — but half of these
-endpoints have always answered 409 for a workflow conflict, and
+``ApprovalError`` subclasses ``ValueError``, which the application answers
+with 400 — but half of these endpoints answer 409 for a workflow conflict, and
 ``ApprovalNotFoundError`` (also a subclass) has to win over its base to stay
-a 404.
+a 404. One decorator holds that for all of them.
 """
 
 from __future__ import annotations
@@ -19,7 +17,6 @@ from app.core.exceptions import (
     ConflictException,
     NotFoundException,
     refusal_code,
-    refusal_exception,
 )
 
 from .exceptions import (
@@ -73,7 +70,7 @@ def map_approval_errors(
                         code=refusal_code(exc, 'APPROVAL_ERROR'),
                         message=str(exc),
                     ) from exc
-                raise refusal_exception(exc) from exc
+                raise
 
         return wrapper
 

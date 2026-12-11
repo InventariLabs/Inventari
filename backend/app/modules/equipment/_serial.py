@@ -11,10 +11,16 @@ fallback so rows written before the consolidation keep showing their number
 even where the data migration has not run yet.
 """
 
-from typing import Any
+from collections.abc import Mapping
+from typing import TYPE_CHECKING
+
+from app.core.contracts import ItemDTO
+
+if TYPE_CHECKING:
+    from app.models.item import Item
 
 
-def serial_of(item: Any) -> str | None:
+def serial_of(item: ItemDTO | Item | None) -> str | None:
     """Serial number of *item*, column first, legacy namespace second."""
     column = getattr(item, 'serial_number', None)
     if column:
@@ -22,14 +28,16 @@ def serial_of(item: Any) -> str | None:
     return serial_from_meta(getattr(item, 'meta_data', None))
 
 
-def serial_from_meta(meta: dict[str, Any] | None) -> str | None:
+def serial_from_meta(meta: Mapping[str, object] | None) -> str | None:
     """Serial number carried by a metadata mapping, or None."""
-    namespace = (meta or {}).get('equipment') or {}
+    namespace = (meta or {}).get('equipment')
+    if not isinstance(namespace, Mapping):
+        return None
     value = namespace.get('serial_number')
     return str(value) if value else None
 
 
-def without_serial(equipment_meta: dict[str, Any]) -> dict[str, Any]:
+def without_serial(equipment_meta: Mapping[str, object]) -> dict[str, object]:
     """The equipment namespace with the serial number taken out.
 
     Write paths call this before persisting: the number goes to the column,

@@ -7,6 +7,11 @@ import {
   within,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import {
+  AxiosError,
+  AxiosHeaders,
+  type InternalAxiosRequestConfig,
+} from "axios";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { keepsUntil } from "@/module-sdk";
@@ -22,19 +27,25 @@ const pricingProps = vi.hoisted(() => ({
 const estimates = vi.hoisted(() => ({
   batch: undefined as unknown,
   live: undefined as unknown,
+  /** How one batch of the recipe is refused, when it is. */
+  batchError: null as unknown,
 }));
 vi.mock("@/modules/maker/hooks/useEstimate", () => ({
-  useRunEstimate: (request: { method?: string } | null) => ({
-    data: request
-      ? request.method
-        ? estimates.live
-        : estimates.batch
-      : undefined,
-    isPlaceholderData: false,
-    isFetching: false,
-    error: null,
-    refetch: vi.fn(),
-  }),
+  useRunEstimate: (request: { method?: string } | null) => {
+    const error = request && !request.method ? estimates.batchError : null;
+    return {
+      data: request
+        ? request.method
+          ? estimates.live
+          : estimates.batch
+        : undefined,
+      isPlaceholderData: false,
+      isFetching: false,
+      isError: error !== null,
+      error,
+      refetch: vi.fn(),
+    };
+  },
   useRecipeYields: () => ({ data: undefined }),
 }));
 
@@ -220,6 +231,23 @@ function renderSheet() {
         />
       </MemoryRouter>
     </QueryWrapper>,
+  );
+}
+
+/** The server refusing a request with its own code, as axios hands it on. */
+function refusal(code: string, message: string): AxiosError {
+  return new AxiosError(
+    "Request failed with status code 400",
+    AxiosError.ERR_BAD_REQUEST,
+    undefined,
+    undefined,
+    {
+      data: { detail: { code, message } },
+      status: 400,
+      statusText: "Bad Request",
+      headers: new AxiosHeaders(),
+      config: {} as InternalAxiosRequestConfig,
+    },
   );
 }
 
@@ -1278,6 +1306,68 @@ describe("ProductionCreateSheet — nothing to make it from", () => {
     expect(
       screen.getByRole("button", { name: "Plan the batch" }),
     ).toBeDisabled();
+  });
+
+  it("does not open the sale price calculator for a product with no BOM", () => {
+    mocks.preview.data = {
+      ...PLUM_PREVIEW,
+      recipe_state: "no_recipe",
+      recipe_id: null,
+      ingredients: [],
+    };
+    renderSheet();
+    typeQuantity("1");
+    pickStorage("Warehouse");
+
+    // The needs panel says why and leads to the recipe; a calculator that can
+    // only answer "no recipe" is not a second door onto the same nothing.
+    expect(screen.getByTestId("maker-create-pricing-button")).toBeDisabled();
+    expect(screen.getByRole("alert")).toHaveTextContent(/no recipe/i);
+  });
+
+  describe("before a place and an amount are given", () => {
+    afterEach(() => {
+      estimates.batchError = null;
+    });
+
+    it("knows the product has no recipe from its first batch being refused", () => {
+      // The run's preview needs a place and an amount; one batch of the
+      // recipe is asked for as soon as the product is chosen, and its
+      // refusal is the same answer, earlier.
+      mocks.preview.data = undefined;
+      estimates.batchError = refusal("PRODUCTION_NO_RECIPE", "No recipe.");
+      renderSheet();
+
+      expect(screen.getByTestId("maker-create-pricing-button")).toBeDisabled();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "“Bread” has no recipe yet",
+      );
+      // Asking for a place and an amount would lead nowhere.
+      expect(
+        screen.queryByText("Select a target location to enable preview."),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Save as made" }),
+      ).toHaveAccessibleDescription("Add a recipe first");
+    });
+
+    it("says the missing recipe once when the run is sized by its ingredients", () => {
+      mocks.preview.data = undefined;
+      estimates.batchError = refusal("PRODUCTION_NO_RECIPE", "No recipe.");
+      renderSheet();
+      fireEvent.click(screen.getByRole("radio", { name: "What goes in" }));
+
+      expect(screen.getAllByRole("alert")).toHaveLength(1);
+    });
+
+    it("keeps the calculator offered when the batch fails for another reason", () => {
+      // A dropped connection says nothing about the recipe.
+      mocks.preview.data = undefined;
+      estimates.batchError = new Error("Network Error");
+      renderSheet();
+
+      expect(screen.getByTestId("maker-create-pricing-button")).toBeEnabled();
+    });
   });
 
   it("does not offer Save as made for a BOM that lists no ingredients, and says why", () => {

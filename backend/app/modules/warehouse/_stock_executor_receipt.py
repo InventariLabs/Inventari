@@ -73,11 +73,11 @@ async def _proposed_expiry_async(
     )
     if card is None or not card.shelf_life_days:
         return None
-    if lot_named and any(
-        lot.name == lot_named
-        for lot in await core_api.stock.list_lots_async(
-            db, doc.organization_id, template_id
+    if lot_named and (
+        await core_api.stock.get_lot_by_name_async(
+            db, doc.organization_id, template_id, lot_named
         )
+        is not None
     ):
         return None
     return keeps_until(
@@ -177,7 +177,7 @@ async def _open_received_row(
     template: Any,
     location_id: UUID,
     quantity: Decimal,
-    history: dict[str, Any],
+    history: dict[str, str],
     unit_price: Decimal | None,
     named: Any = None,
     lot_id: UUID | None = None,
@@ -257,7 +257,7 @@ async def _the_number_the_delivery_lands_on(
     doc: Document,
     row: Any,
     executed_quantity: Decimal,
-    history: dict[str, Any],
+    history: dict[str, str],
 ) -> tuple[Decimal, list[RecordPostDTO]]:
     """What the found record says once this delivery lands, as a record post.
 
@@ -285,7 +285,7 @@ async def _note_a_rule_the_delivery_ignored(
     planner: ReceiptLocationPlanner,
     decision: Any,
     receive_location: UUID,
-    history: dict[str, Any],
+    history: dict[str, str],
 ) -> None:
     """Landing somewhere the rule did not point is a decision, not a detail.
 
@@ -403,10 +403,8 @@ async def _hold_the_batch_back_async(
     journaled either way: the receipt still held that quantity back.
     """
     await _journal_the_hold_async(db, doc, line, user_id)
-    lots = await core_api.stock.list_lots_async(
-        db, doc.organization_id, line.product_template_id
-    )
-    if any(lot.id == lot_id and lot.status != 'active' for lot in lots):
+    lot = await core_api.stock.get_lot_async(db, doc.organization_id, lot_id)
+    if lot is not None and lot.status != 'active':
         return
     await core_api.stock.set_lot_status_async(
         db,
@@ -428,7 +426,7 @@ async def _land_the_delivery_async(
     stock_template_id: UUID,
     receive_location: UUID,
     quantity: Decimal,
-    history: dict[str, Any],
+    history: dict[str, str],
     unit_price: Decimal | None,
 ) -> tuple[Any, UUID | None]:
     """Book one quantity onto one shelf: the record and the movement.

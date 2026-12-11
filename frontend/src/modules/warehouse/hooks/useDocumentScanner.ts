@@ -49,6 +49,11 @@ type ScannedRecord = NonNullable<
 function byRemovalOrder(strategy: "FIFO" | "FEFO" | undefined) {
   const age = (r: ScannedRecord) => r.created_at ?? "";
   return (a: ScannedRecord, b: ScannedRecord) => {
+    // An opened pack goes first under either strategy: it keeps worse than a
+    // sealed one, so the sealed pack beside it stays sealed. This is the
+    // core draw's order, which the scan must name.
+    const opened = Number(Boolean(b.opened_at)) - Number(Boolean(a.opened_at));
+    if (opened !== 0) return opened;
     if (strategy === "FEFO") {
       const byExpiry = (a.expiry_date ?? "9999").localeCompare(
         b.expiry_date ?? "9999",

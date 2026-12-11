@@ -345,12 +345,16 @@ export default function ProductionDetailPage() {
         // Two different facts share one refusal: the run was born over stock
         // (the order recorded it), or the stock moved since. Saying the same
         // sentence for both sent readers looking for a theft of wax that
-        // never happened.
-        hint={
+        // never happened. A refused finish also says why it is refused, when
+        // a batch recorded as already made is taken over the same shortage.
+        hint={[
           shortAtCreate
             ? t("availability.completeShortageHintNever")
-            : t("availability.completeShortageHint")
-        }
+            : t("availability.completeShortageHint"),
+          refusedAt === "complete" && t("availability.completeNeedsStock"),
+        ]
+          .filter(Boolean)
+          .join(" ")}
         onCancel={() => setCompleteShortages(null)}
         action={<OrderMissingButton scope={{ order_id: order.id }} />}
       />

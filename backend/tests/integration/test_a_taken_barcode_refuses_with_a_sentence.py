@@ -110,7 +110,7 @@ def test_an_item_level_duplicate_still_refuses_with_the_sentence(
         barcode=one_off,
     )
 
-    assert second.status_code == status.HTTP_400_BAD_REQUEST
+    assert second.status_code == status.HTTP_409_CONFLICT
     detail = second.json()['detail']
     message = detail['message'] if isinstance(detail, dict) else str(detail)
     assert f'Barcode already in use: {one_off}' in message
@@ -151,7 +151,7 @@ def test_an_edit_refuses_with_the_same_sentence(
         headers=auth_headers,
     )
 
-    assert edit.status_code == status.HTTP_400_BAD_REQUEST
+    assert edit.status_code == status.HTTP_409_CONFLICT
     detail = edit.json()['detail']
     message = detail['message'] if isinstance(detail, dict) else str(detail)
     assert f'Barcode already in use: {one_off}' in message
@@ -198,7 +198,7 @@ def test_the_bulk_edit_refuses_a_taken_code_with_the_same_sentence(
         },
     )
 
-    assert resp.status_code == status.HTTP_400_BAD_REQUEST, resp.text
+    assert resp.status_code == status.HTTP_409_CONFLICT, resp.text
     assert f'Barcode already in use: {taken}' in _message(resp)
 
 

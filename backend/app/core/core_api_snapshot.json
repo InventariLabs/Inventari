@@ -5680,6 +5680,49 @@
             }
           ]
         },
+        "get_lot_async": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "organization_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "lot_id",
+              "required": true
+            }
+          ]
+        },
+        "get_lot_by_name_async": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "organization_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "product_template_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "name",
+              "required": true
+            }
+          ]
+        },
         "get_lot_detail_async": {
           "params": [
             {
@@ -5695,6 +5738,25 @@
             {
               "kind": "POSITIONAL_OR_KEYWORD",
               "name": "lot_id",
+              "required": true
+            }
+          ]
+        },
+        "get_lots_by_ids_async": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "organization_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "lot_ids",
               "required": true
             }
           ]
@@ -6307,6 +6369,45 @@
             {
               "kind": "POSITIONAL_OR_KEYWORD",
               "name": "override",
+              "required": false
+            }
+          ]
+        },
+        "set_lot_expiry_async": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "organization_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "lot_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "expiry_date",
+              "required": true
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "rejected_expiry_date",
+              "required": false
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "document_number",
+              "required": false
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "user_id",
               "required": false
             }
           ]

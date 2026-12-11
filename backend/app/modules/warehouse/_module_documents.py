@@ -20,9 +20,10 @@ caller's transaction as they were.
 
 Lowering a line releases the difference of its hold; raising it holds the
 extra on the shelf the line takes from, or refuses naming the record; an
-added line is held as confirmation holds a line. A change is not a
-confirmation: the pre-post checks are not asked again here, and they see
-the document as it then stands when it is posted. Each change and each
+added line is held as confirmation holds a line. Once the change is written,
+the confirmation's pre-post checks are asked again: one that holds the
+document parks it in PENDING_APPROVAL, so a document raised past an approval
+threshold waits for the sign-off it now needs. Each change and each
 cancellation is journaled with the module and the user.
 """
 
@@ -37,7 +38,8 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import AuditAction, AuditTargetType
-from app.core.exceptions import ServiceRejectionError
+from app.core.exceptions import PeriodClosedError, ServiceRejectionError
+from app.core.module_sdk import InterceptorError
 from app.core.public_api import core_api
 
 from . import document_types as dt
@@ -63,8 +65,10 @@ from .document_validation_service import (
     validate_unit_prices_async,
 )
 from .document_value_service import recompute_document_values
+from .inventory_period_service import period_label
 from .models import Document, DocumentLine, DocumentStatus
 from .packing_service import list_packages_async
+from .pre_post_checks import run_pre_post_checks_async
 
 if TYPE_CHECKING:
     from .schemas import DocumentLineCreate
@@ -83,8 +87,9 @@ class DocumentChangeRefusedError(ServiceRejectionError):
     ``packing``, ``picked`` (the line has goods picked), ``unknown_line``,
     ``quantity``, ``short`` (the extra could not be held) or ``invalid`` (a
     rule every document keeps, such as a line naming a product the
-    organization does not have). ``line_id`` names the document line the
-    refusal is about, when it is about one.
+    organization does not have, a month the warehouse has closed, or a
+    pre-post check that refuses the change). ``line_id`` names the document
+    line the refusal is about, when it is about one.
     """
 
     @property
@@ -113,7 +118,8 @@ async def change_document_lines_async(
     *quantities* sets a line's quantity, in the line's own unit; *remove*
     takes lines off; *add* appends lines, as ``DocumentLineCreate``. The
     document must be confirmed: a document waiting for approval, a draft, a
-    completed or a cancelled one is refused.
+    completed or a cancelled one is refused. A change the confirmation's
+    checks hold leaves the document waiting for the module that holds it.
     """
     removed_ids = set(remove)
     async with _savepoint(db):
@@ -140,6 +146,24 @@ async def change_document_lines_async(
             return doc
 
         recompute_document_values(doc)
+        # The change is not a confirmation, but the document it leaves is the
+        # one that will post. Ask the checks that guard a confirmation again,
+        # so a document raised past an approval threshold waits for the
+        # sign-off it now needs instead of posting under the old one.
+        try:
+            holder = await run_pre_post_checks_async(
+                db, org_id, doc, 'confirm', confirmed_by=doc.confirmed_by
+            )
+        except InterceptorError as exc:
+            raise DocumentChangeRefusedError(
+                'document_change_refused_by_check',
+                why='invalid',
+                number=doc.number,
+                detail=exc.message,
+            ) from exc
+        if holder is not None:
+            doc.status = DocumentStatus.PENDING_APPROVAL.value
+            doc.held_by = holder
         await core_api.audit_log.log_action_async(
             db,
             organization_id=org_id,
@@ -172,7 +196,10 @@ async def cancel_document_async(
             )
         await _refuse_while_in_the_warehouse_async(db, org_id, doc, user_id)
         _refuse_picked(doc, list(doc.lines))
-        return await cancel_document(db, org_id, doc_id, user_id, module=module)
+        try:
+            return await cancel_document(db, org_id, doc_id, user_id, module=module)
+        except PeriodClosedError as exc:
+            raise _period_closed_refusal(doc) from exc
 
 
 @asynccontextmanager
@@ -209,8 +236,23 @@ async def _owned_document_async(
             number=doc.number,
             module=module,
         )
-    await _check_document_period_open(db, org_id, doc)
+    try:
+        await _check_document_period_open(db, org_id, doc)
+    except PeriodClosedError as exc:
+        raise _period_closed_refusal(doc) from exc
     return doc
+
+
+def _period_closed_refusal(doc: Document) -> DocumentChangeRefusedError:
+    on = doc.scheduled_date or doc.created_at.date()
+    return DocumentChangeRefusedError(
+        'period_closed_for_correction'
+        if doc.type == dt.CORRECTION
+        else 'period_closed_for_stock_change',
+        why='invalid',
+        number=doc.number,
+        period=period_label(on.year, on.month),
+    )
 
 
 async def _refuse_while_in_the_warehouse_async(

@@ -32,18 +32,22 @@ type PickingState =
       session: PickingStartResponse;
       items: PickingItem[];
       scanResult: PickingScanResponse;
+      /** The amount the cook gave, carried to the record they choose. */
+      quantity?: string;
     }
   | {
       phase: "fefo_mismatch";
       session: PickingStartResponse;
       items: PickingItem[];
       scanResult: PickingScanResponse;
+      quantity?: string;
     }
   | {
       phase: "opened_suggestion";
       session: PickingStartResponse;
       items: PickingItem[];
       scanResult: PickingScanResponse;
+      quantity?: string;
     }
   | { phase: "complete"; sessionId: string }
   | { phase: "cancelled" };
@@ -60,20 +64,34 @@ function refusalOf(status: string): PickingRefusal | null {
 }
 
 /** Applies a pick's answer to its row: what the session has collected so far,
- *  read against the requirement. A take smaller than the recipe asks leaves
- *  the row partly picked, so the rest can come off another record; the stored
- *  status stays "picked" because stock did leave the shelf. */
-function pickedIn(items: PickingItem[], result: PickingScanResponse) {
+ *  read against the requirement — which an amount the cook gave replaces. A
+ *  take smaller than the requirement leaves the row partly picked, so the rest
+ *  can come off another record; the stored status stays "picked" because stock
+ *  did leave the shelf. */
+function pickedIn(
+  items: PickingItem[],
+  result: PickingScanResponse,
+  quantity?: string,
+) {
   const ingredientId = result.ingredient_id;
   const remaining = result.ingredient_remaining_quantity;
   return items.map((item) => {
     if (item.ingredient_id !== ingredientId) return item;
     const consumed = Number(result.quantity_consumed ?? 0);
+    const toPick =
+      quantity === undefined
+        ? item.quantity_to_pick
+        : (item.quantity_picked ?? 0) + Number(quantity);
     const picked =
       remaining == null
         ? (item.quantity_picked ?? 0) + consumed
-        : Math.max(0, item.quantity_to_pick - Number(remaining));
-    return { ...item, status: "picked" as const, quantity_picked: picked };
+        : Math.max(0, toPick - Number(remaining));
+    return {
+      ...item,
+      status: "picked" as const,
+      quantity_to_pick: toPick,
+      quantity_picked: picked,
+    };
   });
 }
 
@@ -118,6 +136,21 @@ async function putSealedPickBack(
       ? { ...item, status: "pending" as const, quantity_picked: 0 }
       : item,
   );
+}
+
+/**
+ * The amount to take off the record chosen instead. Putting a sealed pick back
+ * empties the whole line, so what the cook asked of the line is asked again,
+ * not only the part the last tap added.
+ */
+function amountToRetake(state: PickingState): string | undefined {
+  if (!("scanResult" in state) || state.quantity === undefined)
+    return undefined;
+  if (state.phase !== "opened_suggestion") return state.quantity;
+  const line = state.items.find(
+    (item) => item.ingredient_id === state.scanResult.ingredient_id,
+  );
+  return line ? String(line.quantity_to_pick) : state.quantity;
 }
 
 /** The session the sheet is holding, whatever phase it is shown in. */
@@ -253,6 +286,7 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
       barcode?: string;
       item_id?: string;
       from_checklist?: boolean;
+      quantity?: string;
     }) => {
       if (state.phase !== "active") return;
       const { session, items } = state;
@@ -275,6 +309,7 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
             session,
             items,
             scanResult: result,
+            quantity: data.quantity,
           });
         } else if (result.status === "fefo_mismatch") {
           setState({
@@ -282,27 +317,35 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
             session,
             items,
             scanResult: result,
+            quantity: data.quantity,
           });
         } else if (result.status === "picked" && result.opened_suggestion) {
           // Mark item as picked in local state before showing opened suggestion
           setState({
             phase: "opened_suggestion",
             session,
-            items: pickedIn(items, result),
+            items: pickedIn(items, result, data.quantity),
             scanResult: result,
+            quantity: data.quantity,
           });
         } else if (result.status === "picked" && result.session_complete) {
           markPicked(result.ingredient_id);
           // The last ingredient is off the shelf either way; whether the
           // session is over depends on the database having closed it.
           const closed = await finishInDatabase(session.picking_session_id);
-          setState(afterLastPick(closed, session, pickedIn(items, result)));
+          setState(
+            afterLastPick(
+              closed,
+              session,
+              pickedIn(items, result, data.quantity),
+            ),
+          );
         } else if (result.status === "picked") {
           markPicked(result.ingredient_id);
           setState({
             phase: "active",
             session,
-            items: pickedIn(items, result),
+            items: pickedIn(items, result, data.quantity),
           });
           // The record just emptied is not the one to tap next: read the
           // sheet again so the row points at the record holding the rest.
@@ -331,6 +374,7 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
       if (!("scanResult" in state)) return;
       const { session } = state;
       let items = state.items;
+      const quantity = amountToRetake(state);
       if (state.phase === "opened_suggestion") {
         try {
           items = await putSealedPickBack(recipeId, session, state);
@@ -344,27 +388,30 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
       const result = await recipesApi.scanPicking(
         recipeId,
         session.picking_session_id,
-        { item_id: itemId },
+        { item_id: itemId, quantity },
       );
       if (result.status === "picked") invalidateStock();
       if (result.status === "picked" && result.session_complete) {
         markPicked(result.ingredient_id);
         const closed = await finishInDatabase(session.picking_session_id);
-        setState(afterLastPick(closed, session, pickedIn(items, result)));
+        setState(
+          afterLastPick(closed, session, pickedIn(items, result, quantity)),
+        );
       } else if (result.status === "picked" && result.opened_suggestion) {
         markPicked(result.ingredient_id);
         setState({
           phase: "opened_suggestion",
           session,
-          items: pickedIn(items, result),
+          items: pickedIn(items, result, quantity),
           scanResult: result,
+          quantity,
         });
       } else if (result.status === "picked") {
         markPicked(result.ingredient_id);
         setState({
           phase: "active",
           session,
-          items: pickedIn(items, result),
+          items: pickedIn(items, result, quantity),
         });
         if (isPartialPick(result)) await showChecklist(session);
       } else {

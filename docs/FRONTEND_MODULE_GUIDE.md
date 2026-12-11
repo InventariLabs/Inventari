@@ -84,7 +84,10 @@ Do **not** import your `i18n/*.json` catalogs into `module.ts`, and do not pass 
 `translations` object: every `modules/<name>/i18n/<lang>.json` is discovered by the
 i18n backend (`src/i18n/config.ts`) and fetched as a chunk of its own, so a
 translation never travels in the entry bundle and a disabled module never costs a
-reader its catalog.
+reader its catalog. Your screens open with your catalog already loaded. A key of
+a module that is switched off (`t("equipment:status.retired")` in a history
+view) fetches that module's catalog when it is first read; until it arrives the
+key renders as its `defaultValue`, so pass one.
 
 ### Languages: English is the only one you must ship
 
@@ -888,6 +891,7 @@ vi.mock("@/modules/my_feature/hooks/useMyFeature", () => ({
 6. **Never use `any`.** Prefer `unknown` + type guards or proper interfaces.
 7. **Guard module hooks.** Check `enabledModules.includes("module_name")` (from `useModules()`, exported by `@/module-sdk`) before calling module-specific API hooks.
 8. **Write through `useAppMutation`.** The SDK exports it; it reports a failed write to the reader, which a bare `useMutation` does not.
+9. **Build a list from the shared pieces.** `<Table>` and `<Th>` are the table, `<TableOrCards>` swaps it for cards on a phone, and `useFilteredList` keeps the search, filters, order and page in the address. All four come from `@/module-sdk`.
 
 ---
 

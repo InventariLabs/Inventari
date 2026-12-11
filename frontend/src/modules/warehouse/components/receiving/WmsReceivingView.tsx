@@ -18,10 +18,14 @@ import { useSurplusQuestion } from "../SurplusQuestion";
 import WmsReceivingSummary from "./WmsReceivingSummary";
 import WmsShortReceiveDialog from "./WmsShortReceiveDialog";
 import WmsLotExpiryDialog from "./WmsLotExpiryDialog";
+import WmsLotPartsSheet from "./WmsLotPartsSheet";
+import LotDateQuestion from "../LotDateQuestion";
 import { announceScanResult, receivingRefusal } from "./announceScanResult";
 import type {
+  WmsReceiveCountTracking,
   WmsReceiveLine,
   WmsReceiveScanResult,
+  WmsReceiveTracking,
 } from "@/modules/warehouse/api/documents_receiving";
 import { useLocationsById } from "@/module-sdk";
 import { locationChoiceOf } from "@/modules/warehouse/locationChoices";
@@ -68,7 +72,50 @@ function announceShortReceive(t: TFunction, result: WmsReceiveScanResult) {
 /** A question the server asked before it would book a quantity, and the call to send again with the answer. */
 interface LotExpiryAsk {
   productName: string | null;
-  resend: (tracking: { batch_number?: string; expiry_date: string }) => void;
+  /** Set when the lot is on record with another date: which one is right.
+   *  Without it the question is what the lot and date are. */
+  conflict?: { lotName: string; known: string; stated: string };
+  /** What the refused call carried; the answer is written over it. */
+  tracking?: WmsReceiveCountTracking;
+  resend: (tracking: WmsReceiveCountTracking) => void;
+}
+
+/** The question about a lot that a server's answer asks, if it asks one. */
+function lotQuestionOf(
+  result: WmsReceiveScanResult,
+  tracking: WmsReceiveCountTracking | undefined,
+  resend: LotExpiryAsk["resend"],
+): LotExpiryAsk | null {
+  const ask = { productName: result.product_name, tracking, resend };
+  if (result.status === "needs_lot_expiry") return ask;
+  if (result.status !== "lot_expiry_conflict") return null;
+  return {
+    ...ask,
+    conflict: {
+      lotName: result.lot_name ?? "",
+      known: result.known_expiry_date ?? "",
+      stated: result.expiry_date ?? "",
+    },
+  };
+}
+
+/** The same booking, with the chosen date on the lot that was asked about. */
+function withLotDate(
+  tracking: WmsReceiveCountTracking | undefined,
+  lotName: string,
+  chosen: string,
+  rejected: string,
+): WmsReceiveCountTracking {
+  const answer = { expiry_date: chosen, rejected_expiry_date: rejected };
+  if (!tracking?.parts) {
+    return { ...tracking, batch_number: lotName, ...answer };
+  }
+  return {
+    ...tracking,
+    parts: tracking.parts.map((part) =>
+      part.batch_number === lotName ? { ...part, ...answer } : part,
+    ),
+  };
 }
 
 /**
@@ -118,6 +165,23 @@ function LotExpiryAskDialog({
   serverError: string | null;
   onCancel: () => void;
 }) {
+  const { conflict } = ask;
+  if (conflict) {
+    return (
+      <LotDateQuestion
+        product={ask.productName ?? ""}
+        {...conflict}
+        isLoading={isLoading}
+        serverError={serverError}
+        onChoose={(chosen, rejected) =>
+          ask.resend(
+            withLotDate(ask.tracking, conflict.lotName, chosen, rejected),
+          )
+        }
+        onCancel={onCancel}
+      />
+    );
+  }
   return (
     <WmsLotExpiryDialog
       productName={ask.productName}
@@ -125,6 +189,7 @@ function LotExpiryAskDialog({
       serverError={serverError}
       onConfirm={(batchNumber, expiryDate) =>
         ask.resend({
+          ...ask.tracking,
           ...(batchNumber ? { batch_number: batchNumber } : {}),
           expiry_date: expiryDate,
         })
@@ -464,10 +529,30 @@ export default function WmsReceivingView({
   const surplus = useSurplusQuestion();
 
   const heldFromCard = useHeldFromCard(requestShortReceive, state);
+  // The line whose count is being shared out between lots, from the phone.
+  const [splitting, setSplitting] = useState<{
+    line: WmsReceiveLine;
+    quantity: number;
+  } | null>(null);
+
+  // Which lots a line is in is read from the server: the rows here only keep
+  // counts. A booking can only change them on a line that is in several
+  // already, by sharing a count out, or by naming a lot over goods it holds.
+  const refreshLots = (
+    lineId: string | null,
+    tracking?: WmsReceiveCountTracking,
+  ) => {
+    const line = state.lines.find((ln) => ln.id === lineId);
+    const namedOverHeld = tracking && (line?.received_quantity ?? 0) > 0;
+    if (line?.parts?.length || tracking?.parts || namedOverHeld) {
+      void refreshPlans();
+    }
+  };
+
   const handleScan = async (
     barcode: string,
     quantity: number,
-    tracking?: { batch_number?: string; expiry_date?: string },
+    tracking?: WmsReceiveTracking,
     identify = false,
     confirmSurplus = false,
   ): Promise<WmsReceiveScanResult | null> => {
@@ -481,17 +566,19 @@ export default function WmsReceivingView({
     if (result?.status === "rejected") invalidateDocument();
     const again = () => handleScan(barcode, quantity, tracking, identify, true);
     if (surplus.askIf(result, again)) return result;
-    if (result?.status === "needs_lot_expiry") {
-      setLotExpiryAsk({
-        productName: result.product_name,
-        resend: (asked) =>
+    const question =
+      result &&
+      lotQuestionOf(
+        result,
+        tracking,
+        (asked) =>
           void handleScan(barcode, quantity, asked, identify, confirmSurplus),
-      });
-      // The product is known already: the phone shows its card while the
-      // question about its lot is open.
-      return result;
-    }
-    setLotExpiryAsk(null);
+      );
+    setLotExpiryAsk(question);
+    // The product is known already: the phone shows its card while the
+    // question about its lot is open.
+    if (question) return result;
+    if (result?.status === "received") refreshLots(result.line_id, tracking);
     // On a phone the refusal is said beside the scan field and stays there;
     // a toast over the title is gone before the worker looks up from the
     // viewfinder.
@@ -515,7 +602,7 @@ export default function WmsReceivingView({
     reason?: string,
     replaceScans?: boolean,
     heldQty = 0,
-    tracking?: { batch_number?: string; expiry_date?: string },
+    tracking?: WmsReceiveCountTracking,
     confirmSurplus = false,
   ): Promise<void> => {
     const result = await confirmShort(
@@ -540,14 +627,15 @@ export default function WmsReceivingView({
         confirmed,
       );
     if (!result || surplus.askIf(result, () => again(tracking, true))) return;
-    if (result.status === "needs_lot_expiry") {
-      setLotExpiryAsk({
-        productName: result.product_name,
-        resend: (asked) => void again(asked, confirmSurplus),
-      });
-      return;
-    }
-    setLotExpiryAsk(null);
+    const question = lotQuestionOf(
+      result,
+      tracking,
+      (asked) => void again(asked, confirmSurplus),
+    );
+    setLotExpiryAsk(question);
+    if (question) return;
+    setSplitting(null);
+    refreshLots(lineId, tracking);
     announceShortReceive(t, result);
   };
 
@@ -702,6 +790,7 @@ export default function WmsReceivingView({
               : finishWithoutRest())
           }
           onReportHeld={heldFromCard.open}
+          onSplitLots={(line, quantity) => setSplitting({ line, quantity })}
           onComplete={handleComplete}
           onClose={handleClose}
         />
@@ -730,6 +819,30 @@ export default function WmsReceivingView({
           isLoading={isLoading}
           serverError={sessionError}
           onCancel={() => setLotExpiryAsk(null)}
+        />
+      )}
+
+      {splitting && (
+        <WmsLotPartsSheet
+          line={splitting.line}
+          initialQuantity={splitting.quantity}
+          isLoading={isLoading}
+          serverError={sessionError}
+          // Both sheets share one layer: hidden under the question it
+          // raised, so cancelling that brings back what was typed.
+          hidden={lotExpiryAsk !== null}
+          onConfirm={(total, parts) =>
+            void handleShortReceiveConfirm(
+              splitting.line.id,
+              total,
+              "",
+              undefined,
+              true,
+              0,
+              { parts },
+            )
+          }
+          onCancel={() => setSplitting(null)}
         />
       )}
 

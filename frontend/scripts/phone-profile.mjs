@@ -35,6 +35,20 @@ export const PHONE_CONTEXT = {
   locale: "en-US",
 };
 
+/**
+ * Whether one timing settles a screen's budget check.
+ *
+ * The budget already sits 1.5x over the recorded median, so a first run at 75%
+ * of it would have to be a third faster than the screen really is to hide a
+ * regression. A run near or over the budget earns the median of three, which
+ * is what tells a slow host from a slower screen.
+ */
+export const ONE_RUN_MARGIN = 0.75;
+
+export function oneRunSettles(limitMs, firstMs) {
+  return firstMs <= limitMs * ONE_RUN_MARGIN;
+}
+
 const TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript",

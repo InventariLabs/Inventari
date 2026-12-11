@@ -20,6 +20,8 @@ interface RecipeHeroCardProps {
   recipe: Recipe;
   nutritionCalories?: number;
   estimatedCost?: number;
+  /** How many servings `estimatedCost` is for. */
+  costServings?: number;
   currency?: string;
   uploadImageMutation: { isPending: boolean };
   deleteImageMutation: { isPending: boolean };
@@ -38,6 +40,7 @@ export function RecipeHeroCard({
   recipe,
   nutritionCalories,
   estimatedCost,
+  costServings,
   currency,
   uploadImageMutation,
   deleteImageMutation,
@@ -163,6 +166,7 @@ export function RecipeHeroCard({
                     the currency is unknown, which is honest. */}
                 {formatMoney(estimatedCost, currency)}
               </span>
+              {t("recipes:cost.per_servings", { count: costServings })}
             </span>
           )}
         </div>

@@ -1,7 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { CheckCircle, Move, Package, Trash2 } from "lucide-react";
+import { CircleMinus, Move, Package, Trash2 } from "lucide-react";
 import { extractApiError } from "@/lib/errors";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { useHasPermission } from "@/hooks/useHasPermission";
@@ -71,7 +71,9 @@ export function useItemQuickActions(
   item: Item,
   { onDone, onMove, onDeleted, inVirtualPlace = false }: Options,
 ) {
-  const { t } = useTranslation(["labels", "common", "items", "equipment"]);
+  // Without "equipment": naming it would fetch that module's catalog for every
+  // record, switched on or not. An asset's one key asks for it itself.
+  const { t } = useTranslation(["labels", "common", "items"]);
   const canWrite = useCanWrite("items");
   const canDelete = useHasPermission("items:delete");
   const isEquipmentItem = isEquipmentRecord(item);
@@ -201,7 +203,7 @@ export function useItemQuickActions(
           !isEquipmentItem && {
             id: "consume",
             label: t("items:quickActions.consume"),
-            icon: CheckCircle,
+            icon: CircleMinus,
             color: "text-accent-600",
             accentBorder: "border-l-accent-500",
             onClick: consume,

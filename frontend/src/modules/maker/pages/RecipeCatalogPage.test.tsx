@@ -1,8 +1,15 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { signInWith, signOut } from "@/test/auth";
-import { render, screen, fireEvent } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useLocation } from "react-router-dom";
+import { writeJson } from "@/lib/localStorage";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import RecipeCatalogPage from "./RecipeCatalogPage";
 import type { RecipeCatalogItem } from "@/modules/maker/types/maker";
@@ -125,12 +132,12 @@ function PathProbe() {
   return null;
 }
 
-function renderPage() {
+function renderPage(address = "/maker") {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
       <QueryClientProvider client={qc}>
-        <MemoryRouter initialEntries={["/maker"]}>
+        <MemoryRouter initialEntries={[address]}>
           <PathProbe />
           <RecipeCatalogPage />
         </MemoryRouter>
@@ -227,16 +234,18 @@ describe("RecipeCatalogPage pagination", () => {
     expect(screen.queryByRole("button", { name: "Next page" })).toBeNull();
   });
 
-  it("resets skip to 0 when the search changes", () => {
+  it("resets skip to 0 when the search changes", async () => {
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
     fireEvent.change(screen.getByPlaceholderText("Search recipes…"), {
       target: { value: "granola" },
     });
 
-    const last = catalogCalls[catalogCalls.length - 1];
-    expect(last[0]).toBe("granola");
-    expect(last[2]).toBe(0);
+    await waitFor(() => {
+      const last = catalogCalls[catalogCalls.length - 1];
+      expect(last[0]).toBe("granola");
+      expect(last[2]).toBe(0);
+    });
   });
 });
 
@@ -284,13 +293,13 @@ describe("RecipeCatalogPage states", () => {
     expect(screen.queryByText("Sort by")).not.toBeInTheDocument();
   });
 
-  it("keeps the search when it is the search that emptied the list", () => {
+  it("keeps the search when it is the search that emptied the list", async () => {
     renderPage();
     fireEvent.change(screen.getByPlaceholderText("Search recipes…"), {
       target: { value: "zzz" },
     });
 
-    expect(screen.getByText("No recipe matches")).toBeInTheDocument();
+    expect(await screen.findByText("No recipe matches")).toBeInTheDocument();
     // The way out of a failed search has to stay on screen.
     expect(screen.getByPlaceholderText("Search recipes…")).toBeInTheDocument();
     // Nothing to create from a failed search — the CTA belongs to the
@@ -439,5 +448,39 @@ describe("RecipeCatalogPage — a read-only account", () => {
     expect(
       screen.queryByTestId("maker-recipe-row-add-ingredients"),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("RecipeCatalogPage — the list lives in the address", () => {
+  beforeEach(() => {
+    catalogCalls.length = 0;
+    catalogState = { isLoading: false, isError: false };
+    catalogData = {
+      items: [recipe],
+      total: 120,
+      limit: 50,
+      offset: 0,
+      has_more: true,
+    };
+  });
+
+  it("opens on the order and page the address names", () => {
+    renderPage("/maker?sort=name&page=2");
+
+    expect(catalogCalls[0]).toEqual([undefined, "name", 50, 50]);
+  });
+
+  it("orders by name from the table's heading", () => {
+    writeJson("maker:catalog-view", "list");
+    try {
+      renderPage();
+      const table = screen.getByRole("table", { name: "Recipes" });
+
+      fireEvent.click(within(table).getByRole("button", { name: "Name" }));
+
+      expect(catalogCalls[catalogCalls.length - 1][1]).toBe("name");
+    } finally {
+      window.localStorage.removeItem("maker:catalog-view");
+    }
   });
 });

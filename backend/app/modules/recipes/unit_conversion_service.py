@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Any
+from typing import cast
 from uuid import UUID
 
 from sqlalchemy import and_, or_, select
@@ -683,7 +683,7 @@ async def get_conversion(
     return conv
 
 
-def _normalized(fields: dict[str, Any]) -> dict[str, Any]:
+def _normalized[V](fields: dict[str, V]) -> dict[str, V]:
     """The spelling a conversion is stored in, on a create and on an edit.
 
     Text is stripped, and everything but the display name is lower-cased, so a
@@ -692,14 +692,15 @@ def _normalized(fields: dict[str, Any]) -> dict[str, Any]:
     and "TBSP" are one unit to the recipe line's picker, and storing three
     spellings would give it three rows to choose between.
     """
-    stored: dict[str, Any] = {}
+    stored: dict[str, V] = {}
     for field, value in fields.items():
         if isinstance(value, str):
-            value = value.strip()
+            text = value.strip()
             if field != 'ingredient_name':
-                value = value.lower()
+                text = text.lower()
             if field == 'source_unit':
-                value = canonical_unit_symbol(value)
+                text = canonical_unit_symbol(text)
+            value = cast(V, text)
         stored[field] = value
     return stored
 

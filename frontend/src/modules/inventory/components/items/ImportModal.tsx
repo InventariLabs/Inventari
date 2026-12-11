@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { itemsApi } from "@/lib/api/items";
+import { storagesApi } from "@/lib/api/storages";
 import { getEveryPage } from "@/module-sdk";
 import { queryKeys } from "@/hooks/queries/keys";
 import type { ItemImportOutcome } from "@/components/import/types";
@@ -140,13 +141,25 @@ export default function ImportModal({ onClose }: Props) {
     countAsOne: false,
   });
 
-  // The price feeds the stock value; where that value is not shown, the
-  // item form drops the field, and the import neither offers the column nor
-  // sends it — the header suggestion would otherwise map it unseen.
+  // A product's own purchase price follows the fields its location tracks,
+  // not the "Show inventory value" switch: with the switch off the column is
+  // still offered where any location the import can reach tracks Price, and
+  // the price is sent only then — the header suggestion would otherwise map
+  // it unseen. The server is asked for one such location: the read of the
+  // fields below returns only locations with fields of their own.
   const showInventoryValue = useShowInventoryValue();
-  const offered = showInventoryValue
-    ? MAPPING_FIELDS
-    : MAPPING_FIELDS.filter((f) => f.key !== "purchase_price");
+  const {
+    data: pricePlaces,
+    error: priceError,
+    refetch: refetchPrice,
+  } = useQuery({
+    queryKey: [...queryKeys.storages.all, "import-price"],
+    queryFn: () =>
+      storagesApi.getPage({ tracks_price: true, counts: false, limit: 1 }),
+    enabled: !showInventoryValue,
+    staleTime: 60_000,
+  });
+  const priceOffered = showInventoryValue || (pricePlaces?.total ?? 0) > 0;
 
   // The product fields the locations and categories set become columns of the
   // mapping, so
@@ -174,6 +187,9 @@ export default function ImportModal({ onClose }: Props) {
   // Grocy writes no export: its tile reads Grocy's own database file and
   // reviews it in place of a sheet's columns.
   const grocy = useGrocySource(allCategories);
+  const offered = priceOffered
+    ? MAPPING_FIELDS
+    : MAPPING_FIELDS.filter((f) => f.key !== "purchase_price");
   const ownFields = productFields(storages, categories);
   const unsupported = categoriesNeedingUncarriableFields(categories);
   const fields: MappingField[] = [
@@ -223,8 +239,12 @@ export default function ImportModal({ onClose }: Props) {
       requiredField="name"
       // Without the category answer the mapping lacks their fields and the
       // warning about the ones a cell cannot fill is silent: a gap is not
-      // "no categories", and processing would fail every row of them.
-      canRun={categories !== undefined}
+      // "no categories", and processing would fail every row of them. The
+      // same for the price: run before that answer, it would be left out.
+      canRun={
+        categories !== undefined &&
+        (showInventoryValue || pricePlaces !== undefined)
+      }
       analyze={(file) => {
         grocy.forget();
         return itemsApi.analyzeImport(file);
@@ -239,9 +259,7 @@ export default function ImportModal({ onClose }: Props) {
       run={(file, mapping, onProgress) =>
         importMutation.mutateAsync({
           file,
-          mapping: showInventoryValue
-            ? mapping
-            : { ...mapping, purchase_price: "" },
+          mapping: priceOffered ? mapping : { ...mapping, purchase_price: "" },
           createLocations: canWriteStorages && createLocations,
           createCategories: canWriteCategories && createCategories,
           onLabelMatch,
@@ -268,6 +286,13 @@ export default function ImportModal({ onClose }: Props) {
               className="px-2"
               error={fieldsError}
               onRetry={() => void refetchFields()}
+            />
+          )}
+          {priceError && (
+            <InlineQueryError
+              className="px-2"
+              error={priceError}
+              onRetry={() => void refetchPrice()}
             />
           )}
           {categoriesError != null && (

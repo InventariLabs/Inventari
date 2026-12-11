@@ -19,9 +19,11 @@ from sqlalchemy.orm import Session, joinedload, noload, selectinload
 from sqlalchemy.sql.elements import ColumnElement
 
 from app.core.db_utils import in_ids
-from app.core.exceptions import AppException, NotFoundException
+from app.core.exceptions import (
+    EntityNotFoundError,
+    NotFoundRejectionError,
+)
 from app.core.keyset import read_page_after
-from app.i18n.service import get_current_lang, get_error_message
 from app.models.item import Item
 from app.models.item_history import ItemAction, ItemHistory
 from app.models.product_template import ProductTemplate
@@ -68,17 +70,13 @@ async def get_item_or_404_async(
     result = await db.scalars(query)
     item = result.first()
     if not item:
-        raise NotFoundException('item')
+        raise EntityNotFoundError('item')
     if item.is_deleted and not include_archived:
         # A soft-deleted product is in the archive, not nowhere:
         # the same 404 status — it is not part of the live lists — but a
         # code that lets the detail page say so and point at the archive
         # instead of claiming the record stopped existing.
-        raise AppException(
-            status_code=404,
-            code='ITEM_ARCHIVED',
-            message=get_error_message('item_archived', get_current_lang()),
-        )
+        raise NotFoundRejectionError('item_archived')
     return item
 
 
@@ -239,7 +237,7 @@ def get_product_template_or_404(
 ) -> ProductTemplate:
     template = db.get(ProductTemplate, template_id)
     if not template:
-        raise NotFoundException('product_template')
+        raise EntityNotFoundError('product_template')
     if template.organization_id and template.organization_id != organization_id:
-        raise NotFoundException('product_template')
+        raise EntityNotFoundError('product_template')
     return template

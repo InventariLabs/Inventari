@@ -1,4 +1,3 @@
-from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
@@ -43,7 +42,7 @@ def _require_finance_reader(
 async def fleet_valuation(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> FleetValuation:
     org_id = require_org(current_user)
     from .depreciation_service import get_fleet_valuation_async
 
@@ -55,7 +54,7 @@ async def asset_valuation(
     item_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> AssetValuation:
     """One asset's purchase price and book value, for its own card.
 
     Not held to the finance roles of the fleet total above, deliberately: the
@@ -71,4 +70,4 @@ async def asset_valuation(
     result = await get_asset_valuation_async(db, org_id, item_id)
     if not result:
         raise NotFoundException(resource='item') from None
-    return result
+    return AssetValuation.model_validate(result)

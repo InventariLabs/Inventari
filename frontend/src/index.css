@@ -183,6 +183,19 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer components {
+  /* A row of form fields. Bottoms line the controls up under labels of any
+     height. A hint or an error under one field makes its column taller, which
+     would push the neighbouring controls down, so a row that has one lines up
+     by the tops. A field marks its hint with `data-field-note`. */
+  .field-row {
+    align-items: end;
+  }
+  .field-row:has([data-field-note], [role="alert"]) {
+    align-items: start;
+  }
+}
+
 @layer utilities {
   /* A name, address or date that identifies a record keeps its whole text in
      a row that also carries controls. The text shrinks to the room the
@@ -325,6 +338,21 @@
   --on-warning: 146 64 14;
   --on-info: 29 78 216;
 
+  /* === STATUS TEXT STEPS === */
+  /* Error and warning text written at the ramp's 600–800 steps. The light
+     values are Tailwind's own steps, so the light theme does not move; the
+     dark values are the light end of the same ramp, so `text-red-600` and
+     `text-amber-800` stay readable on a card, the page and their own dark
+     tint without a `dark:` override. Only the text colour flips — see
+     `textColor` in tailwind.config.js — while `bg-red-600` (the destructive
+     button) and `border-*-800` keep their fixed step. */
+  --text-red-600: 220 38 38;
+  --text-red-700: 185 28 28;
+  --text-red-800: 153 27 27;
+  --text-amber-600: 217 119 6;
+  --text-amber-700: 180 83 9;
+  --text-amber-800: 146 64 14;
+
   /* === BORDER TOKENS === */
   --border-default: 228 228 231;
 
@@ -357,7 +385,9 @@
   /* === MOBILE NAV === */
   /* single source of truth for the bottom bar height — AppShell
      compensates content padding from the same variable. */
-  --mobile-nav-height: 4rem;
+  /* 52px: an icon over its label with room for a thumb. A form's action row
+     stacks on this bar, so every pixel here is taken from the screen twice. */
+  --mobile-nav-height: 3.25rem;
 
   /* === RADIUS === */
   --radius-sm: 0.5rem; /* 8px - Buttons, small cards */
@@ -485,6 +515,18 @@ textarea,
   --on-danger: 252 165 165;
   --on-warning: 252 211 77;
   --on-info: 147 197 253;
+
+  /* Error and warning text (the STATUS TEXT STEPS in `:root`). The ramp's
+     tints above turn dark, so text at the light theme's 600–800 would sit
+     dark-on-dark; these take the light end instead. Higher steps are
+     brighter, keeping the ramp's emphasis order while flipping its
+     direction. */
+  --text-red-600: 252 165 165;
+  --text-red-700: 254 202 202;
+  --text-red-800: 254 226 226;
+  --text-amber-600: 252 211 77;
+  --text-amber-700: 253 230 138;
+  --text-amber-800: 254 243 199;
   /* Brand-coloured text (a link, the wordmark, an icon) on a card. The ramp
      steps cannot carry it in dark: 400 is a dark tint there and 700 is dark
      teal, and a profile palette remaps them differently again. A profile

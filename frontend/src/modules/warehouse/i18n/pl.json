@@ -380,6 +380,7 @@
     "step1": {
       "title": "Utwórz pierwszy dokument",
       "description": "Zacznij od przyjęcia ({{code}}), aby zarejestrować towary przychodzące od partnera.",
+      "descriptionWithoutCode": "Zacznij od przyjęcia, aby zarejestrować towary przychodzące od partnera.",
       "cta": "Utwórz pierwszy dokument"
     },
     "step2": {
@@ -578,6 +579,7 @@
     },
     "linesCount": "{{count}} pozycji",
     "executionSummary": "Wykonano {{done}} / Plan {{expected}}",
+    "executionSummaryShortOnLot": "Wykonano {{done}} / Plan {{expected}} · niedobór na tej partii: {{short}}",
     "executionSummaryPerUnit": "Wykonano: {{progress}}",
     "correctionSummary": "Korekta: +{{added}} / −{{removed}}",
     "correctionAddsToStock": "trafia na stan",
@@ -1376,7 +1378,11 @@
         "saveFailed": "Nie udało się zapisać szablonu kodów",
         "printLabels": "Drukuj etykiety",
         "giveCodes": "Nadaj kody półek",
-        "printList": "Drukuj etykiety z tej listy"
+        "printList": "Drukuj etykiety z tej listy",
+        "printNeedsCode_one": "Nie ma czego drukować: {{names}} nie ma kodu. Nadaj mu kod w ustawieniach miejsca.",
+        "printNeedsCode_few": "Nie ma czego drukować: {{names}} nie mają kodu. Nadaj każdemu miejscu kod w jego ustawieniach.",
+        "printNeedsCode_many": "Nie ma czego drukować: {{names}} nie mają kodu. Nadaj każdemu miejscu kod w jego ustawieniach.",
+        "printNeedsCode_other": "Nie ma czego drukować: {{names}} nie mają kodu. Nadaj każdemu miejscu kod w jego ustawieniach."
       }
     },
     "receiving": {
@@ -1582,6 +1588,20 @@
     "shelf": {
       "confirmed": "Miejsce potwierdzone",
       "toScan": "Zeskanuj miejsce, aby potwierdzić"
+    },
+    "lots": {
+      "open": "Kilka partii",
+      "title": "Partie w tej dostawie",
+      "hint": "Podaj dla każdej partii jej datę „ważne do” i ilość.",
+      "group": "Partia nr {{number}}",
+      "quantity": "Ilość",
+      "add": "Dodaj kolejną partię",
+      "remove": "Usuń partię {{name}}",
+      "quantityRequired": "Wpisz, ile przyszło w każdej partii.",
+      "total": "Razem: {{quantity}}",
+      "confirm": "Przyjmij",
+      "noNumber": "Bez numeru partii",
+      "expires": "ważne do {{date}}"
     }
   },
   "scanSession": {
@@ -2410,7 +2430,9 @@
       "extra": "Przyszło coś, czego nie ma w zamówieniu? Zeskanuj to albo wyszukaj po nazwie i ustaw, ile przyszło — przyjmiesz to razem z towarem z zamówienia.",
       "onOrder": "{{product}} jest w zamówieniu: policzysz go, gdy zaczniesz przyjęcie."
     },
-    "unpricedLines": "Pozycje bez ceny: {{total}}. Zostaną przyjęte bez wartości i nie wejdą do sum w rejestrze."
+    "unpricedLines": "Pozycje bez ceny: {{total}}. Zostaną przyjęte bez wartości i nie wejdą do sum w rejestrze.",
+    "addLot": "Dodaj kolejną partię",
+    "addLotFor": "Dodaj kolejną partię produktu {{product}}"
   },
   "posted": {
     "pendingTitle": "Wysłano do akceptacji",
@@ -2569,5 +2591,11 @@
     "submit": "Zaksięguj sprzedaż",
     "settled": "Sprzedaż zaksięgowana jako {{number}}",
     "failed": "Nie udało się zaksięgować rozliczenia"
+  },
+  "lotDate": {
+    "title": "Która data „ważne do” jest właściwa?",
+    "message": "Partia {{lot}} produktu {{product}} ma już zapisaną datę „ważne do” {{known}}. Ta dostawa podaje {{stated}}. Partia dostanie datę, którą wybierzesz.",
+    "keep": "Zostaw {{date}}",
+    "change": "Zmień na {{date}}"
   }
 }

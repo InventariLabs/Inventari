@@ -334,6 +334,7 @@
     "step1": {
       "title": "Create your first document",
       "description": "Start with a receipt ({{code}}) to register incoming goods from a partner.",
+      "descriptionWithoutCode": "Start with a receipt to register incoming goods from a partner.",
       "cta": "Create your first document"
     },
     "step2": {
@@ -516,6 +517,7 @@
     },
     "linesCount": "{{count}} lines",
     "executionSummary": "Done {{done}} / planned {{expected}}",
+    "executionSummaryShortOnLot": "Done {{done}} / planned {{expected}} · shortage on this lot: {{short}}",
     "executionSummaryPerUnit": "Done: {{progress}}",
     "correctionSummary": "Correction: +{{added}} / −{{removed}}",
     "correctionAddsToStock": "added to stock",
@@ -1262,7 +1264,9 @@
         "saveFailed": "Could not save the code template",
         "printLabels": "Print labels",
         "giveCodes": "Give template codes",
-        "printList": "Print labels for this list"
+        "printList": "Print labels for this list",
+        "printNeedsCode_one": "Nothing to print: {{names}} has no code. Give it a code in the location's settings.",
+        "printNeedsCode_other": "Nothing to print: {{names}} have no code. Give each location a code in its settings."
       }
     },
     "receiving": {
@@ -1462,6 +1466,20 @@
     "shelf": {
       "confirmed": "Location confirmed",
       "toScan": "Scan the location to confirm"
+    },
+    "lots": {
+      "open": "Several lots",
+      "title": "Lots in this delivery",
+      "hint": "Give each lot its own expiry date and quantity.",
+      "group": "Lot {{number}}",
+      "quantity": "Quantity",
+      "add": "Add another lot",
+      "remove": "Remove lot {{name}}",
+      "quantityRequired": "Enter how many arrived in each lot.",
+      "total": "In total: {{quantity}}",
+      "confirm": "Receive",
+      "noNumber": "No lot number",
+      "expires": "expires {{date}}"
     }
   },
   "scanSession": {
@@ -2236,7 +2254,9 @@
       "extra": "Something came that is not on the order? Scan it or search it by name, and set how many came; it is received with the order's goods.",
       "onOrder": "{{product}} is on the order: count it once receiving starts."
     },
-    "unpricedLines": "Lines without a price: {{total}}. They will be posted without a value and left out of the register totals."
+    "unpricedLines": "Lines without a price: {{total}}. They will be posted without a value and left out of the register totals.",
+    "addLot": "Add another lot",
+    "addLotFor": "Add another lot of {{product}}"
   },
   "posted": {
     "pendingTitle": "Sent for approval",
@@ -2385,5 +2405,11 @@
     "submit": "Book the sale",
     "settled": "Sale booked as {{number}}",
     "failed": "The settlement could not be booked"
+  },
+  "lotDate": {
+    "title": "Which expiry date is right?",
+    "message": "Lot {{lot}} of {{product}} is already known with the expiry date {{known}}. This delivery says {{stated}}. The lot will carry the date you choose.",
+    "keep": "Keep {{date}}",
+    "change": "Change to {{date}}"
   }
 }

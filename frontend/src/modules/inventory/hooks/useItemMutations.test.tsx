@@ -8,6 +8,7 @@ import {
   useUpdateItem,
   useMoveItem,
   useDeleteItem,
+  useDeleteItems,
   useConsumeItem,
   useDiscardItem,
   useImportItems,
@@ -214,6 +215,56 @@ describe("useDeleteItem", () => {
     act(() => result.current.mutate({ itemId: "999" }));
 
     await waitFor(() => expect(result.current.isError).toBe(true));
+  });
+});
+
+describe("useDeleteItems", () => {
+  it("keeps every refusal with its row and refreshes the lists once", async () => {
+    server.use(
+      http.delete("/api/v1/items/:id", ({ params }) =>
+        params.id === "locked"
+          ? HttpResponse.json({ detail: "Product is locked" }, { status: 409 })
+          : new HttpResponse(null, { status: 204 }),
+      ),
+    );
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
+    });
+    const itemsInvalidations: unknown[] = [];
+    const spy = vi
+      .spyOn(queryClient, "invalidateQueries")
+      .mockImplementation((filters) => {
+        if (JSON.stringify(filters?.queryKey) === JSON.stringify(["items"])) {
+          itemsInvalidations.push(filters);
+        }
+        return Promise.resolve();
+      });
+
+    const { result } = renderHook(() => useDeleteItems(), {
+      wrapper: ({ children }: { children: React.ReactNode }) => (
+        <QueryClientProvider client={queryClient}>
+          <BrowserRouter>{children}</BrowserRouter>
+        </QueryClientProvider>
+      ),
+    });
+
+    act(() => {
+      result.current.mutate({
+        itemIds: ["a", "locked", "c"],
+        reason: "EXPIRED",
+      });
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.deletedIds).toEqual(["a", "c"]);
+    expect(result.current.data?.failures).toHaveLength(1);
+    expect(result.current.data?.failures[0].itemId).toBe("locked");
+    // One batch, one refresh of the products caches — not one per row.
+    expect(itemsInvalidations).toHaveLength(1);
+    spy.mockRestore();
   });
 });
 

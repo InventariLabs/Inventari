@@ -430,7 +430,20 @@ services:
     # front, and can name the hop it actually has.
     # --config gunicorn.conf.py: gives the arbiter the same log format as the
     # app (replaces --access-logfile/--error-logfile, see backend/log_config.yaml).
-    command: gunicorn app.main:app --config gunicorn.conf.py --worker-class uvicorn.workers.UvicornWorker --workers ${WEB_CONCURRENCY:-4} --bind 0.0.0.0:8000 --timeout 300 --graceful-timeout 30 --forwarded-allow-ips "${FORWARDED_ALLOW_IPS:-*}"
+    # The shell's `exec` keeps gunicorn on PID 1, where Docker's SIGTERM
+    # reaches it; Compose splits a plain string into argv and would look for a
+    # program named `exec`.
+    command:
+      - /bin/sh
+      - -c
+      - >-
+        exec gunicorn app.main:app --config gunicorn.conf.py
+        --worker-class uvicorn.workers.UvicornWorker
+        --workers "${WEB_CONCURRENCY:-4}"
+        --bind 0.0.0.0:8000
+        --timeout 300
+        --graceful-timeout 30
+        --forwarded-allow-ips "${FORWARDED_ALLOW_IPS:-*}"
     environment:
       # DB_APP_USER, not DB_USER: the application role has no SUPERUSER (see
       # db-app-role above). Migrations run as it too — it owns the schema.

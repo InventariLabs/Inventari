@@ -50,6 +50,11 @@ export interface ReceiveDraftLine {
   targetLocationId: string | null;
   batchNumber: string;
   expiryDate: string;
+  /** The date turned down when the lot was on record with another one. */
+  rejectedExpiryDate?: string;
+  /** Added under a row for another lot of the same goods: its lot and date
+   *  are what it is there for, so they start open. */
+  anotherLot?: boolean;
   unitPrice: string;
   taxRate: string;
   sourcePoLineId: string | null;
@@ -439,6 +444,7 @@ export function toDocumentCreate(args: {
       uom_id: line.uomId || undefined,
       batch_number: line.batchNumber || undefined,
       expiry_date: line.expiryDate || undefined,
+      rejected_expiry_date: line.rejectedExpiryDate,
       target_location_id: line.targetLocationId || undefined,
       source_po_line_id: line.sourcePoLineId || undefined,
       // A row nobody ordered holds the count the reader typed, which is no
@@ -464,6 +470,65 @@ export function toDocumentCreate(args: {
       meta_data: sentMetaData(line.metaData),
     })),
   };
+}
+
+/**
+ * The same goods in another lot: a row under this one, on the same order line,
+ * with its count, lot and date still to be typed.
+ */
+export function withAnotherLot(
+  lines: ReceiveDraftLine[],
+  key: string,
+): { lines: ReceiveDraftLine[]; focusKey: string | null } {
+  const at = lines.findIndex((line) => line.key === key);
+  if (at < 0) return { lines, focusKey: null };
+  const added: ReceiveDraftLine = {
+    ...lines[at],
+    key: crypto.randomUUID(),
+    ordered: null,
+    quantity: "",
+    batchNumber: "",
+    expiryDate: "",
+    rejectedExpiryDate: undefined,
+    anotherLot: true,
+    heldQuantity: "",
+    metaData: undefined,
+  };
+  return {
+    lines: [...lines.slice(0, at + 1), added, ...lines.slice(at + 1)],
+    focusKey: added.key,
+  };
+}
+
+/** The date a person chose for a lot the server asked about. */
+export interface ChosenLotDate {
+  /** The line the question named, counted as the sheet sent them. */
+  lineNumber: number;
+  chosen: string;
+  rejected: string;
+}
+
+/** The rows, with each chosen date on every row that brings that lot. */
+export function withChosenDates(
+  lines: ReceiveDraftLine[],
+  dates: ChosenLotDate[],
+): ReceiveDraftLine[] {
+  const product = (line: ReceiveDraftLine) =>
+    line.productTemplateId ?? line.itemId ?? line.name;
+  return dates.reduce((rows, date) => {
+    const asked = rows[date.lineNumber - 1];
+    if (!asked) return rows;
+    return rows.map((row) =>
+      product(row) === product(asked) &&
+      row.batchNumber.trim() === asked.batchNumber.trim()
+        ? {
+            ...row,
+            expiryDate: date.chosen,
+            rejectedExpiryDate: date.rejected,
+          }
+        : row,
+    );
+  }, lines);
 }
 
 /** Counts for the footer: lines, and a quantity only when one unit covers all. */

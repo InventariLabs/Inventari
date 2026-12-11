@@ -31,7 +31,7 @@ export function ConversionAddForm({
 }: ConversionAddFormProps) {
   return (
     <div className="bg-surface-raised rounded-lg border border-border p-4 space-y-3">
-      <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="field-row grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <Input
           label={t("recipes:unit_conversions.field_name")}
           value={form.ingredient_name || ""}

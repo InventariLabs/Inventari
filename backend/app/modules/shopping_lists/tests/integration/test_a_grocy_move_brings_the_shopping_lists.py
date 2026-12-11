@@ -86,6 +86,7 @@ async def test_each_grocy_list_comes_across_with_its_products_and_notes(
     assert milk.template_id is not None
     await db.refresh(flour, ['uom'])
     assert flour.template_id == flour_product.id
+    assert flour.uom is not None
     assert (flour.quantity, flour.uom.symbol) == (Decimal('500'), 'g')
     (candles,) = await _lines(db, 'Default')
     assert (candles.name, candles.quantity, candles.is_purchased) == (

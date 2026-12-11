@@ -167,6 +167,9 @@ interface ProductComboboxProps<T extends ProductComboboxOption> {
   required?: boolean;
   /** The refusal, shown on the field itself. */
   error?: string;
+  /** Hears the text in the box, trimmed, for a form that has to say a typed
+   *  name is not a pick yet. */
+  onQueryChange?: (query: string) => void;
 }
 
 /**
@@ -549,6 +552,13 @@ function usePanelTabbing(
   }, [open, inputRef, panelRef]);
 }
 
+/** Tells the caller the text each time it changes, however it changed. */
+function useReportedQuery(query: string, report?: (query: string) => void) {
+  const reportRef = useRef(report);
+  reportRef.current = report;
+  useEffect(() => reportRef.current?.(query), [query]);
+}
+
 /**
  * A single product is the smallest unit every inventory module manipulates,
  * so the search for it was implemented three times — the pricelist and
@@ -581,6 +591,7 @@ export function ProductCombobox<T extends ProductComboboxOption>({
   maxLength,
   required,
   error,
+  onQueryChange,
 }: ProductComboboxProps<T>) {
   const { t } = useTranslation("common");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -613,6 +624,7 @@ export function ProductCombobox<T extends ProductComboboxOption>({
   const [retryCount, setRetryCount] = useState(0);
 
   const trimmedQuery = query.trim();
+  useReportedQuery(trimmedQuery, onQueryChange);
   const settledQuery = useDebounce(trimmedQuery, debounceMs);
   const queryLongEnough = characterCount(trimmedQuery) >= minQueryLength;
 

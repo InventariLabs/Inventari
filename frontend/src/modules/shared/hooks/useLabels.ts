@@ -52,12 +52,28 @@ export function useDeleteLabel() {
   );
 }
 
+/** What a bulk delete did: the labels it removed, and those it could not. */
+export interface BulkDeleteResult {
+  deleted: string[];
+  failed: { id: string; error: unknown }[];
+}
+
 export function useBulkDeleteLabels() {
-  return useAppMutation(
-    async (ids: string[]) => {
+  return useAppMutation<BulkDeleteResult, string[]>(
+    async (ids) => {
+      // One refusal must not stop the labels after it: the result names every
+      // label that stayed, and why, so the screen can tell the reader.
+      const deleted: string[] = [];
+      const failed: { id: string; error: unknown }[] = [];
       for (const id of ids) {
-        await labelsApi.delete(id);
+        try {
+          await labelsApi.delete(id);
+          deleted.push(id);
+        } catch (error) {
+          failed.push({ id, error });
+        }
       }
+      return { deleted, failed };
     },
     (qc) => {
       invalidation.labels(qc);

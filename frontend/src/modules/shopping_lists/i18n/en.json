@@ -117,7 +117,9 @@
   "searchPlaceholder": "Search lists…",
   "loading": "Loading lists…",
   "empty": {
-    "title": "No shopping lists yet"
+    "title": "No shopping lists yet",
+    "noResultsTitle": "No lists match your search",
+    "noResultsSubtitle": "Nothing matches \"{{query}}\". Try a different name, or clear the search to see all lists."
   },
   "deleteModal": {
     "title": "Delete list?",

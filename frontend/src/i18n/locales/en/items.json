@@ -311,7 +311,13 @@
     "itemDeleted_other": "{{count}} products deleted",
     "confirmBulkDeleteBody": "The products go to the archive and can be restored.",
     "confirmBulkDeleteBody_one": "The product goes to the archive and can be restored.",
-    "confirmBulkDeleteBody_other": "The products go to the archive and can be restored."
+    "confirmBulkDeleteBody_other": "The products go to the archive and can be restored.",
+    "bulkDeleteDone_one": "{{count}} product deleted",
+    "bulkDeleteDone_other": "{{count}} products deleted",
+    "bulkDeleteRefused_one": "{{count}} product refused",
+    "bulkDeleteRefused_other": "{{count}} products refused",
+    "bulkDeleteMore_one": "and one more",
+    "bulkDeleteMore_other": "and {{count}} more"
   },
   "itemWeight": "Net weight",
   "addToShoppingList": "Add to shopping list",
@@ -427,7 +433,6 @@
   "minStockLevel": "Alert if quantity below:",
   "minStockHelp": "Set a threshold to see this product in the 'Running low' list.",
   "minQuantityPlaceholder": "e.g. 2",
-  "configureStorage": "Configure",
   "configureStorageTitle": "Configure location",
   "manageStorages": "Manage locations",
   "manageStoragesTitle": "Open the location list",
@@ -465,6 +470,7 @@
   },
   "history": {
     "title": "Change history",
+    "caption": "What was changed on this record, when and by whom.",
     "noEntries": "No history recorded",
     "loadMore": "Load more",
     "from": "From",
@@ -534,7 +540,6 @@
     "rateDescription": "Stock value is FIFO; this is the average of the cost layers still on hand.",
     "title": "Valuation"
   },
-  "itemVolume": "Volume",
   "backToActiveItems": "Go to active products",
   "detail": {
     "pageTitle": "Product",

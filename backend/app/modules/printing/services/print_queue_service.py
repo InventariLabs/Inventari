@@ -70,6 +70,18 @@ def _refuse(key: str, status_code: int = 400, **fmt: Any) -> AppException:
     )
 
 
+def _refuse_no_location_labels(*, without_code: int, missing: int) -> None:
+    """Say why no chosen location could make a shelf label.
+
+    A chosen location that does not exist keeps the "nothing was found"
+    sentence. When every chosen location exists and none has a code, the
+    refusal is about the missing code, so it can say where to give one.
+    """
+    if without_code and not missing:
+        raise catalogue_refusal('location_label_no_code')
+    raise catalogue_refusal('print_job_nothing_to_print')
+
+
 def _visibly_shrunk(scale: float | None) -> bool:
     """Whether the panel would show a shrink: less than 100% once rounded.
 
@@ -225,9 +237,15 @@ async def _storage_entries_async(
     db: AsyncSession, organization_id: UUID, storage_ids: list[UUID]
 ) -> list[dict[str, Any]]:
     entries = []
+    found = 0
+    without_code = 0
     for storage_id in storage_ids:
         storage = await core_api.locations.get_async(db, organization_id, storage_id)
-        if storage is None or not storage.short_code:
+        if storage is None:
+            continue
+        found += 1
+        if not storage.short_code:
+            without_code += 1
             continue
         caption = core_api.locations.label_caption(storage)
         entries.append(
@@ -239,6 +257,10 @@ async def _storage_entries_async(
                 # location hides its description; a queued copy must match.
                 'qr_only': caption is None,
             }
+        )
+    if not entries:
+        _refuse_no_location_labels(
+            without_code=without_code, missing=len(storage_ids) - found
         )
     return entries
 
@@ -252,7 +274,9 @@ async def location_labels_async(
     carry it for a 1D scanner, and the location's own caption — its
     description or name, as its QR label prints it — closes the label. A QR
     beside the bars carries the scan address, or the bare code where this
-    installation's address only resolves on this machine.
+    installation's address only resolves on this machine. A chosen location
+    that does not exist is left out of the count; when none of them can make
+    a label, the refusal names the reason.
     """
     from app.core.scan_links import printable_scan_url
     from app.modules.printing.services.product_label_service import (
@@ -261,11 +285,13 @@ async def location_labels_async(
     )
 
     labels: list[ProductLabel] = []
+    found = 0
     without_code = 0
     for storage_id in storage_ids:
         storage = await core_api.locations.get_async(db, organization_id, storage_id)
         if storage is None:
             continue
+        found += 1
         code = storage.short_code
         if not code or symbology(code) is None:
             without_code += 1
@@ -277,6 +303,10 @@ async def location_labels_async(
                 details=core_api.locations.label_caption(storage) or storage.name,
                 qr=(printable_scan_url(code) or code) if qr else None,
             )
+        )
+    if not labels:
+        _refuse_no_location_labels(
+            without_code=without_code, missing=len(storage_ids) - found
         )
     return labels, without_code
 
@@ -472,12 +502,18 @@ async def product_labels_async(
     templates = await core_api.product_templates.get_many_async(
         db, organization_id, list({i.template_id for i in items if i.template_id})
     )
-    lots: dict[UUID, StockLotDTO] = {}
-    for template_id in {i.template_id for i in items if i.lot_id and i.template_id}:
-        for lot in await core_api.stock.list_lots_async(
-            db, organization_id, template_id
-        ):
-            lots[lot.id] = lot
+    lots: dict[UUID, StockLotDTO] = {
+        lot.id: lot
+        for lot in await core_api.stock.get_lots_by_ids_async(
+            db,
+            organization_id,
+            [
+                item.lot_id
+                for item in items
+                if item.lot_id is not None and item.template_id is not None
+            ],
+        )
+    }
     lang = get_current_lang()
     labels: list[ProductLabel] = []
     without_code = 0

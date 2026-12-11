@@ -212,10 +212,11 @@ async def _build_daily_nutrition_async(
             per_key[key] += sum(
                 1 for i in counted if (i['nutrition'] or {}).get(key) is not None
             )
-        if any(total.get(key) is None for key in keys):
+        known = {key: value for key in keys if (value := total.get(key)) is not None}
+        if len(known) < len(keys):
             continue
-        for key in keys:
-            row[key] = round((row[key] or 0.0) + total[key], 2)
+        for key, value in known.items():
+            row[key] = round((row[key] or 0.0) + value, 2)
     days = []
     for day in sorted(totals):
         # The day is only as covered as its worst-measured nutrient: pasta with

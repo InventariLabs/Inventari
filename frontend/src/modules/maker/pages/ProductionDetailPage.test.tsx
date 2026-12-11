@@ -294,8 +294,30 @@ describe("ProductionDetailPage — the refusal says which shortage happened", ()
     });
 
     expect(await screen.findByText(/cannot start/i)).toBeInTheDocument();
-    expect(screen.queryByText(/cannot complete/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/cannot finish/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/created over stock/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Already made/)).not.toBeInTheDocument();
+  });
+
+  it("names the refused step as its button does, and says why", async () => {
+    // "Already made" takes a batch over the same shortage, so a refused
+    // finish has to say what makes it different.
+    currentOrder = draftOrder;
+    completeMutate.mockRejectedValueOnce(shortageError(false));
+    renderPage();
+    fireEvent.click(screen.getByTestId("maker-detail-complete-button"));
+    typeWhatCameOut("5");
+    const confirmButtons = screen.getAllByRole("button", {
+      name: "Finish batch",
+    });
+    fireEvent.click(confirmButtons[confirmButtons.length - 1]);
+
+    expect(
+      await screen.findByText("Cannot finish the batch — not enough stock"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Only “Already made” saves a batch without it/),
+    ).toBeInTheDocument();
   });
 });
 
@@ -520,7 +542,7 @@ describe("ProductionDetailPage edit + duplicate", () => {
       "Overproduction is disabled in settings",
     );
     expect(screen.getByTestId("maker-complete-actual-qty-input")).toHaveValue(
-      6,
+      "6",
     );
   });
 });

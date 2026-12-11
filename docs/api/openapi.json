@@ -3,7 +3,7 @@
   "info": {
     "title": "Inventari API",
     "description": "Home Inventory Management API",
-    "version": "0.13.0"
+    "version": "0.14.0"
   },
   "paths": {
     "/": {
@@ -12371,6 +12371,18 @@
             "description": "Only locations that set product fields of their own: what the import dialog offers as columns."
           },
           {
+            "name": "tracks_price",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Only locations that track Price, themselves or from a level above: how the import dialog asks whether to offer the purchase price.",
+              "default": false,
+              "title": "Tracks Price"
+            },
+            "description": "Only locations that track Price, themselves or from a level above: how the import dialog asks whether to offer the purchase price."
+          },
+          {
             "name": "exclude_held_back",
             "in": "query",
             "required": false,
@@ -20531,7 +20543,7 @@
           "Label Printing"
         ],
         "summary": "Location Labels Png",
-        "description": "Shelf labels as one PNG: the code large, in Code 128, a QR if asked.\n\nA location with no code to print is left out; ``X-Labels-Without-Code``\nsays how many were.",
+        "description": "Shelf labels as one PNG: the code large, in Code 128, a QR if asked.\n\nA location with no code to print is left out; ``X-Labels-Without-Code``\nsays how many were. When none of the chosen locations has a code, the\nrefusal says so and how to give one.",
         "operationId": "location_labels_png_api_v1_printing_location_labels_png_post",
         "requestBody": {
           "content": {
@@ -27409,6 +27421,96 @@
               "application/json": {
                 "schema": {
                   "title": "Response Complete Picking Endpoint Api V1 Recipes  Recipe Id  Picking  Session Id  Complete Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recipes/{recipe_id}/picking/{session_id}/leftovers": {
+      "post": {
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "Put Leftovers Away Endpoint",
+        "description": "Put what is left of a finished cook into stock as the dish's product.\n\nThe record is dated by the product's shelf life unless a date is sent,\nand costs the share of the ingredients its portions are. The recipe\nremembers the product. ``Idempotency-Key`` names the request: sent\nagain after a lost answer, it puts nothing away twice.",
+        "operationId": "put_leftovers_away_endpoint_api_v1_recipes__recipe_id__picking__session_id__leftovers_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "recipe_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Recipe Id"
+            }
+          },
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeftoversRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeftoversResponse"
                 }
               }
             }
@@ -54048,6 +54150,17 @@
           "items_total": {
             "type": "integer",
             "title": "Items Total"
+          },
+          "leftover_portions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leftover Portions"
           }
         },
         "type": "object",
@@ -56229,6 +56342,18 @@
               }
             ],
             "title": "Discrepancy Reason"
+          },
+          "rejected_expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejected Expiry Date"
           }
         },
         "type": "object",
@@ -56314,6 +56439,18 @@
               }
             ],
             "title": "Expiry Date"
+          },
+          "rejected_expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejected Expiry Date"
           }
         },
         "type": "object",
@@ -56907,6 +57044,18 @@
               }
             ],
             "title": "Expiry Date"
+          },
+          "rejected_expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejected Expiry Date"
           }
         },
         "type": "object",
@@ -62782,7 +62931,7 @@
           "qty"
         ],
         "title": "IngredientInput",
-        "description": "How much of one ingredient of the recipe went in; 0 says none did.\n\nA line that stands for a class (\"Meat class I\") may be filled with another\nproduct than its own: ``template_id`` is then the product that went in, and\n``fills`` the line's own product, which names the line."
+        "description": "How much of one ingredient of the recipe went in; 0 says none did.\n\nA line that stands for a class (\"Meat class I\") may be filled with another\nproduct than its own: ``template_id`` is then the product that went in, and\n``fills`` the line's own product, which names the line. One product may\nfill several lines: a cut trimmed into two classes is stated once for each."
       },
       "IngredientLotChoice": {
         "properties": {
@@ -62985,7 +63134,7 @@
           "ingredients"
         ],
         "title": "IngredientRunInput",
-        "description": "What went into a run: every ingredient of the recipe, once each."
+        "description": "What went into a run: every line of the recipe, once each."
       },
       "IngredientRunRead": {
         "properties": {
@@ -65658,6 +65807,17 @@
             "type": "string",
             "title": "Code"
           },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
           "member_count": {
             "type": "integer",
             "title": "Member Count"
@@ -67062,6 +67222,156 @@
         ],
         "title": "LanguageUpdate",
         "description": "Schema for updating user language preference."
+      },
+      "LeftoversRequest": {
+        "properties": {
+          "portions": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 9999999.999,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Portions"
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Location Id"
+          },
+          "product_template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Template Id"
+          },
+          "new_product_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Product Name"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 9999999.999,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "portions",
+          "location_id"
+        ],
+        "title": "LeftoversRequest"
+      },
+      "LeftoversResponse": {
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Item Id"
+          },
+          "product_template_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Template Id"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "uom_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Symbol"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          },
+          "unit_cost": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Cost"
+          },
+          "portions_left": {
+            "type": "string",
+            "title": "Portions Left"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_id",
+          "product_template_id",
+          "product_name",
+          "quantity",
+          "portions_left"
+        ],
+        "title": "LeftoversResponse"
       },
       "LineCheck": {
         "properties": {
@@ -77163,6 +77473,22 @@
             "type": "boolean",
             "title": "From Checklist",
             "default": false
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 9999999.999,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
           }
         },
         "type": "object",
@@ -85631,6 +85957,18 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "dish_template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dish Template Id"
           },
           "ingredients": {
             "items": {
@@ -100294,6 +100632,14 @@
             ],
             "title": "Lot Name"
           },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/WmsReceiveLotPart-Output"
+            },
+            "type": "array",
+            "title": "Parts",
+            "default": []
+          },
           "expected_quantity": {
             "type": "number",
             "title": "Expected Quantity"
@@ -100524,6 +100870,114 @@
         ],
         "title": "WmsReceiveLineOut"
       },
+      "WmsReceiveLotPart-Input": {
+        "properties": {
+          "batch_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Number"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "rejected_expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejected Expiry Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quantity"
+        ],
+        "title": "WmsReceiveLotPart",
+        "description": "One lot's share of what arrived on a line."
+      },
+      "WmsReceiveLotPart-Output": {
+        "properties": {
+          "batch_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Number"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "rejected_expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejected Expiry Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quantity"
+        ],
+        "title": "WmsReceiveLotPart",
+        "description": "One lot's share of what arrived on a line."
+      },
       "WmsReceiveScanRequest": {
         "properties": {
           "barcode": {
@@ -100578,6 +101032,18 @@
               }
             ],
             "title": "Expiry Date"
+          },
+          "rejected_expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejected Expiry Date"
           }
         },
         "type": "object",
@@ -100655,6 +101121,41 @@
               }
             ],
             "title": "Shelf Id"
+          },
+          "lot_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Name"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          },
+          "known_expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Known Expiry Date"
           },
           "message": {
             "type": "string",
@@ -100857,6 +101358,34 @@
               }
             ],
             "title": "Expiry Date"
+          },
+          "rejected_expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejected Expiry Date"
+          },
+          "parts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/WmsReceiveLotPart-Input"
+                },
+                "type": "array",
+                "maxItems": 50,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parts"
           }
         },
         "type": "object",

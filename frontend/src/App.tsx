@@ -9,6 +9,7 @@ import {
   type RouteObject,
 } from "react-router-dom";
 import {
+  Fragment,
   useEffect,
   Suspense,
   lazy,
@@ -20,6 +21,7 @@ import { useDocumentLanguage } from "./hooks/useDocumentLanguage";
 import { useNativeValidationMessages } from "./hooks/useNativeValidationMessages";
 import { useAuthStore } from "./store/authStore";
 import { useModules } from "./contexts/ModulesContext";
+import { loadModuleCatalogs } from "./i18n/config";
 import { FocusLockGate } from "./components/FocusLockGate";
 import {
   moduleRegistry,
@@ -202,10 +204,11 @@ function App({ initialEntries }: AppProps = {}) {
   const [registeredFor, setRegisteredFor] = useState<readonly string[] | null>(
     null,
   );
-  // The enabled modules whose chunk did not import. Their routes are not in
-  // the router, so without this the reader met Page Not Found on a module
-  // that is switched on.
-  const [failedModules, setFailedModules] = useState<readonly string[]>([]);
+  // Whether an enabled module's code or its translations did not
+  // arrive. Without the code its routes are not in the router, and the reader
+  // would meet Page Not Found on a module that is switched on; without the
+  // translations, a screen of keys.
+  const [chunksFailed, setChunksFailed] = useState(false);
   useEffect(() => {
     // The context hands the default install's list while the real one is in
     // flight — importing eighteen modules off that guess is exactly the
@@ -214,9 +217,14 @@ function App({ initialEntries }: AppProps = {}) {
     // re-runs this with whatever it brings.
     if (!isAuthenticated || isLoadingModules) return;
     let cancelled = false;
-    registerModules(enabledModules).then((failed) => {
+    Promise.all([
+      registerModules(enabledModules),
+      // The translations of the same modules, and the launcher's: the home
+      // screen is a module no list names.
+      loadModuleCatalogs(["launcher", ...enabledModules]),
+    ]).then(([failed, translated]) => {
       if (cancelled) return;
-      setFailedModules(failed);
+      setChunksFailed(failed.length > 0 || !translated);
       // ModulesContext applied the overrides when this list changed —
       // before these imports landed, so modules bringing i18n or theme
       // overrides had nothing in the registry to override with. Now they
@@ -300,9 +308,10 @@ function App({ initialEntries }: AppProps = {}) {
   // button names the attempt in flight. `authUnavailable` stands through the
   // retry for exactly this reason — see authStore.checkAuth.
   // The registration gate stands next to the two loads it depends on: the
-  // module list and the module chunks themselves. Signed out, neither runs —
-  // the sign-in screen needs no module registry, and holding it behind a
-  // spinner would be waiting for work that is never coming.
+  // module list, then those modules' chunks and translations. Signed out,
+  // none runs — the sign-in screen needs no module registry and reads the
+  // core's translations alone, and holding it behind a spinner would be
+  // waiting for work that is never coming.
   if (
     (isLoading && !authUnavailable) ||
     isLoadingModules ||
@@ -319,10 +328,10 @@ function App({ initialEntries }: AppProps = {}) {
     return <ModulesUnavailable onRetry={refreshModules} />;
   }
 
-  // A module that is on but whose code did not arrive has no routes. Say so
-  // and offer a reload: it fetches the current index.html, so a chunk renamed
-  // by a deploy is found under its new name.
-  if (failedModules.length > 0) {
+  // Part of a module did not arrive. Say so and offer a reload: it fetches
+  // the current index.html, so a chunk renamed by a deploy is found under its
+  // new name.
+  if (chunksFailed) {
     return (
       <ModulesUnavailable
         reason="chunks"
@@ -342,6 +351,34 @@ function App({ initialEntries }: AppProps = {}) {
 }
 
 /**
+ * A route page starts fresh when its address changes.
+ *
+ * A route element is reused when only its parameters change, so a detail page
+ * kept the previous record's open sheets and half-typed notes while the new
+ * record loaded. The path is the page's identity: a different record, a
+ * different page. The query string is not — it narrows the same page — so it
+ * stays outside the key.
+ *
+ * One component can also serve several paths as one screen: the location tree
+ * with its selection, the statistics tabs. That screen owns its own selection,
+ * so `keepMounted` leaves it running across those paths instead of restarting
+ * it — otherwise choosing a location would clear the tree's search and close
+ * the branches the reader opened.
+ */
+export function RouteFreshAtPath({
+  children,
+  keepMounted = false,
+}: {
+  children: ReactNode;
+  /** One component, several paths, one screen that survives a path change. */
+  keepMounted?: boolean;
+}) {
+  const { pathname } = useLocation();
+  if (keepMounted) return <>{children}</>;
+  return <Fragment key={pathname}>{children}</Fragment>;
+}
+
+/**
  * The application's route tree, as the elements it is declared in.
  *
  * This is the seam the error screen is tested at: `createAppRoutes` turns this
@@ -355,6 +392,21 @@ export function appRouteTree(
   flatRoutes: ModuleRoute[],
   settingsSections: SettingsSection[],
 ) {
+  // A component on more than one path is one screen with several addresses.
+  // Counted once over the whole tree, so no page has to say it again.
+  const routesPerComponent = new Map<ModuleRoute["component"], number>();
+  for (const route of [
+    ...flatRoutes,
+    ...shellModules.flatMap((mod) => mod.routes),
+  ]) {
+    routesPerComponent.set(
+      route.component,
+      (routesPerComponent.get(route.component) ?? 0) + 1,
+    );
+  }
+  const keepMounted = (component: ModuleRoute["component"]) =>
+    (routesPerComponent.get(component) ?? 0) > 1;
+
   return (
     <>
       {/* Public routes */}
@@ -415,9 +467,11 @@ export function appRouteTree(
               {mod.routes.map((route) => {
                 const rel = relPath(route.path, base);
                 const element = (
-                  <RouteGate requiresModules={route.requiresModules}>
-                    <route.component />
-                  </RouteGate>
+                  <RouteFreshAtPath keepMounted={keepMounted(route.component)}>
+                    <RouteGate requiresModules={route.requiresModules}>
+                      <route.component />
+                    </RouteGate>
+                  </RouteFreshAtPath>
                 );
                 if (rel === "") {
                   return (
@@ -438,7 +492,11 @@ export function appRouteTree(
             path={
               route.path.startsWith("/") ? route.path.substring(1) : route.path
             }
-            element={<route.component />}
+            element={
+              <RouteFreshAtPath keepMounted={keepMounted(route.component)}>
+                <route.component />
+              </RouteFreshAtPath>
+            }
           />
         ))}
 

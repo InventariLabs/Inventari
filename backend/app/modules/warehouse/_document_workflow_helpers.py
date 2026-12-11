@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Collection, Iterable
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from sqlalchemy import inspect as sa_inspect
@@ -16,12 +16,14 @@ from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_error_message
 
 from . import document_types as dt
+from ._lot_parts import restate_lot_expiry
 from ._over_receipt import (
     SURPLUS_CODE,
     assert_over_receipt_allowed_async,
     is_surplus,
 )
-from ._wms_line_utils import _resolve_uom_symbol
+from ._types import UndatedLine
+from ._wms_line_utils import _line_template_id, _resolve_uom_symbol
 from .document_profile_service import resolve_document_tax_rate
 from .inventory_period_service import (
     check_period_for_a_correction_async,
@@ -30,6 +32,11 @@ from .inventory_period_service import (
 from .models import QUARANTINE_CODES, Document, DocumentLine, TaxHandling
 from .schemas import DocumentComplete
 from .tax_rate_assignment_service import product_tax_rates_async
+
+if TYPE_CHECKING:
+    from app.core.contracts import OrganizationDTO
+
+    from .models import DocumentProfile
 
 
 class ReceiptExpiryRequiredError(AppException):
@@ -42,7 +49,7 @@ class ReceiptExpiryRequiredError(AppException):
     ask for each date without parsing the sentence.
     """
 
-    def __init__(self, lines: list[dict[str, Any]]) -> None:
+    def __init__(self, lines: list[UndatedLine]) -> None:
         super().__init__(
             status_code=400,
             code='RECEIPT_EXPIRY_REQUIRED',
@@ -54,6 +61,22 @@ class ReceiptExpiryRequiredError(AppException):
                 ),
             ),
             extra={'lines': lines},
+        )
+
+
+def answer_lot_expiry(
+    doc: Document,
+    line: DocumentLine,
+    batch_number: str | None,
+    expiry_date: date | None,
+    rejected_expiry_date: date | None,
+) -> None:
+    """Put the answer to which date is right for a lot on the document."""
+    name = line.serial_number or (batch_number or '').strip() or line.batch_number
+    template_id = _line_template_id(line)
+    if name and template_id and expiry_date and rejected_expiry_date:
+        restate_lot_expiry(
+            doc.lines, template_id, name, expiry_date, rejected_expiry_date
         )
 
 
@@ -75,7 +98,10 @@ def keep_line_tracking(
 
 
 async def _apply_line_tax_rates(
-    db: AsyncSession, org_id: UUID, profile: Any, lines: list[DocumentLine]
+    db: AsyncSession,
+    org_id: UUID,
+    profile: DocumentProfile,
+    lines: list[DocumentLine],
 ) -> None:
     """Put a tax rate on every line that names none.
 
@@ -135,7 +161,9 @@ def _build_partner_snapshot(partner: PartnerDTO) -> dict[str, Any]:
     }
 
 
-def _freeze_print_details(doc: Document, organization: Any) -> dict[str, Any]:
+def _freeze_print_details(
+    doc: Document, organization: OrganizationDTO | None
+) -> dict[str, Any]:
     """What the printout states about the issuer and the places, as of now."""
     return {
         'issuer': issuer_snapshot(organization),
@@ -252,6 +280,7 @@ def _settle_an_execution_line(
     discrepancy_reason: str | None,
     batch_number: str | None,
     expiry_date: date | None,
+    rejected_expiry_date: date | None,
 ) -> None:
     """Settle one line on the quantity, reason and tracking it was answered with.
 
@@ -319,6 +348,7 @@ def _settle_an_execution_line(
     # The lot and expiry that rode along with this answer land on the line
     # exactly as a receiving scan's do.
     keep_line_tracking(line, batch_number, expiry_date)
+    answer_lot_expiry(doc, line, batch_number, expiry_date, rejected_expiry_date)
 
 
 def _apply_execution_quantities(
@@ -338,6 +368,7 @@ def _apply_execution_quantities(
     discrepancy_reason_by_line: dict[UUID, str | None] = {}
     batch_by_line: dict[UUID, str] = {}
     expiry_by_line: dict[UUID, date] = {}
+    rejected_by_line: dict[UUID, date] = {}
 
     for execution_line in execution_data.lines:
         if execution_line.line_id not in doc_line_ids:
@@ -349,6 +380,10 @@ def _apply_execution_quantities(
             batch_by_line[execution_line.line_id] = execution_line.batch_number.strip()
         if execution_line.expiry_date is not None:
             expiry_by_line[execution_line.line_id] = execution_line.expiry_date
+        if execution_line.rejected_expiry_date is not None:
+            rejected_by_line[execution_line.line_id] = (
+                execution_line.rejected_expiry_date
+            )
         held_by_line[execution_line.line_id] = execution_line.held_quantity or Decimal(
             '0'
         )
@@ -397,6 +432,7 @@ def _apply_execution_quantities(
             ),
             batch_number=batch_by_line.get(line.id),
             expiry_date=expiry_by_line.get(line.id),
+            rejected_expiry_date=rejected_by_line.get(line.id),
         )
 
 
@@ -450,7 +486,7 @@ async def assert_receipt_lines_dated_async(
             if template_id is not None
         ],
     )
-    undated: list[dict[str, Any]] = []
+    undated: list[UndatedLine] = []
     for line in candidates:
         template_id = template_id_by_line[line.id]
         template = templates.get(template_id) if template_id is not None else None
@@ -613,7 +649,10 @@ async def _line_details_async(
     await _load(db, doc, 'source_location', 'target_location')
     _place(doc.source_location, doc.source_location_id, known)
     _place(doc.target_location, doc.target_location_id, known)
-    lots: dict[UUID | None, list[Any]] = {}
+    # Batches by id and by name, each read once and shared down the lines:
+    # a subscriber's payload names the batch each line moved, not the
+    # product's whole batch history.
+    named_batches: dict[tuple[UUID, str], Any] = {}
     for line in doc.lines:
         await _load(
             db,
@@ -625,6 +664,21 @@ async def _line_details_async(
             'source_location',
         )
     drawn = await _lots_drawn_by_line(db, org_id, doc)
+    wanted_ids = {
+        lot_id
+        for line in doc.lines
+        for lot_id in [
+            *(drawn_lot_id for drawn_lot_id, _ in drawn.get(line.id, [])),
+            line.item.lot_id if line.item is not None else None,
+        ]
+        if lot_id is not None
+    }
+    batches = {
+        lot.id: lot
+        for lot in await core_api.stock.get_lots_by_ids_async(
+            db, org_id, list(wanted_ids)
+        )
+    }
     details: list[list[dict[str, Any]]] = []
     for line in doc.lines:
         _place(line.executed_location, line.executed_location_id, known)
@@ -654,19 +708,16 @@ async def _line_details_async(
                     (None, typed) if typed else (record_lot_id, None)
                 )
             lot = None
-            if product_id is not None and (wanted_id or wanted_name):
-                if product_id not in lots:
-                    lots[product_id] = await core_api.stock.list_lots_async(
-                        db, org_id, product_id
-                    )
-                lot = next(
-                    (
-                        candidate
-                        for candidate in lots[product_id]
-                        if candidate.id == wanted_id or candidate.name == wanted_name
-                    ),
-                    None,
-                )
+            if product_id is not None:
+                if wanted_id is not None:
+                    lot = batches.get(wanted_id)
+                elif wanted_name:
+                    key = (product_id, wanted_name)
+                    if key not in named_batches:
+                        named_batches[key] = await core_api.stock.get_lot_by_name_async(
+                            db, org_id, product_id, wanted_name
+                        )
+                    lot = named_batches[key]
             detail: dict[str, Any] = {
                 'product_id': str(product_id) if product_id else None,
                 'product_code': line.sku,

@@ -36,9 +36,16 @@ async def recalculate_po_quantities(
     """Recalculate ``quantity_received`` on PO lines from completed receipts.
 
     Called when a linked receipt document is completed or cancelled.
-    Only COMPLETED receipt documents contribute to quantity_received.
-    Also transitions PO status: CONFIRMED→COMPLETED when fully received,
-    COMPLETED→CONFIRMED when quantities drop below ordered.
+    Only COMPLETED receipt documents contribute to quantity_received, and the
+    warehouse reader states their quantities in each order line's own unit,
+    the unit ``quantity_ordered`` is kept in. Also transitions PO status:
+    CONFIRMED→COMPLETED when fully received, COMPLETED→CONFIRMED when
+    quantities drop below ordered.
+
+    An order line carries no organization of its own and the ids come from a
+    document payload, so only lines whose order belongs to *org_id* are read
+    and written: another organization's line is not this recalculation's to
+    change.
     """
     if not po_line_ids:
         return
@@ -51,8 +58,13 @@ async def recalculate_po_quantities(
 
     result = await db.execute(
         select(PurchaseOrderLine)
+        .join(
+            PurchaseOrder,
+            PurchaseOrder.id == PurchaseOrderLine.purchase_order_id,
+        )
         .where(
             PurchaseOrderLine.id.in_(po_line_ids),
+            PurchaseOrder.organization_id == org_id,
         )
         .with_for_update(of=PurchaseOrderLine)
     )

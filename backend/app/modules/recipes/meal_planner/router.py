@@ -1,7 +1,6 @@
 """Meal Planner sub-router — all /meal-plans endpoints."""
 
 from datetime import date
-from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
@@ -38,6 +37,7 @@ from app.modules.recipes._meal_plan import (
     update_meal_plan_async,
 )
 from app.modules.recipes._name_matching import match_key
+from app.modules.recipes._references import ensure_references_visible
 from app.modules.recipes.models import MealSlot
 from app.modules.recipes.schemas import (
     BulkEntriesSave,
@@ -118,6 +118,7 @@ async def create_exclusion(
 
     from app.modules.recipes.models import ShoppingExclusion
 
+    await ensure_references_visible(db, org_id, template_ids=[data.template_id])
     name_normalized = match_key(data.name)
 
     # TOCTOU guard: lock the (org, name) slot so concurrent requests
@@ -177,7 +178,7 @@ async def create_plan(
     data: MealPlanCreate,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> MealPlanSchema:
     org_id = require_org(current_user)
     return await create_meal_plan_async(
         db, data, org_id, current_user.id, lang=get_current_lang()
@@ -192,11 +193,16 @@ async def list_plans(
     limit: int = Query(default=20, ge=1, le=200),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PaginatedResponse[MealPlanListItem]:
     org_id = require_org(current_user)
     plans = await list_meal_plans_async(db, org_id, start_date, end_date, offset, limit)
     total = await count_meal_plans_async(db, org_id, start_date, end_date)
-    return PaginatedResponse.from_slice(plans, offset=offset, limit=limit, total=total)
+    return PaginatedResponse.from_slice(
+        [MealPlanListItem.model_validate(row) for row in plans],
+        offset=offset,
+        limit=limit,
+        total=total,
+    )
 
 
 @router.get(
@@ -211,7 +217,7 @@ async def suggest_recipes(
     plan_id: UUID | None = Query(default=None),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> list[SuggestedRecipe]:
     org_id = require_org(current_user)
     return await get_suggestions_async(
         db, org_id, target_date, slot.value, count, plan_id
@@ -223,7 +229,7 @@ async def get_plan(
     plan_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> MealPlanSchema:
     org_id = require_org(current_user)
     result = await get_meal_plan_async(db, plan_id, org_id)
     if result is None:
@@ -238,7 +244,7 @@ async def update_plan(
     data: MealPlanUpdate,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> MealPlanSchema:
     org_id = require_org(current_user)
     return await update_meal_plan_async(db, plan_id, data, org_id)
 
@@ -284,7 +290,7 @@ async def add_plan_entry(
     data: MealPlanEntryCreate,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> MealPlanEntrySchema:
     org_id = require_org(current_user)
     return await add_entry_async(db, plan_id, data, org_id)
 
@@ -297,7 +303,7 @@ async def update_plan_entry(
     data: MealPlanEntryUpdate,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> MealPlanEntrySchema:
     org_id = require_org(current_user)
     return await update_entry_async(db, plan_id, entry_id, data, org_id)
 
@@ -322,7 +328,7 @@ async def bulk_save_plan_entries(
     data: BulkEntriesSave,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> MealPlanSchema:
     org_id = require_org(current_user)
     return await bulk_save_entries_async(db, plan_id, data, org_id)
 
@@ -338,7 +344,7 @@ async def generate_plan_shopping_list(
     plan_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> ShoppingListGenerationResult:
     org_id = require_org(current_user)
     lang = get_current_lang()
     return await generate_shopping_list_async(

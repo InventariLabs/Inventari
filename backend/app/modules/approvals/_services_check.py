@@ -80,9 +80,9 @@ async def check_and_block(
     # owner had already approved.
     #
     # An approval already spent is spent: a target that acts once (an
-    # equipment checkout) consumes its approval, and the same row must not
-    # keep passing the gate afterwards. Its targets that never consume
-    # (a document) are unaffected -- their APPROVED rows stay unconsumed.
+    # equipment checkout) consumes its approval, and a document consumes the
+    # one it had when a change sends it back for a fresh sign-off; the same
+    # row must not keep passing the gate afterwards.
     latest = (
         await db.scalars(
             select(ApprovalRequest)

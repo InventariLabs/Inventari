@@ -31,6 +31,13 @@ export function DocumentQuickAddPanel({
 }: DocumentQuickAddPanelProps) {
   const { t } = useTranslation(["warehouse", "common"]);
   const lookupTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The lookup reads the name when its answer arrives, not when it starts:
+  // the reader may type one while the request is on the wire. Writing the
+  // latest values during render keeps that answer from carrying a stale name.
+  const latestNameRef = useRef(value.name);
+  latestNameRef.current = value.name;
+  const latestOnChangeRef = useRef(onChange);
+  latestOnChangeRef.current = onChange;
   const unitMissing = makesProduct && !value.uom_id;
   const submitLabel = !makesProduct
     ? t("picker.addItem")
@@ -48,25 +55,27 @@ export function DocumentQuickAddPanel({
       clearTimeout(lookupTimeoutRef.current);
     }
 
+    let cancelled = false;
     lookupTimeoutRef.current = setTimeout(async () => {
       const result = await lookupProductByBarcode(barcode);
-      if (result && !value.name.trim()) {
-        onChange({
-          name: result.name,
-          brand: result.brand ?? "",
-          sku: result.sku ?? "",
-          uom_id: result.uom_id ?? null,
-          product_template_id: result.product_template_id,
-        });
-      }
+      if (cancelled || !result || latestNameRef.current.trim()) return;
+      latestOnChangeRef.current({
+        name: result.name,
+        brand: result.brand ?? "",
+        sku: result.sku ?? "",
+        uom_id: result.uom_id ?? null,
+        product_template_id: result.product_template_id,
+      });
     }, 500);
 
     return () => {
+      cancelled = true;
       if (lookupTimeoutRef.current) {
         clearTimeout(lookupTimeoutRef.current);
+        lookupTimeoutRef.current = null;
       }
     };
-  }, [value.barcode, value.name, onChange]);
+  }, [value.barcode]);
 
   return (
     <div className="rounded-xl border border-primary-200 bg-primary-50/40 p-3 sm:p-4 space-y-3">
@@ -94,7 +103,7 @@ export function DocumentQuickAddPanel({
         placeholder={t("picker.itemNamePlaceholder")}
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 items-end gap-3">
+      <div className="field-row grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Input
           id="document-quick-add-brand"
           type="text"
@@ -114,7 +123,7 @@ export function DocumentQuickAddPanel({
         />
       </div>
 
-      <div className="grid grid-cols-2 items-end sm:grid-cols-4 gap-3">
+      <div className="field-row grid grid-cols-2 sm:grid-cols-4 gap-3">
         <QuantityInput
           id="document-quick-add-quantity"
           uomId={value.uom_id}

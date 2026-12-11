@@ -1,12 +1,13 @@
 """Product search service for warehouse module."""
 
 from decimal import Decimal
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import ItemDTO, ProductTemplateDTO
+
+from ._types import ProductHit, StockHit
 
 
 async def search_products_async(
@@ -14,7 +15,7 @@ async def search_products_async(
     org_id: UUID,
     query: str,
     limit: int = 10,
-) -> list[dict[str, Any]]:
+) -> list[ProductHit]:
     """Async product search with priority ranking via CoreAPI."""
     from app.core.public_api import core_api
 
@@ -52,7 +53,7 @@ async def search_stock_items_async(
     limit: int = 10,
     merge: bool = False,
     partner_id: UUID | None = None,
-) -> list[dict[str, Any]]:
+) -> list[StockHit]:
     """Search the stock on hand, narrowed to *location_id* when there is one.
 
     The location is a filter, not the reason to search stock at all: a scrap
@@ -142,10 +143,10 @@ async def search_stock_items_async(
 async def _name_the_partners_async(
     db: AsyncSession,
     org_id: UUID,
-    rows: list[dict[str, Any]],
+    rows: list[StockHit],
     *,
     partner_id: UUID | None,
-) -> list[dict[str, Any]]:
+) -> list[StockHit]:
     """Name the partner of a row at a partner's place; drop one at another partner's.
 
     A zone has left the places below it at another partner out already; what
@@ -158,7 +159,7 @@ async def _name_the_partners_async(
 
     at = await core_api.locations.partner_by_place_async(db, org_id)
     names: dict[UUID, str | None] = {}
-    kept: list[dict[str, Any]] = []
+    kept: list[StockHit] = []
     for row in rows:
         partner = at.get(UUID(row['location_id']))
         if partner is not None:
@@ -175,10 +176,10 @@ async def _name_the_partners_async(
 async def _apply_shelf_claims_async(
     db: AsyncSession,
     org_id: UUID,
-    rows: list[dict[str, Any]],
+    rows: list[StockHit],
     *,
     merge: bool,
-) -> list[dict[str, Any]]:
+) -> list[StockHit]:
     """Drop shelves whose stock is spoken for, and re-price rows to match.
 
     Reservations claim stock before the goods move, and the claim a new
@@ -210,16 +211,19 @@ async def _apply_shelf_claims_async(
     quants = await core_api.stock.list_quants_async(
         db, org_id, product_template_ids=template_ids
     )
-    seen: set[tuple[str, str]] = set()
-    claimable: dict[tuple[str, str], Decimal] = {}
+    seen: set[tuple[str | None, str]] = set()
+    claimable: dict[tuple[str | None, str], Decimal] = {}
     for quant in quants:
-        key = (str(quant.product_template_id), str(quant.location_id))
+        key: tuple[str | None, str] = (
+            str(quant.product_template_id),
+            str(quant.location_id),
+        )
         seen.add(key)
         claimable[key] = claimable.get(key, Decimal('0')) + (
             quant.quantity - quant.reserved_quantity
         )
 
-    def _keep(row: dict[str, Any]) -> bool:
+    def _keep(row: StockHit) -> bool:
         if not row['product_template_id']:
             return True
         key = (row['product_template_id'], row['location_id'])
@@ -243,9 +247,10 @@ async def _apply_shelf_claims_async(
         # happened to return first.
         for row in sorted(kept, key=lambda r: r.get('expiry_date') or '9999-12-31'):
             key = (row['product_template_id'], row['location_id'])
-            if key not in seen:
+            available = row['available_quantity']
+            if key not in seen or available is None:
                 continue
-            offered = min(row['available_quantity'], claimable[key])
+            offered = min(available, claimable[key])
             claimable[key] -= offered
             row['available_quantity'] = offered
         return [
@@ -260,7 +265,7 @@ def _template_dto_to_dict(
     tpl: ProductTemplateDTO,
     uom_symbol: str | None,
     purchase_price: Decimal | None = None,
-) -> dict[str, Any]:
+) -> ProductHit:
     return {
         'product_template_id': str(tpl.id),
         'item_id': None,
@@ -283,7 +288,7 @@ def _item_dto_to_dict(
     item: ItemDTO,
     offered: Decimal | None = None,
     merged: bool = False,
-) -> dict[str, Any]:
+) -> StockHit:
     return {
         'product_template_id': str(item.template_id) if item.template_id else None,
         'item_id': str(item.id),

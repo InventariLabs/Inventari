@@ -5,7 +5,13 @@
 import { EventEmitter } from "node:events";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { hostLoad, login, scriptBytes } from "./phone-profile.mjs";
+import {
+  hostLoad,
+  login,
+  ONE_RUN_MARGIN,
+  oneRunSettles,
+  scriptBytes,
+} from "./phone-profile.mjs";
 
 const script = (sizes) => ({ resourceType: () => "script", sizes });
 
@@ -132,5 +138,25 @@ describe("hostLoad", () => {
 
   it("calls a host with spare cores calm", () => {
     expect(hostLoad([3.5, 60, 60], 24)).toEqual({ load: 3.5, cores: 24, loaded: false });
+  });
+});
+
+describe("oneRunSettles", () => {
+  // The budget gate measures a screen once when that run is well under its
+  // budget, and takes the median of three when it is not: a screen at the
+  // margin is where a loaded host and a slower screen look alike.
+  it("settles a screen comfortably under its budget with one run", () => {
+    // the recorded medians sit at 0.55-0.73 of their budgets
+    expect(oneRunSettles(8500, 5665)).toBe(true);
+    expect(oneRunSettles(11000, 6631)).toBe(true);
+  });
+
+  it("settles a first run exactly at the margin and measures one past it again", () => {
+    expect(oneRunSettles(10000, 10000 * ONE_RUN_MARGIN)).toBe(true);
+    expect(oneRunSettles(10000, 10000 * ONE_RUN_MARGIN + 1)).toBe(false);
+  });
+
+  it("measures a screen over its budget again", () => {
+    expect(oneRunSettles(8000, 8100)).toBe(false);
   });
 });

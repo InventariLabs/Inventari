@@ -96,6 +96,9 @@ export const queryKeys = {
   },
 
   stats: {
+    /** Every statistics answer — what a stock write invalidates. The
+     * siblings below are reached through this prefix, not one by one. */
+    all: ["stats"] as const,
     overview: ["stats", "overview"] as const,
     byStorage: ["stats", "by-storage"] as const,
     byCategory: ["stats", "by-category"] as const,
@@ -123,6 +126,8 @@ export const queryKeys = {
   webhooks: {
     all: ["webhooks"] as const,
     events: ["webhook-events"] as const,
+    /** Every endpoint's delivery pages, refreshed beside the endpoint list. */
+    deliveriesAll: ["webhook-deliveries"] as const,
     deliveries: (webhookId: string, cursor: string | null) =>
       ["webhook-deliveries", webhookId, cursor] as const,
   },

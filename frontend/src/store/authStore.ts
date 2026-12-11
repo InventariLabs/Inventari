@@ -273,8 +273,11 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       try {
         const user = await authApi.getMe();
 
+        // Awaited: the application asks for the modules' translations as
+        // soon as it is signed in, and gets them in the language i18next
+        // has settled on by then.
         if (user.preferred_language) {
-          i18n.changeLanguage(user.preferred_language);
+          await i18n.changeLanguage(user.preferred_language);
         }
 
         set({

@@ -269,6 +269,7 @@ class ErrorMessages(TypedDict):
     demo_sandbox_pool_empty: str
     barcode_or_sku_required: str
     barcode_names_one_record: str
+    serial_names_one_record: str
     storage_no_short_code: str
     refresh_token_expired_grace: str
     refresh_token_revoked: str
@@ -549,6 +550,7 @@ class ErrorMessages(TypedDict):
     print_agent_not_found: str
     print_job_not_found: str
     print_job_nothing_to_print: str
+    location_label_no_code: str
     product_label_no_code: str
     product_label_too_narrow: str
     product_label_too_short: str
@@ -679,6 +681,10 @@ class ErrorMessages(TypedDict):
     document_complete_unanswered_lines: str
     document_complete_skipped_lines: str
     document_receipt_lines_need_expiry: str
+    document_lot_expiry_conflict: str
+    wms_lot_parts_do_not_add_up: str
+    wms_lot_part_needs_expiry: str
+    document_held_quantity_needs_one_lot: str
     picking_lot_no_longer_available: str
     document_active_approval_request: str
     document_cancel_invalid_status: str
@@ -690,6 +696,7 @@ class ErrorMessages(TypedDict):
     document_change_line_picked: str
     document_change_unknown_line: str
     document_change_cannot_hold: str
+    document_change_refused_by_check: str
     document_fields_closed: str
     approval_workflow_not_found: str
     po_pdf_invalid_status: str
@@ -702,6 +709,7 @@ class ErrorMessages(TypedDict):
     organization_name_required: str
     invalid_currency_code: str
     admin_permissions_required: str
+    builtin_admin_required: str
     invalid_url_missing_host: str
     url_must_be_public: str
     invalid_url_scheme: str
@@ -981,6 +989,11 @@ class ErrorMessages(TypedDict):
     recipe_ingredient_price_above_ceiling: str
     recipe_ingredient_calories_above_ceiling: str
     picking_quantity_above_ceiling: str
+    leftovers_more_than_cooked: str
+    leftovers_product_required: str
+    leftovers_amount_required: str
+    leftovers_location_held_back: str
+    picking_cancel_after_leftovers: str
     ingredient_default_value_above_ceiling: str
     unit_conversion_quantity_above_ceiling: str
     recipe_import_url_required: str
@@ -1032,6 +1045,7 @@ class ErrorMessages(TypedDict):
     storage_delete_blocked_by_references: str
     storage_delete_concurrent_movements: str
     sole_administrator_cannot_leave: str
+    sole_administrator_cannot_be_removed: str
     sole_administrator_role_locked: str
     organization_member_limit: str
     registration_failed: str

@@ -530,11 +530,14 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 |---|---|---|---|
 | `ask_what_each_grain_has_free_once_async` | `(db: AsyncSession, organization_id: UUID) -> AsyncIterator[None]` | READ | A block in which ``post_movement_async`` writes and asks its shortage question once, at the end. |
 | `find_best_pick_group_for_picking_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, storage_location_id: UUID \| None=None, owner_id: UUID \| None=None, *, except_document_id: UUID \| None=None) -> PickGroupDTO \| None` | READ | The group and lot to plan a picking line from, in the product's removal order. |
+| `get_lot_async` | `(db: AsyncSession, organization_id: UUID, lot_id: UUID) -> StockLotDTO \| None` | READ | One batch by its id, or None when this organization has none of it. |
+| `get_lot_by_name_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, name: str) -> StockLotDTO \| None` | READ | One batch of a product by the name its label carries, or None. |
 | `get_lot_detail_async` | `(db: AsyncSession, organization_id: UUID, lot_id: UUID) -> StockLotDetailDTO \| None` | READ | — |
+| `get_lots_by_ids_async` | `(db: AsyncSession, organization_id: UUID, lot_ids: Sequence[UUID]) -> list[StockLotDTO]` | READ | The batches those ids name, read in one statement. |
 | `get_or_create_lot_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, name: str, is_serial: bool=False, expiry_date: date \| None=None, production_date: date \| None=None, use_by_date: date \| None=None) -> UUID` | WRITE | — |
 | `held_quantity_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, location_id: UUID \| None, *, document_ids: Sequence[UUID] \| None=None) -> Decimal` | READ | How much of this product on this shelf the named documents hold. |
 | `list_lot_rows_async` | `(db: AsyncSession, organization_id: UUID, *, product_template_id: UUID \| None=None, status: str \| None=None, limit: int=200, offset: int=0) -> tuple[list[StockLotDetailDTO], int]` | READ | — |
-| `list_lots_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID \| None=None) -> list[StockLotDTO]` | READ | — |
+| `list_lots_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID \| None=None) -> list[StockLotDTO]` | READ | Every batch of the organization, or of one product, in one list. |
 | `list_quant_rows_async` | `(db: AsyncSession, organization_id: UUID, *, product_template_id: UUID \| None=None, location_id: UUID \| None=None, lot_id: UUID \| None=None, include_empty: bool=False, search: str \| None=None, limit: int=200, offset: int=0, count_cap: int \| None=None) -> tuple[list[StockQuantRowDTO], int]` | READ | A page of the stock list, and its count (stopped at ``count_cap``). |
 | `list_quants_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID \| None=None, storage_location_id: UUID \| None=None, product_template_ids: list[UUID] \| None=None, storage_location_ids: list[UUID] \| None=None, drawable_only: bool=False) -> list[StockQuantDTO]` | READ | The quants of the shelves; ``drawable_only`` leaves out the batches a draw would refuse (held, quarantined, recalled, expired). |
 | `lock_async` | `(db: AsyncSession, organization_id: UUID, *, keys: Iterable[tuple[UUID, UUID \| None]]=(), reserved_for_document_id: UUID \| None=None) -> None` | WRITE | Lock every group of stock an operation will write, before the first write. |
@@ -549,6 +552,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `release_unbacked_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, location_id: UUID \| None, leaving_quantity: Decimal, *, document_ids: Sequence[UUID] \| None=None) -> Decimal` | WRITE | Release only the hold the remaining stock cannot cover. |
 | `reserve_for_document_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, location_id: UUID \| None, needed_qty: Decimal, removal_strategy: str \| None=None, *, document_id: UUID, document_line_id: UUID \| None=None, lot_id: UUID \| None=None, require_active_lot: bool=True) -> ReservationResultDTO` | WRITE | Atomically reserve stock for one document, under the groups' anchors. |
 | `resolve_removal_strategy` | `(template: object \| None, override: str \| None=None) -> str` | READ | Pick FIFO/FEFO for a (template, override) pair. |
+| `set_lot_expiry_async` | `(db: AsyncSession, organization_id: UUID, lot_id: UUID, expiry_date: date, *, rejected_expiry_date: date \| None=None, document_number: str \| None=None, user_id: UUID \| None=None) -> StockLotDTO \| None` | WRITE | Give a batch the expiry date a person chose for it, in the audit log. |
 | `set_lot_status_async` | `(db: AsyncSession, organization_id: UUID, lot_id: UUID, status: str, reason: str \| None=None, user_id: UUID \| None=None) -> StockLotDTO \| None` | WRITE | — |
 | `shelf_contents_async` | `(db: AsyncSession, organization_id: UUID, product_template_ids: Collection[UUID]=()) -> list[ShelfContentsDTO]` | READ | What stands on every shelf, told in one row per shelf. |
 | `take_from_the_records_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, storage_location_id: UUID \| None, quantity: Decimal, lot_id: UUID \| None=None, owner_id: UUID \| None=None, *, require_active_lot: bool=True, any_owner: bool=False, removal_strategy: str \| None=None, user_id: UUID \| None=None, source_document_id: UUID \| None=None, history_changes: dict[str, Any] \| None=None, reference_type: str \| None=None, reference_id: UUID \| None=None, file_when_emptied: bool=False) -> list[QuantConsumptionDTO]` | WRITE | Take ``quantity`` off the records the draw plan names, one write each. |
@@ -609,9 +613,9 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 ## Statistics
 
-- **Total methods:** 326
+- **Total methods:** 330
 - **Namespaces:** 33
-- **Documented methods:** 326 (100%)
-- **READ methods:** 230 (71%)
-- **WRITE methods:** 96 (29%)
+- **Documented methods:** 330 (100%)
+- **READ methods:** 233 (71%)
+- **WRITE methods:** 97 (29%)
 

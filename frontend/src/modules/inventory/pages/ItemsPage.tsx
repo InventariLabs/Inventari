@@ -23,7 +23,6 @@ import { useItemsPageActions } from "@/modules/inventory/hooks/useItemsPageActio
 import { ItemsPageDialogs } from "@/modules/inventory/components/ItemsPageDialogs";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useItemFilters } from "@/modules/inventory/hooks/useItemFilters";
-import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { ListControlBar } from "@/components/ui/ListControlBar";
 import { useArchiveTabs } from "@/hooks/useArchiveTabs";
 import { NativeSelect } from "@/components/ui/NativeSelect";
@@ -200,16 +199,6 @@ export default function ItemsPage() {
   const canWrite = useCanWrite("items");
   const { enabledModules } = useModules();
   const navigate = useNavigate();
-  const [activeModuleFilters, setActiveModuleFilters] = useState<string[]>([]);
-  const moduleFilters = useModuleListFilters(
-    "items",
-    enabledModules,
-    activeModuleFilters,
-    (key) =>
-      setActiveModuleFilters((prev) =>
-        prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key],
-      ),
-  );
   const [searchParams] = useSearchParams();
 
   const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
@@ -234,6 +223,36 @@ export default function ItemsPage() {
   const [deleteReasonItem, setDeleteReasonItem] = useState<Item | null>(null);
 
   const filters = useItemFilters();
+  const { activeModuleFilters } = filters;
+  const moduleFilters = useModuleListFilters(
+    "items",
+    enabledModules,
+    activeModuleFilters,
+    filters.toggleModuleFilter,
+  );
+
+  // The selection covers the rows on screen. A page, a filter, the sort or
+  // the search that changes which rows those are must not leave ids selected
+  // where the reader cannot see them, behind a count that still says they are
+  // coming on the next bulk action.
+  useEffect(() => {
+    setSelectedItemIds((prev) => (prev.length === 0 ? prev : []));
+  }, [
+    filters.search,
+    filters.storageFilter,
+    filters.categoryFilter,
+    filters.expiringFilter,
+    filters.expiredFilter,
+    filters.lowStockFilter,
+    filters.usedUpFilter,
+    filters.attentionFilter,
+    filters.skip,
+    filters.limit,
+    filters.sortBy,
+    filters.sortOrder,
+    activeModuleFilters,
+    moduleFilters.templateIds,
+  ]);
 
   const [editingItemId, setEditingItemId] = useOpenProductParam(
     filters.writeParams,
@@ -246,7 +265,6 @@ export default function ItemsPage() {
     (item: Item) => navigate(`/inventory/items/${item.id}`),
     [navigate],
   );
-  const isLargeScreen = useMediaQuery("(min-width: 1024px)");
   const withDateChips = useDateChips(filters, t);
 
   // The organization decides whether the general lists carry module-owned
@@ -291,9 +309,34 @@ export default function ItemsPage() {
   });
   // The chips are narrowing as much as the filters are: with one on, an
   // empty list is a filter's answer, and the controls stay to undo it.
-  const isNarrowed = filters.isNarrowed || activeModuleFilters.length > 0;
+  const { isNarrowed } = filters;
 
   const items = useMemo(() => itemsResponse?.items ?? [], [itemsResponse]);
+  // The selection covers the rows on screen. A row that leaves the list — its
+  // own delete, or one gone before a batch answer arrived — goes from the
+  // selection too, so the bar cannot claim a row no checkbox can clear.
+  const visibleItemIds = useMemo(
+    () => new Set(items.map((item) => item.id)),
+    [items],
+  );
+  // The places the selected records stand in, so a bulk change can offer a
+  // field a location tracks even where the inventory-value switch hides the
+  // aggregated figure.
+  const selectedLocationIds = useMemo(
+    () =>
+      items
+        .filter((item) => selectedItemIds.includes(item.id))
+        .map((item) => item.location_id)
+        .filter((id): id is string => Boolean(id)),
+    [items, selectedItemIds],
+  );
+  useEffect(() => {
+    if (selectedItemIds.length === 0) return;
+    setSelectedItemIds((prev) => {
+      const next = prev.filter((id) => visibleItemIds.has(id));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [visibleItemIds, selectedItemIds.length]);
   const rowPlaces = useRowPlaces(items, filters.storageFilter);
   // Footer sums over the whole filtered set — the same params as the list
   // above minus the paging, so the two can never disagree.
@@ -402,13 +445,6 @@ export default function ItemsPage() {
     }),
     [filters.skip, filters.limit, filters.sortBy, filters.sortOrder],
   );
-
-  // The module chips are the page's own state, so the way back widens them
-  // beside the hook's own controls — one click for every narrowing tool.
-  const clearFilters = () => {
-    filters.clearFilters();
-    setActiveModuleFilters([]);
-  };
 
   return (
     <div className="space-y-6">
@@ -526,7 +562,7 @@ export default function ItemsPage() {
       {filters.showFilters && (
         <div
           id="items-domain-filters"
-          className="grid grid-cols-1 gap-2 sm:grid-cols-2 items-end sm:gap-3 lg:grid-cols-3 xl:grid-cols-4 p-3 sm:p-4 bg-surface-card rounded-xl border border-border animate-in slide-in-from-top-2 duration-200"
+          className="field-row grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3 xl:grid-cols-4 p-3 sm:p-4 bg-surface-card rounded-xl border border-border animate-in slide-in-from-top-2 duration-200"
         >
           <LocationCombobox
             label={t("table.location")}
@@ -563,9 +599,8 @@ export default function ItemsPage() {
         groupByCategory={groupByCategory}
         hiddenCount={hiddenCount}
         hasFilters={isNarrowed}
-        onClearFilters={clearFilters}
+        onClearFilters={filters.clearFilters}
         isPlaceholderData={isPlaceholderData}
-        isLargeScreen={isLargeScreen}
         // No place is printed while the places that name the rows are on their
         // way; "Unknown" is for a place the arrived answer does not hold.
         storages={rowPlaces.pending ? undefined : rowPlaces.storages}
@@ -591,6 +626,7 @@ export default function ItemsPage() {
         onSwipeExit={handleSwipeExit}
         onToggleSelect={handleToggleSelect}
         onSelectAll={setSelectedItemIds}
+        onSortChange={filters.setSort}
         onSetThreshold={setThresholdItem}
         onRefetch={refetch}
         onPrevPage={handlePrevPage}
@@ -604,11 +640,15 @@ export default function ItemsPage() {
         selectedIds={selectedItemIds}
         totalInResult={exactTotal ?? 0}
         enabledModules={enabledModules}
-        isPendingDelete={deleteMutation.isPending}
+        isPendingDelete={deleteMutation.isPending || bulkDelete.isPending}
         onClearSelection={() => setSelectedItemIds([])}
         onBulkEdit={() => setShowBulkEdit(true)}
         onBulkDelete={() =>
-          handleBulkDelete(selectedItemIds, () => setSelectedItemIds([]))
+          handleBulkDelete(selectedItemIds, (deletedIds) =>
+            setSelectedItemIds((prev) =>
+              prev.filter((id) => !deletedIds.includes(id)),
+            ),
+          )
         }
       />
 
@@ -620,6 +660,7 @@ export default function ItemsPage() {
         showBulkEdit={showBulkEdit}
         setShowBulkEdit={setShowBulkEdit}
         selectedItemIds={selectedItemIds}
+        selectedLocationIds={selectedLocationIds}
         setSelectedItemIds={setSelectedItemIds}
         showImportModal={showImportModal}
         setShowImportModal={setShowImportModal}

@@ -307,14 +307,18 @@ async def _records_outside_the_list(
     )
     if not outside:
         return []
-    batches: dict[UUID, str] = {}
-    for template_id in {
-        record.template_id for record in outside if record.template_id is not None
-    }:
-        for lot in await core_api.stock.list_lots_async(
-            db, organization_id, template_id
-        ):
-            batches[lot.id] = lot.name
+    batches = {
+        lot.id: lot.name
+        for lot in await core_api.stock.get_lots_by_ids_async(
+            db,
+            organization_id,
+            [
+                record.lot_id
+                for record in outside
+                if record.lot_id is not None and record.template_id is not None
+            ],
+        )
+    }
     return [
         {
             'item_id': str(record.id),

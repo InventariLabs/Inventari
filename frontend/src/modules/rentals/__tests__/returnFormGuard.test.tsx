@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -17,6 +17,7 @@ import {
 } from "@/hooks/useModulePageHeader";
 
 import BookingDetailPage from "../pages/BookingDetailPage";
+import { queryKeys } from "../queryKeys";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
@@ -110,7 +111,7 @@ function renderDetail() {
       </ModulesProvider>
     </QueryClientProvider>,
   );
-  return userEvent.setup();
+  return { user: userEvent.setup(), queryClient };
 }
 
 beforeEach(() => {
@@ -132,7 +133,7 @@ describe("the return form and the way out of the page", () => {
   const dirty = () => useFormGuardStore.getState().dirtyForm;
 
   it("asks before leaving once a unit's condition or note is set", async () => {
-    const user = renderDetail();
+    const { user } = renderDetail();
     await screen.findByText("Return");
     expect(dirty()).toBeNull();
 
@@ -151,7 +152,7 @@ describe("the return form and the way out of the page", () => {
   });
 
   it("leaves the way back to the shell's arrow, which asks, and draws no link of its own that would not", async () => {
-    const user = renderDetail();
+    const { user } = renderDetail();
     await screen.findByText("Return");
     await user.click(
       screen.getByRole("button", { name: "Damaged — into repair, no date" }),
@@ -211,7 +212,7 @@ describe("the return form and the way out of the page", () => {
         return HttpResponse.json(oneBack);
       }),
     );
-    const user = renderDetail();
+    const { user } = renderDetail();
     await screen.findByText("Return");
     expect(dirty()).toBeNull();
 
@@ -221,5 +222,49 @@ describe("the return form and the way out of the page", () => {
     await user.click(screen.getByRole("button", { name: "Return 1 unit" }));
     await screen.findByText("Already returned");
     expect(dirty()).toBeNull();
+  });
+
+  it("shows a unit that joins the booking after the form was seeded", async () => {
+    const lateUnit = {
+      ...pickedBooking.lines[0].units[0],
+      id: "77777777-7777-4777-8777-777777777777",
+      item_id: "88888888-8888-4888-8888-888888888888",
+      item_name: "Projektor 4K #3",
+      serial_number: "PRJ-3",
+    };
+    const withLateUnit = {
+      ...pickedBooking,
+      lines: [
+        {
+          ...pickedBooking.lines[0],
+          quantity: 2,
+          resolved_count: 2,
+          units: [pickedBooking.lines[0].units[0], lateUnit],
+        },
+      ],
+    };
+    let joined = false;
+    server.use(
+      http.get("/api/v1/rentals/bookings/:id", () =>
+        HttpResponse.json(joined ? withLateUnit : pickedBooking),
+      ),
+    );
+
+    const { queryClient } = renderDetail();
+    await screen.findByText("Return");
+    expect(screen.queryByText("Projektor 4K #3")).not.toBeInTheDocument();
+
+    joined = true;
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.rentals.all });
+    });
+
+    // The form was seeded with one unit; the second arrives with the refresh
+    // and starts selected and blank instead of reading an entry that is not
+    // there.
+    expect(
+      await screen.findByRole("checkbox", { name: "Projektor 4K #3" }),
+    ).toBeChecked();
+    expect(screen.getAllByLabelText("Note")[1]).toHaveValue("");
   });
 });

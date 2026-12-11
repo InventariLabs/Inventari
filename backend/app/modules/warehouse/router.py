@@ -130,15 +130,17 @@ async def create_document(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> DocumentSchema:
     """Create a DRAFT document.
 
     ``Idempotency-Key`` names the save: the same key sent again (a retry
     after the answer was lost) is answered with the draft the first save
     wrote instead of a second draft.
     """
-    return await services.create_document(
-        db, org_id, data, current_user.id, post_key=idempotency_key
+    return DocumentSchema.model_validate(
+        await services.create_document(
+            db, org_id, data, current_user.id, post_key=idempotency_key
+        )
     )
 
 
@@ -155,7 +157,7 @@ async def post_new_document(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> DocumentSchema:
     """Create a document from scratch and post it, in one transaction.
 
     The one-screen actions (receipt, dispatch, move) send a whole document
@@ -175,13 +177,15 @@ async def post_new_document(
     may_exceed = current_user.has_permission('warehouse:receive_over_tolerance')
     try:
         with asking_the_holder(may_exceed):
-            return await services.post_new_document(
-                db,
-                org_id,
-                data,
-                current_user.id,
-                post_key=idempotency_key,
-                may_exceed_over_receipt=may_exceed and confirm_surplus,
+            return DocumentSchema.model_validate(
+                await services.post_new_document(
+                    db,
+                    org_id,
+                    data,
+                    current_user.id,
+                    post_key=idempotency_key,
+                    may_exceed_over_receipt=may_exceed and confirm_surplus,
+                )
             )
     except WmsSessionActiveError as exc:
         raise ConflictException('WMS_SESSION_ACTIVE', str(exc)) from exc
@@ -198,7 +202,7 @@ async def duplicate_document(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> DocumentSchema:
     """Create a new DRAFT document as a copy of ``doc_id``.
 
     Copies type, partner, locations, notes, external_reference, a scrap's or
@@ -210,7 +214,9 @@ async def duplicate_document(
     of the same document and is refused when that has too little left to give
     back; a correction is refused (DOCUMENT_CORRECTION_NOT_DUPLICABLE).
     """
-    return await services.duplicate_document(db, org_id, doc_id, current_user.id)
+    return DocumentSchema.model_validate(
+        await services.duplicate_document(db, org_id, doc_id, current_user.id)
+    )
 
 
 @router.get('/documents', response_model=DocumentRowListResponse)
@@ -416,13 +422,13 @@ async def lookup_by_number(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> DocumentSchema:
     lang = get_current_lang()
     doc = await services.get_document_by_number(db, org_id, number)
     if not doc:
         raise NotFoundException('document', lang)
     await attach_receipt_plans(db, doc)
-    return doc
+    return DocumentSchema.model_validate(doc)
 
 
 @router.get('/documents/{doc_id}', response_model=DocumentSchema)
@@ -576,13 +582,13 @@ async def update_document(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> DocumentSchema:
     """Edit a draft; the answer's ETag is the version the next edit names."""
     doc = await services.update_document(
         db, org_id, doc_id, data, current_user.id, if_match=if_match
     )
     response.headers['ETag'] = etag_of(doc.version)
-    return doc
+    return DocumentSchema.model_validate(doc)
 
 
 @router.patch('/documents/{doc_id}/lines/{line_id}', response_model=DocumentSchema)
@@ -594,7 +600,7 @@ async def set_line_target(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> DocumentSchema:
     """Name (or clear) the shelf one receipt line will land on.
 
     The response is the whole document, the line's plan already recomputed:
@@ -604,7 +610,7 @@ async def set_line_target(
         db, org_id, doc_id, line_id, data.target_location_id, current_user.id
     )
     await attach_receipt_plans(db, doc)
-    return doc
+    return DocumentSchema.model_validate(doc)
 
 
 #: A module's name, as its manifest spells it: the key its fields live under.
@@ -620,7 +626,7 @@ async def set_document_meta_data(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> DocumentSchema:
     """Replace one module's own fields on the document; ``{}`` removes them.
 
     Other modules' fields stay as they are. Open until the document is
@@ -631,7 +637,7 @@ async def set_document_meta_data(
         db, org_id, doc_id, module, values, current_user.id
     )
     await attach_receipt_plans(db, doc)
-    return doc
+    return DocumentSchema.model_validate(doc)
 
 
 @router.put(
@@ -647,13 +653,13 @@ async def set_line_meta_data(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> DocumentSchema:
     """Replace one module's own fields on one line; ``{}`` removes them."""
     doc = await services.set_module_meta_data_async(
         db, org_id, doc_id, module, values, current_user.id, line_id=line_id
     )
     await attach_receipt_plans(db, doc)
-    return doc
+    return DocumentSchema.model_validate(doc)
 
 
 @router.patch('/documents/{doc_id}/confirm', response_model=DocumentSchema)
@@ -663,15 +669,17 @@ async def confirm_document(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
-    return await services.confirm_document(
-        db,
-        org_id,
-        doc_id,
-        current_user.id,
-        may_exceed_over_receipt=current_user.has_permission(
-            'warehouse:receive_over_tolerance'
-        ),
+) -> DocumentSchema:
+    return DocumentSchema.model_validate(
+        await services.confirm_document(
+            db,
+            org_id,
+            doc_id,
+            current_user.id,
+            may_exceed_over_receipt=current_user.has_permission(
+                'warehouse:receive_over_tolerance'
+            ),
+        )
     )
 
 
@@ -683,7 +691,7 @@ async def post_document(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> DocumentSchema:
     """Confirm and complete a draft in one transaction.
 
     The whole movement the draft describes is posted as planned. Where the
@@ -693,15 +701,17 @@ async def post_document(
     execution screen asked for.
     """
     try:
-        return await services.post_document_now(
-            db,
-            org_id,
-            doc_id,
-            current_user.id,
-            may_exceed_over_receipt=current_user.has_permission(
-                'warehouse:receive_over_tolerance'
-            ),
-            tracking=data,
+        return DocumentSchema.model_validate(
+            await services.post_document_now(
+                db,
+                org_id,
+                doc_id,
+                current_user.id,
+                may_exceed_over_receipt=current_user.has_permission(
+                    'warehouse:receive_over_tolerance'
+                ),
+                tracking=data,
+            )
         )
     except WmsSessionActiveError as exc:
         raise ConflictException('WMS_SESSION_ACTIVE', str(exc)) from exc
@@ -715,17 +725,19 @@ async def complete_document(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> DocumentSchema:
     try:
-        return await services.complete_document(
-            db,
-            org_id,
-            doc_id,
-            current_user.id,
-            data,
-            may_exceed_over_receipt=current_user.has_permission(
-                'warehouse:receive_over_tolerance'
-            ),
+        return DocumentSchema.model_validate(
+            await services.complete_document(
+                db,
+                org_id,
+                doc_id,
+                current_user.id,
+                data,
+                may_exceed_over_receipt=current_user.has_permission(
+                    'warehouse:receive_over_tolerance'
+                ),
+            )
         )
     except DocumentHeldError as exc:
         raise ConflictException('APPROVAL_REQUIRED', str(exc)) from exc
@@ -741,9 +753,11 @@ async def cancel_document(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> DocumentSchema:
     try:
-        return await services.cancel_document(db, org_id, doc_id, current_user.id)
+        return DocumentSchema.model_validate(
+            await services.cancel_document(db, org_id, doc_id, current_user.id)
+        )
     except WmsSessionActiveError as exc:
         raise ConflictException('WMS_SESSION_ACTIVE', str(exc)) from exc
 

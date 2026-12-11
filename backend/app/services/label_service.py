@@ -11,7 +11,7 @@ from sqlalchemy.orm import joinedload
 
 from app.core.contracts import UserContextDTO
 from app.core.db_utils import acquire_advisory_lock, paginate_async
-from app.core.exceptions import ServiceRejectionError
+from app.core.exceptions import ConflictRejectionError
 from app.core.logging import get_logger
 from app.core.module_ownership import claimed_by_module
 from app.core.module_scope import get_context_tags_of
@@ -345,14 +345,14 @@ class LabelService:
     ) -> list[LabelPool]:
         """Create labels with explicit short_codes, scoped to the user's org.
 
-        Raises ValueError on intra-request duplicates or short_codes already
-        present in the org (the composite unique constraint is the final guard
-        against races).
+        Raises ``ConflictRejectionError`` on intra-request duplicates or
+        short_codes already present in the org (the composite unique constraint
+        is the final guard against races).
         """
         seen: set[str] = set()
         for entry in codes:
             if entry.short_code in seen:
-                raise ServiceRejectionError(
+                raise ConflictRejectionError(
                     'short_code_duplicate_in_request', short_code=entry.short_code
                 )
             seen.add(entry.short_code)
@@ -367,7 +367,7 @@ class LabelService:
         ).all()
         if existing:
             taken = ', '.join(sorted(lbl.short_code for lbl in existing))
-            raise ServiceRejectionError('short_codes_taken', codes=taken)
+            raise ConflictRejectionError('short_codes_taken', codes=taken)
 
         labels = []
         for entry in codes:
