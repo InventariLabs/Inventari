@@ -72,6 +72,11 @@ says what the release does rather than what changed since them.
   `invalid`, as it does for every other rule, and the document keeps its lines
   and its hold. A period-closed error outside that contract no longer escapes
   the module's handler.
+- Notifications stop retrying a sign-in the server has refused. A tab left
+  open after its session ended kept opening a notification connection every
+  thirty seconds for as long as it stayed open, because the refusal reached
+  the browser as a dropped connection; the tab now reads the refusal, stops
+  asking, and reconnects by itself once the session is restored.
 #### Accounts and access
 
 - A temporary account lock now starts a fresh allowance when it runs out:

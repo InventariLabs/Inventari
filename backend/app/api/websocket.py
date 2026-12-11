@@ -166,6 +166,24 @@ def _offered_token(websocket: WebSocket) -> str:
     return ''
 
 
+async def _refuse(
+    websocket: WebSocket,
+    code: int,
+    reason: str,
+    subprotocol: str | None = None,
+) -> None:
+    """Finish the handshake, then close with a code the browser can read.
+
+    A close sent before ``accept`` is not a WebSocket close: the handshake is
+    answered with HTTP 403 and the browser reports 1006. A client that reads
+    1006 as a dropped connection then retries a dead credential forever, and
+    the close code never leaves the server. Accepting first turns the refusal
+    into a close frame whose code the client can act on.
+    """
+    await websocket.accept(subprotocol=subprotocol)
+    await websocket.close(code=code, reason=reason)
+
+
 @router.websocket('/ws/notifications')
 async def notifications_ws(websocket: WebSocket) -> None:
     """WebSocket endpoint for real-time notifications.
@@ -186,10 +204,13 @@ async def notifications_ws(websocket: WebSocket) -> None:
     Close codes:
         4001 — missing/invalid token, token revoked, or user record invalid.
         4003 — user is blocked.
+
+    Every refusal completes the handshake before it closes, so the browser
+    receives the code; a close before ``accept`` would reach it as 1006.
     """
     token = _offered_token(websocket)
     if not token:
-        await websocket.close(code=4001, reason='Missing token')
+        await _refuse(websocket, 4001, 'Missing token')
         return
 
     try:
@@ -198,21 +219,21 @@ async def notifications_ws(websocket: WebSocket) -> None:
         )
         user_id_claim: str | None = payload.get('sub')
         if not user_id_claim:
-            await websocket.close(code=4001, reason='Invalid token')
+            await _refuse(websocket, 4001, 'Invalid token', BEARER_SUBPROTOCOL)
             return
         # The socket takes an access token, not a long-lived refresh one.
         if payload.get('type') != 'access':
-            await websocket.close(code=4001, reason='Invalid token')
+            await _refuse(websocket, 4001, 'Invalid token', BEARER_SUBPROTOCOL)
             return
     except jwt.PyJWTError:
-        await websocket.close(code=4001, reason='Invalid token')
+        await _refuse(websocket, 4001, 'Invalid token', BEARER_SUBPROTOCOL)
         return
 
     # Enforce token revocation (logout) on the WebSocket too: the HTTP
     # JWT path checks the blacklist, but the WS handler only decoded the JWT,
     # so a logged-out user could keep an open notification socket otherwise.
     if not await _credential_is_live(token, payload):
-        await websocket.close(code=4001, reason='Token revoked')
+        await _refuse(websocket, 4001, 'Token revoked', BEARER_SUBPROTOCOL)
         return
 
     # Resolve the authoritative user from the user record instead of trusting
@@ -224,17 +245,17 @@ async def notifications_ws(websocket: WebSocket) -> None:
         user_id_claim
     )
     if resolved_user_id is None:
-        await websocket.close(code=4001, reason='Invalid user')
+        await _refuse(websocket, 4001, 'Invalid user', BEARER_SUBPROTOCOL)
         return
 
     if organization_id is None:
-        await websocket.close(code=4001, reason='User has no organization')
+        await _refuse(websocket, 4001, 'User has no organization', BEARER_SUBPROTOCOL)
         return
 
     # resolve_notification_user already rejects inactive users; also enforce
     # is_blocked here so a blocked-but-still-active user cannot subscribe.
     if is_blocked:
-        await websocket.close(code=4003, reason='User blocked')
+        await _refuse(websocket, 4003, 'User blocked', BEARER_SUBPROTOCOL)
         return
 
     user_id = str(resolved_user_id)
