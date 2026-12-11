@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 import { test, expect } from "./fixtures/auth";
 import { ApiHelper } from "./helpers/api";
+import { measureScreen } from "./helpers/form-rows";
 import { startSeed } from "./helpers/receive-seed";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
 
@@ -152,6 +153,9 @@ async function scan(
       });
     }
   }
+  // The same screens are where the form rows are measured; the dark theme
+  // moves nothing.
+  if (!screen.endsWith("-dark")) await measureScreen(page, screen);
   if (WRITE_BASELINE) {
     writeScreen(screen, found);
     return;

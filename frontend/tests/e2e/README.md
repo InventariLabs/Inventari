@@ -56,13 +56,16 @@ node frontend/scripts/select-e2e-specs.mjs   # the list alone, with its reasons
 ```
 
 It selects the changed specs, those that import a changed helper or fixture,
-those that spell a catalog text the changes removed, and, for each changed
-module (`frontend/src/modules/<m>`, `backend/app/modules/<m>`), the specs named
-after it or opening one of its routes. A change to the Playwright config, the
+those that spell a catalog text the changes removed, the accessibility scan
+(which measures form rows) for a changed component that draws a form field,
+and, for each changed module (`frontend/src/modules/<m>`,
+`backend/app/modules/<m>`), the specs named after it or opening one of its
+routes. A change to the Playwright config, the
 shared fixture, the global setup, the router or the app shell selects the whole
 suite. Each Playwright project then runs on its own, in dependency order, with
 `--no-deps`. It is a selection, not a proof: a change outside these rules (a
-shared component, a core endpoint) reaches the specs only in CI's full run.
+shared component with no form field, a core endpoint) reaches the specs only in
+CI's full run.
 
 ## The dev server runs without hot reload during a run
 
@@ -132,6 +135,35 @@ A11Y_WRITE_BASELINE=1 VITE_API_URL=http://127.0.0.1:5273 \
 A frozen kind that no longer fires is reported as a `paid` annotation;
 running the command above drops it. The jsx-a11y lint rules have their own
 baseline (`scripts/a11y-baseline.json`, `npm run check:a11y-baseline`).
+
+## Form rows
+
+The fields of one form row share their top edge: two controls side by side
+whose fields (label, box, note) overlap vertically may differ by 2 px at most.
+No spec calls the check. The shared `page` fixture measures every dialog and
+sheet with two or more fields that a spec opens, and the accessibility scan
+measures its screens, each at 1440 and 390 px in Polish and French (the
+longest labels), then puts the page back. Only Chromium measures; the WebKit
+projects would repeat it. The code is `helpers/form-rows.ts`, and
+`form-rows-gate.spec.ts` tests the check itself.
+
+A dialog is measured the first time a worker meets it, and not while a picker
+is open over it. Measuring resizes the page for a moment; a screen that draws
+another tree on a phone than on a desktop loses an open sheet that way, and
+such a test says `test.use({ measureDialogs: false })`.
+
+`form-rows.baseline.json` freezes the pairs that were crooked when the check
+was switched on, per screen or dialog, named by `data-testid`, `name` or
+translation key. A pair it does not hold fails the test; a frozen one that
+lines up is reported as a `paid` annotation. The suite writes the file, never a
+hand edit. The writer only adds, because specs open one dialog in different
+states, so to drop paid entries delete the file and write it from a whole run:
+
+```bash
+rm tests/e2e/form-rows.baseline.json
+FORM_ROWS_WRITE_BASELINE=1 VITE_API_URL=http://127.0.0.1:5273 \
+  npx playwright test
+```
 
 ## Step counts of the core tasks
 
