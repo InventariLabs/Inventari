@@ -121,6 +121,10 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- A translation is refused when a plural family carries only some of the
+  forms its language counts by. Russian needs `_one`, `_few`, `_many` and
+  `_other`; a module catalogue with just `_one`/`_other` now fails instead
+  of leaving readers with English for most counts.
 - The lists of products, stock levels, stock moves, batches, archived
   products, partners, purchase orders, equipment, maker recipes and
   production runs keep their search, filters, order and page in the address,
