@@ -44,7 +44,9 @@ router = APIRouter(dependencies=[Depends(require_module('warehouse'))])
 _LOCATION_SETTINGS = ('default_source_location_id', 'default_target_location_id')
 
 
-async def _reading(db: AsyncSession, org_id: UUID, record: Any) -> dict[str, Any]:
+async def _reading(
+    db: AsyncSession, org_id: UUID, record: DocumentTypeConfig
+) -> dict[str, Any]:
     """A type configuration as its journal entry reads it: its settings, and
     the name of each location they point at beside the id."""
     reading = record_settings(record)

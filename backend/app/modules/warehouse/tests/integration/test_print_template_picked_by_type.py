@@ -218,8 +218,12 @@ class TestThePrintAnswersToTheDocumentType:
         no_db = cast(Any, None)
         no_org = cast(Any, None)
 
-        html = asyncio.run(pick_print_template_html(no_db, no_org, Profile(), 'SCRAP'))
+        html = asyncio.run(
+            pick_print_template_html(no_db, no_org, cast(Any, Profile()), 'SCRAP')
+        )
         assert html == '<html>SCRAP-MARKER</html>'
 
-        html = asyncio.run(pick_print_template_html(no_db, no_org, Profile(), 'IN'))
+        html = asyncio.run(
+            pick_print_template_html(no_db, no_org, cast(Any, Profile()), 'IN')
+        )
         assert html is None

@@ -20,6 +20,7 @@ one gets: existence elsewhere is not ours to confirm.
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -46,6 +47,7 @@ from app.core.public_api import core_api
 from ._order_side import order_side_async
 from ._receiving_area import list_receiving_modes_async, set_receiving_mode_async
 from ._shelf_fill import STATUS_NEARLY_FULL, STATUS_OVER, shelf_fill
+from ._types import OccupancyCell, OccupancyEntry
 from .models import PutawayCapacity, PutawayLocationSetting, WarehouseReceiving
 from .putaway_schemas import (
     PutawayCapacityCreate,
@@ -142,7 +144,7 @@ async def _validate_product(
 async def _validate_precision(
     db: AsyncSession,
     template: ProductTemplateDTO,
-    max_quantity: Any,
+    max_quantity: Decimal,
     org_id: UUID,
 ) -> None:
     """The limit speaks the product's stock unit, so it obeys that unit's
@@ -475,13 +477,13 @@ def _occupancy_cell(
     *,
     location_id: UUID,
     location_name: str | None,
-    quantities: dict[UUID, Any],
-    limits: dict[UUID, Any],
+    quantities: dict[UUID, Decimal],
+    limits: dict[UUID, Decimal],
     template_names: dict[UUID, str],
     template_units: dict[UUID, str | None],
     items_count: int,
     unlisted: int = 0,
-) -> dict[str, Any]:
+) -> OccupancyCell:
     """One shelf's cell, read off the shared ``shelf_fill``.
 
     The fill is the sum of each limited product's share — the number the
@@ -497,7 +499,7 @@ def _occupancy_cell(
     still counts them.
     """
     fill = shelf_fill(quantities, limits, unlisted=unlisted)
-    rows: list[dict[str, Any]] = [
+    rows: list[OccupancyEntry] = [
         {
             'product_template_id': share.product_template_id,
             'product_template_name': template_names.get(share.product_template_id),
@@ -544,7 +546,6 @@ async def get_putaway_occupancy(
     undefined, and inventing one from a count of records would be a lie
     with a colour on it.
     """
-    from decimal import Decimal
 
     from sqlalchemy.orm import selectinload
 
@@ -609,7 +610,7 @@ async def get_putaway_occupancy(
         db, org_id, scope
     )
 
-    cells: list[dict[str, Any]] = []
+    cells: list[OccupancyCell] = []
     signals: list[dict[str, Any]] = []
     for lid in location_ids_of_entries:
         cell = _occupancy_cell(

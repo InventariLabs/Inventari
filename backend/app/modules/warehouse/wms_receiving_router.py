@@ -264,7 +264,7 @@ async def scan_receiving(
                 may_exceed_over_receipt=may_exceed and confirm_surplus,
                 identify=data.identify,
             )
-        return WmsReceiveScanResponse(**result)
+        return WmsReceiveScanResponse.model_validate(result)
 
     return await once.run(scan)
 
@@ -309,7 +309,7 @@ async def short_receive(
             held_quantity=data.held_quantity or Decimal('0'),
         )
     if isinstance(updated, dict):
-        return WmsReceiveScanResponse(**updated)
+        return WmsReceiveScanResponse.model_validate(updated)
     session_obj = await get_receive_session_async(db, session_id, org_id)
     return WmsReceiveScanResponse(
         status='short_receive_confirmed',

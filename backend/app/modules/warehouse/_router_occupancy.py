@@ -32,6 +32,7 @@ from app.core.public_api import core_api
 
 from ._router_capacity import _occupancy_cell
 from ._shelf_fill import STATUS_EMPTY, STATUS_NEARLY_FULL, STATUS_OVER
+from ._types import OccupancyCell, ShelfSummary
 from .models import PutawayCapacity
 from .putaway_schemas import PutawayOccupancyOverview
 
@@ -56,7 +57,7 @@ class _Tally:
     empty: int = 0
     fill_sum: int = 0
 
-    def add_shelf(self, cell: dict[str, Any]) -> None:
+    def add_shelf(self, cell: OccupancyCell) -> None:
         self.shelves += 1
         if cell['fill'] is not None:
             self.with_limit += 1
@@ -78,7 +79,7 @@ class _Tally:
         self.empty += other.empty
         self.fill_sum += other.fill_sum
 
-    def out(self) -> dict[str, Any]:
+    def out(self) -> ShelfSummary:
         return {
             'shelves': self.shelves,
             'with_limit': self.with_limit,

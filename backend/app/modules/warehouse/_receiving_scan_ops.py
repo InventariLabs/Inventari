@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-from typing import Any
+from typing import Unpack
 from uuid import UUID
 
 from sqlalchemy import select
@@ -23,6 +23,7 @@ from app.core.public_api import core_api
 from ._receipt_planning import attach_receipt_plans
 from ._receiving_helpers import _get_active_session_async
 from ._receiving_session_ops import confirm_short_receive_async
+from ._types import ScanAnswer, ShortReceiveDetail
 from ._wms_direction import RECEIVING
 from ._wms_line_utils import _line_matches_scan
 from ._wms_scan_ops import execute_scan_async, scan_response
@@ -52,7 +53,7 @@ async def refuse_short_receive_unconfirmed_async(
     org_id: UUID,
     line_id: UUID,
     quantity: Decimal,
-) -> dict[str, Any] | None:
+) -> ScanAnswer | None:
     """The scan's shelf refusal for a quantity keyed in by hand.
 
     The short-receive route — which "Receive full amount" calls — books a
@@ -94,7 +95,7 @@ def _needs_lot_expiry(
     )
 
 
-def _needs_lot_expiry_answer(line: WmsPickLine) -> dict[str, Any]:
+def _needs_lot_expiry_answer(line: WmsPickLine) -> ScanAnswer:
     """The answer that records nothing and asks for the lot and expiry."""
     return scan_response(
         RECEIVING,
@@ -131,7 +132,7 @@ async def _refuse_short_receive_undated_async(
     line_id: UUID,
     quantity: Decimal,
     expiry_date: date | None = None,
-) -> dict[str, Any] | None:
+) -> ScanAnswer | None:
     """The scan's lot-and-expiry question for a quantity booked by tap.
 
     "Receive full amount" and the short-receive sheet book a quantity
@@ -167,8 +168,8 @@ async def short_receive_async(
     *,
     batch_number: str | None = None,
     expiry_date: date | None = None,
-    **confirm: Any,
-) -> WmsPickLine | dict[str, Any]:
+    **confirm: Unpack[ShortReceiveDetail],
+) -> WmsPickLine | ScanAnswer:
     """The one door "Receive full amount" and the short-receive sheet share.
 
     Returns the booked line, or, as a dict, the scan-style answer that asks
@@ -209,7 +210,7 @@ async def scan_receive_async(
     expiry_date: date | None = None,
     may_exceed_over_receipt: bool = False,
     identify: bool = False,
-) -> dict[str, Any]:
+) -> ScanAnswer:
     session = await _get_active_session_async(db, session_id, org_id)
 
     all_session_lines = (

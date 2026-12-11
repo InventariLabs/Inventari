@@ -9,6 +9,7 @@ with an error for the whole print.
 
 import io
 from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 from pypdf import PdfReader
@@ -130,7 +131,7 @@ class TestTheFallbackPrintsTheIssuerInTheLanguageOfTheLayoutThatPrints:
             [(doc_draft_pz, _BROKEN)],
             self._profile(),
             lang='en',
-            organization=self._ORGANIZATION,
+            organization=cast(Any, self._ORGANIZATION),
         )
 
         text = _page_text(pdf)

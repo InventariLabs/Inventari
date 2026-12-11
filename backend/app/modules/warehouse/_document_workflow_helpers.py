@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Collection, Iterable
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from sqlalchemy import inspect as sa_inspect
@@ -30,6 +30,11 @@ from .inventory_period_service import (
 from .models import QUARANTINE_CODES, Document, DocumentLine, TaxHandling
 from .schemas import DocumentComplete
 from .tax_rate_assignment_service import product_tax_rates_async
+
+if TYPE_CHECKING:
+    from app.core.contracts import OrganizationDTO
+
+    from .models import DocumentProfile
 
 
 class ReceiptExpiryRequiredError(AppException):
@@ -75,7 +80,10 @@ def keep_line_tracking(
 
 
 async def _apply_line_tax_rates(
-    db: AsyncSession, org_id: UUID, profile: Any, lines: list[DocumentLine]
+    db: AsyncSession,
+    org_id: UUID,
+    profile: DocumentProfile,
+    lines: list[DocumentLine],
 ) -> None:
     """Put a tax rate on every line that names none.
 
@@ -135,7 +143,9 @@ def _build_partner_snapshot(partner: PartnerDTO) -> dict[str, Any]:
     }
 
 
-def _freeze_print_details(doc: Document, organization: Any) -> dict[str, Any]:
+def _freeze_print_details(
+    doc: Document, organization: OrganizationDTO | None
+) -> dict[str, Any]:
     """What the printout states about the issuer and the places, as of now."""
     return {
         'issuer': issuer_snapshot(organization),

@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
@@ -19,6 +20,7 @@ from app.core.exceptions import (
 )
 from app.core.public_api import core_api
 
+from ._types import ProductHit
 from .product_search_service import search_products_async, search_stock_items_async
 from .product_stub_service import quick_create_stub_async
 from .schemas import ProductSearchResult, QuickCreateStub
@@ -74,6 +76,7 @@ async def product_search(
     if not q or not q.strip():
         raise ServiceRejectionError('search_query_empty')
     org_id = require_org(current_user)
+    found: Sequence[ProductHit]
     if stock or location_id is not None:
         found = await search_stock_items_async(
             db,

@@ -148,7 +148,7 @@ class DocumentLineCreate(BaseModel):
     discrepancy_reason: str | None = Field(default=None, max_length=500)
 
     @classmethod
-    def carrying(cls, unit_price: Decimal | None, **fields: Any) -> Self:
+    def carrying(cls, unit_price: Decimal | None, **fields: object) -> Self:
         """A line copied from something stored, its price included.
 
         The price bounds are for what a request names: a price below zero that

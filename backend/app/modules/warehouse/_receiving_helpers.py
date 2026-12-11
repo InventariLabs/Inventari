@@ -8,12 +8,12 @@ Receiving accepts any receipt document type, plans no shelf on its lines
 
 from __future__ import annotations
 
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from . import document_types as dt
+from ._types import PickLineFields
 from ._wms_direction import RECEIVING
 from ._wms_line_utils import (  # noqa: F401  (re-exported for existing importers)
     _get_active_session_async,
@@ -73,6 +73,6 @@ def _supports_receiving(doc_type: str) -> bool:
 
 async def _no_line_fields(
     db: AsyncSession, line: DocumentLine, doc: Document
-) -> dict[str, Any]:
+) -> PickLineFields:
     """Receiving plans no stock movement when the line is built."""
     return {'bin_location': None}

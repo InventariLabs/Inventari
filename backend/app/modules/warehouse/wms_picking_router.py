@@ -334,7 +334,7 @@ async def scan_picking(
             quantity=data.quantity,
             lot_name=data.lot_name,
         )
-        return WmsPickScanResponse(**result)
+        return WmsPickScanResponse.model_validate(result)
 
     return await once.run(scan)
 
@@ -365,7 +365,7 @@ async def short_pick(
         db, session_id, org_id, data.line_id, data.picked_quantity
     )
     if refusal is not None:
-        return WmsPickScanResponse(**refusal)
+        return WmsPickScanResponse.model_validate(refusal)
 
     updated = await confirm_short_pick_async(
         db,

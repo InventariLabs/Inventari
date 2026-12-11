@@ -490,7 +490,7 @@ def _example_context(lang: str = 'en') -> dict[str, Any]:
             {
                 'shelf_code': 'A-01',
                 'shelf_name': 'Shelf A-01',
-                'quantity': 2,
+                'quantity': Decimal('2'),
                 'unit': 'pcs',
                 'name': line.name,
                 'sku': 'SKU-001',
@@ -514,7 +514,7 @@ def _example_context(lang: str = 'en') -> dict[str, Any]:
     }
 
 
-def _format_scalar(value: Any) -> str:
+def _format_scalar(value: object) -> str:
     """One value as a reader writes it: no ``Decimal(...)``, no ``None``."""
     if value is None:
         return ''
@@ -527,7 +527,7 @@ def _format_scalar(value: Any) -> str:
     return str(value)
 
 
-def _format_example(value: Any) -> str:
+def _format_example(value: object) -> str:
     """A short printable example value from a context value."""
     if isinstance(value, list):
         # A list of rows is shown as what each row carries, never as the
@@ -538,7 +538,7 @@ def _format_example(value: Any) -> str:
     return text if len(text) <= 80 else f'{text[:77]}…'
 
 
-def _format_row_example(row: Any) -> str:
+def _format_row_example(row: object) -> str:
     """One row of a list-valued placeholder.
 
     A line reads ``name × quantity``; a record (``totals_by_unit``,
@@ -560,7 +560,7 @@ def _format_row_example(row: Any) -> str:
     return str(name if name is not None else row)
 
 
-def _catalog_entry(key: str, value: Any) -> PlaceholderInfo:
+def _catalog_entry(key: str, value: object) -> PlaceholderInfo:
     meta = _PLACEHOLDER_META.get(key, {})
     example = _format_example(value)
     return PlaceholderInfo(

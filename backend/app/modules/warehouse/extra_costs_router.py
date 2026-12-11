@@ -8,7 +8,7 @@ the answer is a refusal.
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
@@ -39,10 +39,13 @@ from .schemas import (
     ExtraCostsView,
 )
 
+if TYPE_CHECKING:
+    from .models import Document
+
 router = APIRouter(dependencies=[Depends(require_module('warehouse'))])
 
 
-async def _view(db: AsyncSession, doc: Any) -> ExtraCostsView:
+async def _view(db: AsyncSession, doc: Document) -> ExtraCostsView:
     costs = await svc.list_async(db, doc.organization_id, doc.id)
     surcharges, fell_back = await svc.surcharges_async(db, doc, planned=True)
     variances = await variances_svc.list_for_document_async(

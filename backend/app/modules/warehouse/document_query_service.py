@@ -32,7 +32,9 @@ from .shipment_service import attach_shipments_async
 LocationEpochs = list[tuple[datetime | None, datetime | None, list[UUID]]]
 
 
-def number_matches(term: str, document: Any = Document) -> ColumnElement[bool]:
+def number_matches(
+    term: str, document: type[Document] = Document
+) -> ColumnElement[bool]:
     """Match *term* inside a document number.
 
     Plain substring matching answered ``OUT/2026/001`` with
@@ -48,7 +50,7 @@ def number_matches(term: str, document: Any = Document) -> ColumnElement[bool]:
     """
     stripped = term.strip()
     escaped = re.escape(stripped)
-    number: ColumnElement[str] = document.number
+    number = document.number
     if stripped[:1].isalpha():
         return number.op('~*')(f'(^|[^A-Za-z_]){escaped}')
     return number.op('~*')(escaped)

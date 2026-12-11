@@ -21,7 +21,6 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select
@@ -32,6 +31,7 @@ from app.core.public_api import core_api
 
 from ._over_receipt import SURPLUS_CODE, is_surplus
 from ._po_receipt_guard import assert_line_over_receipt_allowed_async
+from ._types import ScanAnswer
 from ._wms_direction import RECEIVING, WmsDirection
 from ._wms_session_close import (
     close_session_if_complete_async,
@@ -60,18 +60,17 @@ def scan_response(
     shelf_id: UUID | None = None,
     session_complete: bool = False,
     message: str = '',
-) -> dict[str, Any]:
+) -> ScanAnswer:
     """The scan envelope, under the direction's name for the quantity.
 
     Each router reads these dicts through its own response model, which
     keeps only the fields its direction declares — receiving's schema has no
     ``bin_location`` and simply ignores it here.
     """
-    return {
+    answer: ScanAnswer = {
         'status': status,
         'line_id': str(line_id) if line_id else None,
         'product_name': product_name,
-        direction.quantity_key: quantity,
         'expected_quantity': expected_quantity,
         'uom_symbol': uom_symbol,
         'bin_location': bin_location,
@@ -83,6 +82,8 @@ def scan_response(
         'session_complete': session_complete,
         'message': message,
     }
+    answer[direction.quantity_key] = quantity
+    return answer
 
 
 async def _lot_the_scan_names_async(
@@ -145,7 +146,7 @@ async def execute_scan_async(
     template_id: UUID | None = None,
     lot_code: str | None = None,
     may_exceed_over_receipt: bool | None = None,
-) -> dict[str, Any]:
+) -> ScanAnswer:
     """Apply one matched scan to its line, and answer what happened.
 
     *may_exceed_over_receipt* is receiving's policy switch: ``None`` keeps
