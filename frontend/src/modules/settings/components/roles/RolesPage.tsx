@@ -268,11 +268,12 @@ export default function RolesPage() {
               >
                 {list.map((role) => (
                   <li key={role.id}>
-                    {/* eslint-disable-next-line no-restricted-syntax -- full-width content target with the card's own layout, not a chrome button; Button variants would impose padding/height/rounding */}
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="row"
                       onClick={() => setEditing(role)}
-                      className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-raised/50"
+                      className="rounded-none px-4 text-base font-normal active:scale-100 focus-visible:ring-inset focus-visible:ring-offset-0 hover:bg-surface-raised/50"
                     >
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2">
@@ -295,7 +296,7 @@ export default function RolesPage() {
                         aria-hidden
                         className="shrink-0 text-on-muted"
                       />
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>
