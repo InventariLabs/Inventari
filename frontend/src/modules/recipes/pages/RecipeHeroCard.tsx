@@ -14,14 +14,14 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Input } from "@/components/ui/Input";
 import type { Recipe } from "@/modules/recipes/types/core";
+import type { RecipeCost } from "@/modules/recipes/types/nutrition";
 import { formatMoney, formatNumberLocale } from "@/utils/formatters";
 
 interface RecipeHeroCardProps {
   recipe: Recipe;
   nutritionCalories?: number;
-  estimatedCost?: number;
-  /** How many servings `estimatedCost` is for. */
-  costServings?: number;
+  /** The cost payload; the card states what its total covers. */
+  cost?: RecipeCost;
   currency?: string;
   uploadImageMutation: { isPending: boolean };
   deleteImageMutation: { isPending: boolean };
@@ -36,11 +36,51 @@ interface RecipeHeroCardProps {
   t: (key: string, options?: Record<string, unknown>) => string;
 }
 
+interface RecipeCostEstimateProps {
+  cost?: RecipeCost;
+  /** Fallback when the cost payload names no currency (the org's own). */
+  currency?: string;
+  t: (key: string, options?: Record<string, unknown>) => string;
+}
+
+/**
+ * The header's cost figure with what it is: the estimate for the whole
+ * recipe, and how much of it carries a price. A bare amount leaves the reader
+ * guessing between the whole recipe, one portion, and the priced ingredients
+ * only.
+ */
+function RecipeCostEstimate({ cost, currency, t }: RecipeCostEstimateProps) {
+  const estimatedCost = cost?.estimated_cost;
+  if (estimatedCost == null) return null;
+  const coverage = Math.round((cost?.cost_coverage ?? 0) * 100);
+  const servings = cost?.servings;
+  return (
+    <span className="flex items-center gap-1 text-on-secondary">
+      <span className="text-on-muted">{t("recipes:cost.recipe_estimate")}</span>
+      <span className="font-medium text-on-secondary">
+        {/* No "PLN" fallback: an organization on USD was shown zlotys on
+            this card. formatMoney renders "0.00 ?" when the currency is
+            unknown, which is honest. */}
+        {formatMoney(estimatedCost, cost?.currency ?? currency)}
+      </span>
+      {servings != null && (
+        <span className="text-on-muted">
+          {t("recipes:cost.per_servings", { count: servings })}
+        </span>
+      )}
+      {coverage < 100 && (
+        <span className="text-on-muted">
+          · {t("recipes:cost.coverage", { pct: coverage })}
+        </span>
+      )}
+    </span>
+  );
+}
+
 export function RecipeHeroCard({
   recipe,
   nutritionCalories,
-  estimatedCost,
-  costServings,
+  cost,
   currency,
   uploadImageMutation,
   deleteImageMutation,
@@ -158,17 +198,7 @@ export function RecipeHeroCard({
               kcal {t("recipes:recipe.per_serving")}
             </span>
           )}
-          {estimatedCost != null && (
-            <span className="flex items-center gap-1 text-on-secondary">
-              <span className="font-medium text-on-secondary">
-                {/* No "PLN" fallback: an organization on USD was shown
-                    zlotys on this card. formatMoney renders "0.00 ?" when
-                    the currency is unknown, which is honest. */}
-                {formatMoney(estimatedCost, currency)}
-              </span>
-              {t("recipes:cost.per_servings", { count: costServings })}
-            </span>
-          )}
+          <RecipeCostEstimate cost={cost} currency={currency} t={t} />
         </div>
 
         <div className="flex flex-wrap gap-2 mt-3">

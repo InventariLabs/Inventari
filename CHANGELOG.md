@@ -22,6 +22,10 @@ says what the release does rather than what changed since them.
   servings it is for. A run's ingredient table names the unit beside every
   unit cost, so a price per gram no longer sits unmarked beside one per
   kilogram.
+- A recipe's header names the amount it shows for what it is: the estimated
+  cost of the whole recipe, not of one portion, and when some ingredients
+  carry no price it says how much of the recipe the estimate covers. A
+  partial total no longer reads as the full cost.
 - A batch refused for missing stock now says "finish", as its button does,
   and why it is refused although "Already made" accepts the same shortage.
 - A new recipe in Production says, while you type what you are making, that

@@ -399,6 +399,7 @@
   },
   "cost": {
     "title": "Szacowany koszt",
+    "recipe_estimate": "Szacowany koszt przepisu",
     "per_servings_one": "za {{count}} porcję",
     "per_servings_few": "za {{count}} porcje",
     "per_servings_many": "za {{count}} porcji",
