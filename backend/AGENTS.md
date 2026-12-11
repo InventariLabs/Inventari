@@ -146,12 +146,10 @@ Tests pin both halves: a named null reaches the column, and a key left out leave
 passes in both directions guards only the half it names — say which in its docstring).
 
 ### 3. Error Handling Rules
-- **In services**: raise a domain error, never an HTTP one — `ServiceRejectionError('<key>')` (400) or the
-  subclass that states the status (`ConflictRejectionError`, `ForbiddenRejectionError`,
-  `UnauthenticatedRejectionError`, `NotFoundRejectionError`, `CodedConflictError`, `FieldRejectionError`),
-  and `EntityNotFoundError('<resource>')` for a record that is not there. The handlers in `app/main.py`
-  turn it into the response. The architecture lint refuses an HTTP exception imported under `app/services`.
-  The whole table: [`docs/api/ERRORS.md`](../docs/api/ERRORS.md), "How a service refusal becomes a response".
+- **In services**: raise a domain error, never an HTTP one (the architecture lint refuses the import):
+  `ServiceRejectionError('<key>')`, its subclass that states another status, or
+  `EntityNotFoundError('<resource>')` for a record that is not there. `app/main.py` turns it into the
+  response; every class: [`docs/api/ERRORS.md`](../docs/api/ERRORS.md), "How a service refusal becomes a response".
 - **In routers**: do not catch a service's refusal; a `try/except` that picks another status needs one of
   the reasons that section lists. What the router checks itself it answers through the typed `AppException`
   subclasses in `app/core/exceptions.py` — `NotFoundException(resource, lang)` (404),
@@ -174,7 +172,7 @@ passes in both directions guards only the half it names — say which in its doc
 - **Standard mapping**:
   | Exception | HTTP Status | When |
   |---|---|---|
-  | `ForbiddenException`, `ForbiddenRejectionError`, or `PermissionError` → it via `@map_service_errors` | 403 | Missing organization / no permission. One shape for this refusal (`{'detail': {'code': ..., 'message': ...}}`) whoever raises it |
+  | `ForbiddenException`, `ForbiddenRejectionError`, or `PermissionError` → it via `@map_service_errors` | 403 | Missing organization / no permission |
   | `QuotaExceededError` → `ForbiddenException` | 403 | The organization stands at a configured limit (`FORBIDDEN` envelope, via `@map_service_errors`) |
   | `TenantIsolationError` → nothing | 500 | The scoped session refused a statement crossing tenants — a defect in the calling code, never a refusal; its message names rows and organizations, so no router or mapping may catch it and hand it to the client |
   | `NotFoundException`, `EntityNotFoundError`, `NotFoundRejectionError` | 404 | Resource not found |
