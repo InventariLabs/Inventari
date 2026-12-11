@@ -834,6 +834,7 @@ ERRORS_FR: ErrorMessages = {
     'document_change_line_picked': 'La ligne {line} du document {number} ({name}) est déjà préparée, sa quantité ne peut donc pas changer',
     'document_change_unknown_line': "La modification désigne une ligne qui n'est pas sur le document {number}",
     'document_change_cannot_hold': 'Impossible de réserver {name} pour le document {number} : {detail}',
+    'document_change_refused_by_check': 'Le document {number} ne peut pas être modifié : {detail}',
     'document_fields_closed': "Les champs d'un document terminé ou annulé ne peuvent plus être modifiés",
     'approval_workflow_not_found': "Workflow d'approbation introuvable",
     'po_pdf_invalid_status': 'Le PDF ne peut être généré que pour les bons de commande confirmés ou terminés. Statut actuel : {status}',

@@ -46,6 +46,10 @@ says what the release does rather than what changed since them.
   supplier, custom unit, batch or user is refused, with the same "not found"
   answer as an id that does not exist. Built-in units and shared products work
   as before.
+- A document a module changes after confirmation is weighed for approval
+  again. Raising a dispatch past the value threshold now parks it for a new
+  sign-off instead of letting it post under the approval given for the
+  lighter document; a change that stays under the limit keeps it confirmed.
 #### Accounts and access
 
 - A temporary account lock now starts a fresh allowance when it runs out:

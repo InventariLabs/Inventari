@@ -294,7 +294,10 @@ own transaction: with `stage='confirm'` once a draft has drawn its number
 (`document.number`) and before its stock is reserved, and with `stage='post'` before its stock moves, when each
 line's `done_quantity` says what is being posted. Every door goes through
 both: the one-step post ("Receive into stock", "Issue", "Transfer"), confirm,
-complete, and an approval that completes a document.
+complete, and an approval that completes a document. The `stage='confirm'`
+question is asked once more when a module changes the lines of a confirmed
+document it created (`warehouse_api.change_document_lines_async`), so the
+changed document is weighed again before it posts.
 
 **What `document.type` can be.** The code the warehouse stores on the
 document, one of these (the older spellings PZ, WZ, MM, PW and RW are folded
@@ -537,8 +540,12 @@ warehouse_api.register_line_remainder_owner(MODULE, owns_its_rest)
   the document line it is about. A rule every document keeps (a line
   naming a product the organization does not have) refuses the call the
   same way, as `invalid`.
-- **Not a confirmation.** The pre-post checks are not asked again when a
-  document changes; they see it as it then stands when it is posted.
+- **Not a confirmation.** A change is not a confirmation, but the document
+  it leaves is the one that will post: the confirmation's pre-post checks
+  are asked again once the change is written. A module that holds the
+  document parks it in `PENDING_APPROVAL` again, so a dispatch raised past
+  an approval threshold waits for a new sign-off instead of posting under
+  the old one; a check that refuses refuses the change.
 - **The journal.** Each change and each cancellation is in the document's
   journal with your module and the user you pass.
 - **The rest of a line.** A line `register_line_remainder_owner`'s claim

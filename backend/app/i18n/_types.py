@@ -695,6 +695,7 @@ class ErrorMessages(TypedDict):
     document_change_line_picked: str
     document_change_unknown_line: str
     document_change_cannot_hold: str
+    document_change_refused_by_check: str
     document_fields_closed: str
     approval_workflow_not_found: str
     po_pdf_invalid_status: str
