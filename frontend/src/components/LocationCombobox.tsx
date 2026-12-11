@@ -1,5 +1,8 @@
 import { useTranslation } from "react-i18next";
-import { storageModuleBadge } from "@/utils/storageModuleBadge";
+import {
+  storageModuleBadge,
+  storageModuleName,
+} from "@/utils/storageModuleBadge";
 import {
   SearchableCombobox,
   type SearchableComboboxProps,
@@ -37,6 +40,19 @@ export function LocationCombobox({
     ...option,
     badge: storageModuleBadge(t, contextTag),
   }));
+  // "No results" about a place the reader can see in the tree reads as a
+  // broken search, so a module's places are named with the module.
+  const owned = picker.keptOut.flatMap(({ name, contextTag }) => {
+    const module = storageModuleName(t, contextTag);
+    return module ? [{ name, module }] : [];
+  });
+  const emptyMessage =
+    owned.length > 0
+      ? t("locations:picker.keptOut", {
+          module: [...new Set(owned.map((place) => place.module))].join(", "),
+          names: owned.map((place) => place.name).join(", "),
+        })
+      : rest.emptyMessage;
   return (
     <SearchableCombobox
       {...rest}
@@ -50,7 +66,7 @@ export function LocationCombobox({
         picker.error ? (
           <LocationSearchFailed error={picker.error} onRetry={picker.retry} />
         ) : (
-          rest.emptyMessage
+          emptyMessage
         )
       }
     />

@@ -79,7 +79,8 @@ function PhotoTile({
   const photo = preview ? (
     <img
       src={preview}
-      className="w-full h-full object-cover"
+      // `contain` on a phone, where the box is a wide strip.
+      className="w-full h-full object-contain sm:object-cover"
       alt={t("common:a11y.imagePreview")}
       loading="lazy"
     />
@@ -88,13 +89,13 @@ function PhotoTile({
   );
   if (readOnly) {
     return (
-      <div className="w-24 h-24 rounded-xl border border-border bg-surface flex flex-col items-center justify-center overflow-hidden shrink-0">
+      <div className="w-full h-16 sm:w-24 sm:h-24 rounded-xl border border-border bg-surface flex flex-col items-center justify-center overflow-hidden shrink-0">
         {photo}
       </div>
     );
   }
   return (
-    <label className="w-24 h-24 rounded-xl border border-dashed border-border bg-surface flex flex-col items-center justify-center cursor-pointer hover:bg-primary-50 hover:border-primary-300 transition-all overflow-hidden shrink-0">
+    <label className="w-full h-16 sm:w-24 sm:h-24 rounded-xl border border-dashed border-border bg-surface flex flex-col items-center justify-center cursor-pointer hover:bg-primary-50 hover:border-primary-300 transition-all overflow-hidden shrink-0">
       {photo}
       <input
         type="file"
@@ -176,13 +177,13 @@ export default function ProductFormContent({
     ...Object.values(FIELD_GROUPS).flat(),
   ];
 
-  // SECTION 1: IDENTITY
+  // SECTION 2: IDENTITY
   const identityFields = fieldDefinitions.filter((f) =>
     FIELD_GROUPS.identity.includes(f.key),
   );
   const hasVisibleIdentity = identityFields.some((f) => f.visible);
 
-  // SECTION 2: LOCATION & INVENTORY
+  // SECTION 1: LOCATION & INVENTORY
   const inventoryFields = fieldDefinitions.filter((f) =>
     FIELD_GROUPS.inventory.includes(f.key),
   );
@@ -212,7 +213,7 @@ export default function ProductFormContent({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Left Column - Image & Name */}
         <div className="space-y-5">
-          <div className="flex gap-4 items-start">
+          <div className="flex flex-col sm:flex-row gap-4 sm:items-start">
             {setImagePreview && (
               <PhotoTile
                 preview={imagePreview ?? null}
@@ -221,7 +222,7 @@ export default function ProductFormContent({
                 onImageSelect={onImageSelect}
               />
             )}
-            <div className="flex-1">
+            <div className="sm:flex-1">
               <Input
                 id="name"
                 label={t("itemName")}
@@ -303,9 +304,9 @@ export default function ProductFormContent({
               <a
                 href={
                   selectedStorageId
-                    ? // The link says "configure", so it opens the edit sheet.
-                      // Without the parameter it landed on the location's
-                      // product list and left one more click to guess.
+                    ? // With a place chosen it opens that place's edit sheet.
+                      // Without the parameter it would land on the location's
+                      // product list and leave one more click to guess.
                       `/inventory/locations/${selectedStorageId}?configure=true`
                     : "/inventory/locations"
                 }
@@ -321,9 +322,7 @@ export default function ProductFormContent({
                 }
               >
                 <ExternalLink size={12} />
-                {selectedStorageId
-                  ? t("configureStorage")
-                  : t("manageStorages")}
+                {t("manageStorages")}
               </a>
             )}
           </div>
@@ -338,7 +337,26 @@ export default function ProductFormContent({
         />
       )}
 
-      {/* SECTION 1: IDENTITY */}
+      {/* SECTION 1: LOCATION & INVENTORY — first, so that the quantity is on
+          screen beside the name and the place without scrolling. */}
+      {hasVisibleInventory && (
+        <div className="space-y-4">
+          <h3 className="text-[10px] font-medium uppercase tracking-wider text-on-secondary">
+            {t("locationSection", { defaultValue: "Location & stock" })}
+          </h3>
+          <UnifiedFieldRenderer
+            fieldDefinitions={inventoryFields}
+            formData={formData}
+            onChange={onChange}
+            errors={errors}
+            className="grid-cols-1 lg:grid-cols-2"
+            templateUnit={templateUnit}
+            unitLocked={unitLocked}
+          />
+        </div>
+      )}
+
+      {/* SECTION 2: IDENTITY */}
       {hasVisibleIdentity && (
         <div className="space-y-4">
           <h3 className="text-[10px] font-medium uppercase tracking-wider text-on-secondary">
@@ -354,24 +372,6 @@ export default function ProductFormContent({
             categories={categories}
             className="grid-cols-1 lg:grid-cols-2"
             onAddCategory={onAddCategory}
-          />
-        </div>
-      )}
-
-      {/* SECTION 2: LOCATION & INVENTORY */}
-      {hasVisibleInventory && (
-        <div className="space-y-4">
-          <h3 className="text-[10px] font-medium uppercase tracking-wider text-on-secondary">
-            {t("locationSection", { defaultValue: "Location & stock" })}
-          </h3>
-          <UnifiedFieldRenderer
-            fieldDefinitions={inventoryFields}
-            formData={formData}
-            onChange={onChange}
-            errors={errors}
-            className="grid-cols-1 lg:grid-cols-2"
-            templateUnit={templateUnit}
-            unitLocked={unitLocked}
           />
         </div>
       )}

@@ -372,7 +372,9 @@
   /* === MOBILE NAV === */
   /* single source of truth for the bottom bar height — AppShell
      compensates content padding from the same variable. */
-  --mobile-nav-height: 4rem;
+  /* 52px: an icon over its label with room for a thumb. A form's action row
+     stacks on this bar, so every pixel here is taken from the screen twice. */
+  --mobile-nav-height: 3.25rem;
 
   /* === RADIUS === */
   --radius-sm: 0.5rem; /* 8px - Buttons, small cards */

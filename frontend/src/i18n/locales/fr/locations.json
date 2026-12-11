@@ -15,7 +15,8 @@
     "openSettings": "Ouvrir les paramètres"
   },
   "picker": {
-    "moduleBadge": "Module : {{module}}"
+    "moduleBadge": "Module : {{module}}",
+    "keptOut": "Indisponible dans ce champ (emplacements du module {{module}}) : {{names}}"
   },
   "form": {
     "location": "Comment s'y rendre (facultatif)",

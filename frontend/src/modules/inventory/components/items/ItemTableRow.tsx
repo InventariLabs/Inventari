@@ -4,13 +4,14 @@ import {
   virtualUsageLabel,
 } from "@/modules/shared/lib/storageUsage";
 import { isEquipmentRecord } from "@/modules/shared/lib/equipmentRecord";
-import { memo, type ReactNode } from "react";
+import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import {
   QrCode,
   Barcode,
-  CheckCircle,
+  Bell,
+  CircleMinus,
   Edit2,
   Trash2,
   Hash,
@@ -217,46 +218,6 @@ function LocationLink({
   );
 }
 
-/**
- * The quantity cell's control. Setting the alert writes the product
- * (items:write), so an account that cannot write reads the quantity and is
- * offered no sheet whose save would answer 403.
- */
-function StockAlertTrigger({
-  item,
-  canWrite,
-  onSetThreshold,
-  children,
-}: {
-  item: Item;
-  canWrite: boolean;
-  onSetThreshold: (item: Item) => void;
-  children: ReactNode;
-}) {
-  const { t } = useTranslation(["items"]);
-  if (!canWrite) {
-    return (
-      <div className="flex items-center justify-end gap-1.5 px-2 py-1">
-        {children}
-      </div>
-    );
-  }
-  return (
-    <Button
-      size="content"
-      variant="ghost"
-      onClick={() => onSetThreshold(item)}
-      title={t("setStockAlert")}
-      className="justify-end gap-1.5 px-2 py-1 rounded-lg transition-colors relative hover:bg-surface-raised"
-    >
-      {children}
-      <span className="sr-only">
-        {t("items:setStockAlertForItem", { name: item.name })}
-      </span>
-    </Button>
-  );
-}
-
 /** A single virtualizable item row in the desktop table. */
 /** Remove 1 unit has nothing to take at zero, and waits for a press in flight. */
 function removeOneBlocked(inFlight: boolean, quantity: number): boolean {
@@ -357,14 +318,6 @@ function ItemTableRowBase({
           {partialPackageOfSize(t, partial)}
         </span>
       )}
-      {/* What the button shows (the number, the unit, and for a partly
-                used package the full size) leads the name and the purpose
-                follows, read but not shown. The button first announced itself
-                as "1 PCS." — the title names nothing once there is content —
-                and then by an `aria-label` that spelled the shown parts
-                mid-sentence, which is not the run of text a voice user sees
-                (WCAG 2.5.3). The space collapses between flex items on screen
-                and keeps the two parts two words in the name. */}{" "}
     </>
   );
 
@@ -492,13 +445,12 @@ function ItemTableRowBase({
           a product setting, not list information, and now shows nothing. */}
       <td className={cell}>
         <div className="flex items-center justify-end gap-2">
-          <StockAlertTrigger
-            item={item}
-            canWrite={canWrite}
-            onSetThreshold={onSetThreshold}
-          >
+          {/* A figure, not a control: a click on a quantity that opened
+              "Set stock alert" gave no warning of it. The alert has its own
+              button among the row's actions. */}
+          <div className="flex items-center justify-end gap-1.5 px-2 py-1">
             {quantityContent}
-          </StockAlertTrigger>
+          </div>
           {isLow && (
             <Badge variant="warning" className="gap-1 px-1.5 py-0 shrink-0">
               <TrendingDown size={10} />
@@ -564,7 +516,7 @@ function ItemTableRowBase({
                 {consumingId === item.id ? (
                   <span className="text-[10px] font-medium">…</span>
                 ) : (
-                  <CheckCircle size={16} />
+                  <CircleMinus size={16} />
                 )}
                 <Tooltip label={consumeLabel} />
               </Button>
@@ -577,6 +529,16 @@ function ItemTableRowBase({
                 name={t("items:actions.addOneUnitFor", forProduct)}
                 onAddOne={onAddOne}
               />
+              <Button
+                size="iconSm"
+                variant="ghost"
+                onClick={() => onSetThreshold(item)}
+                className="relative group/tooltip text-on-muted hover:text-primary-600 hover:bg-primary-50"
+                aria-label={t("items:setStockAlertForItem", forProduct)}
+              >
+                <Bell size={16} />
+                <Tooltip label={t("items:setStockAlert")} />
+              </Button>
               <Button
                 size="iconSm"
                 variant="ghost"

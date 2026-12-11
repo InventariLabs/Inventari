@@ -433,7 +433,6 @@
   "minStockLevel": "Alert if quantity below:",
   "minStockHelp": "Set a threshold to see this product in the 'Running low' list.",
   "minQuantityPlaceholder": "e.g. 2",
-  "configureStorage": "Configure",
   "configureStorageTitle": "Configure location",
   "manageStorages": "Manage locations",
   "manageStoragesTitle": "Open the location list",
@@ -471,6 +470,7 @@
   },
   "history": {
     "title": "Change history",
+    "caption": "What was changed on this record, when and by whom.",
     "noEntries": "No history recorded",
     "loadMore": "Load more",
     "from": "From",

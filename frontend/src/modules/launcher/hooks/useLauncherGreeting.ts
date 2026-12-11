@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "@/store/authStore";
 import { readJson, writeJson } from "@/lib/localStorage";
+import { useInitStatus } from "@/module-sdk";
 import { useOrganization } from "@/modules/settings/hooks/useOrganization";
 
 /** One flag per person: the welcome is for the first visit on this device. */
@@ -48,6 +49,10 @@ function isFirstVisit(userId: string | null): boolean {
  * organization loads, just before the person is sent to onboarding, and that
  * mount delivered no welcome worth counting. The flag stays unset until the
  * welcome that names the organization has actually been on screen.
+ *
+ * A public demo greets one way only. Its visitor neither set the organization
+ * up nor joined it, and "the first visit on this device" would greet the same
+ * sandbox differently on a phone and on a desktop.
  */
 export function useLauncherGreeting(): { title: string; subtitle: string } {
   const { t } = useTranslation();
@@ -59,6 +64,7 @@ export function useLauncherGreeting(): { title: string; subtitle: string } {
   const orgName = org?.name ?? user?.organization_name ?? undefined;
 
   const [firstVisit] = useState(() => isFirstVisit(userId));
+  const isDemo = useInitStatus().data?.is_demo === true;
   // Right after onboarding the organization is refetched; until that settles
   // the cached copy may still say onboarding is open.
   const settled = !!org && !isFetching && org.onboarding_completed !== false;
@@ -68,7 +74,7 @@ export function useLauncherGreeting(): { title: string; subtitle: string } {
 
   const title = !firstName
     ? t("launcher:launcher.title", "Home")
-    : firstVisit
+    : firstVisit || isDemo
       ? t("launcher:launcher.welcome", "Welcome, {{name}}", { name: firstName })
       : t("launcher:launcher.welcomeBack", "Welcome back, {{name}}", {
           name: firstName,
@@ -77,7 +83,7 @@ export function useLauncherGreeting(): { title: string; subtitle: string } {
   // them, and the line says so rather than greeting them as a newcomer.
   const founded = !!org?.created_by && String(org.created_by) === userId;
   const subtitle =
-    firstVisit && orgName
+    firstVisit && orgName && !isDemo
       ? founded
         ? t(
             "launcher:launcher.createdOrganization",

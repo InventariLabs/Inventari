@@ -1,6 +1,8 @@
 /** What the catalogue lookup returns for a tag no module owns. */
 const NOT_A_MODULE = "\u0000";
 
+type Translate = (key: string, options?: Record<string, unknown>) => string;
+
 /**
  * What a location picker owes a location a module owns: whose it is.
  *
@@ -22,7 +24,16 @@ const NOT_A_MODULE = "\u0000";
  * props some panels take.
  */
 export function storageModuleBadge(
-  t: (key: string, options?: Record<string, unknown>) => string,
+  t: Translate,
+  contextTag: string | null | undefined,
+): string | undefined {
+  const module = storageModuleName(t, contextTag);
+  return module && t("picker.moduleBadge", { ns: "locations", module });
+}
+
+/** The display name of the module a location's tag names, if it names one. */
+export function storageModuleName(
+  t: Translate,
   contextTag: string | null | undefined,
 ): string | undefined {
   if (!contextTag) return undefined;
@@ -30,6 +41,5 @@ export function storageModuleBadge(
     ns: "modules",
     defaultValue: NOT_A_MODULE,
   });
-  if (module === NOT_A_MODULE) return undefined;
-  return t("picker.moduleBadge", { ns: "locations", module });
+  return module === NOT_A_MODULE ? undefined : module;
 }

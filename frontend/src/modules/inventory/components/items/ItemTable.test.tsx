@@ -362,7 +362,7 @@ describe("ItemTable — low stock speaks in a word", () => {
     expect(container.querySelector('[class*="amber"]')).toBeNull();
   });
 
-  it("keeps the badge out of the threshold button, which stays one control", async () => {
+  it("keeps the low-stock badge out of the stock alert button", async () => {
     const user = userEvent.setup();
     const onSetThreshold = vi.fn();
     render(
@@ -373,21 +373,22 @@ describe("ItemTable — low stock speaks in a word", () => {
       />,
     );
 
-    const quantityButton = screen.getByTitle("Set stock alert");
-    expect(quantityButton.textContent).not.toMatch(/low/i);
+    const alert = screen.getByRole("button", {
+      name: "Set stock alert for Item 1",
+    });
+    expect(alert.textContent).not.toMatch(/low/i);
 
-    await user.click(quantityButton);
+    await user.click(alert);
     expect(onSetThreshold).toHaveBeenCalledTimes(1);
   });
 });
 
 /**
- * the row button drew Chrome's default outline instead of the
- * app's ring, and the quantity button announced itself as "1 PCS." — a `title`
- * names nothing that already has content of its own.
+ * The row button draws the app's ring, and the quantity is a figure: the stock
+ * alert is a button of its own that says what it does.
  */
-describe("ItemTable — focus ring and the quantity button's name", () => {
-  it("names the quantity button after what it does", async () => {
+describe("ItemTable — focus ring and the stock alert", () => {
+  it("opens the stock alert from its own button, never from the quantity", async () => {
     const user = userEvent.setup();
     const onSetThreshold = vi.fn();
     render(
@@ -398,44 +399,17 @@ describe("ItemTable — focus ring and the quantity button's name", () => {
       />,
     );
 
-    const quantityButton = screen.getByRole("button", {
-      name: /set stock alert/i,
+    await user.click(screen.getByText("4"));
+    expect(onSetThreshold).not.toHaveBeenCalled();
+
+    const alert = screen.getByRole("button", {
+      name: "Set stock alert for Item 1",
     });
-    expect(quantityButton).toHaveAccessibleName(/Item 1/);
-    expect(quantityButton).toHaveAccessibleName(/4/);
-
-    await user.click(quantityButton);
-    expect(onSetThreshold).toHaveBeenCalledTimes(1);
-  });
-
-  /**
-   * axe reads the shown parts as one run of text — "4pcs." — and the
-   * `aria-label` spelled them "4 pcs." in the middle of a sentence, so the
-   * name did not contain what the button shows and a voice user saying it
-   * reached nothing (WCAG 2.5.3, `label-content-name-mismatch`).
-   */
-  it("starts its name with the quantity and unit it shows", () => {
-    render(
-      <ItemTable
-        {...baseProps}
-        items={[
-          makeItem("1", {
-            quantity: "4",
-            uom: { symbol: "kg" } as Item["uom"],
-          }),
-        ]}
-      />,
+    expect(within(alert).getByRole("tooltip")).toHaveTextContent(
+      "Set stock alert",
     );
-
-    // The shown parts joined as axe joins inline elements: without a space.
-    const button = screen.getByTitle("Set stock alert");
-    const shown = Array.from(button.children)
-      .filter((el) => !el.classList.contains("sr-only"))
-      .map((el) => el.textContent)
-      .join("");
-    expect(shown).toBe("4kg");
-    expect(button).toHaveAccessibleName(/^4kg\b.*set stock alert for item 1/i);
-    expect(button).not.toHaveAttribute("aria-label");
+    await user.click(alert);
+    expect(onSetThreshold).toHaveBeenCalledTimes(1);
   });
 
   it("shows a partly used pack as the fraction left, not a whole pack", () => {
@@ -452,8 +426,7 @@ describe("ItemTable — focus ring and the quantity button's name", () => {
       />,
     );
 
-    const button = screen.getByTitle("Set stock alert");
-    expect(button.children[0]).toHaveTextContent(/^0\.9$/);
+    expect(screen.getByText("0.9")).toBeInTheDocument();
   });
 
   it("draws the app's focus ring on the row button", () => {
@@ -1023,7 +996,6 @@ describe("ItemTable — an account that cannot write", () => {
       />,
     );
 
-    expect(screen.queryByTitle("Set stock alert")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /set stock alert/i }),
     ).not.toBeInTheDocument();

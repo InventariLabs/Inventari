@@ -70,8 +70,13 @@ export function ItemDetailActions({
         {t("common:actions.edit")}
       </Button>
       {destructive.length > 0 && (
-        <>
-          <span aria-hidden="true" className="w-px h-5 shrink-0 bg-border" />
+        // On a phone the row wraps, and a divider alone left Delete a thumb's
+        // width from Edit: it takes a line of its own, at the far end.
+        <div className="flex basis-full justify-end gap-2 sm:basis-auto sm:items-center">
+          <span
+            aria-hidden="true"
+            className="hidden sm:block w-px h-5 shrink-0 bg-border"
+          />
           {destructive.map((action) => (
             <Button
               key={action.id}
@@ -84,7 +89,7 @@ export function ItemDetailActions({
               {action.label}
             </Button>
           ))}
-        </>
+        </div>
       )}
 
       <ConsumeDialog

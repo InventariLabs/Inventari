@@ -233,7 +233,6 @@ export default function ItemsContent({
                       consumingId={consumingId}
                       isSelected={selectedItemIds.includes(item.id)}
                       onToggleSelect={onToggleSelect}
-                      onSetThreshold={onSetThreshold}
                       selectionMode={selectionMode}
                       swipeHint={isFirstCard}
                     />
@@ -259,7 +258,6 @@ export default function ItemsContent({
               consumingId={consumingId}
               isSelected={selectedItemIds.includes(item.id)}
               onToggleSelect={onToggleSelect}
-              onSetThreshold={onSetThreshold}
               selectionMode={selectionMode}
               swipeHint={index === 0}
             />

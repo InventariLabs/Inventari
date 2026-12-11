@@ -443,6 +443,36 @@ describe("Launcher greeting", () => {
     expect(screen.queryByText(/You have joined/)).not.toBeInTheDocument();
   });
 
+  it("greets a demo visitor one way, first visit or not", async () => {
+    server.use(
+      http.get("*/api/v1/organizations/my", () =>
+        HttpResponse.json({ ...joined, created_by: "user-1" }),
+      ),
+      http.get("*/api/v1/auth/init-status", () =>
+        HttpResponse.json({
+          is_initialized: true,
+          is_demo: true,
+          demo_inbox_url: null,
+        }),
+      ),
+    );
+    for (const visit of ["first", "second"]) {
+      const view = renderLauncher();
+      await waitFor(() =>
+        expect(
+          screen.getByRole("heading", { level: 1 }),
+          visit,
+        ).toHaveTextContent(/^Welcome, Test$/),
+      );
+      expect(
+        await screen.findByText("Your workspace overview"),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/You set up/)).not.toBeInTheDocument();
+      view.unmount();
+      forgetFirstVisits(); // the next page load
+    }
+  });
+
   it("says welcome back from the second visit on", async () => {
     useJoinedOrg();
     const first = renderLauncher();
