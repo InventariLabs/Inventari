@@ -1025,6 +1025,17 @@ const dist = join(root, "dist");
  * start 565.5, receive 514.1, issue 517.1, history 536.3 and products 544.8
  * KiB gz, against app first paint 423.8.
  *
+ * Re-measured 2026-12-11 on the branch that lifts the launcher phone budget:
+ * the launcher measures 444.9 KiB gz of its 445 and crossed that line at
+ * 445.0 twice in one day on branches that only added shared frontend copy, so
+ * a tenth of a KiB of headroom sent unrelated work back. Nothing walked into
+ * the screen; the budget moves one step of five, 445 to 450, beside a fresh
+ * phone measurement (6119 ms, 524.6 KiB on the wire; median of three on a
+ * host at load 13.6 on 24 cores). The other screens sit at or under theirs
+ * (app first paint 425.0 of 425, login 307.7 of 310, start 567.9 of 570,
+ * receive 516.5 of 520, issue 519.6 of 520, history 538.7 of 540, products
+ * 545.8 of 550, initial 198.9 of 245).
+ *
  * The products screen measured 498.2 KiB gz when it was last weighed at
  * v0.11.0, and the 46.6 it gained since is 33.7 of translated copy in the
  * per-language files every signed-in first paint loads (139.4 to 173.1), 4.8
