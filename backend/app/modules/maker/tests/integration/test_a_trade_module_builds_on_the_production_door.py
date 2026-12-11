@@ -9,6 +9,7 @@ its own name — without production gaining a table for it.
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 from decimal import Decimal
 from uuid import UUID
 
@@ -39,6 +40,10 @@ pytestmark = pytest.mark.integration
 
 _MODULE = 'curing_calculator'
 _API = '/api/v1/maker'
+
+
+def _cure_until() -> str:
+    return (date.today() + timedelta(days=30)).isoformat()
 
 
 class _Curing:
@@ -179,6 +184,7 @@ class TestABatchSizedFromABaseIngredient:
         output: StorageLocation,
         *,
         base: BatchBaseDTO,
+        cure_until: str,
     ) -> BatchInputDTO:
         return BatchInputDTO(
             output_template_id=curing.sausage.id,
@@ -186,7 +192,7 @@ class TestABatchSizedFromABaseIngredient:
             output_location_id=output.id,
             base=base,
             confirm_shortage=True,
-            meta_data={_MODULE: {'cure_until': '2027-01-15'}},
+            meta_data={_MODULE: {'cure_until': cure_until}},
         )
 
     def test_the_other_lines_follow_the_ingredient_the_cook_weighed(
@@ -199,6 +205,7 @@ class TestABatchSizedFromABaseIngredient:
         context: UserContextDTO,
     ) -> None:
         recipe_id = _recipe_id(async_engine_fixture, curing, context)
+        cure_until = _cure_until()
         batch = self._batch(
             curing,
             recipe_id,
@@ -206,6 +213,7 @@ class TestABatchSizedFromABaseIngredient:
             base=BatchBaseDTO(
                 template_id=curing.meat.id, qty=Decimal('25000'), uom_id=curing.g
             ),
+            cure_until=cure_until,
         )
 
         async def _create(db: AsyncSession) -> UUID:
@@ -229,7 +237,7 @@ class TestABatchSizedFromABaseIngredient:
             str(curing.meat.id): Decimal('25'),
             str(curing.salt.id): Decimal('625'),
         }
-        assert body['meta_data'] == {_MODULE: {'cure_until': '2027-01-15'}}
+        assert body['meta_data'] == {_MODULE: {'cure_until': cure_until}}
 
     def test_a_base_the_recipe_does_not_use_is_refused(
         self,
@@ -239,11 +247,13 @@ class TestABatchSizedFromABaseIngredient:
         context: UserContextDTO,
     ) -> None:
         recipe_id = _recipe_id(async_engine_fixture, curing, context)
+        cure_until = _cure_until()
         batch = self._batch(
             curing,
             recipe_id,
             mk_output_loc,
             base=BatchBaseDTO(template_id=curing.sausage.id, qty=Decimal('1')),
+            cure_until=cure_until,
         )
 
         async def _create(db: AsyncSession) -> UUID:

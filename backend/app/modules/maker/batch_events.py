@@ -11,7 +11,6 @@ out, and keeps its own record.
 from __future__ import annotations
 
 from collections.abc import Iterable
-from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,7 +25,7 @@ PORTION_ADDED = 'maker.portion_added'
 BATCH_FINISHED = 'maker.batch_finished'
 
 
-def _went_in(lines: Iterable[ProductionOrderLine]) -> list[dict[str, Any]]:
+def _went_in(lines: Iterable[ProductionOrderLine]) -> list[dict[str, object]]:
     return [
         {
             'template_id': str(line.child_template_id),
@@ -37,7 +36,7 @@ def _went_in(lines: Iterable[ProductionOrderLine]) -> list[dict[str, Any]]:
     ]
 
 
-def _common(order: ProductionOrder) -> dict[str, Any]:
+def _common(order: ProductionOrder) -> dict[str, object]:
     return {
         'organization_id': str(order.organization_id),
         'batch_id': str(order.id),
