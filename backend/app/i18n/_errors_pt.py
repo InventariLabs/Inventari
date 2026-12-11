@@ -699,6 +699,7 @@ ERRORS_PT: ErrorMessages = {
     'document_change_line_picked': 'A linha {line} do documento {number} ({name}) já foi separada, por isso sua quantidade não pode mudar',
     'document_change_unknown_line': 'A alteração indica uma linha que não está no documento {number}',
     'document_change_cannot_hold': 'Não é possível reservar {name} para o documento {number}: {detail}',
+    'document_change_refused_by_check': 'O documento {number} não pode ser alterado: {detail}',
     'document_fields_closed': 'Os campos de um documento concluído ou cancelado não podem mais ser alterados',
     'approval_workflow_not_found': 'Fluxo de aprovação não encontrado',
     'po_pdf_invalid_status': 'O PDF só pode ser gerado para pedidos de compra CONFIRMED ou COMPLETED. Status atual: {status}',

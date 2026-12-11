@@ -115,9 +115,11 @@ half through `warehouse_api.document_sign_off_async` and asks the workflow
 only when the profile named nothing. The warehouse does not call it: the gate
 is a pre-post check the approvals module registers with the warehouse
 (`CROSS_MODULE_EXTENSION.md` Pattern 6), asked by `confirm_document` and
-`complete_document` alike, and the screen that names the consequence before
-the button (`GET /approvals/documents/{id}/approval-requirement`, which weighs
-a draft as the confirmed document it is about to become) asks the same
+`complete_document` alike and again when a module changes a confirmed
+document's lines (`warehouse_api.change_document_lines_async`), while the
+screen that names the consequence before the button
+(`GET /approvals/documents/{id}/approval-requirement`, which weighs a draft
+as the confirmed document it is about to become) asks the same
 `document_needs_approval_async`.
 
 Confirming a document that needs approval raises the request and the check
@@ -138,6 +140,13 @@ waited on (`on_withdrawn`), so a module switched back on does not ask about
 work already under way. A document nobody touches is left as it is, and
 switching the module back on finds it in the queue. Cancelling or deleting
 a document withdraws its open request (`on_withdrawn`) too.
+
+A module that changes the lines of a confirmed document it created asks the
+same check again. A changed document that needs a sign-off is parked for a
+fresh request, and the approval given for the lines it had before is spent:
+withdrawing the new request leaves it unapproved instead of putting the old
+approval back in force. A change that stays under the limit keeps the
+document confirmed and leaves any approval already given in force.
 
 ## Whose submissions a workflow holds
 

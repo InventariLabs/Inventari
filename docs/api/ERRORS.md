@@ -355,6 +355,7 @@ apart.
 | `DOCUMENT_CHANGE_NOT_CONFIRMED` | Document {number} can be changed only while it is confirmed and not completed |
 | `DOCUMENT_CHANGE_NOT_CREATED_BY_MODULE` | Document {number} was not created by the {module} module, so it cannot change or cancel it |
 | `DOCUMENT_CHANGE_PACKED` | Document {number} is being packed; nothing was changed |
+| `DOCUMENT_CHANGE_REFUSED_BY_CHECK` | Document {number} cannot be changed: {detail} |
 | `DOCUMENT_CHANGE_UNKNOWN_LINE` | The change names a line that is not on document {number} |
 | `DOCUMENT_COMPLETE_INVALID_STATUS` | Cannot complete a document in {status} status |
 | `DOCUMENT_COMPLETE_SKIPPED_LINES` | Completing would book the skipped lines as picked or received in full, with nobody having said what became of them. Skipped lines: {lines}. Put each one back on the list, or answer it as short with a reason, before completing — complete_as_planned does not cover them |

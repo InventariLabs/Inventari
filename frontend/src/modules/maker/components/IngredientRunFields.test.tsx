@@ -132,6 +132,43 @@ describe("a run counted from its meat classes", () => {
       screen.queryByTestId("maker-ingredient-follow-t-1"),
     ).not.toBeInTheDocument();
   });
+
+  it("names a class's unit field for the product that filled it", () => {
+    const withUnits = (row: StatedRow): StatedRow => ({
+      ...row,
+      line: {
+        ...row.line,
+        unit_options: [
+          { id: "kg", symbol: "kg" },
+          { id: "g", symbol: "g" },
+        ],
+      },
+    });
+    render(
+      <IngredientRunFields
+        run={{
+          ...run,
+          rows: [
+            {
+              ...withUnits(classLine("t-1", "Class I", "Pork shoulder", "1")),
+              product: { id: "t-neck", name: "Pork neck" },
+            },
+            withUnits(classLine("t-2", "Class II", "Pork jowl", "1")),
+          ],
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByRole("combobox", { name: "Unit of Pork neck" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("combobox", { name: "Unit of Pork jowl" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("combobox", { name: "Unit of Pork shoulder" }),
+    ).not.toBeInTheDocument();
+  });
 });
 
 function refusal(code: string, message: string): AxiosError {
