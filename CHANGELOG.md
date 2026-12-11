@@ -88,9 +88,9 @@ says what the release does rather than what changed since them.
 - In the product list a quantity is only a number: **Set stock alert** is a
   bell button on each row (on a phone, in the row's menu), and **Remove 1
   unit** is drawn as a minus instead of a check mark.
-- A location search that matches only places a module keeps, such as
-  equipment's server room, names them and the module instead of answering
-  "No results".
+- A location search names the places a module keeps that the field does not
+  offer, such as equipment's server room, and the module — beside other
+  matches as well as instead of "No results".
 - The "Created" line of a product's change history says what quantity the
   record started with, for records created from now on, and the tab says what
   it lists.

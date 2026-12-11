@@ -91,6 +91,25 @@ describe("LocationCombobox — a search that matches only a module's places", ()
     ).toBeInTheDocument();
   });
 
+  it("names the module places a mixed answer leaves out", async () => {
+    const mixed = [
+      { id: "wh", name: "Warehouse" },
+      { id: "storage", name: "Storage Room" },
+      { id: "it", name: "IT Storage", context_tag: "equipment" },
+    ];
+    serveLocations(mixed);
+    renderPicker();
+
+    search("storage");
+
+    expect(await screen.findByText("Storage Room")).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        "Not available in this field (Equipment Tracking locations): IT Storage",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("says nothing of the kind when no place matches at all", async () => {
     const requests = serveLocations(TREE);
     renderPicker();

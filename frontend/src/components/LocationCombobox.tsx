@@ -11,6 +11,9 @@ import { LocationSearchFailed } from "@/components/LocationSearchFailed";
 import { useLocationPicker } from "@/hooks/useLocationPicker";
 import type { LocationScope } from "@/hooks/queries/useLocations";
 
+/** How many left-out matches the note names; the rest stay named by the module. */
+const KEPT_OUT_NAMED = 3;
+
 type LocationComboboxProps = Omit<
   SearchableComboboxProps,
   "options" | "loading" | "onSearchChange"
@@ -40,19 +43,22 @@ export function LocationCombobox({
     ...option,
     badge: storageModuleBadge(t, contextTag),
   }));
-  // "No results" about a place the reader can see in the tree reads as a
-  // broken search, so a module's places are named with the module.
-  const owned = picker.keptOut.flatMap(({ name, contextTag }) => {
-    const module = storageModuleName(t, contextTag);
-    return module ? [{ name, module }] : [];
-  });
-  const emptyMessage =
+  // A place the reader can see in a module's tree but not pick here is named
+  // with the module, whether the search offered other places or none: an
+  // unexplained absence reads as a broken search.
+  const owned = picker.keptOut
+    .flatMap(({ name, contextTag }) => {
+      const module = storageModuleName(t, contextTag);
+      return module ? [{ name, module }] : [];
+    })
+    .slice(0, KEPT_OUT_NAMED);
+  const keptOutMessage =
     owned.length > 0
       ? t("locations:picker.keptOut", {
           module: [...new Set(owned.map((place) => place.module))].join(", "),
           names: owned.map((place) => place.name).join(", "),
         })
-      : rest.emptyMessage;
+      : undefined;
   return (
     <SearchableCombobox
       {...rest}
@@ -60,13 +66,14 @@ export function LocationCombobox({
       options={options}
       loading={picker.loading}
       onSearchChange={picker.setSearch}
+      listNote={keptOutMessage}
       // A search that failed says nothing about whether there are places: the
       // panel says it failed and offers a retry, not "no results".
       emptyMessage={
         picker.error ? (
           <LocationSearchFailed error={picker.error} onRetry={picker.retry} />
         ) : (
-          emptyMessage
+          (keptOutMessage ?? rest.emptyMessage)
         )
       }
     />

@@ -16,8 +16,9 @@ import { LOCATION_PATH_SEPARATOR } from "@/utils/helpers";
 /** Rows one lookup returns — enough to read, the search narrows the rest. */
 const PICKER_PAGE_SIZE = 30;
 const SEARCH_DEBOUNCE_MS = 300;
-/** How many left-out matches an empty answer names. */
-const KEPT_OUT_NAMED = 3;
+/** Matches read for the left-out note: enough of the answer to find a
+ *  module's places among the organization's own without reading the rest. */
+const KEPT_OUT_LOOKUP = 50;
 
 export interface LocationOption {
   id: string;
@@ -73,21 +74,21 @@ export function locationOption(
 }
 
 /**
- * A search that finds nothing on offer may still name places the reader sees
- * in the location tree: a module's own, which the scope leaves out. They are
- * asked for, so the panel can say why they are not here.
+ * A search may also match places the scope leaves out: a module's own, which
+ * the reader sees in that module's location tree. They are asked for beside
+ * the answer, so the panel can say why they are not here — whether the scope
+ * offered some places or none.
  */
-function useKeptOutPlaces(params: StoragePageParams, nothingOffered: boolean) {
+function useKeptOutPlaces(params: StoragePageParams, searching: boolean) {
   return useQuery({
     queryKey: [...queryKeys.storages.all, "picker-kept-out", params],
     queryFn: () =>
       storagesApi.getPage({
         ...params,
         exclude_module_contexts: undefined,
-        limit: KEPT_OUT_NAMED,
+        limit: KEPT_OUT_LOOKUP,
       }),
-    enabled:
-      nothingOffered && Boolean(params.exclude_module_contexts && params.q),
+    enabled: searching && Boolean(params.exclude_module_contexts && params.q),
   });
 }
 
@@ -127,10 +128,7 @@ export function useLocationPicker(
   const named = useLocationsById(!selectedId || onPage ? [] : [selectedId]);
   const selected = named.byId.get(selectedId ?? "");
 
-  const keptOut = useKeptOutPlaces(
-    params,
-    list.data?.total === 0 && !list.isPlaceholderData,
-  );
+  const keptOut = useKeptOutPlaces(params, Boolean(params.q));
 
   const rows: LocationOption[] = (listed ?? []).map((row) =>
     locationOption(row, atPartner),
@@ -158,7 +156,8 @@ export function useLocationPicker(
     retry: () => void (keptOut.isError ? keptOut : list).refetch(),
     /** How many places match in all; `undefined` until the list answers. */
     total: list.data?.total,
-    /** Matches the scope leaves out, when it offers none: the first few. */
+    /** Places the search matches that the scope leaves out: module-owned,
+     *  named by the panel with the module that keeps them. */
     keptOut: (keptOut.data?.items ?? []).map((row) =>
       locationOption(row, atPartner),
     ),
