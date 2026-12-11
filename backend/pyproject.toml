@@ -856,6 +856,12 @@ ignore_names = [
     # The same, on a line: what a return can still take, stamped by the
     # document read and serialized by ``DocumentLineSchema``.
     "returnable_quantity",
+    # A production line's own cost basis, written when the line is created
+    # and again when a closing correction re-rates it
+    # (production_service.py). The ingredients page reads it from the API
+    # response to label the line's rate; the schema that carries it is
+    # excluded above, so the scan sees only the assignment.
+    "cost_source",
 ]
 
 # ---------------------------------------------------------------------------

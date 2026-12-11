@@ -541,10 +541,10 @@ class TestOneCutInTwoClasses:
         )
 
         closed = sausage.call('get', f'{ORDERS}/{order["id"]}')
-        assert [
+        assert sorted(
             _dec(line['consumed_qty'])
             for line in self.of_shoulder(sausage, closed['lines'], 'child_template_id')
-        ] == [Decimal('3.1')]
+        ) == [Decimal('1.033'), Decimal('2.067')]
         assert sausage.on_hand(sausage.shoulder) == Decimal('11.9')
         assert sausage.went_in(order['id']) == [
             ('Class I', 'Pork shoulder', Decimal('2.067')),
@@ -589,6 +589,12 @@ class TestOneCutInTwoClasses:
             ('Class I', 'Pork shoulder', Decimal('1')),
             ('Class II', 'Pork shoulder', Decimal('0.5')),
         ]
+        # The stored consumption keeps both class lines, each at its share.
+        closed = sausage.call('get', f'{ORDERS}/{order["id"]}')
+        assert sorted(
+            _dec(line['consumed_qty'])
+            for line in self.of_shoulder(sausage, closed['lines'], 'child_template_id')
+        ) == [Decimal('0.5'), Decimal('1')]
 
     def test_an_amount_used_of_a_cut_put_in_as_none_follows_the_recipe(
         self, sausage: Sausage
@@ -611,6 +617,12 @@ class TestOneCutInTwoClasses:
             ('Class I', 'Pork shoulder', Decimal('0.6')),
             ('Class II', 'Pork shoulder', Decimal('0.3')),
         ]
+        # The two class lines the recipe states share the amount the same way.
+        closed = sausage.call('get', f'{ORDERS}/{order["id"]}')
+        assert sorted(
+            _dec(line['consumed_qty'])
+            for line in self.of_shoulder(sausage, closed['lines'], 'child_template_id')
+        ) == [Decimal('0.3'), Decimal('0.6')]
 
 
 class TestTheExpectedLoss:

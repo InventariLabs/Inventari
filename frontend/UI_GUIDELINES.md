@@ -764,7 +764,9 @@ A row with `overflow-x-auto` and nothing else hides its overflow behind a hard
 edge, while the browser's own scrollbar reads like a UI element. Use `<ScrollRow>` (`@/components/ui/ScrollRow`) for any horizontally scrolling
 row of controls. It hides the scrollbar and fades the content at whichever end
 still has content behind it, using a mask so it works on any background. A `TabsList` scrolls its
-own tabs; one that must not goes inside a `<ScrollRow>` (`lint:ui`, `overflow-row`).
+own tabs; one that must not goes inside a `<ScrollRow>` (`lint:ui`, `overflow-row`). A page's own
+handful of sections, whose labels have to be read at once, takes `<TabsList wrap>` and breaks onto a
+second line instead.
 
 ### 2.13a Destructive actions in a row are separated and coloured
 

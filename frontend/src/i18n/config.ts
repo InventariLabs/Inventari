@@ -22,7 +22,9 @@ import { SUPPORTED_LANGUAGES, type Language, resolveLang } from "./languages";
  *
  * `initI18n` fetches the core's namespaces alone, which is all a page reached
  * without an account reads. A module's namespace is fetched by
- * {@link loadModuleCatalogs}, awaited before anything of the module is drawn.
+ * {@link loadModuleCatalogs}, awaited before anything of the module is drawn:
+ * the signed-in application asks for the modules switched on. A key of any
+ * other module fetches that module's catalog when a screen reads it.
  */
 type Bundle = Record<string, unknown>;
 type Loader = () => Promise<Bundle>;
@@ -46,6 +48,8 @@ const moduleLocales = import.meta.glob<Bundle>("../modules/*/i18n/*.json", {
 const LOADERS: Record<string, Loader> = {};
 const CORE_NAMESPACES = new Set<string>();
 const MODULE_NAMESPACES = new Set<string>();
+/** What a language without a file for a namespace has in it. */
+const NO_CATALOG: Loader = () => Promise.resolve({});
 
 for (const [path, load] of Object.entries(coreLocales)) {
   const match = path.match(/locales\/(\w+)\/(\w+)\.json$/);
@@ -116,13 +120,10 @@ const dynamicBundles: BackendModule = {
   type: "backend",
   init: () => {},
   read(language: string, namespace: string, callback: ReadCallback) {
-    const load = LOADERS[`${language}/${namespace}`];
     // A namespace a language has no file for is not an error: the module may
-    // ship four translations, and English behind it answers the fifth.
-    if (!load) {
-      callback(null, {});
-      return;
-    }
+    // ship four translations, and English behind it answers the fifth. It
+    // lands like any other, empty, so the listeners hear of it too.
+    const load = LOADERS[`${language}/${namespace}`] ?? NO_CATALOG;
     load().then(
       (catalog) => {
         // `callback` hands the bundle to i18next synchronously, so by the
@@ -137,6 +138,14 @@ const dynamicBundles: BackendModule = {
     );
   },
 };
+
+declare global {
+  interface Window {
+    /** The running instance, for the browser tests: they read one open
+     *  screen in several languages without reloading it. */
+    inventariI18n?: typeof i18n;
+  }
+}
 
 /** Which language this reader will get, decided before anything is fetched. */
 function detectLanguage(): Language {
@@ -181,6 +190,26 @@ function loadEnglish(): Promise<void> {
   return englishLoad;
 }
 
+const fetchedOnMiss = new Set<string>();
+
+/**
+ * Fetch the catalog of a module a screen has just read a key of, then redraw.
+ *
+ * The signed-in application holds the catalogs of the modules switched on, and
+ * some screens speak of the others: the audit log names what a module did
+ * while it was on, the AI settings list every module's purposes. Until the
+ * catalog lands the key renders as its caller's `defaultValue`, or as itself.
+ * Asked for once: a redraw reads the key again, and a catalog that did not
+ * arrive must not be asked for in a loop.
+ */
+function loadOnMiss(namespace: string): void {
+  if (fetchedOnMiss.has(namespace)) return;
+  fetchedOnMiss.add(namespace);
+  void loadModuleCatalogs([namespace]).then(() => {
+    i18n.emit("languageChanged", i18n.language);
+  });
+}
+
 /**
  * Start i18next with the reader's language, and English behind it.
  *
@@ -207,8 +236,8 @@ export async function initI18n(): Promise<typeof i18n> {
       defaultNS: "common",
       ns: [...CORE_NAMESPACES],
       // Every module's catalog is a request of its own, asked for together.
-      // At i18next's default of ten at a time the signed-in start would wait
-      // three round trips for them.
+      // At i18next's default of ten at a time an organization with every
+      // module on would wait three round trips for them.
       maxParallelReads: CORE_NAMESPACES.size + MODULE_NAMESPACES.size,
       // A missing key asks for English, once, instead of having it carried
       // beside every language. `current` names the language that missed, so
@@ -217,21 +246,30 @@ export async function initI18n(): Promise<typeof i18n> {
       saveMissingTo: "current",
       missingKeyHandler: (
         languages,
-        _namespace,
+        namespace,
         key,
         _fallbackValue,
         _updateMissing,
         options,
       ) => {
-        // An empty key asks for no text at all — a module page without a
-        // subtitle renders one — and a caller that passed `defaultValue` has
-        // already chosen what the reader sees (a custom unit keeps its symbol,
-        // an unknown category its name). Neither is a gap for English.
-        if (!key || options?.defaultValue !== undefined) return;
+        // An empty key asks for no text at all: a module page without a
+        // subtitle renders one.
+        if (!key) return;
+        if (
+          MODULE_NAMESPACES.has(namespace) &&
+          !i18n.hasResourceBundle(i18n.language, namespace)
+        ) {
+          loadOnMiss(namespace);
+          return;
+        }
+        // A caller that passed `defaultValue` has already chosen what the
+        // reader sees (a custom unit keeps its symbol, an unknown category its
+        // name). That is not a gap for English.
+        if (options?.defaultValue !== undefined) return;
         if (!languages.includes("en")) void loadEnglish();
       },
-      // The screens read their namespaces synchronously; everything they can
-      // ask for is in memory by the time the first one mounts (see
+      // The screens read their namespaces synchronously; those of the modules
+      // switched on are in memory by the time the first one mounts (see
       // `loadModuleCatalogs`).
       react: { useSuspense: false },
 
@@ -270,26 +308,29 @@ export async function initI18n(): Promise<typeof i18n> {
     await loadEnglish();
   }
 
+  window.inventariI18n = i18n;
   return i18n;
 }
 
 /**
- * Fetch module catalogs, on top of the core's: every module's unless named.
+ * Fetch the named modules' catalogs, on top of the core's. A name without one
+ * (`core`, `settings`) is passed over.
  *
- * The signed-in application awaits this before its first render, and a page
- * without an account that draws a module's screen awaits it for that module.
- * i18next remembers what was asked for, so a later change of language fetches
- * these too.
+ * The signed-in application awaits this for the modules switched on before it
+ * draws them, and a page without an account that draws a module's screen awaits
+ * it for that module. i18next remembers what was asked for, so a later change
+ * of language fetches these too.
  *
  * False means a screen would speak in keys: a catalog arrived neither in the
  * reader's language nor in English.
  */
 export async function loadModuleCatalogs(
-  modules: readonly string[] = [...MODULE_NAMESPACES],
+  modules: readonly string[],
 ): Promise<boolean> {
-  await i18n.loadNamespaces(modules);
+  const wanted = modules.filter((name) => MODULE_NAMESPACES.has(name));
+  await i18n.loadNamespaces(wanted);
   const arrived = (language: string) =>
-    modules.every((ns) => i18n.hasResourceBundle(language, ns));
+    wanted.every((ns) => i18n.hasResourceBundle(language, ns));
   if (arrived(i18n.language)) return true;
   await loadEnglish();
   return arrived("en");

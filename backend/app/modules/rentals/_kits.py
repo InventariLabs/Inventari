@@ -157,6 +157,7 @@ async def list_kits(db: AsyncSession, org_id: UUID) -> list[KitListRow]:
             id=kit.id,
             name=kit.name,
             code=kit.code,
+            note=kit.note,
             member_count=len(kit.members),
             summary=_summary(kit, assets),
         )

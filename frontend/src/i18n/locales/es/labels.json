@@ -134,7 +134,7 @@
   },
   "stockActions": {
     "inStock": "En stock",
-    "consume": "Retirar {{amount}} (caduca primero)",
+    "consume": "Retirar {{amount}} (envase abierto primero)",
     "viewDetails": "Ver todos los detalles",
     "firstExpiry": "Primer vencimiento: {{date}}",
     "outOfStock": "Sin stock",

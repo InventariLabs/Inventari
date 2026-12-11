@@ -25,11 +25,13 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.contracts import UomDTO
 from app.core.exceptions import ServiceRejectionError
 from app.core.money import quantise
 from app.core.public_api import core_api
 from app.i18n.service import get_unit_label, stated_quantity
 
+from . import labelling
 from ._schemas_production import UsedIngredient
 from .models import MakerRecipe
 
@@ -76,7 +78,13 @@ async def applied(
     for child_id, qty, _unit in flat:
         taken[child_id] = taken.get(child_id, Decimal('0')) + qty
     found = await differences(db, organization_id, taken, dict(used))
-    adjusted, _standards = apply(flat, [qty for _, qty, _ in flat], found)
+    adjusted, _standards = await apply(
+        db,
+        organization_id,
+        flat,
+        [qty for _, qty, _ in flat],
+        found,
+    )
     return adjusted
 
 
@@ -106,30 +114,88 @@ async def differences(
     return found
 
 
-def apply(
-    flat: Flat, standards: list[Decimal], found: list[Difference]
-) -> tuple[Flat, list[Decimal]]:
-    """*flat* with each differing ingredient at what it really used.
+def shared_across(
+    quantities: list[Decimal],
+    weights: list[Decimal],
+    taken: Decimal,
+    used: Decimal,
+    stock: UomDTO | None,
+) -> list[Decimal]:
+    """*quantities* with *used* shared between them by *weights*.
 
-    The lines of such an ingredient become one, where its first stood, with
-    their standards added up: the run's line records what it used of it, not
-    how the formula split it.
+    The lines keep their places: each cumulative share but the last sits on
+    *stock*'s step and the last takes what is left, so lines that add up to
+    *taken* add up to *used* afterwards. Weights that add up to nothing share
+    *used* equally.
+    """
+    if not quantities:
+        return []
+    change = used - taken
+    total = sum(weights, Decimal('0'))
+    if not total:
+        weights = [Decimal('1')] * len(quantities)
+        total = Decimal(len(quantities))
+    out: list[Decimal] = []
+    shared = running = Decimal('0')
+    for n, (qty, weight) in enumerate(zip(quantities, weights, strict=True)):
+        running += weight
+        if n < len(quantities) - 1:
+            upto = core_api.uoms.quantize(change * running / total, stock)
+        else:
+            upto = change
+        out.append(qty + upto - shared)
+        shared = upto
+    return out
+
+
+async def apply(
+    db: AsyncSession,
+    organization_id: UUID,
+    flat: Flat,
+    standards: list[Decimal],
+    found: list[Difference],
+) -> tuple[Flat, list[Decimal]]:
+    """*flat* with each differing ingredient's lines at what it really used.
+
+    An ingredient that filled several lines — a cut trimmed into two classes,
+    or a product standing in for another line's class — keeps those lines:
+    the amount used is shared between them as they took it, or as the formula
+    takes it when nothing was put in, so the split the person entered does
+    not disappear when they correct the amount used.
     """
     used = {each.template_id: each.used for each in found}
-    out_flat: Flat = []
-    out_standards: list[Decimal] = []
-    first: dict[UUID, int] = {}
-    for (child_id, qty, unit), standard in zip(flat, standards, strict=True):
-        if child_id not in used:
-            out_flat.append((child_id, qty, unit))
-            out_standards.append(standard)
-        elif child_id in first:
-            out_standards[first[child_id]] += standard
-        else:
-            first[child_id] = len(out_flat)
-            out_flat.append((child_id, used[child_id], unit))
-            out_standards.append(standard)
-    return out_flat, out_standards
+    if not used:
+        return flat, standards
+    rows: dict[UUID, list[int]] = {}
+    for index, (child_id, _qty, _unit) in enumerate(flat):
+        if child_id in used:
+            rows.setdefault(child_id, []).append(index)
+    templates = await core_api.product_templates.get_many_async(
+        db, organization_id, list(rows)
+    )
+    units = await labelling.units_async(db, organization_id)
+    out = list(flat)
+    for child_id, indexes in rows.items():
+        quantities = [flat[index][1] for index in indexes]
+        weights = (
+            quantities if any(quantities) else [standards[index] for index in indexes]
+        )
+        template = templates.get(child_id)
+        stock = (
+            units.by_id.get(template.uom_id)
+            if template is not None and template.uom_id
+            else None
+        )
+        shares = shared_across(
+            quantities,
+            weights,
+            sum(quantities, Decimal('0')),
+            used[child_id],
+            stock,
+        )
+        for index, share in zip(indexes, shares, strict=True):
+            out[index] = (flat[index][0], share, flat[index][2])
+    return out, standards
 
 
 async def ask_the_rule(

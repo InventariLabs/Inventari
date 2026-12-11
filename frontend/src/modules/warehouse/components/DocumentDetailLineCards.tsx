@@ -7,6 +7,7 @@ import {
   getDocumentLineStatus,
   getDocumentLineStatusVariant,
   isRaisedTypedCount,
+  shortfallOnLot,
 } from "@/modules/warehouse/lineStatus";
 import { landedElsewhere } from "@/modules/warehouse/landedLocation";
 import { LineTargetPicker } from "@/modules/warehouse/components/LineTargetPicker";
@@ -116,6 +117,22 @@ function LineCard({
     documentHasExecution(document) &&
     doneQuantity !== expectedQuantity &&
     !raisedTypedCount;
+  const shortfall = shortfallOnLot(
+    line,
+    doneQuantity,
+    expectedQuantity,
+    document.status,
+  );
+  const executionSummary = shortfall
+    ? t("detail.executionSummaryShortOnLot", {
+        done: formatQuantity(doneQuantity),
+        expected: formatQuantity(expectedQuantity),
+        short: formatQuantity(shortfall),
+      })
+    : t("detail.executionSummary", {
+        done: formatQuantity(doneQuantity),
+        expected: formatQuantity(expectedQuantity),
+      });
 
   return (
     <li className="px-4 py-3 space-y-1.5">
@@ -161,10 +178,7 @@ function LineCard({
         )}
         {owesExecutionSummary && (
           <span className="font-sans text-xs text-on-secondary">
-            {t("detail.executionSummary", {
-              done: formatQuantity(doneQuantity),
-              expected: formatQuantity(expectedQuantity),
-            })}
+            {executionSummary}
           </span>
         )}
       </div>

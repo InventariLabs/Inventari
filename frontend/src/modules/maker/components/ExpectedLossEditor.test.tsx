@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import i18n from "@/i18n/config";
 import { ExpectedLossEditor } from "./ExpectedLossEditor";
 import { makerRecipe } from "@/test/factories/maker";
 
@@ -72,6 +73,30 @@ describe("the expected processing loss of a recipe", () => {
       recipeId: "rec-1",
       data: { expected_loss_pct: "25" },
     });
+  });
+
+  it("writes and reads the decimal comma of a Polish reader", async () => {
+    await act(() => i18n.changeLanguage("pl"));
+    try {
+      render(
+        <ExpectedLossEditor recipe={weighed({ expected_loss_pct: "12.50" })} />,
+      );
+
+      fireEvent.click(screen.getByTestId("maker-expected-loss-edit"));
+      const field = screen.getByTestId("maker-expected-loss-input");
+      expect(field).toHaveValue("12,5");
+      fireEvent.change(field, { target: { value: "13,5" } });
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("maker-expected-loss-save"));
+      });
+
+      expect(mocks.update).toHaveBeenCalledWith({
+        recipeId: "rec-1",
+        data: { expected_loss_pct: "13.5" },
+      });
+    } finally {
+      await act(() => i18n.changeLanguage("en"));
+    }
   });
 
   it("names what the batch's weight leaves out", () => {

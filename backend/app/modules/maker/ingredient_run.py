@@ -41,7 +41,7 @@ from app.core.module_sdk import UomResolverAsync
 from app.core.money import quantise
 from app.core.public_api import core_api
 
-from . import bom_service, labelling, recipe_service
+from . import bom_service, labelling, recipe_service, used_ingredients
 from ._schemas_ingredient_run import (
     ClassShare,
     EstimateIngredientRead,
@@ -790,29 +790,25 @@ def _moved_per_line(
         stock = converter.units.by_id.get(stock_id) if stock_id else None
         line_ids = [stated[i].line_uom_id for i in rows]
         units = [UUID(each) if each else None for each in line_ids]
-        weights: list[Decimal] = []
-        for quantities in (
-            [stated[i].line_qty for i in rows],
-            [stated[i].batch_qty for i in rows],
-        ):
+        quantities = [
+            converter.convert(Decimal(stated[i].line_qty), unit, stock_id, template)
+            or Decimal('0')
+            for i, unit in zip(rows, units, strict=True)
+        ]
+        weights = quantities
+        if not any(weights):
             weights = [
-                converter.convert(Decimal(qty), unit, stock_id, template)
+                converter.convert(
+                    Decimal(stated[i].batch_qty), unit, stock_id, template
+                )
                 or Decimal('0')
-                for qty, unit in zip(quantities, units, strict=True)
+                for i, unit in zip(rows, units, strict=True)
             ]
-            if any(weights):
-                break
-        total = sum(weights, Decimal('0'))
-        change = used - taken
-        shared = running = Decimal('0')
-        for n, (i, unit, weight) in enumerate(zip(rows, units, weights, strict=True)):
-            running += weight
-            upto = change
-            if n < len(rows) - 1:
-                part = change * running / total if total else Decimal('0')
-                upto = core_api.uoms.quantize(part, stock)
-            moved[i] = converter.convert(upto - shared, stock_id, unit, template)
-            shared = upto
+        shares = used_ingredients.shared_across(quantities, weights, taken, used, stock)
+        for i, unit, quantity, share in zip(
+            rows, units, quantities, shares, strict=True
+        ):
+            moved[i] = converter.convert(share - quantity, stock_id, unit, template)
     return moved
 
 

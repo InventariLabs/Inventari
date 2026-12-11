@@ -399,7 +399,10 @@
   },
   "cost": {
     "title": "Szacowany koszt",
-    "per_servings": "na {{servings}} porcji",
+    "per_servings_one": "za {{count}} porcję",
+    "per_servings_few": "za {{count}} porcje",
+    "per_servings_many": "za {{count}} porcji",
+    "per_servings_other": "za {{count}} porcji",
     "coverage": "{{pct}}% składników z cenami",
     "mixed_currencies": "Ceny w różnych walutach",
     "no_data": "Brak danych cenowych dla tego przepisu",

@@ -223,7 +223,18 @@ export default function UnitConversionsPage() {
               {categoryLabel(t, cat)}
             </h3>
             <div className="overflow-x-auto rounded-lg border border-border">
-              <table className="w-full text-sm">
+              {/* One set of column widths for every category: each group
+                  sized by its own contents put the same column in five
+                  places down the page. The name takes what is left; on a
+                  phone the narrow fixed columns keep the value on screen. */}
+              <table className="w-full min-w-[34rem] table-fixed text-sm [overflow-wrap:anywhere]">
+                <colgroup>
+                  <col />
+                  <col className="w-28 sm:w-[20%]" />
+                  <col className="w-28 sm:w-[20%]" />
+                  <col className="w-24 sm:w-[15%]" />
+                  {canWrite && <col className="w-24" />}
+                </colgroup>
                 <thead>
                   <tr className="bg-surface-raised text-left text-xs font-medium text-on-secondary">
                     <th className="px-3 py-2">
@@ -238,7 +249,7 @@ export default function UnitConversionsPage() {
                     <th className="px-3 py-2">
                       {t("unit_conversions.col_source")}
                     </th>
-                    {canWrite && <th className="px-3 py-2 w-24" />}
+                    {canWrite && <th className="px-3 py-2" />}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -269,7 +280,7 @@ export default function UnitConversionsPage() {
                               {unitLabel(t, row.source_unit)}
                             </td>
                             <td className="px-3 py-1.5">
-                              <div className="flex items-center gap-1">
+                              <div className="flex flex-wrap items-center gap-1">
                                 <Input
                                   wrapperClassName="w-20"
                                   type="number"
@@ -345,7 +356,7 @@ export default function UnitConversionsPage() {
                             <td className="px-3 py-1.5 text-on-secondary">
                               {unitLabel(t, row.source_unit)}
                             </td>
-                            <td className="px-3 py-1.5 font-mono text-on-secondary">
+                            <td className="px-3 py-1.5 tabular-nums text-on-secondary">
                               {formatQuantityValue(row.metric_quantity)}{" "}
                               {row.metric_unit}
                             </td>

@@ -189,13 +189,14 @@ sent back is no difference; an ingredient the run does not take is refused by
 name (`production_used_not_in_run`).
 
 - **Complete and made** — the flat list is exploded as before, then each
-  changed ingredient's lines become one at the quantity stated, their
-  standards added up. That quantity is checked against the shelf (a shortage
-  is the usual 422 list; a run recorded as made records the rest as its
-  shortfall), drawn, costed, and is what the chosen batches must add up to.
-  An intermediate stated that way is drawn from its own stock, not made.
-  A run from ingredients moves each stated line by the difference, in its own
-  unit, and estimates its batches again by its method
+  changed ingredient's lines keep their places, the quantity stated shared
+  between them as they took it (or as the formula takes it when nothing was
+  put in), their standards kept. That quantity is checked against the shelf
+  (a shortage is the usual 422 list; a run recorded as made records the rest
+  as its shortfall), drawn, costed, and is what the chosen batches must add
+  up to. An intermediate stated that way is drawn from its own stock, not
+  made. A run from ingredients moves each stated line by its share of the
+  difference, in its own unit, and estimates its batches again by its method
   (`ingredient_run.restate`), so its yield and loss — and the recent yields
   its BOM averages — are read against what really went in; `planned_qty`
   stays the estimate it was planned with.
@@ -203,11 +204,12 @@ name (`production_used_not_in_run`).
   that is drawn now from the scope the start drew on; one used less is put
   back on the records the run took it from, the latest draw first, at the
   rate its line recorded (`production_reversal.give_back`, history reason
-  `production_run_unused`). The line becomes one at what was used and the
-  run's `material_cost` follows. A portion is not a closing: the run's use is
-  stated once, at its finish. When the run then costs less than its portions
-  were booked at, their cost layers give up the difference, spread by what
-  each was booked at (`add_value_to_layer_async` with a negative amount), and
+  `production_run_unused`). The lines keep their places, each at its share of
+  what was used, and the run's `material_cost` follows. A portion is not a
+  closing: the run's use is stated once, at its finish. When the run then
+  costs less than its portions were booked at, their cost layers give up the
+  difference, spread by what each was booked at
+  (`add_value_to_layer_async` with a negative amount), and
   the closing quantity comes out at a stated zero: the output on the shelf is
   worth what the run cost. What units sold or used before the finish took
   above that stays on the run as a negative `unshelved_cost`.

@@ -109,7 +109,7 @@ export default function PartnerPage() {
   return (
     <div className="space-y-6">
       <Tabs defaultValue={DATA_TAB} value={tab} onValueChange={openTab}>
-        <TabsList className="w-full sm:w-auto">
+        <TabsList wrap className="w-full sm:w-auto">
           <TabsTrigger value={DATA_TAB} icon={<Building2 size={16} />}>
             {t("page.tabs.data")}
           </TabsTrigger>

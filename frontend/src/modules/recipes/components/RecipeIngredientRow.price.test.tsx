@@ -148,7 +148,7 @@ describe("RecipeIngredientRow — the price of an ingredient", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Price" }));
 
-    expect(screen.getByLabelText("Price")).toHaveValue(0.125);
+    expect(screen.getByLabelText("Price")).toHaveValue("0.125");
     expect(
       screen.getByLabelText("Price"),
       "the price asked to be edited takes the cursor",

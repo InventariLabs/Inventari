@@ -517,6 +517,7 @@
     "notFound": "Documento no encontrado",
     "linesCount": "{{count}} líneas",
     "executionSummary": "Hecho {{done}} / Planificado {{expected}}",
+    "executionSummaryShortOnLot": "Hecho {{done}} / Planificado {{expected}} · faltante en este lote: {{short}}",
     "executionSummaryPerUnit": "Hecho: {{progress}}",
     "correctionSummary": "Corrección: +{{added}} / −{{removed}}",
     "correctionAddsToStock": "entra en el stock",

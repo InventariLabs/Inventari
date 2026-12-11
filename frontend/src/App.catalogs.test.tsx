@@ -10,15 +10,32 @@ import { nextTurn } from "@/test/time";
  * Which translations a page asks for before it renders.
  *
  * A page reached without an account reads the core's alone; the signed-in
- * application waits for every module's. Both run under the app's own i18n
- * configuration, on an i18next instance of their own: the rest of the suite
- * shares one that `test/mocks/i18n` has filled with every catalog.
+ * application waits for those of the modules switched on. Both run under the
+ * app's own i18n configuration, on an i18next instance of their own: the rest
+ * of the suite shares one that `test/mocks/i18n` has filled with every catalog.
  */
 const CORE = Object.keys(import.meta.glob("./i18n/locales/en/*.json"))
   .map((path) => path.match(/(\w+)\.json$/)![1])
   .sort();
 
 const WAREHOUSE = "./modules/warehouse/i18n/en.json";
+const WEBHOOKS = "./modules/webhooks/i18n/en.json";
+
+/** What GET /modules/my answers; a test switches a module on by adding it. */
+let switchedOn: string[] = [];
+
+/** A catalog import that does not finish until `release` is called. */
+function holdCatalog(path: string) {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  vi.doMock(path, async (importOriginal) => {
+    await held;
+    return importOriginal();
+  });
+  return () => release();
+}
 
 /** The application, started as `main.tsx` starts it. */
 async function start() {
@@ -54,17 +71,17 @@ async function renderApp(path: string, signedIn: boolean) {
   });
   const { ModulesProvider } = await import("./contexts/ModulesContext");
   const { default: App } = await import("./App");
-  return render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={queryClient}>
       <ModulesProvider>
         <App initialEntries={[path]} />
       </ModulesProvider>
     </QueryClientProvider>,
   );
+  return queryClient;
 }
 
 beforeEach(() => {
@@ -75,6 +92,7 @@ beforeEach(() => {
     return { ...actual, default: actual.default.createInstance() };
   });
   window.localStorage.setItem("i18nextLng", "en");
+  switchedOn = ["core"];
   server.use(
     http.get("*/api/v1/auth/init-status", () =>
       HttpResponse.json({ is_initialized: true }),
@@ -87,7 +105,7 @@ beforeEach(() => {
     http.get("*/public/invitation/*", () =>
       HttpResponse.json({ detail: "Not found" }, { status: 404 }),
     ),
-    http.get("*/api/v1/modules/my", () => HttpResponse.json(["core"])),
+    http.get("*/api/v1/modules/my", () => HttpResponse.json(switchedOn)),
     http.get("*/api/v1/about", () =>
       HttpResponse.json({ version: "1.0.0", source_code_url: null }),
     ),
@@ -97,6 +115,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.doUnmock("i18next");
   vi.doUnmock(WAREHOUSE);
+  vi.doUnmock(WEBHOOKS);
   window.localStorage.removeItem("i18nextLng");
 });
 
@@ -125,23 +144,17 @@ describe("a page reached without an account", () => {
 });
 
 describe("the signed-in application", () => {
-  it("renders only once every module's translations have arrived", async () => {
-    let release = () => {};
-    const held = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    vi.doMock(WAREHOUSE, async (importOriginal) => {
-      await held;
-      return importOriginal();
-    });
-    const { i18n, served } = await start();
+  it("waits for the catalogs of the modules switched on, and for no others", async () => {
+    switchedOn = ["core", "items", "settings", "warehouse"];
+    const release = holdCatalog(WAREHOUSE);
+    const { i18n } = await start();
 
     const page = i18n.t("common:settings.about.free_software");
 
     await renderApp("/settings/about", true);
     // Everything but the held catalog is in by now, the module list included.
     await waitFor(() =>
-      expect(i18n.hasResourceBundle("en", "webhooks")).toBe(true),
+      expect(i18n.hasResourceBundle("en", "launcher")).toBe(true),
     );
     await act(() => nextTurn(5));
     expect(screen.queryByText(page)).not.toBeInTheDocument();
@@ -149,12 +162,44 @@ describe("the signed-in application", () => {
     release();
 
     expect(await screen.findByText(page)).toBeInTheDocument();
-    expect(
-      [...served].filter((ns) => !i18n.hasResourceBundle("en", ns)),
-    ).toEqual([]);
+    // The launcher is the home screen's, which no module list names.
+    expect([...(i18n.options.ns as string[])].sort()).toEqual(
+      [...CORE, "launcher", "warehouse"].sort(),
+    );
+    expect(i18n.hasResourceBundle("en", "warehouse")).toBe(true);
+    expect(i18n.hasResourceBundle("en", "webhooks")).toBe(false);
+  });
+
+  it("loads a module switched on in a running session before its screen opens", async () => {
+    const release = holdCatalog(WEBHOOKS);
+    const { i18n } = await start();
+    const queryClient = await renderApp("/settings/webhooks", true);
+    await waitFor(() =>
+      expect(i18n.hasResourceBundle("en", "launcher")).toBe(true),
+    );
+    expect(i18n.options.ns).not.toContain("webhooks");
+
+    switchedOn = ["core", "webhooks"];
+    const { queryKeys } = await import("./hooks/queries/keys");
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.modules.my }),
+    );
+    // The module's code is in and its catalog is not: nothing of its screen
+    // is drawn, so nothing of it can be drawn in keys.
+    await waitFor(() => expect(i18n.options.ns).toContain("webhooks"));
+    await act(() => nextTurn(5));
+    expect(document.body.textContent).not.toMatch(/Webhooks|addWebhook/);
+
+    release();
+
+    const add = await screen.findByTestId("webhooks-add-btn");
+    expect(add).toHaveTextContent("Add webhook");
+    expect(i18n.t("webhooks:addWebhook")).toBe("Add webhook");
+    expect(document.body.textContent).not.toMatch(/webhooks\.|addWebhook/);
   });
 
   it("says part of it did not load when a module's translations did not", async () => {
+    switchedOn = ["core", "warehouse"];
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.doMock(WAREHOUSE, () => {
       throw new TypeError("Failed to fetch dynamically imported module");

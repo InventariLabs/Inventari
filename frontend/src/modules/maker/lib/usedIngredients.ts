@@ -1,4 +1,5 @@
 import { readableQty } from "@/modules/maker/lib/readableQty";
+import { typedDecimal } from "@/utils/formatters";
 import type {
   IngredientBatchPlan,
   ProductionOrder,
@@ -87,7 +88,7 @@ export function rowsFromLines(lines: ProductionOrder["lines"]): UsedRow[] {
 
 /** The typed quantity, or null when the field holds none (blank, below 0). */
 export function parseUsed(value: string | undefined): number | null {
-  const text = (value ?? "").trim();
+  const text = typedDecimal(value ?? "");
   if (text === "") return null;
   const qty = Number(text);
   return Number.isFinite(qty) && qty >= 0 ? qty : null;

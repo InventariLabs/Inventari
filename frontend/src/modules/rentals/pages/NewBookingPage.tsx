@@ -60,6 +60,7 @@ function footerMessage(
     noEquipment: boolean;
     borrowerReady: boolean;
     windowReady: boolean;
+    lineChosen: boolean;
     failingLine?: { label: string };
     checkFailed: boolean;
     forbidden: boolean;
@@ -72,6 +73,7 @@ function footerMessage(
   if (state.noEquipment) return t("form.needEquipment");
   if (!state.borrowerReady) return t("form.needBorrower");
   if (!state.windowReady) return t("form.needWindow");
+  if (!state.lineChosen) return t("form.needLine");
   if (state.failingLine)
     return t("form.fixLine", { line: state.failingLine.label });
   // A permission refusal is final, not a hiccup: never offer "try again" for
@@ -97,6 +99,17 @@ function fleetIsEmpty(
     assets.data.length === 0 &&
     kits.data.length === 0
   );
+}
+
+/** What a line asks the API for, or null while nothing is chosen on it. */
+function payloadOf(line: LineDraft): BookingLineIn | null {
+  if (line.kind === "model") {
+    return line.model ? { model: line.model, quantity: line.quantity } : null;
+  }
+  if (line.kind === "asset") {
+    return line.itemId ? { item_id: line.itemId, quantity: 1 } : null;
+  }
+  return line.kitId ? { kit_id: line.kitId } : null;
 }
 
 /** The borrower kind of a booking, in the form's own vocabulary. */
@@ -247,17 +260,6 @@ export default function NewBookingPage() {
   }, [setHeader, t]);
 
   useEffect(() => {
-    if (!models.data?.length) return;
-    setLines((current) =>
-      current.map((line) =>
-        line.kind === "model" && !line.model
-          ? { ...line, model: models.data![0].model }
-          : line,
-      ),
-    );
-  }, [models.data]);
-
-  useEffect(() => {
     const booking = source.data;
     if (!fromId || !booking || prefilledFrom.current === fromId) return;
     prefilledFrom.current = fromId;
@@ -278,20 +280,19 @@ export default function NewBookingPage() {
 
   const startsAt = wallTimeToIso(startDate, startTime, timezone);
   const endsAt = wallTimeToIso(endDate, endTime, timezone);
-  const payloadLines: BookingLineIn[] = useMemo(
+  // Only a line with something chosen is submitted, so the check answers by
+  // position in this list, not by position on the sheet.
+  const chosen = useMemo(
     () =>
-      lines.flatMap((line): BookingLineIn[] => {
-        if (line.kind === "model") {
-          return line.model
-            ? [{ model: line.model, quantity: line.quantity }]
-            : [];
-        }
-        if (line.kind === "asset") {
-          return line.itemId ? [{ item_id: line.itemId, quantity: 1 }] : [];
-        }
-        return line.kitId ? [{ kit_id: line.kitId }] : [];
+      lines.flatMap((line): { key: number; payload: BookingLineIn }[] => {
+        const payload = payloadOf(line);
+        return payload ? [{ key: line.key, payload }] : [];
       }),
     [lines],
+  );
+  const payloadLines = useMemo(
+    () => chosen.map((entry) => entry.payload),
+    [chosen],
   );
   const payloadKey = JSON.stringify(payloadLines);
   const borrowerReady =
@@ -348,6 +349,7 @@ export default function NewBookingPage() {
     noEquipment,
     borrowerReady,
     windowReady,
+    lineChosen: payloadLines.length > 0,
     failingLine,
     checkFailed,
     forbidden: checkForbidden,
@@ -445,7 +447,10 @@ export default function NewBookingPage() {
             models={models.data ?? []}
             assets={assets.data ?? []}
             kits={kits.data ?? []}
-            checks={checks}
+            checks={lines.map(
+              (line) =>
+                checks[chosen.findIndex((entry) => entry.key === line.key)],
+            )}
             noEquipment={noEquipment}
             onUpdate={updateLine}
             onMoveWindow={moveWindow}
@@ -455,7 +460,7 @@ export default function NewBookingPage() {
                 {
                   key: nextKey++,
                   kind: models.data?.length ? "model" : "asset",
-                  model: models.data?.[0]?.model ?? "",
+                  model: "",
                   itemId: "",
                   kitId: "",
                   quantity: 1,

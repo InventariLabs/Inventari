@@ -304,16 +304,12 @@ export const UomSelect: React.FC<UomSelectProps> = ({
       disabled={disabled || isLoading}
       onClick={() => setIsOpen(true)}
       className={cn(
-        // One border weight for every control (UI_GUIDELINES §2.10): at 2px
-        // this trigger drew a visibly heavier box than the quantity and price
-        // fields on the same line. Emphasis is colour, not thickness.
+        // The box every field and select on the line draws: one border weight
+        // (UI_GUIDELINES §2.10), and no tint for holding a value, which a
+        // neighbouring select holding one does not wear.
         "w-full justify-between gap-1.5 px-3 py-0",
         "border rounded-lg outline-none",
-        error
-          ? "border-red-300"
-          : value
-            ? "border-primary-500 bg-primary-50"
-            : "border-border",
+        error ? "border-red-300" : "border-border",
         className,
       )}
     >
@@ -326,7 +322,7 @@ export const UomSelect: React.FC<UomSelectProps> = ({
       <span
         className={cn(
           "text-xs font-medium",
-          shownSymbol ? "text-primary-700" : "text-on-muted",
+          shownSymbol ? "text-on" : "text-on-muted",
         )}
       >
         {shownSymbol
@@ -337,10 +333,7 @@ export const UomSelect: React.FC<UomSelectProps> = ({
             // control ever shows is a unit symbol, so "Set" read as "a set".
             t("items:form.unitEmpty", { defaultValue: "Choose" })}
       </span>
-      <ChevronDown
-        size={14}
-        className={shownSymbol ? "text-primary-500" : "text-on-muted"}
-      />
+      <ChevronDown size={14} className="text-on-muted" />
     </Button>
   ) : (
     <Button
@@ -455,7 +448,7 @@ export const UomSelect: React.FC<UomSelectProps> = ({
         <PopoverPrimitive.Portal>
           <PopoverPrimitive.Content
             aria-label={t("items:itemUnit", { defaultValue: "Unit" })}
-            className="z-[var(--z-popover)] w-80 max-w-[calc(100vw-2rem)] bg-surface-card rounded-2xl border border-border shadow-xl animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-80 overflow-hidden"
+            className="z-[var(--z-popover)] w-[22rem] max-w-[calc(100vw-2rem)] bg-surface-card rounded-2xl border border-border shadow-xl animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-80 overflow-hidden"
             sideOffset={4}
           >
             <div className="flex items-center justify-between px-4 py-2.5 border-b border-border shrink-0">

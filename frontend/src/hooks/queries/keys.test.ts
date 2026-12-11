@@ -116,11 +116,19 @@ describe("queryKeys factory", () => {
     it("all/events are stable; deliveries takes id+cursor", () => {
       expect(queryKeys.webhooks.all).toEqual(["webhooks"]);
       expect(queryKeys.webhooks.events).toEqual(["webhook-events"]);
+      expect(queryKeys.webhooks.deliveriesAll).toEqual(["webhook-deliveries"]);
       expect(queryKeys.webhooks.deliveries("w", "cur")).toEqual([
         "webhook-deliveries",
         "w",
         "cur",
       ]);
+      // The invalidation of `deliveriesAll` is a prefix of every page key:
+      // one endpoint change reaches the page a reader has open.
+      expect(
+        queryKeys.webhooks
+          .deliveries("w", "cur")
+          .slice(0, queryKeys.webhooks.deliveriesAll.length),
+      ).toEqual(queryKeys.webhooks.deliveriesAll);
     });
   });
 

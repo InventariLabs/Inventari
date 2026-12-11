@@ -579,6 +579,7 @@
     },
     "linesCount": "{{count}} pozycji",
     "executionSummary": "Wykonano {{done}} / Plan {{expected}}",
+    "executionSummaryShortOnLot": "Wykonano {{done}} / Plan {{expected}} · niedobór na tej partii: {{short}}",
     "executionSummaryPerUnit": "Wykonano: {{progress}}",
     "correctionSummary": "Korekta: +{{added}} / −{{removed}}",
     "correctionAddsToStock": "trafia na stan",

@@ -30,6 +30,8 @@ interface ProductSearchInputProps {
    * the pick, not after.
    */
   formulaBadge?: boolean;
+  /** Hears the text in the box while no product is picked. */
+  onQueryChange?: (query: string) => void;
 }
 
 /** How many products the list shows. */
@@ -53,6 +55,7 @@ export function ProductSearchInput({
   testId = "maker-product-search",
   excludeTemplateId,
   formulaBadge = false,
+  onQueryChange,
 }: ProductSearchInputProps) {
   const { t } = useTranslation("maker");
   const {
@@ -67,6 +70,7 @@ export function ProductSearchInput({
     <div className="space-y-1.5">
       <ProductQuickCreateSearch
         onSelect={onSelect}
+        onQueryChange={onQueryChange}
         search={async (query) => {
           // What can be made is what the reader looks for when making it:
           // a product with a formula comes before the raw material it is

@@ -24,17 +24,60 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- In Polish and the other languages that write a decimal comma, an
+  ingredient's price, a recipe's processing loss, what a batch made and what
+  it used now show and take the comma while you type.
+- A recipe's page names the missing ingredients with their amounts instead of
+  only counting them, and the estimated cost at the top says how many
+  servings it is for. A run's ingredient table names the unit beside every
+  unit cost, so a price per gram no longer sits unmarked beside one per
+  kilogram.
+- A batch refused for missing stock now says "finish", as its button does,
+  and why it is refused although "Already made" accepts the same shortage.
+- A new recipe in Production says, while you type what you are making, that
+  the name still has to be picked from the list or added there. On a phone
+  each ingredient's quantity, unit and remove button share one row.
+- Smaller repairs: the unit conversion tables line up column under column;
+  "Packaging" in Polish and "Peanuts" in the allergen list are no longer
+  broken or cut; the ingredient name field shows the same focus ring as the
+  others; the quantities on a recipe's cost tab line up; `/maker/recipes`
+  opens the recipe list instead of "not found"; saving mail or organization
+  settings answers "Saved" instead of "Success"; a module card describes a
+  missing companion module the same way before and after you switch it on; and
+  an always-on module shows one status badge, "Always on", instead of two.
+
 - A Google AI connection reads photographs again: each picture was closed
   before the request left the server, so every request with a photo to Google
   failed with "Operation on closed image" and neither photo scanning nor the
   vision connection test could use it. The picture now stays open until the
   request has been serialised.
+- The delivery log of a webhook shows what the server holds each time it is
+  opened, including the delivery a test just made. It kept the first answer
+  for five minutes, so the toast of a failed test sent the reader to a log
+  that still showed the rows from before it; a test, a reactivation and an
+  edit now refresh the log as well.
+- A receipt whose short delivery arrived in several lots names the missing
+  quantity on the lot's line, so its plan no longer reads as if that lot alone
+  were planned for it; a receipt still being worked does not call the rest of
+  its plan a shortage. The stock and the backorder are unchanged.
 - Adding the stock a recipe is short of asks which location it goes to instead
   of taking the first one for every ingredient, keeps long ingredient names
   whole on a phone, and reads the amount paid back as a price per kilogram or
   litre that matches a receipt rather than a rounded price per gram. A German
   sheet names the place "Lagerort", and the sheet no longer moves as each
   price line appears.
+- Rentals screens are easier to read and harder to get wrong. Today, Calendar,
+  Bookings, Kits and Service blocks sit in the module bar under one heading,
+  and on a phone their tabs wrap instead of running off the edge, as do the
+  tabs of a partner's page and of the ingredient settings. An organization
+  with nothing in it yet is told how to add the first equipment or booking
+  instead of that nothing matches its filters, and the calendar has a New
+  booking button. A new booking, block or buffer rule starts with nothing
+  chosen, a block starts in the future, and deleting a block or a buffer rule
+  asks first. A kit card shows the kit's note, a booking page is headed by the
+  borrower and says why a reservation whose time has passed cannot be handed
+  out, very short loans can be read on the calendar, and the guide is written
+  around what you choose.
 - A shelf label request for locations that exist but have no code now says
   that and where to give one, instead of claiming no label was found.
   Warehouse → Locations names the selected places without a code before it
@@ -50,8 +93,9 @@ says what the release does rather than what changed since them.
   with the product another line already takes. Both were refused with "An
   ingredient is listed more than once". Closing the run asks about that
   product once, and an amount used that differs is shared between its lines in
-  proportion to what went into each. The unit field of a class filled with
-  another product is now named after that product.
+  proportion to what went into each; the closed run keeps both lines at those
+  shares instead of showing one row with the total. The unit field of a class
+  filled with another product is now named after that product.
 - With **Show inventory value** off, editing products in bulk and importing
   them still offer the purchase price where the records' location, or a
   location above it, tracks Price, and an imported price is kept instead of
@@ -134,11 +178,12 @@ says what the release does rather than what changed since them.
 - Error and warning text in red and amber stays readable in the dark theme:
   the 600–800 text steps now follow the theme instead of staying at their
   light values, while filled red buttons and red borders keep their colour.
-- The scan sheet's **Remove 1 (first to expire)** button takes an opened pack
-  that still holds stock before a sealed one that expires sooner, then the
-  earliest date and the oldest record, as every other stock draw does. The
-  picking hint beside an open and a sealed pack now says the open pack is the
-  suggested one.
+- The scan sheet's **Remove 1 (opened pack first)** button takes an opened pack
+  that still holds stock before a sealed one that expires sooner. With no
+  opened pack it takes the earliest date, and the oldest record settles a tie.
+  Its name says which pack leaves first, so it no longer promises the earliest
+  date when the opened pack expires later. The picking hint beside an open and
+  a sealed pack now says the open pack is the suggested one.
 - A scan into a dispatch names the stock record the draw would take first: an
   opened pack before a sealed one. The scan sheet's reserved figure follows
   the same order, sitting on the record a draw would take last.
@@ -265,6 +310,12 @@ says what the release does rather than what changed since them.
   about 120 KiB less for a Polish reader, and half a second sooner on a slow
   phone. The equipment confirmation page opened from an e-mail adds the
   equipment translations alone.
+- After signing in, the application downloads the translations of the modules
+  your organization has switched on, not those of every module: about 45 KiB
+  less for a Polish reader on the warehouse profile, and more with fewer
+  modules. A module switched on later brings its translations with it, and a
+  screen that names a switched-off module, such as the audit log, fetches them
+  when it needs them.
 - A receiving scan that carries another lot or expiry date than its line
   already holds is kept as a further lot of the line. It used to be added to
   the quantity, and the lot and date it carried were dropped.

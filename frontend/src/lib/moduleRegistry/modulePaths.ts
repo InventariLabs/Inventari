@@ -105,6 +105,7 @@ export const MODULE_PATHS: Readonly<Record<string, ModulePaths>> = {
       "/maker/production/:orderId",
       "/maker/production/:orderId/record",
       "/maker/settings",
+      "/maker/recipes",
       "/maker/bom",
       "/settings/modules/maker",
     ],

@@ -8,7 +8,7 @@ import { withUsedAmounts } from "@/modules/maker/lib/batchChoice";
 import { useUsedIngredients } from "@/modules/maker/hooks/useUsedIngredients";
 import { rowsFromPlans } from "@/modules/maker/lib/usedIngredients";
 import { useProposedBestBefore } from "@/modules/maker/hooks/useProposedBestBefore";
-import { todayIso } from "@/utils/formatters";
+import { todayIso, typedDecimal } from "@/utils/formatters";
 import {
   parseEmptyBomError,
   parseShortageError,
@@ -33,7 +33,10 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
   const completeMutation = useCompleteProduction();
 
   const [showConfirm, setShowConfirmState] = useState(false);
-  const [actualQty, setActualQty] = useState("");
+  // Kept as typed, decimal comma and all, for the field; read as the API
+  // writes a number everywhere else.
+  const [actualQtyText, setActualQty] = useState("");
+  const actualQty = typedDecimal(actualQtyText);
   // The batch the output goes into: the one the run was planned with until
   // the person names another.
   const [lotName, setLotName] = useState("");
@@ -157,6 +160,7 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
     showConfirm,
     setShowConfirm,
     actualQty,
+    actualQtyText,
     setActualQty,
     lotName,
     setLotName,

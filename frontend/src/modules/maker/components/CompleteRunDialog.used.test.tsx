@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import i18n from "@/i18n/config";
 import { CompleteRunDialog } from "./CompleteRunDialog";
 import { useCompleteRun } from "@/modules/maker/hooks/useCompleteRun";
 import { productionOrder } from "@/test/factories/maker";
@@ -153,6 +154,37 @@ describe("closing a draft with what each ingredient really used", () => {
     fireEvent.change(field("tomatoes"), { target: { value: "7" } });
 
     expect(complete.disabled).toBe(true);
+  });
+
+  it("writes and reads the decimal comma of a Polish reader", async () => {
+    await act(() => i18n.changeLanguage("pl"));
+    try {
+      render(
+        <MemoryRouter>
+          <Harness order={orderWith("ALLOW")} />
+        </MemoryRouter>,
+      );
+      fireEvent.click(screen.getByText("open"));
+      const output = screen.getByTestId("maker-complete-actual-qty-input");
+      fireEvent.change(output, { target: { value: "1,3" } });
+      fireEvent.change(field("tomatoes"), { target: { value: "5,5" } });
+
+      expect(output).toHaveValue("1,3");
+      expect(field("tomatoes").value).toBe("5,5");
+      await act(async () => {
+        const buttons = within(screen.getByRole("alertdialog")).getAllByRole(
+          "button",
+        );
+        fireEvent.click(buttons[buttons.length - 1]);
+      });
+
+      expect(mocks.complete.mock.calls[0][0].data).toMatchObject({
+        actual_qty: "1.3",
+        used: [{ template_id: "tomatoes", qty: "5.5000" }],
+      });
+    } finally {
+      await act(() => i18n.changeLanguage("en"));
+    }
   });
 
   it("takes a difference without asking when the BOM allows it", async () => {

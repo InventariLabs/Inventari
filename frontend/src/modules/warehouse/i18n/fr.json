@@ -517,6 +517,7 @@
     "notFound": "Document introuvable",
     "linesCount": "{{count}} lignes",
     "executionSummary": "Fait {{done}} / Prévu {{expected}}",
+    "executionSummaryShortOnLot": "Fait {{done}} / Prévu {{expected}} · manquant sur ce lot : {{short}}",
     "executionSummaryPerUnit": "Fait : {{progress}}",
     "correctionSummary": "Correction : +{{added}} / −{{removed}}",
     "correctionAddsToStock": "entre en stock",

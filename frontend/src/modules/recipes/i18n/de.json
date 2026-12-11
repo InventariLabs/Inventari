@@ -361,7 +361,8 @@
   },
   "cost": {
     "title": "Geschätzte Kosten",
-    "per_servings": "für {{servings}} Portionen",
+    "per_servings_one": "für {{count}} Portion",
+    "per_servings_other": "für {{count}} Portionen",
     "coverage": "{{pct}} % der Zutaten bepreist",
     "mixed_currencies": "Preise in gemischten Währungen",
     "no_data": "Keine Preisdaten für dieses Rezept verfügbar",

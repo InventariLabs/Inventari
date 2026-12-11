@@ -282,6 +282,7 @@ export default function RecipeDetailPage() {
               : undefined
           }
           estimatedCost={costQuery.data?.estimated_cost ?? undefined}
+          costServings={activeServings}
           currency={costQuery.data?.currency ?? orgCurrency}
           uploadImageMutation={uploadImageMutation}
           deleteImageMutation={deleteImageMutation}

@@ -517,6 +517,7 @@
     },
     "linesCount": "{{count}} linhas",
     "executionSummary": "Feito {{done}} / Planejado {{expected}}",
+    "executionSummaryShortOnLot": "Feito {{done}} / Planejado {{expected}} · faltante neste lote: {{short}}",
     "executionSummaryPerUnit": "Feito: {{progress}}",
     "correctionSummary": "Correção: +{{added}} / −{{removed}}",
     "correctionAddsToStock": "entra no estoque",

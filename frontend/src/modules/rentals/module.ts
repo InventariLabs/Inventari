@@ -4,6 +4,7 @@ import { moduleRegistry, slotComponent } from "@/module-sdk";
 
 import { AssetRentalHistory } from "./components/AssetRentalHistory";
 import { PartnerRentalHistory } from "./components/PartnerRentalHistory";
+import { RENTALS_VIEWS } from "./lib/views";
 
 const TodayPage = lazy(() => import("./pages/TodayPage"));
 const CalendarPage = lazy(() => import("./pages/CalendarPage"));
@@ -26,16 +27,17 @@ moduleRegistry.register({
   },
   moduleNav: {
     basePath: "/rentals",
-    items: [
-      {
-        path: "/rentals",
-        icon: CalendarClock,
-        labelKey: "rentals:navigation.title",
-        titleKey: "rentals:title",
-        order: 10,
-        mobileBar: true,
-      },
-    ],
+    // The phone's bottom bar keeps the module's one entry; the other views are
+    // reached there through the row the pages draw (`RentalsTabs`).
+    items: RENTALS_VIEWS.map((view, index) => ({
+      path: view.to,
+      icon: view.icon,
+      labelKey: `rentals:${view.key}`,
+      titleKey: "rentals:title",
+      order: (index + 1) * 10,
+      mobileBar: index === 0,
+      showOnMobile: index === 0,
+    })),
   },
   routes: [
     { path: "/rentals", component: TodayPage },

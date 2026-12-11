@@ -9,6 +9,7 @@ import {
   useDeleteWebhook,
   useTestWebhook,
   useUpdateWebhook,
+  useWebhookDeliveries,
 } from "./useWebhooks";
 import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
@@ -49,6 +50,25 @@ const createWrapper = () => {
   );
 };
 
+/** The application's own query defaults: a fresh answer stays fresh for five
+ * minutes, and no window-focus refetch pulls it forward. The suite's
+ * QueryClient mock zeroes staleTime and gcTime to keep tests isolated, so
+ * they are restored here for a test about a cached answer. */
+const createStaleWrapper = () => {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  queryClient.setDefaultOptions({
+    queries: { retry: false, staleTime: 5 * 60 * 1000, gcTime: 5 * 60 * 1000 },
+    mutations: { retry: false },
+  });
+  return ({ children }: { children: React.ReactNode }) => (
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>{children}</BrowserRouter>
+    </QueryClientProvider>
+  );
+};
+
 describe("useWebhooks", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -78,6 +98,53 @@ describe("useWebhooks", () => {
       wrapper: createWrapper(),
     });
     await waitFor(() => expect(result.current.isError).toBe(true));
+  });
+});
+
+describe("useWebhookDeliveries", () => {
+  it("asks the server again each time the log opens, not once per five minutes", async () => {
+    let calls = 0;
+    server.use(
+      http.get("/api/v1/webhooks/endpoints/wh1/deliveries", () => {
+        calls += 1;
+        return HttpResponse.json({
+          items: [
+            {
+              id: `d-${calls}`,
+              event_type: calls === 1 ? "item.updated" : "webhook.test",
+              payload_json: {},
+              status_code: 500,
+              response_body: null,
+              error_message: "boom",
+              attempt_number: 1,
+              delivery_status: "failed",
+              created_at: "2026-08-20T20:34:11Z",
+            },
+          ],
+          next_cursor: null,
+          has_more: false,
+        });
+      }),
+    );
+
+    const wrapper = createStaleWrapper();
+    const first = renderHook(() => useWebhookDeliveries("wh1"), { wrapper });
+    await waitFor(() =>
+      expect(first.result.current.data?.items[0].event_type).toBe(
+        "item.updated",
+      ),
+    );
+    first.unmount();
+
+    // The reader closes the log, a test delivery lands, and the log opens
+    // again — the second open is a new question to the server.
+    const second = renderHook(() => useWebhookDeliveries("wh1"), { wrapper });
+    await waitFor(() =>
+      expect(second.result.current.data?.items[0].event_type).toBe(
+        "webhook.test",
+      ),
+    );
+    expect(calls).toBe(2);
   });
 });
 

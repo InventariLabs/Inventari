@@ -197,7 +197,10 @@ export default function IngredientTemplateCombobox({
               disabled={disabled}
               placeholder={t("form.ingredient_name")}
               className={cn(
-                "w-full pl-8 pr-7 py-1.5 text-sm bg-transparent border-0 shadow-none focus:ring-0 h-auto",
+                // Borderless inside the ingredient's card, with the focus
+                // ring of the shared Input, as the recipe's name field has.
+                "w-full pl-8 pr-7 py-1.5 text-sm bg-transparent h-auto rounded-lg border border-transparent",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/20 focus-visible:border-primary-500",
                 error ? "text-red-600 placeholder:text-red-400" : "",
               )}
             />
