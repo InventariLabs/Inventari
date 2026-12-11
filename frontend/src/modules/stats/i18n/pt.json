@@ -165,7 +165,7 @@
     "enableAnalytics": "Ativar análises",
     "enableAnalyticsDescription": "Mostra a aba de análises (giro, previsão de gastos, padrões de compra). Desative em inventários domésticos pequenos, em que não há histórico suficiente para que sejam relevantes.",
     "showInventoryValue": "Mostrar valor do inventário",
-    "showInventoryValueDescription": "Mostra os valores agregados do estoque em todo o aplicativo: na visão geral das estatísticas, nas telas dos produtos e nas exportações e impressões. É uma métrica de negócio — desative em inventários domésticos que não guardam preços de compra para somar. O preço de compra de um produto não depende deste ajuste: ele segue os campos que a sua localização controla, por isso uma localização que controla Preço continua a pedi-lo."
+    "showInventoryValueDescription": "Mostra os valores agregados do estoque em todo o aplicativo: na visão geral das estatísticas, nas telas dos produtos e nas exportações e impressões. É uma métrica de negócio — desative em inventários domésticos que não guardam preços de compra para somar. O preço de compra de um produto não depende deste ajuste: ele segue os campos que o local do produto controla, então um local que controla Preço continua pedindo esse preço."
   },
   "navigation": {
     "settings": "Estatísticas"
