@@ -195,9 +195,11 @@ async def xlsx_response_async(
     workbook is ready. A sheet within :data:`THREAD_ROW_LIMIT` is written on
     a thread; a longer one goes to a process of its own, where the sheet does
     not share the interpreter with the loop at all. Either way the request
-    waits for the file, not for the interpreter. A workbook from a process is
-    streamed from a temporary file that disappears once the response has it
-    open.
+    waits for the file, not for the interpreter. The frame reaches that
+    process on a thread as well: starting it pickles the frame into the
+    child's pipe, and a long frame takes about a second to write there. A
+    workbook from a process is streamed from a temporary file that disappears
+    once the response has it open.
     """
     if len(df) <= THREAD_ROW_LIMIT:
         return await run_sync_in_thread(
@@ -217,7 +219,10 @@ async def xlsx_response_async(
         daemon=True,
     )
     try:
-        writer.start()
+        # start() pickles the frame and writes it into the child's pipe; for a
+        # long frame that is about a second, and on the loop every request of
+        # the worker would wait for the child to read it.
+        await run_sync_in_thread(writer.start)
         while writer.is_alive():
             await asyncio.sleep(_PROCESS_POLL_SECONDS)
         if writer.exitcode != 0:
