@@ -16,15 +16,18 @@ from typing import Any, cast
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from sqlalchemy.orm import Session
 
 from app.core.testing import ModuleTestHelper
+from app.models.item import Item
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
+from app.models.stock_lot import StockLot
 from app.models.storage_location import StorageLocation
 from app.models.uom import Uom
 from app.models.user import User
-from tests.integration._shelf import post_on_shelf
+from tests.integration._shelf import post_on_shelf, put_on_shelf, run_in_async_session
 
 pytestmark = pytest.mark.integration
 
@@ -181,16 +184,18 @@ class Sausage:
         salt_g: str,
         *,
         class_one_by: ProductTemplate | None = None,
+        class_two_by: ProductTemplate | None = None,
     ) -> list[dict[str, Any]]:
-        first: dict[str, Any] = {
-            'template_id': str((class_one_by or self.shoulder).id),
-            'qty': class_one,
-        }
-        if class_one_by is not None:
-            first['fills'] = str(self.shoulder.id)
+        def filled(
+            line: ProductTemplate, by: ProductTemplate | None, qty: str
+        ) -> dict[str, Any]:
+            if by is None:
+                return {'template_id': str(line.id), 'qty': qty}
+            return {'template_id': str(by.id), 'qty': qty, 'fills': str(line.id)}
+
         return [
-            first,
-            {'template_id': str(self.belly.id), 'qty': class_two},
+            filled(self.shoulder, class_one_by, class_one),
+            filled(self.belly, class_two_by, class_two),
             {'template_id': str(self.jowl.id), 'qty': class_three},
             {'template_id': str(self.salt.id), 'qty': salt_g},
         ]
@@ -218,6 +223,28 @@ class Sausage:
             },
             expect=expect,
         )
+
+    def on_hand(self, template: ProductTemplate) -> Decimal:
+        self.db.expire_all()
+        return sum(
+            (
+                item.quantity
+                for item in self.db.scalars(
+                    select(Item).where(
+                        Item.template_id == template.id, Item.deleted_at.is_(None)
+                    )
+                )
+            ),
+            Decimal('0'),
+        )
+
+    def went_in(self, order_id: str) -> list[tuple[str, str, Decimal]]:
+        """The two meat classes of a run: class, product, quantity put in."""
+        order = self.call('get', f'{ORDERS}/{order_id}')
+        return [
+            (row['group_name'], row['name'], _dec(row['qty']))
+            for row in order['from_ingredients']['ingredients'][:2]
+        ]
 
     def complete(self, order_id: str, actual: str) -> dict[str, Any]:
         """Close the run and read it back whole, with its lines."""
@@ -324,12 +351,62 @@ class TestMeatClasses:
 
         assert 'Curing salt' in refusal['detail']['message']
 
-    def test_a_product_of_another_line_cannot_fill_a_class(
-        self, sausage: Sausage
+    def test_another_lines_own_product_fills_a_class(self, sausage: Sausage) -> None:
+        """Belly is class II's own cut and goes in as class I too."""
+        sausage.stock()
+        ingredients = sausage.put_in('2', '1', '1', '72', class_one_by=sausage.belly)
+
+        split = sausage.estimate(ingredients)['class_split']
+        order = sausage.run(ingredients)
+        done = sausage.complete(order['id'], '3.8')
+
+        assert [row['product_name'] for row in split] == [
+            'Pork belly',
+            'Pork belly',
+            'Pork jowl',
+        ]
+        assert [
+            (row['name'], row['group_name'], row['fills'], _dec(row['qty']))
+            for row in done['from_ingredients']['ingredients'][:2]
+        ] == [
+            ('Pork belly', 'Class I', str(sausage.shoulder.id), Decimal('2')),
+            ('Pork belly', 'Class II', None, Decimal('1')),
+        ]
+        assert sum(
+            _dec(line['consumed_qty'])
+            for line in done['lines']
+            if line['child_template_id'] == str(sausage.belly.id)
+        ) == Decimal('3')
+        assert sausage.on_hand(sausage.belly) == Decimal('7')
+        assert sausage.on_hand(sausage.shoulder) == Decimal('10')
+
+    @pytest.mark.parametrize(
+        ('first', 'second'),
+        [
+            ({'fills': None}, {'fills': None}),
+            ({'fills': None}, {'fills': 'shoulder'}),
+            ({'fills': 'belly'}, {'fills': 'belly'}),
+        ],
+        ids=['own twice', 'own and filled', 'filled twice'],
+    )
+    def test_a_line_is_filled_only_once(
+        self,
+        sausage: Sausage,
+        first: dict[str, str | None],
+        second: dict[str, str | None],
     ) -> None:
-        ingredients = sausage.put_in(
-            '0.6', '0.3', '0.1', '18', class_one_by=sausage.belly
-        )
+        def entry(named: dict[str, str | None], product: ProductTemplate) -> Any:
+            line = named['fills']
+            if line is None:
+                return {'template_id': str(sausage.shoulder.id), 'qty': '1'}
+            return {
+                'template_id': str(product.id),
+                'qty': '1',
+                'fills': str(getattr(sausage, line).id),
+            }
+
+        ingredients = sausage.put_in('0.6', '0.3', '0.1', '18')
+        ingredients[:2] = [entry(first, sausage.ham), entry(second, sausage.jowl)]
 
         refusal = sausage.estimate(ingredients, expect=422)
 
@@ -358,6 +435,182 @@ class TestMeatClasses:
         )
         assert meat['group_name'] == 'Class I'
         assert _dec(meat['grams_per_unit']) == Decimal('1000')
+
+
+class TestOneCutInTwoClasses:
+    """A shoulder trimmed into lean and medium: one product on two lines.
+
+    The run keeps what each class took; everything about the stock — what is
+    needed, the batch, the amount really used — is the shoulder's, once.
+    """
+
+    def trimmed(
+        self, sausage: Sausage, class_one: str = '2', class_two: str = '1'
+    ) -> list[dict[str, Any]]:
+        return sausage.put_in(
+            class_one, class_two, '1', '72', class_two_by=sausage.shoulder
+        )
+
+    def of_shoulder(
+        self, sausage: Sausage, rows: list[dict[str, Any]], key: str = 'template_id'
+    ) -> list[dict[str, Any]]:
+        return [row for row in rows if row[key] == str(sausage.shoulder.id)]
+
+    def test_it_is_estimated_and_planned_as_one_need(self, sausage: Sausage) -> None:
+        """6 kg and 5 kg ask 11 of the 10 on the shelf, though each fits alone."""
+        sausage.stock()
+        ingredients = self.trimmed(sausage, '6', '5')
+
+        split = sausage.estimate(ingredients)['class_split']
+        order = sausage.call(
+            'post',
+            ORDERS,
+            {
+                'output_template_id': str(sausage.sausage.id),
+                'output_location_id': str(sausage.cellar.id),
+                'from_ingredients': {'method': 'WEIGHT', 'ingredients': ingredients},
+                'confirm_shortage': True,
+            },
+            expect=201,
+        )
+
+        assert [(row['group_name'], row['product_name']) for row in split][:2] == [
+            ('Class I', 'Pork shoulder'),
+            ('Class II', 'Pork shoulder'),
+        ]
+        for rows in (order['shortage_items'], order['coverage_items']):
+            assert [
+                (row['child_template_name'], _dec(row['needed'])) for row in rows
+            ] == [('Pork shoulder', Decimal('11'))]
+
+    def test_it_closes_with_the_amount_used_from_the_batch_chosen(
+        self,
+        sausage: Sausage,
+        org: Organization,
+        user: User,
+        async_engine_fixture: AsyncEngine,
+    ) -> None:
+        """3.1 kg used of the 3 planned: each class takes its part of the extra."""
+        sausage.stock()
+        lot = StockLot(
+            organization_id=org.id,
+            product_template_id=sausage.shoulder.id,
+            name='S-1',
+        )
+        sausage.db.add(lot)
+        sausage.db.commit()
+        lot_id = lot.id
+
+        async def _put(session: AsyncSession) -> None:
+            await put_on_shelf(
+                session, user, sausage.shoulder, sausage.cellar.id, 5, lot_id=lot_id
+            )
+
+        run_in_async_session(async_engine_fixture, _put)
+        order = sausage.run(self.trimmed(sausage))
+        preview = sausage.call(
+            'post',
+            f'{ORDERS}/preview',
+            {
+                'output_template_id': str(sausage.sausage.id),
+                'output_location_id': str(sausage.cellar.id),
+                'from_ingredients': {
+                    'method': 'WEIGHT',
+                    'ingredients': self.trimmed(sausage),
+                },
+            },
+        )
+        batches = self.of_shoulder(sausage, preview['ingredient_batches'])
+        assert [_dec(row['needed']) for row in batches] == [Decimal('3')]
+
+        sausage.call(
+            'post',
+            f'{ORDERS}/{order["id"]}/complete',
+            {
+                'actual_qty': '3.8',
+                'used': [{'template_id': str(sausage.shoulder.id), 'qty': '3.1'}],
+                'confirm_difference': True,
+                'ingredient_lots': [
+                    {
+                        'template_id': str(sausage.shoulder.id),
+                        'lot_id': str(lot_id),
+                        'quantity': '3.1',
+                    }
+                ],
+            },
+        )
+
+        closed = sausage.call('get', f'{ORDERS}/{order["id"]}')
+        assert [
+            _dec(line['consumed_qty'])
+            for line in self.of_shoulder(sausage, closed['lines'], 'child_template_id')
+        ] == [Decimal('3.1')]
+        assert sausage.on_hand(sausage.shoulder) == Decimal('11.9')
+        assert sausage.went_in(order['id']) == [
+            ('Class I', 'Pork shoulder', Decimal('2.067')),
+            ('Class II', 'Pork shoulder', Decimal('1.033')),
+        ]
+        # 3.1 + 1 kg of meat and 72 g of salt, against 1.018 kg a batch.
+        assert _dec(closed['from_ingredients']['put_in_qty']) == Decimal('4.172')
+
+    def test_closing_as_planned_takes_both_classes_off_the_shelf(
+        self, sausage: Sausage
+    ) -> None:
+        sausage.stock()
+        order = sausage.run(self.trimmed(sausage))
+
+        sausage.complete(order['id'], '3.8')
+
+        assert sausage.on_hand(sausage.shoulder) == Decimal('7')
+        assert sausage.went_in(order['id']) == [
+            ('Class I', 'Pork shoulder', Decimal('2')),
+            ('Class II', 'Pork shoulder', Decimal('1')),
+        ]
+
+    def test_a_finish_that_used_less_lowers_each_class_by_its_part(
+        self, sausage: Sausage
+    ) -> None:
+        sausage.stock()
+        order = sausage.run(self.trimmed(sausage))
+        sausage.call('post', f'{ORDERS}/{order["id"]}/start', {})
+
+        sausage.call(
+            'post',
+            f'{ORDERS}/{order["id"]}/finish',
+            {
+                'actual_qty': '2',
+                'used': [{'template_id': str(sausage.shoulder.id), 'qty': '1.5'}],
+                'confirm_difference': True,
+            },
+        )
+
+        assert sausage.on_hand(sausage.shoulder) == Decimal('8.5')
+        assert sausage.went_in(order['id']) == [
+            ('Class I', 'Pork shoulder', Decimal('1')),
+            ('Class II', 'Pork shoulder', Decimal('0.5')),
+        ]
+
+    def test_an_amount_used_of_a_cut_put_in_as_none_follows_the_recipe(
+        self, sausage: Sausage
+    ) -> None:
+        """Nothing says which class took it: they share it as the recipe does."""
+        sausage.stock()
+        order = sausage.run(self.trimmed(sausage, '0', '0'))
+
+        sausage.call(
+            'post',
+            f'{ORDERS}/{order["id"]}/complete',
+            {
+                'actual_qty': '1.5',
+                'used': [{'template_id': str(sausage.shoulder.id), 'qty': '0.9'}],
+                'confirm_difference': True,
+            },
+        )
+
+        assert sausage.went_in(order['id']) == [
+            ('Class I', 'Pork shoulder', Decimal('0.6')),
+            ('Class II', 'Pork shoulder', Decimal('0.3')),
+        ]
 
 
 class TestTheExpectedLoss:

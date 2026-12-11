@@ -18473,7 +18473,8 @@ export interface components {
          *
          *     A line that stands for a class ("Meat class I") may be filled with another
          *     product than its own: ``template_id`` is then the product that went in, and
-         *     ``fills`` the line's own product, which names the line.
+         *     ``fills`` the line's own product, which names the line. One product may
+         *     fill several lines: a cut trimmed into two classes is stated once for each.
          */
         IngredientInput: {
             /**
@@ -18571,7 +18572,7 @@ export interface components {
         };
         /**
          * IngredientRunInput
-         * @description What went into a run: every ingredient of the recipe, once each.
+         * @description What went into a run: every line of the recipe, once each.
          */
         IngredientRunInput: {
             /**

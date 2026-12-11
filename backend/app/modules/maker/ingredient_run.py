@@ -264,7 +264,7 @@ def _finer_than_stock(
             quantise(in_stock, _LINE_PLACES), stock
         ):
             finer.append(template.name if template else each.name)
-    return finer
+    return list(dict.fromkeys(finer))
 
 
 def _step_of(converter: _Converter, each: _Line) -> Decimal | None:
@@ -307,8 +307,8 @@ async def _given_per_line(
 
     Inputs name every line exactly once: a quantity for something the recipe
     does not take, or a line nothing is said about, is refused rather than
-    read as zero. A product may stand in only for a line that is a class, and
-    only once in the run.
+    read as zero. A product may stand in only for a line that is a class; it
+    may stand in for several, and be another line's own product too.
     """
     given: dict[UUID, IngredientInput] = {}
     standing: dict[UUID, ProductTemplateDTO] = {}
@@ -316,7 +316,7 @@ async def _given_per_line(
         return given, standing
     by_product = {each.line.child_template_id: each for each in lines}
     for entry in inputs:
-        product = entry.fills or entry.template_id
+        product = entry.line_product
         line = by_product.get(product)
         if line is None:
             template = await core_api.product_templates.get_async(
@@ -335,8 +335,6 @@ async def _given_per_line(
             raise ServiceRejectionError(
                 'production_estimate_not_a_group', ingredient=line.name
             )
-        if entry.template_id in by_product:
-            raise ServiceRejectionError('production_estimate_ingredient_twice')
         substitute = await core_api.product_templates.get_async(
             db, organization_id, entry.template_id
         )
@@ -413,7 +411,7 @@ async def _stated_in_line_units(
                 group=each.line.group_name,
             )
         )
-    return stated, mismatched, standing
+    return stated, list(dict.fromkeys(mismatched)), standing
 
 
 def class_split(
@@ -770,6 +768,54 @@ def stored(stated: list[StatedIngredient]) -> list[dict[str, object]]:
     return [asdict(each) for each in stated]
 
 
+def _moved_per_line(
+    stated: list[StatedIngredient],
+    changed: dict[UUID, tuple[Decimal, Decimal]],
+    templates: dict[UUID, ProductTemplateDTO],
+    converter: _Converter,
+) -> list[Decimal | None]:
+    """How far each line of *stated* moves, in its own unit; None for a line
+    that stays as the person wrote it.
+
+    A closing states once what a product used, so a product that filled
+    several lines shares the difference between them as it was put into them —
+    or, with none put in, as the recipe takes it. Each share but the last is on
+    the stock unit's step, and the last is what is left.
+    """
+    moved: list[Decimal | None] = [None] * len(stated)
+    for product, (taken, used) in changed.items():
+        rows = [i for i, each in enumerate(stated) if each.template == product]
+        template = templates.get(product)
+        stock_id = template.uom_id if template else None
+        stock = converter.units.by_id.get(stock_id) if stock_id else None
+        line_ids = [stated[i].line_uom_id for i in rows]
+        units = [UUID(each) if each else None for each in line_ids]
+        weights: list[Decimal] = []
+        for quantities in (
+            [stated[i].line_qty for i in rows],
+            [stated[i].batch_qty for i in rows],
+        ):
+            weights = [
+                converter.convert(Decimal(qty), unit, stock_id, template)
+                or Decimal('0')
+                for qty, unit in zip(quantities, units, strict=True)
+            ]
+            if any(weights):
+                break
+        total = sum(weights, Decimal('0'))
+        change = used - taken
+        shared = running = Decimal('0')
+        for n, (i, unit, weight) in enumerate(zip(rows, units, weights, strict=True)):
+            running += weight
+            upto = change
+            if n < len(rows) - 1:
+                part = change * running / total if total else Decimal('0')
+                upto = core_api.uoms.quantize(part, stock)
+            moved[i] = converter.convert(upto - shared, stock_id, unit, template)
+            shared = upto
+    return moved
+
+
 async def restate(
     db: AsyncSession,
     organization_id: UUID,
@@ -780,9 +826,9 @@ async def restate(
     """Keep what went into a run from ingredients in step with what it used.
 
     *changed* maps an ingredient to what the run took of it and what it
-    really used, in its stock unit. Each stated line of such an ingredient
-    moves by the difference, in the line's own unit, and the batches put in
-    are estimated again by the run's method, so the yield and the loss the
+    really used, in its stock unit. The stated lines of such an ingredient
+    move by the difference between them (:func:`_moved_per_line`), each in its
+    own unit, and the batches put in are estimated again by the run's method, so the yield and the loss the
     closed run reads are measured against what really went in. The planned
     quantity stays the estimate the run was planned with. A run planned by
     its output, or a statement nothing can estimate any more, is left as it
@@ -800,26 +846,16 @@ async def restate(
     )
     converter = _Converter(await labelling.units_async(db, organization_id))
     inputs: list[IngredientInput] = []
-    for each in stated:
-        line_uom_id = UUID(each.line_uom_id) if each.line_uom_id else None
-        template = templates.get(each.template)
-        moved = (
-            converter.convert(
-                changed[each.template][1] - changed[each.template][0],
-                template.uom_id if template else None,
-                line_uom_id,
-                template,
-            )
-            if each.template in changed
-            else None
-        )
+    for each, moved in zip(
+        stated, _moved_per_line(stated, changed, templates, converter), strict=True
+    ):
         # A line nothing changed keeps the unit the person wrote it in.
         fills = UUID(each.fills) if each.fills else None
         inputs.append(
             IngredientInput.model_construct(
                 template_id=each.template,
                 qty=max(Decimal('0'), Decimal(each.line_qty) + moved),
-                uom_id=line_uom_id,
+                uom_id=UUID(each.line_uom_id) if each.line_uom_id else None,
                 fills=fills,
             )
             if moved is not None
