@@ -10,8 +10,9 @@ from sqlalchemy.orm.attributes import set_committed_value
 from app.config import settings
 from app.core.async_utils import run_sync_in_thread
 from app.core.exceptions import (
+    EntityNotFoundError,
+    FieldRejectionError,
     ServiceRejectionError,
-    catalogue_refusal,
 )
 from app.core.logging import get_logger
 from app.core.token_blacklist import token_blacklist
@@ -223,7 +224,7 @@ def refuse_credential_change_in_demo() -> None:
     ``settings.INVENTARI_DEMO``, like the SMTP lock.
     """
     if settings.INVENTARI_DEMO:
-        raise catalogue_refusal('demo_credentials_locked')
+        raise ServiceRejectionError('demo_credentials_locked')
 
 
 class AuthService:
@@ -457,9 +458,9 @@ class AuthService:
         # empty installation both pass the router gate, and the loser must not
         # fall through into an account nobody granted.
         if not (is_first_user or target_organization_id or registration_request):
-            raise catalogue_refusal(
-                'organization_invite_invalid', lang=user_in.preferred_language
-            )
+            refusal = ServiceRejectionError('organization_invite_invalid')
+            refusal.lang = user_in.preferred_language
+            raise refusal
 
         hashed_password = await run_sync_in_thread(
             partial(get_password_hash, user_in.password)
@@ -693,7 +694,7 @@ class AuthService:
     async def get_profile_async(db: AsyncSession, user_id: UUID) -> User:
         user = await db.scalar(select(User).where(User.id == user_id))
         if not user:
-            raise ServiceRejectionError('user_not_found')
+            raise EntityNotFoundError('user')
         return user
 
     @staticmethod
@@ -702,7 +703,7 @@ class AuthService:
     ) -> User:
         user = await db.scalar(select(User).where(User.id == user_id))
         if not user:
-            raise ServiceRejectionError('user_not_found')
+            raise EntityNotFoundError('user')
 
         if 'full_name' in update_data:
             user.full_name = update_data['full_name']
@@ -718,9 +719,7 @@ class AuthService:
             else:
                 current_ok = False
             if not current_ok:
-                # ValidationException (400), not ValueError — the router maps a
-                # bare ValueError from this method to 404 "user not found".
-                raise catalogue_refusal(
+                raise FieldRejectionError(
                     'current_password_incorrect', field='current_password'
                 )
             user.hashed_password = await run_sync_in_thread(
@@ -801,9 +800,9 @@ class AuthService:
     ) -> User:
         """Verify a reset token and replace the user's password.
 
-        Raises ``ValueError`` for any failure mode (invalid token, unknown
-        user) so the router can map it to a 400. On success the new hash is
-        flushed for the caller to commit; the returned instance reflects it.
+        Raises ``ServiceRejectionError('invalid_reset_token')``, a 400, for
+        any failure mode (invalid token, unknown user). On success the new hash
+        is flushed for the caller to commit; the returned instance reflects it.
         """
         refuse_credential_change_in_demo()
         user, jti, expires_at = await AuthService._live_reset_token_async(db, token)

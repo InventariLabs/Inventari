@@ -31,7 +31,10 @@ from sqlalchemy.sql.selectable import Subquery
 
 from app.core.contracts import UserContextDTO
 from app.core.db_utils import in_ids, paginate
-from app.core.exceptions import ContractViolationError, NotFoundException
+from app.core.exceptions import (
+    ContractViolationError,
+    EntityNotFoundError,
+)
 from app.core.read_scope import keep_loaded
 from app.core.txn_memo import records_locked
 from app.models.item import Item
@@ -1283,5 +1286,5 @@ async def get_any_item_in_locations_or_404_async(
     """Return an item scoped to storage locations, or raise 404."""
     item = await get_any_item_in_locations_async(db, item_id, user_storage_ids)
     if not item:
-        raise NotFoundException('item')
+        raise EntityNotFoundError('item')
     return item

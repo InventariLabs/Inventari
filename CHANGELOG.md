@@ -19,6 +19,12 @@ says what the release does rather than what changed since them.
   for five minutes, so the toast of a failed test sent the reader to a log
   that still showed the rows from before it; a test, a reactivation and an
   edit now refresh the log as well.
+- Adding the stock a recipe is short of asks which location it goes to instead
+  of taking the first one for every ingredient, keeps long ingredient names
+  whole on a phone, and reads the amount paid back as a price per kilogram or
+  litre that matches a receipt rather than a rounded price per gram. A German
+  sheet names the place "Lagerort", and the sheet no longer moves as each
+  price line appears.
 - A shelf label request for locations that exist but have no code now says
   that and where to give one, instead of claiming no label was found.
   Warehouse → Locations names the selected places without a code before it
@@ -29,6 +35,13 @@ says what the release does rather than what changed since them.
   refused, and says how many were deleted and which stayed, with the reason.
   Deleting a label assigned to a product now points at Free label, which
   keeps the product, instead of only at deleting the product.
+- A production run started from its ingredients accepts one product on two
+  lines: a shoulder trimmed into meat class I and class II, or a class filled
+  with the product another line already takes. Both were refused with "An
+  ingredient is listed more than once". Closing the run asks about that
+  product once, and an amount used that differs is shared between its lines in
+  proportion to what went into each. The unit field of a class filled with
+  another product is now named after that product.
 - Exporting the movement ledger, the stock on a date, the value statement or
   a batch trace no longer stalls the rest of the application while the
   spreadsheet is written. A 50,000-row movement export took about eight
@@ -61,11 +74,20 @@ says what the release does rather than what changed since them.
   supplier, custom unit, batch or user is refused, with the same "not found"
   answer as an id that does not exist. Built-in units and shared products work
   as before.
+- A document a module changes after confirmation is weighed for approval
+  again. Raising a dispatch past the value threshold now parks it for a new
+  sign-off instead of letting it post under the approval given for the
+  lighter document; a change that stays under the limit keeps it confirmed.
 - A module changing or cancelling the document it created in a closed
   inventory month now receives `DocumentChangeRefusedError` with the reason
   `invalid`, as it does for every other rule, and the document keeps its lines
   and its hold. A period-closed error outside that contract no longer escapes
   the module's handler.
+- Notifications stop retrying a sign-in the server has refused. A tab left
+  open after its session ended kept opening a notification connection every
+  thirty seconds for as long as it stayed open, because the refusal reached
+  the browser as a dropped connection; the tab now reads the refusal, stops
+  asking, and reconnects by itself once the session is restored.
 #### Accounts and access
 
 - A temporary account lock now starts a fresh allowance when it runs out:
@@ -97,6 +119,15 @@ says what the release does rather than what changed since them.
 - Error and warning text in red and amber stays readable in the dark theme:
   the 600–800 text steps now follow the theme instead of staying at their
   light values, while filled red buttons and red borders keep their colour.
+- The scan sheet's **Remove 1 (first to expire)** button takes an opened pack
+  that still holds stock before a sealed one that expires sooner, then the
+  earliest date and the oldest record, as every other stock draw does. The
+  picking hint beside an open and a sealed pack now says the open pack is the
+  suggested one.
+- A scan into a dispatch names the stock record the draw would take first: an
+  opened pack before a sealed one. The scan sheet's reserved figure follows
+  the same order, sitting on the record a draw would take last.
+
 ### Added
 
 - The frontend module SDK exports `Table` and `Th` for a list's table and its
@@ -136,6 +167,28 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- **Breaking** (API clients): a name or an identifier that is already taken
+  answers 409, as partners, storage locations and recipes do. Creating or
+  renaming a category, a role, a storage type or a rental kit with a taken
+  name answered 400, and so did a barcode, SKU or serial number that another
+  item or product holds. Deleting a location that still has items in it answers 409, like the other
+  reasons a location cannot be deleted, and so does every write refused by a
+  closed inventory period and a partner refused for a taken name wherever it
+  is created. A client that branched on 400 for these must accept 409; the
+  `code` in the body is unchanged, except that a closed period that answered
+  `VALIDATION_ERROR` now says `PERIOD_CLOSED`. The document quick-create route
+  (`POST /warehouse/product-search/quick-create`) answered every refusal 409;
+  one that is not a conflict, such as a catalogue with no piece unit, now
+  answers 400.
+- **Breaking** (module authors): the core's services raise domain errors, not
+  HTTP exceptions. A module that catches `NotFoundException`,
+  `ConflictException`, `ValidationException` or `HTTPException` around a
+  `core_api` call catches `EntityNotFoundError` or `ServiceRejectionError`
+  (whose `status_code` says which refusal it is) instead, and a spent AI
+  budget raises `LimitReachedError`. A plain `ValueError('…')` no longer
+  shows its text to the user: raise `ServiceRejectionError`,
+  `ConflictRejectionError` or a `ValueError` subclass of the module's own.
+  All of these come from `app.core.module_sdk`.
 - The lists of products, stock levels, stock moves, batches, archived
   products, partners, purchase orders, equipment, maker recipes and
   production runs keep their search, filters, order and page in the address,

@@ -12,7 +12,9 @@ from app.core.contracts.dtos import UserContextDTO
 from app.core.datetimes import parse_iso_date
 from app.core.deps import require_org
 from app.core.events import SystemEvent, TenantEventPayload, event_bus
-from app.core.exceptions import ServiceRejectionError, catalogue_refusal
+from app.core.exceptions import (
+    ServiceRejectionError,
+)
 from app.core.logging import get_logger
 from app.core.scan_providers import LABEL_CODE_PATTERN
 from app.models.item import Item
@@ -87,7 +89,7 @@ async def _validate_storage_location(
     if not location:
         raise ServiceRejectionError('storage_not_found')
     if (location.settings or {}).get('archived') is True:
-        raise catalogue_refusal('storage_archived')
+        raise ServiceRejectionError('storage_archived')
 
 
 def _parse_iso_date(value: str | None, field: str) -> date | None:

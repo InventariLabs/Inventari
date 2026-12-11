@@ -11,7 +11,7 @@ from sqlalchemy.orm import joinedload
 
 from app.core.contracts import UserContextDTO
 from app.core.label_codes import LABEL_CODE_PATTERN
-from app.core.open_package import opened_at
+from app.core.open_package import is_marked_open, opened_at
 from app.models.item import Item
 from app.models.label_pool import LabelPool
 from app.models.product_template import ProductTemplate
@@ -373,18 +373,29 @@ class BarcodeScanProvider:
         The reservation rows name a (shelf, batch, owner) group, not a
         record, and a group holds several records whenever a receipt did not
         top one up. A draw takes the group's free part from the first record
-        in removal order on, so the hold sits on the last ones: the parts
-        sum to the hold and none goes beyond its record's quantity.
+        in removal order on — an opened pack first, then its strategy's order
+        — so the hold sits on the last ones: the parts sum to the hold and
+        none goes beyond its record's quantity.
         """
         if strategy == 'FEFO':
             # Undated stock leaves after dated stock, like the draw's order.
             def order(i: Item) -> tuple[Any, ...]:
                 day = i.effective_expiry_date
-                return (day is None, day, i.created_at, i.id)
+                return (
+                    not is_marked_open(i.meta_data),
+                    day is None,
+                    day,
+                    i.created_at,
+                    i.id,
+                )
         else:
 
             def order(i: Item) -> tuple[Any, ...]:
-                return (i.created_at, i.id)
+                return (
+                    not is_marked_open(i.meta_data),
+                    i.created_at,
+                    i.id,
+                )
 
         left = dict(held)
         reserved: dict[UUID, float] = {}

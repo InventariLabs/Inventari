@@ -17,6 +17,7 @@ from app.core.contracts import ItemCreateDTO, ItemUpdateDTO, UserContextDTO
 from app.core.datetimes import DATE_FORMAT
 from app.core.exceptions import (
     AppException,
+    EntityNotFoundError,
     ServiceRejectionError,
     is_reader_facing_value_error,
     refusal_row,
@@ -457,9 +458,10 @@ async def execute_equipment_import(
             InvalidOperation,
             InterceptorError,
             AppException,
+            EntityNotFoundError,
         ) as exc:
             founding.forget_since(mark)
-            if isinstance(exc, AppException):
+            if isinstance(exc, AppException | EntityNotFoundError):
                 # A name an archived place still holds, a limit reached: the
                 # sentence the form would answer with.
                 errors.append(explained_row(exc, mapping, row=row_num))
@@ -667,7 +669,7 @@ async def _deferred_refusals(
             founded=founding.locations,
             context_tag='equipment',
         )
-    except (ServiceRejectionError, AppException) as exc:
+    except (ServiceRejectionError, AppException, EntityNotFoundError) as exc:
         refusals.append(exc)
     else:
         if not resolved:
@@ -690,7 +692,7 @@ async def _deferred_refusals(
             founded=founding.categories,
             context_tag='equipment',
         )
-    except (ServiceRejectionError, AppException) as exc:
+    except (ServiceRejectionError, AppException, EntityNotFoundError) as exc:
         refusals.append(exc)
     return refusals
 

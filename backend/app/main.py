@@ -7,7 +7,10 @@ handlers, configuring CORS/security headers, and including all
 v1 routers (core + dynamic modules).
 """
 
+from typing import Any
+
 from fastapi import APIRouter, Depends, FastAPI, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -57,6 +60,15 @@ from app.api.websocket import router as websocket_router
 from app.config import settings
 from app.core.audit_actor import audit_actor_scope
 from app.core.db_retry import TransactionRetryMiddleware, sqlstate_of
+from app.core.exceptions import (
+    EntityNotFoundError,
+    LimitReachedError,
+    NotFoundException,
+    PeriodClosedError,
+    ServiceRejectionError,
+    is_reader_facing_value_error,
+    keyed_refusal,
+)
 from app.core.file_storage.service import FileStorageService
 from app.core.label_rendering import LabelRendererUnavailableError
 from app.core.limiter import limiter, rate_limit_exceeded_handler
@@ -185,9 +197,6 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     request language, and the entry says which language that was. Any other
     entry makes no language claim.
     """
-    from fastapi.encoders import jsonable_encoder
-
-    from app.core.exceptions import ServiceRejectionError
     from app.i18n._validation import translate_validation_error
     from app.i18n.service import get_current_lang
 
@@ -212,59 +221,44 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 
 @app.exception_handler(ValueError)
 async def value_error_handler(request: Request, exc: ValueError):
-    """Map service-layer ``ValueError`` to HTTP 400 (AGENTS.md §3).
+    """Answer a service's refusal (``docs/api/ERRORS.md``).
 
-    Services raise plain ``ValueError`` for business-rule violations; this
-    global handler converts them to a 400 response in the same shape as
-    ``ValidationException`` (``{'detail': {'code': ..., 'message': ...}}``)
-    so routers need no ``except ValueError: raise ...`` blocks of their own.
+    A ``ServiceRejectionError`` is answered as its class says: the status, the
+    upper-cased catalogue key as ``code`` (``STORAGE_TYPE_IN_USE``), which a
+    client can branch on in any language, and the sentence in the request
+    language — also when it was raised inside a validator and arrives wrapped
+    in pydantic's ``ValidationError`` (``keyed_refusal``).
+    ``PeriodClosedError`` is a 409 ``PERIOD_CLOSED``. Every other
+    ``ValueError`` is a 400 ``VALIDATION_ERROR``.
 
-    The ``code`` says why: a ``ServiceRejectionError`` answers with the upper-cased
-    catalogue key it was raised with (``STORAGE_TYPE_IN_USE``), which a client can
-    branch on in any language — also when it was raised inside a validator and
-    arrives wrapped in pydantic's ``ValidationError`` (``keyed_refusal``).
-    ``VALIDATION_ERROR`` remains only for the answers
-    that name no catalogue key: a plain ``ValueError`` still waiting for one, and
-    the generic sentence of a library's subclass.
-
-    What the reader sees is decided by provenance (the owner's
-    decision: 4xx with a generic message, details in the log — never a 500,
-    never the library's words). A sentence this codebase wrote — a plain
-    ``ValueError``, or a subclass defined under ``app.*`` — reaches the
-    reader as-is. A library's subclass is a defect wearing a 400: pydantic's
-    ``ValidationError`` subclasses ``ValueError`` and its text names DTOs and
-    echoes ``input_value``, so it is answered with a translated generic
-    sentence while the traceback goes to the log.
+    What the reader sees is decided by provenance: 4xx with a generic message,
+    details in the log — never a 500, never Python's or a library's words. The
+    text of a subclass defined under ``app.*`` reaches the reader as-is. A
+    built-in ``ValueError`` (``badly formed hexadecimal UUID string``) or a
+    library's subclass (pydantic's ``ValidationError``, whose text names DTOs
+    and echoes ``input_value``) is a defect wearing a 400, answered with the
+    translated generic sentence.
 
     The ``lang`` field is a claim about the message text, so it is only made
-    for text the handler actually produced: a ``ServiceRejectionError`` carries
-    the i18n key it was raised with and gets the translated message plus the
-    language, and so does the generic sentence. A plain ``ValueError`` speaks
-    its own text — an internal sentence this handler never processed — and
-    travels without a language claim rather than a false one.
+    for text translated here.
 
     Everything the handler answers over is logged with its traceback, keyed
     rejections excepted: they are expected refusals, and logging each would
     bury the tracebacks that separate real defects from refusals.
 
-    ``AppException`` subclasses (``ValidationException``, ``NotFoundException``,
-    ``ConflictException``, ...) inherit from ``HTTPException``, not ``ValueError``,
-    so they are NOT caught here — they keep their own status codes. Routers that
-    need to map a ``ValueError`` to a non-400 status (e.g. 404/409) must still
-    catch it explicitly. ``PeriodClosedError`` is caught explicitly upstream
-    (mapped to 409) and is never reached by this handler.
+    ``AppException`` subclasses inherit from ``HTTPException``, not
+    ``ValueError``, and keep their own status codes.
     """
-    from app.core.exceptions import is_reader_facing_value_error, keyed_refusal
     from app.i18n.service import get_current_lang, get_error_message
 
     lang = get_current_lang()
+    status_code = 400
+    headers = None
     keyed = keyed_refusal(exc)
     if keyed is not None:
-        detail: dict[str, str] = {
-            'code': keyed.code,
-            'message': keyed.sentence(lang),
-            'lang': lang,
-        }
+        answer = keyed.answer()
+        status_code, headers = answer.status_code, answer.headers
+        detail: Any = answer.detail
     elif is_reader_facing_value_error(exc):
         logger.warning(
             'ValueError refused %s %s: %s',
@@ -277,6 +271,8 @@ async def value_error_handler(request: Request, exc: ValueError):
             'code': 'VALIDATION_ERROR',
             'message': str(exc) or 'invalid input',
         }
+        if isinstance(exc, PeriodClosedError):
+            status_code, detail['code'] = 409, 'PERIOD_CLOSED'
     else:
         logger.error(
             'Unhandled %s on %s %s answered with the generic message',
@@ -290,7 +286,25 @@ async def value_error_handler(request: Request, exc: ValueError):
             'message': get_error_message('invalid_input', lang),
             'lang': lang,
         }
-    return JSONResponse(status_code=400, content={'detail': detail})
+    # A refusal's data can hold dates and ids.
+    return JSONResponse(
+        status_code=status_code,
+        content={'detail': jsonable_encoder(detail)},
+        headers=headers,
+    )
+
+
+@app.exception_handler(LimitReachedError)
+async def limit_reached_handler(request: Request, exc: LimitReachedError):
+    """A spent limit, answered as the refusal it carries (429)."""
+    return await value_error_handler(request, exc.refusal)
+
+
+@app.exception_handler(EntityNotFoundError)
+async def entity_not_found_handler(request: Request, exc: EntityNotFoundError):
+    """A record a service did not find: 404, ``<RESOURCE>_NOT_FOUND``."""
+    answer = NotFoundException(exc.resource)
+    return JSONResponse(status_code=404, content={'detail': answer.detail})
 
 
 #: What each stock guard is guarding, in words a caller can act on.

@@ -25,8 +25,6 @@ from app.core.deps import (
     require_permission,
 )
 from app.core.exceptions import (
-    NotFoundException,
-    ServiceRejectionError,
     catalogue_refusal,
 )
 from app.core.product_template_metadata import get_template_nutrition
@@ -77,14 +75,11 @@ async def update_template_nutrition(
     """Update nutrition_info on a product template owned by the current organization."""
     org_id = require_org(current_user)
     before = await core_api.product_templates.get_async(db, org_id, template_id)
-    try:
-        template = await db.run_sync(
-            lambda s: update_product_template_nutrition(
-                s, template_id, org_id, data.nutrition_info
-            )
+    template = await db.run_sync(
+        lambda s: update_product_template_nutrition(
+            s, template_id, org_id, data.nutrition_info
         )
-    except ValueError as exc:
-        raise NotFoundException('product_template') from exc
+    )
 
     # Written here rather than in the service: that one is sync (the caller
     # hands it a session through ``run_sync``) and the journal writer is
@@ -391,23 +386,14 @@ async def clone_product_template(
 
     org_id = require_org(current_user)
 
-    try:
-        return await clone_template(
-            db,
-            original_id=template_id,
-            new_name=data.name,
-            new_barcode=data.barcode,
-            organization_id=org_id,
-            user_id=current_user.id,
-        )
-    except ServiceRejectionError as exc:
-        # Only the answers about the source's own existence are a 404. A code
-        # another card holds is a refusal of its own and must reach the reader
-        # as one — ``ServiceRejectionError`` is a ``ValueError``, so a blanket
-        # catch here turned that refusal into "not found".
-        if exc.key in ('product_template_not_found', 'template_other_organization'):
-            raise NotFoundException('product_template') from exc
-        raise
+    return await clone_template(
+        db,
+        original_id=template_id,
+        new_name=data.name,
+        new_barcode=data.barcode,
+        organization_id=org_id,
+        user_id=current_user.id,
+    )
 
 
 @router.get(

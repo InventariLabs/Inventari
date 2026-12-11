@@ -6,6 +6,12 @@ import PickingView from "./PickingView";
 import { QueryWrapper } from "@/test/queryWrapper";
 import { server } from "@/test/mocks/server";
 import { onePage } from "@/test/mocks/page";
+import recipesEn from "../i18n/en.json";
+import recipesPl from "../i18n/pl.json";
+import recipesDe from "../i18n/de.json";
+import recipesEs from "../i18n/es.json";
+import recipesFr from "../i18n/fr.json";
+import recipesPt from "../i18n/pt.json";
 
 const mockHook = vi.hoisted(() => ({
   state: { phase: "idle" } as unknown,
@@ -121,20 +127,20 @@ describe("picking candidates — an open pack beside a sealed one", () => {
   const sealed = {
     opened: false,
     expiry_date: "2027-01-10",
-    recommended: true,
   };
   const opened = {
     opened: true,
     opened_at: "2026-10-01T09:00:00+00:00",
     expiry_date: "2027-01-31",
+    recommended: true,
   };
 
-  it("marks the open pack and tells the cook the choice is theirs", async () => {
+  it("marks the open pack and suggests it over the earlier sealed one", async () => {
     offer([pack(2, sealed), pack(0.75, opened)]);
 
     expect(await screen.findByText("Opened")).toBeInTheDocument();
     expect(
-      screen.getByText(/an open pack and a sealed one that expires earlier/i),
+      screen.getByText(/the open pack is suggested, the choice is yours/i),
     ).toBeInTheDocument();
     expect(screen.getByText("2027-01-10")).toBeInTheDocument();
     expect(screen.getByText("2027-01-31")).toBeInTheDocument();
@@ -148,4 +154,50 @@ describe("picking candidates — an open pack beside a sealed one", () => {
     expect(screen.queryByText("Opened")).toBeNull();
     expect(screen.queryByText(/open pack and a sealed one/i)).toBeNull();
   });
+});
+
+/**
+ * The hint must send the cook to the pack the recommendation already marks:
+ * the opened one. It is read in every language the product keeps.
+ */
+const OPEN_PACK_HINTS: [string, string, RegExp][] = [
+  [
+    "en",
+    recipesEn.picking.scan_result.open_versus_sealed_hint,
+    /the open pack is suggested/i,
+  ],
+  [
+    "pl",
+    recipesPl.picking.scan_result.open_versus_sealed_hint,
+    /podpowiadamy otwarte opakowanie/i,
+  ],
+  [
+    "de",
+    recipesDe.picking.scan_result.open_versus_sealed_hint,
+    /vorgeschlagen wird die geöffnete Packung/i,
+  ],
+  [
+    "es",
+    recipesEs.picking.scan_result.open_versus_sealed_hint,
+    /se sugiere el envase abierto/i,
+  ],
+  [
+    "fr",
+    recipesFr.picking.scan_result.open_versus_sealed_hint,
+    /l'emballage ouvert est proposé/i,
+  ],
+  [
+    "pt",
+    recipesPt.picking.scan_result.open_versus_sealed_hint,
+    /a embalagem aberta é sugerida/i,
+  ],
+];
+
+describe("picking candidates — the open-versus-sealed hint", () => {
+  it.each(OPEN_PACK_HINTS)(
+    "suggests the open pack in %s",
+    (_language, hint, phrase) => {
+      expect(hint).toMatch(phrase);
+    },
+  );
 });

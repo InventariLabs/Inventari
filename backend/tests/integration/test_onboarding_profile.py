@@ -748,11 +748,11 @@ class TestOnboardingSelection:
         """The offer is the contract. Without this a client could enable any
         module by naming it — including a premium one nobody unlocked, and
         the document register Food & Home exists to keep out."""
-        from app.core.exceptions import ValidationException
+        from app.core.exceptions import ServiceRejectionError
 
         org = await self._fresh_org(real_async_db_session)
 
-        with pytest.raises(ValidationException):
+        with pytest.raises(ServiceRejectionError):
             await apply_onboarding_profile_async(
                 real_async_db_session,
                 org,

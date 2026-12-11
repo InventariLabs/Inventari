@@ -222,10 +222,7 @@ async def onboarding_setup(
     # A refused module must leave onboarding open, so the choice is checked
     # before the profile is applied rather than undone after it.
     if focus_org is not None and focus_module:
-        try:
-            preview_focus_mode(organization=focus_org, focus_module=focus_module)
-        except (FocusModeError, ProfileSwitchError) as exc:
-            raise exc.conflict() from exc
+        preview_focus_mode(organization=focus_org, focus_module=focus_module)
 
     try:
         applied = await core_api.organizations.apply_onboarding_profile_async(
@@ -240,8 +237,6 @@ async def onboarding_setup(
             country=body.country,
             use_country_preset=body.use_country_preset,
         )
-    except ValueError as exc:
-        raise NotFoundException('organization') from exc
     except RuntimeError:
         logger.exception('Onboarding setup failed')
         raise AppException(
@@ -306,9 +301,9 @@ async def _enter_chosen_module(
             focus_module=focus_module,
             user=current_user,
         )
-    except (FocusModeError, ProfileSwitchError) as exc:
+    except (FocusModeError, ProfileSwitchError):
         await db.rollback()
-        raise exc.conflict() from exc
+        raise
     except FocusModeApplyError:
         await db.rollback()
         logger.exception('Entering focus mode during onboarding failed')
@@ -412,8 +407,6 @@ async def switch_profile(
             diff=ProfileSwitchDiffResponse(**plan.model_dump()),
             organization=OrganizationDTO.model_validate(organization),
         )
-    except ProfileSwitchError as exc:
-        raise exc.conflict() from exc
     except ProfileSwitchApplyError:
         logger.exception('Profile switch apply failed')
         raise AppException(

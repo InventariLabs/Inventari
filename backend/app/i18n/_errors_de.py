@@ -839,6 +839,7 @@ ERRORS_DE: ErrorMessages = {
     'document_change_line_picked': 'Position {line} von Dokument {number} ({name}) ist bereits kommissioniert, daher kann sich ihre Menge nicht ändern',
     'document_change_unknown_line': 'Die Änderung nennt eine Position, die nicht auf Dokument {number} steht',
     'document_change_cannot_hold': '{name} kann für Dokument {number} nicht reserviert werden: {detail}',
+    'document_change_refused_by_check': 'Dokument {number} kann nicht geändert werden: {detail}',
     'document_fields_closed': 'Die Felder eines abgeschlossenen oder stornierten Dokuments können nicht mehr geändert werden',
     'approval_workflow_not_found': 'Genehmigungsworkflow nicht gefunden',
     'po_pdf_invalid_status': 'Ein PDF kann nur für bestätigte oder abgeschlossene Bestellungen erstellt werden. Aktueller Status: {status}',

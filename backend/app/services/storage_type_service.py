@@ -4,7 +4,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import UserContextDTO
-from app.core.exceptions import ServiceRejectionError
+from app.core.exceptions import ConflictRejectionError, ServiceRejectionError
 from app.core.logging import get_logger
 from app.i18n import Language
 from app.i18n.service import get_error_message
@@ -80,7 +80,7 @@ class StorageTypeService:
             filters.append(StorageType.organization_id.is_(None))
 
         if await db.scalar(select(StorageType).where(*filters)):
-            raise ServiceRejectionError('storage_type_exists')
+            raise ConflictRejectionError('storage_type_exists')
 
         storage_type = StorageType(
             name=storage_type_in.name,

@@ -495,7 +495,7 @@ class TestJoinOrganization:
         async_test_user2,
     ):
         """Opening another organization's invitation is the other way out."""
-        from app.core.exceptions import ConflictException
+        from app.core.exceptions import CodedConflictError
 
         db = real_async_db_session
         async_test_household.created_by = async_test_user2.id
@@ -508,10 +508,10 @@ class TestJoinOrganization:
             db, destination.id, async_test_user2.id
         )
 
-        with pytest.raises(ConflictException) as refused:
+        with pytest.raises(CodedConflictError) as refused:
             await join_organization(db, code_result['code'], async_test_user.id)
 
-        assert refused.value.detail['code'] == 'SOLE_ADMINISTRATOR'
+        assert refused.value.code == 'SOLE_ADMINISTRATOR'
         await db.refresh(async_test_user)
         assert async_test_user.organization_id == async_test_household.id
         assert async_test_user.role == 'admin'
@@ -570,14 +570,14 @@ class TestLeaveOrganization:
     async def test_sole_admin_cannot_leave(
         self, real_async_db_session: AsyncSession, async_test_household, async_test_user
     ):
-        from app.core.exceptions import ConflictException
+        from app.core.exceptions import CodedConflictError
 
         db = real_async_db_session
         async_test_household.created_by = async_test_user.id
         await db.flush()
         await db.refresh(async_test_household)
 
-        with pytest.raises(ConflictException):
+        with pytest.raises(CodedConflictError):
             await leave_organization(db, async_test_user.id, async_test_household.id)
 
     async def test_sole_admin_who_did_not_create_the_organization_cannot_leave(
@@ -588,17 +588,17 @@ class TestLeaveOrganization:
         async_test_user2,
     ):
         """The last administrator is protected whoever founded the organization."""
-        from app.core.exceptions import ConflictException
+        from app.core.exceptions import CodedConflictError
 
         db = real_async_db_session
         async_test_household.created_by = async_test_user2.id
         await db.flush()
         await db.refresh(async_test_household)
 
-        with pytest.raises(ConflictException) as refused:
+        with pytest.raises(CodedConflictError) as refused:
             await leave_organization(db, async_test_user.id, async_test_household.id)
 
-        assert refused.value.detail['code'] == 'SOLE_ADMINISTRATOR'
+        assert refused.value.code == 'SOLE_ADMINISTRATOR'
         await db.refresh(async_test_user)
         assert async_test_user.organization_id == async_test_household.id
         assert async_test_user.role == 'admin'
@@ -625,13 +625,13 @@ class TestRemoveMember:
         async_test_household,
         async_test_user,
     ):
-        from app.core.exceptions import ConflictException
+        from app.core.exceptions import CodedConflictError
 
         db = real_async_db_session
-        with pytest.raises(ConflictException) as refused:
+        with pytest.raises(CodedConflictError) as refused:
             await remove_member(db, async_test_user)
 
-        assert refused.value.detail['code'] == 'SOLE_ADMINISTRATOR'
+        assert refused.value.code == 'SOLE_ADMINISTRATOR'
         await db.refresh(async_test_user)
         assert async_test_user.organization_id == async_test_household.id
         assert async_test_user.role == 'admin'

@@ -26,7 +26,7 @@ raw_http_exception_baseline.txt 0
 refusal_sentences_baseline.txt 0
 request_scope_baseline.txt 26
 services_public_api_import_baseline.txt 0
-sync_async_twin_baseline.txt 12
+sync_async_twin_baseline.txt 11
 test_skip_baseline.txt 0
 toctou_risk_baseline.txt 2
 transaction_ownership_baseline.txt 0

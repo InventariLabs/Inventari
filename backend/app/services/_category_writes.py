@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.context import build_module_context
 from app.core.contracts import UserContextDTO
 from app.core.events import SystemEvent, TenantEventPayload, event_bus
-from app.core.exceptions import ServiceRejectionError
+from app.core.exceptions import ConflictRejectionError, ServiceRejectionError
 from app.core.interceptors import interceptor_pipeline
 from app.core.logging import get_logger
 from app.models.audit_log import AuditAction, AuditTargetType
@@ -107,7 +107,7 @@ async def create_category(
     existing = result.first()
 
     if existing:
-        raise ServiceRejectionError('category_name_taken')
+        raise ConflictRejectionError('category_name_taken')
 
     # Remove fields not in model
     model_columns = Category.__table__.columns.keys()

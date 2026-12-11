@@ -14,7 +14,7 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import ConflictException
+from app.core.exceptions import CodedConflictError
 from app.i18n.service import set_current_lang
 from app.models.organization import Organization
 from app.models.storage_location import LocationUsage, StorageLocation
@@ -122,11 +122,11 @@ class TestASeedMeetsItsNameTaken:
         await db.commit()
         before = await _count(db, seed_org.id)
 
-        with pytest.raises(ConflictException) as refused:
+        with pytest.raises(CodedConflictError) as refused:
             await ensure_virtual_locations_async(db, seed_org.id, seed_user.id)
 
-        assert refused.value.detail['code'] == 'STORAGE_CONFLICT'
-        assert CONSUMED_EN in refused.value.detail['message']
+        assert refused.value.answer().detail['code'] == 'STORAGE_CONFLICT'
+        assert CONSUMED_EN in refused.value.answer().detail['message']
         assert await _count(db, seed_org.id) == before
 
     async def test_a_virtual_row_keeps_its_name_when_the_languages_is_taken(

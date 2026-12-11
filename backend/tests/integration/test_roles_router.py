@@ -357,7 +357,7 @@ class TestRoleLifecycle:
             headers=auth_headers_for(async_test_user),
         )
 
-        assert response.status_code == 400, response.text
+        assert response.status_code == 409, response.text
         # Keyed refusal: the envelope carries the sentence and its language.
         assert 'already exists' in response.json()['detail']['message']
 
@@ -384,7 +384,7 @@ class TestRoleLifecycle:
             headers={**auth_headers_for(async_test_user), 'Accept-Language': 'pl'},
         )
 
-        assert response.status_code == 400, response.text
+        assert response.status_code == 409, response.text
         detail = response.json()['detail']
         assert detail['lang'] == 'pl'
         assert 'Rola o nazwie "stock keeper" już istnieje' in detail['message']

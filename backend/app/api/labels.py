@@ -26,13 +26,10 @@ from app.core.deps import (
 from app.core.events import SystemEvent
 from app.core.exceptions import (
     AppException,
-    ConflictException,
     ForbiddenException,
     NotFoundException,
     catalogue_refusal,
     map_service_errors,
-    refusal_code,
-    refusal_text,
 )
 from app.core.limiter import limiter
 from app.core.public_api import core_api
@@ -122,18 +119,13 @@ async def create_labels_from_codes(
     from app.core.contracts import LabelCodeItemDTO
 
     code_dtos = [LabelCodeItemDTO(**c.model_dump()) for c in request.codes]
-    try:
-        labels = await core_api.labels.create_from_codes_async(
-            db,
-            code_dtos,
-            current_user,
-            label_type=request.label_type,
-            context_tag=request.context_tag,
-        )
-    except ValueError as exc:
-        raise ConflictException(
-            refusal_code(exc, 'LABEL_CODE_CONFLICT'), message=refusal_text(exc)
-        ) from exc
+    labels = await core_api.labels.create_from_codes_async(
+        db,
+        code_dtos,
+        current_user,
+        label_type=request.label_type,
+        context_tag=request.context_tag,
+    )
     await core_api.events.emit_transactional_async(
         db,
         SystemEvent.LABEL_BATCH_GENERATED,

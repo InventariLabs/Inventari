@@ -70,8 +70,8 @@ async def _live_records_with(column: Any, value: str, org_id: uuid.UUID) -> int:
 
 def _one_won(responses: list[Response], sentence: str) -> None:
     codes = sorted(r.status_code for r in responses)
-    assert codes == [201, 400], [r.text for r in responses]
-    loser = next(r for r in responses if r.status_code == 400)
+    assert codes == [201, 409], [r.text for r in responses]
+    loser = next(r for r in responses if r.status_code == 409)
     assert sentence in loser.json()['detail']['message'], loser.text
 
 

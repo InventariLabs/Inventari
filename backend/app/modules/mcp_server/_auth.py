@@ -35,6 +35,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from app.core.contracts import API_KEY_HEADER
 from app.core.module_sdk import (
     AppException,
+    ServiceRejectionError,
     audit_actor_scope,
     current_actor,
     get_current_lang,
@@ -202,8 +203,13 @@ class McpAuthMiddleware:
             async with request_session() as db:
                 try:
                     identity = await authenticate_api_key(db, request, raw_key)
-                except AppException as exc:
-                    await _refusal_response(exc)(scope, receive, send)
+                except (AppException, ServiceRejectionError) as exc:
+                    # The key's own refusals are the core's domain errors; this
+                    # module's are already the response.
+                    answer = (
+                        exc.answer() if isinstance(exc, ServiceRejectionError) else exc
+                    )
+                    await _refusal_response(answer)(scope, receive, send)
                     return
             refusal = await _transport_security_refusal(
                 request, identity.organization_id
