@@ -538,8 +538,8 @@ warehouse_api.register_line_remainder_owner(MODULE, owns_its_rest)
   transaction, so you may catch `DocumentChangeRefusedError` and go on; its
   message is for your screen, `reason` the word to branch on, and `line_id`
   the document line it is about. A rule every document keeps (a line
-  naming a product the organization does not have) refuses the call the
-  same way, as `invalid`.
+  naming a product the organization does not have, or a month the warehouse
+  has closed) refuses the call the same way, as `invalid`.
 - **Not a confirmation.** A change is not a confirmation, but the document
   it leaves is the one that will post: the confirmation's pre-post checks
   are asked again once the change is written. A module that holds the

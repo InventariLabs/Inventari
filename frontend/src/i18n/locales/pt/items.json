@@ -434,7 +434,6 @@
   "minStockLevel": "Alertar se a quantidade ficar abaixo de:",
   "minStockHelp": "Defina um limite para ver este produto na lista \"Estoque baixo\".",
   "minQuantityPlaceholder": "ex.: 2",
-  "configureStorage": "Configurar",
   "configureStorageTitle": "Configurar local",
   "manageStorages": "Gerenciar locais",
   "manageStoragesTitle": "Abrir a lista de locais",
@@ -472,6 +471,7 @@
   },
   "history": {
     "title": "Histórico de alterações",
+    "caption": "O que foi alterado neste registro, quando e por quem.",
     "noEntries": "Nenhum histórico registrado",
     "loadMore": "Carregar mais",
     "from": "De",

@@ -112,6 +112,8 @@ class CookingHistoryItem(BaseModel):
     items_picked: int
     items_skipped: int
     items_total: int
+    #: How many of the cooked portions went back into stock as leftovers.
+    leftover_portions: Decimal | None = None
 
 
 class PatchCookingHistoryRequest(BaseModel):

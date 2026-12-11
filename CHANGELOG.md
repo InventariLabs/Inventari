@@ -14,6 +14,16 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A shelf label request for locations that exist but have no code now says
+  that and where to give one, instead of claiming no label was found.
+  Warehouse → Locations names the selected places without a code before it
+  opens a label sheet, while a mixed selection still prints the places that
+  have one and counts the rest.
+- Delete Selected in the label pool leaves labels in use out of both the
+  confirmation and the deletion, keeps deleting after another label is
+  refused, and says how many were deleted and which stayed, with the reason.
+  Deleting a label assigned to a product now points at Free label, which
+  keeps the product, instead of only at deleting the product.
 - Exporting the movement ledger, the stock on a date, the value statement or
   a batch trace no longer stalls the rest of the application while the
   spreadsheet is written. A 50,000-row movement export took about eight
@@ -50,6 +60,11 @@ says what the release does rather than what changed since them.
   again. Raising a dispatch past the value threshold now parks it for a new
   sign-off instead of letting it post under the approval given for the
   lighter document; a change that stays under the limit keeps it confirmed.
+- A module changing or cancelling the document it created in a closed
+  inventory month now receives `DocumentChangeRefusedError` with the reason
+  `invalid`, as it does for every other rule, and the document keeps its lines
+  and its hold. A period-closed error outside that contract no longer escapes
+  the module's handler.
 #### Accounts and access
 
 - A temporary account lock now starts a fresh allowance when it runs out:
@@ -86,6 +101,14 @@ says what the release does rather than what changed since them.
 - The frontend module SDK exports `Table` and `Th` for a list's table and its
   sortable headings, `TableOrCards` for the switch to cards on a phone, and
   `useFilteredList` for search, filters and page held in the address.
+- Cooking takes the amount you really used. While taking the ingredients
+  from stock, **Take another amount** on a line takes more, less or part of
+  what the recipe says, and stock moves by what you type.
+- **Put leftovers away**, at the end of cooking step by step or from a
+  recipe's cooking history, puts what is left into stock as portions of the
+  dish: in any location, dated by the product's shelf life or a date you type,
+  and valued at their share of the ingredients. The recipe remembers which
+  product the dish is. Neither needs the Production module.
 - The frontend module SDK exports `useTorchAvailable`, so a module view that
   draws its own torch button reads it without loading the camera reader.
 - The stock API reads one batch by its id, one batch of a product by the name
@@ -119,6 +142,27 @@ says what the release does rather than what changed since them.
   view. Their column headings share one style, and the columns a list can be
   ordered by there can be clicked. Searching partners waits until the typing
   pauses instead of asking the server at every key.
+- Adding or editing a product asks for the quantity and unit right after the
+  name and location, so they are on screen without scrolling. On a phone the
+  photo box sits above the name instead of squeezing it, and the two bars at
+  the bottom of the screen are shorter.
+- In the product list a quantity is only a number: **Set stock alert** is a
+  bell button on each row (on a phone, in the row's menu), and **Remove 1
+  unit** is drawn as a minus instead of a check mark.
+- A location search names the places a module keeps that the field does not
+  offer, such as equipment's server room, and the module — beside other
+  matches as well as instead of "No results".
+- The "Created" line of a product's change history says what quantity the
+  record started with, for records created from now on, and the tab says what
+  it lists.
+- The *Equipment & Warehouse* workspace shows Warehouse beside Inventory at
+  the top of the home screen.
+- On a product page opened on a phone, **Delete** stands apart from **Edit**.
+  The settings sidebar shows "Organization modules" whole, the open
+  Statistics tab is marked in bold as well as colour, and the confirm button
+  of a warning dialog has readable contrast.
+- A public demo greets every visit the same way and does not tell a visitor
+  that they set the demo company up.
 - The start path downloads only the reader's own language: English is fetched
   when a key is missing, which takes about 148 KiB off a Polish reader's first
   screen. Document screens load the camera reader when the camera opens, not

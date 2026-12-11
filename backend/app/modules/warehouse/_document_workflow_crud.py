@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Any, NoReturn
+from typing import TYPE_CHECKING, Any, NoReturn
 from uuid import UUID
 
 from sqlalchemy import select
@@ -35,6 +35,7 @@ from ._stock_executor_helpers import (
     lock_document_stock_async,
 )
 from ._stock_executor_outbound import refuse_another_partners_place
+from ._types import Shortfall
 from .document_line_resolver import build_document_line
 from .document_line_split import insert_sibling_lines_async
 from .document_numbering_service import (
@@ -66,6 +67,9 @@ from .stock_reservation_service import (
     release_for_document_async,
     reserve_for_document_async,
 )
+
+if TYPE_CHECKING:
+    from app.core.contracts import ItemDTO
 
 logger = get_logger(__name__)
 
@@ -125,7 +129,7 @@ async def _get_doc_to_change(db: AsyncSession, org_id: UUID, doc_id: UUID) -> Do
 async def _record_stands_elsewhere(
     db: AsyncSession,
     doc: Document,
-    item: Any,
+    item: ItemDTO,
     message_key: str = 'document_record_stands_elsewhere',
     **extra: Any,
 ) -> ServiceRejectionError:
@@ -156,7 +160,7 @@ async def _record_stands_elsewhere(
     )
 
 
-def _stands_off_the_source(doc: Document, item: Any) -> bool:
+def _stands_off_the_source(doc: Document, item: ItemDTO) -> bool:
     """True when both shelves are named and they are not the same one."""
     return (
         item.location_id is not None
@@ -166,7 +170,7 @@ def _stands_off_the_source(doc: Document, item: Any) -> bool:
 
 
 async def _refuse_record_off_its_shelf(
-    db: AsyncSession, doc: Document, line: DocumentLine, item: Any
+    db: AsyncSession, doc: Document, line: DocumentLine, item: ItemDTO | None
 ) -> None:
     """Refuse confirmation when a cardless record stands off the source.
 
@@ -211,7 +215,7 @@ async def _shelves_below_the_source(
     return below or None
 
 
-def _stands_off_the_shelf(item: Any, shelf: UUID | None) -> bool:
+def _stands_off_the_shelf(item: ItemDTO, shelf: UUID | None) -> bool:
     """True when the record stands on a shelf other than the one the line takes from."""
     return (
         item.location_id is not None and shelf is not None and item.location_id != shelf
@@ -305,7 +309,7 @@ async def _hold_line_on_shelf(
     db: AsyncSession,
     doc: Document,
     line: DocumentLine,
-    item: Any,
+    item: ItemDTO | None,
     *,
     template_id: UUID,
     needed: Decimal,
@@ -358,7 +362,7 @@ async def _hold_line_on_shelf(
         raise ServiceRejectionError('document_insufficient_stock', **shortfall)
 
 
-def _shortfall(available: Decimal, needed: Decimal) -> dict[str, Any]:
+def _shortfall(available: Decimal, needed: Decimal) -> Shortfall:
     """The figures of a stock refusal: what is there, what was asked, what is missing.
 
     The numbers enter a translated sentence a person reads beside the
@@ -373,7 +377,7 @@ def _shortfall(available: Decimal, needed: Decimal) -> dict[str, Any]:
 
 
 async def _the_batch_the_door_takes(
-    db: AsyncSession, doc: Document, line: DocumentLine, item: Any
+    db: AsyncSession, doc: Document, line: DocumentLine, item: ItemDTO | None
 ) -> UUID | None:
     """The batch a write-off or a transfer line will take by name, held or not.
 
@@ -400,7 +404,7 @@ async def _pin_a_transfer_line(
     db: AsyncSession,
     doc: Document,
     line: DocumentLine,
-    item: Any,
+    item: ItemDTO | None,
     below: list[UUID],
 ) -> None:
     """Pin a transfer line from a zone to the shelf its record stands on.
@@ -419,7 +423,7 @@ async def _hold_a_zone_line(
     db: AsyncSession,
     doc: Document,
     line: DocumentLine,
-    item: Any,
+    item: ItemDTO | None,
     template_id: UUID,
     needed: Decimal,
     below: list[UUID],

@@ -10,6 +10,7 @@ import type {
 } from "@/lib/api/organizations";
 import { invalidation } from "@/lib/api/invalidation";
 import { queryKeys } from "@/hooks/queries/keys";
+import { useInitStatus } from "@/hooks/useInitStatus";
 import type { Organization } from "@/types";
 import { setOrganizationCountry } from "@/utils/formatters";
 // ─── Queries ─────────────────────────────────────────────────────────────────
@@ -42,6 +43,14 @@ export function useOrganization(options?: { enabled?: boolean }) {
 export function useShowModuleData(): boolean {
   const { data: org } = useOrganization();
   return org?.settings?.show_module_data === true;
+}
+
+/**
+ * Whether this is a public demo, where the organization on screen is a sandbox
+ * the visitor neither set up nor joined. Off until the answer arrives.
+ */
+export function useIsDemo(): boolean {
+  return useInitStatus().data?.is_demo === true;
 }
 
 /**

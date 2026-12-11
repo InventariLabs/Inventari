@@ -8,7 +8,6 @@ Mounted by ``warehouse/router.py``. Endpoints:
 from __future__ import annotations
 
 from datetime import date
-from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query, status
@@ -41,7 +40,7 @@ async def settle_with_partner(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> DocumentSchema:
     """Post what sold at a partner's place as one dispatch to that partner.
 
     Each line gives what sold or what is left on the shelf; what is left is
@@ -49,8 +48,10 @@ async def settle_with_partner(
     the price given, posted in one press; the rest stays. ``Idempotency-Key``
     names the press, as on ``POST /documents/post``.
     """
-    return await settle_with_partner_async(
-        db, org_id, data, current_user.id, post_key=idempotency_key
+    return DocumentSchema.model_validate(
+        await settle_with_partner_async(
+            db, org_id, data, current_user.id, post_key=idempotency_key
+        )
     )
 
 
@@ -63,7 +64,7 @@ async def sold_at_partner(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> PartnerSold:
     """What sold at a partner's places from ``date_from`` to ``date_to``, both included."""
     if date_to < date_from:
         raise ServiceRejectionError('register_date_from_after_date_to')

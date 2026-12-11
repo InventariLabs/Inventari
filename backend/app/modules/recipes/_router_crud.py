@@ -60,7 +60,7 @@ def _validate_external_url(url: str) -> None:
         raise catalogue_refusal('invalid_url_missing_host') from exc
 
 
-async def _get_org_settings(db: AsyncSession, org_id: UUID) -> dict[str, Any] | None:
+async def _get_org_settings(db: AsyncSession, org_id: UUID) -> dict[str, object] | None:
     return await core_api.organizations.get_settings_async(db, org_id)
 
 
@@ -71,8 +71,10 @@ def register_crud_routes(router: APIRouter) -> None:  # noqa: C901 - route regis
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
-        return await create_recipe(db, data, org_id, current_user.id)
+    ) -> RecipeSchema:
+        return RecipeSchema.model_validate(
+            await create_recipe(db, data, org_id, current_user.id)
+        )
 
     @router.get('', response_model=PaginatedResponse[RecipeList])
     async def list_recipes_endpoint(
@@ -86,7 +88,7 @@ def register_crud_routes(router: APIRouter) -> None:  # noqa: C901 - route regis
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+    ) -> PaginatedResponse[RecipeList]:
         tags_list = [t.strip() for t in tags.split(',')] if tags else None
         recipes, total = await list_recipes(
             db,
@@ -111,7 +113,7 @@ def register_crud_routes(router: APIRouter) -> None:  # noqa: C901 - route regis
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+    ) -> RecipeBulkDeleteResponse:
         deleted = await bulk_delete_recipes(
             db, data.recipe_ids, org_id, current_user.id
         )
@@ -126,7 +128,7 @@ def register_crud_routes(router: APIRouter) -> None:  # noqa: C901 - route regis
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+    ) -> RecipeBulkTagResponse:
         tags = [tag.strip().lower() for tag in data.tags if tag.strip()]
         updated = await bulk_tag_recipes(db, data.recipe_ids, tags, org_id)
         return RecipeBulkTagResponse(updated=updated)
@@ -146,14 +148,15 @@ def register_crud_routes(router: APIRouter) -> None:  # noqa: C901 - route regis
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> PaginatedResponse[dict[str, Any]]:
+    ) -> PaginatedResponse[dict[str, object]]:
         tags_list = [t.strip() for t in tags.split(',')] if tags else None
         from .services import get_available_recipes
 
         recipes = await get_available_recipes(
             db, org_id, min_match=min_match, servings=servings, tags=tags_list
         )
-        return PaginatedResponse.from_full_list(recipes, offset=offset, limit=limit)
+        rows: list[dict[str, object]] = [recipe.model_dump() for recipe in recipes]
+        return PaginatedResponse.from_full_list(rows, offset=offset, limit=limit)
 
     @router.get('/{recipe_id}', response_model=RecipeSchema)
     async def get_recipe_endpoint(
@@ -161,12 +164,12 @@ def register_crud_routes(router: APIRouter) -> None:  # noqa: C901 - route regis
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+    ) -> RecipeSchema:
         lang = get_current_lang()
         recipe = await get_recipe(db, recipe_id, org_id)
         if not recipe:
             raise NotFoundException('recipe', lang)
-        return recipe
+        return RecipeSchema.model_validate(recipe)
 
     @router.post(
         '/{recipe_id}/duplicate',
@@ -178,14 +181,14 @@ def register_crud_routes(router: APIRouter) -> None:  # noqa: C901 - route regis
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+    ) -> RecipeSchema:
         lang = get_current_lang()
         duplicated = await duplicate_recipe(
             db, recipe_id, org_id, current_user.id, lang
         )
         if not duplicated:
             raise NotFoundException('recipe', lang)
-        return duplicated
+        return RecipeSchema.model_validate(duplicated)
 
     @router.post(
         '/import/preview',
@@ -200,7 +203,7 @@ def register_crud_routes(router: APIRouter) -> None:  # noqa: C901 - route regis
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+    ) -> RecipePreview:
         import re as _re
 
         if data.format not in ('json', 'url'):
@@ -223,7 +226,7 @@ def register_crud_routes(router: APIRouter) -> None:  # noqa: C901 - route regis
             url=data.url,
             organization_settings=org_settings,
         )
-        return preview
+        return RecipePreview.model_validate(preview)
 
     @router.post(
         '/import', response_model=RecipeSchema, status_code=status.HTTP_201_CREATED
@@ -234,7 +237,7 @@ def register_crud_routes(router: APIRouter) -> None:  # noqa: C901 - route regis
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+    ) -> RecipeSchema:
         import re as _re
 
         if data.format not in ('json', 'url'):
@@ -255,4 +258,4 @@ def register_crud_routes(router: APIRouter) -> None:  # noqa: C901 - route regis
             data=data.data,
             url=data.url,
         )
-        return recipe
+        return RecipeSchema.model_validate(recipe)

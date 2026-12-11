@@ -550,6 +550,7 @@ class ErrorMessages(TypedDict):
     print_agent_not_found: str
     print_job_not_found: str
     print_job_nothing_to_print: str
+    location_label_no_code: str
     product_label_no_code: str
     product_label_too_narrow: str
     product_label_too_short: str
@@ -988,6 +989,11 @@ class ErrorMessages(TypedDict):
     recipe_ingredient_price_above_ceiling: str
     recipe_ingredient_calories_above_ceiling: str
     picking_quantity_above_ceiling: str
+    leftovers_more_than_cooked: str
+    leftovers_product_required: str
+    leftovers_amount_required: str
+    leftovers_location_held_back: str
+    picking_cancel_after_leftovers: str
     ingredient_default_value_above_ceiling: str
     unit_conversion_quantity_above_ceiling: str
     recipe_import_url_required: str

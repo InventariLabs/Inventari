@@ -38,7 +38,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import AuditAction, AuditTargetType
-from app.core.exceptions import ServiceRejectionError
+from app.core.exceptions import PeriodClosedError, ServiceRejectionError
 from app.core.module_sdk import InterceptorError
 from app.core.public_api import core_api
 
@@ -65,6 +65,7 @@ from .document_validation_service import (
     validate_unit_prices_async,
 )
 from .document_value_service import recompute_document_values
+from .inventory_period_service import period_label
 from .models import Document, DocumentLine, DocumentStatus
 from .packing_service import list_packages_async
 from .pre_post_checks import run_pre_post_checks_async
@@ -86,9 +87,9 @@ class DocumentChangeRefusedError(ServiceRejectionError):
     ``packing``, ``picked`` (the line has goods picked), ``unknown_line``,
     ``quantity``, ``short`` (the extra could not be held) or ``invalid`` (a
     rule every document keeps, such as a line naming a product the
-    organization does not have, or a pre-post check that refuses the
-    change). ``line_id`` names the document line the refusal is about, when
-    it is about one.
+    organization does not have, a month the warehouse has closed, or a
+    pre-post check that refuses the change). ``line_id`` names the document
+    line the refusal is about, when it is about one.
     """
 
     @property
@@ -195,7 +196,10 @@ async def cancel_document_async(
             )
         await _refuse_while_in_the_warehouse_async(db, org_id, doc, user_id)
         _refuse_picked(doc, list(doc.lines))
-        return await cancel_document(db, org_id, doc_id, user_id, module=module)
+        try:
+            return await cancel_document(db, org_id, doc_id, user_id, module=module)
+        except PeriodClosedError as exc:
+            raise _period_closed_refusal(doc) from exc
 
 
 @asynccontextmanager
@@ -232,8 +236,23 @@ async def _owned_document_async(
             number=doc.number,
             module=module,
         )
-    await _check_document_period_open(db, org_id, doc)
+    try:
+        await _check_document_period_open(db, org_id, doc)
+    except PeriodClosedError as exc:
+        raise _period_closed_refusal(doc) from exc
     return doc
+
+
+def _period_closed_refusal(doc: Document) -> DocumentChangeRefusedError:
+    on = doc.scheduled_date or doc.created_at.date()
+    return DocumentChangeRefusedError(
+        'period_closed_for_correction'
+        if doc.type == dt.CORRECTION
+        else 'period_closed_for_stock_change',
+        why='invalid',
+        number=doc.number,
+        period=period_label(on.year, on.month),
+    )
 
 
 async def _refuse_while_in_the_warehouse_async(

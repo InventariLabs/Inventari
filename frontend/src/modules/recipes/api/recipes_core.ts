@@ -10,6 +10,8 @@ import type {
   RecipeAvailability,
   PickingStartResponse,
   PickingScanResponse,
+  LeftoversRequest,
+  LeftoversResponse,
   UndoPickResponse,
 } from "@/modules/recipes/types/core";
 import type { RecipePlannedMeal } from "@/modules/recipes/types/mealplans";
@@ -149,11 +151,28 @@ export const recipesCoreApi = {
   scanPicking: async (
     recipeId: string,
     sessionId: string,
-    data: { barcode?: string; item_id?: string; from_checklist?: boolean },
+    data: {
+      barcode?: string;
+      item_id?: string;
+      from_checklist?: boolean;
+      quantity?: string;
+    },
   ): Promise<PickingScanResponse> => {
     // One scan or tap, one key: resent after a lost answer, it picks once.
     return writeOnce.post<PickingScanResponse>(
       `/recipes/${recipeId}/picking/${sessionId}/scan`,
+      data,
+    );
+  },
+
+  putLeftoversAway: async (
+    recipeId: string,
+    sessionId: string,
+    data: LeftoversRequest,
+  ): Promise<LeftoversResponse> => {
+    // One save, one key: resent after a lost answer, it puts away once.
+    return writeOnce.post<LeftoversResponse>(
+      `/recipes/${recipeId}/picking/${sessionId}/leftovers`,
       data,
     );
   },

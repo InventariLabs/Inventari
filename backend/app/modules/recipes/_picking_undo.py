@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Iterable
 from decimal import Decimal
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import select
@@ -35,7 +35,7 @@ async def _restore_single_item(
     user_id: UUID | None,
     *,
     consumed_valuation_rate: Decimal | None = None,
-    history_changes: dict[str, Any] | None = None,
+    history_changes: dict[str, object] | None = None,
 ) -> None:
     """Restore one consumed item: bump quantity + its movement + valuation receipt.
 
@@ -127,7 +127,7 @@ async def _restore_consumption(
     org_id: UUID,
     session_item: PickingSessionItem,
     user_id: UUID | None,
-    history_changes: dict[str, Any] | None = None,
+    history_changes: dict[str, object] | None = None,
 ) -> None:
     """Restore consumed quantity + valuation for a picked session item.
 
@@ -199,6 +199,8 @@ async def undo_pick(
     session_item.item_id = None
     session_item.quantity_consumed = None
     session_item.picked_items = None
+    session_item.chosen_quantity = None
+    session_item.consumed_cost = None
     await db.flush()
 
     final_ing_result = await db.execute(

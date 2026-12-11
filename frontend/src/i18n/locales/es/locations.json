@@ -15,7 +15,8 @@
     "openSettings": "Abrir ajustes"
   },
   "picker": {
-    "moduleBadge": "Módulo: {{module}}"
+    "moduleBadge": "Módulo: {{module}}",
+    "keptOut": "No disponible en este campo (ubicaciones del módulo {{module}}): {{names}}"
   },
   "form": {
     "location": "Cómo llegar (opcional)",

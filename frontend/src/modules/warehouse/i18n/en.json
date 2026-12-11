@@ -1263,7 +1263,9 @@
         "saveFailed": "Could not save the code template",
         "printLabels": "Print labels",
         "giveCodes": "Give template codes",
-        "printList": "Print labels for this list"
+        "printList": "Print labels for this list",
+        "printNeedsCode_one": "Nothing to print: {{names}} has no code. Give it a code in the location's settings.",
+        "printNeedsCode_other": "Nothing to print: {{names}} have no code. Give each location a code in its settings."
       }
     },
     "receiving": {

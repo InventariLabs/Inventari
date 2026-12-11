@@ -92,7 +92,9 @@ function SettingsSidebarItem({ item }: { item: SidebarItem }) {
       }
     >
       <Icon size={16} className="shrink-0" />
-      <span className="truncate">{item.label}</span>
+      {/* Wraps rather than truncates: "Organization mod…" next to "Modules"
+          reads as the same entry twice. */}
+      <span className="min-w-0 break-words">{item.label}</span>
     </NavLink>
   );
 }

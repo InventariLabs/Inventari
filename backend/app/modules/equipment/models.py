@@ -1,7 +1,7 @@
 import uuid
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     Date,
@@ -17,10 +17,12 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db_facade import Base
 
-# Core tables this module may not import, even for typing, stay ``Any`` here:
-# the relationship names its class to SQLAlchemy as a string.
+# Core classes are named for the type checker only: SQLAlchemy resolves each
+# relationship by that name when the mappers are configured.
 if TYPE_CHECKING:
     from app.models.item import Item
+    from app.models.partner import Partner
+    from app.models.storage_location import StorageLocation
 
 
 class EquipmentAttachment(Base):
@@ -129,8 +131,8 @@ class EquipmentAssignment(Base):
 
     # Relationships
     item: Mapped['Item'] = relationship(lazy='selectin')
-    assignee_partner: Mapped[Any] = relationship('Partner', lazy='selectin')
-    checkout_location: Mapped[Any] = relationship('StorageLocation', lazy='selectin')
+    assignee_partner: Mapped['Partner | None'] = relationship(lazy='selectin')
+    checkout_location: Mapped['StorageLocation | None'] = relationship(lazy='selectin')
 
 
 class EquipmentMaintenanceLog(Base):

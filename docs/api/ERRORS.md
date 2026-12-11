@@ -310,6 +310,7 @@ apart.
 | `DOCUMENT_CHANGE_NOT_CONFIRMED` | Document {number} can be changed only while it is confirmed and not completed |
 | `DOCUMENT_CHANGE_NOT_CREATED_BY_MODULE` | Document {number} was not created by the {module} module, so it cannot change or cancel it |
 | `DOCUMENT_CHANGE_PACKED` | Document {number} is being packed; nothing was changed |
+| `DOCUMENT_CHANGE_REFUSED_BY_CHECK` | Document {number} cannot be changed: {detail} |
 | `DOCUMENT_CHANGE_UNKNOWN_LINE` | The change names a line that is not on document {number} |
 | `DOCUMENT_COMPLETE_INVALID_STATUS` | Cannot complete a document in {status} status |
 | `DOCUMENT_COMPLETE_SKIPPED_LINES` | Completing would book the skipped lines as picked or received in full, with nobody having said what became of them. Skipped lines: {lines}. Put each one back on the list, or answer it as short with a reason, before completing — complete_as_planned does not cover them |
@@ -495,9 +496,13 @@ apart.
 | `ITEM_UNIT_DIFFERS_FROM_TEMPLATE_CONFIRMATION_REQUIRED` | {product} is kept in {template_unit}, and this quantity is given in {chosen_unit}. It will be converted into {template_unit} when saved, so confirm that {chosen_unit} is the unit you meant, or enter the quantity in {template_unit}. |
 | `ITEM_UNIT_NOT_CONVERTIBLE_TO_CARD` | {product} is kept in {template_unit}, and a quantity in {chosen_unit} cannot be converted into it. Enter the quantity in {template_unit} — or, for pieces, record on the product how much one piece weighs or holds. |
 | `LABEL_ALREADY_ASSIGNED` | Label already assigned |
-| `LABEL_IN_USE_BY_PRODUCT` | Cannot delete a label assigned to an active product. Delete the product first. |
+| `LABEL_IN_USE_BY_PRODUCT` | Cannot delete a label assigned to an active product. Free the label first — the product stays — and then delete it. |
 | `LABEL_NOT_FOUND` | Label not found |
 | `LABEL_SIZE_INVALID` | A label height and width must be > 0. |
+| `LEFTOVERS_AMOUNT_REQUIRED` | {product} is not counted in pieces, so say how much of it you are putting away |
+| `LEFTOVERS_LOCATION_HELD_BACK` | Goods only wait or are held back in that location. Choose the location the leftovers will be kept in |
+| `LEFTOVERS_MORE_THAN_COOKED` | Only {left} of the {cooked} portions cooked are left to put away |
+| `LEFTOVERS_PRODUCT_REQUIRED` | Name the product the leftovers go into stock as |
 | `LINE_TARGET_ALREADY_RECEIVED` | This line was already received in the open receiving session; its goods stay on the shelf they were received to |
 | `LINE_TARGET_RECEIPT_ONLY` | A destination can be named on receipt lines only — dispatch and transfer lines take their shelves from the document |
 | `LLM_BASE_URL_LOOPBACK` | AI connection base URL targets a loopback hostname ({host}). External URLs only — ask whoever runs this installation to allow a local model server (the LLM_ALLOW_PRIVATE_NETWORKS setting). |
@@ -510,6 +515,7 @@ apart.
 | `LLM_CONNECTION_TEST_FAILED` | The connection test could not be completed. Check the address and try again. |
 | `LOCATION_ARCHIVED` | '{name}' is archived — restore it first, or choose a location the lists still show |
 | `LOCATION_CHAIN_STEP_INCOMPLETE` | Each step of a location chain needs an id or a name. |
+| `LOCATION_LABEL_NO_CODE` | Nothing to print: none of the chosen locations has a code. Generate one in the location's settings |
 | `LOCATION_NOT_INTERNAL` | '{name}' is a virtual location — goods can only be put away in real storage locations |
 | `MARGIN_NEGATIVE` | The margin must be 0% or more |
 | `MARGIN_TOO_HIGH` | The margin must be below 100% to give a finite price |
@@ -572,7 +578,10 @@ apart.
 | `PASTE_EMPTY` | No rows to import — paste at least a header row and one data row |
 | `PDF_GENERATION_FAILED` | PDF generation failed |
 | `PERIOD_ALREADY_CLOSED` | Period {period} is already closed. |
+| `PERIOD_CLOSED_FOR_CORRECTION` | Period {period} is closed, so the correction cannot be applied. Ask someone who may reopen the period. |
+| `PERIOD_CLOSED_FOR_STOCK_CHANGE` | Period {period} is closed, so no stock can be recorded in it. Ask someone who may reopen the period. |
 | `PERIOD_NOT_CLOSED` | Period {period} is not closed. |
+| `PICKING_CANCEL_AFTER_LEFTOVERS` | Leftovers of this cooking are already in stock, so its ingredients cannot be put back |
 | `PICKING_LOT_NO_LONGER_AVAILABLE` | Cannot close picking: lot {lot} can no longer give the {quantity} units picked from it |
 | `PICKING_QUANTITY_ABOVE_CEILING` | The scaled amount of ingredient '{ingredient}' is past what a picking holds — the largest is {ceiling}. Choose fewer servings |
 | `PICKING_TERMINATE_REASON_INVALID` | Invalid terminate reason: {reason} |

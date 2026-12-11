@@ -8,7 +8,7 @@ is unknown. Quantities are converted to stock units before applying a rate.
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,11 +20,12 @@ from app.core.public_api import core_api
 
 from ._availability import StockContext, build_stock_context, resolve_template
 from ._helpers import display_servings
+from ._types import CostEstimate, IngredientCost
 from ._uom_helpers import convert_line_qty_for_template
 from .unit_conversion_service import MetricConversion
 
 if TYPE_CHECKING:
-    from app.modules.recipes.models import Recipe
+    from app.modules.recipes.models import Recipe, RecipeIngredient
 
 
 # Price provenance kept compatible with the recipe response.
@@ -37,7 +38,7 @@ async def get_recipe_cost(
     recipe: Recipe,
     org_id: UUID,
     servings: int | Decimal,
-) -> dict[str, Any]:
+) -> CostEstimate:
     """Estimate recipe cost for the given serving count.
 
     Returns a dict matching the ``RecipeCost`` schema with an extra
@@ -52,7 +53,7 @@ async def get_recipe_cost(
     org = await core_api.organizations.get_async(db, org_id)
     org_currency = org.currency if org and org.currency else None
 
-    ingredient_results: list[dict[str, Any]] = []
+    ingredient_results: list[IngredientCost] = []
     total_cost = Decimal('0')
     currencies: set[str] = set()
     missing_cost: list[str] = []
@@ -172,7 +173,7 @@ async def get_recipe_cost(
 
 def _ingredient_cost(
     org_currency: str | None,
-    ingredient: Any,
+    ingredient: RecipeIngredient,
     required_qty: Decimal,
     ingredient_uom: UomDTO | None,
     context: StockContext,
@@ -213,7 +214,7 @@ def _ingredient_cost(
 
 
 def _own_price_cost(
-    ingredient: Any,
+    ingredient: RecipeIngredient,
     required_qty: Decimal,
     ingredient_uom: UomDTO | None,
     org_currency: str | None,
@@ -260,7 +261,7 @@ def _own_price_cost(
 
 
 def _product_cost(
-    ingredient: Any,
+    ingredient: RecipeIngredient,
     required_qty: Decimal,
     ingredient_uom: UomDTO | None,
     context: StockContext,

@@ -751,6 +751,7 @@
         "recipe_picking": "Cozinhando — ingredientes retirados",
         "recipe_picking_undo": "Cozinhando — ingrediente devolvido",
         "recipe_picking_cancelled": "Preparo cancelado — estoque devolvido",
+        "recipe_leftovers": "Cozinha — sobras guardadas",
         "stock_take_adjustment": "Correção de contagem de estoque",
         "production_run": "Lote de produção",
         "production_run_reversed": "Lote de produção desfeito",

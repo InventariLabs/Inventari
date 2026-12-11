@@ -8,10 +8,8 @@ This module has no quantization step of its own. See
 
 from __future__ import annotations
 
-from typing import Any
 
-
-def localized(pattern: dict[str, str], lang: str, **kwargs: Any) -> str:
+def localized(pattern: dict[str, str], lang: str, **kwargs: object) -> str:
     """One of a phrase's translations, filled in. English when the language
     has none — a missing translation is a sentence in the wrong language,
     not a KeyError in front of the reader."""

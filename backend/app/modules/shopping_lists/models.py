@@ -14,10 +14,14 @@ from app.database import Base
 # the schemas refuse the same ceiling this column holds.
 from app.schemas.validators import QUANTITY_MAX_DIGITS, QUANTITY_SCALE
 
-# Core tables this module may not import, even for typing, stay ``Any`` here:
-# the relationship names its class to SQLAlchemy as a string.
+# Core classes are named for the type checker only: SQLAlchemy resolves each
+# relationship by that name when the mappers are configured.
 if TYPE_CHECKING:
+    from app.models.category import Category
     from app.models.item import Item
+    from app.models.organization import Organization
+    from app.models.uom import Uom
+    from app.models.user import User
 
 
 class ShoppingListStatus(StrEnum):
@@ -70,8 +74,8 @@ class ShoppingList(Base):
     )
 
     # Relationships
-    organization: Mapped[Any] = relationship('Organization')
-    creator: Mapped[Any] = relationship('User', foreign_keys=[created_by])
+    organization: Mapped['Organization'] = relationship()
+    creator: Mapped['User'] = relationship(foreign_keys=[created_by])
     items: Mapped[list['ShoppingListItem']] = relationship(
         'app.modules.shopping_lists.models.ShoppingListItem',
         back_populates='shopping_list',
@@ -158,9 +162,9 @@ class ShoppingListItem(Base):
         'app.modules.shopping_lists.models.ShoppingList', back_populates='items'
     )
     item: Mapped['Item'] = relationship()
-    category: Mapped[Any] = relationship('Category', lazy='selectin')
-    purchaser: Mapped[Any] = relationship('User', foreign_keys=[purchased_by])
-    uom = relationship('Uom', lazy='joined', foreign_keys=[uom_id])
+    category: Mapped['Category | None'] = relationship(lazy='selectin')
+    purchaser: Mapped['User | None'] = relationship(foreign_keys=[purchased_by])
+    uom: Mapped['Uom | None'] = relationship(lazy='joined', foreign_keys=[uom_id])
 
 
 class ShoppingListHistory(Base):

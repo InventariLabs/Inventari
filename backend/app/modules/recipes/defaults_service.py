@@ -388,13 +388,13 @@ async def export_defaults(
 # ---------------------------------------------------------------------------
 
 
-def _opt_decimal(value: Any) -> Decimal | None:
+def _opt_decimal(value: object) -> Decimal | None:
     if value is None:
         return None
     return Decimal(str(value))
 
 
-def _serialise(value: Any) -> Any:
+def _serialise(value: object) -> object:
     if isinstance(value, Decimal):
         return float(value)
     return value

@@ -1015,6 +1015,27 @@ const dist = join(root, "dist");
  * under theirs (app first paint 423.8 of 425, login 306.9 of 310, launcher
  * 443.7 of 445, start 566.5 of 570, issue 518.1 of 520, history 537.3 of 540,
  * products 544.5 of 695, initial 198.9 of 245).
+ *
+ * Re-measured 2026-12-11 on the development line that loads each module's
+ * translations apart from the core's and splits a receipt line into lots: the
+ * seven core screens measure login 3520 ms / 300.9 KiB on the wire, launcher
+ * 6057 / 522.5, start 5547 / 584.9, receive 6552 / 539.9, issue 7070 / 543.0,
+ * history 5556 / 562.4 and products 5569 / 572.9 (medians of three on a host
+ * at load 16.7 on 24 cores). The build measures login 307.0, launcher 443.7,
+ * start 565.5, receive 514.1, issue 517.1, history 536.3 and products 544.8
+ * KiB gz, against app first paint 423.8.
+ *
+ * The products screen measured 498.2 KiB gz when it was last weighed at
+ * v0.11.0, and the 46.6 it gained since is 33.7 of translated copy in the
+ * per-language files every signed-in first paint loads (139.4 to 173.1), 4.8
+ * of shared code (initial plus the App chunk, 245.9 to 250.7) and 8.2 of the
+ * screen's own code. Of the 195 its ceiling gained since that release, 155 was
+ * added for the barcode camera: 500 to 610 for the first decoder, 107 KiB gz,
+ * and 640 to 685 for the second, 45.1 KiB. The camera reader loads only when a
+ * camera opens, so the list's first load fell from about 690 to 538, but the
+ * ceiling kept that room; 145 of it comes back, from 695 to 550 — a step of
+ * five above the 544.8 build. The eager English fallback never entered a screen
+ * budget, so it is not the source of this room.
  */
 const BUDGETS = {
   initial: 245,

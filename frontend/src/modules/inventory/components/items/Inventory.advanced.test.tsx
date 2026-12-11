@@ -122,7 +122,6 @@ describe("ItemMobileCard", () => {
   const onItemClick = vi.fn();
   const onConsume = vi.fn();
   const onEdit = vi.fn();
-  const onSetThreshold = vi.fn();
   const onToggleSelect = vi.fn();
   const onOpenActions = vi.fn();
 
@@ -130,7 +129,6 @@ describe("ItemMobileCard", () => {
     onItemClick,
     onConsume,
     onEdit,
-    onSetThreshold,
     onOpenActions,
     consumingId: null,
     isSelected: false,
@@ -181,16 +179,6 @@ describe("ItemMobileCard", () => {
     render(<ItemMobileCard item={makeItem()} {...defaultProps} />);
     fireEvent.click(screen.getByText("Test Item"));
     expect(onItemClick).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "item-1" }),
-    );
-  });
-
-  it("calls onSetThreshold when quantity button is clicked", () => {
-    render(
-      <ItemMobileCard item={makeItem({ quantity: "7" })} {...defaultProps} />,
-    );
-    fireEvent.click(screen.getByTitle("Set stock alert"));
-    expect(onSetThreshold).toHaveBeenCalledWith(
       expect.objectContaining({ id: "item-1" }),
     );
   });

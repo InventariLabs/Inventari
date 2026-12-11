@@ -152,7 +152,7 @@ class DocumentLineCreate(BaseModel):
     rejected_expiry_date: date | None = None
 
     @classmethod
-    def carrying(cls, unit_price: Decimal | None, **fields: Any) -> Self:
+    def carrying(cls, unit_price: Decimal | None, **fields: object) -> Self:
         """A line copied from something stored, its price included.
 
         The price bounds are for what a request names: a price below zero that

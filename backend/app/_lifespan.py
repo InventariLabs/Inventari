@@ -8,18 +8,48 @@ TokenBlacklist, cache) and module lifecycle hooks.
 import asyncio
 import gc
 from contextlib import asynccontextmanager
+from datetime import timedelta
 from logging import Logger
 from typing import TYPE_CHECKING
 
+import redis.asyncio as aioredis
+from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
+
+# What is rebound while the app runs (the engine, the session factory) or
+# stands in for a whole subsystem (the registry, the reaper, the dev guard) is
+# reached through its module, so the current object is the one used.
+from app import database
+from app.api.websocket import hub as notification_hub
+from app.config import settings, warn_if_frontend_url_is_local
+from app.core import dev_guard, stream_reaper
+from app.core import module_registry as registry_module
+from app.core.cache import set_cache_redis
+from app.core.context import ModuleContext
+from app.core.event_delivery_retry import retry_failed_deliveries_once
+from app.core.events import event_bus
+from app.core.logging import get_logger
+from app.core.module_identity import module_scope
+from app.core.outbox_relay import relay_outbox_once
+from app.core.scheduler import task_scheduler
+from app.core.token_blacklist import token_blacklist
+from app.core.worker_recycle import start_watch
+from app.seed_data import seed_all_async
+from app.services.bootstrap_service import run_startup_bootstrap_async
+from app.services.email_jobs import run_email_jobs_once
+from app.services.email_service import warn_if_system_smtp_is_plaintext
+from app.services.items._retention import run_archive_retention_once
+from app.services.reconciliation_job import (
+    RECONCILIATION_INTERVAL,
+    run_reconciliation_once,
+)
+from app.services.table_retention import run_table_retention_once
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
 
 
 def _get_logger() -> Logger:
-    from app.core.logging import get_logger
-
     return get_logger('app')
 
 
@@ -27,8 +57,6 @@ async def _warm_up_async_engine(async_engine, logger: Logger) -> None:
     """Open one connection on the current loop to replace stale pool ones."""
     if async_engine is None:
         return
-    from sqlalchemy import text
-
     try:
         async with async_engine.connect() as conn:
             await asyncio.wait_for(conn.execute(text('SELECT 1')), timeout=10)
@@ -78,8 +106,6 @@ async def _connect_critical_redis(logger: Logger, settings, token_blacklist) -> 
     tokens, which fails open.
     """
     try:
-        import redis.asyncio as aioredis
-
         critical_redis = aioredis.from_url(
             settings.REDIS_CRITICAL_URL, decode_responses=True
         )
@@ -98,8 +124,6 @@ async def _connect_critical_redis(logger: Logger, settings, token_blacklist) -> 
 
 async def _wire_token_blacklist_and_cache(logger: Logger, settings, event_bus) -> None:
     """Give the blacklist and the cache their Redis connection, if there is one."""
-    from app.core.token_blacklist import token_blacklist
-
     if event_bus.redis is None:
         logger.warning(
             '[Startup] Redis unavailable – TokenBlacklist running in fail-open mode.'
@@ -116,8 +140,6 @@ async def _wire_token_blacklist_and_cache(logger: Logger, settings, event_bus) -
         if not settings.REDIS_CRITICAL_URL:
             logger.info('[Startup] TokenBlacklist connected to Redis.')
 
-    from app.core.cache import set_cache_redis
-
     set_cache_redis(event_bus.redis)
     logger.info('[Startup] Cache connected to Redis.')
 
@@ -130,11 +152,7 @@ async def _wire_token_blacklist_under_testing(logger: Logger, settings) -> None:
     valid and no browser spec can tell single-use from reusable. A Redis that
     does not answer leaves the blacklist as it was, with a warning.
     """
-    from app.core.token_blacklist import token_blacklist
-
     try:
-        import redis.asyncio as aioredis
-
         redis = aioredis.from_url(settings.REDIS_URL, decode_responses=True)
         await asyncio.wait_for(redis.ping(), timeout=5)
     except Exception as exc:  # noqa: BLE001 — Redis is optional here, as elsewhere
@@ -154,8 +172,6 @@ async def _seed_and_bootstrap(logger: Logger, settings) -> None:
     module startup hook fires. It lives here rather than in the cloud module so
     self-hosted instances get it too.
     """
-    from app.seed_data import seed_all_async
-
     logger.info('[Startup] Seeding data...')
     try:
         await seed_all_async()
@@ -167,8 +183,6 @@ async def _seed_and_bootstrap(logger: Logger, settings) -> None:
 
     logger.info('[Startup] Running startup bootstrap...')
     try:
-        from app.services.bootstrap_service import run_startup_bootstrap_async
-
         await run_startup_bootstrap_async()
         logger.info('[Startup] Bootstrap complete.')
     except Exception as exc:  # noqa: BLE001 — bootstrap is non-fatal
@@ -177,14 +191,10 @@ async def _seed_and_bootstrap(logger: Logger, settings) -> None:
 
 async def _initialize_modules(logger: Logger, event_bus) -> list[str]:
     """Run every module's startup hooks; returns the names that failed."""
-    from app.core.context import ModuleContext
-    from app.core.module_identity import module_scope
-    from app.core.module_registry import module_registry
-    from app.database import AsyncSessionLocal
-
+    module_registry = registry_module.module_registry
     failed_modules: list[str] = []
     context = ModuleContext(event_bus=event_bus)
-    async with AsyncSessionLocal() as db:  # type: ignore[misc]
+    async with database.AsyncSessionLocal() as db:  # type: ignore[misc]
         try:
             for module in module_registry.get_all():
                 try:
@@ -234,16 +244,6 @@ def _register_background_jobs(task_scheduler, event_bus) -> None:
     processing safe even when every node ticks. The two relay jobs are the
     exception: they only make sense with Redis present.
     """
-    from datetime import timedelta
-
-    from app.services.email_jobs import run_email_jobs_once
-    from app.services.items._retention import run_archive_retention_once
-    from app.services.reconciliation_job import (
-        RECONCILIATION_INTERVAL,
-        run_reconciliation_once,
-    )
-    from app.services.table_retention import run_table_retention_once
-
     task_scheduler.register(
         name='email_jobs',
         interval=timedelta(seconds=30),
@@ -274,14 +274,10 @@ def _register_background_jobs(task_scheduler, event_bus) -> None:
         module_name='core',
     )
     if event_bus.redis is not None or task_scheduler._redis is not None:
-        from app.core.event_delivery_retry import retry_failed_deliveries_once
-        from app.core.outbox_relay import relay_outbox_once
-        from app.core.stream_reaper import reap_streams_once
-
         task_scheduler.register(
             name='stream_reaper',
             interval=timedelta(minutes=5),
-            handler=reap_streams_once,
+            handler=stream_reaper.reap_streams_once,
             module_name='core',
         )
         task_scheduler.register(
@@ -311,10 +307,8 @@ async def _reclaim_after_restart(logger: Logger, event_bus, task_scheduler) -> N
     """
     if event_bus.redis is None and task_scheduler._redis is None:
         return
-    from app.core.stream_reaper import reap_streams_once
-
     try:
-        await reap_streams_once()
+        await stream_reaper.reap_streams_once()
     except (
         Exception
     ) as exc:  # same net as the reaper tick: this step must not end startup
@@ -330,10 +324,6 @@ async def _start_services(
     modules that failed to initialize — the caller decides whether that is
     fatal (STRICT_STARTUP).
     """
-    from app.api.websocket import hub as notification_hub
-    from app.config import settings
-    from app.core.scheduler import task_scheduler
-
     if settings.TESTING:
         logger.info('[Startup] Skipping Redis listeners and seeding in TESTING mode')
         if settings.TESTING_TOKEN_REVOCATION:
@@ -353,9 +343,7 @@ async def _start_services(
     _register_background_jobs(task_scheduler, event_bus)
     await _reclaim_after_restart(logger, event_bus, task_scheduler)
 
-    from app.core.dev_guard import run_dev_guard
-
-    run_dev_guard()
+    dev_guard.run_dev_guard()
     # What startup built — modules, routes, mappers, schemas, close to nine
     # hundred thousand objects — lives as long as the worker, and a full
     # collection walked all of it: two to three hundred milliseconds, set off
@@ -379,13 +367,8 @@ async def _shutdown_modules(logger: Logger) -> None:
     application is the leak that hook exists for. One module's failure must not
     strand the rest.
     """
-    from app.core.context import ModuleContext
-    from app.core.events import event_bus
-    from app.core.module_identity import module_scope
-    from app.core.module_registry import module_registry
-
     context = ModuleContext(event_bus=event_bus)
-    for module in reversed(module_registry.get_all()):
+    for module in reversed(registry_module.module_registry.get_all()):
         try:
             with module_scope(module.metadata.name):
                 await module.on_shutdown_async(context)
@@ -400,11 +383,6 @@ async def _run_shutdown(hub_task: asyncio.Task | None, async_engine) -> None:
     then awaited — otherwise the blocked ``pubsub.listen()`` dies with a
     ConnectionError as an unretrieved task exception.
     """
-    from app.api.websocket import hub as notification_hub
-    from app.core.events import event_bus
-    from app.core.logging import get_logger
-    from app.core.scheduler import task_scheduler
-
     if hub_task is not None:
         hub_task.cancel()
         try:
@@ -425,19 +403,13 @@ async def lifespan(app: 'FastAPI'):
     """Initialize and tear down async services around the FastAPI app."""
     logger = _get_logger()
     logger.info('[Startup] Lifespan entered.')
-    from app.config import settings
-    from app.core.events import event_bus
-
     # Initialize async engine INSIDE the lifespan to bind to the correct event loop.
     # Module-level creation would attach pool connections to the import-time loop.
-    from app.database import init_async_engine
-
     logger.info('[Startup] Initializing async DB engine...')
-    init_async_engine()
+    database.init_async_engine()
     logger.info('[Startup] Async DB engine initialized.')
 
-    from app.database import async_engine
-
+    async_engine = database.async_engine
     await _warm_up_async_engine(async_engine, logger)
 
     hub_task: asyncio.Task | None = None
@@ -456,13 +428,8 @@ async def lifespan(app: 'FastAPI'):
         )
 
     # Configuration worth a line at startup rather than a surprise later.
-    from app.config import warn_if_frontend_url_is_local
-    from app.services.email_service import warn_if_system_smtp_is_plaintext
-
     warn_if_frontend_url_is_local()
     warn_if_system_smtp_is_plaintext()
-
-    from app.core.worker_recycle import start_watch
 
     memory_watch = start_watch()
 

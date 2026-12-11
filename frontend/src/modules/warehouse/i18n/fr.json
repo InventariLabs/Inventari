@@ -1263,7 +1263,9 @@
         "saveFailed": "Impossible d'enregistrer le modèle de code",
         "printLabels": "Imprimer les étiquettes",
         "giveCodes": "Attribuer les codes d'étagère",
-        "printList": "Imprimer les étiquettes de cette liste"
+        "printList": "Imprimer les étiquettes de cette liste",
+        "printNeedsCode_one": "Rien à imprimer : {{names}} n'a pas de code. Donnez-lui un code dans les réglages de l'emplacement.",
+        "printNeedsCode_other": "Rien à imprimer : {{names}} n'ont pas de code. Donnez un code à chaque emplacement dans ses réglages."
       }
     },
     "receiving": {

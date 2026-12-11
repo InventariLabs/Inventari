@@ -61,7 +61,7 @@ class Idempotency:
     status_code: int
     response_model: Any
 
-    async def run(self, write: Callable[[], Awaitable[Any]]) -> Any:
+    async def run[T](self, write: Callable[[], Awaitable[T]]) -> T | JSONResponse:
         """Answer from the kept row under this key, or write and keep the answer.
 
         Without a key, or without an organization to keep it in, the write
@@ -106,7 +106,7 @@ class Idempotency:
         await self.db.flush()
         return result
 
-    def _as_json(self, result: Any) -> Any:
+    def _as_json(self, result: object) -> object:
         """The body FastAPI writes for ``result``: validated by the response model."""
         if self.response_model is None:
             return jsonable_encoder(result)

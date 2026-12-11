@@ -38,6 +38,13 @@ class TestProfilesApi:
         assert profile['launcher_categories']['recipes'] == 'business'
         assert profile['launcher_categories']['stats'] == 'analytics'
 
+    def test_the_warehouse_mode_leads_with_the_warehouse(self, client, auth_headers):
+        """Warehouse stands in the first section, beside Inventory."""
+        response = client.get('/api/v1/profiles/equipment_wms', headers=auth_headers)
+        assert response.status_code == 200
+
+        assert response.json()['launcher_categories']['warehouse'] == 'core'
+
     def test_clean_core_profile_has_empty_launcher_categories(
         self, client, auth_headers
     ):
