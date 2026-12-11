@@ -25,6 +25,7 @@ from app.core.exceptions import (
 from app.core.module_sdk import PaginatedResponse
 from app.i18n.service import get_current_lang
 
+from ._types import HasId
 from .models import PickingSession
 from .schemas import (
     CookingHistoryItem,
@@ -103,7 +104,7 @@ def register_picking_routes(router: APIRouter) -> None:
         session_id: UUID,
         data: PickingScanRequest,
         current_user: UserContextDTO = Depends(get_current_user_context),
-        current_user_model: Any = Depends(get_current_user),
+        current_user_model: HasId = Depends(get_current_user),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
         once: Idempotency = Depends(idempotency),

@@ -19,6 +19,7 @@ from app.core.contracts import ProductTemplateCandidateDTO
 from app.core.exceptions import ServiceRejectionError
 
 from ._allergens import infer_allergens
+from ._types import ExportedRecipe, PreviewData
 from .models import Recipe
 from .schemas import RecipeCreate, RecipeIngredientCreate
 from .services import create_recipe
@@ -30,7 +31,7 @@ _EXPORT_VERSION = 1
 # ---------------------------------------------------------------------------
 
 
-def export_recipe_json(recipe: Recipe) -> dict[str, Any]:
+def export_recipe_json(recipe: Recipe) -> ExportedRecipe:
     """Return a portable JSON dict for the given Recipe ORM object."""
     return {
         '_export_version': _EXPORT_VERSION,
@@ -58,13 +59,13 @@ def export_recipe_json(recipe: Recipe) -> dict[str, Any]:
     }
 
 
-def export_recipe_schema_org(recipe: Recipe) -> dict[str, Any]:
+def export_recipe_schema_org(recipe: Recipe) -> dict[str, object]:
     """Return Schema.org Recipe JSON-LD dict."""
     ingredients_text = [
         f'{float(ing.quantity)} {ing.uom.symbol if ing.uom else ""} {ing.name}'.strip()
         for ing in recipe.ingredients
     ]
-    result: dict[str, Any] = {
+    result: dict[str, object] = {
         '@context': 'https://schema.org',
         '@type': 'Recipe',
         'name': recipe.name,
@@ -218,7 +219,7 @@ async def import_recipe(
     *,
     data: dict[str, Any] | None = None,
     url: str | None = None,
-    organization_settings: dict[str, Any] | None = None,
+    organization_settings: dict[str, object] | None = None,
 ) -> Recipe:
     """Import a recipe and persist it.  Returns the new Recipe ORM object."""
     if import_format == 'json':
@@ -265,8 +266,8 @@ async def preview_import(
     *,
     data: dict[str, Any] | None = None,
     url: str | None = None,
-    organization_settings: dict[str, Any] | None = None,
-) -> dict[str, Any]:
+    organization_settings: dict[str, object] | None = None,
+) -> PreviewData:
     """Parse a recipe without persisting.  Returns a preview dict.
 
     The preview includes ``original_text`` for each ingredient so the user

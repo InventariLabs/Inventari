@@ -10,6 +10,7 @@ import httpx
 from app.core.logging import get_logger
 from app.core.public_api.llm import extract_json_object
 
+from ._types import UsageContext
 from .ingredient_parser_llm import _LANG_NAMES
 
 if TYPE_CHECKING:
@@ -60,7 +61,7 @@ async def translate_recipe_metadata_async(
     org_id: UUID,
     title: str,
     instructions: str | None,
-    usage_ctx: dict[str, Any] | None = None,
+    usage_ctx: UsageContext | None = None,
 ) -> tuple[str, str | None]:
     """Async, registry-backed translation of recipe title + instructions.
 

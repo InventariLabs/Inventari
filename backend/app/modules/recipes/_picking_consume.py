@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from decimal import ROUND_FLOOR, Decimal
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import select
@@ -19,6 +19,7 @@ from app.core.exceptions import ServiceRejectionError
 from app.core.public_api import core_api
 
 from ._picking_fefo import _resolve_user_id
+from ._types import HasId, MoveReference
 from .models import PickingSessionItem
 
 if TYPE_CHECKING:
@@ -28,7 +29,9 @@ if TYPE_CHECKING:
 PICKING_MOVE_REFERENCE_TYPE = 'recipe_picking'
 
 
-def picking_move_reference(history_changes: dict[str, Any] | None) -> dict[str, Any]:
+def picking_move_reference(
+    history_changes: dict[str, object] | None,
+) -> MoveReference:
     """The ledger reference for a pick, read off the history it already writes.
 
     Without it the movement is filed under the record it changed, and the
@@ -91,7 +94,7 @@ async def load_or_lock_session_item(
 
 
 async def takes_for_pick(
-    db: AsyncSession, scanned_item: ItemDTO, needed: Decimal, user: Any
+    db: AsyncSession, scanned_item: ItemDTO, needed: Decimal, user: HasId
 ) -> list[tuple[ItemDTO, Decimal]]:
     """The records a pick is taken from, and how much from each, in order.
 
@@ -129,8 +132,8 @@ async def consume_for_picking(
     db: AsyncSession,
     scanned_item: ItemDTO,
     remaining_needed: Decimal,
-    user: Any,
-    history_changes: dict[str, Any] | None = None,
+    user: HasId,
+    history_changes: dict[str, object] | None = None,
 ) -> tuple[Decimal, Decimal, Decimal | None]:
     """Decrement the item's quantity and record consumption.
 

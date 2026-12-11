@@ -30,6 +30,8 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.contracts import ItemDTO, ProductTemplateDTO, UomDTO
 from app.core.public_api import core_api
 from app.core.uom_resolver import canonical_unit_symbol
@@ -104,7 +106,7 @@ class StockContext:
 
 
 async def build_stock_context(
-    db: Any,
+    db: AsyncSession,
     ingredients: list[RecipeIngredient],
     organization_id: UUID,
 ) -> StockContext:
@@ -189,7 +191,7 @@ async def build_stock_context(
 
 
 async def _household_conversions(
-    db: Any,
+    db: AsyncSession,
     ingredients: list[RecipeIngredient],
     organization_id: UUID,
     uoms_by_id: dict[UUID, UomDTO],
@@ -232,7 +234,7 @@ async def _match_keys_to_catalog(
 
 
 async def get_recipe_availability(
-    db: Any,
+    db: AsyncSession,
     recipe: Recipe,
     organization_id: UUID,
     servings_requested: int | Decimal,
@@ -561,7 +563,7 @@ def _check_ingredient_availability(
 
 
 async def _find_available_items(
-    db: Any,
+    db: AsyncSession,
     ingredient: RecipeIngredient,
     organization_id: UUID,
 ) -> list[ItemDTO]:
@@ -596,35 +598,35 @@ def stock_coverage(recipe: Recipe, avail: RecipeAvailability) -> tuple[int, int]
     return available, len(required)
 
 
-def _availability_summary(recipe: Recipe, avail: RecipeAvailability) -> dict[str, Any]:
+def _availability_summary(recipe: Recipe, avail: RecipeAvailability) -> RecipeList:
     """One recipe as the list sees it, with the availability numbers attached."""
     optional_ids = {i.id for i in recipe.ingredients if i.is_optional}
     required = [i for i in avail.ingredients if i.ingredient_id not in optional_ids]
     available, total = stock_coverage(recipe, avail)
-    recipe_data = RecipeList.model_validate(recipe).model_dump()
-    recipe_data['ingredients_total'] = total
-    recipe_data['ingredients_available'] = available
+    summary = RecipeList.model_validate(recipe)
+    summary.ingredients_total = total
+    summary.ingredients_available = available
     # The third answer the card owes the reader: lines whose measure could
     # not be put on one scale with the shelf's. Neither "have" nor "missing"
     # — counted out of both, and named.
-    recipe_data['ingredients_incomparable'] = sum(
+    summary.ingredients_incomparable = sum(
         1 for i in required if i.status == 'incomparable'
     )
     # Short counts as missing here: the card names what stands between the
     # reader and cooking this, and half a bottle of milk stands there too.
-    recipe_data['missing_names'] = [
+    summary.missing_names = [
         i.name for i in required if i.status in ('missing', 'insufficient')
     ]
-    recipe_data['match_percentage'] = avail.match_percentage
-    return recipe_data
+    summary.match_percentage = avail.match_percentage
+    return summary
 
 
 async def annotate_recipes_with_availability(
-    db: Any,
+    db: AsyncSession,
     recipes: list[Recipe],
     organization_id: UUID,
     servings: int | None = None,
-) -> list[dict[str, Any]]:
+) -> list[RecipeList]:
     """Attach the availability summary to a page of recipes.
 
     The list card renders ``ingredients_available`` from the same answer as the
@@ -650,12 +652,12 @@ async def annotate_recipes_with_availability(
 
 
 async def get_available_recipes(
-    db: Any,
+    db: AsyncSession,
     organization_id: UUID,
     min_match: float = 1.0,
     servings: int | None = None,
     tags: list[str] | None = None,
-) -> list[dict[str, Any]]:
+) -> list[RecipeList]:
     """Recipes whose ingredients are on the shelf, with their summary.
 
     The default answers the question the module exists for — what could be
@@ -667,6 +669,6 @@ async def get_available_recipes(
     annotated = await annotate_recipes_with_availability(
         db, list(recipes), organization_id, servings
     )
-    result = [r for r in annotated if r['match_percentage'] >= min_match]
-    result.sort(key=lambda r: r['match_percentage'], reverse=True)
-    return result
+    matched = [(r.match_percentage or 0.0, r) for r in annotated]
+    matched.sort(key=lambda pair: pair[0], reverse=True)
+    return [recipe for share, recipe in matched if share >= min_match]

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from datetime import UTC, datetime
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import and_, delete, select
@@ -185,7 +184,7 @@ async def list_recipes(
     return await paginate_async(db, stmt, limit=limit, offset=offset)
 
 
-def _ingredient_values(ing_data: RecipeIngredientCreate, idx: int) -> dict[str, Any]:
+def _ingredient_values(ing_data: RecipeIngredientCreate, idx: int) -> dict[str, object]:
     """The writable columns of one ingredient, for both insert and update."""
     return {
         'template_id': ing_data.template_id,

@@ -60,7 +60,7 @@ def _validate_external_url(url: str) -> None:
         raise catalogue_refusal('invalid_url_missing_host') from exc
 
 
-async def _get_org_settings(db: AsyncSession, org_id: UUID) -> dict[str, Any] | None:
+async def _get_org_settings(db: AsyncSession, org_id: UUID) -> dict[str, object] | None:
     return await core_api.organizations.get_settings_async(db, org_id)
 
 
@@ -102,9 +102,7 @@ def register_crud_routes(router: APIRouter) -> None:  # noqa: C901 - route regis
             sort=sort,
         )
         annotated = await annotate_recipes_with_availability(db, list(recipes), org_id)
-        return PaginatedResponse.from_slice(
-            [RecipeList.model_validate(row) for row in annotated], offset, limit, total
-        )
+        return PaginatedResponse.from_slice(annotated, offset, limit, total)
 
     @router.post(
         '/bulk-delete',
@@ -150,14 +148,15 @@ def register_crud_routes(router: APIRouter) -> None:  # noqa: C901 - route regis
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> PaginatedResponse[dict[str, Any]]:
+    ) -> PaginatedResponse[dict[str, object]]:
         tags_list = [t.strip() for t in tags.split(',')] if tags else None
         from .services import get_available_recipes
 
         recipes = await get_available_recipes(
             db, org_id, min_match=min_match, servings=servings, tags=tags_list
         )
-        return PaginatedResponse.from_full_list(recipes, offset=offset, limit=limit)
+        rows: list[dict[str, object]] = [recipe.model_dump() for recipe in recipes]
+        return PaginatedResponse.from_full_list(rows, offset=offset, limit=limit)
 
     @router.get('/{recipe_id}', response_model=RecipeSchema)
     async def get_recipe_endpoint(
