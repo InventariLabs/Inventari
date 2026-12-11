@@ -191,7 +191,7 @@ async def _flush_new_template_async(
                 'barcode_already_exists', barcode=barcode
             ) from exc
         if tpl.sku and 'uq_templates_org_sku' in str(exc.orig):
-            raise ServiceRejectionError('sku_in_use', sku=tpl.sku) from exc
+            raise ConflictRejectionError('sku_in_use', sku=tpl.sku) from exc
         raise
 
 

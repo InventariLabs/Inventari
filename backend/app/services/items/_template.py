@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import (
+    ConflictRejectionError,
     EntityNotFoundError,
     ServiceRejectionError,
 )
@@ -158,7 +159,7 @@ async def refuse_sku_in_use_async(
     if except_template_id is not None:
         stmt = stmt.where(ProductTemplate.id != except_template_id)
     if await db.scalar(stmt.limit(1)) is not None:
-        raise ServiceRejectionError('sku_in_use', sku=sku)
+        raise ConflictRejectionError('sku_in_use', sku=sku)
 
 
 async def _write_card_sku_async(

@@ -14,11 +14,11 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
-- **Breaking** (API clients): a name that is already taken answers 409 for
-  every kind of record, as partners, storage locations and recipes do. Creating
-  or renaming a category, a role, a storage type or a rental kit with a taken
-  name answered 400, and so did a product barcode that another product holds.
-  Deleting a location that still has items in it answers 409, like the other
+- **Breaking** (API clients): a name or an identifier that is already taken
+  answers 409, as partners, storage locations and recipes do. Creating or
+  renaming a category, a role, a storage type or a rental kit with a taken
+  name answered 400, and so did a barcode, SKU or serial number that another
+  item or product holds. Deleting a location that still has items in it answers 409, like the other
   reasons a location cannot be deleted, and so does every write refused by a
   closed inventory period and a partner refused for a taken name wherever it
   is created. A client that branched on 400 for these must accept 409; the

@@ -13,6 +13,7 @@ from app.core.contracts import UserContextDTO
 from app.core.db_utils import hit_constraint
 from app.core.events import SystemEvent, TenantEventPayload, event_bus
 from app.core.exceptions import (
+    ConflictRejectionError,
     EntityNotFoundError,
     ServiceRejectionError,
 )
@@ -211,7 +212,7 @@ async def _ensure_serial_unique_async(
         stmt = stmt.where(Item.id != exclude_item_id)
     duplicate = await db.scalar(stmt)
     if duplicate:
-        raise ServiceRejectionError('serial_number_exists', serial_number=sn)
+        raise ConflictRejectionError('serial_number_exists', serial_number=sn)
 
 
 async def _ensure_barcode_unique_async(
@@ -245,7 +246,7 @@ async def _ensure_barcode_unique_async(
 
 def refuse_taken_barcode(barcode: str) -> NoReturn:
     """The one sentence a taken code is refused with, whichever carrier has it."""
-    raise ServiceRejectionError('barcode_in_use', barcode=barcode)
+    raise ConflictRejectionError('barcode_in_use', barcode=barcode)
 
 
 async def _validate_quantity_precision_async(
@@ -425,7 +426,7 @@ async def _insert_the_record_async(db: AsyncSession, item: Item) -> None:
         if barcode and hit_constraint(exc, 'uq_items_org_barcode_active'):
             refuse_taken_barcode(barcode)
         if serial and hit_constraint(exc, 'uq_items_org_serial'):
-            raise ServiceRejectionError(
+            raise ConflictRejectionError(
                 'serial_number_exists', serial_number=serial
             ) from exc
         raise
