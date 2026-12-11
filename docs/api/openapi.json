@@ -12371,6 +12371,18 @@
             "description": "Only locations that set product fields of their own: what the import dialog offers as columns."
           },
           {
+            "name": "tracks_price",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Only locations that track Price, themselves or from a level above: how the import dialog asks whether to offer the purchase price.",
+              "default": false,
+              "title": "Tracks Price"
+            },
+            "description": "Only locations that track Price, themselves or from a level above: how the import dialog asks whether to offer the purchase price."
+          },
+          {
             "name": "exclude_held_back",
             "in": "query",
             "required": false,
@@ -62919,7 +62931,7 @@
           "qty"
         ],
         "title": "IngredientInput",
-        "description": "How much of one ingredient of the recipe went in; 0 says none did.\n\nA line that stands for a class (\"Meat class I\") may be filled with another\nproduct than its own: ``template_id`` is then the product that went in, and\n``fills`` the line's own product, which names the line."
+        "description": "How much of one ingredient of the recipe went in; 0 says none did.\n\nA line that stands for a class (\"Meat class I\") may be filled with another\nproduct than its own: ``template_id`` is then the product that went in, and\n``fills`` the line's own product, which names the line. One product may\nfill several lines: a cut trimmed into two classes is stated once for each."
       },
       "IngredientLotChoice": {
         "properties": {
@@ -63122,7 +63134,7 @@
           "ingredients"
         ],
         "title": "IngredientRunInput",
-        "description": "What went into a run: every ingredient of the recipe, once each."
+        "description": "What went into a run: every line of the recipe, once each."
       },
       "IngredientRunRead": {
         "properties": {
@@ -65794,6 +65806,17 @@
           "code": {
             "type": "string",
             "title": "Code"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
           },
           "member_count": {
             "type": "integer",

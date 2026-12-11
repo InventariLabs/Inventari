@@ -73,12 +73,18 @@ interface TabsListProps extends React.ComponentPropsWithoutRef<
    * screen. On by default — see the comment on the class below.
    */
   scrollable?: boolean;
+  /**
+   * Tabs that do not fit one line break onto the next, so every label is read
+   * whole and the selected one is on screen without a swipe. For a page's own
+   * handful of sections; a bar inside a tight header keeps scrolling.
+   */
+  wrap?: boolean;
 }
 
 const TabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
   TabsListProps
->(({ className, scrollable = true, ...props }, ref) => (
+>(({ className, scrollable = true, wrap = false, ...props }, ref) => (
   <TabsPrimitive.List
     ref={ref}
     className={cn(
@@ -110,6 +116,7 @@ const TabsList = React.forwardRef<
       // `ScrollRow` on a bare row has to draw for itself.
       scrollable &&
         "max-w-full overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+      wrap && "flex-wrap",
       className,
     )}
     {...props}

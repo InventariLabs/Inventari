@@ -208,7 +208,7 @@
       "disambiguation": "Vários itens encontrados — selecione um:",
       "candidate_opened": "Aberto",
       "candidate_opened_on": "Aberto em {{date}}",
-      "open_versus_sealed_hint": "Uma embalagem aberta e outra lacrada que vence antes — a data mais próxima é sugerida, mas a escolha é sua.",
+      "open_versus_sealed_hint": "Uma embalagem aberta e outra lacrada que vence antes — a embalagem aberta é sugerida, mas a escolha é sua.",
       "unit_mismatch": "As unidades não correspondem para {{ingredient}}: a receita pede {{required}} para {{available}} na prateleira (nada foi retirado).",
       "unit_mismatch_hint": "Informe no produto quanto pesa ou contém uma unidade de estoque e escaneie de novo."
     },

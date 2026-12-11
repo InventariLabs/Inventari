@@ -18474,7 +18474,8 @@ export interface components {
          *
          *     A line that stands for a class ("Meat class I") may be filled with another
          *     product than its own: ``template_id`` is then the product that went in, and
-         *     ``fills`` the line's own product, which names the line.
+         *     ``fills`` the line's own product, which names the line. One product may
+         *     fill several lines: a cut trimmed into two classes is stated once for each.
          */
         IngredientInput: {
             /**
@@ -18572,7 +18573,7 @@ export interface components {
         };
         /**
          * IngredientRunInput
-         * @description What went into a run: every ingredient of the recipe, once each.
+         * @description What went into a run: every line of the recipe, once each.
          */
         IngredientRunInput: {
             /**
@@ -19535,6 +19536,8 @@ export interface components {
             name: string;
             /** Code */
             code: string;
+            /** Note */
+            note?: string | null;
             /** Member Count */
             member_count: number;
             /** Summary */
@@ -39783,6 +39786,8 @@ export interface operations {
                 type_ids?: string[] | null;
                 /** @description Only locations that set product fields of their own: what the import dialog offers as columns. */
                 with_fields?: boolean;
+                /** @description Only locations that track Price, themselves or from a level above: how the import dialog asks whether to offer the purchase price. */
+                tracks_price?: boolean;
                 /** @description Hide the locations goods are not kept in (a receiving area, a quarantine location, and everything inside them): what a picker offers for goods that are to stay where they are put. */
                 exclude_held_back?: boolean;
                 /** @description Count the records in each location. A picker offering places passes false: the counts are an aggregate over the records and no row of it prints one. The counts then read zero. */

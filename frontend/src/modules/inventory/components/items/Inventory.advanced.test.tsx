@@ -257,22 +257,32 @@ describe("BulkEditModal", () => {
     inventoryValue.shown = true;
   });
 
-  // A bulk edit writes the purchase price into every selected record, so it
-  // follows the same switch as the item form: where stock value is not
-  // shown the price feeds nothing on screen, and the edit does not offer it.
+  // A bulk edit writes the purchase price into every selected record: with
+  // the switch off the row appears where a selected record's location tracks
+  // Price, and the screen below has none to name.
   it("offers the price where the inventory value is shown", () => {
     render(
-      <BulkEditModal itemIds={["a"]} onClose={onClose} onSuccess={onSuccess} />,
+      <BulkEditModal
+        itemIds={["a"]}
+        locationIds={[]}
+        onClose={onClose}
+        onSuccess={onSuccess}
+      />,
     );
     expect(
       screen.getByRole("checkbox", { name: /Price \(PLN\)/ }),
     ).toBeInTheDocument();
   });
 
-  it("does not offer the price where the inventory value is not shown", () => {
+  it("does not offer the price where the switch is off and no location tracks it", () => {
     inventoryValue.shown = false;
     render(
-      <BulkEditModal itemIds={["a"]} onClose={onClose} onSuccess={onSuccess} />,
+      <BulkEditModal
+        itemIds={["a"]}
+        locationIds={[]}
+        onClose={onClose}
+        onSuccess={onSuccess}
+      />,
     );
     expect(
       screen.queryByRole("checkbox", { name: /Price \(PLN\)/ }),
@@ -284,6 +294,7 @@ describe("BulkEditModal", () => {
     render(
       <BulkEditModal
         itemIds={["a", "b", "c"]}
+        locationIds={[]}
         onClose={onClose}
         onSuccess={onSuccess}
       />,
@@ -294,7 +305,12 @@ describe("BulkEditModal", () => {
 
   it("calls onClose when close button is clicked", () => {
     render(
-      <BulkEditModal itemIds={["a"]} onClose={onClose} onSuccess={onSuccess} />,
+      <BulkEditModal
+        itemIds={["a"]}
+        locationIds={[]}
+        onClose={onClose}
+        onSuccess={onSuccess}
+      />,
     );
     fireEvent.click(screen.getByLabelText("Close"));
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -302,7 +318,12 @@ describe("BulkEditModal", () => {
 
   it('renders "Apply changes" submit button', () => {
     render(
-      <BulkEditModal itemIds={["a"]} onClose={onClose} onSuccess={onSuccess} />,
+      <BulkEditModal
+        itemIds={["a"]}
+        locationIds={[]}
+        onClose={onClose}
+        onSuccess={onSuccess}
+      />,
     );
     expect(screen.getByText("Apply changes")).toBeInTheDocument();
   });
@@ -312,7 +333,12 @@ describe("BulkEditModal", () => {
     // glyph aloud and the wording could not travel without it. The icon is
     // decorative: the adjacent text already says "Warning".
     const { container } = render(
-      <BulkEditModal itemIds={["a"]} onClose={onClose} onSuccess={onSuccess} />,
+      <BulkEditModal
+        itemIds={["a"]}
+        locationIds={[]}
+        onClose={onClose}
+        onSuccess={onSuccess}
+      />,
     );
 
     const label = screen.getByText("Warning:");
@@ -325,7 +351,12 @@ describe("BulkEditModal", () => {
 
   it("renders field toggle checkboxes", () => {
     render(
-      <BulkEditModal itemIds={["a"]} onClose={onClose} onSuccess={onSuccess} />,
+      <BulkEditModal
+        itemIds={["a"]}
+        locationIds={[]}
+        onClose={onClose}
+        onSuccess={onSuccess}
+      />,
     );
     expect(screen.getByText("Location")).toBeInTheDocument();
     expect(screen.getByText("Category")).toBeInTheDocument();
@@ -358,7 +389,12 @@ describe("BulkEditModal", () => {
     });
 
     render(
-      <BulkEditModal itemIds={["a"]} onClose={onClose} onSuccess={onSuccess} />,
+      <BulkEditModal
+        itemIds={["a"]}
+        locationIds={[]}
+        onClose={onClose}
+        onSuccess={onSuccess}
+      />,
     );
     fireEvent.click(screen.getByText("Category"));
 

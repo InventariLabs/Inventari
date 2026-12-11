@@ -10,11 +10,12 @@ import { useShowInventoryValue } from "@/modules/shared/hooks/useShowInventoryVa
 import { useScopedCategories } from "@/modules/shared/hooks/useCategories";
 import { categoryLabel } from "@/lib/i18nHelpers";
 import { useBulkUpdateItems } from "@/modules/inventory/hooks/useItemMutations";
+import { locationTracksPrice } from "@/modules/inventory/hooks/computeFieldDefinitions";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { DateInput } from "@/components/ui/DateInput";
 import { NativeSelect } from "@/components/ui/NativeSelect";
-import { LocationCombobox } from "@/module-sdk";
+import { LocationCombobox, useLocationsById } from "@/module-sdk";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Sheet, SheetActions, SheetFooter } from "@/components/ui/Sheet";
 
@@ -25,6 +26,9 @@ type BulkFormData = Omit<ItemUpdate, "purchase_price"> & {
 
 interface Props {
   itemIds: string[];
+  /** The places the selected records stand in — the price row follows the
+   *  fields those places track. */
+  locationIds: string[];
   onClose: () => void;
   onSuccess: () => void;
 }
@@ -57,16 +61,19 @@ function BulkEditWarning({ count }: { count: number }) {
 }
 
 /**
- * The price row. The price feeds the stock value, so where the organization
- * does not show that value the item form drops the field and the bulk edit
- * drops this row: nothing on screen would read the figure back.
+ * The price row. A product's purchase price follows the fields its location
+ * tracks, so the row is offered where any selected record stands in a place
+ * that tracks Price — itself or on a level above — even with "Show inventory
+ * value" off, which hides aggregated stock value only.
  */
 function BulkPriceField({
+  show,
   enabled,
   onToggle,
   value,
   onChange,
 }: {
+  show: boolean;
   enabled: boolean;
   onToggle: () => void;
   value: BulkFormData["purchase_price"];
@@ -74,8 +81,7 @@ function BulkPriceField({
 }) {
   const { t } = useTranslation("items");
   const currency = useOrganizationCurrency();
-  const showInventoryValue = useShowInventoryValue();
-  if (!showInventoryValue) return null;
+  if (!show) return null;
   return (
     <div className="space-y-2">
       <Checkbox
@@ -104,8 +110,18 @@ function BulkPriceField({
   );
 }
 
-export default function BulkEditModal({ itemIds, onClose, onSuccess }: Props) {
+export default function BulkEditModal({
+  itemIds,
+  locationIds,
+  onClose,
+  onSuccess,
+}: Props) {
   const { t } = useTranslation(["items", "common", "categories"]);
+  const showInventoryValue = useShowInventoryValue();
+  const { byId: selectedPlaces } = useLocationsById(locationIds);
+  const showPrice =
+    showInventoryValue ||
+    locationIds.some((id) => locationTracksPrice(selectedPlaces.get(id)));
 
   // Track which fields should be updated
   const [enabledFields, setEnabledFields] = useState<Record<string, boolean>>({
@@ -318,6 +334,7 @@ export default function BulkEditModal({ itemIds, onClose, onSuccess }: Props) {
         </div>
 
         <BulkPriceField
+          show={showPrice}
           enabled={enabledFields.purchase_price}
           onToggle={() => toggleField("purchase_price")}
           value={formData.purchase_price}

@@ -182,7 +182,9 @@ function IngredientRow({
         {units.length > 1 && (
           <NativeSelect
             wrapperClassName="w-28 shrink-0"
-            aria-label={t("fromIngredients.unitOf", { name: line.name })}
+            aria-label={t("fromIngredients.unitOf", {
+              name: product?.name ?? line.name,
+            })}
             value={uomId ?? ""}
             onChange={(e) => run.setUnit(line.template_id, e.target.value)}
           >

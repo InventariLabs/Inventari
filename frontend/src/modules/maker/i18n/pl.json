@@ -678,6 +678,7 @@
     "addStockTitle": "Dodaj, co masz",
     "addStockHint": "Ile masz i ile to kosztowało. Z tego liczymy koszt partii; cenę możesz pominąć.",
     "location": "Miejsce",
+    "locationPlaceholder": "Wybierz miejsce",
     "noLocations": "Brak dostępnego miejsca",
     "quantity": "Ilość",
     "paid": "Zapłacono",

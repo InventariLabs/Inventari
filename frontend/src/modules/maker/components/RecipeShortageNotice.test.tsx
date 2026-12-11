@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { signInWith, signOut } from "@/test/auth";
 import { RecipeShortageNotice } from "./RecipeShortageNotice";
@@ -238,7 +244,7 @@ describe("RecipeShortageNotice", () => {
     );
   });
 
-  it("asks what was bought and what was paid, and records the price of one gram", async () => {
+  it("asks what was bought and what was paid, and reads the gram price per kilogram", async () => {
     addStock.mockResolvedValue(undefined);
     renderNotice({ availability: allspice });
     fireEvent.click(screen.getByTestId("maker-recipe-add-stock"));
@@ -256,8 +262,10 @@ describe("RecipeShortageNotice", () => {
     fireEvent.change(screen.getByTestId("maker-add-stock-paid"), {
       target: { value: "2.50" },
     });
+    // A bag priced per gram is read back per kilogram, the unit a receipt
+    // and the stock screens quote: 2.50 for 20 g is 125 a kilogram.
     expect(screen.getByTestId("maker-add-stock-rate").textContent).toMatch(
-      /0\.125.*g/,
+      /125\.00.*kg/,
     );
     fireEvent.click(screen.getByTestId("maker-add-stock-save"));
 
@@ -269,6 +277,85 @@ describe("RecipeShortageNotice", () => {
         quantity: "20",
         purchase_price: "0.125",
       }),
+    );
+  });
+
+  it("reads a receipt's sum back as the price per kilogram, not a rounded gram", () => {
+    renderNotice({
+      availability: {
+        ...allspice,
+        ingredients: [
+          {
+            ...allspice.ingredients[0],
+            child_template_name: "Boczek wieprzowy surowy bez skóry",
+            to_buy: "1000",
+            to_buy_uom_symbol: "g",
+          },
+        ],
+      },
+    });
+    fireEvent.click(screen.getByTestId("maker-recipe-add-stock"));
+
+    fireEvent.change(screen.getByTestId("maker-add-stock-quantity"), {
+      target: { value: "1000" },
+    });
+    fireEvent.change(screen.getByTestId("maker-add-stock-paid"), {
+      target: { value: "6.99" },
+    });
+
+    const rate = screen.getByTestId("maker-add-stock-rate");
+    expect(rate.textContent).toMatch(/6\.99.*kg/);
+    expect(rate.textContent).not.toMatch(/0\.007/);
+  });
+
+  it("keeps a long ingredient name whole on a phone instead of cutting it", () => {
+    const longName = "Boczek wieprzowy surowy bez skóry";
+    renderNotice({
+      availability: {
+        ...allspice,
+        ingredients: [
+          { ...allspice.ingredients[0], child_template_name: longName },
+        ],
+      },
+    });
+    fireEvent.click(screen.getByTestId("maker-recipe-add-stock"));
+
+    const name = within(screen.getByTestId("maker-add-stock-row")).getByText(
+      longName,
+    );
+    expect(name.className).toContain("[overflow-wrap:anywhere]");
+    expect(name.className).not.toContain("truncate");
+  });
+
+  it("asks where the stock goes instead of taking the first of several places", async () => {
+    useStorages.mockReturnValue({
+      data: [
+        { id: "freezer", name: "Freezer" },
+        { id: "pantry", name: "Pantry" },
+      ],
+      isLoading: false,
+    });
+    addStock.mockResolvedValue(undefined);
+    renderNotice({ availability: allspice });
+    fireEvent.click(screen.getByTestId("maker-recipe-add-stock"));
+
+    const place = screen.getByTestId("maker-add-stock-location");
+    expect(place).toHaveValue("");
+    expect(
+      screen.getByRole("option", { name: "Choose a location" }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("maker-add-stock-save")).toBeDisabled();
+
+    fireEvent.change(place, { target: { value: "pantry" } });
+    fireEvent.change(screen.getByTestId("maker-add-stock-quantity"), {
+      target: { value: "5" },
+    });
+    fireEvent.click(screen.getByTestId("maker-add-stock-save"));
+
+    await waitFor(() =>
+      expect(addStock).toHaveBeenCalledWith(
+        expect.objectContaining({ location_id: "pantry" }),
+      ),
     );
   });
 

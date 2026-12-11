@@ -27,7 +27,8 @@ class IngredientInput(BaseModel):
 
     A line that stands for a class ("Meat class I") may be filled with another
     product than its own: ``template_id`` is then the product that went in, and
-    ``fills`` the line's own product, which names the line.
+    ``fills`` the line's own product, which names the line. One product may
+    fill several lines: a cut trimmed into two classes is stated once for each.
     """
 
     template_id: UUID
@@ -36,20 +37,25 @@ class IngredientInput(BaseModel):
     uom_id: UUID | None = None
     fills: UUID | None = None
 
+    @property
+    def line_product(self) -> UUID:
+        """The recipe line's own product, which names the line."""
+        return self.fills or self.template_id
 
-def _each_once(inputs: list[IngredientInput]) -> list[IngredientInput]:
-    if len({each.template_id for each in inputs}) != len(inputs):
+
+def _each_line_once(inputs: list[IngredientInput]) -> list[IngredientInput]:
+    if len({each.line_product for each in inputs}) != len(inputs):
         raise ServiceRejectionError('production_estimate_ingredient_twice')
     return inputs
 
 
 class IngredientRunInput(BaseModel):
-    """What went into a run: every ingredient of the recipe, once each."""
+    """What went into a run: every line of the recipe, once each."""
 
     method: EstimateMethod
     ingredients: list[IngredientInput] = Field(min_length=1, max_length=500)
 
-    _once = field_validator('ingredients')(_each_once)
+    _once = field_validator('ingredients')(_each_line_once)
 
 
 class EstimateRequest(BaseModel):
@@ -67,7 +73,7 @@ class EstimateRequest(BaseModel):
     @field_validator('ingredients')
     @classmethod
     def _once(cls, value: list[IngredientInput] | None) -> list[IngredientInput] | None:
-        return None if value is None else _each_once(value)
+        return None if value is None else _each_line_once(value)
 
 
 class UnitOption(BaseModel):

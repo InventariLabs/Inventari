@@ -208,7 +208,7 @@
       "disambiguation": "Mehrere Artikel gefunden – einen auswählen:",
       "candidate_opened": "Geöffnet",
       "candidate_opened_on": "Geöffnet am {{date}}",
-      "open_versus_sealed_hint": "Eine geöffnete Packung und eine verschlossene mit früherem Datum – vorgeschlagen wird das frühere Datum, die Wahl liegt bei Ihnen.",
+      "open_versus_sealed_hint": "Eine geöffnete Packung und eine verschlossene mit früherem Datum – vorgeschlagen wird die geöffnete Packung, die Wahl liegt bei Ihnen.",
       "unit_mismatch": "Einheiten passen nicht für {{ingredient}}: Das Rezept verlangt {{required}} bei {{available}} im Bestand (es wurde nichts entnommen).",
       "unit_mismatch_hint": "Hinterlegen Sie am Produkt, wie viel eine Bestandseinheit wiegt oder fasst, und scannen Sie erneut."
     },

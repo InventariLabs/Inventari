@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Plus, SearchX } from "lucide-react";
+import { CalendarPlus, Plus, SearchX } from "lucide-react";
 
 import {
   EmptyState,
@@ -34,6 +34,7 @@ export default function BookingsPage() {
   const [params] = useSearchParams();
   const partnerId = params.get("partner_id") ?? undefined;
   const itemId = params.get("item_id") ?? undefined;
+  const filtered = Boolean(search.trim() || status || partnerId || itemId);
   const bookings = useBookings({
     search: search.trim() || undefined,
     status: status || undefined,
@@ -105,7 +106,23 @@ export default function BookingsPage() {
       <QueryResult query={bookings}>
         {(page) => (
           <>
-            {page.items.length === 0 ? (
+            {page.items.length === 0 && !filtered ? (
+              <EmptyState
+                icon={CalendarPlus}
+                title={t("bookings.nothingYet")}
+                description={t("bookings.nothingYetHint")}
+                primaryAction={
+                  canWrite ? (
+                    <Link
+                      to="/rentals/bookings/new"
+                      className={buttonVariants({ variant: "outline" })}
+                    >
+                      {t("today.newBooking")}
+                    </Link>
+                  ) : undefined
+                }
+              />
+            ) : page.items.length === 0 ? (
               <EmptyState
                 icon={SearchX}
                 title={t("bookings.empty")}

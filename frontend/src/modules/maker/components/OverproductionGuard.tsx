@@ -45,25 +45,24 @@ function putInAfterUsed(
   if (stored == null || used === undefined || used.rows.length === 0) {
     return stored;
   }
-  const stated = new Map<string, { put_in_qty?: string | null }>();
+  // By the product taken: one that filled two lines is a single row of the
+  // closing, and what it gave is both lines together.
+  const gave = new Map<string, number>();
   for (const line of order.from_ingredients?.ingredients ?? []) {
-    stated.set(line.template_id, line);
-    if (line.fills) stated.set(line.fills, line);
+    gave.set(
+      line.template_id,
+      (gave.get(line.template_id) ?? 0) + Number(line.put_in_qty ?? NaN),
+    );
   }
   let total = Number(stored);
   if (!Number.isFinite(total)) return stored;
   for (const { row, used: amount } of usedDifferences(used.rows, used.values)) {
-    const line = stated.get(row.templateId);
-    const linePutIn = Number(line?.put_in_qty);
+    const productPutIn = gave.get(row.templateId) ?? NaN;
     const start = row.taken / row.perStock;
-    if (
-      line?.put_in_qty == null ||
-      !Number.isFinite(linePutIn) ||
-      !(start > 0)
-    ) {
+    if (!Number.isFinite(productPutIn) || !(start > 0)) {
       return stored;
     }
-    total += linePutIn * (amount / row.perStock / start - 1);
+    total += productPutIn * (amount / row.perStock / start - 1);
   }
   return serverQty(total);
 }

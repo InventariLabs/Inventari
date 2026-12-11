@@ -135,6 +135,12 @@ async def get_storages(
         description='Only locations that set product fields of their own: '
         'what the import dialog offers as columns.',
     ),
+    tracks_price: bool = Query(
+        False,
+        description='Only locations that track Price, themselves or from a '
+        'level above: how the import dialog asks whether to offer the '
+        'purchase price.',
+    ),
     exclude_held_back: bool = Query(
         False,
         description='Hide the locations goods are not kept in (a receiving '
@@ -181,6 +187,7 @@ async def get_storages(
         top_level=top_level,
         type_ids=type_ids,
         with_fields=with_fields,
+        tracks_price=tracks_price,
         with_counts=counts,
         exclude_ids=held_back,
         offset=offset,

@@ -17,6 +17,7 @@ test.describe("Maker — a formula the records cannot cover", () => {
   let parent: { id: string; name: string };
   let child: { id: string; name: string };
   let recipe: { id: string; name: string };
+  let shelf: { id: string; name: string };
 
   test.beforeAll(async ({ playwright, baseURL }) => {
     ctx = await playwright.request.newContext({ baseURL });
@@ -45,7 +46,7 @@ test.describe("Maker — a formula the records cannot cover", () => {
     });
     // The notice, with its way to order, is for a recipe that is in use;
     // before the first batch there is one quiet line.
-    const shelf = await api.createStorage(token, {
+    shelf = await api.createStorage(token, {
       name: `E2E-Stock-Shelf-${stamp}`,
     });
     await api.createProductionOrder(token, {
@@ -83,6 +84,10 @@ test.describe("Maker — a formula the records cannot cover", () => {
     // the person knows what they have — and the price of one unit is worked
     // out from the two: 20 for 2.50 is 0.125 each, below a grosz or cent.
     await page.getByTestId("maker-recipe-add-stock").click();
+    // The place is the person's answer, not the first one in the list.
+    await page
+      .getByTestId("maker-add-stock-location")
+      .selectOption({ label: shelf.name });
     const quantity = page.getByTestId("maker-add-stock-quantity");
     const paid = page.getByTestId("maker-add-stock-paid");
     await expect(quantity).toHaveValue("");

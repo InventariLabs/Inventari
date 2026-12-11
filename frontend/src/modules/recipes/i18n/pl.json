@@ -26,7 +26,8 @@
     "sort_name": "Nazwa A-Z",
     "results_one": "wynik",
     "results_few": "wyniki",
-    "results_many": "wyników"
+    "results_many": "wyników",
+    "results_other": "wyniku"
   },
   "recipe": {
     "servings": "porcje",
@@ -227,7 +228,7 @@
       "disambiguation": "Znaleziono kilka pasujących przedmiotów — wybierz jeden:",
       "candidate_opened": "Otwarte",
       "candidate_opened_on": "Otwarte {{date}}",
-      "open_versus_sealed_hint": "Jest otwarte opakowanie i zamknięte z wcześniejszą datą — podpowiadamy wcześniejszą datę, wybór należy do Ciebie.",
+      "open_versus_sealed_hint": "Jest otwarte opakowanie i zamknięte z wcześniejszą datą — podpowiadamy otwarte opakowanie, wybór należy do Ciebie.",
       "unit_mismatch": "Niezgodne jednostki dla: {{ingredient}} — przepis prosi o {{required}} przy {{available}} na stanie (nic nie zdjęto).",
       "unit_mismatch_hint": "Zapisz przy produkcie, ile waży lub mieści jedna sztuka na stanie, i zeskanuj ponownie."
     },

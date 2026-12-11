@@ -646,6 +646,7 @@
     "addStockTitle": "Añadir lo que tienes",
     "addStockHint": "Cuánto tienes y cuánto costó. Con ello se calcula el coste de un lote; puedes omitir el precio.",
     "location": "Ubicación",
+    "locationPlaceholder": "Elegir una ubicación",
     "noLocations": "No hay ubicación disponible",
     "quantity": "Cantidad",
     "paid": "Pagado",

@@ -36,6 +36,34 @@ says what the release does rather than what changed since them.
   missing companion module the same way before and after you switch it on; and
   an always-on module shows one status badge, "Always on", instead of two.
 
+- A Google AI connection reads photographs again: each picture was closed
+  before the request left the server, so every request with a photo to Google
+  failed with "Operation on closed image" and neither photo scanning nor the
+  vision connection test could use it. The picture now stays open until the
+  request has been serialised.
+- The delivery log of a webhook shows what the server holds each time it is
+  opened, including the delivery a test just made. It kept the first answer
+  for five minutes, so the toast of a failed test sent the reader to a log
+  that still showed the rows from before it; a test, a reactivation and an
+  edit now refresh the log as well.
+- Adding the stock a recipe is short of asks which location it goes to instead
+  of taking the first one for every ingredient, keeps long ingredient names
+  whole on a phone, and reads the amount paid back as a price per kilogram or
+  litre that matches a receipt rather than a rounded price per gram. A German
+  sheet names the place "Lagerort", and the sheet no longer moves as each
+  price line appears.
+- Rentals screens are easier to read and harder to get wrong. Today, Calendar,
+  Bookings, Kits and Service blocks sit in the module bar under one heading,
+  and on a phone their tabs wrap instead of running off the edge, as do the
+  tabs of a partner's page and of the ingredient settings. An organization
+  with nothing in it yet is told how to add the first equipment or booking
+  instead of that nothing matches its filters, and the calendar has a New
+  booking button. A new booking, block or buffer rule starts with nothing
+  chosen, a block starts in the future, and deleting a block or a buffer rule
+  asks first. A kit card shows the kit's note, a booking page is headed by the
+  borrower and says why a reservation whose time has passed cannot be handed
+  out, very short loans can be read on the calendar, and the guide is written
+  around what you choose.
 - A shelf label request for locations that exist but have no code now says
   that and where to give one, instead of claiming no label was found.
   Warehouse → Locations names the selected places without a code before it
@@ -46,6 +74,18 @@ says what the release does rather than what changed since them.
   refused, and says how many were deleted and which stayed, with the reason.
   Deleting a label assigned to a product now points at Free label, which
   keeps the product, instead of only at deleting the product.
+- A production run started from its ingredients accepts one product on two
+  lines: a shoulder trimmed into meat class I and class II, or a class filled
+  with the product another line already takes. Both were refused with "An
+  ingredient is listed more than once". Closing the run asks about that
+  product once, and an amount used that differs is shared between its lines in
+  proportion to what went into each. The unit field of a class filled with
+  another product is now named after that product.
+- With **Show inventory value** off, editing products in bulk and importing
+  them still offer the purchase price where the records' location, or a
+  location above it, tracks Price, and an imported price is kept instead of
+  dropped. The switch's description now says that it hides aggregated stock
+  values, not a product's own purchase price.
 - Exporting the movement ledger, the stock on a date, the value statement or
   a batch trace no longer stalls the rest of the application while the
   spreadsheet is written. A 50,000-row movement export took about eight
@@ -78,11 +118,20 @@ says what the release does rather than what changed since them.
   supplier, custom unit, batch or user is refused, with the same "not found"
   answer as an id that does not exist. Built-in units and shared products work
   as before.
+- A document a module changes after confirmation is weighed for approval
+  again. Raising a dispatch past the value threshold now parks it for a new
+  sign-off instead of letting it post under the approval given for the
+  lighter document; a change that stays under the limit keeps it confirmed.
 - A module changing or cancelling the document it created in a closed
   inventory month now receives `DocumentChangeRefusedError` with the reason
   `invalid`, as it does for every other rule, and the document keeps its lines
   and its hold. A period-closed error outside that contract no longer escapes
   the module's handler.
+- Notifications stop retrying a sign-in the server has refused. A tab left
+  open after its session ended kept opening a notification connection every
+  thirty seconds for as long as it stayed open, because the refusal reached
+  the browser as a dropped connection; the tab now reads the refusal, stops
+  asking, and reconnects by itself once the session is restored.
 #### Accounts and access
 
 - A temporary account lock now starts a fresh allowance when it runs out:
@@ -114,6 +163,15 @@ says what the release does rather than what changed since them.
 - Error and warning text in red and amber stays readable in the dark theme:
   the 600–800 text steps now follow the theme instead of staying at their
   light values, while filled red buttons and red borders keep their colour.
+- The scan sheet's **Remove 1 (first to expire)** button takes an opened pack
+  that still holds stock before a sealed one that expires sooner, then the
+  earliest date and the oldest record, as every other stock draw does. The
+  picking hint beside an open and a sealed pack now says the open pack is the
+  suggested one.
+- A scan into a dispatch names the stock record the draw would take first: an
+  opened pack before a sealed one. The scan sheet's reserved figure follows
+  the same order, sitting on the record a draw would take last.
+
 ### Added
 
 - The frontend module SDK exports `Table` and `Th` for a list's table and its
@@ -175,6 +233,10 @@ says what the release does rather than what changed since them.
   shows its text to the user: raise `ServiceRejectionError`,
   `ConflictRejectionError` or a `ValueError` subclass of the module's own.
   All of these come from `app.core.module_sdk`.
+- A translation is refused when a plural family carries only some of the
+  forms its language counts by. Russian needs `_one`, `_few`, `_many` and
+  `_other`; a module catalogue with just `_one`/`_other` now fails instead
+  of leaving readers with English for most counts.
 - The lists of products, stock levels, stock moves, batches, archived
   products, partners, purchase orders, equipment, maker recipes and
   production runs keep their search, filters, order and page in the address,
@@ -232,6 +294,12 @@ says what the release does rather than what changed since them.
   about 120 KiB less for a Polish reader, and half a second sooner on a slow
   phone. The equipment confirmation page opened from an e-mail adds the
   equipment translations alone.
+- After signing in, the application downloads the translations of the modules
+  your organization has switched on, not those of every module: about 45 KiB
+  less for a Polish reader on the warehouse profile, and more with fewer
+  modules. A module switched on later brings its translations with it, and a
+  screen that names a switched-off module, such as the audit log, fetches them
+  when it needs them.
 - A receiving scan that carries another lot or expiry date than its line
   already holds is kept as a further lot of the line. It used to be added to
   the quantity, and the lot and date it carried were dropped.

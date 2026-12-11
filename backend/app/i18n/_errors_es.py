@@ -836,6 +836,7 @@ ERRORS_ES: ErrorMessages = {
     'document_change_line_picked': 'La línea {line} del documento {number} ({name}) ya está preparada, así que su cantidad no puede cambiar',
     'document_change_unknown_line': 'El cambio indica una línea que no está en el documento {number}',
     'document_change_cannot_hold': 'No se puede reservar {name} para el documento {number}: {detail}',
+    'document_change_refused_by_check': 'No se puede modificar el documento {number}: {detail}',
     'document_fields_closed': 'Los campos de un documento completado o cancelado ya no se pueden cambiar',
     'approval_workflow_not_found': 'Flujo de aprobación no encontrado',
     'po_pdf_invalid_status': 'El PDF solo se puede generar para órdenes de compra confirmadas o completadas. Estado actual: {status}',

@@ -9,6 +9,8 @@
  * - Connects on mount when an access token is present.
  * - Reconnects with exponential backoff (1s, 2s, 4s, ..., capped at 30s)
  *   on any close except an explicit client-side close or 4xx auth errors.
+ *   After an auth refusal it opens nothing until the app holds a different
+ *   token, so the refused credential is not retried for the life of the tab.
  * - Disconnects on unmount, on ``auth:logout``, or when the access token is
  *   cleared. On ``auth:token-refreshed`` the hook rebuilds the socket with
  *   the new token instead of leaving the previous one to ride out the
@@ -126,6 +128,12 @@ export function useNotificationsWebSocket(
    * replaced cannot schedule a reconnect for the live one.
    */
   const generationRef = useRef(0);
+  /**
+   * The token a final refusal was about. Such a close says the credential is
+   * dead, so no attempt may go out again until the app holds a different one:
+   * a refresh event that leaves the same token changes nothing.
+   */
+  const refusedTokenRef = useRef<string | null>(null);
   const enabledRef = useRef(enabled);
 
   useEffect(() => {
@@ -179,6 +187,7 @@ export function useNotificationsWebSocket(
       if (!enabledRef.current) return;
       const currentToken = tokenStore.get();
       if (!currentToken) return;
+      if (currentToken === refusedTokenRef.current) return;
 
       const socket = new WebSocket(resolveWsUrl(), [
         BEARER_SUBPROTOCOL,
@@ -197,6 +206,7 @@ export function useNotificationsWebSocket(
           });
         }
         reconnectAttemptRef.current = 0;
+        refusedTokenRef.current = null;
         setSocketLive(true);
       });
 
@@ -219,7 +229,14 @@ export function useNotificationsWebSocket(
         socketRef.current = null;
         setSocketLive(false);
         if (!enabledRef.current) return;
-        if (!shouldReconnect(event)) return;
+        if (!shouldReconnect(event)) {
+          // The server called this credential final. Remember which token it
+          // refused so a later event with the same one cannot reopen it.
+          if (event.code >= 4000 && event.code < 5000) {
+            refusedTokenRef.current = currentToken;
+          }
+          return;
+        }
 
         const attempt = reconnectAttemptRef.current + 1;
         reconnectAttemptRef.current = attempt;

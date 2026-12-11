@@ -84,7 +84,10 @@ Do **not** import your `i18n/*.json` catalogs into `module.ts`, and do not pass 
 `translations` object: every `modules/<name>/i18n/<lang>.json` is discovered by the
 i18n backend (`src/i18n/config.ts`) and fetched as a chunk of its own, so a
 translation never travels in the entry bundle and a disabled module never costs a
-reader its catalog.
+reader its catalog. Your screens open with your catalog already loaded. A key of
+a module that is switched off (`t("equipment:status.retired")` in a history
+view) fetches that module's catalog when it is first read; until it arrives the
+key renders as its `defaultValue`, so pass one.
 
 ### Languages: English is the only one you must ship
 
