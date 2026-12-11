@@ -96,3 +96,25 @@ export function isRaisedTypedCount(
 ): boolean {
   return Boolean(line.expected_is_count) && doneQuantity > expectedQuantity;
 }
+
+/**
+ * What a line's lot is short of its plan, when the line names a lot.
+ *
+ * A delivery that arrived in several lots keeps the whole shortfall on the
+ * first lot's line, so that line plans more than its lot brought. Its plan
+ * alone then read as a plan for the lot; naming the shortfall beside it says
+ * where the rest of the plan is owed. A line with no lot keeps the plain
+ * pair, because there is no lot to attribute the rest to.
+ */
+export function shortfallOnLot(
+  line: Pick<DocumentLine, "batch_number" | "serial_number" | "expiry_date">,
+  doneQuantity: number,
+  expectedQuantity: number,
+): number {
+  const namesALot =
+    Boolean(line.batch_number) ||
+    Boolean(line.serial_number) ||
+    Boolean(line.expiry_date);
+  const shortfall = expectedQuantity - doneQuantity;
+  return namesALot && shortfall > 0 ? shortfall : 0;
+}

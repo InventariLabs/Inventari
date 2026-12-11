@@ -221,6 +221,42 @@ describe("DocumentDetailLinesCard — quantity column", () => {
     ).toBeGreaterThanOrEqual(2);
   });
 
+  it("names the shortage a lot's line carries beside its plan", () => {
+    // A delivery short of its total keeps the whole shortfall on the first
+    // lot's line, so that line's plan alone read as a plan for the lot. The
+    // shortage belongs to the lot the line names, and the label says so.
+    renderCard(
+      [
+        line({
+          id: "l1",
+          name: "Jars",
+          quantity: "25",
+          expected_quantity: "25",
+          done_quantity: "10",
+          batch_number: "A",
+          expiry_date: "2027-05-31",
+          discrepancy_code: "SHORTAGE",
+        }),
+        line({
+          id: "l2",
+          line_number: 2,
+          name: "Jars",
+          quantity: "15",
+          expected_quantity: "15",
+          done_quantity: "15",
+          batch_number: "B",
+          expiry_date: "2027-06-30",
+        }),
+      ],
+      { status: "COMPLETED" },
+    );
+
+    // Once in the table and once in the card.
+    expect(
+      screen.getAllByText("Done 10 / planned 25 · shortage on this lot: 15"),
+    ).toHaveLength(2);
+  });
+
   it("prints done 0 for an untouched line while its neighbours have moved", () => {
     // On a part-done receipt an untouched line printed the planned number
     // alone - the same contradiction as the tooltip: the column said 3,

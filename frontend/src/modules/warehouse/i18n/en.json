@@ -517,6 +517,7 @@
     },
     "linesCount": "{{count}} lines",
     "executionSummary": "Done {{done}} / planned {{expected}}",
+    "executionSummaryShortOnLot": "Done {{done}} / planned {{expected}} · shortage on this lot: {{short}}",
     "executionSummaryPerUnit": "Done: {{progress}}",
     "correctionSummary": "Correction: +{{added}} / −{{removed}}",
     "correctionAddsToStock": "added to stock",
