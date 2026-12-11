@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { computeFieldDefinitions } from "./computeFieldDefinitions";
+import {
+  computeFieldDefinitions,
+  locationTracksPrice,
+} from "./computeFieldDefinitions";
 import {
   makeLocationField,
   makeStorageSummary,
@@ -67,6 +70,44 @@ describe("computeFieldDefinitions — the tracked fields Notes and Price", () =>
     expect(visibleKeys(shelf)).toEqual(
       expect.arrayContaining(["description", "batch"]),
     );
+  });
+});
+
+/**
+ * The screens that offer a price without reading a form — the bulk edit and
+ * the import — ask the same tracked-field question, in either spelling and
+ * including a field set on a level above.
+ */
+describe("locationTracksPrice", () => {
+  it("reads the Price toggle at the location", () => {
+    expect(
+      locationTracksPrice(makeStorageSummary({ context_schema: ["price"] })),
+    ).toBe(true);
+    expect(
+      locationTracksPrice(
+        makeStorageSummary({ context_schema: ["purchase_price"] }),
+      ),
+    ).toBe(true);
+  });
+
+  it("reads a Price toggle set on a level above", () => {
+    expect(
+      locationTracksPrice(
+        makeStorageSummary({
+          inherited_context_schema: [
+            { key: "price", from_id: "r1", from_name: "Rack" },
+          ],
+        }),
+      ),
+    ).toBe(true);
+  });
+
+  it("is false where the location tracks other fields or nothing", () => {
+    expect(
+      locationTracksPrice(makeStorageSummary({ context_schema: ["notes"] })),
+    ).toBe(false);
+    expect(locationTracksPrice(makeStorageSummary())).toBe(false);
+    expect(locationTracksPrice(undefined)).toBe(false);
   });
 });
 

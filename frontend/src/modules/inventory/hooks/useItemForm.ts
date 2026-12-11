@@ -558,8 +558,9 @@ export function useItemForm({
     [uomCategories, formData.uom_id],
   );
 
-  // The per-profile rules (the home profile drops the purchase-price field)
-  // live in the sibling hook; the form just consumes the list.
+  // The visibility rules — the profile's context, the selected location's
+  // tracked fields and the inventory-value switch — live in the sibling hook;
+  // the form just consumes the list.
   const fieldDefinitions = useFieldDefinitions({
     selectedCategory,
     selectedStorage,
