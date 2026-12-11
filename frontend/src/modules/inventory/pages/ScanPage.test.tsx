@@ -583,6 +583,61 @@ describe("ScanPage", () => {
     });
   });
 
+  /**
+   * An emptied pack stays on the shelf at quantity 0 and the sheet hides it,
+   * so the button must not pick it: the core draw skips it too.
+   */
+  it("skips an emptied opened pack when the sealed one still holds stock", async () => {
+    vi.mocked(labelsApi.scan).mockResolvedValue({
+      status: "product_stock",
+      label_code: "STM-0001",
+      message_key: "scan:result.product",
+      message_params: { product: "Beef" },
+      action: "show_stock_actions",
+      stock_summary: {
+        total_quantity: 2,
+        unit: "kg",
+        items: [
+          {
+            id: "item-1-emptied",
+            expiry_date: "2026-10-01",
+            location: "Fridge",
+            quantity: 0,
+            opened_at: "2026-09-01T10:00:00Z",
+          },
+          {
+            id: "item-2-sealed",
+            expiry_date: "2027-01-01",
+            location: "Fridge",
+            quantity: 2,
+          },
+        ],
+      },
+    });
+    vi.mocked(itemsApi.consume).mockResolvedValue({
+      id: "item-2-sealed",
+      quantity: "1",
+      is_deleted: false,
+    } as Awaited<ReturnType<typeof itemsApi.consume>>);
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/?code=STM-0001"]}>
+          <ScanPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const consumeButton = await screen.findByRole("button", {
+      name: "Remove 1 kg (first to expire)",
+    });
+    await userEvent.click(consumeButton);
+
+    await waitFor(() => {
+      expect(itemsApi.consume).toHaveBeenCalledWith("item-2-sealed", 1);
+    });
+  });
+
   /** Two records on the same date: the one that landed first leaves first. */
   it("takes the oldest record when two expire on the same day", async () => {
     vi.mocked(labelsApi.scan).mockResolvedValue({

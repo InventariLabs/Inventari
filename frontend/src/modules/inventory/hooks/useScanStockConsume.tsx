@@ -21,18 +21,22 @@ function byTimeThenEmpty(
 
 /**
  * The record a draw takes stock from first: an opened pack, then the earliest
- * date, then the oldest record. The id settles what is still tied, as it does
- * in the core draw, so the pick never depends on the order the server listed
- * the records in.
+ * date, then the oldest record. Only a record that still holds stock takes
+ * part, as in the core draw: an emptied pack stays on the shelf at quantity 0
+ * and the sheet hides it. The id settles what is still tied, as it does in the
+ * core draw, so the pick never depends on the order the server listed the
+ * records in.
  */
 function firstToLeave(items: StockRecord[]): StockRecord | undefined {
-  return [...items].sort(
-    (a, b) =>
-      Number(Boolean(b.opened_at)) - Number(Boolean(a.opened_at)) ||
-      byTimeThenEmpty(a.expiry_date, b.expiry_date) ||
-      byTimeThenEmpty(a.created_at, b.created_at) ||
-      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
-  )[0];
+  return items
+    .filter((item) => item.quantity > 0)
+    .sort(
+      (a, b) =>
+        Number(Boolean(b.opened_at)) - Number(Boolean(a.opened_at)) ||
+        byTimeThenEmpty(a.expiry_date, b.expiry_date) ||
+        byTimeThenEmpty(a.created_at, b.created_at) ||
+        (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+    )[0];
 }
 
 /**

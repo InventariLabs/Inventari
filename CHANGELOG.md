@@ -78,9 +78,13 @@ says what the release does rather than what changed since them.
   the 600–800 text steps now follow the theme instead of staying at their
   light values, while filled red buttons and red borders keep their colour.
 - The scan sheet's **Remove 1 (first to expire)** button takes an opened pack
-  before a sealed one that expires sooner, then the earliest date and the
-  oldest record, as every other stock draw does. The picking hint beside an
-  open and a sealed pack now says the open pack is the suggested one.
+  that still holds stock before a sealed one that expires sooner, then the
+  earliest date and the oldest record, as every other stock draw does. The
+  picking hint beside an open and a sealed pack now says the open pack is the
+  suggested one.
+- A scan into a dispatch names the stock record the draw would take first: an
+  opened pack before a sealed one. The scan sheet's reserved figure follows
+  the same order, sitting on the record a draw would take last.
 
 ### Added
 
