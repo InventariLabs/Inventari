@@ -208,7 +208,7 @@
       "disambiguation": "Multiple items found — select one:",
       "candidate_opened": "Opened",
       "candidate_opened_on": "Opened {{date}}",
-      "open_versus_sealed_hint": "An open pack and a sealed one that expires earlier — the earlier date is suggested, the choice is yours.",
+      "open_versus_sealed_hint": "An open pack and a sealed one that expires earlier — the open pack is suggested, the choice is yours.",
       "unit_mismatch": "Units do not match for {{ingredient}}: the recipe asks for {{required}} while the stock holds {{available}} (nothing was taken).",
       "unit_mismatch_hint": "Record what one unit of stock weighs or holds on the product, then scan again."
     },

@@ -571,7 +571,9 @@ scan. It reads QR codes and EAN/UPC barcodes.
 | An unknown barcode | A new product form, filled in from Open Food Facts when that database is installed. |
 
 On the *In Stock* sheet, **−** takes one unit from that location, and
-**Remove 1 (first to expire)** takes one unit from the record that expires first.
+**Remove 1 (first to expire)** takes one unit the way every stock draw does:
+from an opened pack before a sealed one, then from the earliest date, then from
+the oldest record.
 
 **A USB or Bluetooth barcode scanner** is supported without any setup, as long
 as it acts as a keyboard — most do, and so do the scanning keyboards on

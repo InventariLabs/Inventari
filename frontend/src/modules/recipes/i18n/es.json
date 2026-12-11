@@ -208,7 +208,7 @@
       "disambiguation": "Varios artículos encontrados – seleccione uno:",
       "candidate_opened": "Abierto",
       "candidate_opened_on": "Abierto el {{date}}",
-      "open_versus_sealed_hint": "Hay un envase abierto y uno cerrado que caduca antes: se sugiere la fecha más próxima, la decisión es suya.",
+      "open_versus_sealed_hint": "Hay un envase abierto y uno cerrado que caduca antes: se sugiere el envase abierto, la decisión es suya.",
       "unit_mismatch": "Unidades incompatibles para {{ingredient}}: la receta pide {{required}} y en existencias hay {{available}} (no se retiró nada).",
       "unit_mismatch_hint": "Registre en el producto cuánto pesa o contiene una unidad de existencias y vuelva a escanear."
     },

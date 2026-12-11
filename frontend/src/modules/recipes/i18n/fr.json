@@ -208,7 +208,7 @@
       "disambiguation": "Plusieurs articles trouvés – sélectionnez-en un :",
       "candidate_opened": "Ouvert",
       "candidate_opened_on": "Ouvert le {{date}}",
-      "open_versus_sealed_hint": "Un emballage ouvert et un emballage fermé qui expire plus tôt : la date la plus proche est proposée, le choix vous appartient.",
+      "open_versus_sealed_hint": "Un emballage ouvert et un emballage fermé qui expire plus tôt : l'emballage ouvert est proposé, le choix vous appartient.",
       "unit_mismatch": "Unités incompatibles pour {{ingredient}} : la recette demande {{required}} pour {{available}} en stock (rien n’a été prélevé).",
       "unit_mismatch_hint": "Renseignez sur le produit le poids ou le contenu d’une unité de stock, puis scannez à nouveau."
     },

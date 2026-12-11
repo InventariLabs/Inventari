@@ -529,6 +529,114 @@ describe("ScanPage", () => {
   });
 
   /**
+   * Every stock draw takes an opened pack before a sealed one, even when the
+   * sealed one expires first; the sheet's button asks the same question.
+   */
+  it("takes from the opened pack even when a sealed one expires sooner", async () => {
+    vi.mocked(labelsApi.scan).mockResolvedValue({
+      status: "product_stock",
+      label_code: "STM-0001",
+      message_key: "scan:result.product",
+      message_params: { product: "Beef" },
+      action: "show_stock_actions",
+      stock_summary: {
+        total_quantity: 3,
+        unit: "kg",
+        items: [
+          {
+            id: "item-1-sealed",
+            expiry_date: "2026-10-01",
+            location: "Fridge",
+            quantity: 2,
+          },
+          {
+            id: "item-2-opened",
+            expiry_date: "2027-01-01",
+            location: "Fridge",
+            quantity: 1,
+            opened_at: "2026-10-15T10:00:00Z",
+          },
+        ],
+      },
+    });
+    vi.mocked(itemsApi.consume).mockResolvedValue({
+      id: "item-2-opened",
+      quantity: "0",
+      is_deleted: false,
+    } as Awaited<ReturnType<typeof itemsApi.consume>>);
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/?code=STM-0001"]}>
+          <ScanPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const consumeButton = await screen.findByRole("button", {
+      name: "Remove 1 kg (first to expire)",
+    });
+    await userEvent.click(consumeButton);
+
+    await waitFor(() => {
+      expect(itemsApi.consume).toHaveBeenCalledWith("item-2-opened", 1);
+    });
+  });
+
+  /** Two records on the same date: the one that landed first leaves first. */
+  it("takes the oldest record when two expire on the same day", async () => {
+    vi.mocked(labelsApi.scan).mockResolvedValue({
+      status: "product_stock",
+      label_code: "STM-0001",
+      message_key: "scan:result.product",
+      message_params: { product: "Beef" },
+      action: "show_stock_actions",
+      stock_summary: {
+        total_quantity: 4,
+        unit: "kg",
+        items: [
+          {
+            id: "item-a-newer",
+            expiry_date: "2026-12-01",
+            created_at: "2026-11-20T10:00:00Z",
+            location: "Fridge",
+            quantity: 2,
+          },
+          {
+            id: "item-z-older",
+            expiry_date: "2026-12-01",
+            created_at: "2026-11-01T10:00:00Z",
+            location: "Freezer",
+            quantity: 2,
+          },
+        ],
+      },
+    });
+    vi.mocked(itemsApi.consume).mockResolvedValue({
+      id: "item-z-older",
+      quantity: "1",
+      is_deleted: false,
+    } as Awaited<ReturnType<typeof itemsApi.consume>>);
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/?code=STM-0001"]}>
+          <ScanPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const consumeButton = await screen.findByRole("button", {
+      name: "Remove 1 kg (first to expire)",
+    });
+    await userEvent.click(consumeButton);
+
+    await waitFor(() => {
+      expect(itemsApi.consume).toHaveBeenCalledWith("item-z-older", 1);
+    });
+  });
+
+  /**
    * A record's free figure depends on the hold it shares with its siblings,
    * so a quantity change reads the label again instead of patching one number.
    * Without the rescan the row keeps saying "4 kg reserved, 1 kg available" after
