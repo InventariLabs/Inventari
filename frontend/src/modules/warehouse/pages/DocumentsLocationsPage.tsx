@@ -252,7 +252,11 @@ function useElsewhereMatches(
   const search = useDebounce(needle, SEARCH_DEBOUNCE_MS);
   const enabled =
     needle.length > 0 && rows.length === 0 && !loading && !failure;
-  const query = useQuery({
+  const {
+    data,
+    isError: checkFailed,
+    isLoading: checking,
+  } = useQuery({
     queryKey: [
       ...queryKeys.storages.all,
       "shelf-settings",
@@ -271,8 +275,13 @@ function useElsewhereMatches(
   return {
     // The chosen place itself can come back when the search names a part of
     // its path; offering it would move the filter nowhere.
-    rows: (query.data?.items ?? []).filter((row) => row.id !== chosenId),
-    more: Boolean(query.data?.has_more),
+    rows: (data?.items ?? []).filter((row) => row.id !== chosenId),
+    more: Boolean(data?.has_more),
+    // The empty answer is written only once every place has answered the
+    // text on screen: while the debounced search still trails it, or this
+    // read runs, "nothing matches" would be a guess.
+    checking: enabled && (search !== needle || checking),
+    failed: enabled && search === needle && checkFailed,
   };
 }
 
@@ -714,7 +723,12 @@ function LocationsEmpty({
   needle: string;
   query: string;
   warehouse: FlatLocation | undefined;
-  elsewhere: { rows: StorageLocationSummary[]; more: boolean };
+  elsewhere: {
+    rows: StorageLocationSummary[];
+    more: boolean;
+    checking: boolean;
+    failed: boolean;
+  };
   onOpenElsewhere: (id: string) => void;
 }) {
   const { t } = useTranslation("warehouse");
@@ -726,19 +740,23 @@ function LocationsEmpty({
       </p>
     );
   }
+  if (elsewhere.checking) {
+    return <LoadingSpinner />;
+  }
   const found = elsewhere.rows.length > 0;
+  const description = found
+    ? `${t("putaway.locations.elsewhereIntro")}${elsewhere.more ? ` ${t("putaway.locations.elsewhereMore")}` : ""}`
+    : elsewhere.failed
+      ? t("putaway.locations.elsewhereCheckFailed")
+      : t("putaway.locations.noMatchScope", { location: warehouseName });
   return (
     <EmptyState
       icon={SearchX}
       title={t("putaway.locations.noMatchIn", {
-        warehouse: warehouseName,
+        location: warehouseName,
         query,
       })}
-      description={
-        found
-          ? `${t("putaway.locations.elsewhereIntro")}${elsewhere.more ? ` ${t("putaway.locations.elsewhereMore")}` : ""}`
-          : t("putaway.locations.noMatchScope", { warehouse: warehouseName })
-      }
+      description={description}
       primaryAction={
         found ? (
           <>

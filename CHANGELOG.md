@@ -560,11 +560,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
-- Searching *Codes and labels* for a shelf that stands in another place no
-  longer says nothing matches: the answer names the place the search was
-  limited to, lists the places elsewhere that match, and opens the one the
-  reader picks, so a shelf searched for by its name or code is not mistaken
-  for one that does not exist.
+- Searching *Codes and labels* for a shelf that stands elsewhere no longer
+  says nothing matches: the answer names the location the search was limited
+  to, lists the locations elsewhere that match, and opens the one the reader
+  picks, so a shelf searched for by its name or code is not mistaken for one
+  that does not exist.
 - A scanned product's stock sheet names the unit on every figure it prints,
   not only in its total: the quantity beside a record's − and + buttons, its
   reserved and available line, and the *Remove* button now read "5 kg" and
