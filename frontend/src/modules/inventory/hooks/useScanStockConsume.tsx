@@ -31,7 +31,7 @@ function firstToLeave(items: StockRecord[]): StockRecord | undefined {
       Number(Boolean(b.opened_at)) - Number(Boolean(a.opened_at)) ||
       byTimeThenEmpty(a.expiry_date, b.expiry_date) ||
       byTimeThenEmpty(a.created_at, b.created_at) ||
-      a.id.localeCompare(b.id),
+      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
   )[0];
 }
 

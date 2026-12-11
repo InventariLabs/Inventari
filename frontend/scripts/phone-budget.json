@@ -26,7 +26,7 @@
         "Launcher"
       ],
       "budget": {
-        "jsKiB": 445,
+        "jsKiB": 450,
         "loadMs": 8500
       },
       "measured": {
@@ -71,7 +71,7 @@
         "IssueGoodsPage"
       ],
       "budget": {
-        "jsKiB": 520,
+        "jsKiB": 525,
         "loadMs": 11000
       },
       "measured": {

@@ -81,6 +81,7 @@ says what the release does rather than what changed since them.
   before a sealed one that expires sooner, then the earliest date and the
   oldest record, as every other stock draw does. The picking hint beside an
   open and a sealed pack now says the open pack is the suggested one.
+
 ### Added
 
 - The frontend module SDK exports `Table` and `Th` for a list's table and its
