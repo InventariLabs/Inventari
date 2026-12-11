@@ -66,7 +66,9 @@
     "emptyHint": "Cambia la búsqueda o el estado, o crea una nueva reserva.",
     "partnerFilter": "Reservas de este socio",
     "itemFilter": "Reservas de este activo",
-    "clearFilter": "Mostrar todas las reservas"
+    "clearFilter": "Mostrar todas las reservas",
+    "nothingYet": "Todavía no hay reservas.",
+    "nothingYetHint": "Pulsa «Nueva reserva» para crear la primera. Antes hay que añadir los equipos que prestas."
   },
   "calendar": {
     "previous": "Dos semanas anteriores",
@@ -97,7 +99,9 @@
     "inService_other": "{{count}} en servicio",
     "anyUnit": "cualquier unidad",
     "anyUnitLabel_one": "{{name}} · {{quantity}} unidad",
-    "anyUnitLabel_other": "{{name}} · {{quantity}} unidades"
+    "anyUnitLabel_other": "{{name}} · {{quantity}} unidades",
+    "nothingYet": "Todavía no hay equipos.",
+    "nothingYetHint": "Añade tu primer equipo. Aparecerá aquí con los días en que está reservado."
   },
   "form": {
     "newTitle": "Nueva reserva",
@@ -161,14 +165,14 @@
     "timeOf": "{{label}}: hora",
     "heldBy_one": "Retenido por una reserva de modelo: {{name}} ({{count}} unidad)",
     "heldBy_other": "Retenido por una reserva de modelo: {{name}} ({{count}} unidades)",
-    "modelWithCount": "{{model}} × {{quantity}}",
     "kitLine": "Kit",
     "chooseKit": "Elegir un kit",
     "kitHint": "Un kit se reserva como una línea; su disponibilidad viene de sus miembros y un escaneo en la entrega se lleva el conjunto completo.",
     "duplicateUnit": "Este activo ya está en otra línea. Elimina una de las dos.",
     "bookAgainHint": "Copiado de la reserva de {{name}}. Elige nuevas fechas y revisa las líneas antes de guardar.",
     "openRepair": "Abrir la reparación",
-    "openRepairNamed": "Abrir la reparación de {{name}}"
+    "openRepairNamed": "Abrir la reparación de {{name}}",
+    "needLine": "Elige qué se presta"
   },
   "detail": {
     "title": "Reserva",
@@ -221,7 +225,9 @@
     "returnSelected_other": "Devolver {{count}} unidades",
     "staysOut": "Se queda fuera — no se devuelve ahora",
     "partlyReturned": "Devuelto hasta ahora",
-    "returnedOf": "{{returned}} de {{total}} unidades"
+    "returnedOf": "{{returned}} de {{total}} unidades",
+    "windowPassed": "El plazo de esta reserva ya pasó, así que no se puede entregar. Amplíala hasta una nueva fecha de devolución o cancélala.",
+    "keepBooking": "Mantener la reserva"
   },
   "pickup": {
     "title": "Entrega",
@@ -269,7 +275,10 @@
       "service": "Servicio"
     },
     "bookingInTheWay": "Una reserva ocupa este equipo en ese tiempo:",
-    "deleteNamed": "Eliminar el bloqueo de {{name}}"
+    "deleteNamed": "Eliminar el bloqueo de {{name}}",
+    "delete": "Eliminar bloqueo",
+    "deleteConfirmTitle": "Eliminar el bloqueo",
+    "deleteConfirmMessage": "{{name}} se podrá volver a reservar en ese tiempo."
   },
   "buffers": {
     "title": "Tiempo de margen",
@@ -283,16 +292,19 @@
     "before": "Horas antes",
     "after": "Horas después",
     "save": "Guardar la regla",
-    "deleteNamed": "Eliminar la regla de {{name}}"
+    "deleteNamed": "Eliminar la regla de {{name}}",
+    "delete": "Eliminar regla",
+    "deleteConfirmTitle": "Eliminar la regla de margen",
+    "deleteConfirmMessage": "Las reservas de {{name}} podrán entonces sucederse sin este intervalo.",
+    "chooseCategory": "Elegir una categoría"
   },
   "guide": {
-    "title": "Guía",
     "heading": "Cómo prestar equipo",
     "intro": "Una reserva promete unidades para un periodo; la entrega y la devolución son los dos escaneos a su alrededor.",
     "steps": {
       "book": {
         "title": "Reservar",
-        "body": "Nueva reserva: quién lo lleva, recogida y devolución, y luego un modelo con cantidad o una unidad concreta. La hoja rechaza la línea que no cabe y ofrece menos unidades o el periodo libre más cercano."
+        "body": "Pulsa «Nueva reserva». Elige quién se lo lleva, cuándo lo recoge y lo devuelve, y qué se lleva: un modelo y cuántos, o una unidad concreta. Si no está libre entonces, lleva menos o elige otro momento."
       },
       "handOut": {
         "title": "Entregar",
@@ -304,11 +316,11 @@
       },
       "late": {
         "title": "Vigilar los retrasos",
-        "body": "Hoy lista las entregas y devoluciones del día y todo préstamo pasado de plazo. El retraso se lee del periodo; no hay estado que pueda desajustarse."
+        "body": "Hoy muestra qué entregar, qué recibir y qué va con retraso. Si un préstamo va con retraso, recíbelo o acuerda una nueva fecha y amplíalo."
       },
       "kits": {
         "title": "Kits",
-        "body": "Un kit es un conjunto con nombre de activos y modelos. Se reserva como una línea; su disponibilidad viene de sus miembros, así que no está disponible si alguno está ocupado. Escanea el código del kit en la entrega y todo el conjunto sale a la vez."
+        "body": "Un kit es lo que prestas junto, por ejemplo una tienda con su hornillo. Al reservar, elige el kit en lugar de añadir sus piezas una a una. En la entrega, escanea el código del kit para dar todo a la vez."
       },
       "borrower": {
         "title": "Prestatarios sin cuenta",
@@ -351,7 +363,6 @@
     "past": "Pasadas"
   },
   "kits": {
-    "title": "Kits",
     "new": "Nuevo kit",
     "edit": "Editar kit",
     "empty": "Aún no hay kits.",

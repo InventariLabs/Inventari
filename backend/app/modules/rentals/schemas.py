@@ -572,5 +572,6 @@ class KitListRow(BaseModel):
     id: UUID
     name: str
     code: str
+    note: str | None = None
     member_count: int
     summary: str

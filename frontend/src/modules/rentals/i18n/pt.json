@@ -66,7 +66,9 @@
     "emptyHint": "Altere a pesquisa ou o estado, ou crie uma nova reserva.",
     "partnerFilter": "Reservas deste parceiro",
     "itemFilter": "Reservas deste equipamento",
-    "clearFilter": "Mostrar todas as reservas"
+    "clearFilter": "Mostrar todas as reservas",
+    "nothingYet": "Ainda não há reservas.",
+    "nothingYetHint": "Prima «Nova reserva» para criar a primeira. Antes é preciso adicionar o equipamento que empresta."
   },
   "calendar": {
     "previous": "Duas semanas anteriores",
@@ -97,7 +99,9 @@
     "inService_other": "{{count}} em serviço",
     "anyUnit": "qualquer unidade",
     "anyUnitLabel_one": "{{name}} · {{quantity}} unidade",
-    "anyUnitLabel_other": "{{name}} · {{quantity}} unidades"
+    "anyUnitLabel_other": "{{name}} · {{quantity}} unidades",
+    "nothingYet": "Ainda não há equipamento.",
+    "nothingYetHint": "Adicione o primeiro equipamento. Passa a aparecer aqui com os dias em que está reservado."
   },
   "form": {
     "newTitle": "Nova reserva",
@@ -161,14 +165,14 @@
     "timeOf": "{{label}}: hora",
     "heldBy_one": "Retido por uma reserva de modelo: {{name}} ({{count}} unidade)",
     "heldBy_other": "Retido por uma reserva de modelo: {{name}} ({{count}} unidades)",
-    "modelWithCount": "{{model}} × {{quantity}}",
     "kitLine": "Conjunto",
     "chooseKit": "Escolher um conjunto",
     "kitHint": "Um conjunto reserva-se como uma linha; a sua disponibilidade vem dos membros e uma leitura na entrega leva o conjunto todo.",
     "duplicateUnit": "Este equipamento já está noutra linha. Remova uma das duas.",
     "bookAgainHint": "Copiado da reserva de {{name}}. Escolha novas datas e confirme as linhas antes de guardar.",
     "openRepair": "Abrir a reparação",
-    "openRepairNamed": "Abrir a reparação de {{name}}"
+    "openRepairNamed": "Abrir a reparação de {{name}}",
+    "needLine": "Escolha o que é emprestado"
   },
   "detail": {
     "title": "Reserva",
@@ -221,7 +225,9 @@
     "returnSelected_other": "Devolver {{count}} unidades",
     "staysOut": "Fica fora — não é devolvido agora",
     "partlyReturned": "Devolvido até agora",
-    "returnedOf": "{{returned}} de {{total}} unidades"
+    "returnedOf": "{{returned}} de {{total}} unidades",
+    "windowPassed": "O período desta reserva já passou, por isso não pode ser entregue. Prolongue-a até uma nova data de devolução ou cancele-a.",
+    "keepBooking": "Manter a reserva"
   },
   "pickup": {
     "title": "Entrega",
@@ -269,7 +275,10 @@
       "service": "Serviço"
     },
     "bookingInTheWay": "Uma reserva ocupa este equipamento nesse período:",
-    "deleteNamed": "Eliminar o bloqueio de {{name}}"
+    "deleteNamed": "Eliminar o bloqueio de {{name}}",
+    "delete": "Eliminar bloqueio",
+    "deleteConfirmTitle": "Eliminar o bloqueio",
+    "deleteConfirmMessage": "{{name}} pode voltar a ser reservado nesse período."
   },
   "buffers": {
     "title": "Tempo de margem",
@@ -283,16 +292,19 @@
     "before": "Horas antes",
     "after": "Horas depois",
     "save": "Guardar a regra",
-    "deleteNamed": "Eliminar a regra de {{name}}"
+    "deleteNamed": "Eliminar a regra de {{name}}",
+    "delete": "Eliminar regra",
+    "deleteConfirmTitle": "Eliminar a regra de margem",
+    "deleteConfirmMessage": "As reservas de {{name}} podem então suceder-se sem este intervalo.",
+    "chooseCategory": "Escolher uma categoria"
   },
   "guide": {
-    "title": "Guia",
     "heading": "Como emprestar equipamento",
     "intro": "Uma reserva promete unidades para um período; a entrega e a devolução são as duas leituras em volta.",
     "steps": {
       "book": {
         "title": "Reservar",
-        "body": "Nova reserva: quem leva, recolha e devolução, e depois um modelo com quantidade ou uma unidade concreta. A folha recusa a linha que não cabe e oferece menos unidades ou o período livre mais próximo."
+        "body": "Prima «Nova reserva». Escolha quem leva, quando levanta e devolve, e o que leva: um modelo e quantos, ou uma unidade concreta. Se não estiver livre nessa altura, leve menos ou escolha outro momento."
       },
       "handOut": {
         "title": "Entregar",
@@ -304,11 +316,11 @@
       },
       "late": {
         "title": "Vigiar os atrasos",
-        "body": "Hoje lista as entregas e devoluções do dia e todo o empréstimo fora do prazo. O atraso lê-se do período; não há estado que possa divergir."
+        "body": "Hoje mostra o que entregar, o que receber e o que está atrasado. Num atraso, receba o equipamento ou combine uma nova data e prolongue."
       },
       "kits": {
         "title": "Conjuntos",
-        "body": "Um conjunto é um grupo nomeado de equipamentos e modelos. Reserva-se como uma linha; a sua disponibilidade vem dos membros, por isso fica indisponível quando algum está ocupado. Leia o código do conjunto na entrega e todo o grupo sai de uma vez."
+        "body": "Um conjunto é o que empresta junto, por exemplo uma tenda com o fogareiro. Ao reservar, escolha o conjunto em vez de juntar as peças uma a uma. Na entrega, leia o código do conjunto para dar tudo de uma vez."
       },
       "borrower": {
         "title": "Requerentes sem conta",
@@ -351,7 +363,6 @@
     "past": "Passados"
   },
   "kits": {
-    "title": "Conjuntos",
     "new": "Novo conjunto",
     "edit": "Editar conjunto",
     "empty": "Ainda não há conjuntos.",

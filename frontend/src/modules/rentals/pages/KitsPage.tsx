@@ -111,8 +111,7 @@ export default function KitsPage() {
 
   useEffect(() => {
     setHeader({
-      title: t("kits.title"),
-      backTo: "/rentals",
+      title: t("title"),
       actions: canWrite ? (
         <Button
           type="button"
@@ -190,6 +189,11 @@ export default function KitsPage() {
                   {kit.summary ? (
                     <p className="m-0 text-sm text-on-secondary">
                       {kit.summary}
+                    </p>
+                  ) : null}
+                  {kit.note ? (
+                    <p className="m-0 break-words text-sm text-on-muted">
+                      {kit.note}
                     </p>
                   ) : null}
                   <span className="text-xs text-on-muted">
@@ -429,10 +433,11 @@ function MemberRow({
   const { t } = useTranslation("rentals");
   return (
     <div className="flex flex-wrap items-end gap-2 rounded-xl border border-border p-3">
-      <div className="flex gap-1.5 pb-1">
+      {/* The default size is the select's own height, and the row aligns by
+          its bottom edge, so the chips and the select share both edges. */}
+      <div className="flex gap-1.5">
         <Button
           type="button"
-          size="sm"
           variant={member.kind === "asset" ? "primary" : "outline"}
           onClick={() => onUpdate({ kind: "asset" })}
         >
@@ -440,14 +445,15 @@ function MemberRow({
         </Button>
         <Button
           type="button"
-          size="sm"
           variant={member.kind === "model" ? "primary" : "outline"}
           onClick={() => onUpdate({ kind: "model" })}
         >
           {t("kits.memberKind.model")}
         </Button>
       </div>
-      <div className="min-w-0 flex-1 basis-48">
+      {/* A smaller basis from `sm` up keeps the count and the bin on the
+          chips' line; on a phone the select takes a line of its own. */}
+      <div className="min-w-0 flex-1 basis-48 sm:basis-32">
         {member.kind === "asset" ? (
           <NativeSelect
             label={t("kits.chooseAsset")}
@@ -456,9 +462,11 @@ function MemberRow({
           >
             <option value="">{t("kits.chooseAsset")}</option>
             {assets.map((asset) => (
+              // The serial leads: a closed select cuts the end of a long
+              // name, and the serial is what tells two units apart.
               <option key={asset.id} value={asset.id}>
+                {asset.serial_number ? `${asset.serial_number} · ` : ""}
                 {asset.name}
-                {asset.serial_number ? ` · ${asset.serial_number}` : ""}
               </option>
             ))}
           </NativeSelect>

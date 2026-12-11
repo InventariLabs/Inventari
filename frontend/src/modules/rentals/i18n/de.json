@@ -66,7 +66,9 @@
     "emptyHint": "Ändern Sie die Suche oder den Status oder legen Sie eine neue Buchung an.",
     "partnerFilter": "Buchungen dieses Partners",
     "itemFilter": "Buchungen dieses Gegenstands",
-    "clearFilter": "Alle Buchungen anzeigen"
+    "clearFilter": "Alle Buchungen anzeigen",
+    "nothingYet": "Noch keine Buchungen.",
+    "nothingYetHint": "Drücken Sie „Neue Buchung“, um die erste anzulegen. Die Geräte, die Sie verleihen, müssen vorher angelegt sein."
   },
   "calendar": {
     "previous": "Vorherige zwei Wochen",
@@ -97,7 +99,9 @@
     "inService_other": "{{count}} im Service",
     "anyUnit": "beliebiges Gerät",
     "anyUnitLabel_one": "{{name}} · {{quantity}} Gerät",
-    "anyUnitLabel_other": "{{name}} · {{quantity}} Geräte"
+    "anyUnitLabel_other": "{{name}} · {{quantity}} Geräte",
+    "nothingYet": "Noch keine Geräte.",
+    "nothingYetHint": "Fügen Sie das erste Gerät hinzu. Es erscheint dann hier mit den Tagen, an denen es gebucht ist."
   },
   "form": {
     "newTitle": "Neue Buchung",
@@ -161,14 +165,14 @@
     "timeOf": "{{label}}: Uhrzeit",
     "heldBy_one": "Von einer Modellbuchung gehalten: {{name}} ({{count}} Gerät)",
     "heldBy_other": "Von einer Modellbuchung gehalten: {{name}} ({{count}} Geräte)",
-    "modelWithCount": "{{model}} × {{quantity}}",
     "kitLine": "Set",
     "chooseKit": "Set auswählen",
     "kitHint": "Ein Set wird als eine Position gebucht; seine Verfügbarkeit folgt seinen Bestandteilen, und ein Scan bei der Ausgabe nimmt das ganze Set mit.",
     "duplicateUnit": "Dieser Gegenstand steht bereits auf einer anderen Position. Entfernen Sie eine der beiden.",
     "bookAgainHint": "Aus der Buchung von {{name}} kopiert. Wählen Sie neue Daten und prüfen Sie die Positionen vor dem Speichern.",
     "openRepair": "Reparatur öffnen",
-    "openRepairNamed": "Reparatur öffnen: {{name}}"
+    "openRepairNamed": "Reparatur öffnen: {{name}}",
+    "needLine": "Wählen Sie, was verliehen wird"
   },
   "detail": {
     "title": "Buchung",
@@ -221,7 +225,9 @@
     "returnSelected_other": "{{count}} Stück zurückgeben",
     "staysOut": "Bleibt draußen — wird jetzt nicht zurückgegeben",
     "partlyReturned": "Bisher zurückgegeben",
-    "returnedOf": "{{returned}} von {{total}} Stück"
+    "returnedOf": "{{returned}} von {{total}} Stück",
+    "windowPassed": "Der Zeitraum dieser Reservierung ist abgelaufen, sie kann nicht mehr ausgegeben werden. Verlängern Sie sie bis zu einem neuen Rückgabetermin oder stornieren Sie sie.",
+    "keepBooking": "Buchung behalten"
   },
   "pickup": {
     "title": "Ausgabe",
@@ -269,7 +275,10 @@
       "service": "Service"
     },
     "bookingInTheWay": "Eine Buchung hält dieses Gerät in dieser Zeit:",
-    "deleteNamed": "Sperre für {{name}} löschen"
+    "deleteNamed": "Sperre für {{name}} löschen",
+    "delete": "Sperre löschen",
+    "deleteConfirmTitle": "Sperre löschen",
+    "deleteConfirmMessage": "{{name}} kann in dieser Zeit wieder gebucht werden."
   },
   "buffers": {
     "title": "Pufferzeit",
@@ -283,16 +292,19 @@
     "before": "Stunden vorher",
     "after": "Stunden nachher",
     "save": "Regel speichern",
-    "deleteNamed": "Regel für {{name}} löschen"
+    "deleteNamed": "Regel für {{name}} löschen",
+    "delete": "Regel löschen",
+    "deleteConfirmTitle": "Pufferregel löschen",
+    "deleteConfirmMessage": "Buchungen von {{name}} können dann ohne diesen Abstand aufeinander folgen.",
+    "chooseCategory": "Kategorie wählen"
   },
   "guide": {
-    "title": "Anleitung",
     "heading": "Geräte verleihen",
     "intro": "Eine Buchung verspricht Geräte für einen Zeitraum; Ausgabe und Rückgabe sind die zwei Scans darum.",
     "steps": {
       "book": {
         "title": "Buchen",
-        "body": "Neue Buchung: wer nimmt, Abholung und Rückgabe, dann ein Modell mit Anzahl oder ein konkretes Gerät. Das Blatt lehnt eine Position ab, die nicht passt, und bietet weniger Geräte oder den nächsten freien Zeitraum."
+        "body": "Drücken Sie „Neue Buchung“. Wählen Sie, wer es nimmt, wann es abgeholt und zurückgebracht wird und was: ein Modell mit Anzahl oder ein bestimmtes Gerät. Ist es dann nicht frei, nehmen Sie weniger oder eine andere Zeit."
       },
       "handOut": {
         "title": "Ausgeben",
@@ -304,11 +316,11 @@
       },
       "late": {
         "title": "Überfälliges im Blick",
-        "body": "Heute zeigt die Ausgaben und Rückgaben des Tages und jede Buchung über der Frist. Überfällig wird aus dem Zeitraum gelesen; es gibt keinen Status, der auseinanderlaufen kann."
+        "body": "„Heute“ zeigt, was auszugeben ist, was zurückkommt und was überfällig ist. Bei Überfälligem nehmen Sie es zurück oder vereinbaren einen neuen Termin und verlängern."
       },
       "kits": {
         "title": "Sets",
-        "body": "Ein Set ist ein benannter Satz von Gegenständen und Modellen. Sie buchen es als eine Position; seine Verfügbarkeit folgt seinen Bestandteilen, ist also nicht verfügbar, wenn einer davon belegt ist. Scannen Sie den Set-Code bei der Ausgabe, und der ganze Satz geht auf einmal mit."
+        "body": "Ein Set ist alles, was Sie zusammen verleihen, etwa ein Zelt mit Kocher. Wählen Sie beim Buchen das Set, statt seine Teile einzeln hinzuzufügen. Scannen Sie bei der Ausgabe den Set-Code, und alles geht auf einmal mit."
       },
       "borrower": {
         "title": "Ausleihende ohne Konto",
@@ -351,7 +363,6 @@
     "past": "Vergangen"
   },
   "kits": {
-    "title": "Sets",
     "new": "Neues Set",
     "edit": "Set bearbeiten",
     "empty": "Noch keine Sets.",

@@ -14,6 +14,18 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Rentals screens are easier to read and harder to get wrong. Today, Calendar,
+  Bookings, Kits and Service blocks sit in the module bar under one heading,
+  and on a phone their tabs wrap instead of running off the edge, as do the
+  tabs of a partner's page and of the ingredient settings. An organization
+  with nothing in it yet is told how to add the first equipment or booking
+  instead of that nothing matches its filters, and the calendar has a New
+  booking button. A new booking, block or buffer rule starts with nothing
+  chosen, a block starts in the future, and deleting a block or a buffer rule
+  asks first. A kit card shows the kit's note, a booking page is headed by the
+  borrower and says why a reservation whose time has passed cannot be handed
+  out, very short loans can be read on the calendar, and the guide is written
+  around what you choose.
 - A shelf label request for locations that exist but have no code now says
   that and where to give one, instead of claiming no label was found.
   Warehouse → Locations names the selected places without a code before it

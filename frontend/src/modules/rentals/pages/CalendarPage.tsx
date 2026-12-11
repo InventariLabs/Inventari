@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { CalendarX2, ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarX2, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 
 import {
   Button,
@@ -8,9 +9,11 @@ import {
   NativeSelect,
   QueryResult,
   ScrollRow,
+  buttonVariants,
   categoryLabel,
   formatDateInZone,
   formatQuantityLocale,
+  useCanWrite,
   useModulePageHeader,
   useOrganizationTimezone,
 } from "@/module-sdk";
@@ -31,6 +34,9 @@ import {
 } from "../lib/datetime";
 
 const DAYS = 14;
+/** The narrowest a labelled bar is drawn, in days: room for its first letters. */
+const MIN_BAR_DAYS = 0.6;
+const MIN_BAR_MS = MIN_BAR_DAYS * 24 * 60 * 60 * 1000;
 
 const LEGEND_KEYS: Record<string, string> = {
   reserved: "calendar.legend.reserved",
@@ -61,6 +67,8 @@ export default function CalendarPage() {
   const { t, i18n } = useTranslation("rentals");
   const { setHeader } = useModulePageHeader();
   const timezone = useOrganizationTimezone();
+  const canWrite = useCanWrite("rentals");
+  const canAddEquipment = useCanWrite("equipment");
   const models = useModels();
   const categories = useRentalCategories();
   const [anchor, setAnchor] = useState(() =>
@@ -81,8 +89,19 @@ export default function CalendarPage() {
   const optionsFailed = models.isError || categories.isError;
 
   useEffect(() => {
-    setHeader({ title: t("title") });
-  }, [setHeader, t]);
+    setHeader({
+      title: t("title"),
+      actions: canWrite ? (
+        <Link
+          to="/rentals/bookings/new"
+          className={buttonVariants({ variant: "primary" })}
+        >
+          <Plus className="mr-1.5 h-4 w-4" />
+          {t("today.newBooking")}
+        </Link>
+      ) : undefined,
+    });
+  }, [setHeader, t, canWrite]);
 
   const startMs = new Date(rangeStart).getTime();
   const endMs = new Date(rangeEnd).getTime();
@@ -204,49 +223,66 @@ export default function CalendarPage() {
       </ScrollRow>
 
       <QueryResult query={calendar}>
-        {(data) => (
-          <div className="overflow-hidden rounded-xl border border-border bg-surface-card">
-            <ScrollRow>
-              <div className="min-w-[980px]">
-                <div className="flex border-b border-border">
-                  <div className="w-[210px] flex-none px-4 py-2.5 text-xs text-on-muted">
-                    {t("calendar.equipment")}
-                  </div>
-                  <div
-                    className="grid flex-1"
-                    style={{
-                      gridTemplateColumns: `repeat(${DAYS}, minmax(0, 1fr))`,
-                    }}
+        {(data) =>
+          // With no filter set, an empty grid means there is no equipment at
+          // all, and no filter to change would bring any back.
+          data.groups.length === 0 && !model && !category ? (
+            <EmptyState
+              icon={CalendarX2}
+              title={t("calendar.nothingYet")}
+              description={t("calendar.nothingYetHint")}
+              primaryAction={
+                canAddEquipment ? (
+                  <Link
+                    to="/equipment/add"
+                    className={buttonVariants({ variant: "primary" })}
                   >
-                    {days.map((day) => {
-                      const isToday =
-                        isoDate(new Date().toISOString(), timezone) === day;
-                      return (
-                        <div
-                          key={day}
-                          className={`border-l border-border py-2 text-center text-xs ${
-                            isToday
-                              ? "bg-primary-50 font-medium text-on"
-                              : "text-on-muted"
-                          }`}
-                        >
-                          {dayFormat.format(new Date(`${day}T12:00:00Z`))}
-                        </div>
-                      );
-                    })}
+                    {t("form.addEquipment")}
+                  </Link>
+                ) : undefined
+              }
+            />
+          ) : data.groups.length === 0 ? (
+            // Outside the grid: inside its 980px a phone showed half of this.
+            <EmptyState
+              icon={CalendarX2}
+              title={t("calendar.empty")}
+              description={t("calendar.emptyHint")}
+            />
+          ) : (
+            <div className="overflow-hidden rounded-xl border border-border bg-surface-card">
+              <ScrollRow>
+                <div className="min-w-[980px]">
+                  <div className="flex border-b border-border">
+                    <div className="w-[210px] flex-none px-4 py-2.5 text-xs text-on-muted">
+                      {t("calendar.equipment")}
+                    </div>
+                    <div
+                      className="grid flex-1"
+                      style={{
+                        gridTemplateColumns: `repeat(${DAYS}, minmax(0, 1fr))`,
+                      }}
+                    >
+                      {days.map((day) => {
+                        const isToday =
+                          isoDate(new Date().toISOString(), timezone) === day;
+                        return (
+                          <div
+                            key={day}
+                            className={`border-l border-border py-2 text-center text-xs ${
+                              isToday
+                                ? "bg-primary-50 font-medium text-on"
+                                : "text-on-muted"
+                            }`}
+                          >
+                            {dayFormat.format(new Date(`${day}T12:00:00Z`))}
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
 
-                {data.groups.length === 0 ? (
-                  <EmptyState
-                    variant="compact"
-                    className="rounded-none border-0 shadow-none"
-                    icon={CalendarX2}
-                    title={t("calendar.empty")}
-                    description={t("calendar.emptyHint")}
-                  />
-                ) : (
-                  data.groups.map((group) => (
+                  {data.groups.map((group) => (
                     <Group
                       key={group.model ?? "none"}
                       group={group}
@@ -256,15 +292,15 @@ export default function CalendarPage() {
                       nowPercent={nowPercent}
                       timezone={timezone}
                     />
-                  ))
-                )}
-              </div>
-            </ScrollRow>
-            <p className="px-4 py-3 text-xs text-on-muted">
-              {t("calendar.anyUnitNote")}
-            </p>
-          </div>
-        )}
+                  ))}
+                </div>
+              </ScrollRow>
+              <p className="px-4 py-3 text-xs text-on-muted">
+                {t("calendar.anyUnitNote")}
+              </p>
+            </div>
+          )
+        }
       </QueryResult>
     </div>
   );
@@ -367,7 +403,12 @@ function Row({
     const laneEnds: number[] = [];
     return bars.map((bar) => {
       const start = new Date(bar.starts_at).getTime();
-      const end = new Date(bar.ends_at).getTime();
+      // A loan returned minutes after it left is still drawn wide enough to be
+      // read; the lanes are laid out on that drawn width, so it covers nothing.
+      const end = Math.max(
+        new Date(bar.ends_at).getTime(),
+        bar.kind === "buffer" ? 0 : Math.max(start, startMs) + MIN_BAR_MS,
+      );
       let lane = laneEnds.findIndex((until) => start >= until);
       if (lane === -1) {
         lane = laneEnds.length;
@@ -375,9 +416,9 @@ function Row({
       } else {
         laneEnds[lane] = end;
       }
-      return { bar, lane };
+      return { bar, lane, start, end };
     });
-  }, [bars]);
+  }, [bars, startMs]);
   const lanes = Math.max(1, ...laidOut.map((entry) => entry.lane + 1));
   const height = 44 + (lanes - 1) * 30;
 
@@ -402,14 +443,9 @@ function Row({
             <div key={day} className="border-l border-border" />
           ))}
         </div>
-        {laidOut.map(({ bar, lane }, index) => {
-          const left =
-            ((new Date(bar.starts_at).getTime() - startMs) / span) * 100;
-          const width =
-            ((new Date(bar.ends_at).getTime() -
-              new Date(bar.starts_at).getTime()) /
-              span) *
-            100;
+        {laidOut.map(({ bar, lane, start, end }, index) => {
+          const left = ((start - startMs) / span) * 100;
+          const width = ((end - start) / span) * 100;
           const label =
             bar.kind === "buffer"
               ? ""

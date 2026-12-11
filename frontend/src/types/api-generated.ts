@@ -19535,6 +19535,8 @@ export interface components {
             name: string;
             /** Code */
             code: string;
+            /** Note */
+            note?: string | null;
             /** Member Count */
             member_count: number;
             /** Summary */

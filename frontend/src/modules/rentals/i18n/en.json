@@ -66,7 +66,9 @@
     "emptyHint": "Change the search or the status, or create a new booking.",
     "partnerFilter": "Bookings of this partner",
     "itemFilter": "Bookings of this unit",
-    "clearFilter": "Show all bookings"
+    "clearFilter": "Show all bookings",
+    "nothingYet": "No bookings yet.",
+    "nothingYetHint": "Press “New booking” to make the first one. The equipment you lend has to be added first."
   },
   "calendar": {
     "previous": "Previous two weeks",
@@ -97,7 +99,9 @@
     "inService_other": "{{count}} in service",
     "anyUnit": "any unit",
     "anyUnitLabel_one": "{{name}} · {{quantity}} unit",
-    "anyUnitLabel_other": "{{name}} · {{quantity}} units"
+    "anyUnitLabel_other": "{{name}} · {{quantity}} units",
+    "nothingYet": "No equipment yet.",
+    "nothingYetHint": "Add your first piece of equipment. It then shows here, with the days it is booked."
   },
   "form": {
     "newTitle": "New booking",
@@ -161,14 +165,14 @@
     "timeOf": "{{label}}: time",
     "heldBy_one": "Held by a model booking: {{name}} ({{count}} unit)",
     "heldBy_other": "Held by a model booking: {{name}} ({{count}} units)",
-    "modelWithCount": "{{model}} × {{quantity}}",
     "kitLine": "Kit",
     "chooseKit": "Choose a kit",
     "kitHint": "A kit is booked as one; its availability comes from its members, and one scan at the hand-out takes the whole set.",
     "duplicateUnit": "This unit is already on another line. Remove one of the two.",
     "bookAgainHint": "Copied from the booking of {{name}}. Pick new dates and check the lines before saving.",
     "openRepair": "Open the repair",
-    "openRepairNamed": "Open the repair of {{name}}"
+    "openRepairNamed": "Open the repair of {{name}}",
+    "needLine": "Choose what is being lent"
   },
   "detail": {
     "title": "Booking",
@@ -221,7 +225,9 @@
     "returnSelected_other": "Return {{count}} units",
     "staysOut": "Stays out — not returned now",
     "partlyReturned": "Returned so far",
-    "returnedOf": "{{returned}} of {{total}} units"
+    "returnedOf": "{{returned}} of {{total}} units",
+    "windowPassed": "The time of this reservation has passed, so it cannot be handed out. Extend it to a new return time, or cancel it.",
+    "keepBooking": "Keep the booking"
   },
   "pickup": {
     "title": "Hand out",
@@ -269,7 +275,10 @@
       "service": "Service"
     },
     "bookingInTheWay": "A booking holds this asset in that time:",
-    "deleteNamed": "Delete the block on {{name}}"
+    "deleteNamed": "Delete the block on {{name}}",
+    "delete": "Delete block",
+    "deleteConfirmTitle": "Delete the block",
+    "deleteConfirmMessage": "{{name}} can be booked again for that time."
   },
   "buffers": {
     "title": "Buffer time",
@@ -283,16 +292,19 @@
     "before": "Hours before",
     "after": "Hours after",
     "save": "Save the rule",
-    "deleteNamed": "Delete the rule for {{name}}"
+    "deleteNamed": "Delete the rule for {{name}}",
+    "delete": "Delete rule",
+    "deleteConfirmTitle": "Delete the buffer rule",
+    "deleteConfirmMessage": "Bookings of {{name}} may then follow one another without this gap.",
+    "chooseCategory": "Choose a category"
   },
   "guide": {
-    "title": "Guide",
     "heading": "How to lend equipment",
     "intro": "A booking promises units for a window; the hand-out and the return are the two scans around it.",
     "steps": {
       "book": {
         "title": "Book",
-        "body": "New booking: choose who is taking it, the pickup and return, then a model with a count or a specific unit. The sheet refuses a line that does not fit and offers fewer units or the nearest free window."
+        "body": "Press “New booking”. Choose who is taking it, when they pick it up and bring it back, and what they take: a model and how many, or one particular unit. If that is not free then, take fewer or pick another time."
       },
       "handOut": {
         "title": "Hand out",
@@ -304,11 +316,11 @@
       },
       "late": {
         "title": "Watch what is late",
-        "body": "Today lists the day's pickups and returns and every loan past its window. Late is derived from the window; there is no status to keep in step."
+        "body": "Today shows what to hand out, what to take back and what is late. For a late loan, take it back or agree a new date and extend it."
       },
       "kits": {
         "title": "Kits",
-        "body": "A kit is a named set of units and models. Book it as one line; its availability comes from its members, so it is unavailable when any member is. Scan the kit's code at the hand-out and the whole set goes out at once."
+        "body": "A kit is a set you lend together, such as a tent with its stove. Choose the kit when you book instead of adding its parts one by one. At the hand-out, scan the kit’s code to give out the whole set at once."
       },
       "borrower": {
         "title": "Borrowers without an account",
@@ -351,7 +363,6 @@
     "past": "Past"
   },
   "kits": {
-    "title": "Kits",
     "new": "New kit",
     "edit": "Edit kit",
     "empty": "No kits yet.",

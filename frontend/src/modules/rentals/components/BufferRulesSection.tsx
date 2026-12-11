@@ -1,10 +1,17 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Trash2 } from "lucide-react";
 
-import { Button, Input, NativeSelect, categoryLabel } from "@/module-sdk";
+import {
+  Button,
+  ConfirmDialog,
+  Input,
+  NativeSelect,
+  categoryLabel,
+} from "@/module-sdk";
 
 import type { BufferRule, CategoryOption, ModelOption } from "../api/rentals";
+import { useDeleteBufferRule } from "../hooks/useRentals";
 
 /** The hours an asset needs around a booking, set per model or category. */
 export function BufferRulesSection({
@@ -13,37 +20,38 @@ export function BufferRulesSection({
   categories,
   canWrite,
   onSave,
-  onDelete,
 }: {
   rules: BufferRule[] | undefined;
   models: ModelOption[];
   categories: CategoryOption[];
   canWrite: boolean;
-  onSave: (data: {
-    model?: string;
-    category_id?: string;
-    hours_before: number;
-    hours_after: number;
-  }) => void;
-  onDelete: (id: string) => void;
+  onSave: (
+    data: {
+      model?: string;
+      category_id?: string;
+      hours_before: number;
+      hours_after: number;
+    },
+    onSaved: () => void,
+  ) => void;
 }) {
   const { t } = useTranslation("rentals");
   const [target, setTarget] = useState<"model" | "category">("model");
   const [value, setValue] = useState("");
   const [before, setBefore] = useState(0);
   const [after, setAfter] = useState(4);
+  const deleteRule = useDeleteBufferRule();
+  const [toDelete, setToDelete] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
 
-  useEffect(() => {
-    if (target === "model" && !value && models.length) {
-      setValue(models[0]?.model ?? "");
-    }
-  }, [target, value, models]);
-
-  useEffect(() => {
-    if (target === "category" && categories.length) {
-      setValue(categories[0]?.id ?? "");
-    }
-  }, [target, categories]);
+  function emptyForm() {
+    setTarget("model");
+    setValue("");
+    setBefore(0);
+    setAfter(4);
+  }
 
   return (
     <section className="overflow-hidden rounded-xl border border-border bg-surface-card">
@@ -76,7 +84,7 @@ export function BufferRulesSection({
                 size="icon"
                 aria-label={t("buffers.deleteNamed", { name: ruleName })}
                 disabled={!canWrite}
-                onClick={() => onDelete(rule.id)}
+                onClick={() => setToDelete({ id: rule.id, name: ruleName })}
               >
                 <Trash2 className="h-4 w-4" />
               </Button>
@@ -104,6 +112,11 @@ export function BufferRulesSection({
             value={value}
             onChange={(event) => setValue(event.target.value)}
           >
+            <option value="">
+              {target === "model"
+                ? t("form.chooseModel")
+                : t("buffers.chooseCategory")}
+            </option>
             {target === "model"
               ? models.map((entry) => (
                   <option key={entry.model} value={entry.model}>
@@ -142,17 +155,37 @@ export function BufferRulesSection({
           variant="outline"
           disabled={!canWrite || !value}
           onClick={() =>
-            onSave({
-              model: target === "model" ? value : undefined,
-              category_id: target === "category" ? value : undefined,
-              hours_before: before,
-              hours_after: after,
-            })
+            onSave(
+              {
+                model: target === "model" ? value : undefined,
+                category_id: target === "category" ? value : undefined,
+                hours_before: before,
+                hours_after: after,
+              },
+              emptyForm,
+            )
           }
         >
           {t("buffers.save")}
         </Button>
       </div>
+      <ConfirmDialog
+        open={toDelete !== null}
+        title={t("buffers.deleteConfirmTitle")}
+        message={t("buffers.deleteConfirmMessage", {
+          name: toDelete?.name ?? "",
+        })}
+        confirmLabel={t("buffers.delete")}
+        cancelLabel={t("form.cancel")}
+        variant="danger"
+        errorFallback={t("errors.generic")}
+        onConfirm={async () => {
+          if (!toDelete) return;
+          await deleteRule.mutateAsync(toDelete.id);
+          setToDelete(null);
+        }}
+        onCancel={() => setToDelete(null)}
+      />
     </section>
   );
 }

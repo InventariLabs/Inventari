@@ -65795,6 +65795,17 @@
             "type": "string",
             "title": "Code"
           },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
           "member_count": {
             "type": "integer",
             "title": "Member Count"
