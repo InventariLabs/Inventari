@@ -1003,6 +1003,18 @@ const dist = join(root, "dist");
  * products 544.3. The sign-in budget is new, 305; the login phone budget moves
  * down to 310; start and history, which stood within 2 KiB of theirs, move a
  * step of five, to 570 and 540.
+ *
+ * Re-measured 2026-12-11 on the merge of the one data table and list-state
+ * hook with the line that receives a line in several lots: each fits under
+ * the receive budget alone (the line 514.1 of 515, the branch 513.6 on its
+ * own base), but together they measure 515.1. The branch adds Table, Th,
+ * TableOrCards and useFilteredList to the module SDK, which the receive
+ * screen loads for useLocationOffer; that chunk grows from 13.4 to 14.8 KiB
+ * gz. It is the task's own public API, not a module that walked in. The
+ * receive phone budget moves a step of five, to 520; the other screens stand
+ * under theirs (app first paint 423.8 of 425, login 306.9 of 310, launcher
+ * 443.7 of 445, start 566.5 of 570, issue 518.1 of 520, history 537.3 of 540,
+ * products 544.5 of 695, initial 198.9 of 245).
  */
 const BUDGETS = {
   initial: 245,

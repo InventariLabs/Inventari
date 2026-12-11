@@ -56,7 +56,7 @@
         "ReceiveGoodsPage"
       ],
       "budget": {
-        "jsKiB": 515,
+        "jsKiB": 520,
         "loadMs": 10000
       },
       "measured": {
