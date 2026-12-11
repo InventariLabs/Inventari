@@ -10,6 +10,9 @@ Public entry points:
 
 from ._base import EventPayload, EventValidationError, TenantEventPayload
 from ._payloads import (
+    BatchFinishedPayload,
+    BatchPortionAddedPayload,
+    BatchStartedPayload,
     CategoryCreatedPayload,
     CategoryDeletedPayload,
     CategoryUpdatedPayload,
@@ -55,6 +58,9 @@ from ._registry import (
 
 __all__ = [
     'EVENT_PAYLOAD_TYPES',
+    'BatchFinishedPayload',
+    'BatchPortionAddedPayload',
+    'BatchStartedPayload',
     'CategoryCreatedPayload',
     'CategoryDeletedPayload',
     'CategoryUpdatedPayload',

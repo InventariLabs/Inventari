@@ -4,7 +4,14 @@ from typing import Any
 
 from fastapi import APIRouter
 
+from app.core.contracts.events import (
+    BatchFinishedPayload,
+    BatchPortionAddedPayload,
+    BatchStartedPayload,
+)
 from app.core.define_module import define_module
+from app.core.module_sdk import ModuleContext
+from app.core.public_api import core_api
 
 
 def _get_router() -> APIRouter:
@@ -94,9 +101,17 @@ def _register_contributions() -> None:
     )
 
 
+def _on_startup(_context: ModuleContext) -> None:
+    """Make the run's events known to the registry, so add-ons can listen."""
+    core_api.events.register_payload('maker.batch_started', BatchStartedPayload)
+    core_api.events.register_payload('maker.portion_added', BatchPortionAddedPayload)
+    core_api.events.register_payload('maker.batch_finished', BatchFinishedPayload)
+
+
 module = define_module(
     router_factory=_get_router,
     interceptors=_get_interceptors(),
     register_contributions_hook=_register_contributions,
+    on_startup_hook=_on_startup,
     consumes_stock_quant=True,
 )

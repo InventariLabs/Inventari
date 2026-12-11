@@ -270,7 +270,65 @@ class RecipeMealPlanGeneratedPayload(TenantEventPayload):
     to_buy_count: int
 
 
+# ── Production module ────────────────────────────────────────────────────────
+
+
+class BatchStartedPayload(TenantEventPayload):
+    """Module-owned (maker) — lives here until the planned move.
+
+    A run was started: its ingredients left the records and it is under way.
+    ``went_in`` has one object per ingredient line — ``template_id``,
+    ``qty`` and ``unit`` as the run took them. Quantities are strings.
+    """
+
+    batch_id: str
+    number: str | None = None
+    recipe_id: str | None = None
+    output_template_id: str
+    planned_qty: str
+    went_in: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class BatchPortionAddedPayload(TenantEventPayload):
+    """Module-owned (maker) — lives here until the planned move.
+
+    One portion of an in-progress run's output was put on the shelf.
+    """
+
+    batch_id: str
+    number: str | None = None
+    output_template_id: str
+    portion_id: str
+    qty: str
+    made_on: str
+    lot_name: str | None = None
+
+
+class BatchFinishedPayload(TenantEventPayload):
+    """Module-owned (maker) — lives here until the planned move.
+
+    A run closed, whether it was finished after a start or completed in one
+    step. ``went_in`` is what its ingredient lines took (``template_id``,
+    ``qty``, ``unit``); ``came_out`` is the quantity of the product it made,
+    portions included. ``loss`` is the processing loss the run kept —
+    ``weight_in_g``, ``weight_out_g``, ``lost_g`` and ``percent`` — or None
+    when something it took or made cannot be weighed.
+    """
+
+    batch_id: str
+    number: str | None = None
+    recipe_id: str | None = None
+    output_template_id: str
+    planned_qty: str
+    went_in: list[dict[str, Any]] = Field(default_factory=list)
+    came_out: str
+    loss: dict[str, Any] | None = None
+
+
 __all__ = [
+    'BatchFinishedPayload',
+    'BatchPortionAddedPayload',
+    'BatchStartedPayload',
     'CategoryCreatedPayload',
     'CategoryDeletedPayload',
     'CategoryUpdatedPayload',

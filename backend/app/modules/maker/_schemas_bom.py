@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class BoMLineRead(BaseModel):
@@ -29,6 +29,8 @@ class BoMLineRead(BaseModel):
     make_fresh: bool = False
     #: The class the line stands for, filled at a run by any product.
     group_name: str | None = None
+    #: What other modules keep on this record, one key per module.
+    meta_data: dict[str, Any] = Field(default_factory=dict)
     notes: str | None
     created_at: datetime
     updated_at: datetime

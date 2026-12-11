@@ -268,6 +268,8 @@ maker_api.compute_total_cost_async  # noqa: B018  # owner=core expires=2027-02-2
 maker_api.compute_unit_cost_async  # noqa: B018  # owner=core expires=2027-02-28 As maker_api above.
 maker_api.get_breakdown_async  # noqa: B018  # owner=core expires=2027-02-28 As maker_api above.
 maker_api.complete_production_async  # noqa: B018  # owner=core expires=2027-02-28 As maker_api above.
+maker_api.create_recipe_async  # noqa: B018  # owner=core expires=2027-02-28 As maker_api above.
+maker_api.create_batch_async  # noqa: B018  # owner=core expires=2027-02-28 As maker_api above.
 purchase_orders_api.list_reorder_rules_async  # noqa: B018  # owner=core expires=2027-02-28 Module extension surface; no in-repo caller.
 purchase_orders_api.create_reorder_rule_async  # noqa: B018  # owner=core expires=2027-02-28 Module extension surface; no in-repo caller.
 purchase_orders_api.list_pricelist_for_partner_async  # noqa: B018  # owner=core expires=2027-02-28 Module extension surface; no in-repo caller.

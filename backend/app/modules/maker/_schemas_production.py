@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import (
@@ -299,6 +299,8 @@ class ProductionOrderRead(BaseModel):
     planned_is_estimate: bool = False
 
     cancel_reason: str | None = None
+    #: What other modules keep on this record, one key per module.
+    meta_data: dict[str, Any] = Field(default_factory=dict)
     produced_item_id: UUID | None = None
     # Name of the item this run produced — the detail page linked to a bare
     # identifier before, which told the operator nothing.
