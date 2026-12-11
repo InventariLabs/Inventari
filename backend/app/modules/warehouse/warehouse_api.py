@@ -244,11 +244,11 @@ class WarehouseAPI:
         document a person or another module created, one that is not
         confirmed (a draft, waiting for approval, completed, cancelled), one
         with a scanning session open on it or with packages, a picked line,
-        and an extra the shelf cannot cover, which names the record. The
-        error's message is a sentence for your screen in the reader's
-        language, its ``reason`` the word to branch on, and its ``line_id``
-        the document line it is about. The call runs in a savepoint of your
-        transaction, so you may catch the refusal and go on.
+        one in a closed inventory month, and an extra the shelf cannot cover,
+        which names the record. The error's message is a sentence for your
+        screen in the reader's language, its ``reason`` the word to branch on,
+        and its ``line_id`` the document line it is about. The call runs in a
+        savepoint of your transaction, so you may catch the refusal and go on.
 
         The pre-post checks are not asked again: they see the document as it
         then stands when it is posted. The document's journal records the
@@ -281,9 +281,10 @@ class WarehouseAPI:
         for a document a person cancels. Refused, with nothing changed, as
         ``DocumentChangeRefusedError`` for a document a person or another
         module created, one completed or cancelled already, one with a
-        scanning session open on it or with packages, and one with goods
-        picked. The document's journal records the cancellation with your
-        module and ``user_id``. Runs in a savepoint; the caller commits.
+        scanning session open on it or with packages, one with goods
+        picked, and one in a closed inventory month. The document's journal
+        records the cancellation with your module and ``user_id``. Runs in a
+        savepoint; the caller commits.
         """
         from ._module_documents import cancel_document_async
 
