@@ -234,7 +234,6 @@ describe("DocumentDetailLinesCard — quantity column", () => {
           expected_quantity: "25",
           done_quantity: "10",
           batch_number: "A",
-          expiry_date: "2027-05-31",
           discrepancy_code: "SHORTAGE",
         }),
         line({
@@ -245,7 +244,6 @@ describe("DocumentDetailLinesCard — quantity column", () => {
           expected_quantity: "15",
           done_quantity: "15",
           batch_number: "B",
-          expiry_date: "2027-06-30",
         }),
       ],
       { status: "COMPLETED" },
