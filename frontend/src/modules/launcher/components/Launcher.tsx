@@ -453,7 +453,7 @@ function CategorySection({
         <SortableContext items={order} strategy={rectSortingStrategy}>
           <ul
             role="list"
-            className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
+            className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-4"
           >
             {ordered.map((mod) => (
               <SortableTile key={mod.name} module={mod} />
@@ -502,16 +502,16 @@ function BrowseAppsTile() {
       {/* Desktop */}
       <div
         className={cn(
-          "hidden md:flex flex-col items-center text-center p-5 rounded-xl min-h-[180px] justify-center gap-3",
+          "hidden md:flex h-full flex-col gap-4 p-5 rounded-xl text-left",
           "bg-surface-card border border-dashed border-border",
-          "hover:bg-surface-raised hover:border-primary-300",
-          "active:scale-[0.98] transition-all duration-200",
+          "hover:border-primary-300 hover:bg-surface-raised",
+          "active:scale-[0.99] transition-[background-color,border-color,transform] duration-200",
         )}
       >
-        <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-surface-raised border border-dashed border-border">
-          <LayoutGrid size={28} strokeWidth={1.75} className="text-on-muted" />
+        <div className="w-11 h-11 rounded-[10px] flex items-center justify-center border border-dashed border-border">
+          <LayoutGrid size={22} strokeWidth={1.75} className="text-on-muted" />
         </div>
-        <span className="text-sm font-semibold text-on leading-tight">
+        <span className="text-sm font-semibold text-on leading-snug">
           {t("launcher:launcher.browseApps")}
         </span>
       </div>

@@ -1,4 +1,5 @@
 import type { HTMLAttributes } from "react";
+import type { LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { FrontendModule } from "@/lib/moduleRegistry";
@@ -8,6 +9,47 @@ import { cn } from "@/lib/utils";
 
 /** Letters a word may have before the phone label steps down a size: 12px fits about this many in a tile. */
 const LONG_LABEL_WORD = 12;
+
+/**
+ * The module's glyph on a quiet chip. The module's colour is a wash behind a
+ * neutral glyph, not a saturated square with a white one: the hue still tells
+ * the tiles apart, and nothing on the screen shouts louder than the status.
+ * No `dark:` override is needed — the wash is translucent and the glyph and
+ * the hairline are theme tokens.
+ */
+function TileGlyph({
+  Icon,
+  color,
+  className,
+  size,
+}: {
+  Icon: LucideIcon;
+  color?: string;
+  className: string;
+  size: number;
+}) {
+  return (
+    <span
+      className={cn(
+        "relative flex shrink-0 items-center justify-center overflow-hidden",
+        "bg-surface-card ring-1 ring-inset ring-border",
+        className,
+      )}
+    >
+      {color && (
+        <span
+          aria-hidden="true"
+          className={cn("absolute inset-0 opacity-[0.14]", color)}
+        />
+      )}
+      <Icon
+        size={size}
+        strokeWidth={1.75}
+        className="relative text-on-secondary"
+      />
+    </span>
+  );
+}
 
 interface StatusBadge {
   count: number;
@@ -70,12 +112,10 @@ export function ModuleTile({
   const hasLongWord = displayName
     .split(/\s+/)
     .some((word) => word.length > LONG_LABEL_WORD);
-  const iconBg = cfg.color ?? "bg-surface-inset";
-  const hasColor = !!cfg.color;
 
   // Shared focus / grab styles
   const baseLinkClasses = cn(
-    "relative block rounded-2xl md:rounded-xl",
+    "relative block h-full rounded-2xl md:rounded-xl",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2",
     sortable && "cursor-grab active:cursor-grabbing",
   );
@@ -95,18 +135,12 @@ export function ModuleTile({
         )}
       >
         <div className="relative shrink-0">
-          <div
-            className={cn(
-              "w-14 h-14 rounded-[18px] flex items-center justify-center shadow-sm",
-              hasColor ? iconBg : "bg-surface-card border border-border",
-            )}
-          >
-            <Icon
-              size={26}
-              strokeWidth={1.75}
-              className={hasColor ? "text-white" : "text-on-muted"}
-            />
-          </div>
+          <TileGlyph
+            Icon={Icon}
+            color={cfg.color}
+            size={26}
+            className="w-14 h-14 rounded-[18px]"
+          />
           {hasStatusBadge && (
             <span
               className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-amber-950 text-[10px] font-medium flex items-center justify-center leading-none"
@@ -124,7 +158,7 @@ export function ModuleTile({
             // "Zatwierdzeni" over a lone "a": a long word steps down to the
             // micro size so it stays whole.
             hasLongWord ? "text-[10px]" : "text-xs",
-            hasColor ? "text-on" : "text-on-muted",
+            "text-on",
           )}
         >
           {displayName}
@@ -144,42 +178,39 @@ export function ModuleTile({
       {/* ── Desktop layout (≥ md) ── */}
       <div
         className={cn(
-          "hidden md:flex flex-col items-center text-center p-5 rounded-xl min-h-[180px] justify-between",
+          "hidden md:flex h-full flex-col gap-4 p-5 rounded-xl text-left",
           "bg-surface-card border border-border",
-          "hover:bg-surface-raised hover:shadow-lg hover:border-primary-200/60",
-          "active:scale-[0.98] transition-all duration-200",
+          "hover:border-primary-300 hover:shadow-md",
+          "active:scale-[0.99] transition-[box-shadow,border-color,transform] duration-200",
         )}
       >
-        {/* Top: icon + name + description */}
-        <div className="flex flex-col items-center gap-1.5 w-full">
-          <div
-            className={cn(
-              "w-14 h-14 rounded-2xl flex items-center justify-center shrink-0",
-              hasColor ? iconBg : "bg-surface-raised",
-            )}
-          >
-            <Icon
-              size={28}
-              strokeWidth={1.75}
-              className={hasColor ? "text-white" : "text-on-muted"}
-            />
-          </div>
-          <span className="text-sm font-semibold text-on leading-tight mt-1 line-clamp-2">
+        <TileGlyph
+          Icon={Icon}
+          color={cfg.color}
+          size={22}
+          className="w-11 h-11 rounded-[10px]"
+        />
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className="text-sm font-semibold text-on leading-snug line-clamp-2">
             {displayName}
           </span>
           {description && (
-            <span className="text-xs text-on-muted leading-tight line-clamp-2">
+            <span className="text-xs text-on-muted leading-normal line-clamp-2">
               {description}
             </span>
           )}
         </div>
 
-        {/* Bottom: status badge */}
+        {/* Footer: the status, pinned to the tile's bottom edge */}
         {badgeFailed && (
-          <span className="text-xs text-on-muted mt-2">{failedNote}</span>
+          <span className="mt-auto text-xs text-on-muted">{failedNote}</span>
         )}
         {hasStatusBadge && (
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-on-warning bg-amber-100 rounded-md px-2 py-0.5 mt-2">
+          <span className="mt-auto inline-flex items-center gap-2 text-xs font-medium text-on-warning">
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500"
+            />
             {statusBadge.count > 99 ? "99+" : statusBadge.count} {countLabel}
           </span>
         )}
