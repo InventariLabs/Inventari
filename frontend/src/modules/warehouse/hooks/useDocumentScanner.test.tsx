@@ -193,6 +193,38 @@ describe("useDocumentScanner — a product scanned into a dispatch", () => {
     expect(onAdd.mock.calls[0][0].item_id).toBe("soon");
   });
 
+  it("takes the opened record before a sealed one that expires sooner", async () => {
+    const onAdd = await scanStock(
+      [
+        record("sealed", "loc-a", { expiry_date: "2026-11-01" }),
+        record("opened", "loc-a", {
+          expiry_date: "2027-06-01",
+          opened_at: "2026-10-15T10:00:00",
+        }),
+      ],
+      { sourceLocationId: "loc-a", strategy: "FEFO" },
+    );
+
+    await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1));
+    expect(onAdd.mock.calls[0][0].item_id).toBe("opened");
+  });
+
+  it("takes the opened record first in first in, first out too", async () => {
+    const onAdd = await scanStock(
+      [
+        record("sealed", "loc-a", { created_at: "2026-01-01" }),
+        record("opened", "loc-a", {
+          created_at: "2026-02-01",
+          opened_at: "2026-02-15T10:00:00",
+        }),
+      ],
+      { sourceLocationId: "loc-a", strategy: "FIFO" },
+    );
+
+    await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1));
+    expect(onAdd.mock.calls[0][0].item_id).toBe("opened");
+  });
+
   it("says so and adds nothing when the source location has none, naming where there is stock", async () => {
     toastWarning.mockClear();
     const onAdd = await scanStock([record("elsewhere", "loc-b")], {
