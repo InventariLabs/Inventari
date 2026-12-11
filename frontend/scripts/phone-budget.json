@@ -15,8 +15,8 @@
         "loadMs": 5500
       },
       "measured": {
-        "loadMs": 3520,
-        "wireKiB": 300.9,
+        "loadMs": 3504,
+        "wireKiB": 301.5,
         "runs": 3,
         "date": "2026-12-11"
       }
@@ -26,12 +26,12 @@
         "Launcher"
       ],
       "budget": {
-        "jsKiB": 445,
+        "jsKiB": 450,
         "loadMs": 8500
       },
       "measured": {
-        "loadMs": 6057,
-        "wireKiB": 522.5,
+        "loadMs": 6012,
+        "wireKiB": 524.6,
         "runs": 3,
         "date": "2026-12-11"
       }
@@ -45,8 +45,8 @@
         "loadMs": 8000
       },
       "measured": {
-        "loadMs": 5547,
-        "wireKiB": 584.9,
+        "loadMs": 5501,
+        "wireKiB": 586.9,
         "runs": 3,
         "date": "2026-12-11"
       }
@@ -60,8 +60,8 @@
         "loadMs": 10000
       },
       "measured": {
-        "loadMs": 6552,
-        "wireKiB": 539.9,
+        "loadMs": 6507,
+        "wireKiB": 542,
         "runs": 3,
         "date": "2026-12-11"
       }
@@ -75,8 +75,8 @@
         "loadMs": 11000
       },
       "measured": {
-        "loadMs": 7070,
-        "wireKiB": 543,
+        "loadMs": 6515,
+        "wireKiB": 545.1,
         "runs": 3,
         "date": "2026-12-11"
       }
@@ -90,8 +90,8 @@
         "loadMs": 8000
       },
       "measured": {
-        "loadMs": 5556,
-        "wireKiB": 562.4,
+        "loadMs": 5500,
+        "wireKiB": 564.4,
         "runs": 3,
         "date": "2026-12-11"
       }
@@ -105,8 +105,8 @@
         "loadMs": 7500
       },
       "measured": {
-        "loadMs": 5569,
-        "wireKiB": 572.9,
+        "loadMs": 5497,
+        "wireKiB": 573.7,
         "runs": 3,
         "date": "2026-12-11"
       }

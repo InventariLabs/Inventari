@@ -1046,6 +1046,17 @@ const dist = join(root, "dist");
  * left fails its next copy change; app first paint moves one step, 425 to
  * 430. The phone screens stand under theirs (login 307.7, launcher 444.9,
  * start 567.9, receive 516.5, issue 519.6, history 538.7, products 545.8).
+ *
+ * Re-measured 2026-12-11 on the merge of those plural forms with the branch
+ * that keeps the purchase price where a location tracks it: the forms leave
+ * the launcher at 444.9 of 445, and the branch's longer description of the
+ * "Show inventory value" switch — one sentence more, in six languages, in
+ * the stats catalogue every signed-in screen loads — takes it to 445.0. It
+ * is copy, not an import that walked into the screen. The launcher phone
+ * budget moves a step of five, to 450, beside a fresh measurement (launcher
+ * 6012 ms, 524.6 KiB on the wire); the others stand under theirs (app first
+ * paint 425.1 of 430, login 307.7 of 310, start 568.0 of 570, receive 516.6
+ * of 520, issue 519.7 of 520, history 538.8 of 540, products 546.1 of 550).
  */
 const BUDGETS = {
   initial: 245,
