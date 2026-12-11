@@ -17,7 +17,7 @@ from starlette.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from app.api import websocket as ws_module
-from app.services.token_service import create_access_token
+from app.services.token_service import create_access_token, create_refresh_token
 
 pytestmark = pytest.mark.usefixtures('frozen_clock')
 
@@ -46,6 +46,44 @@ class TestARefusedSocketOpensBeforeItCloses:
         code, reason, subprotocol = _refusal(client)
 
         assert (code, reason, subprotocol) == (4001, 'Missing token', None)
+
+    def test_a_token_without_a_subject_closes_with_4001_after_the_handshake(
+        self, client: TestClient
+    ) -> None:
+        token = create_access_token(data={})
+
+        code, reason, subprotocol = _refusal(client, ['bearer', token])
+
+        assert (code, reason, subprotocol) == (4001, 'Invalid token', 'bearer')
+
+    def test_a_refresh_token_closes_with_4001_after_the_handshake(
+        self, client: TestClient, async_test_user: Any
+    ) -> None:
+        """The socket takes an access token, never the long-lived refresh one."""
+        token = create_refresh_token({'sub': str(async_test_user.id)})
+
+        code, reason, subprotocol = _refusal(client, ['bearer', token])
+
+        assert (code, reason, subprotocol) == (4001, 'Invalid token', 'bearer')
+
+    def test_a_user_without_an_organization_closes_with_4001_after_the_handshake(
+        self, client: TestClient, async_test_user: Any, monkeypatch: Any
+    ) -> None:
+        async def _stub_no_organization(user_id: Any) -> tuple[Any, Any, bool]:
+            return (async_test_user.id, None, False)
+
+        monkeypatch.setattr(
+            ws_module, 'resolve_notification_user', _stub_no_organization
+        )
+        token = create_access_token(data={'sub': str(async_test_user.id)})
+
+        code, reason, subprotocol = _refusal(client, ['bearer', token])
+
+        assert (code, reason, subprotocol) == (
+            4001,
+            'User has no organization',
+            'bearer',
+        )
 
     def test_a_blocked_user_closes_with_4003_after_the_handshake(
         self, client: TestClient, async_test_user: Any, monkeypatch: Any
