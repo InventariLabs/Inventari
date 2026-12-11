@@ -43,14 +43,15 @@ function firstToLeave(items: StockRecord[]): StockRecord | undefined {
  * Taking stock off a scanned label: one unit of the record the draw would
  * give first.
  *
- * The button under the list names one unit and its own unit ("Remove 1 kg
- * (first to expire)"), and this is the only entry to that rule; it takes one
- * unit, not the whole record, so a reader asking for one kilogram keeps the
- * other. The per-location "−" asks the same question and answers it the same
- * way. The pick follows every stock draw: an opened pack before a sealed one,
- * then the earliest date, then the oldest record. A record holding less than
- * one unit cannot give "1": the sheet asks how much instead, the way the
- * product list does.
+ * The button under the list names one unit, its own unit and the pack that
+ * leaves first ("Remove 1 kg (opened pack first)"), and this is the only entry
+ * to that rule; it takes one unit, not the whole record, so a reader asking
+ * for one kilogram keeps the other. The per-location "−" asks the same
+ * question and answers it the same way. The pick follows every stock draw: an
+ * opened pack before a sealed one, then the earliest date, then the oldest
+ * record, so with no opened pack on the shelf the earliest date is the answer
+ * the name gives. A record holding less than one unit cannot give "1": the
+ * sheet asks how much instead, the way the product list does.
  */
 export function useScanStockConsume(
   scanned: LabelScanView | null,

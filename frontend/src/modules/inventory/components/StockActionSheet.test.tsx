@@ -141,7 +141,7 @@ describe("StockActionSheet", () => {
   });
 
   it("gives one action the main weight and keeps success out of the row", () => {
-    // "Remove 1 pcs. (first to expire)" (primary, rgb(4,120,87)) and "Add to shopping list"
+    // "Remove 1 pcs. (opened pack first)" (primary, rgb(4,120,87)) and "Add to shopping list"
     // (success, rgb(6,95,70)) stood one above the other: two actions of
     // entirely different consequence in two nearly identical greens, which
     // reads as a rendering artefact rather than as a distinction.
@@ -255,7 +255,7 @@ describe("StockActionSheet", () => {
       screen.getByText("0.5 kg reserved, 2 kg available"),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Remove 1 kg (first to expire)" }),
+      screen.getByRole("button", { name: "Remove 1 kg (opened pack first)" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /^Remove 1 kg from Pantry$/ }),
@@ -280,7 +280,7 @@ describe("StockActionSheet", () => {
       );
       expect(
         screen.getByRole("button", {
-          name: "Zdejmij 1 szt. (wygasa pierwszy)",
+          name: "Zdejmij 1 szt. (najpierw otwarte opakowanie)",
         }),
       ).toBeInTheDocument();
       expect(screen.getByText("2 szt.")).toBeInTheDocument();

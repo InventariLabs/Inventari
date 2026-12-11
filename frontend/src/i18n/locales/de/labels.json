@@ -134,7 +134,7 @@
   },
   "stockActions": {
     "inStock": "Auf Lager",
-    "consume": "{{amount}} entfernen (läuft zuerst ab)",
+    "consume": "{{amount}} entfernen (geöffnete Packung zuerst)",
     "viewDetails": "Alle Details anzeigen",
     "firstExpiry": "Erstes Ablaufdatum: {{date}}",
     "outOfStock": "Nicht auf Lager",
