@@ -71,6 +71,7 @@ from .models import Document, DocumentLine, DocumentStatus, PutawayCapacity
 from .partner_settlement import records_on_places_async, settled_places_async
 from .partner_settlement_bookers import (
     PostDispatch,
+    PostedDocument,
     register_partner_settlement_booker,
 )
 from .pick_order_strategies import register_pick_order_strategy
@@ -1414,6 +1415,7 @@ __all__ = [
     'DocumentChangeRefusedError',
     'OverReceiptRefusedError',
     'PostDispatch',
+    'PostedDocument',
     'WarehouseAPI',
     'warehouse_api',
 ]

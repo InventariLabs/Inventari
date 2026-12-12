@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -17,7 +16,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.public_api import core_api
 from app.modules.warehouse.schemas import DocumentCreate
-from app.modules.warehouse.warehouse_api import PostDispatch, warehouse_api
+from app.modules.warehouse.warehouse_api import (
+    PostDispatch,
+    PostedDocument,
+    warehouse_api,
+)
 
 from ._journal import journal_order
 from ._orders import MODULE, create_order, touch
@@ -42,7 +45,7 @@ async def book_settlement(
     user_id: UUID,
     dispatch: DocumentCreate,
     post: PostDispatch,
-) -> Any:  # the posted WZ, the warehouse's own record
+) -> PostedDocument:
     """Write the order the partner's sale is, and post the dispatch as its WZ."""
 
     assert dispatch.partner_id is not None

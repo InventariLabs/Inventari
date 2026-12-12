@@ -36,8 +36,8 @@ says what the release does rather than what changed since them.
   those who may see margin, gives a period's sales, the cost of what was
   shipped, the margin and what is owed, per product and per customer, with
   CSV; goods whose cost is not known and services never raise the margin. The
-  module needs the warehouse, is switched off on its own and ships in the six maintained languages with demo data
-  and a guide page.
+  module needs the warehouse, is switched off on its own and ships in the six
+  maintained languages with demo data and a guide page.
 
 ### Fixed
 

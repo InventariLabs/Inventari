@@ -23,6 +23,8 @@ from app.core.public_api import core_api
 from .models import Document
 from .schemas import DocumentCreate
 
+#: The posted dispatch as a booking module sees it.
+PostedDocument = Document
 #: ``(dispatch, module) -> the posted dispatch``; *module* then owns the document.
 PostDispatch = Callable[[DocumentCreate, str], Awaitable[Document]]
 #: ``(db, org_id, user_id, dispatch, post) -> the posted dispatch``.
