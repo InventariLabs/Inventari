@@ -1170,8 +1170,11 @@
       "expired": "périmé depuis le {{date}} · {{quantity}}",
       "expiring": "expire le {{date}} · {{quantity}}",
       "low": "stock bas · {{quantity}} (minimum {{minimum}})",
+      "lowStock": "stock bas",
       "out": "épuisé · minimum {{minimum}}",
       "summaryInAll": "Au total : {{summary}}",
+      "cardShown_one": "{{shown}} sur {{count}} enregistrement sur cette carte",
+      "cardShown_other": "{{shown}} sur {{count}} enregistrements sur cette carte",
       "showAll_one": "Afficher les {{count}}",
       "showAll_other": "Afficher les {{count}}"
     },

@@ -178,6 +178,100 @@ describe("toAttentionItems — a product that is both dated and short", () => {
   });
 });
 
+describe("toAttentionItems — a short product's records", () => {
+  it("gives each carton of a short product its own row", () => {
+    const carton = (id: string, location: string) =>
+      buildItem({
+        id,
+        name: "Milk",
+        template_id: "t-milk",
+        location_id: location,
+        // A year out, read from the clock: only the threshold puts this
+        // carton on the card, whatever day the test runs.
+        expiry_date: new Date(Date.now() + 365 * 86_400_000)
+          .toISOString()
+          .slice(0, 10),
+        quantity: "1",
+      });
+    const rows = toAttentionItems(
+      [
+        { key: "low:i-a", kind: "low", items: [carton("i-a", "l-1")] },
+        { key: "low:i-b", kind: "low", items: [carton("i-b", "l-2")] },
+      ] as AttentionGroup[],
+      (id) => (id === "l-1" ? "Fridge" : "Freezer"),
+      [
+        product({
+          template_id: "t-milk",
+          name: "Milk",
+          on_hand: 2,
+          minimum: 3,
+        }),
+      ],
+      t,
+      none,
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows.map((row) => row.id)).toEqual(["low:i-a", "low:i-b"]);
+    expect(rows.map((row) => row.where)).toEqual(["Fridge", "Freezer"]);
+    expect(rows[0].reason).toContain("dashboard.attention.low");
+    expect(rows[1].href).toBe("/inventory/items/i-b");
+  });
+
+  it("does not name the Consumed place a used-up record was filed in", () => {
+    // Using up the last rice files its record under the virtual Consumed
+    // place. That is where the record went, not where the product stands, so
+    // the row says what is left against the minimum and names no place.
+    const usedUp = buildItem({
+      id: "i-rice",
+      name: "Rice",
+      template_id: "t-rice",
+      location_id: "consumed",
+      quantity: "0.0000",
+    });
+    const [row] = toAttentionItems(
+      [{ key: "low:i-rice", kind: "low", items: [usedUp] }] as AttentionGroup[],
+      () => "Consumed (Virtual)",
+      [
+        product({
+          template_id: "t-rice",
+          name: "Rice",
+          on_hand: 0,
+          minimum: 2,
+          item_id: "i-rice",
+        }),
+      ],
+      t,
+      none,
+    );
+    expect(row.reason).toContain("dashboard.attention.out");
+    expect(row.where).toBeUndefined();
+  });
+
+  it("still says a short product is short when its product entry is missing", () => {
+    const [row] = toAttentionItems(
+      [
+        {
+          key: "low:i-a",
+          kind: "low",
+          items: [
+            buildItem({
+              id: "i-a",
+              name: "Milk",
+              template_id: "t-milk",
+              location_id: "l-1",
+            }),
+          ],
+        },
+      ] as AttentionGroup[],
+      () => undefined,
+      [],
+      t,
+      none,
+    );
+    expect(row.reason).toBe("common:dashboard.attention.lowStock");
+  });
+});
+
 describe("toAttentionItems — a product held as two records", () => {
   // Cooking 500 ml out of three 1 l cartons leaves two records of one
   // product with the same expiry: both counted in pieces, 2 and 0.5, on a

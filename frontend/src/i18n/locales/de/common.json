@@ -1170,8 +1170,11 @@
       "expired": "abgelaufen am {{date}} · {{quantity}}",
       "expiring": "läuft ab am {{date}} · {{quantity}}",
       "low": "niedriger Bestand · {{quantity}} (Minimum {{minimum}})",
+      "lowStock": "niedriger Bestand",
       "out": "nichts mehr da · Minimum {{minimum}}",
       "summaryInAll": "Insgesamt: {{summary}}",
+      "cardShown_one": "{{shown}} von {{count}} Datensatz auf dieser Karte",
+      "cardShown_other": "{{shown}} von {{count}} Datensätzen auf dieser Karte",
       "showAll_one": "Alle {{count}} anzeigen",
       "showAll_other": "Alle {{count}} anzeigen"
     },

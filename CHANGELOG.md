@@ -20,6 +20,12 @@ says what the release does rather than what changed since them.
   name, an API key, a webhook, an AI connection, and in equipment the
   maintenance entry, check-out, check-in, bulk return, model edit, new
   attestation, category and document template forms.
+- On the inventory overview, the attention card now names every record its
+  heading counts — a short product kept as several cartons is a row per
+  record — offers the rows past the fifth on the card (*Show all 7*), and
+  says when the card holds fewer rows than the heading counts, so a number
+  no longer stands over rows that are not under it and a short product is
+  not left out.
 - In Polish and the other languages that write a decimal comma, an
   ingredient's price, a recipe's processing loss, what a batch made and what
   it used now show and take the comma while you type.
