@@ -208,10 +208,19 @@ class TestTheReservedListIsDerived:
 
         url_names = core_api_url_names(api_v1_router)
 
-        assert {'auth', 'labels', 'partners', 'profiles', 'onboarding'} <= url_names
-        assert {'items', 'partners', 'equipment', 'labels'} <= reserved_module_names(
-            extra_reserved_names=url_names
+        # ``ws`` is the core's notification socket. It mounts on the v1
+        # router too, so a module may not take the segment the identity
+        # middleware reads on a WebSocket handshake.
+        assert {'auth', 'labels', 'partners', 'profiles', 'onboarding', 'ws'} <= (
+            url_names
         )
+        assert {
+            'items',
+            'partners',
+            'equipment',
+            'labels',
+            'ws',
+        } <= reserved_module_names(extra_reserved_names=url_names)
 
     @pytest.mark.unit
     def test_the_installer_refuses_the_derived_names(self):

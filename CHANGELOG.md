@@ -14,6 +14,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A module that serves a WebSocket endpoint now runs under its own name,
+  exactly as its ordinary endpoints do. It can no longer read another
+  module's settings or secrets or speak in that module's event namespace; a
+  module the repository ships keeps the access it had.
 - A form in a sheet or dialog no longer throws away what you typed when you
   press Escape, tap beside it or press close: it asks first, and an untouched
   form still closes at once. This covers a role's permissions and the new-role

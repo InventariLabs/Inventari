@@ -541,6 +541,13 @@ async def label_renderer_unavailable_handler(
 # module directory may not take (``core_api_url_names``).
 api_v1_router = APIRouter(prefix='/api/v1')
 
+# The notification socket answers under the same surface as every core route.
+# Mounting it here, before discovery, makes its first segment a name a dropped
+# module may not take (``core_api_url_names``): a module named after the
+# socket would otherwise bind the core's route to itself through
+# ``ModuleIdentityMiddleware``.
+api_v1_router.include_router(websocket_router)
+
 # Include core routers in v1
 api_v1_router.include_router(auth_router, prefix='/auth', tags=['Authentication'])
 api_v1_router.include_router(modules_router, prefix='/modules', tags=['Modules'])
@@ -702,9 +709,6 @@ for module in module_registry.get_all():
 
 # Mount v1 router to app
 app.include_router(api_v1_router)
-
-# WebSocket routes (registered on app directly)
-app.include_router(websocket_router, prefix='/api/v1')
 
 # Public (unauthenticated) attestation endpoints — registered outside /api/v1/
 try:
