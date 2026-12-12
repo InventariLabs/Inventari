@@ -26,6 +26,7 @@ interface BulkAddPanelProps {
 }
 
 const MAX_ENTRIES = 200;
+const NEEDS_SERIALS_ID = "bulk-needs-serials";
 
 function buildPrefix(name: string): string {
   return name
@@ -334,12 +335,18 @@ export default function BulkAddPanel({
           </div>
         ) : null}
 
-        <div className="flex gap-3 pt-2">
+        {entries.length === 0 ? (
+          <p id={NEEDS_SERIALS_ID} className="text-right text-sm text-on-muted">
+            {t("bulk.needsSerials")}
+          </p>
+        ) : null}
+
+        {/* The single form's footer: its own widths, aligned to the end. */}
+        <div className="flex items-center justify-end gap-2 pt-2">
           <Button
             type="button"
             variant="outline"
             onClick={onCancel}
-            className="flex-1"
             disabled={isSubmitting}
           >
             {t("bulk.cancel", "Cancel")}
@@ -347,9 +354,11 @@ export default function BulkAddPanel({
           <Button
             type="button"
             onClick={handleSubmit}
-            className="flex-1"
             disabled={
               entries.length === 0 || duplicateSerials.size > 0 || isSubmitting
+            }
+            aria-describedby={
+              entries.length === 0 ? NEEDS_SERIALS_ID : undefined
             }
             isLoading={isSubmitting}
           >

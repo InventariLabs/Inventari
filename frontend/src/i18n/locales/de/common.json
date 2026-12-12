@@ -475,7 +475,7 @@
         "safety_stock": "Sicherheitsbestand",
         "source": "Quelle",
         "starts_at": "Beginn",
-        "use_by": "Verbrauchen bis nach dem Öffnen",
+        "use_by": "Nach dem Öffnen verbrauchen bis",
         "user": "Benutzername",
         "field_definitions": "Felddefinitionen",
         "fields": "Felder",

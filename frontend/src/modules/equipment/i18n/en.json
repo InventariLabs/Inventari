@@ -346,6 +346,7 @@
     "home_location": "Returns to {{name}}"
   },
   "models": {
+    "modelNumberLine": "Model number: {{number}}",
     "title": "Equipment Models",
     "subtitle": "Predefined asset templates for quick asset registration.",
     "select_model": "Select model (optional)",
@@ -837,6 +838,7 @@
     "downloadFailed": "Failed to download QR label"
   },
   "bulk": {
+    "needsSerials": "Add at least one serial number to create assets.",
     "title": "Serial numbers",
     "pasteTab": "Paste list",
     "generateTab": "Generate",

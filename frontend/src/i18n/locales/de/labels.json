@@ -153,7 +153,7 @@
     "quarter1": "1/4",
     "empty": "Leer",
     "amountLabel": "Übrig ({{unit}})",
-    "useByLabel": "Verbrauchen bis nach dem Öffnen (optional)",
+    "useByLabel": "Nach dem Öffnen verbrauchen bis (optional)",
     "useByProposed": "Vorgeschlagen aus der Haltbarkeit nach dem Öffnen.",
     "save": "Speichern",
     "markOpened": "Als geöffnet markieren",

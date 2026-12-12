@@ -1823,7 +1823,8 @@
       "expired": "This proposal no longer stands: the stock changed. Nothing was moved.",
       "done": "Replenished — {{number}} posted",
       "awaitingApproval": "{{number}} is waiting for approval; the goods move once it is approved",
-      "failed": "The move could not be posted."
+      "failed": "The move could not be posted.",
+      "loadFailed": "The replenishment proposal could not be loaded."
     }
   },
   "shipping": {

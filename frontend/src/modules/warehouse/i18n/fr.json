@@ -1823,7 +1823,8 @@
       "expired": "Cette proposition n'est plus valable : l'emplacement a été rempli ou la réserve vidée. Rien n'a été déplacé.",
       "done": "Réapprovisionné — {{number}} comptabilisé",
       "awaitingApproval": "{{number}} attend une approbation ; la marchandise bouge une fois approuvée",
-      "failed": "Le transfert n'a pas pu être comptabilisé."
+      "failed": "Le transfert n'a pas pu être comptabilisé.",
+      "loadFailed": "Impossible de charger la proposition de réapprovisionnement."
     }
   },
   "shipping": {

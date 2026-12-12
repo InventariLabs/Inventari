@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { SheetActions } from "@/components/ui/Sheet";
+import { useEffect, useId, useMemo, useState } from "react";
+import { SheetActions, SheetFooter } from "@/components/ui/Sheet";
 import { useTranslation } from "react-i18next";
 import { Package, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -72,6 +72,7 @@ export default function ModelEditModal({
 }: ModelEditModalProps) {
   const { t } = useTranslation(["equipment", "common"]);
   const isEdit = Boolean(model);
+  const formId = useId();
 
   const {
     data: allCategories = [],
@@ -198,6 +199,7 @@ export default function ModelEditModal({
         </DialogHeader>
 
         <form
+          id={formId}
           onSubmit={handleSubmit}
           className="p-4 space-y-4 min-h-0 flex-1 overflow-y-auto"
         >
@@ -279,8 +281,10 @@ export default function ModelEditModal({
           </div>
 
           <p className="text-xs text-on-muted">{t("models.perUnitHint")}</p>
+        </form>
 
-          <SheetActions className="pt-2">
+        <SheetFooter>
+          <SheetActions>
             <Button
               type="button"
               variant="outline"
@@ -289,7 +293,11 @@ export default function ModelEditModal({
             >
               {t("common:form.cancel", "Cancel")}
             </Button>
-            <Button type="submit" disabled={!name.trim() || isSubmitting}>
+            <Button
+              type="submit"
+              form={formId}
+              disabled={!name.trim() || isSubmitting}
+            >
               {isSubmitting ? (
                 <Loader2 size={16} className="animate-spin mr-2" />
               ) : null}
@@ -298,7 +306,7 @@ export default function ModelEditModal({
                 : t("models.create", "Create")}
             </Button>
           </SheetActions>
-        </form>
+        </SheetFooter>
         <DiscardDraftDialog {...discard.dialogProps} />
       </DialogContent>
     </Dialog>

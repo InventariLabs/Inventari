@@ -353,6 +353,7 @@
     "home_location": "Vuelve a {{name}}"
   },
   "models": {
+    "modelNumberLine": "Número de modelo: {{number}}",
     "title": "Modelos de equipo",
     "subtitle": "Plantillas de activos predefinidas para registrar activos rápidamente.",
     "select_model": "Seleccionar modelo (opcional)",
@@ -844,6 +845,7 @@
     "downloadFailed": "Error al descargar la etiqueta QR"
   },
   "bulk": {
+    "needsSerials": "Añade al menos un número de serie para crear activos.",
     "title": "Números de serie",
     "pasteTab": "Pegar lista",
     "generateTab": "Generar",
