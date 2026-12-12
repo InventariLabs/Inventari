@@ -55,6 +55,9 @@ says what the release does rather than what changed since them.
   directly on a parent location show on its row, an average that counts an
   over-full shelf as 100% says so, and a long location name wraps instead of
   cutting off its code.
+- A quantity on the occupancy screen — in a search chip, on a map tile or
+  under an opened shelf — names its unit in your language, so the Polish
+  screen says *szt.* where it said *pcs*.
 - The question after a put-away names the product's usual location, *Don't ask
   again* looks like the button it is, and the confirmation calls the home
   location and the putaway rules by the names the screens use.
