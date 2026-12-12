@@ -315,6 +315,13 @@ describe("ItemMobileCard — the row name carries its metadata", () => {
  */
 describe("ItemMobileCard — swiping a record off asks what happened to it", () => {
   afterEach(() => {
+    // A test that leaves a window open books through state shared by rebuilt
+    // cards, so close it before the timers go: no promise outlives its test.
+    if (vi.isFakeTimers()) {
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+    }
     vi.useRealTimers();
     vi.clearAllMocks();
   });
@@ -376,6 +383,7 @@ describe("ItemMobileCard — swiping a record off asks what happened to it", () 
   );
 
   it("says what is about to happen, with Undo", () => {
+    vi.useFakeTimers();
     const props = baseProps();
     render(<ItemMobileCard item={makeItem()} {...props} />);
 
@@ -391,6 +399,7 @@ describe("ItemMobileCard — swiping a record off asks what happened to it", () 
   it("keeps the Undo label on one line beside a long sentence", () => {
     // jsdom lays nothing out, so the test reads the rule that does: the
     // sentence may wrap, the button may neither shrink nor break its label.
+    vi.useFakeTimers();
     const props = baseProps();
     render(<ItemMobileCard item={makeItem()} {...props} />);
 
@@ -422,40 +431,57 @@ describe("ItemMobileCard — swiping a record off asks what happened to it", () 
     expect(toast.dismiss).toHaveBeenCalled();
   });
 
-  it("takes a pending booking back when the card unmounts inside the window", () => {
+  it("keeps Undo on screen when the card unmounts inside the window", () => {
     vi.useFakeTimers();
     const props = baseProps();
     const { unmount } = render(<ItemMobileCard item={makeItem()} {...props} />);
 
     swipeAndAnswer("Consumed");
     unmount();
-    act(() => {
-      vi.advanceTimersByTime(6000);
-    });
 
-    // The positive control for the test below: the unmount alone does take
-    // the pending window back.
-    expect(props.onSwipeExit).not.toHaveBeenCalled();
+    // The toast belongs to the app-level toaster, not to the row: leaving the
+    // list must not take away the one control that can still cancel.
+    expect(toast.dismiss).not.toHaveBeenCalled();
   });
 
-  it("a second answer takes the first promise back — nothing fires for a dead card", () => {
+  it("a second answer replaces the first promise, so the record is booked once", () => {
     // Two answers inside the window arm two timers. Overwriting the cancel ref
-    // without releasing the previous cancel orphans the first timer, which
-    // then fires after the card is gone. The assertion sits behind the whole
-    // window, after the unmount — nothing may fire for an audience that has
-    // left.
+    // without releasing the previous cancel would book the record twice; the
+    // newer answer is the one the reader last chose.
     vi.useFakeTimers();
     const props = baseProps();
-    const { unmount } = render(<ItemMobileCard item={makeItem()} {...props} />);
+    render(<ItemMobileCard item={makeItem()} {...props} />);
 
     swipeAndAnswer("Consumed");
     swipeAndAnswer("Thrown away");
-    unmount();
     act(() => {
       vi.advanceTimersByTime(6000);
     });
 
-    expect(props.onSwipeExit).not.toHaveBeenCalled();
+    expect(props.onSwipeExit).toHaveBeenCalledTimes(1);
+    expect(props.onSwipeExit).toHaveBeenCalledWith("item-1", 3, "DISPOSED");
+  });
+
+  it("a newer answer on a rebuilt card takes the earlier promise back", () => {
+    // Leaving the list unmounts the row and the list remounts a fresh one, but
+    // the Undo window lives on. The second answer must still release the first
+    // promise for the same record: otherwise both windows close and the record
+    // is booked twice — first as used, then against stock the first took.
+    vi.useFakeTimers();
+    const props = baseProps();
+    const first = render(<ItemMobileCard item={makeItem()} {...props} />);
+
+    swipeAndAnswer("Consumed");
+    first.unmount();
+
+    render(<ItemMobileCard item={makeItem()} {...props} />);
+    swipeAndAnswer("Thrown away");
+    act(() => {
+      vi.advanceTimersByTime(6000);
+    });
+
+    expect(props.onSwipeExit).toHaveBeenCalledTimes(1);
+    expect(props.onSwipeExit).toHaveBeenCalledWith("item-1", 3, "DISPOSED");
   });
 
   it("asks nothing of a record that holds nothing", () => {

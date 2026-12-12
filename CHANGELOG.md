@@ -18,6 +18,12 @@ says what the release does rather than what changed since them.
   exactly as its ordinary endpoints do. It can no longer read another
   module's settings or secrets or speak in that module's event namespace; a
   module the repository ships keeps the access it had.
+- A product swiped off the phone list as used up or thrown away is still
+  booked when you leave the list before the Undo window ends; only Undo takes
+  it back. The toast says what is pending and stays with you on the next
+  screen, and answering the same product again before the window ends replaces
+  the earlier answer instead of booking both, even if you left the list in
+  between.
 - A form in a sheet or dialog no longer throws away what you typed when you
   press Escape, tap beside it or press close: it asks first, and an untouched
   form still closes at once. This covers a role's permissions and the new-role
