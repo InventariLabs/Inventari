@@ -24,8 +24,10 @@ vi.mock("@/contexts/ModulesContext", () => ({
   }),
 }));
 
+const reader = vi.hoisted(() => ({ isAdmin: true }));
 vi.mock("@/hooks/useHasRole", () => ({
-  useRoleCheck: () => () => true,
+  useRoleCheck: () => (roles?: string[]) =>
+    reader.isAdmin || !roles?.includes("admin"),
 }));
 
 /**
@@ -221,5 +223,21 @@ describe("ModuleShell — a tab names screens outside its own path", () => {
     expect(screen.getByRole("link", { name: "Assets" })).not.toHaveAttribute(
       "aria-current",
     );
+  });
+
+  it("underlines nothing on a page whose tab the reader is not shown", () => {
+    reader.isAdmin = false;
+    try {
+      open("/equipment/settings");
+
+      expect(
+        screen.queryByRole("link", { name: "Settings" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Overview" }),
+      ).not.toHaveAttribute("aria-current");
+    } finally {
+      reader.isAdmin = true;
+    }
   });
 });

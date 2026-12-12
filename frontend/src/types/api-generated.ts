@@ -13529,6 +13529,8 @@ export interface components {
             organization_country?: string | null;
             /** Deadline Day */
             deadline_day?: string | null;
+            /** Campaign Description */
+            campaign_description?: string | null;
         };
         /**
          * AvailabilityResponse
@@ -14947,6 +14949,8 @@ export interface components {
             organization_country?: string | null;
             /** Deadline Day */
             deadline_day?: string | null;
+            /** Campaign Description */
+            campaign_description?: string | null;
             /**
              * Assets Returned
              * @default false

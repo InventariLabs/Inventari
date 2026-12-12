@@ -983,7 +983,7 @@ ERRORS_FR: ErrorMessages = {
     'campaign_closed': 'Cette campagne d’attestation est clôturée — votre confirmation ne peut plus être enregistrée. Si vous détenez encore cet équipement, contactez votre organisation.',
     'assignment_already_returned': 'Cet équipement a déjà été confirmé comme retourné — aucune confirmation supplémentaire n’est nécessaire.',
     'equipment_still_assigned': (
-        "L'équipement est encore attribué à une personne. Enregistrez d'abord "
+        "L'équipement est encore attribué. Enregistrez d'abord "
         "son retour sur la page de l'actif."
     ),
     'equipment_still_assigned_by_removal_order': (

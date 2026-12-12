@@ -357,4 +357,23 @@ describe("AssetTimeline", () => {
       process.env.TZ = original;
     }
   });
+
+  it("marks a hand-out to a place with a place, not with a person", () => {
+    useAssetTimelineMock.mockReturnValue(
+      read({
+        data: [
+          event({
+            kind: "checkout",
+            holder_kind: "location",
+            holder_name: "Server Room",
+          }),
+        ],
+      }),
+    );
+
+    const { container } = render(<AssetTimeline item={item} />);
+
+    expect(container.querySelector(".lucide-map-pin")).not.toBeNull();
+    expect(container.querySelector(".lucide-user")).toBeNull();
+  });
 });

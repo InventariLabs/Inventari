@@ -86,7 +86,7 @@ export const AssetCardRow = memo(function AssetCardRow({
           )}
         </div>
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
+          <div className="flex items-start gap-2">
             {/* The card's one destination. Below `md:` these cards are the
                 whole list, and as a `<span>` inside a `Card onClick` the
                 name had no role, no focus and no href — Tab jumped from the
@@ -96,7 +96,7 @@ export const AssetCardRow = memo(function AssetCardRow({
                 still opens the record, and the keyboard reaches it. */}
             <Link
               to={`/equipment/${item.id}`}
-              className="min-w-0 truncate rounded-sm font-medium text-sm text-on after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
+              className="row-name rounded-sm font-medium text-sm text-on after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
             >
               {item.name}
             </Link>

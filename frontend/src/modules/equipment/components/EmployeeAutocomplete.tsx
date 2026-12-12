@@ -59,6 +59,7 @@ export function EmployeeAutocomplete({
   const [search, setSearch] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   const active = dropdownOpen || search.length > 0;
 
@@ -80,16 +81,17 @@ export function EmployeeAutocomplete({
   const members = includeAccounts && active ? (membersData?.items ?? []) : [];
 
   useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(e.target as Node)
-      ) {
+    function handleMouseDown(e: MouseEvent) {
+      const target = e.target as Node;
+      if (dropdownRef.current && !dropdownRef.current.contains(target)) {
         setDropdownOpen(false);
       }
+      // A press inside the list keeps the field focused: not every browser
+      // focuses a clicked button, and the list would close under the pointer.
+      if (listRef.current?.contains(target)) e.preventDefault();
     }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("mousedown", handleMouseDown);
+    return () => document.removeEventListener("mousedown", handleMouseDown);
   }, []);
 
   const pick = (person: CheckoutPerson) => {
@@ -144,7 +146,13 @@ export function EmployeeAutocomplete({
   const nothingFound = employees.length === 0 && members.length === 0;
 
   return (
-    <div ref={dropdownRef} className="relative">
+    <div
+      ref={dropdownRef}
+      className="relative"
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setDropdownOpen(false);
+      }}
+    >
       <div className="relative">
         <Input
           label={label}
@@ -166,7 +174,10 @@ export function EmployeeAutocomplete({
         </span>
       </div>
       {dropdownOpen && (
-        <div className="absolute z-10 mt-1 w-full rounded-lg border border-border bg-surface-card shadow-lg max-h-52 overflow-y-auto">
+        <div
+          ref={listRef}
+          className="absolute z-10 mt-1 w-full rounded-lg border border-border bg-surface-card shadow-lg max-h-52 overflow-y-auto"
+        >
           {lookupError && (
             <div className="px-3 py-2">
               <InlineQueryError error={lookupError} onRetry={retryLookup} />

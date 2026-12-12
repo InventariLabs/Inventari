@@ -236,6 +236,7 @@
     "bulk_purged_many": "Trwale usunięto {{count}} zasobów",
     "bulk_purged_other": "Trwale usunięto {{count}} zasobów",
     "active_tab": "Aktywne",
+    "archived_on": "Zarchiwizowano {{date}}",
     "archived_tab": "Archiwum",
     "no_archived": "Brak zarchiwizowanych zasobów",
     "no_archived_hint": "Zarchiwizowane zasoby pojawią się tutaj. Archiwizacja zdejmuje zasób z listy; możesz go przywrócić.",
@@ -483,7 +484,7 @@
     "type_checkout": "Wydanie",
     "type_checkin": "Zwrot",
     "type_maintenance": "Serwis",
-    "checked_in_for": "Przyjęto za {{name}} — przyjął {{operator}}",
+    "checked_in_for": "Przyjęto w imieniu: {{name}} — przyjął {{operator}}",
     "checked_in": "Przyjęto",
     "issued_by": "Wydano",
     "status_changed": "Zmiana statusu",
@@ -534,7 +535,7 @@
       "notes": "Dodatkowe uwagi, informacje o wydaniu…"
     },
     "hints": {
-      "labelCode": "Wklej kod z wydrukowanej naklejki QR, aby powiązać ją z tym zasobem."
+      "labelCode": "Wybierz kod z wydrukowanej naklejki QR albo wygeneruj nowy, aby powiązać go z tym zasobem."
     },
     "labels": {
       "noLabel": "Brak przypisanej etykiety",
@@ -826,6 +827,7 @@
       "withoutEmail_many": "{{count}} zasobów jest wydanych bez adresu e-mail; ich posiadacze nie zostaną zapytani.",
       "withoutEmail_other": "{{count}} zasobów jest wydanych bez adresu e-mail; ich posiadacze nie zostaną zapytani."
     },
+    "missingFields": "Aby utworzyć, uzupełnij: {{fields}}.",
     "createSubtitle": "Osoby w zakresie potwierdzają zasoby, które mają.",
     "searchPlaceholder": "Szukaj atestacji…",
     "parametersTitle": "Ustawienia atestacji",

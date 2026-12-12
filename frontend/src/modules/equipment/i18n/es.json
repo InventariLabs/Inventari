@@ -219,6 +219,7 @@
     "bulk_purged_one": "{{count}} activo eliminado permanentemente",
     "bulk_purged_other": "{{count}} activos eliminados permanentemente",
     "active_tab": "Activos",
+    "archived_on": "Archivado el {{date}}",
     "archived_tab": "Archivados",
     "no_archived": "Sin activos archivados",
     "no_archived_hint": "Los activos que archive aparecerán aquí. Archivar quita un activo de la lista; puede restaurarlo.",
@@ -493,7 +494,7 @@
       "notes": "Notas adicionales, información de asignación…"
     },
     "hints": {
-      "labelCode": "Pegue un código de una etiqueta QR impresa para vincularlo a este activo."
+      "labelCode": "Elija el código de la etiqueta QR impresa o genere uno nuevo para vincularlo a este activo."
     },
     "labels": {
       "noLabel": "Sin etiqueta asignada",
@@ -759,6 +760,7 @@
       "withoutEmail_one": "{{count}} activo está asignado sin dirección de correo; su titular no será consultado.",
       "withoutEmail_other": "{{count}} activos están asignados sin dirección de correo; sus titulares no serán consultados."
     },
+    "missingFields": "Para crearla, complete: {{fields}}.",
     "createSubtitle": "Los asignados confirman los activos que tienen.",
     "searchPlaceholder": "Buscar atestaciones…",
     "parametersTitle": "Ajustes de la atestación",

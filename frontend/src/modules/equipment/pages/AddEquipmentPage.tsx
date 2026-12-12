@@ -535,6 +535,7 @@ export default function AddEquipmentPage() {
           activeCategory={activeCategory}
           formDynamic={form.dynamic}
           onSetDynamic={setDynamic}
+          errors={fieldErrors}
           t={t}
         />
 

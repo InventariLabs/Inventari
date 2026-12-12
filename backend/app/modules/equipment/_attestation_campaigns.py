@@ -378,6 +378,8 @@ async def launch_campaign(
     # The invitation prints the deadline as a day — the organization's day,
     # not UTC's (see _build_email_html).
     deadline_tz = await core_api.organizations.timezone_async(db, org_id)
+    organization = await core_api.organizations.get_async(db, org_id)
+    country = organization.country if organization else None
 
     for email_key, group in grouped.items():
         first = group[0]
@@ -423,6 +425,7 @@ async def launch_campaign(
             custom_body=campaign.email_body,
             lang=lang,
             deadline_tz=deadline_tz,
+            country=country,
         )
 
         sent = not email_unavailable and await core_api.email.send_async(
@@ -504,6 +507,8 @@ async def send_reminders(
     # Same clock as the invitation: the reminder prints the organization's
     # deadline day, not UTC's.
     deadline_tz = await core_api.organizations.timezone_async(db, org_id)
+    organization = await core_api.organizations.get_async(db, org_id)
+    country = organization.country if organization else None
 
     awaiting = []
     for response in campaign.responses:
@@ -536,6 +541,7 @@ async def send_reminders(
             custom_body=None,
             lang=lang,
             deadline_tz=deadline_tz,
+            country=country,
         )
         prefix = _get_email_label(lang, 'reminder_prefix')
         subject = (
