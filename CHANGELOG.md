@@ -341,6 +341,8 @@ says what the release does rather than what changed since them.
   its goods actually arrive or leave, so an issued delivery no longer reads
   together with an order that was never sent. The document count beside them
   keeps listing every document that has left draft unless it was cancelled.
+- The demo's loan desk lends only equipment that had already arrived, so an
+  asset's page dates its check-out and return on or after its arrival.
 
 ### Added
 
