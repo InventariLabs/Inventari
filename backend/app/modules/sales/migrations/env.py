@@ -19,7 +19,7 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 from app.core.module_sdk import CoreModelBase
-from app.modules.sales.models import *  # noqa: F401, F403
+from app.modules.sales.models import *
 
 target_metadata = CoreModelBase.metadata
 
