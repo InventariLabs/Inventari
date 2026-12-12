@@ -349,7 +349,7 @@ export function TemplateEditorModal({
               />
             </div>
 
-            <div className="lg:col-span-1">
+            <div className="lg:col-span-1 min-w-0">
               <p className="block text-xs font-medium text-on-muted mb-1">
                 {t("common:templates.placeholders", "Placeholders")}
               </p>
@@ -387,14 +387,14 @@ export function TemplateEditorModal({
                       key={p.key}
                       type="button"
                       variant="ghost"
-                      className="w-full flex-col items-stretch whitespace-normal px-2 py-1.5 rounded text-xs justify-start hover:bg-primary-50 dark:hover:bg-primary-900/30 active:bg-primary-50 dark:active:bg-primary-900/30 group active:scale-100"
+                      className="w-full min-w-0 flex-col items-stretch whitespace-normal px-2 py-1.5 rounded text-xs justify-start hover:bg-primary-50 dark:hover:bg-primary-900/30 active:bg-primary-50 dark:active:bg-primary-900/30 group active:scale-100"
                       onClick={() => insertPlaceholder(p.key)}
                       title={description}
                     >
                       <code className="break-all text-on-primary font-mono text-xs">
                         {p.key}
                       </code>
-                      <div className="text-on-secondary text-[10px] mt-0.5">
+                      <div className="break-words text-on-secondary text-[10px] mt-0.5">
                         {description}
                       </div>
                       {/* an example value and the empty-field marker

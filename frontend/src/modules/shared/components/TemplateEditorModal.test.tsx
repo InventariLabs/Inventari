@@ -404,6 +404,38 @@ describe("TemplateEditorModal", () => {
     });
   });
 
+  it("wraps a placeholder description inside the panel's narrow column", async () => {
+    // The panel is a quarter of the sheet on a wide screen. A description
+    // with one long unbroken token ("(GOOD/DAMAGED/NEEDS_REPAIR)") widened the
+    // scrolling panel instead of wrapping, so its tail was cut off. The
+    // description wraps anywhere it must; the key already breaks.
+    server.use(
+      http.get("*/api/v1/equipment/templates/placeholders", () =>
+        HttpResponse.json([
+          {
+            key: "{{checkin_condition}}",
+            description: "Stan przy zwrocie (GOOD/DAMAGED/NEEDS_REPAIR)",
+          },
+        ]),
+      ),
+    );
+    render(
+      <TemplateEditorModal
+        module="equipment"
+        documentTypes={documentTypes}
+        placeholderDescriptions={[]}
+        onClose={onClose}
+      />,
+      { wrapper: createWrapper() },
+    );
+
+    const description = await screen.findByText(
+      "Stan przy zwrocie (GOOD/DAMAGED/NEEDS_REPAIR)",
+    );
+    expect(description).toHaveClass("break-words");
+    expect(description.closest("button")).toHaveClass("min-w-0");
+  });
+
   it("documents can preview its draft render", async () => {
     render(
       <TemplateEditorModal
