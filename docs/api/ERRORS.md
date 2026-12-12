@@ -801,6 +801,8 @@ apart.
 | `SALES_LINE_IN_WAREHOUSE` | The warehouse holds these goods and they cannot be changed now: {why} |
 | `SALES_LINE_NEEDS_NAME` | A line has a name |
 | `SALES_LINE_SHIPPED` | {line} has already shipped, so its price and its quantity below what shipped cannot change |
+| `SALES_MESSAGE_NOT_UNDERSTOOD` | The AI connection could not read an order from this — try again, or type the order in |
+| `SALES_MESSAGE_NO_LINES` | No ordered goods were found in this message |
 | `SALES_NOTHING_TO_RESERVE` | Nothing on the shelf to reserve right now |
 | `SALES_NO_DISPATCH_LOCATION` | Choose where the goods are dispatched from |
 | `SALES_OFFER_EXPIRED` | This offer was valid until {date} — set a new date to confirm it |
