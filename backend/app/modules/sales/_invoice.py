@@ -14,7 +14,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any, Protocol
+from typing import Literal, Protocol, TypedDict
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, SQLColumnExpression, and_, func, or_, select
@@ -92,7 +92,7 @@ class PartnerFacts(Protocol):
     @property
     def email(self) -> str | None: ...
     @property
-    def address(self) -> Mapping[str, Any] | None: ...
+    def address(self) -> Mapping[str, str | None] | None: ...
     @property
     def is_consumer(self) -> bool: ...
 
@@ -536,10 +536,21 @@ async def failed_records(
     return list(rows.all())
 
 
-def _answer(data: InvoiceOutcomeIn) -> dict[str, Any]:
+class _Answer(TypedDict):
+    """The columns of a record that a report sets."""
+
+    state: Literal['sent', 'invoiced', 'failed', 'settled']
+    invoice_number: str | None
+    invoice_url: str | None
+    invoice_id: str | None
+    failure_reason: str | None
+    retry_may_help: bool | None
+
+
+def _answer(data: InvoiceOutcomeIn) -> _Answer:
     """The columns a report sets; a missing number or reason is refused."""
 
-    answer: dict[str, Any] = {
+    answer: _Answer = {
         'state': data.outcome,
         'invoice_number': None,
         'invoice_url': None,
@@ -551,16 +562,15 @@ def _answer(data: InvoiceOutcomeIn) -> dict[str, Any]:
         number = (data.invoice_number or '').strip()
         if not number:
             raise ServiceRejectionError('sales_invoice_number_required')
-        answer.update(
-            invoice_number=number,
-            invoice_url=data.invoice_url,
-            invoice_id=data.invoice_id,
-        )
+        answer['invoice_number'] = number
+        answer['invoice_url'] = data.invoice_url
+        answer['invoice_id'] = data.invoice_id
     elif data.outcome == 'failed':
         reason = (data.reason or '').strip()
         if not reason:
             raise ServiceRejectionError('sales_invoice_reason_required')
-        answer.update(failure_reason=reason, retry_may_help=data.retry_may_help)
+        answer['failure_reason'] = reason
+        answer['retry_may_help'] = data.retry_may_help
     return answer
 
 
