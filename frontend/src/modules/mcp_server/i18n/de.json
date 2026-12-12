@@ -30,7 +30,7 @@
     "allowedHosts": "Erlaubte Hosts",
     "allowedHostsDesc": "Host-Header, die der MCP-Endpunkt neben localhost akzeptiert. Ein Wert pro Zeile.",
     "allowedOrigins": "Erlaubte Webadressen",
-    "allowedOriginsDesc": "Webseiten, die den MCP-Endpunkt aus dem Browser aufrufen dürfen, neben Seiten auf diesem Computer (localhost). Eine Adresse pro Zeile, zum Beispiel https://app.example.com.",
+    "allowedOriginsDesc": "Webseiten, die den MCP-Endpunkt aus dem Browser aufrufen dürfen, neben Seiten auf diesem Computer (localhost). Eine Adresse pro Zeile, zum Beispiel https://example.com.",
     "open": "MCP-Server-Einstellungen"
   }
 }

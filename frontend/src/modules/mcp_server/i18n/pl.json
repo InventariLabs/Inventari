@@ -30,7 +30,7 @@
     "allowedHosts": "Dozwolone hosty",
     "allowedHostsDesc": "Nagłówki Host akceptowane przez endpoint MCP, poza localhost. Jedna wartość w wierszu.",
     "allowedOrigins": "Dozwolone adresy stron",
-    "allowedOriginsDesc": "Strony, które mogą łączyć się z serwerem MCP z przeglądarki, poza stronami na tym komputerze (localhost). Jeden adres w wierszu, na przykład https://app.example.com.",
+    "allowedOriginsDesc": "Strony, które mogą łączyć się z serwerem MCP z przeglądarki, poza stronami na tym komputerze (localhost). Jeden adres w wierszu, na przykład https://example.com.",
     "open": "Ustawienia serwera MCP"
   }
 }

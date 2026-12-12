@@ -30,7 +30,7 @@
     "allowedHosts": "Allowed hosts",
     "allowedHostsDesc": "Host headers the MCP endpoint accepts, besides localhost. One value per line.",
     "allowedOrigins": "Allowed web addresses",
-    "allowedOriginsDesc": "Web pages that may call the MCP endpoint from a browser, besides pages on this computer (localhost). One address per line, for example https://app.example.com.",
+    "allowedOriginsDesc": "Web pages that may call the MCP endpoint from a browser, besides pages on this computer (localhost). One address per line, for example https://example.com.",
     "open": "MCP Server settings"
   }
 }
