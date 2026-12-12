@@ -1080,6 +1080,16 @@ const dist = join(root, "dist");
  * 385 the line set, and the phone screens stand under theirs (login 307.9 of
  * 310, launcher 399.9 of 405, start 523.0 of 525, receive 471.6 of 475, issue
  * 474.6 of 480, history 493.7 of 500, products 501.0 of 505).
+ *
+ * Re-measured 2026-12-12 with drafting a sales order from a message: the
+ * start screen stood at 524.98 of 525, and the module SDK's new export that
+ * prepares a picked photo, with the chunk names that shift around it, takes
+ * it to 525.1. The sales screens themselves are lazy and their catalogue is
+ * not one this profile loads. The start phone budget moves a step of five,
+ * to 530, beside a fresh measurement (start 5518 ms, 550.8 KiB on the
+ * wire); the others stand under theirs (app first paint 380.9 of 385, login
+ * 308.3 of 310, launcher 400.8 of 405, receive 473.6 of 475, issue 476.4 of
+ * 480, history 495.5 of 500, products 503.0 of 505).
  */
 const BUDGETS = {
   initial: 245,
