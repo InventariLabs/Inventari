@@ -133,7 +133,7 @@ async def update_item(
     except InterceptorError as exc:
         raise AppException(
             status_code=422,
-            code='INTERCEPTOR_ERROR',
+            code=exc.error_code or 'INTERCEPTOR_ERROR',
             message=exc.message,
         ) from exc
 

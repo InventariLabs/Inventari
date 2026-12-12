@@ -202,7 +202,9 @@ export function BulkEditDialogs({
             }
           >
             {isPending && <Loader2 size={14} className="animate-spin mr-1" />}
-            {t("common:actions.apply", "Apply")}
+            {action === "assign_to"
+              ? t("assignments.checkout_modal.submit", "Check Out")
+              : t("common:actions.apply", "Apply")}
           </Button>
         </SheetActions>
       </DialogContent>

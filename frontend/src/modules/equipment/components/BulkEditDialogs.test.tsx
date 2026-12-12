@@ -55,7 +55,7 @@ describe("BulkEditDialogs — assign to person", () => {
     const search = await screen.findByPlaceholderText(/search people/i);
     await user.type(search, "anna");
     await user.click(await screen.findByText("Anna Nowak"));
-    await user.click(screen.getByRole("button", { name: /apply/i }));
+    await user.click(screen.getByRole("button", { name: /check out/i }));
 
     expect(onConfirm).toHaveBeenCalledWith("assign_to", {
       partner_id: null,
@@ -155,7 +155,7 @@ describe("BulkEditDialogs — assign to person", () => {
     // Nothing picked → nothing applied: an unpicked choice never sends ""
     // to everyone.
     expect(onConfirm).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: /apply/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /check out/i })).toBeDisabled();
   });
 
   it("applies a typed name, as the single check-out does", async () => {
@@ -173,7 +173,7 @@ describe("BulkEditDialogs — assign to person", () => {
     );
 
     await user.type(screen.getByLabelText(/assigned to \(name\)/i), "Jan Gość");
-    await user.click(screen.getByRole("button", { name: /apply/i }));
+    await user.click(screen.getByRole("button", { name: /check out/i }));
 
     expect(onConfirm).toHaveBeenCalledWith("assign_to", {
       partner_id: null,
@@ -216,5 +216,36 @@ describe("BulkEditDialogs — assign to person", () => {
 
     // The dialog holds the focus itself, not the field that opens a list.
     expect(await screen.findByRole("dialog")).toHaveFocus();
+  });
+
+  it("labels its submit as the single check-out does", async () => {
+    mockDirectories([]);
+    render(
+      <BulkEditDialogs
+        action="assign_to"
+        selectedCount={2}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+        isPending={false}
+      />,
+    );
+
+    expect(
+      await screen.findByRole("button", { name: "Check Out" }),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the generic apply label for the other batch edits", () => {
+    render(
+      <BulkEditDialogs
+        action="change_status"
+        selectedCount={2}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+        isPending={false}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Apply" })).toBeInTheDocument();
   });
 });
