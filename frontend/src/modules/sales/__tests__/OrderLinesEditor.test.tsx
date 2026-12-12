@@ -8,6 +8,7 @@ import { withModules } from "@/test/moduleList";
 import { onePage } from "@/test/mocks/page";
 import { server } from "@/test/mocks/server";
 import { render, screen, waitFor } from "@/test/utils";
+import { turns } from "@/test/time";
 import { mockWideViewport } from "@/test/viewport";
 
 import { OrderLinesEditor } from "../components/OrderLinesEditor";
@@ -214,7 +215,7 @@ describe("the order lines editor on a wide screen", () => {
     // must not take it back.
     await waitFor(() => expect(quantity).toHaveFocus());
     // Every deferred step has run by now, the hand-back included.
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await turns();
     expect(quantity).toHaveFocus();
 
     await user.keyboard("30");

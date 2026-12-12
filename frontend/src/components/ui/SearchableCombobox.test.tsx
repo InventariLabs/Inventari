@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, type Mock } from "vitest";
 import { SearchableCombobox } from "@/components/ui/SearchableCombobox";
+import { turns } from "@/test/time";
 import { mockWideViewport } from "@/test/viewport";
 
 const OPTIONS = [
@@ -178,7 +179,7 @@ describe("SearchableCombobox", () => {
       const trigger = screen.getByRole("combobox");
       // The popover hands focus back in a task of its own, after the panel is
       // gone; the caller's move must not be undone by it.
-      await new Promise((resolve) => setTimeout(resolve, 30));
+      await turns();
       expect(trigger).not.toHaveFocus();
     } finally {
       vi.mocked(window.matchMedia).mockImplementation(realMatchMedia!);
