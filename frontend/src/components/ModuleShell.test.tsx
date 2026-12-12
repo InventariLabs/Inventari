@@ -233,9 +233,10 @@ describe("ModuleShell — a tab names screens outside its own path", () => {
       expect(
         screen.queryByRole("link", { name: "Settings" }),
       ).not.toBeInTheDocument();
+      // Neither the base tab nor the one whose pattern fits the address.
       expect(
-        screen.getByRole("link", { name: "Overview" }),
-      ).not.toHaveAttribute("aria-current");
+        screen.getAllByRole("link").filter((l) => l.matches("[aria-current]")),
+      ).toEqual([]);
     } finally {
       reader.isAdmin = true;
     }
