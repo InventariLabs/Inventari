@@ -365,8 +365,8 @@ class TestPartnerGet:
         """One partner read by id carries the counts its list row carries.
 
         The partner page is opened from a link, with no list row behind it,
-        and its tabs show the same numbers the list does: documents without
-        drafts, purchase orders of every status.
+        and its tabs show the same numbers the list does: completed
+        documents, purchase orders of every status.
         """
         from datetime import UTC, datetime
         from decimal import Decimal
@@ -551,8 +551,8 @@ class TestPartnerList:
         by_name = {p.name: p for p in partners}
         stats = by_name['Docs Partner']
         empty = by_name['Empty Partner']
-        # DRAFT is excluded from every stat: the COMPLETED document is the only
-        # non-draft one, so it drives both the count and the last-activity date.
+        # Only the COMPLETED document counts, so it drives both the count and
+        # the last-activity date; the DRAFT one adds nothing.
         assert stats.document_count == 1
         assert stats.total_amount == Decimal('120.50')
         assert stats.turnover_currency == 'EUR'
@@ -639,7 +639,7 @@ class TestPartnerList:
                 ),
                 # DRAFT is included on purpose: the sheet link opens the
                 # purchase-order list, whose status filter defaults to ALL —
-                # unlike document_count, which excludes DRAFT by design.
+                # unlike document_count, which counts completed documents only.
                 PurchaseOrder(
                     organization_id=async_test_household.id,
                     number='PO/2026/002',
@@ -791,12 +791,88 @@ class TestPartnerList:
 class TestPartnerTurnoverNet:
     """What the sheet's turnover adds up.
 
-    A document counts once it leaves draft and stops counting when it is
-    cancelled. A receipt from a supplier or a delivery to a customer adds;
-    a return of either takes away, and a return of that return adds again;
-    a correction keeps the direction of the document it corrects and adds
-    the signed difference it records.
+    Only a completed document counts: its goods actually arrived or left. A
+    draft, a document waiting for approval or one only confirmed adds nothing,
+    and a cancelled one never counts. A receipt from a supplier or a delivery
+    to a customer adds; a return of either takes away, and a return of that
+    return adds again; a correction keeps the direction of the document it
+    corrects and adds the signed difference it records.
     """
+
+    @pytest.mark.asyncio
+    async def test_only_a_completed_outflow_counts_and_dates_the_activity(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_user: User,
+        async_test_household: Organization,
+    ):
+        """One completed and one confirmed outflow: only the completed counts.
+
+        The customer's issued delivery of 135,22 on 1 July is the turnover and
+        the last activity; the confirmed delivery of 125,71 on 2 July and the
+        one waiting for approval on 3 July add nothing until their goods leave.
+        """
+        from datetime import UTC, datetime
+        from decimal import Decimal
+
+        from app.modules.warehouse.models.document import Document
+
+        partner = await partner_service.create_async(
+            real_async_db_session,
+            async_test_household.id,
+            _make_create(name='Issued Customer', type_='CUSTOMER', code='ISSUED'),
+            async_test_user.id,
+        )
+        org = async_test_household.id
+        user = async_test_user.id
+        real_async_db_session.add_all(
+            [
+                Document(
+                    organization_id=org,
+                    type='OUT',
+                    number='OUT/2026/001',
+                    status='COMPLETED',
+                    partner_id=partner.id,
+                    total_gross=Decimal('135.22'),
+                    currency='PLN',
+                    created_by=user,
+                    created_at=datetime(2026, 7, 1, tzinfo=UTC),
+                ),
+                Document(
+                    organization_id=org,
+                    type='OUT',
+                    number='OUT/2026/002',
+                    status='CONFIRMED',
+                    partner_id=partner.id,
+                    total_gross=Decimal('125.71'),
+                    currency='PLN',
+                    created_by=user,
+                    created_at=datetime(2026, 7, 2, tzinfo=UTC),
+                ),
+                Document(
+                    organization_id=org,
+                    type='OUT',
+                    number='OUT/2026/003',
+                    status='PENDING_APPROVAL',
+                    partner_id=partner.id,
+                    total_gross=Decimal('50.00'),
+                    currency='PLN',
+                    created_by=user,
+                    created_at=datetime(2026, 7, 3, tzinfo=UTC),
+                ),
+            ]
+        )
+        await real_async_db_session.flush()
+
+        stats = await partner_service.get_with_stats_async(
+            real_async_db_session, org, partner.id
+        )
+
+        assert stats is not None
+        assert stats.document_count == 1
+        assert stats.total_amount == Decimal('135.22')
+        assert stats.turnover_currency == 'PLN'
+        assert stats.last_activity_at == datetime(2026, 7, 1, tzinfo=UTC)
 
     @pytest.mark.asyncio
     async def test_a_cancelled_priced_document_leaves_the_count_and_turnover(

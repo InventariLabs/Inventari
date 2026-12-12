@@ -322,11 +322,11 @@ async def _attach_document_stats_async(
     """Attach per-partner document collaboration stats.
 
        One grouped query over ``documents`` for the page's partner ids.
-       All three numbers share the same set: every document that has left
-       draft and was not cancelled. A partner with only drafts or only
-       cancellations reports zero documents and no last activity together,
-       and a cancelled document adds nothing to the turnover. A document
-       waiting for approval counts, like a confirmed or completed one.
+       All three numbers share the same set: every COMPLETED document — one
+       whose goods actually arrived or left. A partner with only drafts,
+       documents waiting for approval, confirmed documents or cancellations
+       reports zero documents, no turnover and no last activity together: an
+       ordered but undelivered document adds nothing until it is completed.
 
        Turnover is the net of the partner's business, not a sum of
        magnitudes. A document with no relation behind it — a receipt from a
@@ -354,9 +354,8 @@ async def _attach_document_stats_async(
     A second grouped query counts the partner's purchase orders. It counts
     EVERY order — all statuses, DRAFT and CANCELLED included — because the
     link this number backs opens the purchase-order list, whose status filter
-    defaults to ALL. The documents count beside it deliberately excludes
-    DRAFT and CANCELLED; the difference between the two is intended, not
-    accidental.
+    defaults to ALL. The documents count beside it counts only completed
+    documents; the difference between the two is intended, not accidental.
     """
     items: list[PartnerListItem] = [
         PartnerListItem.model_validate(p, from_attributes=True) for p in partners
@@ -439,7 +438,7 @@ async def _attach_document_stats_async(
                 LEFT JOIN signed ON signed.document_id = documents.id
                 WHERE documents.organization_id = :org
                   AND documents.partner_id = ANY(:ids)
-                  AND documents.status NOT IN ('DRAFT', 'CANCELLED')
+                  AND documents.status = 'COMPLETED'
                 GROUP BY documents.partner_id, documents.currency
                 """
             ),

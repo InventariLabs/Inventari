@@ -2246,7 +2246,7 @@ one tab for each module that keeps the partner's records: **Purchases** with the
 purchase orders placed with it, **Documents** with its warehouse documents, and
 **Rentals** with its **Rental history** — the loans out now, the next bookings
 and the latest past ones. **Purchases** and **Documents** carry the number the
-partners list shows (documents without drafts or cancellations, purchase orders
+partners list shows (completed documents, purchase orders
 of every status) and list the latest ten, newest first, with a button to the
 full list filtered to the partner; **Rentals** shows the first five and has
 **View all bookings** for the rest. The quick look links to each tab by the

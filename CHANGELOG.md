@@ -206,6 +206,11 @@ says what the release does rather than what changed since them.
 - A scan into a dispatch names the stock record the draw would take first: an
   opened pack before a sealed one. The scan sheet's reserved figure follows
   the same order, sitting on the record a draw would take last.
+- A partner's turnover and last activity now count only completed documents:
+  a confirmed document or one still waiting for approval adds nothing until
+  its goods actually arrive or leave, so an issued delivery no longer reads
+  together with an order that was never sent. The document count beside them
+  follows the same rule.
 
 ### Added
 
