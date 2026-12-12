@@ -1,3 +1,5 @@
 {
-  "event.sales.invoice_ready": "Uma remessa está pronta para faturar"
+  "event.sales.invoice_ready": "Uma remessa está pronta para faturar",
+  "event.sales_order.cancelled": "Um pedido de venda foi cancelado",
+  "event.sales_order.confirmed": "Um pedido de venda foi confirmado"
 }

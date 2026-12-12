@@ -1,3 +1,5 @@
 {
-  "event.sales.invoice_ready": "A shipment is ready to invoice"
+  "event.sales.invoice_ready": "A shipment is ready to invoice",
+  "event.sales_order.cancelled": "A sales order was cancelled",
+  "event.sales_order.confirmed": "A sales order was confirmed"
 }

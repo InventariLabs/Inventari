@@ -53,10 +53,14 @@ register_api_key_scope('sales_invoicing', ('sales:invoicing',))
 def register_event_payloads() -> None:
     """Declare the sales events and their payload shapes (also used by the tests)."""
     core_api.events.register_payload(
-        SalesEvent.ORDER_CONFIRMED, SalesOrderConfirmedPayload
+        SalesEvent.ORDER_CONFIRMED,
+        SalesOrderConfirmedPayload,
+        'event.sales_order.confirmed',
     )
     core_api.events.register_payload(
-        SalesEvent.ORDER_CANCELLED, SalesOrderCancelledPayload
+        SalesEvent.ORDER_CANCELLED,
+        SalesOrderCancelledPayload,
+        'event.sales_order.cancelled',
     )
     core_api.events.register_payload(
         'sales.invoice_ready', SalesInvoiceReadyPayload, 'event.sales.invoice_ready'
