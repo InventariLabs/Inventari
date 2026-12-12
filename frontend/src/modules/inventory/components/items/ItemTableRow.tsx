@@ -219,7 +219,19 @@ function LocationLink({
       )}
       title={path}
     >
-      <span className="block break-words font-medium">{leaf}</span>
+      <span
+        className={cn(
+          "break-words font-medium",
+          // A place at a partner carries the partner's whole name beside its
+          // own ("Stoisko · u partnera …"), which QA saw run to five lines at
+          // 1920 px and seven at 1440 px, pushing the row apart. The partner
+          // is named in full in the link's `title`; here the leaf keeps two
+          // lines at most.
+          atPartnerPlace ? "line-clamp-2" : "block",
+        )}
+      >
+        {leaf}
+      </span>
       {parents && (
         <span
           data-testid="item-location-parents"

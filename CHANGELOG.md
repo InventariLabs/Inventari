@@ -27,7 +27,8 @@ says what the release does rather than what changed since them.
 - A read-only account is no longer asked to choose what to do on the
   warehouse start screen, and a number of phone and desktop layout faults on
   the document, return, period, category, product and partner screens are
-  fixed.
+  fixed. A place at a long-named partner keeps its cell to a few lines in
+  the product list, with the whole name in its tooltip.
 - The small Net, Tax and Gross labels on the warehouse register's grouped
   cards are dark enough to read on a phone.
 - Places and put-away: reversing a receipt or a move now says what it does

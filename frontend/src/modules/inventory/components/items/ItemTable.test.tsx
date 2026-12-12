@@ -631,6 +631,35 @@ describe("ItemTable — the storage cell is one click target", () => {
     );
   });
 
+  it("keeps a long partner name to two lines, and the whole name in the title", () => {
+    // QA: "Stoisko · u partnera <long name>" wrapped to five lines at 1920 px
+    // and seven at 1440 px, pushing the row apart. The tooltip still names the
+    // partner in full.
+    const partner = "Jogurt naturalny QA Sp. z o.o. oddział w Białymstoku";
+    render(
+      <ItemTable
+        {...baseProps}
+        storages={[
+          makeStorageSummary({ id: "site", name: "Magazyn" }),
+          makeStorageSummary({
+            id: "stall",
+            name: "Stoisko",
+            parent_id: "site",
+            at_partner_name: partner,
+          }),
+        ]}
+        items={[makeItem("1", { location_id: "stall" })]}
+      />,
+    );
+
+    const leaf = screen.getByText(`Stoisko · at ${partner}`);
+    expect(leaf).toHaveClass("line-clamp-2");
+    expect(screen.getByRole("link", { name: /Stoisko/ })).toHaveAttribute(
+      "title",
+      `Magazyn › Stoisko · at ${partner}`,
+    );
+  });
+
   it("prints the leaf of a long path uncut, whatever the cell's width", () => {
     // Twelve records of one product on twelve shelves differ only in the
     // last segment. Cutting the path at its end printed twelve identical rows.
