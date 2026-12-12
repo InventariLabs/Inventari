@@ -32,7 +32,7 @@ export function StorageQrCodeField({
     <div>
       <label
         htmlFor="storage-qr-code"
-        className={cn(FIELD_LABEL_CLASS, "mb-1.5")}
+        className={cn("block", FIELD_LABEL_CLASS, "mb-1.5")}
       >
         <span className="flex items-center gap-1.5">
           <QrCode size={11} />

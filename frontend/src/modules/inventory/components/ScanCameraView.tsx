@@ -328,16 +328,15 @@ export default function ScanCameraView({
       {!scannerError && isCameraActive && (
         <div className="absolute inset-x-0 bottom-0 z-20 pointer-events-none flex flex-col items-center pb-8 px-4">
           <div className="flex flex-col items-center gap-4 animate-in fade-in slide-in-from-bottom-2 duration-1000">
-            <p
-              data-testid="scan-instructions"
-              className="text-center text-white font-medium text-xs tracking-[0.3em] uppercase bg-black/40 backdrop-blur-xl px-8 py-4 rounded-full border border-white/10 shadow-lg"
-            >
-              {tScan("aimAtCode")}
-            </p>
-            {/* Its own backing: the video behind it can be any brightness. */}
-            <div className="flex items-center gap-2 rounded-full bg-black/60 px-3 py-1.5 text-center text-xs font-medium uppercase tracking-widest text-white">
-              <Info size={12} />
-              {tScan("supportedFormatsHint")}
+            {/* One backing for both lines: the video behind can be any brightness. */}
+            <div className="flex flex-col items-center gap-2 rounded-3xl border border-white/10 bg-black/60 px-6 py-4 text-center text-xs font-medium uppercase text-white shadow-lg backdrop-blur-xl">
+              <p data-testid="scan-instructions" className="tracking-[0.3em]">
+                {tScan("aimAtCode")}
+              </p>
+              <p className="flex items-center gap-2 tracking-widest">
+                <Info size={12} />
+                {tScan("supportedFormatsHint")}
+              </p>
             </div>
             {onManualCode && <TypeCodeFromCamera onCode={onManualCode} />}
           </div>
