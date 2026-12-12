@@ -169,7 +169,8 @@
     "removeNamed": "Position {{name}} entfernen",
     "editNamed": "Position {{name}} bearbeiten",
     "searchFailed": "Die Suche ist fehlgeschlagen",
-    "needsPrice": "Dieser Kunde hat keinen Preis dafür — tragen Sie einen ein"
+    "needsPrice": "Dieser Kunde hat keinen Preis dafür — tragen Sie einen ein",
+    "priceOptional": "Leer lassen, um den heutigen Preis zu nehmen"
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} bereits geliefert: die Menge darf nicht darunter fallen.",
@@ -188,6 +189,10 @@
     "refuseHint": "Der Grund bleibt beim Auftrag.",
     "refuseSubmit": "Auftrag ablehnen",
     "reason": "Grund"
+  },
+  "confirmSheet": {
+    "title": "Angebot bestätigen",
+    "expiredHint": "Dieses Angebot war gültig bis {{date}}. Tragen Sie ein neues Datum ein, um es zu bestätigen."
   },
   "detail": {
     "addLines": "Positionen hinzufügen",

@@ -15,6 +15,7 @@ import type { Order, OrderLine } from "../api/sales";
 import {
   useAddLine,
   useAddPayment,
+  useConfirmOrder,
   useEndOrder,
   useUpdateLine,
   useUpdateOrder,
@@ -178,6 +179,63 @@ export function EndSheet({
           cancelText={t("common.cancel")}
           submitText={submitText}
           submitDisabled={needReason && !reason.trim()}
+          onCancel={onClose}
+          onSubmit={save}
+        />
+      </form>
+    </Sheet>
+  );
+}
+
+/** An expired offer is confirmed only with a new valid-until date. */
+export function ConfirmSheet({
+  order,
+  onClose,
+}: {
+  order: Order;
+  onClose: Done;
+}) {
+  const { t } = useTranslation("sales");
+  const confirm = useConfirmOrder();
+  const [validUntil, setValidUntil] = useState("");
+  const save = () => {
+    if (!validUntil) return;
+    confirm.mutate(
+      { id: order.id, version: order.version, validUntil },
+      { onSuccess: onClose },
+    );
+  };
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      maxWidth="md"
+      aria-label={t("confirmSheet.title")}
+    >
+      <SheetHeader title={t("confirmSheet.title")} onClose={onClose} />
+      <form
+        className="flex min-h-0 flex-1 flex-col"
+        onSubmit={(event) => {
+          event.preventDefault();
+          save();
+        }}
+      >
+        <SheetBody className="flex flex-col gap-4 p-4">
+          <p className="m-0 text-sm text-on-secondary">
+            {t("confirmSheet.expiredHint", { date: order.valid_until })}
+          </p>
+          <DateInput
+            label={t("new.validUntil")}
+            value={validUntil}
+            onChange={setValidUntil}
+          />
+        </SheetBody>
+        <FormSheetFooter
+          isPending={confirm.isPending}
+          lineCount={0}
+          cancelText={t("common.cancel")}
+          submitText={t("detail.confirm")}
+          submitDisabled={!validUntil}
           onCancel={onClose}
           onSubmit={save}
         />
@@ -364,6 +422,7 @@ export function HeaderSheet({
   const [terms, setTerms] = useState(
     order.payment_terms_days == null ? "" : String(order.payment_terms_days),
   );
+  const [validUntil, setValidUntil] = useState(order.valid_until ?? "");
   const [note, setNote] = useState(order.note ?? "");
   const [invoice, setInvoice] = useState(order.external_invoice_number ?? "");
   const save = () => {
@@ -384,6 +443,9 @@ export function HeaderSheet({
       (order.payment_terms_days == null ? "" : String(order.payment_terms_days))
     ) {
       data.payment_terms_days = terms === "" ? null : Number(terms);
+    }
+    if (order.status === "OFFER" && validUntil !== (order.valid_until ?? "")) {
+      data.valid_until = validUntil || null;
     }
     if (note !== (order.note ?? "")) data.note = note || null;
     if (invoice !== (order.external_invoice_number ?? "")) {
@@ -412,6 +474,13 @@ export function HeaderSheet({
             value={promised}
             onChange={setPromised}
           />
+          {order.status === "OFFER" ? (
+            <DateInput
+              label={t("new.validUntil")}
+              value={validUntil}
+              onChange={setValidUntil}
+            />
+          ) : null}
           <Input
             label={t("new.reference")}
             value={reference}

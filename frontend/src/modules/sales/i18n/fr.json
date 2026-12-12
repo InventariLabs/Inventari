@@ -169,7 +169,8 @@
     "removeNamed": "Retirer la ligne {{name}}",
     "editNamed": "Modifier la ligne {{name}}",
     "searchFailed": "La recherche a échoué",
-    "needsPrice": "Ce client n’a pas de prix pour ce produit — saisissez-en un"
+    "needsPrice": "Ce client n’a pas de prix pour ce produit — saisissez-en un",
+    "priceOptional": "Laisser vide pour prendre le prix du jour"
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} déjà expédiés : la quantité ne peut pas être plus basse.",
@@ -188,6 +189,10 @@
     "refuseHint": "Le motif est conservé avec la commande.",
     "refuseSubmit": "Refuser la commande",
     "reason": "Motif"
+  },
+  "confirmSheet": {
+    "title": "Confirmer l’offre",
+    "expiredHint": "Cette offre était valable jusqu’au {{date}}. Indiquez une nouvelle date pour la confirmer."
   },
   "detail": {
     "addLines": "Ajouter des lignes",

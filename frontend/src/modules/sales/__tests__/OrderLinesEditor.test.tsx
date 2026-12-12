@@ -10,7 +10,7 @@ import { server } from "@/test/mocks/server";
 import { render, screen, waitFor } from "@/test/utils";
 
 import { OrderLinesEditor } from "../components/OrderLinesEditor";
-import { emptyLine, payloadOf, type LineDraft } from "../lib/lines";
+import { draftsFrom, emptyLine, payloadOf, type LineDraft } from "../lib/lines";
 
 const PARTNER_ID = "44444444-4444-4444-8444-444444444444";
 const PRODUCT_ID = "11111111-1111-4111-8111-111111111111";
@@ -79,11 +79,39 @@ describe("the order lines editor", () => {
     const quantity = screen.getByLabelText("Quantity");
     // The scanner's digits are the quantity; the product trigger keeps no focus.
     await waitFor(() => expect(quantity).toHaveFocus());
-    await user.clear(quantity);
-    await user.type(quantity, "12");
+    // The pick's prefill is selected, so the scan replaces it instead of
+    // landing after it as "112". A scanner sends keys, not a click.
+    await user.keyboard("12");
+    expect(quantity).toHaveValue("12");
     await user.keyboard("{Enter}");
 
     expect(await screen.findAllByLabelText("Quantity")).toHaveLength(2);
+  });
+
+  it("does not ask for a price on a line copied from the last order", async () => {
+    withModules("sales");
+    render(
+      <OrderLinesEditor
+        lines={draftsFrom([
+          {
+            product_template_id: PRODUCT_ID,
+            name: "Powidła",
+            quantity: "12",
+            discount_percent: "0",
+          },
+        ])}
+        partnerId={PARTNER_ID}
+        onChange={() => undefined}
+      />,
+    );
+    // The server takes today's price when the order is saved, so the field
+    // must not claim the customer has none.
+    expect(
+      screen.getByText("Leave empty to take today's price"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("This customer has no price for it — type one"),
+    ).not.toBeInTheDocument();
   });
 
   it("asks for a typed price when the customer has none for the product", async () => {
@@ -108,6 +136,11 @@ describe("the order lines editor", () => {
     );
 
     const price = await screen.findByLabelText("Net price");
+    // The product pick moves the focus to the quantity; let that finish
+    // before this test types somewhere else.
+    await waitFor(() =>
+      expect(screen.getByLabelText("Quantity")).toHaveFocus(),
+    );
     await user.type(price, "12.50");
     expect(price).toHaveValue("12.50");
   });

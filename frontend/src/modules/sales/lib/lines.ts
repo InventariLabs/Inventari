@@ -13,6 +13,12 @@ export interface LineDraft {
   unitPrice: string;
   quantity: string;
   discount: string;
+  /**
+   * The line comes from the customer's last order: its price is taken again
+   * from today's prices when the order is saved, so a typed price is only an
+   * override and the field says so.
+   */
+  pricePending?: boolean;
 }
 
 let nextKey = 1;
@@ -75,5 +81,7 @@ export function draftsFrom(lines: LineInput[]): LineDraft[] {
       line.discount_percent && Number(line.discount_percent) > 0
         ? String(Number(line.discount_percent))
         : "",
+    // The old order's price is not today's; the server prices the line again.
+    pricePending: Boolean(line.product_template_id),
   }));
 }

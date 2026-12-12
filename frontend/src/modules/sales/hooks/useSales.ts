@@ -9,6 +9,7 @@ import {
   type OrderListParams,
   type OrderUpdate,
   type PaymentCreate,
+  type PriceList,
   type PriceRowIn,
   type TermsIn,
 } from "../api/sales";
@@ -204,7 +205,27 @@ export function usePriceLists() {
 }
 
 export function useCreatePriceList() {
-  return useAppMutation(salesApi.createPriceList, invalidateSales);
+  return useAppMutation(salesApi.createPriceList, (qc, created) => {
+    // Show the list the server just made from the answer already in hand.
+    // The list read is marked stale for the next visit instead of refetched
+    // now: a read that lags the write must not take the list off the screen.
+    qc.setQueryData<{ items: PriceList[] }>(
+      queryKeys.sales.priceLists(),
+      (old) =>
+        old && !old.items.some((item) => item.id === created.id)
+          ? {
+              ...old,
+              items: [...old.items, created].sort((a, b) =>
+                a.name.localeCompare(b.name),
+              ),
+            }
+          : old,
+    );
+    void qc.invalidateQueries({
+      queryKey: queryKeys.sales.priceLists(),
+      refetchType: "none",
+    });
+  });
 }
 
 export function useDeletePriceList() {

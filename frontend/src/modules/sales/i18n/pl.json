@@ -169,7 +169,8 @@
     "removeNamed": "Usuń pozycję {{name}}",
     "editNamed": "Edytuj pozycję {{name}}",
     "searchFailed": "Wyszukiwanie nie powiodło się",
-    "needsPrice": "Ten klient nie ma ceny na ten produkt — wpisz ją"
+    "needsPrice": "Ten klient nie ma ceny na ten produkt — wpisz ją",
+    "priceOptional": "Zostaw puste, żeby wziąć dzisiejszą cenę"
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} już wysłano: ilość nie może być mniejsza.",
@@ -188,6 +189,10 @@
     "refuseHint": "Powód zostaje przy zamówieniu.",
     "refuseSubmit": "Odrzuć zamówienie",
     "reason": "Powód"
+  },
+  "confirmSheet": {
+    "title": "Potwierdź ofertę",
+    "expiredHint": "Ta oferta obowiązywała do {{date}}. Ustaw nowy termin, żeby ją potwierdzić."
   },
   "detail": {
     "addLines": "Dodaj pozycje",

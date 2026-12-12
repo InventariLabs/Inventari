@@ -17,6 +17,7 @@ import {
 import { salesApi, type Order, type OrderLine } from "../api/sales";
 import {
   AddLinesSheet,
+  ConfirmSheet,
   EndSheet,
   HeaderSheet,
   LineSheet,
@@ -44,6 +45,7 @@ type Dialog =
   | { kind: "payment" }
   | { kind: "header" }
   | { kind: "addLines" }
+  | { kind: "confirm" }
   | { kind: "line"; line: OrderLine }
   | { kind: "end"; action: "cancel" | "close" | "refuse" };
 
@@ -139,6 +141,9 @@ function OrderBody({ order }: { order: Order }) {
       {dialog?.kind === "addLines" ? (
         <AddLinesSheet order={order} onClose={() => setDialog(null)} />
       ) : null}
+      {dialog?.kind === "confirm" ? (
+        <ConfirmSheet order={order} onClose={() => setDialog(null)} />
+      ) : null}
       {dialog?.kind === "line" ? (
         <LineSheet
           order={order}
@@ -176,6 +181,8 @@ function HeaderActions({
 }) {
   const { t } = useTranslation("sales");
   const ended = order.status === "CLOSED" || order.status === "CANCELLED";
+  // Confirming an expired offer asks for the new date it stands until.
+  const expired = order.shipping_state === "expired";
   return (
     <div className="flex flex-wrap gap-2">
       {open || confirmed ? (
@@ -213,7 +220,11 @@ function HeaderActions({
         </Button>
       ) : null}
       {open ? (
-        <Button variant="primary" isLoading={confirming} onClick={onConfirm}>
+        <Button
+          variant="primary"
+          isLoading={confirming}
+          onClick={expired ? () => onDialog({ kind: "confirm" }) : onConfirm}
+        >
           {t("detail.confirm")}
         </Button>
       ) : null}

@@ -169,7 +169,8 @@
     "removeNamed": "Remove line {{name}}",
     "editNamed": "Edit line {{name}}",
     "searchFailed": "The search failed",
-    "needsPrice": "This customer has no price for it — type one"
+    "needsPrice": "This customer has no price for it — type one",
+    "priceOptional": "Leave empty to take today's price"
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} already shipped: the quantity cannot go below it.",
@@ -188,6 +189,10 @@
     "refuseHint": "The reason is kept with the order.",
     "refuseSubmit": "Refuse the order",
     "reason": "Reason"
+  },
+  "confirmSheet": {
+    "title": "Confirm the offer",
+    "expiredHint": "This offer was valid until {{date}}. Set a new date to confirm it."
   },
   "detail": {
     "addLines": "Add lines",

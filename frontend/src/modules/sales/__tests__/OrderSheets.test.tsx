@@ -7,10 +7,30 @@ import { server } from "@/test/mocks/server";
 import { render, screen, waitFor } from "@/test/utils";
 
 import type { Order, OrderLine } from "../api/sales";
-import { LineSheet } from "../components/OrderSheets";
+import {
+  ConfirmSheet,
+  HeaderSheet,
+  LineSheet,
+} from "../components/OrderSheets";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
+}));
+
+// The real DateInput is a popover calendar; these tests only need the day
+// the sheet sends.
+vi.mock("@/components/ui/DateInput", () => ({
+  DateInput: (props: {
+    label: string;
+    value: string;
+    onChange: (value: string) => void;
+  }) => (
+    <input
+      aria-label={props.label}
+      value={props.value}
+      onChange={(event) => props.onChange(event.target.value)}
+    />
+  ),
 }));
 
 const ORDER_ID = "33333333-3333-4333-8333-333333333333";
@@ -55,5 +75,67 @@ describe("the line sheet", () => {
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(sent).toEqual({ version: 3, unit_price: "11" }));
+  });
+});
+
+describe("an offer's valid-until date", () => {
+  it("can be changed in the details, so an offer stops reading expired", async () => {
+    let sent: unknown;
+    server.use(
+      http.patch("/api/v1/sales/orders/:id", async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json(order);
+      }),
+    );
+    const offer = {
+      ...order,
+      status: "OFFER",
+      valid_until: "2026-11-30",
+    } as Order;
+    const user = userEvent.setup();
+    render(<HeaderSheet order={offer} onClose={vi.fn()} />);
+
+    const field = screen.getByLabelText("Offer valid until");
+    expect(field).toHaveValue("2026-11-30");
+    await user.clear(field);
+    await user.type(field, "2026-12-31");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(sent).toMatchObject({ valid_until: "2026-12-31" }),
+    );
+  });
+
+  it("is asked for again when an expired offer is confirmed", async () => {
+    let sent: unknown;
+    server.use(
+      http.post("/api/v1/sales/orders/:id/confirm", async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json(order);
+      }),
+    );
+    const offer = {
+      ...order,
+      status: "OFFER",
+      shipping_state: "expired",
+      valid_until: "2026-11-30",
+    } as Order;
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    render(<ConfirmSheet order={offer} onClose={onClose} />);
+
+    // The old date is named; the sheet cannot be sent without the new one.
+    expect(
+      screen.getByText(/This offer was valid until 2026-11-30/),
+    ).toBeInTheDocument();
+    const submit = screen.getByRole("button", { name: "Confirm" });
+    expect(submit).toBeDisabled();
+    await user.type(screen.getByLabelText("Offer valid until"), "2026-12-31");
+    await user.click(submit);
+
+    await waitFor(() =>
+      expect(sent).toEqual({ version: 3, valid_until: "2026-12-31" }),
+    );
+    expect(onClose).toHaveBeenCalled();
   });
 });

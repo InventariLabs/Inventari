@@ -17,11 +17,28 @@ import {
 import { onePage } from "@/test/mocks/page";
 
 import OrderDetailPage from "../pages/OrderDetailPage";
+import NewOrderPage from "../pages/NewOrderPage";
 import PricesPage from "../pages/PricesPage";
 import StartPage from "../pages/StartPage";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
+}));
+
+// The real DateInput is a popover calendar; these tests only need the day
+// the screen sends.
+vi.mock("@/components/ui/DateInput", () => ({
+  DateInput: (props: {
+    label: string;
+    value: string;
+    onChange: (value: string) => void;
+  }) => (
+    <input
+      aria-label={props.label}
+      value={props.value}
+      onChange={(event) => props.onChange(event.target.value)}
+    />
+  ),
 }));
 
 const ORDER_ID = "33333333-3333-4333-8333-333333333333";
@@ -261,6 +278,133 @@ describe("an order", () => {
     );
     await user.click(await screen.findByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(sent).toMatchObject({ version: 3 }));
+  });
+
+  it("asks for a new date before confirming an expired offer", async () => {
+    let sent: unknown;
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({
+          ...order,
+          status: "OFFER",
+          shipping_state: "expired",
+          valid_until: "2026-11-01",
+          documents: [],
+        }),
+      ),
+      http.post("/api/v1/sales/orders/:id/confirm", async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json(order);
+      }),
+    );
+    const user = renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+    await user.click(await screen.findByRole("button", { name: "Confirm" }));
+
+    const sheet = await screen.findByRole("dialog", {
+      name: "Confirm the offer",
+    });
+    expect(within(sheet).getByText(/2026-11-01/)).toBeInTheDocument();
+    await user.type(
+      within(sheet).getByLabelText("Offer valid until"),
+      "2026-12-31",
+    );
+    await user.click(within(sheet).getByRole("button", { name: "Confirm" }));
+
+    await waitFor(() =>
+      expect(sent).toEqual({ version: 3, valid_until: "2026-12-31" }),
+    );
+  });
+});
+
+describe("a new order", () => {
+  const KAWIARNIA = {
+    id: "77777777-7777-4777-8777-777777777777",
+    name: "Kawiarnia Lipowa",
+    type: "customer",
+    is_active: true,
+  };
+  const DELIKATESY = {
+    id: PARTNER_ID,
+    name: "Delikatesy Pod Zegarem",
+    type: "customer",
+    is_active: true,
+  };
+  const HIT = {
+    id: PRODUCT_ID,
+    name: "Raspberry syrup",
+    sku: "SYR-1",
+    barcode: null,
+    uom_id: null,
+    price: "11.500000",
+    price_source: "base",
+    tax_rate: "23",
+  };
+
+  it("saves the customer the sheet shows, not one picked before", async () => {
+    let sent: { partner_id?: string; lines?: Array<{ quantity?: string }> } =
+      {};
+    server.use(
+      http.get("/api/v1/partners", () =>
+        HttpResponse.json(onePage([KAWIARNIA, DELIKATESY])),
+      ),
+      http.get("/api/v1/partners/:id", ({ params }) =>
+        HttpResponse.json(params.id === DELIKATESY.id ? DELIKATESY : KAWIARNIA),
+      ),
+      http.get("/api/v1/sales/partners/:id/terms", () =>
+        HttpResponse.json(null),
+      ),
+      http.get("/api/v1/sales/products/search", () =>
+        HttpResponse.json(onePage([HIT])),
+      ),
+      http.post("/api/v1/sales/orders", async ({ request }) => {
+        sent = (await request.json()) as typeof sent;
+        return HttpResponse.json({
+          ...order,
+          status: "CONFIRMED",
+          partner_id: sent.partner_id,
+        });
+      }),
+    );
+    const user = renderPage(
+      <NewOrderPage />,
+      "/sales/orders/new",
+      "/sales/orders/new",
+    );
+
+    const customer = await screen.findByRole("combobox", { name: "Customer" });
+    await user.click(customer);
+    await user.type(
+      screen.getByRole("textbox", { name: "Search customers" }),
+      "Delikatesy",
+    );
+    await user.click(
+      await screen.findByRole("button", { name: /Delikatesy Pod Zegarem/ }),
+    );
+    await waitFor(() =>
+      expect(customer).toHaveTextContent("Delikatesy Pod Zegarem"),
+    );
+
+    await user.click(screen.getByRole("combobox", { name: "Product" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      "SYR-1",
+    );
+    await user.click(await screen.findByRole("button", { name: /Raspberry/ }));
+    const quantity = screen.getByLabelText("Quantity");
+    await waitFor(() => expect(quantity).toHaveFocus());
+    await user.keyboard("2");
+
+    await user.click(screen.getByRole("button", { name: "Save and confirm" }));
+    await waitFor(() =>
+      expect(sent).toMatchObject({
+        partner_id: DELIKATESY.id,
+        lines: [{ quantity: "2" }],
+      }),
+    );
   });
 });
 

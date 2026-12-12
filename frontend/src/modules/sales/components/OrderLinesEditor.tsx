@@ -10,6 +10,17 @@ import { emptyLine, type LineDraft } from "../lib/lines";
 const productFieldId = (key: number) => `sales-line-product-${key}`;
 const quantityFieldId = (key: number) => `sales-line-quantity-${key}`;
 
+/** The next keystrokes are the quantity; take what the prefill holds with them. */
+function focusQuantity(key: number) {
+  const field = document.getElementById(quantityFieldId(key));
+  if (field instanceof HTMLInputElement) {
+    field.focus();
+    // A pick prefills the quantity with 1. Selecting it means a scan's digits
+    // replace it, rather than landing after it as "130".
+    field.select();
+  }
+}
+
 /**
  * The lines of the order being typed, entered from the keyboard: choose the
  * product (a code, a name or a scan), Enter takes the quantity, type it, Enter
@@ -61,15 +72,15 @@ export function OrderLinesEditor({
                   onPick={(product) => {
                     // A price typed for the product picked before belongs to it,
                     // not to the one picked now.
-                    update(line.key, { product, unitPrice: "" });
+                    update(line.key, {
+                      product,
+                      unitPrice: "",
+                      pricePending: false,
+                    });
                     // The scanner's next keystrokes are the quantity: the
                     // product trigger must not keep the focus after a pick.
                     requestAnimationFrame(() =>
-                      requestAnimationFrame(() =>
-                        document
-                          .getElementById(quantityFieldId(line.key))
-                          ?.focus(),
-                      ),
+                      requestAnimationFrame(() => focusQuantity(line.key)),
                     );
                   }}
                 />
@@ -100,7 +111,11 @@ export function OrderLinesEditor({
               <div className="w-36">
                 <Input
                   label={t("lines.netPrice")}
-                  description={t("lines.needsPrice")}
+                  description={
+                    line.pricePending
+                      ? t("lines.priceOptional")
+                      : t("lines.needsPrice")
+                  }
                   inputMode="decimal"
                   value={line.unitPrice}
                   onChange={(event) =>
