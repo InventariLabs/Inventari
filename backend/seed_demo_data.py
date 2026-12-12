@@ -4227,6 +4227,224 @@ def _create_rentals_demo(db, org_id, created_by) -> int:
     return created
 
 
+#: The customers the sales demo sells to: a café, a deli and a shop.
+DEMO_SALES_CUSTOMERS = [
+    ('Rose Café', 'SLS-001', 'orders@rose-cafe.example.com', 14),
+    ('Corner Deli', 'SLS-002', 'orders@corner-deli.example.com', 7),
+    ('Village Shop', 'SLS-003', 'shop@village-shop.example.com', None),
+]
+
+
+def _create_sales_demo(db, org_id, created_by) -> int:
+    """Orders around today, so the module's first screen has all its states.
+
+    The café has an order that is partly shipped and late with an advance paid, and
+    one shipped, paid and closed; the deli has an order that came in from its own link and
+    waits to be confirmed; the shop has an offer. The Prices screen has base prices
+    and one price list, and the partners' tabs have terms and orders to show.
+    """
+    from datetime import timedelta
+
+    from app.modules.sales.models import (
+        SalesBasePrice,
+        SalesCustomerTerms,
+        SalesOrder,
+        SalesOrderLine,
+        SalesPayment,
+        SalesPriceList,
+    )
+
+    if db.query(SalesOrder).filter(SalesOrder.organization_id == org_id).count():
+        return 0
+    products = (
+        db.query(ProductTemplate)
+        .filter(
+            ProductTemplate.organization_id == org_id,
+            ProductTemplate.uom_id.isnot(None),
+        )
+        .order_by(ProductTemplate.name)
+        .limit(4)
+        .all()
+    )
+    if len(products) < 3:
+        return 0
+
+    today = datetime.now(UTC).date()
+    customers: list[Partner] = []
+    for name, code, email, _days in DEMO_SALES_CUSTOMERS:
+        partner = (
+            db.query(Partner)
+            .filter(Partner.organization_id == org_id, Partner.code == code)
+            .first()
+        )
+        if partner is None:
+            partner = Partner(
+                id=uuid.uuid4(),
+                organization_id=org_id,
+                name=name,
+                code=code,
+                type='CUSTOMER',
+                email=email,
+                created_by=created_by,
+            )
+            db.add(partner)
+        customers.append(partner)
+    db.flush()
+
+    prices = [Decimal('12.50'), Decimal('8.90'), Decimal('24.00'), Decimal('5.40')]
+    for product, price in zip(products, prices, strict=False):
+        db.add(
+            SalesBasePrice(
+                organization_id=org_id, product_template_id=product.id, price=price
+            )
+        )
+    wholesale = SalesPriceList(
+        id=uuid.uuid4(),
+        organization_id=org_id,
+        name='Cafés and delis',
+        rule_percent=Decimal('-8'),
+    )
+    db.add(wholesale)
+    db.flush()
+    for partner, (_name, _code, _email, days) in zip(
+        customers, DEMO_SALES_CUSTOMERS, strict=True
+    ):
+        db.add(
+            SalesCustomerTerms(
+                organization_id=org_id,
+                partner_id=partner.id,
+                price_list_id=wholesale.id if days else None,
+                payment_terms_days=days,
+            )
+        )
+
+    year = today.year
+    created = 0
+
+    def order(
+        suffix,
+        partner,
+        status,
+        lines,
+        *,
+        origin='typed',
+        promised=None,
+        shipped_share=Decimal('0'),
+        valid_until=None,
+        ended_at=None,
+        last_shipped_on=None,
+    ):
+        nonlocal created
+        row = SalesOrder(
+            id=uuid.uuid4(),
+            organization_id=org_id,
+            number=f'ZK/{year}/D{suffix}',
+            status=status,
+            origin=origin,
+            partner_id=partner.id,
+            promised_date=promised,
+            valid_until=valid_until,
+            currency=None,
+            created_by=created_by,
+            last_shipped_on=last_shipped_on,
+            ended_at=ended_at,
+            ended_by='seller' if ended_at else None,
+            confirmed_at=datetime.now(UTC)
+            if status in ('CONFIRMED', 'CLOSED')
+            else None,
+        )
+        db.add(row)
+        for number, (product, quantity) in enumerate(lines, start=1):
+            price = prices[products.index(product)]
+            net = (price * quantity).quantize(Decimal('0.01'))
+            tax = (net * Decimal('0.23')).quantize(Decimal('0.01'))
+            shipped = (quantity * shipped_share).quantize(Decimal('0.001'))
+            row.lines.append(
+                SalesOrderLine(
+                    line_number=number,
+                    product_template_id=product.id,
+                    name=product.name,
+                    is_stock=True,
+                    quantity=quantity,
+                    uom_id=product.uom_id,
+                    list_price=price,
+                    price_source='base',
+                    discount_percent=Decimal('0'),
+                    unit_price=price,
+                    tax_rate=Decimal('23'),
+                    line_net=net,
+                    line_tax=tax,
+                    line_gross=net + tax,
+                    quantity_shipped=shipped,
+                    quantity_reserved=quantity - shipped
+                    if status == 'CONFIRMED'
+                    else Decimal('0'),
+                )
+            )
+        db.flush()
+        created += 1
+        return row
+
+    first, second, third = products[0], products[1], products[2]
+    late = order(
+        '001',
+        customers[0],
+        'CONFIRMED',
+        [(first, Decimal('20')), (second, Decimal('10'))],
+        promised=today - timedelta(days=2),
+        shipped_share=Decimal('0.5'),
+        last_shipped_on=today - timedelta(days=3),
+    )
+    db.add(
+        SalesPayment(
+            organization_id=org_id,
+            order_id=late.id,
+            paid_on=today - timedelta(days=4),
+            amount=Decimal('100.00'),
+            method='transfer',
+            note='Advance',
+            created_by=created_by,
+        )
+    )
+    done = order(
+        '002',
+        customers[0],
+        'CLOSED',
+        [(third, Decimal('6'))],
+        promised=today - timedelta(days=12),
+        shipped_share=Decimal('1'),
+        ended_at=datetime.now(UTC) - timedelta(days=9),
+        last_shipped_on=today - timedelta(days=10),
+    )
+    db.add(
+        SalesPayment(
+            organization_id=org_id,
+            order_id=done.id,
+            paid_on=today - timedelta(days=8),
+            amount=done.lines[0].line_gross,
+            method='cash',
+            created_by=created_by,
+        )
+    )
+    order(
+        '003',
+        customers[1],
+        'AWAITING',
+        [(first, Decimal('8')), (third, Decimal('2'))],
+        origin='link',
+        promised=today + timedelta(days=3),
+    )
+    order(
+        '004',
+        customers[2],
+        'OFFER',
+        [(second, Decimal('30'))],
+        valid_until=today + timedelta(days=7),
+    )
+    db.flush()
+    return created
+
+
 def _rental_model_of(item) -> str | None:
     template = getattr(item, 'template', None)
     if template is not None and getattr(template, 'name', None):
@@ -5013,6 +5231,29 @@ def _clean_module_extras(db, org_id) -> None:
             synchronize_session=False
         )
 
+    from app.modules.sales.models import (
+        SalesBasePrice,
+        SalesCustomerTerms,
+        SalesOrder,
+        SalesPriceList,
+    )
+
+    # The sales demo writes only its own tables and the three customers it
+    # keeps partner profiles for; the orders go as a whole (lines, payments
+    # and documents cascade), then the prices, the list and the terms.
+    db.query(SalesOrder).filter(SalesOrder.organization_id == org_id).delete(
+        synchronize_session=False
+    )
+    db.query(SalesCustomerTerms).filter(
+        SalesCustomerTerms.organization_id == org_id
+    ).delete(synchronize_session=False)
+    db.query(SalesPriceList).filter(SalesPriceList.organization_id == org_id).delete(
+        synchronize_session=False
+    )
+    db.query(SalesBasePrice).filter(SalesBasePrice.organization_id == org_id).delete(
+        synchronize_session=False
+    )
+
     from app.modules.rentals.models import (
         RentalBlock,
         RentalBooking,
@@ -5148,6 +5389,7 @@ SEEDED_MODULES = frozenset(
         'recipes',
         'shopping_lists',
         'rentals',
+        'sales',
     }
 )
 
@@ -5327,6 +5569,12 @@ def _seed_module_extras(db, org_id, created_by, enabled, maker_ids, say) -> dict
             'rental_bookings',
             'rental booking(s)',
             lambda: _create_rentals_demo(db, org_id, created_by),
+        ),
+        (
+            'sales',
+            'sales_orders',
+            'sales order(s)',
+            lambda: _create_sales_demo(db, org_id, created_by),
         ),
     )
 

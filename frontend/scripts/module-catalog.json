@@ -10,6 +10,7 @@
   "purchase_orders",
   "recipes",
   "rentals",
+  "sales",
   "shopping_lists",
   "stats",
   "stock_takes",

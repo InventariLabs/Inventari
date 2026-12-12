@@ -43,6 +43,10 @@
       "name": "Wypożyczenia",
       "description": "Rezerwuj sprzęt na termin, wydawaj go i przyjmuj zwroty."
     },
+    "sales": {
+      "name": "Sprzedaż",
+      "description": "Oferty i zamówienia, które trzymają towar przez WZ, ceny klientów, wysyłki częściowe i płatności."
+    },
     "example_widgets": {
       "name": "Przykładowe widżety",
       "description": "Moduł referencyjny pokazujący wzorce modułów Inventari: zarządzaj prostymi widżetami z nazwą, kolorem i liczbą."

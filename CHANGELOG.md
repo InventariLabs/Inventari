@@ -12,6 +12,28 @@ says what the release does rather than what changed since them.
 
 ## Unreleased
 
+### Not yet released
+
+- A Sales module takes customer orders and offers and holds the goods for them
+  through a WZ. An offer reserves nothing; confirming checks the customer's
+  tax id, draws the stock from the dispatch place and creates and confirms
+  the WZ, so what is promised cannot be sold twice. A WZ held by approvals
+  shows as reserved and waiting for approval, and a line with nothing on the
+  shelf waits, with "reserve what is there now" offered when the goods
+  arrive. The price of a line is taken once and kept with where it came from:
+  the customer's own price, then the customer's price list (a lower price from
+  a quantity beats a percent rule), then the base price. Prices are net and
+  lists show gross. Shipping follows the WZ, in parts if need be, and what
+  has shipped stays put. Payments are records, an advance is not an
+  overpayment, a refund is a negative payment, and "owed now" is the shipped
+  value less payments. The invoice is made in your own program: the order
+  gives a copy of its data and a documented CSV, and keeps the invoice's
+  number. A confirmation can be taken as a PDF and sent by e-mail, orders come
+  in from a sheet and are answered once, and the partner's page has a Sales
+  tab with "Order as last time". The module needs the warehouse, is switched
+  off on its own and ships in the six maintained languages with demo data
+  and a guide page.
+
 ### Fixed
 
 - The small Net, Tax and Gross labels on the warehouse register's grouped
