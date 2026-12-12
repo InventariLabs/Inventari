@@ -151,7 +151,11 @@ export {
 
 // The partner role sets, so a supplier field and the server's validation name
 // the same partners.
-export { PARTNER_TYPES, SUPPLIER_ROLE_TYPES } from "@/hooks/partnerRoles";
+export {
+  CUSTOMER_ROLE_TYPES,
+  PARTNER_TYPES,
+  SUPPLIER_ROLE_TYPES,
+} from "@/hooks/partnerRoles";
 // The partner field of a form: a page of partners looked up as the reader types.
 export { usePartnerPicker } from "@/hooks/usePartnerPicker";
 // A quantity with its unit, in the reader's language.

@@ -28,7 +28,7 @@ from app.core.public_api import core_api
 
 from ._journal import journal_order
 from ._orders import create_order
-from .schemas import ImportResult, LineInput, OrderCreate
+from .schemas import ImportResult, OrderCreate, OrderLineInput
 
 #: The field each column of the sheet may carry, and the header it is looked for under.
 FIELDS = (
@@ -52,7 +52,7 @@ class _Row:
     number: int
     customer: str
     reference: str | None
-    line: LineInput | None = None
+    line: OrderLineInput | None = None
     promised: Any = None
     error: str | None = None
 
@@ -163,7 +163,7 @@ def _read_row(
                     column=columns['promised_date'],
                     value=cell('promised_date'),
                 ) from exc
-        out.line = LineInput(
+        out.line = OrderLineInput(
             quantity=quantity,
             unit_price=price,
             discount_percent=discount if discount is not None else Decimal('0'),

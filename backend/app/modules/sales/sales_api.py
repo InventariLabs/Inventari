@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from . import _workflow
 from ._orders import create_order
-from .schemas import LineInput, OrderCreate
+from .schemas import OrderCreate, OrderLineInput
 
 
 class SubmittedOrderDTO(BaseModel):
@@ -32,7 +32,7 @@ class SalesApi:
         org_id: UUID,
         *,
         partner_id: UUID,
-        lines: list[LineInput],
+        lines: list[OrderLineInput],
         origin: str = 'link',
         customer_reference: str | None = None,
         note: str | None = None,

@@ -1,0 +1,175 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+
+import {
+  Button,
+  Card,
+  NativeSelect,
+  ReadOnlyNotice,
+  RefusedRows,
+  useCanWrite,
+  useModulePageHeader,
+} from "@/module-sdk";
+
+import { useAnalyzeImport, useImportOrders } from "../hooks/useSales";
+import { SalesTabs } from "../components/SalesTabs";
+
+/** The columns an order sheet may carry: the customer, a product by SKU or barcode, and a quantity. */
+const FIELDS = [
+  "customer",
+  "sku",
+  "barcode",
+  "quantity",
+  "unit_price",
+  "discount_percent",
+  "customer_order_number",
+  "promised_date",
+] as const;
+
+const GUESS: Record<(typeof FIELDS)[number], RegExp> = {
+  customer: /customer|klient|kunde|cliente|client/i,
+  sku: /sku|product|produkt|artikel|producto|produit|produto/i,
+  barcode: /barcode|ean|kod/i,
+  quantity: /qty|quantity|ilo|menge|cantidad|quantit|quantidade/i,
+  unit_price: /price|cena|preis|prix|precio|pre[cç]o/i,
+  discount_percent: /discount|rabat|rabatt|remise|descuento|desconto/i,
+  customer_order_number: /order|zamówienie|bestell|commande|pedido/i,
+  promised_date: /date|data|termin|datum|fecha/i,
+};
+
+export default function ImportPage() {
+  const { t } = useTranslation("sales");
+  const { setHeader } = useModulePageHeader();
+  const canWrite = useCanWrite("sales");
+  const [file, setFile] = useState<File | null>(null);
+  const [headers, setHeaders] = useState<string[]>([]);
+  const [rows, setRows] = useState(0);
+  const [mapping, setMapping] = useState<Record<string, string>>({});
+  const analyze = useAnalyzeImport();
+  const run = useImportOrders();
+
+  useEffect(() => {
+    setHeader({ title: t("import.title") });
+  }, [setHeader, t]);
+
+  const pick = (chosen: File | null) => {
+    setFile(chosen);
+    setHeaders([]);
+    setMapping({});
+    run.reset();
+    if (!chosen) return;
+    analyze.mutate(chosen, {
+      onSuccess: (data) => {
+        setHeaders(data.headers);
+        setRows(data.total_rows);
+        const guessed: Record<string, string> = {};
+        for (const field of FIELDS) {
+          const found = data.headers.find(
+            (header) =>
+              GUESS[field].test(header) &&
+              !Object.values(guessed).includes(header),
+          );
+          if (found) guessed[field] = found;
+        }
+        setMapping(guessed);
+      },
+    });
+  };
+
+  const ready = Boolean(
+    mapping.customer && mapping.quantity && (mapping.sku || mapping.barcode),
+  );
+  const result = run.data;
+
+  return (
+    <div className="flex flex-col gap-5">
+      <SalesTabs />
+      <ReadOnlyNotice module="sales" />
+      <Card className="flex flex-col gap-3 p-4">
+        <h2 className="m-0 text-base font-semibold">{t("import.heading")}</h2>
+        <p className="m-0 text-sm text-on-muted">{t("import.hint")}</p>
+        <input
+          type="file"
+          accept=".csv,.xlsx,.xls"
+          aria-label={t("import.file")}
+          disabled={!canWrite}
+          onChange={(event) => pick(event.target.files?.[0] ?? null)}
+          className="text-sm"
+        />
+      </Card>
+      {headers.length > 0 && file ? (
+        <Card className="flex flex-col gap-3 p-4">
+          <h2 className="m-0 text-base font-semibold">
+            {t("import.columns", { rows })}
+          </h2>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {FIELDS.map((field) => (
+              <NativeSelect
+                key={field}
+                label={t(`import.fields.${field}`)}
+                value={mapping[field] ?? ""}
+                onChange={(event) =>
+                  setMapping((current) => ({
+                    ...current,
+                    [field]: event.target.value,
+                  }))
+                }
+              >
+                <option value="">{t("import.none")}</option>
+                {headers.map((header) => (
+                  <option key={header} value={header}>
+                    {header}
+                  </option>
+                ))}
+              </NativeSelect>
+            ))}
+          </div>
+          <div>
+            <Button
+              variant="primary"
+              disabled={!ready || !canWrite}
+              isLoading={run.isPending}
+              onClick={() => run.mutate({ file, mapping })}
+            >
+              {t("import.run")}
+            </Button>
+          </div>
+        </Card>
+      ) : null}
+      {result ? (
+        <Card className="flex flex-col gap-2 p-4" role="status">
+          <h2 className="m-0 text-base font-semibold">
+            {t("import.done", {
+              created: result.created,
+              refused: result.refused,
+            })}
+          </h2>
+          {result.created > 0 ? (
+            <Link
+              to="/sales/orders?status=AWAITING"
+              className="text-sm underline"
+            >
+              {t("import.seeOrders")}
+            </Link>
+          ) : null}
+          <ul className="m-0 list-disc pl-5 text-sm">
+            {result.errors.map((error, index) => (
+              <li key={index}>
+                {t("import.rowRefused", {
+                  row: String(error.row ?? ""),
+                  reason: String(error.error ?? error.reason ?? ""),
+                })}
+              </li>
+            ))}
+          </ul>
+          <RefusedRows
+            failed={result.refused}
+            shown={result.errors.length}
+            file={result.refused_file as never}
+          />
+        </Card>
+      ) : null}
+    </div>
+  );
+}

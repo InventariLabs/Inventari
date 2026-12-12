@@ -1,13 +1,362 @@
 {
-  "title": "Sales",
-  "description": "Módulo Sales — añada su descripción aquí.",
+  "title": "Ventas",
+  "description": "Ofertas y pedidos que reservan la mercancía mediante una salida, precios de clientes, envíos parciales y pagos.",
   "navigation": {
-    "title": "Sales"
+    "title": "Ventas"
   },
   "permissions": {
-    "read": "Ver Sales",
-    "readDesc": "Puede abrir Sales y leer sus registros",
-    "write": "Gestionar Sales",
-    "writeDesc": "Puede crear, editar y eliminar registros de Sales"
+    "read": "Ver ventas",
+    "readDesc": "Puede abrir Ventas y leer pedidos, ofertas y precios",
+    "write": "Tomar pedidos",
+    "writeDesc": "Puede escribir ofertas y pedidos, confirmarlos y registrar pagos",
+    "manage": "Gestionar precios",
+    "manageDesc": "Puede cambiar precios base, listas de precios y el lugar de despacho",
+    "margin": "Ver coste y margen",
+    "marginDesc": "Ve lo que cuesta la mercancía y lo que gana una venta"
+  },
+  "common": {
+    "cancel": "Cancelar",
+    "edit": "Editar",
+    "remove": "Quitar",
+    "save": "Guardar",
+    "search": "Buscar",
+    "noResults": "Nada encontrado"
+  },
+  "tabs": {
+    "label": "Vistas de ventas",
+    "start": "Inicio",
+    "orders": "Pedidos",
+    "prices": "Precios",
+    "import": "Importar"
+  },
+  "state": {
+    "late": "Retrasado",
+    "offer": "Oferta",
+    "expired": "Oferta caducada",
+    "awaiting": "Del cliente, por confirmar",
+    "confirmed": "Confirmado",
+    "partly_shipped": "Enviado en parte",
+    "shipped": "Enviado",
+    "closed_remainder": "Cerrado, resto sin enviar",
+    "cancelled": "Cancelado"
+  },
+  "payment": {
+    "unpaid": "Sin pagar",
+    "advance": "Anticipo",
+    "partly_paid": "Pagado en parte",
+    "paid": "Pagado",
+    "record": "Registrar un pago",
+    "sheetTitle": "Pago",
+    "amount": "Importe",
+    "amountHint": "Una devolución es un importe negativo.",
+    "paidOn": "Pagado el",
+    "method": "Forma",
+    "note": "Nota",
+    "save": "Guardar el pago"
+  },
+  "start": {
+    "import": "Importar pedidos",
+    "newOrder": "Nuevo pedido",
+    "late": "Retrasados",
+    "ready": "Listos para enviar",
+    "waiting": "Esperan mercancía",
+    "goodsArrived": "Mercancía llegada: {{arrived}}",
+    "owedNow": "Se debe ahora",
+    "owedCustomers": "Pedidos: {{orders}}",
+    "nothingYet": "Aún no hay pedidos",
+    "nothingYetHint": "Escriba el primer pedido u oferta, o traiga pedidos desde una hoja.",
+    "awaiting": "De clientes, por confirmar",
+    "awaitingHint": "Esperan su respuesta; aún no se reserva nada.",
+    "todo": "Por hacer",
+    "todoHint": "Lo que espera a una persona, lo más urgente primero.",
+    "filter": "Mostrar",
+    "filters": {
+      "all": "Todo",
+      "late": "Atrasados",
+      "waiting": "Esperan mercancía"
+    },
+    "owedTitle": "Por pagar ahora",
+    "owedHint": "Valor enviado menos pagos, por cliente.",
+    "dueOn": "vence {{date}}",
+    "recordPayment": "Registrar pago",
+    "promised": "prometido para el {{date}}"
+  },
+  "todo": {
+    "late": "{{who}}: pasó la fecha prometida",
+    "arrived": "{{who}}: llegó la mercancía, reserve lo que hay",
+    "waiting": "{{who}}: espera mercancía",
+    "ready": "{{who}}: listo para enviar",
+    "sent_back": "{{who}}: la salida volvió de la aprobación",
+    "confirm": "{{who}}: un pedido por confirmar"
+  },
+  "todoBadge": {
+    "late": "Atrasado",
+    "arrived": "Llegó mercancía",
+    "waiting": "Espera",
+    "ready": "Listo",
+    "sent_back": "Devuelto",
+    "confirm": "Por confirmar"
+  },
+  "orders": {
+    "title": "Pedidos",
+    "search": "Buscar por número, cliente o referencia del cliente",
+    "status": "Estado",
+    "all": "Todos los estados",
+    "statuses": {
+      "OFFER": "Oferta",
+      "AWAITING": "Del cliente",
+      "CONFIRMED": "Confirmado",
+      "CLOSED": "Cerrado",
+      "CANCELLED": "Cancelado"
+    },
+    "empty": "Ningún pedido coincide",
+    "emptyHint": "Cambie la búsqueda o el estado.",
+    "nothingYet": "Aún no hay pedidos",
+    "nothingYetHint": "Un pedido empieza aquí, en la página de un socio o desde una hoja.",
+    "origin": {
+      "imported": "Importado",
+      "message": "De un mensaje",
+      "link": "Del enlace del cliente"
+    }
+  },
+  "new": {
+    "title": "Nuevo pedido",
+    "customer": "Cliente",
+    "customerLabel": "Cliente",
+    "chooseCustomer": "Elegir un cliente",
+    "searchCustomer": "Buscar clientes",
+    "noCustomer": "Ningún cliente así",
+    "promised": "Fecha prometida",
+    "reference": "Número de pedido del cliente",
+    "terms": "Días para pagar",
+    "validUntil": "Oferta válida hasta",
+    "address": "Dirección de entrega",
+    "note": "Nota",
+    "currency": "Moneda",
+    "currencyHint": "Déjelo vacío para la moneda de la organización.",
+    "rate": "Tipo de cambio",
+    "lines": "Líneas",
+    "asLastTime": "Como la última vez",
+    "needLine": "Añada al menos una línea con cantidad.",
+    "needCustomer": "Elija primero el cliente.",
+    "saveOffer": "Guardar como oferta",
+    "saveAndConfirm": "Guardar y confirmar"
+  },
+  "lines": {
+    "product": "Producto",
+    "chooseProduct": "Elegir un producto",
+    "searchProduct": "Nombre, SKU o código de barras",
+    "noProduct": "Ningún producto así",
+    "serviceName": "Servicio o cargo",
+    "netPrice": "Precio neto",
+    "quantity": "Cantidad",
+    "discount": "Descuento %",
+    "remove": "Quitar la línea",
+    "addProduct": "Añadir un producto",
+    "addService": "Añadir un servicio",
+    "reserve": {
+      "full": "Reservado",
+      "partial": "Reservado en parte",
+      "none": "Espera mercancía"
+    },
+    "source": {
+      "customer": "precio del cliente",
+      "list_row": "lista de precios: {{name}}",
+      "list_rule": "lista de precios: {{name}}",
+      "base": "precio base",
+      "typed": "escrito a mano"
+    }
+  },
+  "lineSheet": {
+    "shippedHint": "{{shipped}} ya enviados: la cantidad no puede ser menor.",
+    "note": "Nota de la línea"
+  },
+  "end": {
+    "cancelTitle": "Cancelar el pedido",
+    "cancelHint": "Lo reservado se libera. Lo enviado sigue enviado.",
+    "cancelSubmit": "Cancelar el pedido",
+    "closeTitle": "Cerrar el pedido",
+    "closeHint": "Lo que no se envió se abandona.",
+    "closeSubmit": "Cerrar el pedido",
+    "refuseTitle": "Rechazar el pedido",
+    "refuseHint": "El motivo se guarda con el pedido.",
+    "refuseSubmit": "Rechazar el pedido",
+    "reason": "Motivo"
+  },
+  "detail": {
+    "addLines": "Añadir líneas",
+    "editHeader": "Editar datos",
+    "confirm": "Confirmar",
+    "send": "Enviar por correo",
+    "goodsArrived": "Hay mercancía en el estante para líneas que esperaban.",
+    "reserveNow": "Reservar lo que hay ahora",
+    "validUntil": "válida hasta {{date}}",
+    "endedBy": {
+      "seller": "Terminado por el vendedor el {{date}}",
+      "customer": "Retirado por el cliente el {{date}}"
+    },
+    "lines": "Líneas",
+    "progress": "enviado {{shipped}}, reservado {{reserved}}",
+    "net": "Neto",
+    "tax": "Impuesto",
+    "gross": "Bruto",
+    "payments": "Pagos",
+    "paymentsHint": "Se debe ahora el valor enviado menos lo pagado.",
+    "shippedValue": "Valor enviado",
+    "paid": "Pagado",
+    "owedNow": "Se debe ahora",
+    "balanceToReturn": "A devolver",
+    "dueOn": "Vence el",
+    "documents": "Salidas (WZ)",
+    "document": "Documento",
+    "details": "Datos",
+    "currency": "Moneda",
+    "termsDays_one": "{{count}} día",
+    "termsDays_other": "{{count}} días"
+  },
+  "documents": {
+    "reserved": "Reservado",
+    "waiting_approval": "Reservado, espera aprobación",
+    "sent_back": "Devuelto de la aprobación",
+    "shipped": "Enviado",
+    "cancelled": "Cancelado"
+  },
+  "invoice": {
+    "title": "Factura",
+    "hint": "La factura se emite en su programa. Copie los datos o descargue el CSV.",
+    "number": "Número de factura",
+    "copy": "Copiar datos de factura",
+    "copied": "Copiado",
+    "csv": "Descargar CSV",
+    "pdf": "Descargar confirmación (PDF)"
+  },
+  "prices": {
+    "title": "Precios",
+    "print": "Imprimir",
+    "scope": "Mostrar",
+    "scopes": {
+      "base": "Precios base",
+      "list": "Una lista de precios",
+      "customer": "Precios de un cliente"
+    },
+    "list": "Lista de precios",
+    "chooseList": "Elegir una lista de precios",
+    "chooseHint": "Los precios aparecen aquí al elegir.",
+    "search": "Buscar productos",
+    "empty": "Sin productos",
+    "emptyHint": "Añada primero productos al catálogo.",
+    "net": "Precio neto",
+    "source": "Origen",
+    "vat": "IVA",
+    "cost": "Coste",
+    "margin": "Margen",
+    "noCost": "sin coste",
+    "priceOf": "Precio de {{name}}",
+    "lists": {
+      "title": "Listas de precios",
+      "hint": "Una lista da sus precios, más bajos desde una cantidad, o un porcentaje sobre el precio base.",
+      "name": "Nombre",
+      "rule": "Porcentaje sobre la base (−10 = 10 % menos)",
+      "ruleShown": "{{percent}} % sobre la base",
+      "add": "Añadir una lista",
+      "customers": "Clientes: {{customers}}",
+      "from": "desde {{quantity}}",
+      "minQuantity": "Desde cantidad",
+      "addRow": "Añadir precio",
+      "removeTitle": "¿Quitar la lista {{name}}?",
+      "removeHint": "Los pedidos conservan los precios ya tomados."
+    }
+  },
+  "settings": {
+    "title": "Desde dónde salen los pedidos",
+    "hint": "El lugar del que la salida toma la mercancía al confirmar.",
+    "dispatch": "Lugar de despacho",
+    "default": "El predeterminado del almacén"
+  },
+  "partner": {
+    "monthSales": "Ventas este mes",
+    "owed": "Se debe ahora",
+    "asLastTime": "Pedir como la última vez",
+    "newOrder": "Nuevo pedido",
+    "orders": "Pedidos",
+    "noOrders": "Este socio aún no tiene pedidos.",
+    "terms": "Condiciones",
+    "noTerms": "Aún sin condiciones fijas.",
+    "noList": "Sin lista de precios"
+  },
+  "import": {
+    "title": "Importar pedidos",
+    "heading": "Pedidos desde una hoja",
+    "hint": "El pedido de cada cliente pasa a ser un pedido que espera su confirmación. Las filas del mismo cliente y número de pedido van a un solo pedido.",
+    "file": "Archivo de hoja",
+    "columns": "Qué columna es cuál (filas en el archivo: {{rows}})",
+    "none": "— ninguna —",
+    "fields": {
+      "customer": "Nombre del cliente *",
+      "sku": "SKU del producto *",
+      "barcode": "Código de barras (en vez de SKU)",
+      "quantity": "Cantidad *",
+      "unit_price": "Precio unitario neto",
+      "discount_percent": "Descuento %",
+      "customer_order_number": "Número de pedido del cliente",
+      "promised_date": "Fecha prometida"
+    },
+    "run": "Importar",
+    "done": "Pedidos creados: {{created}}; filas rechazadas: {{refused}}",
+    "seeOrders": "Ver los pedidos que le esperan",
+    "rowRefused": "Fila {{row}}: {{reason}}"
+  },
+  "guide": {
+    "heading": "Cómo funciona la venta aquí",
+    "intro": "Un pedido retiene la mercancía mediante una salida (WZ), así lo prometido no se vende dos veces. Los precios son netos; las listas muestran bruto.",
+    "steps": {
+      "prices": {
+        "title": "Fijar los precios",
+        "body": "Dé un precio base a los productos, haga listas para grupos de clientes y fije el precio propio de un cliente si está acordado."
+      },
+      "offer": {
+        "title": "Escribir una oferta o un pedido",
+        "body": "Elija el cliente y escriba las líneas; el precio se toma una vez y se guarda con su origen. Una oferta no reserva nada."
+      },
+      "confirm": {
+        "title": "Confirmar",
+        "body": "Confirmar reserva la mercancía mediante una salida. Una línea sin nada en el estante espera; luego reserva lo que haya."
+      },
+      "ship": {
+        "title": "Enviar, si hace falta por partes",
+        "body": "Complete la salida en el almacén. Lo enviado se queda; el pedido muestra lo que falta."
+      },
+      "pay": {
+        "title": "Registrar pagos",
+        "body": "Un pago es un registro. Se debe ahora el valor enviado menos pagos, nunca por debajo de cero; un anticipo no es un pago de más y una devolución es un pago negativo."
+      },
+      "invoice": {
+        "title": "Facturar en su programa",
+        "body": "Copie los datos del pedido o descargue el CSV, emita allí la factura y anote su número en el pedido."
+      }
+    },
+    "rulesTitle": "Conviene saber",
+    "rules": {
+      "net": "El precio unitario con descuento se redondea primero al céntimo: 30 × 11,50 con 7 % son 321,00.",
+      "waits": "Una línea sin mercancía espera; el inicio avisa cuando llega.",
+      "shipped": "Lo enviado no se cambia ni se quita; puede cerrar el pedido y dejar el resto.",
+      "approval": "Una salida retenida por aprobaciones aparece reservada y en espera de aprobación.",
+      "import": "Una importación responde una vez con lo creado y lo rechazado; no se envía correo por fila.",
+      "link": "Un pedido del cliente le espera; no se retiene nada hasta que confirme."
+    },
+    "csvTitle": "La hoja para importar pedidos",
+    "csvIntro": "Un CSV u hoja simple con fila de encabezado; usted indica qué columna es cuál. Una fila es una línea de pedido.",
+    "csvColumns": {
+      "customer": "nombre del cliente como en Socios (obligatorio)",
+      "sku": "SKU del producto (este o el código de barras es obligatorio)",
+      "barcode": "código de barras del producto, en vez del SKU",
+      "quantity": "la cantidad, un número mayor que cero (obligatorio)",
+      "unit_price": "precio neto de una pieza; vacío toma el precio del cliente",
+      "discount_percent": "descuento en porcentaje, de 0 a 100",
+      "customer_order_number": "número de pedido del cliente; las filas con el mismo número y cliente forman un pedido",
+      "promised_date": "fecha prometida, p. ej. 2026-12-24 o 24.12.2026"
+    },
+    "invoiceCsv": "El CSV de un pedido tiene una fila por línea y estas columnas, en este orden: order_number, customer_order_number, currency, customer_name, customer_tax_id, customer_email, customer_address, delivery_address, line, product_code, description, is_service, quantity_ordered, quantity_shipped, unit, unit_price_net, discount_percent, tax_rate_percent, line_net, line_tax, line_gross.",
+    "open": "Abrir Ventas"
   }
 }

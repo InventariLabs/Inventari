@@ -104,3 +104,42 @@ class TestThePricesScreenShowsMarginOnlyToThoseWhoMay:
             json={'price': '1.00'},
         )
         assert refused.status_code == 403, refused.text
+
+    def test_a_price_row_names_the_version_a_change_must_send(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        sales_org: Organization,
+        syrup: ProductTemplate,
+        trading: dict[str, Any],
+    ) -> None:
+        seen = _rows(client, headers, scope='base')['Raspberry syrup']
+        assert seen['version'] == 1
+        changed = client.put(
+            f'{API}/prices/base/{syrup.id}',
+            headers=headers,
+            json={'price': '12.00', 'version': seen['version']},
+        )
+        assert changed.status_code in (200, 204), changed.text
+        assert _rows(client, headers, scope='base')['Raspberry syrup']['version'] == 2
+
+    def test_a_price_list_row_carries_the_name_of_its_product(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        sales_org: Organization,
+        syrup: ProductTemplate,
+    ) -> None:
+        made = client.post(
+            f'{API}/price-lists', headers=headers, json={'name': 'Cafes'}
+        )
+        assert made.status_code == 201, made.text
+        row = client.post(
+            f'{API}/price-lists/{made.json()["id"]}/rows',
+            headers=headers,
+            json={'product_template_id': str(syrup.id), 'price': '9.00'},
+        )
+        assert row.status_code == 201, row.text
+        assert row.json()['product_name'] == 'Raspberry syrup'
+        listed = client.get(f'{API}/price-lists', headers=headers).json()['items']
+        assert listed[0]['rows'][0]['product_name'] == 'Raspberry syrup'

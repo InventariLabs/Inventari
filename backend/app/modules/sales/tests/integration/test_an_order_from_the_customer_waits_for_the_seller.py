@@ -14,7 +14,7 @@ from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.modules.sales.sales_api import sales_api
-from app.modules.sales.schemas import LineInput
+from app.modules.sales.schemas import OrderLineInput
 from tests.integration._shelf import run_in_async_session
 
 from ._scene import API, read
@@ -34,7 +34,7 @@ def _submit(
             session,
             org.id,
             partner_id=customer.id,
-            lines=[LineInput(product_template_id=product.id, quantity=quantity)],
+            lines=[OrderLineInput(product_template_id=product.id, quantity=quantity)],
         )
         return order.id
 

@@ -22,7 +22,7 @@ Origin = Literal['typed', 'imported', 'message', 'link']
 Currency = Field(default=None, min_length=3, max_length=3)
 
 
-class LineInput(BaseModel):
+class OrderLineInput(BaseModel):
     """A line as typed: a product (stock) or a name only (a fee or a service)."""
 
     product_template_id: UUID | None = None
@@ -76,7 +76,7 @@ class OrderCreate(BaseModel):
     dispatch_location_id: UUID | None = None
     #: An offer reserves nothing; an order is confirmed as it is saved.
     as_offer: bool = False
-    lines: list[LineInput] = Field(min_length=1)
+    lines: list[OrderLineInput] = Field(min_length=1)
 
 
 class OrderUpdate(BaseModel):
@@ -281,10 +281,9 @@ class PriceRowIn(BaseModel):
 
 
 class PriceRowOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
     id: UUID
     product_template_id: UUID
+    product_name: str
     min_quantity: Decimal
     price: Decimal
 
@@ -310,6 +309,9 @@ class PriceLine(BaseModel):
     price: Decimal | None
     source: str | None
     tax_rate: Decimal | None
+    #: The stored number of the base price (base scope) or the customer's own price
+    #: (customer scope), to name when it is changed; None when there is none yet.
+    version: int | None = None
     #: Present only with the margin permission.
     cost: Decimal | None = None
     margin_percent: Decimal | None = None

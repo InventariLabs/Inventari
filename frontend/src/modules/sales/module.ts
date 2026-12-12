@@ -1,40 +1,61 @@
 import { lazy } from "react";
-import { Package } from "lucide-react";
-import { moduleRegistry } from "@/module-sdk";
+import { Receipt } from "lucide-react";
+import { moduleRegistry, slotComponent } from "@/module-sdk";
 
-const IndexPage = lazy(() => import("./pages/IndexPage"));
+import { PartnerSales } from "./components/PartnerSales";
+import { SALES_VIEWS } from "./lib/views";
 
-// Everything this module adds to the app is declared here or in a file it
-// reaches: routes and nav below, a settings page as `settingsSections`, query
-// keys in a queryKeys.ts beside the hooks (never in Core's keys.ts), and
-// a slot of its own through a `declare module` in a slots.d.ts (which
-// starts with `export {};`, or it replaces the slot map instead of merging). Core's
-// App.tsx, keys.ts and slotProps.ts are not edited — docs/FRONTEND_MODULE_GUIDE.md.
+const StartPage = lazy(() => import("./pages/StartPage"));
+const OrdersPage = lazy(() => import("./pages/OrdersPage"));
+const NewOrderPage = lazy(() => import("./pages/NewOrderPage"));
+const OrderDetailPage = lazy(() => import("./pages/OrderDetailPage"));
+const PricesPage = lazy(() => import("./pages/PricesPage"));
+const ImportPage = lazy(() => import("./pages/ImportPage"));
+const GuidePage = lazy(() => import("./pages/GuidePage"));
+
 moduleRegistry.register({
   name: "sales",
-  routes: [
-    {
-      path: "/sales",
-      component: IndexPage,
-    },
-  ],
-  // The launcher lists only modules that declare a tile: without it the module
-  // is switched on and then reachable only by its address.
   launcher: {
     displayName: "sales:navigation.title",
     description: "sales:description",
-    icon: Package,
+    icon: Receipt,
     category: "business",
+    order: 20,
   },
   moduleNav: {
     basePath: "/sales",
-    items: [
-      {
-        // Absolute: the shell links a nav item exactly as written.
-        path: "/sales",
-        icon: Package,
-        labelKey: "sales:navigation.title",
-      },
-    ],
+    // The phone's bottom bar keeps the module's one entry; the other views are
+    // reached there through the row the pages draw (`SalesTabs`).
+    items: SALES_VIEWS.map((view, index) => ({
+      path: view.to,
+      icon: view.icon,
+      labelKey: `sales:${view.key}`,
+      titleKey: "sales:title",
+      order: (index + 1) * 10,
+      mobileBar: index === 0,
+      showOnMobile: index === 0,
+    })),
   },
+  routes: [
+    { path: "/sales", component: StartPage },
+    { path: "/sales/orders", component: OrdersPage },
+    { path: "/sales/orders/new", component: NewOrderPage },
+    { path: "/sales/orders/:id", component: OrderDetailPage },
+    { path: "/sales/prices", component: PricesPage },
+    { path: "/sales/import", component: ImportPage },
+    { path: "/sales/guide", component: GuidePage },
+  ],
+  slots: [
+    {
+      slot: "partner_tab",
+      component: slotComponent(PartnerSales),
+      priority: 30,
+      tab: {
+        key: "sales",
+        label: "sales:navigation.title",
+        icon: Receipt,
+        permission: "sales:read",
+      },
+    },
+  ],
 });

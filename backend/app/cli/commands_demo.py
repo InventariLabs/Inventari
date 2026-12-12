@@ -77,6 +77,7 @@ DEMO_EXTRA_MODULES = [
     'api_keys',
     'mcp_server',
     'rentals',
+    'sales',
 ]
 
 #: Modules that seed no rows but that the demo switches on because the server

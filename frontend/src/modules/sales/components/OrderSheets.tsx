@@ -1,0 +1,389 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import {
+  DateInput,
+  FormSheetFooter,
+  Input,
+  Sheet,
+  SheetBody,
+  SheetHeader,
+  Textarea,
+} from "@/module-sdk";
+
+import type { Order, OrderLine } from "../api/sales";
+import {
+  useAddLine,
+  useAddPayment,
+  useEndOrder,
+  useUpdateLine,
+  useUpdateOrder,
+} from "../hooks/useSales";
+import { emptyLine, payloadOf, type LineDraft } from "../lib/lines";
+import { OrderLinesEditor } from "./OrderLinesEditor";
+
+type Done = () => void;
+
+/** A payment, or a refund as a negative amount. */
+export function PaymentSheet({
+  order,
+  onClose,
+}: {
+  order: Order;
+  onClose: Done;
+}) {
+  const { t } = useTranslation("sales");
+  const add = useAddPayment();
+  const [amount, setAmount] = useState("");
+  const [paidOn, setPaidOn] = useState("");
+  const [method, setMethod] = useState("");
+  const [note, setNote] = useState("");
+  const value = amount.trim().replace(",", ".");
+  const valid =
+    value !== "" && Number(value) !== 0 && Number.isFinite(Number(value));
+  return (
+    <Sheet open onClose={onClose} maxWidth="md">
+      <SheetHeader title={t("payment.sheetTitle")} onClose={onClose} />
+      <form
+        className="flex min-h-0 flex-1 flex-col"
+        onSubmit={(event) => {
+          event.preventDefault();
+          add.mutate(
+            {
+              id: order.id,
+              data: {
+                amount: value,
+                paid_on: paidOn || undefined,
+                method: method.trim() || undefined,
+                note: note.trim() || undefined,
+              },
+            },
+            { onSuccess: onClose },
+          );
+        }}
+      >
+        <SheetBody className="flex flex-col gap-4 p-4">
+          <Input
+            label={t("payment.amount")}
+            description={t("payment.amountHint")}
+            inputMode="decimal"
+            value={amount}
+            onChange={(event) => setAmount(event.target.value)}
+          />
+          <DateInput
+            label={t("payment.paidOn")}
+            value={paidOn}
+            onChange={setPaidOn}
+          />
+          <Input
+            label={t("payment.method")}
+            value={method}
+            onChange={(event) => setMethod(event.target.value)}
+          />
+          <Textarea
+            label={t("payment.note")}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+          />
+        </SheetBody>
+        <FormSheetFooter
+          isPending={add.isPending}
+          lineCount={0}
+          cancelText={t("common.cancel")}
+          submitText={t("payment.save")}
+          submitDisabled={!valid}
+          onCancel={onClose}
+          onSubmit={() => undefined}
+        />
+      </form>
+    </Sheet>
+  );
+}
+
+/** Why an order is cancelled, closed or refused, kept with the order. */
+export function EndSheet({
+  order,
+  action,
+  onClose,
+}: {
+  order: Order;
+  action: "cancel" | "close" | "refuse";
+  onClose: Done;
+}) {
+  const { t } = useTranslation("sales");
+  const end = useEndOrder();
+  const [reason, setReason] = useState("");
+  const needReason = action === "refuse";
+  return (
+    <Sheet open onClose={onClose} maxWidth="md">
+      <SheetHeader title={t(`end.${action}Title` as const)} onClose={onClose} />
+      <form
+        className="flex min-h-0 flex-1 flex-col"
+        onSubmit={(event) => {
+          event.preventDefault();
+          end.mutate(
+            {
+              id: order.id,
+              action,
+              version: order.version,
+              reason: reason.trim() || undefined,
+            },
+            { onSuccess: onClose },
+          );
+        }}
+      >
+        <SheetBody className="flex flex-col gap-4 p-4">
+          <p className="m-0 text-sm text-on-secondary">
+            {t(`end.${action}Hint` as const)}
+          </p>
+          <Textarea
+            label={t("end.reason")}
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+          />
+        </SheetBody>
+        <FormSheetFooter
+          isPending={end.isPending}
+          lineCount={0}
+          cancelText={t("common.cancel")}
+          submitText={t(`end.${action}Submit` as const)}
+          submitDisabled={needReason && !reason.trim()}
+          onCancel={onClose}
+          onSubmit={() => undefined}
+        />
+      </form>
+    </Sheet>
+  );
+}
+
+/** Quantity, discount and net price of one line; only what is changed is sent. */
+export function LineSheet({
+  order,
+  line,
+  onClose,
+}: {
+  order: Order;
+  line: OrderLine;
+  onClose: Done;
+}) {
+  const { t } = useTranslation("sales");
+  const update = useUpdateLine();
+  const shipped = Number(line.quantity_shipped) > 0;
+  const [quantity, setQuantity] = useState(String(Number(line.quantity)));
+  const [discount, setDiscount] = useState(
+    String(Number(line.discount_percent)),
+  );
+  const [price, setPrice] = useState(line.unit_price ?? "");
+  const [note, setNote] = useState(line.note ?? "");
+  return (
+    <Sheet open onClose={onClose} maxWidth="md">
+      <SheetHeader title={line.name} onClose={onClose} />
+      <form
+        className="flex min-h-0 flex-1 flex-col"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const data: Parameters<typeof update.mutate>[0]["data"] = {
+            version: order.version,
+          };
+          const typed = quantity.trim().replace(",", ".");
+          if (typed && Number(typed) !== Number(line.quantity))
+            data.quantity = typed;
+          if (!shipped) {
+            const off = discount.trim().replace(",", ".") || "0";
+            if (Number(off) !== Number(line.discount_percent)) {
+              data.discount_percent = off;
+            }
+            if (price !== (line.unit_price ?? "") && price.trim() !== "") {
+              data.unit_price = price.trim().replace(",", ".");
+            }
+          }
+          if (note !== (line.note ?? "")) data.note = note;
+          update.mutate(
+            { id: order.id, lineId: line.id, data },
+            { onSuccess: onClose },
+          );
+        }}
+      >
+        <SheetBody className="flex flex-col gap-4 p-4">
+          {shipped ? (
+            <p className="m-0 text-sm text-on-secondary">
+              {t("lineSheet.shippedHint", {
+                shipped: Number(line.quantity_shipped),
+              })}
+            </p>
+          ) : null}
+          <Input
+            label={t("lines.quantity")}
+            inputMode="decimal"
+            value={quantity}
+            onChange={(event) => setQuantity(event.target.value)}
+          />
+          <Input
+            label={t("lines.netPrice")}
+            inputMode="decimal"
+            disabled={shipped}
+            value={price}
+            onChange={(event) => setPrice(event.target.value)}
+          />
+          <Input
+            label={t("lines.discount")}
+            inputMode="decimal"
+            disabled={shipped}
+            value={discount}
+            onChange={(event) => setDiscount(event.target.value)}
+          />
+          <Textarea
+            label={t("lineSheet.note")}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+          />
+        </SheetBody>
+        <FormSheetFooter
+          isPending={update.isPending}
+          lineCount={0}
+          cancelText={t("common.cancel")}
+          submitText={t("common.save")}
+          onCancel={onClose}
+          onSubmit={() => undefined}
+        />
+      </form>
+    </Sheet>
+  );
+}
+
+/** More lines on an order that is not shipped in full. */
+export function AddLinesSheet({
+  order,
+  onClose,
+}: {
+  order: Order;
+  onClose: Done;
+}) {
+  const { t } = useTranslation("sales");
+  const add = useAddLine();
+  const [lines, setLines] = useState<LineDraft[]>(() => [emptyLine()]);
+  const payloads = lines.map(payloadOf).filter((line) => line !== null);
+
+  const save = async () => {
+    let version = order.version;
+    for (const line of payloads) {
+      const next = await add.mutateAsync({ id: order.id, line, version });
+      version = next.version;
+    }
+    onClose();
+  };
+
+  return (
+    <Sheet open onClose={onClose} maxWidth="2xl">
+      <SheetHeader title={t("detail.addLines")} onClose={onClose} />
+      <SheetBody className="p-4">
+        <OrderLinesEditor
+          lines={lines}
+          partnerId={order.partner_id ?? ""}
+          onChange={setLines}
+        />
+      </SheetBody>
+      <FormSheetFooter
+        isPending={add.isPending}
+        lineCount={0}
+        cancelText={t("common.cancel")}
+        submitText={t("detail.addLines")}
+        submitDisabled={payloads.length === 0}
+        onCancel={onClose}
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save();
+        }}
+      />
+    </Sheet>
+  );
+}
+
+/** The header fields that may change on an order that is not ended. */
+export function HeaderSheet({
+  order,
+  onClose,
+}: {
+  order: Order;
+  onClose: Done;
+}) {
+  const { t } = useTranslation("sales");
+  const update = useUpdateOrder();
+  const [promised, setPromised] = useState(order.promised_date ?? "");
+  const [reference, setReference] = useState(order.customer_reference ?? "");
+  const [address, setAddress] = useState(order.delivery_address ?? "");
+  const [terms, setTerms] = useState(
+    order.payment_terms_days == null ? "" : String(order.payment_terms_days),
+  );
+  const [note, setNote] = useState(order.note ?? "");
+  return (
+    <Sheet open onClose={onClose} maxWidth="lg">
+      <SheetHeader title={t("detail.editHeader")} onClose={onClose} />
+      <form
+        className="flex min-h-0 flex-1 flex-col"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const data: Parameters<typeof update.mutate>[0]["data"] = {
+            version: order.version,
+          };
+          if (promised !== (order.promised_date ?? "")) {
+            data.promised_date = promised || null;
+          }
+          if (reference !== (order.customer_reference ?? "")) {
+            data.customer_reference = reference || null;
+          }
+          if (address !== (order.delivery_address ?? "")) {
+            data.delivery_address = address || null;
+          }
+          if (
+            terms !==
+            (order.payment_terms_days == null
+              ? ""
+              : String(order.payment_terms_days))
+          ) {
+            data.payment_terms_days = terms === "" ? null : Number(terms);
+          }
+          if (note !== (order.note ?? "")) data.note = note || null;
+          update.mutate({ id: order.id, data }, { onSuccess: onClose });
+        }}
+      >
+        <SheetBody className="flex flex-col gap-4 p-4">
+          <DateInput
+            label={t("new.promised")}
+            value={promised}
+            onChange={setPromised}
+          />
+          <Input
+            label={t("new.reference")}
+            value={reference}
+            onChange={(event) => setReference(event.target.value)}
+          />
+          <Input
+            label={t("new.terms")}
+            inputMode="numeric"
+            value={terms}
+            onChange={(event) => setTerms(event.target.value)}
+          />
+          <Textarea
+            label={t("new.address")}
+            value={address}
+            onChange={(event) => setAddress(event.target.value)}
+          />
+          <Textarea
+            label={t("new.note")}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+          />
+        </SheetBody>
+        <FormSheetFooter
+          isPending={update.isPending}
+          lineCount={0}
+          cancelText={t("common.cancel")}
+          submitText={t("common.save")}
+          onCancel={onClose}
+          onSubmit={() => undefined}
+        />
+      </form>
+    </Sheet>
+  );
+}

@@ -321,12 +321,26 @@ async def price_table(
     )
     ids = [p.id for p in products]
     units = await core_api.product_templates.names_and_units_async(db, org_id, ids)
-    bases = {
-        row.product_template_id: row.price
+    base_rows = {
+        row.product_template_id: row
         for row in await db.scalars(
             select(SalesBasePrice).where(SalesBasePrice.organization_id == org_id)
         )
     }
+    bases = {pid: row.price for pid, row in base_rows.items()}
+    own_rows = (
+        {
+            row.product_template_id: row
+            for row in await db.scalars(
+                select(SalesCustomerPrice).where(
+                    SalesCustomerPrice.organization_id == org_id,
+                    SalesCustomerPrice.partner_id == scope_id,
+                )
+            )
+        }
+        if scope == 'customer' and scope_id
+        else {}
+    )
     costs = (
         await core_api.valuation.get_rates_batch_async(db, org_id, ids)
         if with_margin
@@ -356,6 +370,13 @@ async def price_table(
             price=resolved.price if resolved else None,
             source=(resolved.source if resolved else None),
             tax_rate=rate,
+            version=(
+                base_rows[product.id].version
+                if scope == 'base' and product.id in base_rows
+                else own_rows[product.id].version
+                if product.id in own_rows
+                else None
+            ),
         )
         if with_margin:
             cost = costs.get(product.id)

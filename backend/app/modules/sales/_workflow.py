@@ -36,7 +36,7 @@ from ._reserve import recompute, release_all, reserve
 from ._state import shipping_state
 from .events import SalesEvent
 from .models import SalesOrder, SalesOrderLine, SalesPayment
-from .schemas import LineInput, LineUpdate, PaymentCreate
+from .schemas import LineUpdate, OrderLineInput, PaymentCreate
 
 ZERO = Decimal('0')
 
@@ -202,7 +202,7 @@ async def add_line(
     db: AsyncSession,
     org_id: UUID,
     order_id: UUID,
-    data: LineInput,
+    data: OrderLineInput,
     version: int | None,
     user_id: UUID,
 ) -> SalesOrder:

@@ -25,7 +25,7 @@ from app.modules.warehouse.warehouse_api import warehouse_api
 
 from ._pricing import ResolvedPrice, apply_money, resolve_price
 from .models import SalesCustomerTerms, SalesOrder, SalesOrderLine
-from .schemas import LineInput, OrderCreate, OrderUpdate
+from .schemas import OrderCreate, OrderLineInput, OrderUpdate
 
 MODULE = 'sales'
 SO_DOC_TYPE = 'SO'
@@ -153,7 +153,7 @@ async def build_line(
     db: AsyncSession,
     org_id: UUID,
     order: SalesOrder,
-    data: LineInput,
+    data: OrderLineInput,
     line_number: int,
 ) -> SalesOrderLine:
     """A line with its price resolved once and copied with where it came from."""

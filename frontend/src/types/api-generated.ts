@@ -20744,61 +20744,6 @@ export interface components {
             max_quantity: number;
             nearest_window?: components["schemas"]["WindowSuggestion"] | null;
         };
-        /**
-         * LineInput
-         * @description A line as typed: a product (stock) or a name only (a fee or a service).
-         */
-        "LineInput-Input": {
-            /** Product Template Id */
-            product_template_id?: string | null;
-            /** Name */
-            name?: string | null;
-            /** Is Stock */
-            is_stock?: boolean | null;
-            /** Quantity */
-            quantity: number | string;
-            /** Uom Id */
-            uom_id?: string | null;
-            /** Unit Price */
-            unit_price?: number | string | null;
-            /** Discount Percent */
-            discount_percent?: number | string;
-            /** Tax Rate */
-            tax_rate?: number | string | null;
-            /** Promised Date */
-            promised_date?: string | null;
-            /** Note */
-            note?: string | null;
-        };
-        /**
-         * LineInput
-         * @description A line as typed: a product (stock) or a name only (a fee or a service).
-         */
-        "LineInput-Output": {
-            /** Product Template Id */
-            product_template_id?: string | null;
-            /** Name */
-            name?: string | null;
-            /** Is Stock */
-            is_stock?: boolean | null;
-            /** Quantity */
-            quantity: string;
-            /** Uom Id */
-            uom_id?: string | null;
-            /** Unit Price */
-            unit_price?: string | null;
-            /**
-             * Discount Percent
-             * @default 0
-             */
-            discount_percent: string;
-            /** Tax Rate */
-            tax_rate?: string | null;
-            /** Promised Date */
-            promised_date?: string | null;
-            /** Note */
-            note?: string | null;
-        };
         /** LineOut */
         LineOut: {
             /**
@@ -22218,7 +22163,62 @@ export interface components {
             /** As Offer */
             as_offer?: boolean;
             /** Lines */
-            lines: components["schemas"]["LineInput-Input"][];
+            lines: components["schemas"]["OrderLineInput-Input"][];
+        };
+        /**
+         * OrderLineInput
+         * @description A line as typed: a product (stock) or a name only (a fee or a service).
+         */
+        "OrderLineInput-Input": {
+            /** Product Template Id */
+            product_template_id?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Is Stock */
+            is_stock?: boolean | null;
+            /** Quantity */
+            quantity: number | string;
+            /** Uom Id */
+            uom_id?: string | null;
+            /** Unit Price */
+            unit_price?: number | string | null;
+            /** Discount Percent */
+            discount_percent?: number | string;
+            /** Tax Rate */
+            tax_rate?: number | string | null;
+            /** Promised Date */
+            promised_date?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * OrderLineInput
+         * @description A line as typed: a product (stock) or a name only (a fee or a service).
+         */
+        "OrderLineInput-Output": {
+            /** Product Template Id */
+            product_template_id?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Is Stock */
+            is_stock?: boolean | null;
+            /** Quantity */
+            quantity: string;
+            /** Uom Id */
+            uom_id?: string | null;
+            /** Unit Price */
+            unit_price?: string | null;
+            /**
+             * Discount Percent
+             * @default 0
+             */
+            discount_percent: string;
+            /** Tax Rate */
+            tax_rate?: string | null;
+            /** Promised Date */
+            promised_date?: string | null;
+            /** Note */
+            note?: string | null;
         };
         /**
          * OrderMissingRead
@@ -25396,6 +25396,8 @@ export interface components {
             source: string | null;
             /** Tax Rate */
             tax_rate: string | null;
+            /** Version */
+            version?: number | null;
             /** Cost */
             cost?: string | null;
             /** Margin Percent */
@@ -25458,6 +25460,8 @@ export interface components {
              * Format: uuid
              */
             product_template_id: string;
+            /** Product Name */
+            product_name: string;
             /** Min Quantity */
             min_quantity: string;
             /** Price */
@@ -50915,7 +50919,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LineInput-Input"];
+                "application/json": components["schemas"]["OrderLineInput-Input"];
             };
         };
         responses: {
@@ -51224,7 +51228,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        [key: string]: components["schemas"]["LineInput-Output"][];
+                        [key: string]: components["schemas"]["OrderLineInput-Output"][];
                     };
                 };
             };

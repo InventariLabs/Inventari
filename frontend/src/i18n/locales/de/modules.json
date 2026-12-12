@@ -43,6 +43,10 @@
       "name": "Verleih",
       "description": "Geräte für einen Zeitraum reservieren, ausgeben und zurücknehmen."
     },
+    "sales": {
+      "name": "Verkauf",
+      "description": "Angebote und Aufträge, die die Ware über einen Lieferschein reservieren, Kundenpreise, Teillieferungen und Zahlungen."
+    },
     "example_widgets": {
       "name": "Beispiel-Widgets",
       "description": "Referenzmodul für die Inventari-Modulmuster: einfache Widgets mit Name, Farbe und Anzahl verwalten."

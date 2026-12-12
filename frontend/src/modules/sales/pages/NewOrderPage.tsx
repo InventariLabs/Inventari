@@ -1,0 +1,216 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+
+import {
+  Button,
+  CUSTOMER_ROLE_TYPES,
+  Card,
+  DateInput,
+  Input,
+  ReadOnlyNotice,
+  SearchableCombobox,
+  Textarea,
+  useCanWrite,
+  useModulePageHeader,
+  usePartnerPicker,
+} from "@/module-sdk";
+
+import { salesApi, type OrderCreate } from "../api/sales";
+import { OrderLinesEditor } from "../components/OrderLinesEditor";
+import { SalesTabs } from "../components/SalesTabs";
+import { useCreateOrder, useRate, useTerms } from "../hooks/useSales";
+import { draftsFrom, emptyLine, payloadOf, type LineDraft } from "../lib/lines";
+
+export default function NewOrderPage() {
+  const { t } = useTranslation("sales");
+  const { setHeader } = useModulePageHeader();
+  const canWrite = useCanWrite("sales");
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const create = useCreateOrder();
+
+  const [partnerId, setPartnerId] = useState(params.get("partner_id") ?? "");
+  const [promised, setPromised] = useState("");
+  const [reference, setReference] = useState("");
+  const [address, setAddress] = useState("");
+  const [termsDays, setTermsDays] = useState("");
+  const [note, setNote] = useState("");
+  const [validUntil, setValidUntil] = useState("");
+  const [currency, setCurrency] = useState("");
+  const [rate, setRate] = useState("");
+  const [lines, setLines] = useState<LineDraft[]>(() => [emptyLine()]);
+
+  const picker = usePartnerPicker(CUSTOMER_ROLE_TYPES, partnerId || undefined);
+  const terms = useTerms(partnerId || undefined);
+  const lastRate = useRate(currency.trim().toUpperCase());
+
+  useEffect(() => {
+    setHeader({ title: t("new.title"), backTo: "/sales/orders" });
+  }, [setHeader, t]);
+
+  // The rate last used for this currency is the one the person starts from.
+  const suggestedRate = lastRate.data?.exchange_rate ?? "";
+  const shownRate = rate || suggestedRate;
+
+  const payloads = useMemo(
+    () => lines.map(payloadOf).filter((line) => line !== null),
+    [lines],
+  );
+  const ready = Boolean(partnerId) && payloads.length > 0;
+
+  const submit = (asOffer: boolean) => {
+    const body: OrderCreate = {
+      partner_id: partnerId,
+      as_offer: asOffer,
+      lines: payloads,
+      promised_date: promised || undefined,
+      customer_reference: reference.trim() || undefined,
+      delivery_address: address.trim() || undefined,
+      payment_terms_days: termsDays === "" ? undefined : Number(termsDays),
+      note: note.trim() || undefined,
+      valid_until: asOffer && validUntil ? validUntil : undefined,
+      currency: currency.trim() ? currency.trim().toUpperCase() : undefined,
+      exchange_rate: currency.trim() && shownRate ? shownRate : undefined,
+    };
+    create.mutate(body, {
+      onSuccess: (order) => navigate(`/sales/orders/${order.id}`),
+    });
+  };
+
+  const loadLastTime = async () => {
+    const last = await salesApi.asLastTime(partnerId);
+    if (last.lines.length > 0) setLines(draftsFrom(last.lines));
+  };
+
+  // A link from the partner's page ("as last time") arrives with the lines already in.
+  const wantsLastTime = params.get("as_last_time") === "1";
+  const lastTimeFor = useRef("");
+  useEffect(() => {
+    if (!wantsLastTime || !partnerId || lastTimeFor.current === partnerId)
+      return;
+    lastTimeFor.current = partnerId;
+    void salesApi.asLastTime(partnerId).then((last) => {
+      if (last.lines.length > 0) setLines(draftsFrom(last.lines));
+    });
+  }, [wantsLastTime, partnerId]);
+
+  return (
+    <div className="flex flex-col gap-5">
+      <SalesTabs />
+      <ReadOnlyNotice module="sales" />
+      <Card className="flex flex-col gap-4 p-4">
+        <h2 className="m-0 text-base font-semibold">{t("new.customer")}</h2>
+        <SearchableCombobox
+          id="sales-new-customer"
+          label={t("new.customerLabel")}
+          options={picker.options}
+          onSearchChange={picker.setSearch}
+          loading={picker.loading}
+          value={partnerId}
+          onChange={setPartnerId}
+          placeholder={t("new.chooseCustomer")}
+          searchPlaceholder={t("new.searchCustomer")}
+          emptyMessage={t("new.noCustomer")}
+          title={t("new.customerLabel")}
+        />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <DateInput
+            label={t("new.promised")}
+            value={promised}
+            onChange={setPromised}
+          />
+          <Input
+            label={t("new.reference")}
+            value={reference}
+            onChange={(event) => setReference(event.target.value)}
+          />
+          <Input
+            label={t("new.terms")}
+            inputMode="numeric"
+            value={termsDays}
+            placeholder={
+              terms.data?.payment_terms_days != null
+                ? String(terms.data.payment_terms_days)
+                : undefined
+            }
+            onChange={(event) => setTermsDays(event.target.value)}
+          />
+          <DateInput
+            label={t("new.validUntil")}
+            value={validUntil}
+            onChange={setValidUntil}
+          />
+        </div>
+        <Textarea
+          label={t("new.address")}
+          value={address}
+          placeholder={terms.data?.delivery_address ?? undefined}
+          onChange={(event) => setAddress(event.target.value)}
+        />
+        <Textarea
+          label={t("new.note")}
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+        />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Input
+            label={t("new.currency")}
+            value={currency}
+            maxLength={3}
+            placeholder={t("new.currencyHint")}
+            onChange={(event) => setCurrency(event.target.value)}
+          />
+          {currency.trim().length === 3 ? (
+            <Input
+              label={t("new.rate")}
+              inputMode="decimal"
+              value={shownRate}
+              onChange={(event) => setRate(event.target.value)}
+            />
+          ) : null}
+        </div>
+      </Card>
+
+      <Card className="flex flex-col gap-4 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="m-0 text-base font-semibold">{t("new.lines")}</h2>
+          <Button
+            variant="outline"
+            disabled={!partnerId}
+            onClick={() => void loadLastTime()}
+          >
+            {t("new.asLastTime")}
+          </Button>
+        </div>
+        <OrderLinesEditor
+          lines={lines}
+          partnerId={partnerId}
+          onChange={setLines}
+        />
+      </Card>
+
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        {!ready ? (
+          <p className="m-0 mr-auto text-sm text-on-muted">
+            {partnerId ? t("new.needLine") : t("new.needCustomer")}
+          </p>
+        ) : null}
+        <Button
+          variant="outline"
+          disabled={!canWrite || !ready || create.isPending}
+          onClick={() => submit(true)}
+        >
+          {t("new.saveOffer")}
+        </Button>
+        <Button
+          variant="primary"
+          disabled={!canWrite || !ready || create.isPending}
+          onClick={() => submit(false)}
+        >
+          {t("new.saveAndConfirm")}
+        </Button>
+      </div>
+    </div>
+  );
+}

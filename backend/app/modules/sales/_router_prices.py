@@ -30,7 +30,7 @@ from .models import SalesOrder
 from .schemas import (
     BasePriceIn,
     CustomerPriceIn,
-    LineInput,
+    OrderLineInput,
     PartnerSalesOut,
     PriceLine,
     PriceListIn,
@@ -48,14 +48,31 @@ from .schemas import (
 manage = require_permission('sales:manage')
 
 
-def _list_out(row: Any, customers: list[UUID]) -> PriceListOut:
+async def _list_out(
+    db: AsyncSession, org_id: UUID, row: Any, customers: list[UUID]
+) -> PriceListOut:
+    product_ids = list({r.product_template_id for r in row.rows})
+    names = (
+        await core_api.product_templates.names_and_units_async(db, org_id, product_ids)
+        if product_ids
+        else {}
+    )
     return PriceListOut(
         id=row.id,
         name=row.name,
         rule_percent=row.rule_percent,
         currency=row.currency,
         version=row.version,
-        rows=[PriceRowOut.model_validate(r) for r in row.rows],
+        rows=[
+            PriceRowOut(
+                id=r.id,
+                product_template_id=r.product_template_id,
+                product_name=names.get(r.product_template_id, ('', None))[0],
+                min_quantity=r.min_quantity,
+                price=r.price,
+            )
+            for r in row.rows
+        ],
         customer_ids=customers,
     )
 
@@ -213,7 +230,8 @@ def _price_list_routes(router: APIRouter) -> None:
             ).all()
         )
         outs = [
-            _list_out(r, await _prices.customers_of(db, org_id, r.id)) for r in rows
+            await _list_out(db, org_id, r, await _prices.customers_of(db, org_id, r.id))
+            for r in rows
         ]
         return PaginatedResponse[PriceListOut].from_full_list(
             outs, offset=offset, limit=limit
@@ -243,7 +261,7 @@ def _price_list_routes(router: APIRouter) -> None:
             row.id,
             name=row.name,
         )
-        return _list_out(row, [])
+        return await _list_out(db, org_id, row, [])
 
     @router.patch(
         '/price-lists/{list_id}', response_model=PriceListOut, dependencies=[manage]
@@ -267,7 +285,9 @@ def _price_list_routes(router: APIRouter) -> None:
             name=row.name,
             fields=','.join(sorted(sent)),
         )
-        return _list_out(row, await _prices.customers_of(db, org_id, list_id))
+        return await _list_out(
+            db, org_id, row, await _prices.customers_of(db, org_id, list_id)
+        )
 
     @router.delete('/price-lists/{list_id}', status_code=204, dependencies=[manage])
     async def delete_price_list(
@@ -298,7 +318,7 @@ def _price_list_routes(router: APIRouter) -> None:
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+    ) -> PriceRowOut:
         row = await _prices.add_row(
             db, org_id, list_id, data.product_template_id, data.min_quantity, data.price
         )
@@ -313,7 +333,18 @@ def _price_list_routes(router: APIRouter) -> None:
             product_template_id=data.product_template_id,
             price=data.price,
         )
-        return row
+        name = (
+            await core_api.product_templates.names_and_units_async(
+                db, org_id, [row.product_template_id]
+            )
+        ).get(row.product_template_id, ('', None))[0]
+        return PriceRowOut(
+            id=row.id,
+            product_template_id=row.product_template_id,
+            product_name=name,
+            min_quantity=row.min_quantity,
+            price=row.price,
+        )
 
     @router.delete(
         '/price-lists/{list_id}/rows/{row_id}', status_code=204, dependencies=[manage]
@@ -394,7 +425,7 @@ def _customer_and_settings_routes(router: APIRouter) -> None:
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> dict[str, list[LineInput]]:
+    ) -> dict[str, list[OrderLineInput]]:
         """The lines of the customer's last order, to be priced again today."""
 
         last = await db.scalar(
@@ -412,8 +443,9 @@ def _customer_and_settings_routes(router: APIRouter) -> None:
             if line.product_template_id is None:
                 continue
             lines.append(
-                LineInput(
+                OrderLineInput(
                     product_template_id=line.product_template_id,
+                    name=line.name,
                     quantity=line.quantity,
                     discount_percent=line.discount_percent,
                     uom_id=line.uom_id,

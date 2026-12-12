@@ -34,9 +34,9 @@ from .schemas import (
     EndRequest,
     ImportResult,
     InvoiceDataOut,
-    LineInput,
     LineUpdate,
     OrderCreate,
+    OrderLineInput,
     OrderOut,
     OrderRow,
     OrderUpdate,
@@ -223,7 +223,7 @@ def _line_and_payment_routes(router: APIRouter) -> None:
     @router.post('/orders/{order_id}/lines', response_model=OrderOut, status_code=201)
     async def add_line(
         order_id: UUID,
-        data: LineInput,
+        data: OrderLineInput,
         version: int | None = None,
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
