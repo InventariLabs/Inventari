@@ -80394,13 +80394,18 @@
           "has_records": {
             "type": "boolean",
             "title": "Has Records"
+          },
+          "has_used_up_records": {
+            "type": "boolean",
+            "title": "Has Used Up Records"
           }
         },
         "type": "object",
         "required": [
           "product_template_id",
           "total_quantity",
-          "has_records"
+          "has_records",
+          "has_used_up_records"
         ],
         "title": "ProductTemplateStockResponse",
         "description": "How much of one product the organization has on its shelves.\n\nThe number a threshold is measured against, so the screen that sets\none can name it. That screen shows the product's total across its shelves,\nnever the quantity of the single record the reader has opened, so the two\nare not confused with a field governing the product as a whole."

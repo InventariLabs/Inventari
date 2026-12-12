@@ -14,6 +14,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Opening a product from a recipe line whose last stock has been used up no
+  longer claims it still sits somewhere: the sheet says nothing of it is left
+  on a shelf, and its link opens the list's used-up records instead of a
+  search that finds nothing.
 - The small Net, Tax and Gross labels on the warehouse register's grouped
   cards are dark enough to read on a phone.
 - Places and put-away: reversing a receipt or a move now says what it does

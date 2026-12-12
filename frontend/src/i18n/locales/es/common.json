@@ -1544,6 +1544,8 @@
     "saveFailed": "No se pudo guardar el producto.",
     "shared": "Este producto viene del catálogo compartido y no se puede cambiar.",
     "hasRecords": "Este producto ya tiene registros de existencias, así que se edita en ellos.",
+    "usedUp": "De este producto no queda nada en el estante: se edita en el registro agotado que dejó.",
+    "historyOnly": "Este producto ya tiene registros de existencias, así que no se edita aquí.",
     "openList": "Buscarlo en la lista de productos",
     "edit": "Editar el producto {{name}}"
   },

@@ -16,6 +16,8 @@ const categories = [
 
 function serve({
   hasRecords = false,
+  hasUsedUpRecords = false,
+  totalQuantity = "0",
   organizationId = "org" as string | null,
 } = {}) {
   const sent: unknown[] = [];
@@ -39,9 +41,10 @@ function serve({
     http.get("/api/v1/items/product-templates/water/stock", () =>
       HttpResponse.json({
         product_template_id: "water",
-        total_quantity: "0",
+        total_quantity: totalQuantity,
         uom_symbol: "l",
         has_records: hasRecords,
+        has_used_up_records: hasUsedUpRecords,
       }),
     ),
     http.patch("/api/v1/items/product-templates/water", async ({ request }) => {
@@ -92,15 +95,44 @@ describe("ProductDefinitionSheet", () => {
     expect(sent).toEqual([]);
   });
 
-  it("sends a product with records to the list instead of a form", async () => {
+  it("sends a product with stock to the list instead of a form", async () => {
+    serve({ hasRecords: true, totalQuantity: "2" });
+    render(<ProductDefinitionSheet templateId="water" onClose={vi.fn()} />);
+
+    expect(
+      await screen.findByText(/has stock records, so it is edited on them/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Find it on the Products list" }),
+    ).toHaveAttribute("href", "/inventory/items?search=Water");
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+  });
+
+  it("sends a used-up product to the list view that has its record", async () => {
+    serve({ hasRecords: true, hasUsedUpRecords: true });
+    render(<ProductDefinitionSheet templateId="water" onClose={vi.fn()} />);
+
+    expect(
+      await screen.findByText(/Nothing of this product is left on a shelf/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Find it on the Products list" }),
+    ).toHaveAttribute("href", "/inventory/items?search=Water&filter=used-up");
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+  });
+
+  it("names the history when the list has no record of the product", async () => {
     serve({ hasRecords: true });
     render(<ProductDefinitionSheet templateId="water" onClose={vi.fn()} />);
 
     expect(
-      await screen.findByRole("link", {
-        name: "Find it on the Products list",
-      }),
-    ).toHaveAttribute("href", "/inventory/items?search=Water");
+      await screen.findByText(
+        /already has stock records, so it is not changed/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Find it on the Products list" }),
+    ).toBeNull();
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
   });
 

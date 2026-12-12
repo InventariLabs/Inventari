@@ -1544,6 +1544,8 @@
     "saveFailed": "Impossible d'enregistrer le produit.",
     "shared": "Ce produit vient du catalogue partagé et ne peut pas être modifié.",
     "hasRecords": "Ce produit a déjà des fiches de stock : il se modifie sur celles-ci.",
+    "usedUp": "Il ne reste rien de ce produit en rayon : il se modifie sur la fiche de stock épuisée qu'il a laissée.",
+    "historyOnly": "Ce produit a déjà des fiches de stock : il ne se modifie pas ici.",
     "openList": "Le chercher dans la liste des produits",
     "edit": "Modifier le produit {{name}}"
   },

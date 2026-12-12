@@ -1541,6 +1541,8 @@
     "saveFailed": "The product could not be saved.",
     "shared": "This product comes from the shared catalogue, so it cannot be changed.",
     "hasRecords": "This product has stock records, so it is edited on them.",
+    "usedUp": "Nothing of this product is left on a shelf; it is changed on the record it used up.",
+    "historyOnly": "This product already has stock records, so it is not changed here.",
     "openList": "Find it on the Products list",
     "edit": "Edit product {{name}}"
   },

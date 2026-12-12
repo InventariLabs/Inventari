@@ -1541,6 +1541,8 @@
     "saveFailed": "Das Produkt konnte nicht gespeichert werden.",
     "shared": "Dieses Produkt stammt aus dem gemeinsamen Katalog und kann nicht geändert werden.",
     "hasRecords": "Dieses Produkt hat bereits Bestandseinträge und wird dort bearbeitet.",
+    "usedUp": "Von diesem Produkt liegt nichts mehr im Regal — es wird an seinem aufgebrauchten Bestandseintrag bearbeitet.",
+    "historyOnly": "Dieses Produkt hat bereits Bestandseinträge und wird hier nicht bearbeitet.",
     "openList": "In der Produktliste suchen",
     "edit": "Produkt {{name}} bearbeiten"
   },

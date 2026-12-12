@@ -24997,6 +24997,8 @@ export interface components {
             uom_symbol?: string | null;
             /** Has Records */
             has_records: boolean;
+            /** Has Used Up Records */
+            has_used_up_records: boolean;
         };
         /**
          * ProductionAttachmentRead
