@@ -198,7 +198,13 @@
     },
     "statusChanged": "Charge markiert als {{status}}",
     "reasonDialog": {
-      "title": "Charge {{name}} als {{status}} kennzeichnen?",
+      "title": {
+        "active": "Charge {{name}} als aktiv kennzeichnen?",
+        "quarantined": "Charge {{name}} in Quarantäne nehmen?",
+        "held": "Charge {{name}} als gesperrt kennzeichnen?",
+        "expired": "Charge {{name}} als abgelaufen kennzeichnen?",
+        "recalled": "Charge {{name}} als zurückgerufen kennzeichnen?"
+      },
       "message": "Der Grund bleibt bei der Charge und steht neben ihrem Status.",
       "label": "Warum",
       "placeholder": "Lieferantenmeldung 41/26 — Glas in Glas 12 gefunden",

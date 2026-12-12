@@ -51,16 +51,11 @@ export function LotStatusDialog({
 
   if (!request) return null;
 
-  const statusLabel = t(`inventory:lot.status.${request.status}`, {
-    defaultValue: request.status,
-  });
-
   return (
     <ConfirmDialog
       open
       variant={HOLDING.has(request.status) ? "warning" : "default"}
-      title={t("inventory:lots.reasonDialog.title", {
-        status: statusLabel,
+      title={t(`inventory:lots.reasonDialog.title.${request.status}`, {
         name: request.lotName,
       })}
       message={t("inventory:lots.reasonDialog.message")}

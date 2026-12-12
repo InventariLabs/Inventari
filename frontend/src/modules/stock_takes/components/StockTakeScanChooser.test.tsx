@@ -39,6 +39,30 @@ describe("StockTakeScanChooser", () => {
     expect(screen.getAllByText(/Aisle 2/)).toHaveLength(2);
   });
 
+  it("lists the rows from the earliest expiry to the undated one", () => {
+    const dated: Record<string, string | null> = {
+      "item-none": null,
+      "item-late": "2027-09-01",
+      "item-soon": "2027-03-01",
+    };
+    render(
+      <StockTakeScanChooser
+        rows={Object.keys(dated).map((id) =>
+          row({ id, item_id: id, lot_name: id }),
+        )}
+        getItemById={(id) => buildItem({ effective_expiry_date: dated[id] })}
+        onChoose={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen
+        .getAllByText(/item-(none|late|soon)/)
+        .map((node) => node.textContent?.match(/item-\w+/)?.[0]),
+    ).toEqual(["item-soon", "item-late", "item-none"]);
+  });
+
   it("leaves the batch out for a row that has none", () => {
     render(
       <StockTakeScanChooser

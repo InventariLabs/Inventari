@@ -75,7 +75,8 @@
     "lines": "Líneas",
     "linesCount_one": "{{count}} línea",
     "linesCount_other": "{{count}} líneas",
-    "reversedBy": "Revertido por"
+    "reversedBy": "Revertido por",
+    "location": "Ubicación"
   },
   "lines": {
     "item": "Artículo",
@@ -550,6 +551,7 @@
     "heldQuantitySummary": "En cuarentena: {{quantity}} {{unit}}",
     "landedElsewhere": "Ubicado en {{location}}",
     "takenFrom": "Se retira de {{location}}",
+    "lineLocation": "Ubicación: {{location}}",
     "plannedByRule": "→ {{location}} · regla: {{rule}}",
     "plannedBySerial": "→ {{location}} · número de serie",
     "plannedByLine": "→ {{location}} · indicado en la línea",
@@ -1440,7 +1442,7 @@
     },
     "lotExpiry": {
       "title": "Lote y caducidad",
-      "hint": "Este producto sale del estante por la caducidad más próxima. Lee ambos datos del envase.",
+      "hint": "Este producto sale del estante por la caducidad más próxima. Lee del envase la fecha de caducidad y, si lo lleva, el número de lote.",
       "lot": "Lote",
       "lotPlaceholder": "Número de lote (opcional)",
       "scanLot": "Escanear el número de lote",

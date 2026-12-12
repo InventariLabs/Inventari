@@ -18,6 +18,8 @@ import { toast } from "sonner";
 
 import { signInWith } from "@/test/auth";
 import { onePage } from "@/test/mocks/page";
+import { serveLocations } from "@/test/serveLocations";
+import { formatDate } from "@/utils/formatters";
 
 // The page asks whether this account may write before it renders the
 // form at all; rendering it signed out tests the denial instead.
@@ -1041,6 +1043,108 @@ describe("StockTakeCountingPage — filter, notes and a product that was not lis
     expect(
       screen.getByText("Not saved — enter a count to save"),
     ).toBeInTheDocument();
+  });
+
+  it("saves a typed count with Enter", async () => {
+    // A person's pace: keys closer together than a scanner's are a scan.
+    const user = userEvent.setup({ delay: 60 });
+    await renderPage();
+
+    const counted = screen.getByRole("textbox", {
+      name: "Counted quantity of Bread",
+    });
+    await user.clear(counted);
+    await user.type(counted, "7{Enter}");
+
+    await waitFor(() => expect(patches).toHaveLength(1));
+    expect(patches[0]).toMatchObject({ counted_quantity: 7 });
+  });
+
+  it("takes a scan into a count box as a scan, not as the quantity", async () => {
+    const user = userEvent.setup({ delay: null });
+    const scanned: string[] = [];
+    server.use(
+      http.get("/api/v1/labels/scan/:code", ({ params }) => {
+        scanned.push(String(params.code));
+        return HttpResponse.json({}, { status: 404 });
+      }),
+    );
+    await renderPage();
+
+    const counted = screen.getByRole("textbox", {
+      name: "Counted quantity of Bread",
+    });
+    await user.type(counted, "5901234123457{Enter}");
+
+    await waitFor(() => expect(scanned).toEqual(["5901234123457"]));
+    expect(counted).toHaveValue("1");
+    expect(patches).toHaveLength(0);
+  });
+
+  it("saves a reason as it is picked on a counted row", async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.selectOptions(
+      screen.getByTestId("discrepancy-reason-code"),
+      "DAMAGE",
+    );
+
+    await waitFor(() => expect(patches).toHaveLength(1));
+    expect(patches[0]).toMatchObject({
+      counted_quantity: 8,
+      discrepancy_reason_code: "DAMAGE",
+    });
+  });
+
+  it("keeps a picked reason back while the number is still being typed", async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    const counted = screen.getByRole("textbox", {
+      name: "Counted quantity of Milk",
+    });
+    await user.clear(counted);
+    await user.type(counted, "9");
+    await user.selectOptions(
+      screen.getByTestId("discrepancy-reason-code"),
+      "DAMAGE",
+    );
+
+    expect(patches).toHaveLength(0);
+  });
+
+  it("tells a search hit apart by its place and expiry, and offers no plus for a listed row", async () => {
+    const user = userEvent.setup();
+    serveLocations([{ id: "shelf-b", name: "Shelf B" }]);
+    server.use(
+      http.get("/api/v1/items", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              id: "1",
+              name: "Milk",
+              location_id: "shelf-b",
+              effective_expiry_date: "2027-03-01",
+            },
+            { id: "9", name: "Milk powder" },
+          ]),
+        ),
+      ),
+    );
+    await renderPage();
+
+    await user.type(screen.getByTestId("stock-take-counting-input"), "mil");
+
+    const listed = await screen.findByRole("button", {
+      name: new RegExp(`Shelf B.*${formatDate("2027-03-01")}`),
+    });
+    expect(listed.querySelector("svg.lucide-plus")).toBeNull();
+    expect(
+      screen
+        .getByRole("button", { name: /Milk powder/ })
+        .querySelector("svg.lucide-plus"),
+    ).not.toBeNull();
   });
 
   it("creates the product in the counted location, then books it as a surplus", async () => {

@@ -1481,6 +1481,8 @@
   "datePresets": {
     "today": "Heute",
     "yesterday": "Gestern",
+    "plus1Day": "Morgen",
+    "plus3Days": "In 3 Tagen",
     "plus1Week": "In einer Woche",
     "plus2Weeks": "In 2 Wochen",
     "plus1Month": "In einem Monat",

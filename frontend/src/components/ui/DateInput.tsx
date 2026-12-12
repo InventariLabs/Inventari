@@ -59,6 +59,8 @@ import {
 export type DatePresetId =
   | "today"
   | "yesterday"
+  | "plus1Day"
+  | "plus3Days"
   | "plus1Week"
   | "plus2Weeks"
   | "plus1Month"
@@ -73,6 +75,8 @@ export type DatePresetId =
 const PRESET_OFFSETS: Record<DatePresetId, (from: Date) => Date> = {
   today: (d) => d,
   yesterday: (d) => addDays(d, -1),
+  plus1Day: (d) => addDays(d, 1),
+  plus3Days: (d) => addDays(d, 3),
   plus1Week: (d) => addWeeks(d, 1),
   plus2Weeks: (d) => addWeeks(d, 2),
   plus1Month: (d) => addMonths(d, 1),

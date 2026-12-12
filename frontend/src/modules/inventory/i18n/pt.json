@@ -198,7 +198,13 @@
     },
     "statusChanged": "Lote marcado como {{status}}",
     "reasonDialog": {
-      "title": "Marcar {{name}} como {{status}}?",
+      "title": {
+        "active": "Marcar {{name}} como ativo?",
+        "quarantined": "Colocar {{name}} em quarentena?",
+        "held": "Marcar {{name}} como retido?",
+        "expired": "Marcar {{name}} como vencido?",
+        "recalled": "Marcar {{name}} como recolhido?"
+      },
       "message": "O motivo é guardado junto com o lote e exibido ao lado do status.",
       "label": "Por quê",
       "placeholder": "Aviso do fornecedor 41/26 — vidro encontrado no pote 12",

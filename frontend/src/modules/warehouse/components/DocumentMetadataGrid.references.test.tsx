@@ -218,3 +218,14 @@ describe("DocumentMetadataGrid returns", () => {
     expect(screen.queryByText("Returns")).not.toBeInTheDocument();
   });
 });
+
+describe("DocumentMetadataGrid place", () => {
+  it.each([
+    ["ADJUSTMENT", "warehouse:fields.location"],
+    ["IN", "warehouse:fields.targetLocation"],
+  ] as const)("labels the place of a %s document", (type, label) => {
+    renderGrid(receipt({ type, target_location_name: "Main store" }));
+
+    expect(screen.getByText(label)).toBeInTheDocument();
+  });
+});

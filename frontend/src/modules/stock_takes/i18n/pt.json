@@ -110,6 +110,7 @@
     "countedPass": "Contagem {{sequence}}: {{quantity}} ({{name}})",
     "someone": "alguém",
     "noteFor": "Observação sobre {{name}}",
+    "documentReason": "Motivo da diferença: {{reason}}",
     "decreaseCountInUnit": "Um {{unit}} a menos de {{name}}",
     "increaseCountInUnit": "Um {{unit}} a mais de {{name}}",
     "lot": "Lote {{lot}}",

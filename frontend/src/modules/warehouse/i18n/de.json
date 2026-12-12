@@ -75,7 +75,8 @@
     "lines": "Positionen",
     "linesCount_one": "{{count}} Position",
     "linesCount_other": "{{count}} Positionen",
-    "reversedBy": "Storniert durch"
+    "reversedBy": "Storniert durch",
+    "location": "Lagerort"
   },
   "lines": {
     "item": "Artikel",
@@ -550,6 +551,7 @@
     "heldQuantitySummary": "In Quarantäne: {{quantity}} {{unit}}",
     "landedElsewhere": "Eingelagert in {{location}}",
     "takenFrom": "Entnahme aus {{location}}",
+    "lineLocation": "Lagerort: {{location}}",
     "plannedByRule": "→ {{location}} · Regel: {{rule}}",
     "plannedBySerial": "→ {{location}} · Seriennummer",
     "plannedByLine": "→ {{location}} · auf der Position angegeben",
@@ -1440,7 +1442,7 @@
     },
     "lotExpiry": {
       "title": "Charge und Verfallsdatum",
-      "hint": "Dieses Produkt wird nach dem frühesten Verfall entnommen. Lesen Sie beides von der Verpackung ab.",
+      "hint": "Dieses Produkt wird nach dem frühesten Verfall entnommen. Lesen Sie das Verfallsdatum von der Verpackung ab, und die Chargennummer, falls eine draufsteht.",
       "lot": "Charge",
       "lotPlaceholder": "Chargennummer (optional)",
       "scanLot": "Chargennummer scannen",

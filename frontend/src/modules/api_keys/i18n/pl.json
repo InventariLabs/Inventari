@@ -38,11 +38,12 @@
     "namePlaceholder": "np. Home Assistant, Skrypt backupu",
     "expiration": "Wygaśnięcie",
     "expirationOptions": {
-      "never": "Bez wygaśnięcia — działa, dopóki go nie odwołasz",
+      "never": "Bez wygaśnięcia",
       "30days": "30 dni",
       "90days": "90 dni",
       "1year": "1 rok"
     },
+    "expirationNeverHint": "Działa, dopóki go nie odwołasz.",
     "generate": "Wygeneruj klucz",
     "scope": "Do czego jest klucz",
     "scopeOptions": {
