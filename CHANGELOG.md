@@ -206,6 +206,10 @@ says what the release does rather than what changed since them.
 - A scan into a dispatch names the stock record the draw would take first: an
   opened pack before a sealed one. The scan sheet's reserved figure follows
   the same order, sitting on the record a draw would take last.
+- A pasted sheet whose analysis fails stays in the import box as it was left:
+  a row refused for a mistake can be corrected there and analyzed again,
+  instead of the reader having to copy the whole sheet from its source once
+  more.
 
 ### Added
 
