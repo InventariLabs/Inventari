@@ -19,6 +19,14 @@ interface Props {
 }
 
 /**
+ * On a phone the sheet's own 2 cm margins are a third of the frame. Added
+ * after the layout's styles so it wins, and only on screen: the PDF, and the
+ * organization's stored layout, keep their margins.
+ */
+const PHONE_MARGINS =
+  "<style>@media screen and (max-width: 600px) { body { padding: 12px; } }</style>";
+
+/**
  * The handover protocol, shown as it will print — inside a sandbox.
  *
  * It renders in a sandbox, not as a blob URL in a new tab: a blob inherits
@@ -60,7 +68,7 @@ export function ProtocolPreviewDialog({
           </DialogDescription>
         </DialogHeader>
         <iframe
-          srcDoc={html ?? ""}
+          srcDoc={html === null ? "" : html + PHONE_MARGINS}
           title={t("equipment:protocol.preview_html", "Print preview")}
           className="w-full flex-1 min-h-[60vh] border-0 bg-white"
           sandbox=""

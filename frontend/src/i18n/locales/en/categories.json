@@ -27,7 +27,7 @@
     "fieldsTitle": "Category-specific fields",
     "fieldsHelp": "Define additional fields (e.g. 'Size', 'Capacity') that will appear in the add product form only after selecting this category.",
     "fieldsEquipmentTitle": "Field configuration",
-    "fieldsEquipmentEmptySubtitle": "No predefined fields — this category starts empty. Add the fields its products should ask for.",
+    "fieldsEquipmentEmptySubtitle": "No predefined fields — this category starts empty. Add the fields its assets should ask for.",
     "symbolLabel": "Symbol",
     "symbolHelp": "Click to choose a different emoji",
     "symbolAuto": "Auto (based on name)",

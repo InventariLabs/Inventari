@@ -61258,7 +61258,14 @@
       "FleetValuationByCategory": {
         "properties": {
           "category_name": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Category Name"
           },
           "category_code": {

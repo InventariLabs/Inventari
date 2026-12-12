@@ -57,7 +57,7 @@ describe("what a colour swatch is called", () => {
   it("reaches the button, and the tooltip says the same thing", async () => {
     await withLanguage("pl", async () => {
       // A stored legacy key renders its swatch too, so the row shows the
-      // curated seven plus `purple`.
+      // offered hues plus `purple`.
       render(<ColorSwatchPicker value="purple" onChange={() => {}} />);
 
       const slate = screen.getByRole("radio", { name: "Grafitowy" });
@@ -68,6 +68,20 @@ describe("what a colour swatch is called", () => {
       expect(screen.queryByRole("radio", { name: "slate" })).toBeNull();
       expect(screen.queryByRole("radio", { name: "purple" })).toBeNull();
     });
+  });
+
+  it("offers no two swatches that paint the same dot", () => {
+    const { unmount } = render(
+      <ColorSwatchPicker value={null} onChange={() => {}} />,
+    );
+    // `accent` is tinted by the profile, to teal under one of them.
+    expect(screen.queryByRole("radio", { name: colorName("teal") })).toBeNull();
+    unmount();
+
+    render(<ColorSwatchPicker value="teal" onChange={() => {}} />);
+    expect(
+      screen.getByRole("radio", { name: colorName("teal") }),
+    ).toHaveAttribute("aria-checked", "true");
   });
 
   it("keeps a 44px target below md, with the dot itself still 24px", () => {

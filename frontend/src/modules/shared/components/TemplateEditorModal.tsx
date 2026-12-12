@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Eye } from "lucide-react";
+import { Eye, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import { Input } from "@/components/ui/Input";
@@ -279,9 +279,9 @@ export function TemplateEditorModal({
             size="icon"
             onClick={discard.requestClose}
             aria-label={t("common:actions.close")}
-            className="text-on-muted hover:text-on text-xl"
+            className="shrink-0 rounded-full text-on-muted"
           >
-            ×
+            <X size={20} />
           </Button>
         </div>
 
@@ -387,11 +387,11 @@ export function TemplateEditorModal({
                       key={p.key}
                       type="button"
                       variant="ghost"
-                      className="w-full flex-col items-stretch px-2 py-1.5 rounded text-xs justify-start hover:bg-primary-50 dark:hover:bg-primary-900/30 active:bg-primary-50 dark:active:bg-primary-900/30 group active:scale-100"
+                      className="w-full flex-col items-stretch whitespace-normal px-2 py-1.5 rounded text-xs justify-start hover:bg-primary-50 dark:hover:bg-primary-900/30 active:bg-primary-50 dark:active:bg-primary-900/30 group active:scale-100"
                       onClick={() => insertPlaceholder(p.key)}
                       title={description}
                     >
-                      <code className="text-on-primary font-mono text-xs">
+                      <code className="break-all text-on-primary font-mono text-xs">
                         {p.key}
                       </code>
                       <div className="text-on-secondary text-[10px] mt-0.5">

@@ -727,7 +727,8 @@
         "group_name": "Clase",
         "document_number": "Número de documento",
         "previous_expiry_date": "Fecha de caducidad anterior",
-        "rejected_expiry_date": "Fecha descartada"
+        "rejected_expiry_date": "Fecha descartada",
+        "event": "Evento"
       },
       "showWholeChange": "Mostrar el cambio completo",
       "showLess": "Mostrar menos",
@@ -871,7 +872,13 @@
         "status_RESERVED": "Reservado",
         "status_PICKED_UP": "Entregado",
         "status_RETURNED": "Devuelto",
-        "status_CANCELLED": "Cancelado"
+        "status_CANCELLED": "Cancelado",
+        "CAMPAIGN_CREATED": "Campaña creada",
+        "CAMPAIGN_LAUNCHED": "Campaña lanzada",
+        "CAMPAIGN_REMINDED": "Recordatorios enviados",
+        "CAMPAIGN_CLOSED": "Campaña cerrada",
+        "CAMPAIGN_CANCELLED": "Campaña cancelada",
+        "CAMPAIGN_DELETED": "Campaña eliminada"
       },
       "rentalActions": {
         "PICKUP": "Entrega",

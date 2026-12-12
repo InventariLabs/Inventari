@@ -729,7 +729,8 @@
         "group_name": "Klasa",
         "document_number": "Numer dokumentu",
         "previous_expiry_date": "Poprzednia data „ważne do”",
-        "rejected_expiry_date": "Odrzucona data"
+        "rejected_expiry_date": "Odrzucona data",
+        "event": "Zdarzenie"
       },
       "showWholeChange": "Pokaż całą zmianę",
       "showLess": "Pokaż mniej",
@@ -873,7 +874,13 @@
         "status_RESERVED": "Zarezerwowane",
         "status_PICKED_UP": "Wydane",
         "status_RETURNED": "Zwrócone",
-        "status_CANCELLED": "Anulowane"
+        "status_CANCELLED": "Anulowane",
+        "CAMPAIGN_CREATED": "Utworzono kampanię",
+        "CAMPAIGN_LAUNCHED": "Uruchomiono kampanię",
+        "CAMPAIGN_REMINDED": "Wysłano przypomnienia",
+        "CAMPAIGN_CLOSED": "Zamknięto kampanię",
+        "CAMPAIGN_CANCELLED": "Anulowano kampanię",
+        "CAMPAIGN_DELETED": "Usunięto kampanię"
       },
       "rentalActions": {
         "PICKUP": "Wydanie",

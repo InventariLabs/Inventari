@@ -238,6 +238,27 @@ class TestNoModuleOpensOnItsEmptyState:
             assert response.status_code == 200, response.text
             assert _rows(response.json()), f'supplier {partner_id} has no prices'
 
+    def test_a_persons_check_out_names_no_place(
+        self, db_session: Session, dressed
+    ) -> None:
+        """A check-out goes to a person or to a place, never both: given both,
+        the handover protocol names the place and drops the person and the
+        line for their signature."""
+        from app.modules.equipment.models import EquipmentAssignment
+
+        org_id, _admin_id = dressed
+        held = (
+            db_session.query(EquipmentAssignment)
+            .filter(
+                EquipmentAssignment.organization_id == org_id,
+                EquipmentAssignment.assigned_to_name.isnot(None),
+            )
+            .all()
+        )
+
+        assert held
+        assert [a for a in held if a.checkout_location_id is not None] == []
+
     def test_the_administrator_has_assets_of_their_own(self, client, dressed) -> None:
         _org_id, admin_id = dressed
         response = client.get(

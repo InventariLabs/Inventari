@@ -206,7 +206,7 @@ describe("TemplateEditorModal", () => {
       ).toBeGreaterThanOrEqual(1);
     });
 
-    const closeBtn = screen.getByText("×");
+    const closeBtn = screen.getByRole("button", { name: "Close" });
     await user.click(closeBtn);
     expect(onClose).toHaveBeenCalledOnce();
   });

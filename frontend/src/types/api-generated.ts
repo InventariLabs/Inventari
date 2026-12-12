@@ -17832,7 +17832,7 @@ export interface components {
         /** FleetValuationByCategory */
         FleetValuationByCategory: {
             /** Category Name */
-            category_name: string;
+            category_name: string | null;
             /** Category Code */
             category_code?: string | null;
             /** Purchase Value */

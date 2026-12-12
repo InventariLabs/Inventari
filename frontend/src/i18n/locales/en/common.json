@@ -727,7 +727,8 @@
         "group_name": "Class",
         "document_number": "Document number",
         "previous_expiry_date": "Previous expiry date",
-        "rejected_expiry_date": "Date turned down"
+        "rejected_expiry_date": "Date turned down",
+        "event": "Event"
       },
       "showWholeChange": "Show the whole change",
       "showLess": "Show less",
@@ -871,7 +872,13 @@
         "status_RESERVED": "Reserved",
         "status_PICKED_UP": "Handed out",
         "status_RETURNED": "Returned",
-        "status_CANCELLED": "Cancelled"
+        "status_CANCELLED": "Cancelled",
+        "CAMPAIGN_CREATED": "Campaign created",
+        "CAMPAIGN_LAUNCHED": "Campaign launched",
+        "CAMPAIGN_REMINDED": "Reminders sent",
+        "CAMPAIGN_CLOSED": "Campaign closed",
+        "CAMPAIGN_CANCELLED": "Campaign cancelled",
+        "CAMPAIGN_DELETED": "Campaign deleted"
       },
       "rentalActions": {
         "PICKUP": "Handed out",
