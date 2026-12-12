@@ -18,6 +18,7 @@ import { act } from "@testing-library/react";
 import { toast } from "sonner";
 
 import AppShell from "./AppShell";
+import ModuleShell from "./ModuleShell";
 import "@/modules/warehouse/module";
 import "@/modules/inventory/module";
 import "@/modules/spaces/module";
@@ -842,6 +843,78 @@ describe("AppShell — a new screen opens at its top", () => {
 
     expect(screen.getByTestId("path")).toHaveTextContent("/equipment/assets");
     expect(scrollTo).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * The shell and the module shell above the scanner must hand it a definite
+ * height: the panel used to be a window tall on top of the app bar, the module
+ * tabs and the page title, so at 1920x1080 it ran 152px past the fold and the
+ * page scrolled 216px. jsdom has no layout, so this pins the chain that gives
+ * it the room left — the measurement comes from a real window.
+ */
+describe("AppShell — the scanner takes the room left under the page title", () => {
+  const realObserver = globalThis.ResizeObserver;
+
+  beforeEach(() => {
+    // The module tabs measure their scroller; jsdom has no ResizeObserver.
+    globalThis.ResizeObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+    modulesState.enabledModules = ["inventory"];
+    modulesState.focusModule = null;
+    modulesState.focusStatus = "ready";
+  });
+
+  afterEach(() => {
+    globalThis.ResizeObserver = realObserver;
+  });
+
+  function renderScanRoute() {
+    return render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/inventory/scan"]}>
+          <Routes>
+            <Route path="*" element={<AppShell />}>
+              <Route path="*" element={<ModuleShell moduleName="inventory" />}>
+                <Route path="*" element={<div data-testid="scan-page" />} />
+              </Route>
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  }
+
+  it("sizes the page from the window minus the app bar and the notice strip", () => {
+    const { container } = renderScanRoute();
+
+    const shellContent = container.querySelector("main > div:last-child");
+    expect(shellContent?.className).toContain(
+      "lg:h-[calc(100dvh-3.5rem-var(--app-notice-height,0px))]",
+    );
+    expect(shellContent?.className).toContain("lg:flex");
+    expect(shellContent?.className).toContain("lg:flex-col");
+  });
+
+  it("lets the module's content grow into what is left, without shrinking", () => {
+    renderScanRoute();
+
+    const moduleContent = screen.getByTestId("scan-page").parentElement;
+    expect(moduleContent?.className).toContain("lg:flex-1");
+    expect(moduleContent?.className).toContain("lg:min-h-0");
+    expect(moduleContent?.className).toContain("lg:w-full");
+  });
+
+  it("leaves another page on its viewport minimum", () => {
+    modulesState.enabledModules = ["equipment"];
+    const { container } = renderShell("/equipment/assets");
+
+    const shellContent = container.querySelector("main > div:last-child");
+    expect(shellContent?.className).toContain("md:min-h-[calc(100dvh-3.5rem)]");
+    expect(shellContent?.className).not.toContain("lg:h-[calc(100dvh-3.5rem");
   });
 });
 

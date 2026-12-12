@@ -23,6 +23,8 @@ says what the release does rather than what changed since them.
   no AI connection is set up, a photo scan says that instead of blaming the
   photo. Smaller fixes reach the archive list on a phone, unit plurals in
   recipes, the recipe spice box, the Polish JSON example and the import dialog.
+  The scan screen fills the room below its title instead of running past the
+  bottom of a wide window.
 - The small Net, Tax and Gross labels on the warehouse register's grouped
   cards are dark enough to read on a phone.
 - Places and put-away: reversing a receipt or a move now says what it does

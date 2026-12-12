@@ -259,6 +259,24 @@ describe("ScanPage", () => {
     expect(root?.className).not.toContain("100dvh-7.5rem");
   });
 
+  it("fills the room the page leaves on a wide screen instead of the window", async () => {
+    // A window-sized panel sat under the module tabs and the page title, so at
+    // 1920x1080 its bottom was 152px below the fold and the page scrolled
+    // 216px. The shell now gives the page the room that is left, and the panel
+    // grows into it.
+    const { container } = render(
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <ScanPage />
+        </BrowserRouter>
+      </QueryClientProvider>,
+    );
+    await screen.findByTestId("scan-instructions");
+    const panel = container.querySelector("div > div") as HTMLElement | null;
+    expect(panel).toHaveClass("lg:flex-1", "lg:min-h-0");
+    expect(panel?.className).not.toContain("lg:h-[calc(100dvh");
+  });
+
   it("constructs the mocked camera the way the hook does", async () => {
     // The hook builds the scanner with `new`, so the mock has to be
     // constructible: vitest 5 throws "is not a constructor" on an arrow
