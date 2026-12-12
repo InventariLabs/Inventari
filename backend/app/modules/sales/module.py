@@ -11,7 +11,7 @@ from app.core.module_sdk import ModuleContext, define_module
 from app.core.public_api import core_api
 from app.modules.warehouse.warehouse_api import warehouse_api
 
-from ._events import read_back_document
+from ._events import SOURCE_EVENTS, read_back_document, source_reader
 from ._work_items import list_work_items_async
 from .events import SalesEvent
 from .router import router
@@ -55,6 +55,8 @@ def _on_startup(context: ModuleContext) -> None:
     # By their wire names: the documents' events are the warehouse's contract.
     context.subscribe('document.completed', _read)
     context.subscribe('document.cancelled', _read)
+    for event in SOURCE_EVENTS:
+        context.subscribe(event, source_reader(event, context))
 
 
 module = define_module(router=router, on_startup_hook=_on_startup)

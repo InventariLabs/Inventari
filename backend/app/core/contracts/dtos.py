@@ -99,6 +99,7 @@ from ._production_dtos import (
 )
 from ._stock_dtos import (
     DocumentReservationHoldDTO,
+    IncomingSupplyDTO,
     ItemHistoryDTO,
     LotLocationDTO,
     LotStatus,
@@ -227,6 +228,7 @@ __all__ = [
     'OpenOrderLineDTO',
     'PartnerPricelistDTO',
     'QuantConsumptionDTO',
+    'IncomingSupplyDTO',
     'RecordPostDTO',
     'ReceiptLineFromPODTO',
     'ReservationDTO',

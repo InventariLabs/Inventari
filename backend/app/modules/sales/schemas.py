@@ -22,6 +22,66 @@ Origin = Literal['typed', 'imported', 'message', 'link']
 Currency = Field(default=None, min_length=3, max_length=3)
 
 
+#: A planned production run, a purchase order line, or a run to plan now.
+SourceType = Literal['run', 'purchase', 'new_run']
+
+
+class PromiseInput(BaseModel):
+    """Where the rest of a line comes from, and how much of it."""
+
+    source_type: SourceType
+    #: The run or the purchase order line; empty for a run to plan now.
+    source_id: UUID | None = None
+    quantity: Decimal = Field(gt=0, max_digits=12, decimal_places=3)
+    #: The day a run to plan now is planned for.
+    day: date | None = None
+
+
+class PromiseRequest(PromiseInput):
+    version: int | None = None
+
+
+class PromiseOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    line_id: UUID
+    source_type: str
+    source_id: UUID
+    source_group_id: UUID
+    source_number: str | None
+    #: What the line still waits for from this source.
+    quantity: Qty
+    expected_date: date | None
+    #: ``open`` while goods are awaited, ``lost`` when the source brings no more.
+    status: str
+    #: What last happened to the source: ``moved``, ``short`` or ``cancelled``.
+    change: str | None
+    previous_date: date | None
+    missing: Qty | None
+
+
+class SupplySourceOut(BaseModel):
+    """A dated source that still has goods nobody was promised."""
+
+    source_type: str
+    source_id: UUID
+    group_id: UUID
+    number: str | None
+    day: date
+    free: Qty
+
+
+class SupplyOut(BaseModel):
+    """What a short line can be given: the shelf now, and what is on its way."""
+
+    #: Free on the shelf of the dispatch place.
+    available: Qty
+    sources: list[SupplySourceOut]
+    #: Production is on, the product has a recipe and the reader may plan runs.
+    can_plan_run: bool
+
+
 class OrderLineInput(BaseModel):
     """A line as typed: a product (stock) or a name only (a fee or a service)."""
 
@@ -40,6 +100,8 @@ class OrderLineInput(BaseModel):
     tax_rate: Decimal | None = Field(default=None, max_digits=5, decimal_places=2)
     promised_date: date | None = None
     note: str | None = None
+    #: Taken when the order is confirmed; an offer promises nothing.
+    promise: PromiseInput | None = None
 
 
 class LineUpdate(BaseModel):
@@ -76,6 +138,7 @@ class OrderCreate(BaseModel):
     dispatch_location_id: UUID | None = None
     #: An offer reserves nothing; an order is confirmed as it is saved.
     as_offer: bool = False
+    urgent: bool = False
     lines: list[OrderLineInput] = Field(min_length=1)
 
 
@@ -86,6 +149,7 @@ class OrderUpdate(BaseModel):
     partner_id: UUID | None = None
     #: With a changed customer: keep this order's own address and terms.
     keep_terms: bool = False
+    urgent: bool = False
     promised_date: date | None = None
     customer_reference: str | None = Field(default=None, max_length=100)
     delivery_address: str | None = None
@@ -144,6 +208,8 @@ class LineOut(BaseModel):
     goods_available: Qty | None = None
     #: Why this line cannot change now (``shipped``, ``picking``, ``approval``).
     locked_reason: str | None = None
+    #: What the line waits for from runs and deliveries.
+    promises: list[PromiseOut] = Field(default_factory=list)
 
 
 class DocumentOut(BaseModel):
@@ -191,6 +257,7 @@ class OrderOut(BaseModel):
     id: UUID
     number: str
     status: str
+    urgent: bool
     shipping_state: str
     origin: str
     partner_id: UUID | None
@@ -223,6 +290,7 @@ class OrderRow(BaseModel):
     id: UUID
     number: str
     status: str
+    urgent: bool
     shipping_state: str
     payment_state: str
     origin: str
@@ -352,11 +420,14 @@ class StartTodo(BaseModel):
     order_id: UUID
     number: str
     partner_name: str | None
-    #: ``late``, ``arrived``, ``waiting``, ``ready``, ``sent_back``, ``confirm``.
+    #: ``late``, ``arrived``, ``waiting``, ``ready``, ``sent_back``, ``changed``.
     kind: str
     promised_date: date | None
+    urgent: bool = False
     document_id: UUID | None = None
     document_number: str | None = None
+    #: What the order waits for, and what changed about it.
+    promises: list[PromiseOut] = Field(default_factory=list)
 
 
 class StartOwed(BaseModel):

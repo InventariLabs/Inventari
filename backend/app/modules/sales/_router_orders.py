@@ -14,9 +14,13 @@ from app.core.cursor import decode_keyset_cursor, encode_keyset_cursor
 from app.core.db_utils import LIST_COUNT_CAP
 from app.core.file_import import analyze_import_file
 from app.core.module_sdk import (
+    EntityNotFoundError,
+    ForbiddenException,
     KeysetPaginatedResponse,
     get_async_db,
+    get_current_lang,
     get_current_user_context,
+    get_error_message,
     require_org,
 )
 from app.core.public_api import core_api
@@ -27,8 +31,9 @@ from ._documents import order_pdf, send_order_email
 from ._import import import_orders
 from ._invoice import invoice_csv, invoice_data
 from ._journal import journal_order
-from ._orders import create_order, load_order, update_header
+from ._orders import check_version, create_order, load_order, touch, update_header
 from ._orders import last_rate as last_used_rate
+from ._promises import add_promise, supply_for
 from ._view import order_out
 from .models import SalesPayment
 from .schemas import (
@@ -44,8 +49,86 @@ from .schemas import (
     OrderUpdate,
     PaymentCreate,
     PaymentOut,
+    PromiseInput,
+    PromiseRequest,
     ReserveRequest,
+    SupplyOut,
 )
+
+
+def may_plan_runs(user: UserContextDTO, choices: list[PromiseInput | None]) -> None:
+    """Planning a run is production's write, whoever takes the order."""
+
+    if any(
+        choice is not None and choice.source_type == 'new_run' for choice in choices
+    ) and not user.has_permission('maker:write'):
+        lang = get_current_lang()
+        raise ForbiddenException(
+            get_error_message('insufficient_permissions', lang), lang=lang
+        )
+
+
+def _promise_routes(router: APIRouter) -> None:
+    @router.get('/supply', response_model=SupplyOut)
+    async def supply(
+        product_template_id: UUID,
+        dispatch_location_id: UUID | None = None,
+        current_user: UserContextDTO = Depends(get_current_user_context),
+        db: AsyncSession = Depends(get_async_db, scope='function'),
+        org_id: UUID = Depends(require_org),
+    ) -> SupplyOut:
+        """The shelf now and the dated runs and deliveries with goods to promise."""
+
+        return await supply_for(
+            db,
+            org_id,
+            product_template_id,
+            dispatch_location_id,
+            may_plan_runs=current_user.has_permission('maker:write'),
+        )
+
+    @router.post(
+        '/orders/{order_id}/lines/{line_id}/promises',
+        response_model=OrderOut,
+        status_code=201,
+    )
+    async def promise(
+        order_id: UUID,
+        line_id: UUID,
+        data: PromiseRequest,
+        current_user: UserContextDTO = Depends(get_current_user_context),
+        db: AsyncSession = Depends(get_async_db, scope='function'),
+        org_id: UUID = Depends(require_org),
+    ) -> OrderOut:
+        may_plan_runs(current_user, [data])
+        order = await load_order(db, org_id, order_id, for_update=True)
+        check_version(order, data.version)
+        line = next((ln for ln in order.lines if ln.id == line_id), None)
+        if line is None:
+            raise EntityNotFoundError('sales_order_line')
+        await add_promise(db, org_id, order, line, data, current_user)
+        await journal_order(db, org_id, current_user.id, 'promise', order)
+        return await order_out(db, org_id, order)
+
+    @router.delete('/orders/{order_id}/promises/{promise_id}', response_model=OrderOut)
+    async def withdraw_promise(
+        order_id: UUID,
+        promise_id: UUID,
+        version: int | None = None,
+        current_user: UserContextDTO = Depends(get_current_user_context),
+        db: AsyncSession = Depends(get_async_db, scope='function'),
+        org_id: UUID = Depends(require_org),
+    ) -> OrderOut:
+        order = await load_order(db, org_id, order_id, for_update=True)
+        check_version(order, version)
+        found = next((p for p in order.promises if p.id == promise_id), None)
+        if found is None:
+            raise EntityNotFoundError('sales_promise')
+        order.promises.remove(found)
+        touch(order)
+        await db.flush()
+        await journal_order(db, org_id, current_user.id, 'promise', order)
+        return await order_out(db, org_id, order)
 
 
 def register_order_routes(router: APIRouter) -> None:
@@ -98,9 +181,22 @@ def register_order_routes(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
     ) -> OrderOut:
+        may_plan_runs(current_user, [line.promise for line in data.lines])
         order = await create_order(db, org_id, current_user.id, data)
         if not data.as_offer:
             order = await _workflow.confirm_order(db, org_id, order.id, current_user.id)
+            # The order's lines are numbered in the order they were sent.
+            for line, sent in zip(list(order.lines), data.lines, strict=True):
+                if sent.promise is not None:
+                    await add_promise(
+                        db,
+                        org_id,
+                        order,
+                        line,
+                        sent.promise,
+                        current_user,
+                        clamp=True,
+                    )
         await journal_order(
             db,
             org_id,
@@ -213,6 +309,7 @@ def register_order_routes(router: APIRouter) -> None:
         _end_route(router, action)
 
     _line_and_payment_routes(router)
+    _promise_routes(router)
     _document_routes(router)
 
 
@@ -226,9 +323,15 @@ def _line_and_payment_routes(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
     ) -> OrderOut:
+        may_plan_runs(current_user, [data.promise])
         order = await _workflow.add_line(
             db, org_id, order_id, data, version, current_user.id
         )
+        if data.promise is not None and order.status == 'CONFIRMED':
+            line = order.lines[-1]
+            await add_promise(
+                db, org_id, order, line, data.promise, current_user, clamp=True
+            )
         await journal_order(db, org_id, current_user.id, 'add_line', order)
         return await order_out(db, org_id, order)
 

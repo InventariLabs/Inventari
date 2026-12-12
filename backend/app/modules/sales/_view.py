@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.public_api import core_api
 
+from ._promises import unreserved
 from ._reserve import (
     DocumentRead,
     available_for,
@@ -18,8 +19,16 @@ from ._reserve import (
     read_documents,
 )
 from ._state import is_late, order_money, reserve_state, shipping_state
-from .models import SalesOrder
-from .schemas import DocumentOut, LineOut, MoneyOut, OrderOut, OrderRow, PaymentOut
+from .models import SalesOrder, SalesOrderLine
+from .schemas import (
+    DocumentOut,
+    LineOut,
+    MoneyOut,
+    OrderOut,
+    OrderRow,
+    PaymentOut,
+    PromiseOut,
+)
 
 ZERO = Decimal('0')
 
@@ -43,6 +52,7 @@ def order_row(order: SalesOrder, today: date, partner_name: str | None) -> Order
         id=order.id,
         number=order.number,
         status=order.status,
+        urgent=order.urgent,
         shipping_state=shipping_state(order, today),
         payment_state=money.payment_state,
         origin=order.origin,
@@ -56,6 +66,18 @@ def order_row(order: SalesOrder, today: date, partner_name: str | None) -> Order
         late=is_late(order, today),
         created_at=order.created_at,
     )
+
+
+def line_promises(order: SalesOrder, line: SalesOrderLine) -> list[PromiseOut]:
+    """What the line waits for; a lost promise shows while the line still lacks goods."""
+
+    if unreserved(line) <= ZERO:
+        return []
+    return [
+        PromiseOut.model_validate(promise)
+        for promise in order.promises
+        if promise.line_id == line.id and promise.status != 'filled'
+    ]
 
 
 def _document_out(read: DocumentRead) -> DocumentOut:
@@ -82,6 +104,7 @@ async def order_out(db: AsyncSession, org_id: UUID, order: SalesOrder) -> OrderO
     lines: list[LineOut] = []
     for line in order.lines:
         out = LineOut.model_validate(line)
+        out.promises = line_promises(order, line)
         out.reserve_state = reserve_state(line) if order.status == 'CONFIRMED' else None
         if order.status == 'CONFIRMED':
             out.locked_reason = locked_reason(line, documents)
@@ -98,6 +121,7 @@ async def order_out(db: AsyncSession, org_id: UUID, order: SalesOrder) -> OrderO
         id=order.id,
         number=order.number,
         status=order.status,
+        urgent=order.urgent,
         shipping_state=shipping_state(order, today),
         origin=order.origin,
         partner_id=order.partner_id,

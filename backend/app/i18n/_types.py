@@ -55,6 +55,12 @@ class ErrorMessages(TypedDict):
     sales_nothing_to_reserve: str
     sales_payment_amount_zero: str
     sales_no_dispatch_location: str
+    sales_promise_not_found: str
+    sales_promise_needs_confirmed: str
+    sales_promise_over_line: str
+    sales_promise_over_source: str
+    sales_promise_source_gone: str
+    sales_run_needs_day: str
     sales_stock_line_needs_product: str
     sales_line_needs_name: str
     sales_refusal_needs_reason: str

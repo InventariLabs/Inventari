@@ -30778,6 +30778,77 @@
         }
       }
     },
+    "/api/v1/sales/orders/{order_id}/lines/{line_id}/promises": {
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Promise",
+        "operationId": "promise_api_v1_sales_orders__order_id__lines__line_id__promises_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          },
+          {
+            "name": "line_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Line Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromiseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sales/orders/{order_id}/payments": {
       "post": {
         "tags": [
@@ -30946,6 +31017,83 @@
         "responses": {
           "200": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales/orders/{order_id}/promises/{promise_id}": {
+      "delete": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Withdraw Promise",
+        "operationId": "withdraw_promise_api_v1_sales_orders__order_id__promises__promise_id__delete",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          },
+          {
+            "name": "promise_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Promise Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -32290,6 +32438,75 @@
             "ApiKey": []
           }
         ]
+      }
+    },
+    "/api/v1/sales/supply": {
+      "get": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Supply",
+        "description": "The shelf now and the dated runs and deliveries with goods to promise.",
+        "operationId": "supply_api_v1_sales_supply_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_template_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Template Id"
+            }
+          },
+          {
+            "name": "dispatch_location_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dispatch Location Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/shopping-lists": {
@@ -70580,6 +70797,13 @@
               }
             ],
             "title": "Locked Reason"
+          },
+          "promises": {
+            "items": {
+              "$ref": "#/components/schemas/PromiseOut"
+            },
+            "type": "array",
+            "title": "Promises"
           }
         },
         "type": "object",
@@ -74277,6 +74501,11 @@
             "title": "As Offer",
             "default": false
           },
+          "urgent": {
+            "type": "boolean",
+            "title": "Urgent",
+            "default": false
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/OrderLineInput-Input"
@@ -74470,6 +74699,16 @@
               }
             ],
             "title": "Note"
+          },
+          "promise": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PromiseInput-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -74581,6 +74820,16 @@
               }
             ],
             "title": "Note"
+          },
+          "promise": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PromiseInput-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -74653,6 +74902,10 @@
           "status": {
             "type": "string",
             "title": "Status"
+          },
+          "urgent": {
+            "type": "boolean",
+            "title": "Urgent"
           },
           "shipping_state": {
             "type": "string",
@@ -74899,6 +75152,7 @@
           "id",
           "number",
           "status",
+          "urgent",
           "shipping_state",
           "origin",
           "partner_id",
@@ -74942,6 +75196,10 @@
           "status": {
             "type": "string",
             "title": "Status"
+          },
+          "urgent": {
+            "type": "boolean",
+            "title": "Urgent"
           },
           "shipping_state": {
             "type": "string",
@@ -75035,6 +75293,7 @@
           "id",
           "number",
           "status",
+          "urgent",
           "shipping_state",
           "payment_state",
           "origin",
@@ -75071,6 +75330,11 @@
           "keep_terms": {
             "type": "boolean",
             "title": "Keep Terms",
+            "default": false
+          },
+          "urgent": {
+            "type": "boolean",
+            "title": "Urgent",
             "default": false
           },
           "promised_date": {
@@ -87486,6 +87750,285 @@
         ],
         "title": "ProfileSwitchResponse"
       },
+      "PromiseInput-Input": {
+        "properties": {
+          "source_type": {
+            "type": "string",
+            "enum": [
+              "run",
+              "purchase",
+              "new_run"
+            ],
+            "title": "Source Type"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_type",
+          "quantity"
+        ],
+        "title": "PromiseInput",
+        "description": "Where the rest of a line comes from, and how much of it."
+      },
+      "PromiseInput-Output": {
+        "properties": {
+          "source_type": {
+            "type": "string",
+            "enum": [
+              "run",
+              "purchase",
+              "new_run"
+            ],
+            "title": "Source Type"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_type",
+          "quantity"
+        ],
+        "title": "PromiseInput",
+        "description": "Where the rest of a line comes from, and how much of it."
+      },
+      "PromiseOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "line_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Line Id"
+          },
+          "source_type": {
+            "type": "string",
+            "title": "Source Type"
+          },
+          "source_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Source Id"
+          },
+          "source_group_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Source Group Id"
+          },
+          "source_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Number"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "expected_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Date"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          },
+          "previous_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Date"
+          },
+          "missing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "line_id",
+          "source_type",
+          "source_id",
+          "source_group_id",
+          "source_number",
+          "quantity",
+          "expected_date",
+          "status",
+          "change",
+          "previous_date",
+          "missing"
+        ],
+        "title": "PromiseOut"
+      },
+      "PromiseRequest": {
+        "properties": {
+          "source_type": {
+            "type": "string",
+            "enum": [
+              "run",
+              "purchase",
+              "new_run"
+            ],
+            "title": "Source Type"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_type",
+          "quantity"
+        ],
+        "title": "PromiseRequest"
+      },
       "PurchaseOrderApprovalRequirement": {
         "properties": {
           "approval_required": {
@@ -97631,6 +98174,11 @@
             ],
             "title": "Promised Date"
           },
+          "urgent": {
+            "type": "boolean",
+            "title": "Urgent",
+            "default": false
+          },
           "document_id": {
             "anyOf": [
               {
@@ -97653,6 +98201,13 @@
               }
             ],
             "title": "Document Number"
+          },
+          "promises": {
+            "items": {
+              "$ref": "#/components/schemas/PromiseOut"
+            },
+            "type": "array",
+            "title": "Promises"
           }
         },
         "type": "object",
@@ -102244,6 +102799,82 @@
           "score"
         ],
         "title": "SuggestedRecipe"
+      },
+      "SupplyOut": {
+        "properties": {
+          "available": {
+            "type": "string",
+            "title": "Available"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SupplySourceOut"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "can_plan_run": {
+            "type": "boolean",
+            "title": "Can Plan Run"
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "sources",
+          "can_plan_run"
+        ],
+        "title": "SupplyOut",
+        "description": "What a short line can be given: the shelf now, and what is on its way."
+      },
+      "SupplySourceOut": {
+        "properties": {
+          "source_type": {
+            "type": "string",
+            "title": "Source Type"
+          },
+          "source_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Source Id"
+          },
+          "group_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Group Id"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "free": {
+            "type": "string",
+            "title": "Free"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_type",
+          "source_id",
+          "group_id",
+          "number",
+          "day",
+          "free"
+        ],
+        "title": "SupplySourceOut",
+        "description": "A dated source that still has goods nobody was promised."
       },
       "TagColorRequest": {
         "properties": {

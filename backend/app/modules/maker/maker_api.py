@@ -9,13 +9,15 @@ data) so consumer modules don't need to guard every call.
 from __future__ import annotations
 
 from decimal import Decimal
+from typing import Literal
 from uuid import UUID
 
-from sqlalchemy import and_
+from sqlalchemy import ColumnElement, and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import (
     BatchInputDTO,
+    IncomingSupplyDTO,
     RecipeInputDTO,
     UserContextDTO,
     WorkItemDTO,
@@ -37,7 +39,7 @@ from ._schemas_breakdown import CostBreakdownResponse
 from ._schemas_production import ProductionOrderCreate
 from ._schemas_recipes import BoMLineCreateForRecipe, RecipeCreate
 from .label_rules import LabelRulesProvider, register_label_rules
-from .models import BoMLine, ProductionOrder, ProductionOrderLine
+from .models import BoMLine, ProductionOrder, ProductionOrderLine, ProductionPortion
 
 
 class MakerAPI:
@@ -91,34 +93,55 @@ class MakerAPI:
         or completed run answers nothing. In the unit the run plans in, the
         product's stock unit.
         """
-        from sqlalchemy import func, select
-
-        from .models import ProductionPortion
-
-        if not template_ids:
-            return {}
-        made = (
-            select(func.coalesce(func.sum(ProductionPortion.qty), 0))
-            .where(ProductionPortion.production_order_id == ProductionOrder.id)
-            .scalar_subquery()
-        )
-        rows = await db.execute(
-            select(
-                ProductionOrder.output_template_id, ProductionOrder.planned_qty, made
-            )
-            .where(
-                ProductionOrder.organization_id == organization_id,
-                ProductionOrder.status.in_(('DRAFT', 'IN_PROGRESS')),
-                ProductionOrder.output_template_id.in_(template_ids),
-            )
-            .order_by(ProductionOrder.id)
-        )
         planned: dict[UUID, Decimal] = {}
-        for template_id, planned_qty, made_qty in rows.all():
-            rest = Decimal(str(planned_qty)) - Decimal(str(made_qty or 0))
-            if rest > 0:
-                planned[template_id] = planned.get(template_id, Decimal('0')) + rest
+        for run in await self.planned_output_by_day_async(
+            db, organization_id, template_ids
+        ):
+            if run.expected > 0:
+                template_id = run.product_template_id
+                planned[template_id] = (
+                    planned.get(template_id, Decimal('0')) + run.expected
+                )
         return planned
+
+    async def planned_output_by_day_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        template_ids: list[UUID],
+    ) -> list[IncomingSupplyDTO]:
+        """The runs not yet finished that make these products, by product and day.
+
+        One entry per draft or started run: the day it is planned for (empty
+        when nobody gave one), what it plans to make and what of that already
+        stands on the shelf as portions. Undated runs come after the dated
+        ones of their product.
+        """
+        if not template_ids:
+            return []
+        return await _runs(
+            db,
+            organization_id,
+            ProductionOrder.status.in_(('DRAFT', 'IN_PROGRESS')),
+            ProductionOrder.output_template_id.in_(template_ids),
+        )
+
+    async def batch_outputs_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        batch_ids: list[UUID],
+    ) -> list[IncomingSupplyDTO]:
+        """What became of these runs, in any state.
+
+        For a module that counts on a run's output and heard it moved, was
+        cancelled or finished (``maker.batch_moved``, ``maker.batch_cancelled``,
+        ``maker.batch_finished``): a finished run states what it made as
+        ``arrived``. A run that is not the organization's is absent.
+        """
+        if not batch_ids:
+            return []
+        return await _runs(db, organization_id, ProductionOrder.id.in_(batch_ids))
 
     async def explode_bom_async(
         self,
@@ -198,7 +221,7 @@ class MakerAPI:
         After them, the counts the runs recorded after the fact asked for:
         see ``_shortfall_counts``.
         """
-        from sqlalchemy import func, or_, select
+        from sqlalchemy import or_
 
         planned = and_(
             ProductionOrder.status == 'DRAFT',
@@ -482,6 +505,63 @@ class MakerAPI:
         return None if composition is None else labelling.label_text(composition, lang)
 
 
+_RUN_STATES: dict[str, Literal['open', 'done']] = {
+    'DRAFT': 'open',
+    'IN_PROGRESS': 'open',
+    'COMPLETED': 'done',
+}
+
+
+async def _runs(
+    db: AsyncSession, organization_id: UUID, *conditions: ColumnElement[bool]
+) -> list[IncomingSupplyDTO]:
+    made = (
+        select(func.coalesce(func.sum(ProductionPortion.qty), 0))
+        .where(ProductionPortion.production_order_id == ProductionOrder.id)
+        .scalar_subquery()
+    )
+    rows = await db.execute(
+        select(
+            ProductionOrder.id,
+            ProductionOrder.number,
+            ProductionOrder.output_template_id,
+            ProductionOrder.production_date,
+            ProductionOrder.status,
+            ProductionOrder.planned_qty,
+            ProductionOrder.actual_qty,
+            ProductionOrder.output_storage_location_id,
+            made,
+        )
+        .where(ProductionOrder.organization_id == organization_id, *conditions)
+        .order_by(
+            ProductionOrder.output_template_id,
+            ProductionOrder.production_date.asc().nulls_last(),
+            ProductionOrder.number,
+            ProductionOrder.id,
+        )
+    )
+    runs = []
+    for row in rows.all():
+        state = _RUN_STATES.get(row.status, 'cancelled')
+        arrived = row[-1]
+        if state == 'done' and row.actual_qty is not None:
+            arrived = row.actual_qty
+        runs.append(
+            IncomingSupplyDTO(
+                source_id=row.id,
+                group_id=row.id,
+                number=row.number,
+                product_template_id=row.output_template_id,
+                day=row.production_date,
+                state=state,
+                planned=Decimal(str(row.planned_qty)),
+                arrived=Decimal(str(arrived or 0)),
+                location_id=row.output_storage_location_id,
+            )
+        )
+    return runs
+
+
 async def _shortfall_counts(
     db: AsyncSession,
     organization_id: UUID,
@@ -497,8 +577,6 @@ async def _shortfall_counts(
     while the stock takes module is on: without it there is nowhere to count.
     ``subject`` is the ingredient, ``number`` the run, ``count`` the shortfall.
     """
-    from sqlalchemy import select
-
     from app.core.public_api import core_api
 
     if not await core_api.organizations.is_module_enabled_async(

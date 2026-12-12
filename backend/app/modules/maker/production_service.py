@@ -2876,6 +2876,7 @@ async def cancel_order(
         reason=reason,
     )
     await db.flush()
+    await batch_events.cancelled(db, order)
     return order
 
 
@@ -2956,6 +2957,8 @@ async def update_order(
     # the shelf does not hold what the plan said; a resave writes nothing.
     after = _plan_shape(order)
     moved = [key for key in before if before[key] != after[key]]
+    if {'planned_qty', 'production_date'} & set(moved) and order.status == 'DRAFT':
+        await batch_events.moved(db, order)
     if moved:
         await core_api.audit_log.log_action_async(
             db,

@@ -246,6 +246,7 @@ async def create_order(
         organization_id=org_id,
         number=await next_number(db, org_id, today),
         status='AWAITING' if awaiting else 'OFFER',
+        urgent=data.urgent,
         origin=origin,
         partner_id=data.partner_id,
         promised_date=data.promised_date,
@@ -266,6 +267,7 @@ async def create_order(
         lines=[],
         payments=[],
         documents=[],
+        promises=[],
     )
     db.add(order)
     await db.flush()
@@ -312,6 +314,7 @@ async def update_header(
             ) or format_address(partner.address)
             order.payment_terms_days = terms.payment_terms_days if terms else None
     for field in (
+        'urgent',
         'promised_date',
         'customer_reference',
         'delivery_address',

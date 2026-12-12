@@ -15,4 +15,5 @@ class PurchaseOrderEvent(StrEnum):
     CONFIRMED = 'purchase_order.confirmed'
     COMPLETED = 'purchase_order.completed'
     CANCELLED = 'purchase_order.cancelled'
+    RECEIVED_SHORT = 'purchase_order.received_short'
     RECEIPT_CREATED_FROM_PO = 'receipt.created_from_po'
