@@ -234,6 +234,7 @@
       "qty": "Qtd. consumida",
       "unitCost": "Preço",
       "lineCost": "Custo",
+      "otherCosts": "Mão de obra e custos fixos",
       "unknownLocation": "Local desconhecido",
       "qtyLabel": "Qtd. por lote",
       "yieldLabel": "Perda de rendimento %",

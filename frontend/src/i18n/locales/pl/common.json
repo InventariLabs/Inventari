@@ -1313,7 +1313,7 @@
     "deactivateConfirmTitle": "Wyłączyć moduł {{name}}?",
     "declaredPrefix": "deklarowane:",
     "degraded": "Ograniczony",
-    "degradedHint": "Działa bez czegoś, czego potrzebuje, więc część zostaje niedostępna, dopóki tego nie skonfigurujesz.",
+    "degradedHint": "Część tego modułu nie uruchomiła się, więc nie wszystko w nim działa. Przyczyna jest zapisana w dzienniku serwera.",
     "filterActive": "Aktywne",
     "filterAll": "Wszystkie",
     "filterAvailable": "Dostępne",

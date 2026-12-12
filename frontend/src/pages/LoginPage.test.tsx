@@ -339,6 +339,15 @@ describe("LoginPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("says the session ended when the server ended it", () => {
+    useAuthStore.setState({ signOutReason: "sessionEnded" });
+    renderLogin();
+
+    expect(
+      screen.getByText("Your session has ended. Sign in again."),
+    ).toBeInTheDocument();
+  });
+
   it("says nothing about a password on an ordinary sign-in", () => {
     renderLogin();
 

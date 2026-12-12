@@ -1255,7 +1255,7 @@
     "deactivateConfirmTitle": "{{name}} abschalten?",
     "declaredPrefix": "angegeben:",
     "degraded": "Eingeschränkt",
-    "degradedHint": "Läuft ohne etwas, das es braucht; ein Teil bleibt unerreichbar, bis das eingerichtet ist.",
+    "degradedHint": "Ein Teil davon konnte nicht starten, daher funktioniert nicht alles. Der Grund steht im Serverprotokoll.",
     "filterActive": "Aktiv",
     "filterAll": "Alle",
     "filterAvailable": "Verfügbar",

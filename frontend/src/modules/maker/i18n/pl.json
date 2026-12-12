@@ -240,6 +240,7 @@
       "qty": "Zużyta ilość",
       "unitCost": "Cena",
       "lineCost": "Koszt",
+      "otherCosts": "Robocizna i koszty stałe",
       "unknownLocation": "Nieznane miejsce",
       "qtyLabel": "Ilość na partię",
       "yieldLabel": "Strata wydajności %",

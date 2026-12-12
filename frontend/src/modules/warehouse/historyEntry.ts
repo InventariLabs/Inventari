@@ -40,10 +40,6 @@ const SENTENCE_TYPES: ReadonlySet<string> = new Set([
  *  `history.sentence.<TYPE>Partner`. */
 const PARTNER_SENTENCE_TYPES: ReadonlySet<string> = new Set(["IN", "OUT"]);
 
-/** An adjustment's lines are differences with no direction the list row can
- *  read, so its sentence names the product and no quantity. */
-const NAME_ONLY_TYPES: ReadonlySet<string> = new Set(["ADJUSTMENT"]);
-
 const NAMED_PRODUCTS_IN_SUB_LINE = 2;
 
 export interface HistoryEntryText {
@@ -71,14 +67,17 @@ function describeWhat(
   const count = linesOf(doc, completed);
   const only = count === 1 ? doc.first_lines[0] : undefined;
   if (!only?.name) return t("warehouse:history.items", { count });
-  if (NAME_ONLY_TYPES.has(doc.type)) return only.name;
   const quantity = completed ? only.done_quantity : only.quantity;
-  if (doc.type === "CORRECTION") {
+  if (doc.type === "CORRECTION" || doc.type === "ADJUSTMENT") {
     // A correction's line is a delta on the document it corrects, and the
     // sentence states what happened to stock, as the document's own summary
-    // does: −1 on an issue put one back, so it reads "by +1".
-    const delta =
-      correctionStockSign(doc.corrects_document_type) * Number(quantity);
+    // does: −1 on an issue put one back, so it reads "by +1". An
+    // adjustment's line is the stock's own delta, sign and all.
+    const sign =
+      doc.type === "ADJUSTMENT"
+        ? 1
+        : correctionStockSign(doc.corrects_document_type);
+    const delta = sign * Number(quantity);
     const size = formatQuantityLocalized(
       t,
       Math.abs(delta),

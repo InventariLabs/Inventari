@@ -58,7 +58,7 @@ vi.mock("@/contexts/ModulesContext", () => ({
   }),
 }));
 
-const authState = { role: "user" };
+const authState = { role: "user", logout: vi.fn() };
 
 vi.mock("@/store/authStore", () => ({
   useAuthStore: (select?: (state: unknown) => unknown) => {
@@ -71,7 +71,7 @@ vi.mock("@/store/authStore", () => ({
         organization_id: "org-1",
         is_superuser: false,
       },
-      logout: vi.fn(),
+      logout: authState.logout,
     };
     return select ? select(state) : state;
   },
@@ -177,6 +177,17 @@ describe("AppShell — a session that ends under a form holding work says so", (
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it("tells the sign-in screen that the server ended the session", () => {
+    authState.logout.mockClear();
+    renderShell();
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent("auth:logout"));
+    });
+
+    expect(authState.logout).toHaveBeenCalledWith("sessionEnded");
   });
 
   it("says the work was not kept when no toast carried the news", () => {

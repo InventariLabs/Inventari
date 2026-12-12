@@ -263,7 +263,7 @@ export default function OnboardingPage() {
   // left the reader here with nobody to send them to the sign-in form. Once
   // the store forgets the session, the route guard does the redirect.
   useEffect(() => {
-    const onSessionEnded = () => void logout();
+    const onSessionEnded = () => void logout("sessionEnded");
     window.addEventListener("auth:logout", onSessionEnded);
     return () => window.removeEventListener("auth:logout", onSessionEnded);
   }, [logout]);

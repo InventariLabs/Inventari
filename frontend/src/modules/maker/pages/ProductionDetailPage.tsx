@@ -274,6 +274,7 @@ export default function ProductionDetailPage() {
         returned={order.status === "CANCELLED" && completedLines.length > 0}
         shortages={shortages}
         shortageCount={order.shortage_count}
+        totalCost={order.total_cost}
       />
 
       {order.cancel_reason && (

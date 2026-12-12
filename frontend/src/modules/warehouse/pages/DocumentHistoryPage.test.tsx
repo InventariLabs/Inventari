@@ -192,6 +192,31 @@ describe("DocumentHistoryPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("names the difference a stock take wrote down, with its sign", () => {
+    answer([
+      doc({
+        id: "adj",
+        number: "ADJ/2026/001",
+        type: "ADJUSTMENT",
+        lines: [line("Coffee beans", "-28", "g")],
+      }),
+      doc({
+        id: "adj-up",
+        number: "ADJ/2026/002",
+        type: "ADJUSTMENT",
+        lines: [line("Stretch film", "3")],
+      }),
+    ]);
+    renderWithProviders(<DocumentHistoryPage />);
+
+    expect(
+      screen.getByText("Adjusted stock: Coffee beans by −28 g"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Adjusted stock: Stretch film by +3 pcs."),
+    ).toBeInTheDocument();
+  });
+
   it("shows the value only where value is tracked", () => {
     answer([
       doc({ total_gross: "1284.00", currency: "PLN", lines: [line("A", "1")] }),

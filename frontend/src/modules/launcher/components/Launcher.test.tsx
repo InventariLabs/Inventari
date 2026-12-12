@@ -405,6 +405,8 @@ describe("Launcher recently visited", () => {
     const link = await screen.findByRole("link", { name: /Oat milk/ });
     expect(link).toHaveTextContent("Inventory");
     expect(link).not.toHaveTextContent("inventory");
+    // A name of several words keeps the casing its tile has.
+    expect(within(link).getByText("Inventory")).not.toHaveClass("capitalize");
   });
 });
 

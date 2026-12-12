@@ -130,7 +130,7 @@ export default function AppShell() {
       if (useFormGuardStore.getState().dirtyForm !== null) {
         window.setTimeout(() => sayWorkWasNotKept(t), SESSION_END_GRACE_MS);
       }
-      logout();
+      logout("sessionEnded");
       navigate("/login");
     };
     window.addEventListener("auth:logout", handleLogout);

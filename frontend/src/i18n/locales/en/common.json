@@ -1255,7 +1255,7 @@
     "deactivateConfirmTitle": "Switch off {{name}}?",
     "declaredPrefix": "declared:",
     "degraded": "Limited",
-    "degradedHint": "Runs without something it needs, so part of it stays unavailable until that is configured.",
+    "degradedHint": "Part of it failed to start, so some of it does not work. The server log says why.",
     "filterActive": "Active",
     "filterAll": "All",
     "filterAvailable": "Available",

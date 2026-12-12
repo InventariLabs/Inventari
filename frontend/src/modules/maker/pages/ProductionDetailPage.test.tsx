@@ -337,6 +337,45 @@ describe("ProductionDetailPage — the refusal says which shortage happened", ()
   });
 });
 
+describe("ProductionDetailPage — what a closed run's total holds", () => {
+  const line = {
+    id: "line-1",
+    production_order_id: "ord-1",
+    child_template_id: "tpl-2",
+    child_template_name: "Sugar",
+    consumed_qty: "2",
+    unit: "kg",
+    unit_cost_snapshot: "3.00",
+    cost_source: "fifo",
+    source_location_id: null,
+    shortfall_qty: null,
+  };
+  function closed(total: string) {
+    currentOrder = {
+      ...draftOrder,
+      status: "COMPLETED",
+      actual_qty: "5",
+      total_cost: total,
+      lines: [line],
+    };
+    renderPage();
+  }
+
+  it("lists labour and fixed costs, so the lines add up to the total", () => {
+    closed("10.50");
+
+    const row = screen.getByTestId("maker-other-costs-row");
+    expect(row).toHaveTextContent("Labour and fixed costs");
+    expect(row).toHaveTextContent("4.50");
+  });
+
+  it("adds no row when the ingredients are the whole total", () => {
+    closed("6.00");
+
+    expect(screen.queryByTestId("maker-other-costs-row")).toBeNull();
+  });
+});
+
 describe("ProductionDetailPage — the stock moves did not load", () => {
   afterEach(() => {
     stockMovesRead.failed = false;

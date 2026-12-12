@@ -234,6 +234,7 @@
       "qty": "Consumed qty",
       "unitCost": "Price",
       "lineCost": "Cost",
+      "otherCosts": "Labour and fixed costs",
       "unknownLocation": "Unknown location",
       "qtyLabel": "Qty per batch",
       "yieldLabel": "Yield loss %",

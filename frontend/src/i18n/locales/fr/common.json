@@ -1255,7 +1255,7 @@
     "deactivateConfirmTitle": "Désactiver {{name}} ?",
     "declaredPrefix": "déclaré :",
     "degraded": "Limité",
-    "degradedHint": "Fonctionne sans quelque chose dont il a besoin : une partie reste indisponible tant que ce n'est pas configuré.",
+    "degradedHint": "Une partie de ce module n’a pas démarré : tout ne fonctionne donc pas. La raison figure dans le journal du serveur.",
     "filterActive": "Actif",
     "filterAll": "Tous",
     "filterAvailable": "Disponible",
