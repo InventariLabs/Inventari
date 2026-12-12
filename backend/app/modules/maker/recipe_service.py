@@ -265,6 +265,10 @@ async def create_recipe(
         batch_yield_qty=data.batch_yield_qty or Decimal('1'),
         batch_yield_uom_id=data.batch_yield_uom_id,
         yield_stated=data.batch_yield_qty is not None,
+        # The loss arrives with the recipe: a line added below must see it,
+        # or a casing in a curing recipe would ask for a yield the recipe
+        # states. The validation still runs once, after every line is in.
+        expected_loss_pct=data.expected_loss_pct,
         process_steps=_normalise_process_steps(data.process_steps),
         reference_price=data.reference_price,
         is_default=is_default,
@@ -946,7 +950,10 @@ async def delete_bom_line(
     await db.delete(line)
     await db.flush()
     if recipe is not None:
-        await processing_loss.follow_expected_loss(db, organization_id, recipe)
+        # Taking a line away must not be refused by the ones still there.
+        await processing_loss.follow_expected_loss(
+            db, organization_id, recipe, keep_yield=True
+        )
         await log_recipe_change(
             db,
             organization_id,

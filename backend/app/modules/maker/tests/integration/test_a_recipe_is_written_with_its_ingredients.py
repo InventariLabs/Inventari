@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import uuid
 from decimal import Decimal
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
@@ -196,6 +196,53 @@ class TestARecipeThatSaysNothingOfItsYield:
         assert Decimal(detail['batch_yield_qty']) == Decimal('5.09')
         assert detail['expected_loss_pct'] is None
         assert detail['implied_loss_pct'] is None
+
+    def test_a_line_written_in_a_free_text_unit_is_weighed(
+        self,
+        client: TestClient,
+        db_session: Session,
+        org: Organization,
+        headers: dict[str, str],
+    ) -> None:
+        """1 kg of meat plus 200 g written as text: a batch makes 1.2 kg.
+
+        A line saved before units carries the symbol only, and its product may
+        have no stock unit: reading just ``uom_id`` left those grams out.
+        """
+        kg = _uom(db_session, 'kg')
+        ham = _template(db_session, org, 'Smoked ham', kg)
+        meat = _template(db_session, org, 'Pork leg', kg)
+        salt = ProductTemplate(
+            organization_id=org.id,
+            name='Curing salt',
+            sku=f'SKU-{uuid.uuid4().hex[:8]}',
+        )
+        db_session.add(salt)
+        db_session.commit()
+        db_session.refresh(salt)
+
+        created = client.post(
+            RECIPES,
+            headers=headers,
+            json={
+                'output_template_id': str(ham.id),
+                'name': 'Smoked ham',
+                'lines': [
+                    _line(meat, '1', kg),
+                    {
+                        'child_template_id': str(salt.id),
+                        'qty_per_batch': '200',
+                        'unit': 'g',
+                    },
+                ],
+            },
+        )
+
+        assert created.status_code == 201, created.text
+        detail = client.get(f'{RECIPES}/{created.json()["id"]}', headers=headers)
+        assert detail.status_code == 200, detail.text
+        assert Decimal(detail.json()['batch_weight_g']) == Decimal('1200')
+        assert Decimal(detail.json()['batch_yield_qty']) == Decimal('1.2')
 
     def test_a_batch_nothing_weighs_asks_for_its_yield(
         self,
@@ -450,3 +497,110 @@ class TestAYieldNobodyStatedFollowsTheIngredients:
 
         assert taken_back.status_code == 200, taken_back.text
         assert Decimal(taken_back.json()['batch_yield_qty']) == Decimal('1')
+
+
+class TestAYieldNobodyStatedNeedsEveryLineWeighed:
+    """A batch's weight cannot leave an ingredient out, so the yield is asked.
+
+    A casing by the metre is no mass, but nothing tells it from an ingredient
+    that is part of the product (eggs, a handful of herbs). Counting the
+    others alone would show a batch weight that a planned run then carries.
+    """
+
+    @staticmethod
+    def _refusal(response: Any) -> dict[str, Any]:
+        assert response.status_code == 400, response.text
+        return cast(dict[str, Any], response.json()['detail'])
+
+    def test_a_line_nothing_weighs_asks_for_the_batch_yield(
+        self,
+        client: TestClient,
+        db_session: Session,
+        org: Organization,
+        headers: dict[str, str],
+    ) -> None:
+        kg, pcs = _uom(db_session, 'kg'), _uom(db_session, 'pcs')
+        ham = _template(db_session, org, 'Smoked ham', kg)
+        meat = _template(db_session, org, 'Pork leg', kg)
+        eggs = _template(db_session, org, 'Eggs', pcs)
+
+        refused = client.post(
+            RECIPES,
+            headers=headers,
+            json={
+                'output_template_id': str(ham.id),
+                'name': 'Smoked ham',
+                'lines': [_line(meat, '1', kg), _line(eggs, '6', pcs)],
+            },
+        )
+
+        detail = self._refusal(refused)
+        assert detail['code'] == 'RECIPE_YIELD_UNKNOWN'
+        assert 'Eggs' in detail['message']
+        # Nothing half-written is left behind.
+        assert _recipes_of(db_session, ham) == 0
+
+    def test_an_unweighable_ingredient_added_later_is_refused(
+        self,
+        client: TestClient,
+        db_session: Session,
+        org: Organization,
+        headers: dict[str, str],
+    ) -> None:
+        """1 kg of meat makes 1 kg; eggs cannot join without the yield being said."""
+        kg, pcs = _uom(db_session, 'kg'), _uom(db_session, 'pcs')
+        ham = _template(db_session, org, 'Smoked ham', kg)
+        meat = _template(db_session, org, 'Pork leg', kg)
+        eggs = _template(db_session, org, 'Eggs', pcs)
+        created = client.post(
+            RECIPES,
+            headers=headers,
+            json={
+                'output_template_id': str(ham.id),
+                'name': 'Smoked ham',
+                'lines': [_line(meat, '1', kg)],
+            },
+        )
+        assert created.status_code == 201, created.text
+        recipe_id = created.json()['id']
+
+        refused = client.post(
+            f'{RECIPES}/{recipe_id}/bom-lines',
+            headers=headers,
+            json=_line(eggs, '6', pcs),
+        )
+
+        detail = self._refusal(refused)
+        assert detail['code'] == 'RECIPE_YIELD_UNKNOWN'
+        assert 'Eggs' in detail['message']
+        read = client.get(f'{RECIPES}/{recipe_id}', headers=headers)
+        assert read.status_code == 200, read.text
+        assert Decimal(read.json()['batch_yield_qty']) == Decimal('1')
+        assert len(read.json()['lines']) == 1
+
+    def test_a_stated_loss_still_takes_a_line_nothing_weighs(
+        self,
+        client: TestClient,
+        db_session: Session,
+        org: Organization,
+        headers: dict[str, str],
+    ) -> None:
+        """The loss is read against what the batch weighs; a casing adds none."""
+        kg, pcs = _uom(db_session, 'kg'), _uom(db_session, 'pcs')
+        ham = _template(db_session, org, 'Smoked ham', kg)
+        meat = _template(db_session, org, 'Pork leg', kg)
+        casing = _template(db_session, org, 'Casing', pcs)
+
+        created = client.post(
+            RECIPES,
+            headers=headers,
+            json={
+                'output_template_id': str(ham.id),
+                'name': 'Smoked ham',
+                'expected_loss_pct': '25',
+                'lines': [_line(meat, '1', kg), _line(casing, '2', pcs)],
+            },
+        )
+
+        assert created.status_code == 201, created.text
+        assert Decimal(created.json()['batch_yield_qty']) == Decimal('0.75')
