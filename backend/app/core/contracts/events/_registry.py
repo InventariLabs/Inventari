@@ -49,6 +49,9 @@ from ._payloads import (
     RecipeCreatedPayload,
     RecipeMealPlanGeneratedPayload,
     RecipePickingCompletedPayload,
+    RentalBookingExtendedPayload,
+    RentalBookingPayload,
+    RentalUnitsPayload,
     StorageCreatedPayload,
     StorageDeletedPayload,
     StorageUpdatedPayload,
@@ -99,6 +102,12 @@ EVENT_PAYLOAD_TYPES: dict[str, type[EventPayload]] = {
     'recipe.created': RecipeCreatedPayload,
     'recipe.picking_completed': RecipePickingCompletedPayload,
     'recipe.meal_plan_generated': RecipeMealPlanGeneratedPayload,
+    'rentals.booking_created': RentalBookingPayload,
+    'rentals.booking_cancelled': RentalBookingPayload,
+    'rentals.booking_extended': RentalBookingExtendedPayload,
+    'rentals.picked_up': RentalUnitsPayload,
+    'rentals.returned': RentalUnitsPayload,
+    'rentals.overdue': RentalBookingPayload,
 }
 
 

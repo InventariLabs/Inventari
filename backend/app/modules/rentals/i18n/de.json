@@ -1,4 +1,10 @@
 {
+  "event.rentals.booking_cancelled": "Eine Buchung wurde storniert",
+  "event.rentals.booking_created": "Eine Buchung wurde angelegt",
+  "event.rentals.booking_extended": "Eine Buchung wurde auf ein späteres Ende verlängert",
+  "event.rentals.overdue": "Eine Buchung ist überfällig: Sie wurde bis zu ihrem Ende nicht zurückgegeben",
+  "event.rentals.picked_up": "Eine Buchung wurde ausgegeben",
+  "event.rentals.returned": "Einheiten einer Buchung wurden zurückgegeben",
   "rental_asset_line_quantity": "Eine Stückposition umfasst ein Stück.",
   "rental_asset_not_bookable": "Dieser Gegenstand ist nicht im buchbaren Register.",
   "rental_availability_needs_target": "Wählen Sie einen Gegenstand oder ein Modell.",

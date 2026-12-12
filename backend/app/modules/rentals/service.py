@@ -57,6 +57,7 @@ from ._availability import (
 )
 from ._blocks import block_schema
 from ._kits import kits_by_ids
+from .events import RentalEvent, announce, unit_fields
 from .exceptions import RentalConflictError, payload
 from .models import (
     RentalBlock,
@@ -736,6 +737,7 @@ async def create_booking(
     await db.flush()
     fresh = await _require_booking(db, org_id, booking.id)
     await _journal(db, fresh, AuditAction.CREATE, user.id, assets=fleet.named)
+    await announce(db, RentalEvent.BOOKING_CREATED, fresh, user.id)
     return await booking_schema(db, fresh, fleet.named)
 
 
@@ -882,6 +884,7 @@ async def cancel_booking(
     booking.status = 'CANCELLED'
     await db.flush()
     await _journal(db, booking, AuditAction.UPDATE, user_id, extra={'action': 'CANCEL'})
+    await announce(db, RentalEvent.BOOKING_CANCELLED, booking, user_id)
     return await booking_schema(db, booking)
 
 
@@ -990,6 +993,13 @@ async def pickup_booking(
         assets=fleet.named,
     )
     fresh = await _require_booking(db, org_id, booking.id)
+    await announce(
+        db,
+        RentalEvent.PICKED_UP,
+        fresh,
+        user_id,
+        units=unit_fields([(unit.item_id, None) for unit in fresh.units]),
+    )
     return await booking_schema(db, fresh, fleet.named)
 
 
@@ -1282,6 +1292,13 @@ async def return_booking(
         assets=fleet.named,
     )
     fresh = await _require_booking(db, org_id, booking.id)
+    await announce(
+        db,
+        RentalEvent.RETURNED,
+        fresh,
+        user_id,
+        units=unit_fields([(unit.item_id, unit.condition) for unit in returned_units]),
+    )
     return await booking_schema(db, fresh, fleet.named)
 
 
@@ -1736,6 +1753,13 @@ async def extend_booking(
         assets=fleet.named,
     )
     fresh = await _require_booking(db, org_id, booking.id)
+    await announce(
+        db,
+        RentalEvent.BOOKING_EXTENDED,
+        fresh,
+        user_id,
+        previous_ends_at=previous_ends_at.isoformat(),
+    )
     return await booking_schema(db, fresh, fleet.named)
 
 

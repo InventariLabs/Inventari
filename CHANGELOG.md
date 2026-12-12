@@ -196,6 +196,15 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- Rentals announce what happens to a booking, so a webhook, a calendar or a
+  chat can follow it: `rentals.booking_created`, `rentals.booking_cancelled`,
+  `rentals.booking_extended` (with the old and the new end),
+  `rentals.picked_up`, `rentals.returned` (with each unit's condition) and
+  `rentals.overdue`, sent once, when a handed-out booking first runs past its
+  end. Each names the booking, its window, its borrower (never the e-mail) and
+  its lines; a hand-out and a return also name the units. The webhook form
+  offers them in all six languages and marks them unavailable while Rentals is
+  off. `equipment.checkout` and `equipment.checkin` still fire for each unit.
 - A module's `manifest.json` takes `"not_released": true` for a module that
   ships in the code but is not part of a release yet. On an instance that does
   not set `ALLOW_UNRELEASED_MODULES` (the default, and the production compose)
