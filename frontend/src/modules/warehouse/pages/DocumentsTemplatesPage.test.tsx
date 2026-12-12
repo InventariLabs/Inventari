@@ -94,19 +94,24 @@ describe("DocumentsTemplatesPage — nothing written yet", () => {
     );
   });
 
-  it("names the built-in layouts the print-layout picker also offers", async () => {
-    // The empty screen said "a built-in layout" and "Add your first
-    // template", while the print-layout selector already offered two by
-    // name — the two places disagreed about what exists before anyone
-    // writes a thing.
+  it("names every built-in layout the viewer offers", async () => {
+    // The empty screen names the same four layouts the built-in viewer
+    // offers, so the two places agree on what exists before anyone writes a
+    // thing.
     noTemplates();
     render(<DocumentsTemplatesPage />);
 
-    expect(await screen.findByText(/Standard layout/)).toBeInTheDocument();
-    expect(screen.getByText(/PL PZ layout/)).toBeInTheDocument();
-    expect(
-      screen.getByText(/one of the two built-in layouts/i),
-    ).toBeInTheDocument();
+    const message = await screen.findByText(
+      /one of the four built-in layouts/i,
+    );
+    for (const name of [
+      "Standard layout",
+      "PL PZ layout",
+      "Packing slip",
+      "Pick list",
+    ]) {
+      expect(message).toHaveTextContent(name);
+    }
   });
 
   it("shows the printed page, never the template's own source", async () => {

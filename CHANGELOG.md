@@ -89,6 +89,8 @@ says what the release does rather than what changed since them.
 - The preview of a built-in document or purchase order layout fills in its
   example partner, addresses and goods in your language rather than in
   English.
+- An empty Document templates screen names all four built-in layouts it
+  offers, instead of saying that two exist.
 - In Polish, the overview's location tile counts an expired record with the
   right word form.
 
