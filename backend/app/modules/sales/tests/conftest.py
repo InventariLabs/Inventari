@@ -30,14 +30,12 @@ API = '/api/v1/sales'
 def _sales_event_subscription() -> Iterator[None]:
     """Subscribe the module to what it hears, as startup does.
 
-    The warehouse's documents, the runs of production and the purchase orders;
-    purchasing also hears the documents, to know what of an order arrived.
+    The warehouse's documents, the runs of production and the purchase orders.
     """
     from app.core.context import ModuleContext
     from app.core.contracts.events import EventPayload
     from app.core.events import event_bus
     from app.core.module_identity import bind_module, reset_module
-    from app.core.module_registry import module_registry
     from app.modules.sales._events import (
         SOURCE_EVENTS,
         read_back_document,
@@ -49,45 +47,20 @@ def _sales_event_subscription() -> Iterator[None]:
     async def _read(payload: EventPayload) -> None:
         await read_back_document(payload, context)
 
-    heard: list[tuple[str, str, Any]] = [
-        ('sales', 'document.completed', _read),
-        ('sales', 'document.cancelled', _read),
+    heard: list[tuple[str, Any]] = [
+        ('document.completed', _read),
+        ('document.cancelled', _read),
     ]
-    purchasing = next(
-        (
-            module
-            for module in module_registry.get_all()
-            if module.metadata.name == 'purchase_orders'
-        ),
-        None,
-    )
-    if purchasing is not None:
-        orders = cast(Any, purchasing)
-        orders._context = context
-        heard += [
-            (
-                'purchase_orders',
-                'document.completed',
-                orders._handle_document_completed,
-            ),
-            (
-                'purchase_orders',
-                'document.cancelled',
-                orders._handle_document_cancelled,
-            ),
-        ]
-    heard += [
-        ('sales', event, source_reader(event, context)) for event in SOURCE_EVENTS
-    ]
-    # Each under its module's identity, as the loader's startup subscribes.
-    for module, event, handler in heard:
-        token = bind_module(module)
-        try:
+    heard += [(event, source_reader(event, context)) for event in SOURCE_EVENTS]
+    # Under the module's identity, as the loader's startup subscribes.
+    token = bind_module('sales')
+    try:
+        for event, handler in heard:
             event_bus.subscribe(event, handler)
-        finally:
-            reset_module(token)
+    finally:
+        reset_module(token)
     yield
-    for _, event, handler in heard:
+    for event, handler in heard:
         event_bus._listeners[event] = [
             entry
             for entry in event_bus._listeners.get(event, [])

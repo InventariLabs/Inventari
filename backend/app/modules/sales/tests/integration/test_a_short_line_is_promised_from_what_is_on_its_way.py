@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.models.item import Item
+from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
@@ -183,19 +184,36 @@ class TestAShortLineIsPromised:
         self,
         client: TestClient,
         headers: dict[str, str],
+        db_session: Session,
+        sales_org: Organization,
+        making: None,
+        supplier: Partner,
         customer: Partner,
         syrup: ProductTemplate,
-        trading: dict[str, Any],
+        shelf: StorageLocation,
     ) -> None:
-        offered = _supply(client, headers, syrup)
-        order = order_of(client, headers, customer, [stock_line(syrup, '130')])
+        run = planned_run(client, headers, syrup, shelf, '40', in_days(3))
+        confirmed_purchase(client, headers, supplier, syrup, '25', in_days(5))
+        sales_org.enabled_modules = [
+            name
+            for name in sales_org.enabled_modules
+            if name not in ('maker', 'purchase_orders')
+        ]
+        db_session.commit()
 
-        refused = client.post(
-            f'{API}/orders/{order["id"]}/lines/{order["lines"][0]["id"]}/promises',
-            headers=headers,
-            json={'source_type': 'new_run', 'quantity': '1', 'day': in_days(1)},
+        offered = _supply(client, headers, syrup)
+        order = order_of(client, headers, customer, [stock_line(syrup, '30')])
+        promises = (
+            f'{API}/orders/{order["id"]}/lines/{order["lines"][0]["id"]}/promises'
         )
+        refused = [
+            client.post(promises, headers=headers, json=body).status_code
+            for body in (
+                _from('run', run, '1'),
+                {'source_type': 'new_run', 'quantity': '1', 'day': in_days(1)},
+            )
+        ]
 
         assert offered['sources'] == []
         assert offered['can_plan_run'] is False
-        assert refused.status_code == 400, refused.text
+        assert refused == [400, 400]
