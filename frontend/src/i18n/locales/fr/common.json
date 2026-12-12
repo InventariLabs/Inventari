@@ -1548,7 +1548,9 @@
     "saved": "Produit enregistré",
     "saveFailed": "Impossible d'enregistrer le produit.",
     "shared": "Ce produit vient du catalogue partagé et ne peut pas être modifié.",
-    "hasRecords": "Ce produit a déjà des fiches de stock : il se modifie sur celles-ci.",
+    "hasRecords": "Ce produit a déjà des fiches de stock ; son stock et des détails comme son poids y sont modifiés.",
+    "usedUp": "Il n'en reste rien en stock ; son stock et des détails comme son poids se modifient sur l'enregistrement qui reste.",
+    "historyOnly": "Seul son historique de stock subsiste, il ne se modifie donc pas ici.",
     "openList": "Le chercher dans la liste des produits",
     "edit": "Modifier le produit {{name}}"
   },

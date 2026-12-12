@@ -1625,7 +1625,9 @@
     "saved": "Produkt zapisany",
     "saveFailed": "Nie udało się zapisać produktu.",
     "shared": "Ten produkt pochodzi ze wspólnego katalogu, więc nie można go zmienić.",
-    "hasRecords": "Ten produkt ma już pozycje w magazynie, więc edytuje się go na nich.",
+    "hasRecords": "Ten produkt ma już pozycje w magazynie; jego stan i szczegóły, takie jak waga, są tam zmieniane.",
+    "usedUp": "Nic z tego produktu nie ma na stanie; jego stan i szczegóły, takie jak waga, są zmieniane na rekordzie, który po nim został.",
+    "historyOnly": "Została po nim tylko historia magazynowa, więc nie zmienia się go tutaj.",
     "openList": "Znajdź go na liście produktów",
     "edit": "Edytuj produkt {{name}}"
   },
