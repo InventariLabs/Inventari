@@ -168,10 +168,13 @@
     },
     "removeNamed": "Remover a linha {{name}}",
     "editNamed": "Editar a linha {{name}}",
-    "searchFailed": "A pesquisa falhou"
+    "searchFailed": "A pesquisa falhou",
+    "needsPrice": "Este cliente não tem preço para este produto — introduza um"
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} já enviados: a quantidade não pode ser menor.",
+    "priceBeforeDiscount": "Preço líquido antes do desconto",
+    "priceHint": "O desconto abaixo aplica-se a este preço.",
     "note": "Nota da linha"
   },
   "end": {

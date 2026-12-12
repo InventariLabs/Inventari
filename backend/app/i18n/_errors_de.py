@@ -636,7 +636,7 @@ ERRORS_DE: ErrorMessages = {
     'sales_price_list_stale': 'Jemand anderes hat diese Preisliste geändert — laden Sie sie neu und versuchen Sie es erneut',
     'sales_terms_exist': 'Dieser Kunde hat bereits Konditionen — neu laden und bearbeiten',
     'sales_offer_expired': 'Dieses Angebot galt bis {date} — setzen Sie ein neues Datum, um es zu bestätigen',
-    'sales_tax_id_required': 'Tragen Sie die Steuernummer von {name} vor der Bestätigung ein — der Lagerbeleg braucht sie',
+    'sales_tax_id_required': 'Tragen Sie die Steuernummer von {name} ein oder markieren Sie den Kunden als Privatperson, bevor Sie bestätigen — der Lagerbeleg braucht eines von beiden',
     'sales_reservation_refused': 'Die Ware für {line} wurde inzwischen vergeben — prüfen Sie das Regal und bestätigen Sie erneut',
     'sales_state_forbids': 'Ein Auftrag im Zustand {status} lässt sich so nicht ändern',
     'sales_line_shipped': '{line} ist bereits versandt, daher lassen sich Preis und eine Menge unter der versandten nicht ändern',

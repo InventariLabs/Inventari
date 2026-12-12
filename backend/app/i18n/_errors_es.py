@@ -633,7 +633,7 @@ ERRORS_ES: ErrorMessages = {
     'sales_price_list_stale': 'Otra persona cambió esta lista de precios — vuelva a cargarla e inténtelo de nuevo',
     'sales_terms_exist': 'Este cliente ya tiene condiciones — vuelva a cargar y edítelas',
     'sales_offer_expired': 'Esta oferta era válida hasta el {date} — fije una fecha nueva para confirmarla',
-    'sales_tax_id_required': 'Añada el NIF de {name} antes de confirmar — el documento de almacén lo exige',
+    'sales_tax_id_required': 'Añada el NIF de {name} o marque al cliente como particular antes de confirmar — el documento de almacén exige uno de los dos',
     'sales_reservation_refused': 'La mercancía de {line} se tomó entretanto — revise el estante y confirme de nuevo',
     'sales_state_forbids': 'Un pedido en estado {status} no se puede cambiar así',
     'sales_line_shipped': '{line} ya se envió, así que su precio y una cantidad inferior a la enviada no se pueden cambiar',

@@ -300,7 +300,9 @@ async def update_line(
             await _lower_hold(
                 db, org_id, order, line.name, user_id, rows, before_hold - desired
             )
-        elif priced:
+            # The hold took rows off the WZ; the ones that stayed need the new price.
+            rows = await _hold_rows(db, org_id, order, line.id) if priced else []
+        if priced and rows:
             await _rewrite_price(db, org_id, order, line, data, sent, user_id, rows)
 
     if 'quantity' in sent and data.quantity is not None:

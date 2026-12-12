@@ -59,6 +59,20 @@ export function PaymentSheet({
   const value = amount.trim().replace(",", ".");
   const valid =
     value !== "" && Number(value) !== 0 && Number.isFinite(Number(value));
+  const save = () => {
+    add.mutate(
+      {
+        id: order.id,
+        data: {
+          amount: value,
+          paid_on: paidOn || undefined,
+          method: method.trim() || undefined,
+          note: note.trim() || undefined,
+        },
+      },
+      { onSuccess: onClose },
+    );
+  };
   return (
     <Sheet
       open
@@ -71,18 +85,7 @@ export function PaymentSheet({
         className="flex min-h-0 flex-1 flex-col"
         onSubmit={(event) => {
           event.preventDefault();
-          add.mutate(
-            {
-              id: order.id,
-              data: {
-                amount: value,
-                paid_on: paidOn || undefined,
-                method: method.trim() || undefined,
-                note: note.trim() || undefined,
-              },
-            },
-            { onSuccess: onClose },
-          );
+          save();
         }}
       >
         <SheetBody className="flex flex-col gap-4 p-4">
@@ -116,7 +119,7 @@ export function PaymentSheet({
           submitText={t("payment.save")}
           submitDisabled={!valid}
           onCancel={onClose}
-          onSubmit={() => undefined}
+          onSubmit={save}
         />
       </form>
     </Sheet>
@@ -141,6 +144,16 @@ export function EndSheet({
   const title = t(keys.title);
   const hint = t(keys.hint);
   const submitText = t(keys.submit);
+  const save = () =>
+    end.mutate(
+      {
+        id: order.id,
+        action,
+        version: order.version,
+        reason: reason.trim() || undefined,
+      },
+      { onSuccess: onClose },
+    );
   return (
     <Sheet open onClose={onClose} maxWidth="md" aria-label={title}>
       <SheetHeader title={title} onClose={onClose} />
@@ -148,15 +161,7 @@ export function EndSheet({
         className="flex min-h-0 flex-1 flex-col"
         onSubmit={(event) => {
           event.preventDefault();
-          end.mutate(
-            {
-              id: order.id,
-              action,
-              version: order.version,
-              reason: reason.trim() || undefined,
-            },
-            { onSuccess: onClose },
-          );
+          save();
         }}
       >
         <SheetBody className="flex flex-col gap-4 p-4">
@@ -174,7 +179,7 @@ export function EndSheet({
           submitText={submitText}
           submitDisabled={needReason && !reason.trim()}
           onCancel={onClose}
-          onSubmit={() => undefined}
+          onSubmit={save}
         />
       </form>
     </Sheet>
@@ -194,12 +199,35 @@ export function LineSheet({
   const { t } = useTranslation("sales");
   const update = useUpdateLine();
   const shipped = Number(line.quantity_shipped) > 0;
+  const storedPrice =
+    line.list_price === null ? "" : String(Number(line.list_price));
   const [quantity, setQuantity] = useState(String(Number(line.quantity)));
   const [discount, setDiscount] = useState(
     String(Number(line.discount_percent)),
   );
-  const [price, setPrice] = useState(line.unit_price ?? "");
+  const [price, setPrice] = useState(storedPrice);
   const [note, setNote] = useState(line.note ?? "");
+  const save = () => {
+    const data: Parameters<typeof update.mutate>[0]["data"] = {
+      version: order.version,
+    };
+    const typed = quantity.trim().replace(",", ".");
+    if (typed && Number(typed) !== Number(line.quantity)) data.quantity = typed;
+    if (!shipped) {
+      const off = discount.trim().replace(",", ".") || "0";
+      if (Number(off) !== Number(line.discount_percent)) {
+        data.discount_percent = off;
+      }
+      if (price !== storedPrice && price.trim() !== "") {
+        data.unit_price = price.trim().replace(",", ".");
+      }
+    }
+    if (note !== (line.note ?? "")) data.note = note;
+    update.mutate(
+      { id: order.id, lineId: line.id, data },
+      { onSuccess: onClose },
+    );
+  };
   return (
     <Sheet open onClose={onClose} maxWidth="md" aria-label={line.name}>
       <SheetHeader title={line.name} onClose={onClose} />
@@ -207,26 +235,7 @@ export function LineSheet({
         className="flex min-h-0 flex-1 flex-col"
         onSubmit={(event) => {
           event.preventDefault();
-          const data: Parameters<typeof update.mutate>[0]["data"] = {
-            version: order.version,
-          };
-          const typed = quantity.trim().replace(",", ".");
-          if (typed && Number(typed) !== Number(line.quantity))
-            data.quantity = typed;
-          if (!shipped) {
-            const off = discount.trim().replace(",", ".") || "0";
-            if (Number(off) !== Number(line.discount_percent)) {
-              data.discount_percent = off;
-            }
-            if (price !== (line.unit_price ?? "") && price.trim() !== "") {
-              data.unit_price = price.trim().replace(",", ".");
-            }
-          }
-          if (note !== (line.note ?? "")) data.note = note;
-          update.mutate(
-            { id: order.id, lineId: line.id, data },
-            { onSuccess: onClose },
-          );
+          save();
         }}
       >
         <SheetBody className="flex flex-col gap-4 p-4">
@@ -244,7 +253,8 @@ export function LineSheet({
             onChange={(event) => setQuantity(event.target.value)}
           />
           <Input
-            label={t("lines.netPrice")}
+            label={t("lineSheet.priceBeforeDiscount")}
+            description={t("lineSheet.priceHint")}
             inputMode="decimal"
             disabled={shipped}
             value={price}
@@ -269,7 +279,7 @@ export function LineSheet({
           cancelText={t("common.cancel")}
           submitText={t("common.save")}
           onCancel={onClose}
-          onSubmit={() => undefined}
+          onSubmit={save}
         />
       </form>
     </Sheet>
@@ -356,6 +366,31 @@ export function HeaderSheet({
   );
   const [note, setNote] = useState(order.note ?? "");
   const [invoice, setInvoice] = useState(order.external_invoice_number ?? "");
+  const save = () => {
+    const data: Parameters<typeof update.mutate>[0]["data"] = {
+      version: order.version,
+    };
+    if (promised !== (order.promised_date ?? "")) {
+      data.promised_date = promised || null;
+    }
+    if (reference !== (order.customer_reference ?? "")) {
+      data.customer_reference = reference || null;
+    }
+    if (address !== (order.delivery_address ?? "")) {
+      data.delivery_address = address || null;
+    }
+    if (
+      terms !==
+      (order.payment_terms_days == null ? "" : String(order.payment_terms_days))
+    ) {
+      data.payment_terms_days = terms === "" ? null : Number(terms);
+    }
+    if (note !== (order.note ?? "")) data.note = note || null;
+    if (invoice !== (order.external_invoice_number ?? "")) {
+      data.external_invoice_number = invoice.trim() || null;
+    }
+    update.mutate({ id: order.id, data }, { onSuccess: onClose });
+  };
   return (
     <Sheet
       open
@@ -368,31 +403,7 @@ export function HeaderSheet({
         className="flex min-h-0 flex-1 flex-col"
         onSubmit={(event) => {
           event.preventDefault();
-          const data: Parameters<typeof update.mutate>[0]["data"] = {
-            version: order.version,
-          };
-          if (promised !== (order.promised_date ?? "")) {
-            data.promised_date = promised || null;
-          }
-          if (reference !== (order.customer_reference ?? "")) {
-            data.customer_reference = reference || null;
-          }
-          if (address !== (order.delivery_address ?? "")) {
-            data.delivery_address = address || null;
-          }
-          if (
-            terms !==
-            (order.payment_terms_days == null
-              ? ""
-              : String(order.payment_terms_days))
-          ) {
-            data.payment_terms_days = terms === "" ? null : Number(terms);
-          }
-          if (note !== (order.note ?? "")) data.note = note || null;
-          if (invoice !== (order.external_invoice_number ?? "")) {
-            data.external_invoice_number = invoice.trim() || null;
-          }
-          update.mutate({ id: order.id, data }, { onSuccess: onClose });
+          save();
         }}
       >
         <SheetBody className="flex flex-col gap-4 p-4">
@@ -434,7 +445,7 @@ export function HeaderSheet({
           cancelText={t("common.cancel")}
           submitText={t("common.save")}
           onCancel={onClose}
-          onSubmit={() => undefined}
+          onSubmit={save}
         />
       </form>
     </Sheet>

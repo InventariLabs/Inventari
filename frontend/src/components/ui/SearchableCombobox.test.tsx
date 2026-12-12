@@ -594,5 +594,37 @@ describe("SearchableCombobox panel placement", () => {
 
       expect(onChange).not.toHaveBeenCalled();
     });
+
+    it("picks the first row once the answer to the Entered query arrives", () => {
+      // A scanner sends the code and Enter together: the pick has to be the
+      // first row of that code's answer, not of the previous list.
+      const onChange = vi.fn();
+      const onSearchChange = vi.fn();
+      const { rerender } = render(
+        <SearchableCombobox
+          {...baseProps}
+          onChange={onChange}
+          onSearchChange={onSearchChange}
+          loading
+        />,
+      );
+      fireEvent.click(screen.getByRole("combobox"));
+      fireEvent.change(screen.getByRole("textbox"), {
+        target: { value: "app" },
+      });
+      fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
+      expect(onChange).not.toHaveBeenCalled();
+
+      rerender(
+        <SearchableCombobox
+          {...baseProps}
+          options={[{ id: "apple", name: "Apple" }]}
+          onChange={onChange}
+          onSearchChange={onSearchChange}
+        />,
+      );
+
+      expect(onChange).toHaveBeenCalledWith("apple");
+    });
   });
 });

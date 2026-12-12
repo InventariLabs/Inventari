@@ -59,7 +59,10 @@ class TestConfirmingHoldsTheGoodsTheWayTheWarehouseWould:
         )
         assert refused.status_code == 400, refused.text
         assert refused.json()['detail']['code'] == 'SALES_TAX_ID_REQUIRED'
-        assert 'Café Aroma' in refused.json()['detail']['message']
+        message = refused.json()['detail']['message']
+        assert 'Café Aroma' in message
+        assert 'tax id' in message
+        assert 'private person' in message
         assert _documents_of_type(db_session, sales_org) == 0
         assert read(client, headers, offer['id'])['status'] == 'OFFER'
 

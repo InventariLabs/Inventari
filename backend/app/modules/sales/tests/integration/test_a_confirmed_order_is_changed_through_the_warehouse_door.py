@@ -58,6 +58,31 @@ class TestAConfirmedOrderIsChangedThroughTheWarehouseDoor:
                 )
         assert held == 45
 
+    def test_lowering_a_quantity_and_changing_the_price_changes_both_on_the_wz(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        customer: Partner,
+        syrup: ProductTemplate,
+        stocked: Item,
+        trading: dict[str, Any],
+    ) -> None:
+        order = order_of(client, headers, customer, [stock_line(syrup, '30')])
+        changed = _patch_line(client, headers, order, quantity='20', unit_price='20')
+        assert changed.status_code == 200, changed.text
+        body = changed.json()
+        line = body['lines'][0]
+        assert line['quantity'] == '20.000'
+        assert line['unit_price'] == '20.00'
+        assert line['line_net'] == '400.00'
+        document = client.get(
+            f'{DOCUMENTS}/{order["documents"][0]["document_id"]}', headers=headers
+        ).json()
+        assert [
+            (Decimal(wz_line['expected_quantity']), Decimal(wz_line['unit_price']))
+            for wz_line in document['lines']
+        ] == [(Decimal('20.000'), Decimal('20.000000'))]
+
     def test_a_save_made_on_an_older_copy_is_refused_with_a_conflict(
         self,
         client: TestClient,

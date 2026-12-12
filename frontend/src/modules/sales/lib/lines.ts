@@ -46,10 +46,15 @@ export function payloadOf(line: LineDraft): LineInput | null {
     };
   }
   if (!line.product) return null;
+  const price =
+    line.product.price === null ? line.unitPrice.trim().replace(",", ".") : "";
   return {
     product_template_id: line.product.id,
     quantity,
     discount_percent: discount,
+    // A product nothing prices for this customer takes a typed price; the
+    // server resolves it from the customer's prices when this stays empty.
+    ...(price ? { unit_price: price } : {}),
   };
 }
 

@@ -168,10 +168,13 @@
     },
     "removeNamed": "Remove line {{name}}",
     "editNamed": "Edit line {{name}}",
-    "searchFailed": "The search failed"
+    "searchFailed": "The search failed",
+    "needsPrice": "This customer has no price for it — type one"
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} already shipped: the quantity cannot go below it.",
+    "priceBeforeDiscount": "Net price before discount",
+    "priceHint": "The discount below applies to this price.",
     "note": "Note on the line"
   },
   "end": {

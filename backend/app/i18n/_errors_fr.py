@@ -632,7 +632,7 @@ ERRORS_FR: ErrorMessages = {
     'sales_price_list_stale': 'Quelqu’un d’autre a modifié cette liste de prix — rechargez-la et réessayez',
     'sales_terms_exist': 'Ce client a déjà des conditions — rechargez et modifiez-les',
     'sales_offer_expired': 'Cette offre était valable jusqu’au {date} — fixez une nouvelle date pour la confirmer',
-    'sales_tax_id_required': 'Renseignez le numéro de TVA de {name} avant de confirmer — le bon de stock l’exige',
+    'sales_tax_id_required': 'Renseignez le numéro de TVA de {name} ou marquez le client comme particulier avant de confirmer — le bon de stock exige l’un des deux',
     'sales_reservation_refused': 'La marchandise de {line} a été prise entre-temps — vérifiez l’étagère et confirmez à nouveau',
     'sales_state_forbids': 'Une commande à l’état {status} ne peut pas être modifiée ainsi',
     'sales_line_shipped': '{line} est déjà expédiée : son prix et une quantité inférieure à l’expédiée ne peuvent pas changer',

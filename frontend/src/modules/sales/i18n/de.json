@@ -168,10 +168,13 @@
     },
     "removeNamed": "Position {{name}} entfernen",
     "editNamed": "Position {{name}} bearbeiten",
-    "searchFailed": "Die Suche ist fehlgeschlagen"
+    "searchFailed": "Die Suche ist fehlgeschlagen",
+    "needsPrice": "Dieser Kunde hat keinen Preis dafür — tragen Sie einen ein"
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} bereits geliefert: die Menge darf nicht darunter fallen.",
+    "priceBeforeDiscount": "Nettopreis vor Rabatt",
+    "priceHint": "Der Rabatt unten gilt für diesen Preis.",
     "note": "Notiz zur Position"
   },
   "end": {

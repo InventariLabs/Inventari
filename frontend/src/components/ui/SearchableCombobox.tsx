@@ -211,6 +211,20 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
 }) => {
   const { t } = useTranslation("common");
   const waiting = Boolean(loading) && visibleOptions.length === 0;
+  // A scan ends with Enter before the server's answer is back. The rows on
+  // screen are not the answer to this query yet, so the pick waits: the query
+  // is remembered and the first row of its answer is taken when it lands. A
+  // query typed past it drops the pending pick.
+  const pendingPick = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (loading || pendingPick.current === null) return;
+    if (pendingPick.current !== searchQuery) {
+      pendingPick.current = null;
+      return;
+    }
+    pendingPick.current = null;
+    if (visibleOptions.length > 0) handleSelect(visibleOptions[0].id);
+  }, [loading, searchQuery, visibleOptions, handleSelect]);
   return (
     <>
       <div className="flex items-center justify-between p-3 border-b border-border shrink-0">
@@ -242,11 +256,17 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
               // The sheet renders inside the form it belongs to, so a bare
               // Enter here would submit that form with the field still
               // unanswered. Enter takes the first match instead — what the
-              // phone keyboard's "Go" key is asking for anyway.
+              // phone keyboard's "Go" key is asking for anyway. While the
+              // answer is still on its way it is remembered and taken when
+              // it arrives: a scanner ends the code with Enter before the
+              // search has answered.
               if (e.key !== "Enter") return;
               e.preventDefault();
-              if (!loading && visibleOptions.length > 0)
-                handleSelect(visibleOptions[0].id);
+              if (loading) {
+                pendingPick.current = searchQuery;
+                return;
+              }
+              if (visibleOptions.length > 0) handleSelect(visibleOptions[0].id);
             }}
             placeholder={searchPlaceholder}
             className="w-full h-11 md:h-10 pl-9 pr-9 bg-surface border border-border rounded-lg outline-none focus:border-primary-500 focus:bg-surface-card transition-all text-sm"

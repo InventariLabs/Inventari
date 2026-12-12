@@ -31,6 +31,19 @@ export function TermsForm({
   const [listId, setListId] = useState(terms?.price_list_id ?? "");
   const [days, setDays] = useState(terms?.payment_terms_days?.toString() ?? "");
   const [address, setAddress] = useState(terms?.delivery_address ?? "");
+  const submit = () =>
+    save.mutate(
+      {
+        partnerId,
+        data: {
+          price_list_id: listId || null,
+          payment_terms_days: days.trim() ? Number(days) : null,
+          delivery_address: address.trim() || null,
+          version: terms?.version,
+        },
+      },
+      { onSuccess: onClose },
+    );
   return (
     <Sheet open onClose={onClose} maxWidth="md" aria-label={t("partner.terms")}>
       <SheetHeader title={t("partner.terms")} onClose={onClose} />
@@ -38,18 +51,7 @@ export function TermsForm({
         className="flex min-h-0 flex-1 flex-col"
         onSubmit={(event) => {
           event.preventDefault();
-          save.mutate(
-            {
-              partnerId,
-              data: {
-                price_list_id: listId || null,
-                payment_terms_days: days.trim() ? Number(days) : null,
-                delivery_address: address.trim() || null,
-                version: terms?.version,
-              },
-            },
-            { onSuccess: onClose },
-          );
+          submit();
         }}
       >
         <SheetBody className="flex flex-col gap-4 p-4">
@@ -89,7 +91,7 @@ export function TermsForm({
           cancelText={t("common.cancel")}
           submitText={t("common.save")}
           onCancel={onClose}
-          onSubmit={() => undefined}
+          onSubmit={submit}
         />
       </form>
     </Sheet>
