@@ -1168,8 +1168,11 @@
       "expired": "venceu em {{date}} · {{quantity}}",
       "expiring": "vence em {{date}} · {{quantity}}",
       "low": "estoque baixo · {{quantity}} (mínimo {{minimum}})",
+      "lowStock": "estoque baixo",
       "out": "esgotado · mínimo {{minimum}}",
       "summaryInAll": "No total: {{summary}}",
+      "cardShown_one": "{{shown}} de {{count}} registo neste cartão",
+      "cardShown_other": "{{shown}} de {{count}} registos neste cartão",
       "showAll_one": "Mostrar todos os {{count}}",
       "showAll_other": "Mostrar todos os {{count}}"
     },

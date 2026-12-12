@@ -1170,8 +1170,11 @@
       "expired": "expired {{date}} · {{quantity}}",
       "expiring": "expires {{date}} · {{quantity}}",
       "low": "low stock · {{quantity}} (minimum {{minimum}})",
+      "lowStock": "low stock",
       "out": "none left · minimum {{minimum}}",
       "summaryInAll": "In all: {{summary}}",
+      "cardShown_one": "{{shown}} of {{count}} record on this card",
+      "cardShown_other": "{{shown}} of {{count}} records on this card",
       "showAll_one": "Show all {{count}}",
       "showAll_other": "Show all {{count}}"
     },

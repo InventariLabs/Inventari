@@ -181,6 +181,16 @@ describe("AttentionCard with something to report", () => {
     expect(screen.queryByRole("button", { name: "Show all 4" })).toBeNull();
   });
 
+  it("says when it holds fewer rows than the heading counts", () => {
+    renderCard({ totalCount: 6 });
+    expect(screen.getByText("4 of 6 records on this card")).toBeInTheDocument();
+  });
+
+  it("says nothing when every counted record has a row", () => {
+    renderCard({ totalCount: 4 });
+    expect(screen.queryByText(/on this card/)).toBeNull();
+  });
+
   it("opens a record from the name's link, and from nowhere else on the row", async () => {
     // React delegates onClick, so a clickable div carries no attribute to find
     // in the DOM. Only clicking it can tell.

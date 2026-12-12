@@ -106,6 +106,13 @@ interface AttentionCardProps {
    * shows the rest here. Without it the rest is the link's to show.
    */
   showAllLabel?: string;
+  /**
+   * How many records the heading counts. A capped list, or a product whose
+   * records fell outside it, can leave the card holding fewer rows than the
+   * heading names; the card then says so instead of leaving the number to
+   * speak for rows that are not under it.
+   */
+  totalCount?: number;
 }
 
 /**
@@ -124,6 +131,7 @@ export function AttentionCard({
   actions,
   maxItems = 5,
   showAllLabel,
+  totalCount,
 }: AttentionCardProps) {
   const { t } = useTranslation("common");
   const [showAll, setShowAll] = useState(false);
@@ -220,6 +228,14 @@ export function AttentionCard({
         >
           {showAllLabel}
         </Button>
+      )}
+      {busy && totalCount != null && sorted.length < totalCount && (
+        <p className="mt-1 text-xs text-on-secondary">
+          {t("dashboard.attention.cardShown", {
+            shown: sorted.length,
+            count: totalCount,
+          })}
+        </p>
       )}
     </Card>
   );

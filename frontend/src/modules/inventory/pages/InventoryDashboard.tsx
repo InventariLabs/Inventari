@@ -131,12 +131,13 @@ export default function InventoryDashboard() {
         linkLabel={t("common:dashboard.viewAll")}
         // Every record the heading counts, not every record there is.
         linkHref="/inventory/items?filter=needs-attention"
-        // The link opens the list, not the rows above it. Without this, a
-        // count of seven over five visible rows left two records — and the
-        // short product among them — with nothing on the card saying so.
+        // The link opens the list, not the rows above it. The card offers
+        // the rows past the fifth itself, and says when even those stop
+        // short of the heading's count (a capped read, or a product the
+        // lists hand over in fewer rows than the records it is counted by).
         // A count built while a read is still coming, or after one failed,
-        // is not the whole set, so the button waits for each read to answer:
-        // the attention lists and the location tree the zones come from.
+        // is not the whole set, so both wait for each read to answer: the
+        // attention lists and the location tree the zones come from.
         showAllLabel={
           isTreePending ||
           isTreeError ||
@@ -146,6 +147,14 @@ export default function InventoryDashboard() {
             : t("common:dashboard.attention.showAll", {
                 count: attentionItems.length,
               })
+        }
+        totalCount={
+          isTreePending ||
+          isTreeError ||
+          attention.isLoading ||
+          attention.isError
+            ? undefined
+            : attention.count
         }
         quiet={{
           okText: t("common:dashboard.attention.quiet"),

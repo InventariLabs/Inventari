@@ -1170,8 +1170,11 @@
       "expired": "caducado el {{date}} · {{quantity}}",
       "expiring": "caduca el {{date}} · {{quantity}}",
       "low": "stock bajo · {{quantity}} (mínimo {{minimum}})",
+      "lowStock": "stock bajo",
       "out": "agotado · mínimo {{minimum}}",
       "summaryInAll": "En total: {{summary}}",
+      "cardShown_one": "{{shown}} de {{count}} registro en esta tarjeta",
+      "cardShown_other": "{{shown}} de {{count}} registros en esta tarjeta",
       "showAll_one": "Mostrar los {{count}}",
       "showAll_other": "Mostrar los {{count}}"
     },
