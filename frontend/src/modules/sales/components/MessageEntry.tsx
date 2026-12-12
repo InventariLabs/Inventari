@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
-import { MessageSquare } from "lucide-react";
+import { ClipboardPaste } from "lucide-react";
 
 import { Button, useCanWrite } from "@/module-sdk";
 
@@ -41,7 +41,7 @@ export function MessageEntry({
         <h2 className="m-0 text-base font-semibold">{t("new.customer")}</h2>
         {canDraft ? (
           <Button variant="outline" onClick={() => setOpen(true)}>
-            <MessageSquare className="mr-1.5 h-4 w-4" />
+            <ClipboardPaste className="mr-1.5 h-4 w-4" />
             {t("message.button")}
           </Button>
         ) : null}

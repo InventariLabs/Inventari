@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ClipboardList, MessageSquare, Plus } from "lucide-react";
+import { ClipboardList, ClipboardPaste, Plus } from "lucide-react";
 
 import {
   Badge,
@@ -73,7 +73,7 @@ export default function StartPage() {
                   to="/sales/orders/new?from_message=1"
                   className={buttonVariants({ variant: "outline" })}
                 >
-                  <MessageSquare className="mr-1.5 h-4 w-4" />
+                  <ClipboardPaste className="mr-1.5 h-4 w-4" />
                   {t("message.button")}
                 </Link>
               ) : null}
