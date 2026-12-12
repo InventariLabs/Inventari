@@ -35,9 +35,18 @@ RUN npm ci && chown -R node:node /app
 # lock fixed one such drift, but the command that caused it was still
 # here). `npm ci` never writes the lock; on a drift it refuses, and the
 # refusal below says which file to regenerate on the host.
+#
+# The primary dev stack and the isolated one bind this same directory, so both
+# containers reach the startup install within moments of each other. The
+# freshness check and the install run under a lock on package.json, which the
+# bind mount makes common to them, and the lock is released before the dev
+# server starts: the second container waits, finds node_modules fresh, and
+# starts without installing over the first. Two `npm ci` runs at once delete
+# each other's node_modules (ENOTEMPTY on recharts), and the failure is not a
+# lock drift, so only npm's own out-of-sync refusal gets that message below.
 
 USER node
 
 EXPOSE 5173
 
-CMD ["sh", "-c", "if [ ! -d node_modules/.bin ] || [ package-lock.json -nt node_modules ] || [ package.json -nt node_modules ]; then echo '[frontend] installing dependencies with npm ci...'; if ! npm ci --no-audit --no-fund; then echo '[frontend] npm ci refused: package-lock.json is out of sync with package.json. Regenerate the lock on the host and commit it — the container does not write it.' >&2; exit 1; fi; fi; exec npm run dev"]
+CMD ["sh", "-c", "exec 9<package.json; flock 9; if [ ! -d node_modules/.bin ] || [ package-lock.json -nt node_modules ] || [ package.json -nt node_modules ]; then echo '[frontend] installing dependencies with npm ci...'; if out=$(npm ci --no-audit --no-fund 2>&1); then [ -z \"$out\" ] || printf '%s\\n' \"$out\"; else printf '%s\\n' \"$out\" >&2; case \"$out\" in *'can only install packages when your package.json and package-lock.json'*) echo '[frontend] npm ci refused: package-lock.json is out of sync with package.json. Regenerate the lock on the host and commit it — the container does not write it.' >&2 ;; *) echo '[frontend] npm ci failed; see the output above. The dev server was not started.' >&2 ;; esac; exit 1; fi; fi; exec 9<&-; exec npm run dev"]
