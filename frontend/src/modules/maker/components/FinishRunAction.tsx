@@ -129,6 +129,20 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
   });
   useFormGuard(asking && holdsWork, t("create.guardName"));
 
+  // With nothing on the shelf yet the plan is all there is to hold the
+  // figure against; a run from ingredients has an estimate instead.
+  const planned = formatQuantityLocalized(
+    t,
+    order.planned_qty,
+    order.output_uom_symbol,
+  );
+  let qtyHint = order.from_ingredients
+    ? t("progress.finishQtyEstimated", { planned })
+    : t("progress.finishQtyHint", { planned });
+  if (portions.length > 0) {
+    qtyHint = t("progress.finishQtyPortions", { sum: portionsSum });
+  }
+
   // Every opening starts from empty fields: a refused or cancelled attempt
   // leaves nothing behind to be confirmed again by accident.
   function open() {
@@ -200,11 +214,7 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
             placeholder={portions.length > 0 ? portionsSum : undefined}
             data-testid="maker-finish-actual-qty-input"
           />
-          <p className="text-xs text-on-muted">
-            {portions.length > 0
-              ? t("progress.finishQtyPortions", { sum: portionsSum })
-              : t("progress.finishQtyHint")}
-          </p>
+          <p className="text-xs text-on-muted">{qtyHint}</p>
           <ClosingLossNote order={order} used={used.amounts} made={made} />
           {overproduction.notice}
           <BestBeforeField
