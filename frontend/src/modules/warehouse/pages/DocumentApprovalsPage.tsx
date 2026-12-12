@@ -389,7 +389,12 @@ function ApprovalRequestCard({
                   {t("approvalsQueue.requester")}
                 </span>
                 <span className="text-xs font-normal text-on-muted">
-                  · {formatRecentMoment(approval.created_at)}
+                  {/* A phone wraps this row, and the dot would open the
+                      line with nothing to separate. */}
+                  <span aria-hidden="true" className="hidden sm:inline">
+                    ·{" "}
+                  </span>
+                  {formatRecentMoment(approval.created_at)}
                 </span>
               </p>
             )}

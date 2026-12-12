@@ -14,6 +14,7 @@ import { ManualTab } from "../components/quick-add/ManualTab";
 import { UnitChoiceDialog } from "../components/UnitChoiceDialog";
 import CategoryCreateModal from "../components/CategoryCreateModal";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
+import { useBackToScreen } from "@/module-sdk";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 
@@ -23,6 +24,7 @@ export default function AddItemPage() {
   const [searchParams] = useSearchParams();
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("items");
+  const backToList = useBackToScreen("/inventory/items");
 
   const [showNewCategoryForm, setShowNewCategoryForm] = useState(false);
   // The name typed into the location picker's search, when the reader asked
@@ -78,7 +80,8 @@ export default function AddItemPage() {
     initialStorageId,
     initialData,
     contextTag,
-    onSuccess: () => navigate("/inventory/items"),
+    // The form is finished: Back from the list must not open it again, blank.
+    onSuccess: backToList,
   });
 
   useEffect(() => {

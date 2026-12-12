@@ -28,7 +28,10 @@ import { heldBatchNamed } from "@/modules/maker/lib/runBatches";
 import { useProposedBestBefore } from "@/modules/maker/hooks/useProposedBestBefore";
 import { useFinishProduction } from "@/modules/maker/hooks/useProduction";
 import { useUsedIngredients } from "@/modules/maker/hooks/useUsedIngredients";
-import { UsedIngredientsFields } from "@/modules/maker/components/UsedIngredientsFields";
+import {
+  UsedConfirmation,
+  UsedIngredientsFields,
+} from "@/modules/maker/components/UsedIngredientsFields";
 import { rowsFromLines } from "@/modules/maker/lib/usedIngredients";
 import { closingLoss } from "@/modules/maker/lib/closingLoss";
 import { weight } from "@/modules/maker/lib/weight";
@@ -190,47 +193,63 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
         onConfirm={confirm}
         onCancel={() => setAsking(false)}
       >
-        <div className="space-y-3 py-2 max-h-[55vh] overflow-y-auto pr-1">
-          <Input
-            label={t("progress.finishQty")}
-            suffix={unitLabel(t, order.output_uom_symbol) || undefined}
-            inputMode="decimal"
-            value={qtyText}
-            onChange={(e) => setQty(e.target.value)}
-            placeholder={portions.length > 0 ? portionsSum : undefined}
-            data-testid="maker-finish-actual-qty-input"
-          />
-          <p className="text-xs text-on-muted">
-            {portions.length > 0
-              ? t("progress.finishQtyPortions", { sum: portionsSum })
-              : t("progress.finishQtyHint")}
-          </p>
-          <ClosingLossNote order={order} used={used.amounts} made={made} />
-          {overproduction.notice}
-          <BestBeforeField
-            id="maker-finish-best-before"
-            value={bestBefore.value}
-            onChange={bestBefore.set}
-            min={day || undefined}
-            shelfLifeDays={order.shelf_life_days}
-          />
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1">
-              <DateInput
-                label={t("progress.finishDay")}
-                value={day}
-                max={todayIso()}
-                onChange={setDay}
-              />
-              <PastDayNote day={day} />
-            </div>
-            <RunBatchField
-              id="maker-finish-batch"
-              value={lot}
-              onChange={setLot}
-              day={day}
-              named={Boolean(order.output_lot_name)}
+        {/* The fields scroll. What the confirm button waits for, and would
+            be out of view among them, stays beside the buttons. */}
+        <div className="flex max-h-[55vh] flex-col gap-3 py-2">
+          <div className="min-h-0 space-y-3 overflow-y-auto pr-1">
+            <Input
+              label={t("progress.finishQty")}
+              suffix={unitLabel(t, order.output_uom_symbol) || undefined}
+              inputMode="decimal"
+              value={qtyText}
+              onChange={(e) => setQty(e.target.value)}
+              placeholder={portions.length > 0 ? portionsSum : undefined}
+              data-testid="maker-finish-actual-qty-input"
             />
+            <p className="text-xs text-on-muted">
+              {portions.length > 0
+                ? t("progress.finishQtyPortions", { sum: portionsSum })
+                : t("progress.finishQtyHint")}
+            </p>
+            <ClosingLossNote order={order} used={used.amounts} made={made} />
+            {overproduction.notice}
+            <BestBeforeField
+              id="maker-finish-best-before"
+              value={bestBefore.value}
+              onChange={bestBefore.set}
+              min={day || undefined}
+              shelfLifeDays={order.shelf_life_days}
+            />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <DateInput
+                  label={t("progress.finishDay")}
+                  value={day}
+                  max={todayIso()}
+                  onChange={setDay}
+                />
+                <PastDayNote day={day} />
+              </div>
+              <RunBatchField
+                id="maker-finish-batch"
+                value={lot}
+                onChange={setLot}
+                day={day}
+                named={Boolean(order.output_lot_name)}
+              />
+            </div>
+            {used.rows.length > 0 && (
+              <Disclosure
+                title={t("progress.usedFold")}
+                data-testid="maker-finish-used-fold"
+              >
+                <UsedIngredientsFields
+                  used={used}
+                  finishing
+                  confirmationElsewhere
+                />
+              </Disclosure>
+            )}
           </div>
           {heldBatch && (
             <HeldBatchConfirm
@@ -241,14 +260,7 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
               }
             />
           )}
-          {used.rows.length > 0 && (
-            <Disclosure
-              title={t("progress.usedFold")}
-              data-testid="maker-finish-used-fold"
-            >
-              <UsedIngredientsFields used={used} finishing />
-            </Disclosure>
-          )}
+          <UsedConfirmation used={used} />
         </div>
       </ConfirmDialog>
     </>
@@ -328,7 +340,7 @@ function HeldBatchConfirm({
   return (
     <div
       role="alert"
-      className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-on-warning space-y-2"
+      className="shrink-0 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-on-warning space-y-2"
       data-testid="maker-finish-held-batch"
     >
       <HoldNote batch={batch} />
