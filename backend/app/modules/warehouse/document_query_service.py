@@ -268,9 +268,10 @@ async def _attach_returnable(db: AsyncSession, org_id: UUID, doc: Document) -> N
     service refuses anything past the remainder. The same rule the service
     applies, asked once for the whole document.
 
-    A receipt's ceiling is also what its record still holds, and a draft can
-    be what holds a line: both are named so the correction window can say why
-    it offers less than the line executed.
+    A receipt's ceiling is also what its record still holds less what the
+    restatements not yet applied claim, and a draft can be what holds a line:
+    both are named so the correction window can say why it offers less than
+    the line executed.
     """
     if doc.status != DocumentStatus.COMPLETED.value:
         return

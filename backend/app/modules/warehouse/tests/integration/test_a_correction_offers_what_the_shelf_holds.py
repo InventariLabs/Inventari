@@ -64,6 +64,62 @@ def _receipt(
     return cast(dict[str, Any], read.json())
 
 
+def _receipt_of_lines(
+    client: TestClient,
+    headers: dict[str, str],
+    partner: Partner,
+    target: StorageLocation,
+    lines: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """A completed receipt of several lines, read back through the endpoint."""
+    created = create_document(
+        client,
+        headers,
+        {
+            'type': 'IN',
+            'partner_id': str(partner.id),
+            'target_location_id': str(target.id),
+            'lines': lines,
+        },
+    )
+    confirm_document(client, headers, created['id'])
+    complete_document(client, headers, created['id'])
+    read = client.get(f'{DOCUMENTS}/{created["id"]}', headers=headers)
+    assert read.status_code == status.HTTP_200_OK, read.text
+    return cast(dict[str, Any], read.json())
+
+
+def _leave_on_shelf(
+    db_session: Session, receipt: dict[str, Any], quantities: list[str]
+) -> None:
+    """Take each receipt line's record down to what is left after issues."""
+    for line, quantity in zip(receipt['lines'], quantities, strict=True):
+        record = db_session.get(Item, UUID(line['item_id']))
+        assert record is not None
+        record.quantity = Decimal(quantity)
+    db_session.commit()
+
+
+def _correct_many(
+    client: TestClient,
+    headers: dict[str, str],
+    original: dict[str, Any],
+    deltas: dict[int, str],
+) -> Any:
+    return client.post(
+        '/api/v1/warehouse/corrections',
+        headers=headers,
+        json={
+            'corrects_document_id': original['id'],
+            'reason_code': 'DATA_ENTRY_ERROR',
+            'lines': [
+                {'original_line_number': line_number, 'quantity_delta': delta}
+                for line_number, delta in deltas.items()
+            ],
+        },
+    )
+
+
 def _correct(
     client: TestClient,
     headers: dict[str, str],
@@ -218,3 +274,135 @@ class TestARefusedDraftCanBeRemovedByItsAuthor:
         assert removed.status_code == status.HTTP_204_NO_CONTENT, removed.text
         gone = client.get(f'{DOCUMENTS}/{draft["id"]}', headers=doc_auth_headers)
         assert gone.status_code == status.HTTP_404_NOT_FOUND, gone.text
+
+
+@pytest.mark.integration
+class TestTheCeilingNetsTheDraftThatHoldsTheLine:
+    def test_a_draft_lowers_what_the_shelf_offers(
+        self,
+        client: TestClient,
+        h: Any,
+        doc_auth_headers: dict[str, str],
+        doc_org: Organization,
+        doc_partner: Partner,
+        doc_target_location: StorageLocation,
+        db_session: Session,
+    ) -> None:
+        grams = h.get_uom('g')
+        kilos = h.get_uom('kg')
+        pieces = h.get_uom('pcs')
+        coffee = h.create_template(
+            doc_org,
+            name='Coffee beans',
+            barcode='5907777123456',
+            uom_id=str(grams.id),
+        )
+        tea = h.create_template(
+            doc_org,
+            name='Green tea',
+            barcode='5907777123457',
+            uom_id=str(pieces.id),
+        )
+        receipt = _receipt_of_lines(
+            client,
+            doc_auth_headers,
+            doc_partner,
+            doc_target_location,
+            [
+                {
+                    'product_template_id': str(coffee.id),
+                    'expected_quantity': '5',
+                    'uom_id': str(kilos.id),
+                },
+                {
+                    'product_template_id': str(tea.id),
+                    'expected_quantity': '20',
+                    'uom_id': str(pieces.id),
+                },
+            ],
+        )
+        # Issued since: 2.3 kg of coffee and 5 pieces of tea are left.
+        _leave_on_shelf(db_session, receipt, ['2300', '5'])
+
+        drafted = _correct_many(
+            client,
+            doc_auth_headers,
+            receipt,
+            {
+                receipt['lines'][0]['line_number']: '-2',
+                receipt['lines'][1]['line_number']: '-3',
+            },
+        )
+        assert drafted.status_code == status.HTTP_201_CREATED, drafted.text
+        draft = drafted.json()
+
+        read = client.get(f'{DOCUMENTS}/{receipt["id"]}', headers=doc_auth_headers)
+        assert read.status_code == status.HTTP_200_OK, read.text
+        coffee_line, tea_line = read.json()['lines']
+
+        # The draft is already promised 2 of the 2.3 kg on hand and 3 of the
+        # 5 pieces, so a second correction may take only the rest.
+        assert Decimal(coffee_line['returnable_quantity']) == Decimal('0.3')
+        assert Decimal(coffee_line['returnable_on_shelf']) == Decimal('2.3')
+        assert Decimal(tea_line['returnable_quantity']) == Decimal('2')
+        assert Decimal(tea_line['returnable_on_shelf']) == Decimal('5')
+        for line in (coffee_line, tea_line):
+            assert line['returnable_held_by'] == {
+                'id': draft['id'],
+                'number': draft['number'],
+                'type': 'CORRECTION',
+                'status': 'DRAFT',
+            }
+
+    def test_a_second_correction_cannot_take_what_the_draft_holds(
+        self,
+        client: TestClient,
+        h: Any,
+        doc_auth_headers: dict[str, str],
+        doc_org: Organization,
+        doc_partner: Partner,
+        doc_target_location: StorageLocation,
+        db_session: Session,
+    ) -> None:
+        grams = h.get_uom('g')
+        kilos = h.get_uom('kg')
+        coffee = h.create_template(
+            doc_org,
+            name='Coffee beans',
+            barcode='5907777123456',
+            uom_id=str(grams.id),
+        )
+        receipt = _receipt(
+            client,
+            doc_auth_headers,
+            doc_partner,
+            doc_target_location,
+            coffee,
+            quantity='5',
+            uom_id=str(kilos.id),
+        )
+        _leave_on_shelf(db_session, receipt, ['2300'])
+
+        drafted = _correct(client, doc_auth_headers, receipt, '-2')
+        assert drafted.status_code == status.HTTP_201_CREATED, drafted.text
+        draft = drafted.json()
+
+        # 2.3 kg cannot come off a record the draft already takes 2 kg from.
+        refused = _correct(client, doc_auth_headers, receipt, '-2.3')
+        assert refused.status_code == status.HTTP_400_BAD_REQUEST, refused.text
+        assert refused.json()['detail']['code'] == 'DOCUMENT_CORRECTION_BELOW_ZERO'
+
+        # The offered 0.3 kg is what can still be applied, and both
+        # corrections then fit the record in either order.
+        applied = _correct(client, doc_auth_headers, receipt, '-0.3')
+        assert applied.status_code == status.HTTP_201_CREATED, applied.text
+        later = applied.json()
+        confirm_document(client, doc_auth_headers, later['id'])
+        complete_document(client, doc_auth_headers, later['id'])
+        confirm_document(client, doc_auth_headers, draft['id'])
+        complete_document(client, doc_auth_headers, draft['id'])
+
+        db_session.expire_all()
+        record = db_session.get(Item, UUID(receipt['lines'][0]['item_id']))
+        assert record is not None
+        assert record.quantity == Decimal('0')

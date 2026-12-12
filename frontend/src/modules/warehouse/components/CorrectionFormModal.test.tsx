@@ -181,6 +181,36 @@ describe("CorrectionFormModal", () => {
     ).toBeInTheDocument();
   });
 
+  it("names the draft and the shelf that share what the line still offers", () => {
+    const base = makeDocument();
+    const document = makeDocument({
+      lines: [
+        {
+          ...base.lines[0],
+          done_quantity: "5",
+          returnable_quantity: "0.3",
+          returnable_on_shelf: "2.3",
+          returnable_held_by: {
+            id: "draft-1",
+            number: "DRAFT-123",
+            type: "CORRECTION",
+            status: "DRAFT",
+          },
+        },
+      ],
+    });
+    render(<CorrectionFormModal document={document} onClose={vi.fn()} />);
+
+    expect(screen.getByText("Executed: 5")).toBeInTheDocument();
+    expect(screen.getByText("You can remove up to 0.3")).toBeInTheDocument();
+    expect(screen.getByText("On hand: 2.3")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "The draft correction DRAFT-123 already holds part of this line — finish or delete it to remove more.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("says nothing about a limit that equals what the line executed", () => {
     render(<CorrectionFormModal document={makeDocument()} onClose={vi.fn()} />);
 
