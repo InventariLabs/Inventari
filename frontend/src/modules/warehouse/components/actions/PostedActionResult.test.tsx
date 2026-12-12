@@ -6,6 +6,7 @@ import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
+import { documentLine } from "@/test/factories/documents";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 import { PostedActionResult } from "./PostedActionResult";
 
@@ -114,8 +115,8 @@ describe("PostedActionResult", () => {
         posted({
           type: "IN",
           number: "IN/2026/018",
-          lines: [{ id: "l1", done_quantity: "2", held_quantity: held }],
-        } as unknown as Partial<WarehouseDocument>),
+          lines: [documentLine({ done_quantity: "2", held_quantity: held })],
+        }),
         1,
         undefined,
         "receive",
