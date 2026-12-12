@@ -22,6 +22,8 @@ const mocks = vi.hoisted(() => ({
     restartCamera: vi.fn(),
     toggleTorch: vi.fn(),
     setIsCameraActive: vi.fn(),
+    scannerError: null as string | null,
+    isCameraActive: true,
   },
   enabledModules: [] as string[],
   addToShoppingList: vi.fn(),
@@ -56,8 +58,8 @@ vi.mock("@/hooks/useScanCamera", () => ({
   }) => {
     mocks.camera.onCodeScanned = onCodeScanned;
     return {
-      scannerError: null,
-      isCameraActive: true,
+      scannerError: mocks.camera.scannerError,
+      isCameraActive: mocks.camera.isCameraActive,
       isTorchOn: false,
       setIsCameraActive: mocks.camera.setIsCameraActive,
       restartCamera: mocks.camera.restartCamera,
@@ -208,6 +210,8 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.enabledModules = ["shopping_lists"];
+    mocks.camera.scannerError = null;
+    mocks.camera.isCameraActive = true;
     signInWith(["items:read", "items:write", "shopping_lists:write"]);
     useScanStore.getState().setStorageContext(null);
   });
@@ -500,15 +504,25 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
     expect(useScanStore.getState().storageContext).toBeNull();
   });
 
-  it("keeps the scanner beneath the phone's module bar", () => {
-    const { container } = renderPage();
+  it.each([
+    ["running", null, true],
+    ["blocked", "Camera unavailable", true],
+    ["not started", null, false],
+  ] as const)(
+    "keeps the scanner beneath the phone's module bar with the camera %s",
+    (_state, scannerError, isCameraActive) => {
+      mocks.camera.scannerError = scannerError;
+      mocks.camera.isCameraActive = isCameraActive;
+      const { container } = renderPage();
 
-    // The More sheet grows upward from that bar. At the app bar's layer the
-    // scanner painted over it and a tap on More looked like nothing.
-    expect(container.firstElementChild).toHaveClass(
-      "z-[calc(var(--z-module-nav)-1)]",
-    );
-  });
+      // The More sheet grows upward from that bar. At the app bar's layer the
+      // scanner painted over it and a tap on More looked like nothing. The
+      // layer belongs to the page, so it holds in every camera state.
+      expect(container.firstElementChild).toHaveClass(
+        "z-[calc(var(--z-module-nav)-1)]",
+      );
+    },
+  );
 
   it("renders the sheet a scan opens outside the scanner's own layer", async () => {
     // A dialog rendered inside the scanner's layer is under the module bar
