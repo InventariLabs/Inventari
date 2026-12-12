@@ -242,6 +242,11 @@ says what the release does rather than what changed since them.
   a row refused for a mistake can be corrected there and analyzed again,
   instead of the reader having to copy the whole sheet from its source once
   more.
+- A partner's turnover and last activity now count only completed documents:
+  a confirmed document or one still waiting for approval adds nothing until
+  its goods actually arrive or leave, so an issued delivery no longer reads
+  together with an order that was never sent. The document count beside them
+  keeps listing every document that has left draft unless it was cancelled.
 
 ### Added
 

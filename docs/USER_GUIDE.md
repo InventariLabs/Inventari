@@ -2238,7 +2238,11 @@ was. Warehouse documents copy the partner's details when they are confirmed, so 
 changes to the partner do not rewrite them.
 
 A click on a partner in the list opens a quick look at its details, with the
-number of its documents, its turnover and its last activity. **Open the
+number of its documents, its turnover and its last activity. The turnover and
+the last activity count only completed documents — the goods actually received
+or issued — while the number of documents covers every document that has left
+draft unless it was cancelled, the same set its **Documents** tab lists.
+**Open the
 partner's page** leads to a page of its own: its header names the partner and
 holds **Edit** and the actions the modules add, and its tabs start with
 **Details** — the partner's fields, switched off or back on there — followed by
