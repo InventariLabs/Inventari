@@ -108,7 +108,7 @@ describe("cured meats example — the batch log", () => {
 
     // The order refreshed with the start, before the outbox delivered the
     // event: its own fields still carry an empty log, but the module's has it.
-    storedLog = [{ event: "batch_started", at: "2026-12-12T09:00:00Z" }];
+    storedLog = [{ event: "batch_started", at: new Date().toISOString() }];
     rerender(
       createElement(CuringLog, {
         data: { order: orderWith("IN_PROGRESS", []) },
