@@ -100,7 +100,9 @@ describe("ProductDefinitionSheet", () => {
     render(<ProductDefinitionSheet templateId="water" onClose={vi.fn()} />);
 
     expect(
-      await screen.findByText(/has stock records, so it is edited on them/),
+      await screen.findByText(
+        /has stock records; its stock and details such as weight/,
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Find it on the Products list" }),
@@ -113,7 +115,9 @@ describe("ProductDefinitionSheet", () => {
     render(<ProductDefinitionSheet templateId="water" onClose={vi.fn()} />);
 
     expect(
-      await screen.findByText(/This product has no stock on hand/),
+      await screen.findByText(
+        /no stock on hand; its stock and details such as weight/,
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Find it on the Products list" }),
@@ -127,7 +131,7 @@ describe("ProductDefinitionSheet", () => {
 
     expect(
       await screen.findByText(
-        /already has stock records, so it is not changed/,
+        /Only its stock history remains, so it is not changed/,
       ),
     ).toBeInTheDocument();
     expect(

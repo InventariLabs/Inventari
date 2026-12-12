@@ -1546,9 +1546,9 @@
     "saved": "Produto guardado",
     "saveFailed": "Não foi possível guardar o produto.",
     "shared": "Este produto vem do catálogo partilhado e não pode ser alterado.",
-    "hasRecords": "Este produto já tem registos de stock, por isso é editado neles.",
-    "usedUp": "Já não há nada deste produto em stock: edita-se no registo cujo stock foi removido.",
-    "historyOnly": "Este produto já tem registos de stock, por isso não é editado aqui.",
+    "hasRecords": "Este produto já tem registos de stock; o seu stock e detalhes como o peso são alterados neles.",
+    "usedUp": "Já não há nada em stock; o seu stock e detalhes como o peso são alterados no registo que resta.",
+    "historyOnly": "Resta apenas o histórico de stock, por isso não é alterado aqui.",
     "openList": "Procurá-lo na lista de produtos",
     "edit": "Editar o produto {{name}}"
   },

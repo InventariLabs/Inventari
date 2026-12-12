@@ -28,7 +28,8 @@ interface ProductDefinitionSheetProps {
  * A product edited as a product, for one that has no records yet: a product
  * made from a recipe line has nothing in stock to open. Its name, its unit
  * and what one unit weighs or holds are changed here. A product with records
- * is edited on them — on a location, or on the empty record it left — and a
+ * keeps its stock and the details a record carries, such as its weight, on
+ * those records — on a location, or on the empty record it left — and a
  * shared catalogue product is nobody's to change; the sheet says which and
  * offers no form.
  */
@@ -66,10 +67,10 @@ export function ProductDefinitionSheet({
       </p>
     );
   } else if (stock.data.has_records) {
-    // Where it is changed depends on what the list can actually show: stock on
-    // hand, only the empty record it left, or nothing but its history. The
-    // link goes to the view that has the record, so it never lands on a list
-    // with no row for the product.
+    // Where its stock and record-carried details are changed depends on what
+    // the list can actually show: stock on hand, only the empty record it
+    // left, or nothing but its history. The link goes to the view that has the
+    // record, so it never lands on a list with no row for the product.
     const onHand = Number(stock.data.total_quantity) !== 0;
     const listed = onHand || stock.data.has_used_up_records;
     body = (
