@@ -47,8 +47,6 @@
     "active_assignments": "Prestados",
     "in_maintenance": "En mantenimiento",
     "retired": "Retirado",
-    "warrantyAlertsCount_one": "{{count}} garantía por vencer",
-    "warrantyAlertsCount_other": "{{count}} garantías por vencer",
     "add_asset": "Agregar activo",
     "attention": {
       "heading_one": "{{count}} activo requiere atención",

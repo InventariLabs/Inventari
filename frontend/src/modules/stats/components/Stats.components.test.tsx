@@ -39,7 +39,7 @@ import { tFor, withLanguage } from "@/test/mocks/i18n";
 // The money components read the organization's currency themselves instead of
 // being handed it — a prop nobody passed is how "0.00 ?" reached the screen.
 // Tests drive it from here.
-let orgCurrency: string | undefined = "PLN";
+const orgCurrency: string | undefined = "PLN";
 vi.mock("@/hooks/useOrganizationCurrency", () => ({
   useOrganizationCurrency: () => orgCurrency,
 }));
@@ -426,22 +426,6 @@ describe("StatsHealthCard", () => {
     showDetails: false,
     onToggleDetails: vi.fn(),
   };
-
-  it("signs the value tile with the icon of the currency in use", () => {
-    // The tile carried a fixed icon, so a złoty total sat next to whatever
-    // glyph the component happened to import.
-    orgCurrency = "USD";
-    const { container, rerender } = render(
-      wrap(<StatsHealthCard {...defaultProps} />),
-    );
-    expect(container.querySelector(".lucide-dollar-sign")).toBeTruthy();
-
-    orgCurrency = "EUR";
-    rerender(wrap(<StatsHealthCard {...defaultProps} />));
-    expect(container.querySelector(".lucide-euro")).toBeTruthy();
-    expect(container.querySelector(".lucide-dollar-sign")).toBeNull();
-    orgCurrency = "PLN";
-  });
 
   it("says the value is a lower bound when receipts on the shelf were never priced", () => {
     const { rerender } = render(wrap(<StatsHealthCard {...defaultProps} />));

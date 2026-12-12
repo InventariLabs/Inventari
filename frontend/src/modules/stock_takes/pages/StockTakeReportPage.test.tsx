@@ -245,7 +245,7 @@ describe("StockTakeReportPage", () => {
     // text-amber-600 on the white card was ~3.7:1 at this size.
     renderPage();
     const label = await screen.findByText("Understock");
-    const value = label.parentElement?.querySelector("p:nth-of-type(2)");
+    const value = label.nextElementSibling;
     expect(value).toHaveClass("text-on-warning");
     expect(value?.className).not.toContain("amber-600");
   });
@@ -254,7 +254,7 @@ describe("StockTakeReportPage", () => {
     // text-primary-700 has no dark variant: 2.97:1 on the dark card.
     renderPage();
     const label = await screen.findByText("Overstock");
-    const value = label.parentElement?.querySelector("p:nth-of-type(2)");
+    const value = label.nextElementSibling;
     expect(value).toHaveClass("text-on-info");
     expect(value?.className).not.toContain("primary-700");
   });

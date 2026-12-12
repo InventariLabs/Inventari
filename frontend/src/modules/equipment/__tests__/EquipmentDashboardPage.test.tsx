@@ -248,7 +248,7 @@ describe("the equipment overview", () => {
     });
     expect(screen.getByText("47 assets · 25 checked out")).toBeInTheDocument();
 
-    const card = heading.closest('[class*="bg-amber-50"]') as HTMLElement;
+    const card = heading.closest('[class*="bg-surface-card"]') as HTMLElement;
     const rows = within(card).getAllByRole("listitem");
     expect(rows.map((r) => r.textContent)).toEqual([
       expect.stringContaining("return overdue by 3 days"),
@@ -484,7 +484,7 @@ describe("the equipment overview", () => {
     expect(
       await screen.findByText("79 assets · 4 checked out · retired: 1"),
     ).toBeInTheDocument();
-    const tile = screen.getByText("In the fleet").previousElementSibling;
+    const tile = screen.getByText("In the fleet").nextElementSibling;
     expect(tile).toHaveTextContent("79");
     await settle();
   });

@@ -9,10 +9,10 @@ import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { StatStrip } from "@/module-sdk";
 import { QueryError } from "@/components/ui/QueryResult";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { isNotFoundError } from "@/lib/errors";
-import { cn } from "@/lib/utils";
 import { makeTDynamic } from "@/lib/i18nHelpers";
 import { useStockTakeReport } from "../hooks/useStockTakes";
 import StockTakeClosedLocations from "../components/StockTakeClosedLocations";
@@ -214,43 +214,39 @@ export default function StockTakeReportPage() {
     {
       key: "perfectMatches",
       value: report.perfect_matches,
-      tone: "text-accent-600",
+      tone: "success",
     },
     {
       key: "toleratedDifferences",
       value: report.tolerated_differences,
-      tone: "text-on",
+      tone: "default",
     },
-    { key: "overstock", value: report.overstock, tone: "text-on-info" },
-    { key: "understock", value: report.understock, tone: "text-on-warning" },
-    { key: "notCounted", value: report.not_counted, tone: "text-on-muted" },
+    { key: "overstock", value: report.overstock, tone: "info" },
+    { key: "understock", value: report.understock, tone: "warning" },
+    { key: "notCounted", value: report.not_counted, tone: "muted" },
   ] as const;
 
   return (
     <div className="space-y-6">
       {/* Summary */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-        {summaryCards.map((card) => (
-          <Card key={card.key} className="p-4 flex flex-col gap-1">
-            <p className="text-[10px] font-medium text-on-muted uppercase tracking-wide">
-              {tDyn(`report.${card.key}`)}
-            </p>
-            <p className={cn("text-2xl font-semibold", card.tone)}>
-              {card.value}
-            </p>
-          </Card>
-        ))}
-        <Card className="p-4 flex flex-col gap-1">
-          <p className="text-[10px] font-medium text-on-muted uppercase tracking-wide">
-            {t("report.duration")}
-          </p>
-          <p className="text-2xl font-semibold text-on">
-            {durationMinutes !== null
-              ? t("report.durationValue", { minutes: durationMinutes })
-              : "—"}
-          </p>
-        </Card>
-      </div>
+      <StatStrip
+        items={[
+          ...summaryCards.map((card) => ({
+            key: card.key,
+            label: tDyn(`report.${card.key}`),
+            value: card.value,
+            tone: card.tone,
+          })),
+          {
+            key: "duration",
+            label: t("report.duration"),
+            value:
+              durationMinutes !== null
+                ? t("report.durationValue", { minutes: durationMinutes })
+                : "—",
+          },
+        ]}
+      />
 
       <StockTakePostingNote report={report} />
 

@@ -338,6 +338,16 @@ says what the release does rather than what changed since them.
 - A receiving scan that carries another lot or expiry date than its line
   already holds is kept as a further lot of the line. It used to be added to
   the quantity, and the lot and date it carried were dropped.
+- The overview pages of the modules read as one product. The figures at the
+  top of Equipment, Statistics and a stock take's report are one ruled strip
+  with the label above the number and everything aligned left, instead of
+  grey boxes with centred captions, coloured tints and icons. The "needs
+  attention" list on the Inventory and Equipment overviews is a plain card
+  with coloured dots, not a yellow slab, and the Equipment overview no longer
+  repeats its warranty and maintenance counts in two banners under the strip.
+  The bars of "My locations" and "Fleet by category" stop at a readable
+  length with the count right beside them, instead of running across the whole
+  card with the number at the far edge.
 
 ## v0.14.0 - 2026-12-09
 
