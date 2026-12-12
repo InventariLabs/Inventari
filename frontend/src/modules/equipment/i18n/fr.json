@@ -353,6 +353,7 @@
     "home_location": "Retourne à {{name}}"
   },
   "models": {
+    "modelNumberLine": "Numéro de modèle : {{number}}",
     "title": "Modèles d'équipement",
     "subtitle": "Modèles d'actif prédéfinis pour enregistrer rapidement vos actifs.",
     "select_model": "Sélectionner un modèle (optionnel)",
@@ -844,6 +845,7 @@
     "downloadFailed": "Échec du téléchargement de l'étiquette QR"
   },
   "bulk": {
+    "needsSerials": "Ajoutez au moins un numéro de série pour créer des actifs.",
     "title": "Numéros de série",
     "pasteTab": "Coller une liste",
     "generateTab": "Générer",

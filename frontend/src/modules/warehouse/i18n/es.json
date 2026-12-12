@@ -992,7 +992,7 @@
     "title": "Plantillas de documento",
     "subtitle": "Gestionar plantillas PDF para documentos de almacén",
     "confirm_delete": "¿Eliminar plantilla \"{{name}}\"?",
-    "empty": "Los documentos PDF se imprimen con uno de los dos diseños integrados — Diseño estándar o Diseño PL PZ. Cópialo para cambiar su aspecto o escribe el tuyo desde cero.",
+    "empty": "Los documentos PDF se imprimen con uno de los cuatro diseños integrados — Diseño estándar, Diseño PL PZ, Lista de embalaje o Lista de picking. Cópialo para cambiar su aspecto o escribe el tuyo desde cero.",
     "type_standard": "Estándar",
     "type_pl_pz": "PL PZ (Polaco)",
     "type_packing_slip": "Lista de embalaje",
@@ -1823,7 +1823,8 @@
       "expired": "Esta propuesta ya no vale: la ubicación se llenó o la reserva se vació. No se movió nada.",
       "done": "Repuesto — {{number}} registrado",
       "awaitingApproval": "{{number}} espera aprobación; la mercancía se mueve al aprobarse",
-      "failed": "No se pudo registrar el traslado."
+      "failed": "No se pudo registrar el traslado.",
+      "loadFailed": "No se pudo cargar la propuesta de reposición."
     }
   },
   "shipping": {

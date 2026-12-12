@@ -476,6 +476,7 @@ how to add your own.
 |---|---|
 | **Equipment Tracking** | IT and physical assets with lifecycle management |
 | **Rentals** | Reserve equipment for a window, hand it out and take it back; the calendar shows what is free, and the today view what is late |
+| **Sales** | Customer orders and offers that hold the goods through a WZ, customer prices, partial shipping and payments |
 
 ### Integrations
 | Module | Description |

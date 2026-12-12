@@ -12,6 +12,28 @@ says what the release does rather than what changed since them.
 
 ## Unreleased
 
+### Not yet released
+
+- A Sales module takes customer orders and offers and holds the goods for them
+  through a WZ. An offer reserves nothing; confirming checks the customer's
+  tax id, draws the stock from the dispatch place and creates and confirms
+  the WZ, so what is promised cannot be sold twice. A WZ held by approvals
+  shows as reserved and waiting for approval, and a line with nothing on the
+  shelf waits, with "reserve what is there now" offered when the goods
+  arrive. The price of a line is taken once and kept with where it came from:
+  the customer's own price, then the customer's price list (a lower price from
+  a quantity beats a percent rule), then the base price. Prices are net and
+  lists show gross. Shipping follows the WZ, in parts if need be, and what
+  has shipped stays put. Payments are records, an advance is not an
+  overpayment, a refund is a negative payment, and "owed now" is the shipped
+  value less payments. The invoice is made in your own program: the order
+  gives a copy of its data and a documented CSV, and keeps the invoice's
+  number. A confirmation can be taken as a PDF and sent by e-mail, orders come
+  in from a sheet and are answered once, and the partner's page has a Sales
+  tab with "Order as last time". The module needs the warehouse, is switched
+  off on its own and ships in the six maintained languages with demo data
+  and a guide page.
+
 ### Fixed
 
 - Products, scanning and imports: a purchase price headed in your language
@@ -25,6 +47,10 @@ says what the release does rather than what changed since them.
   recipes, the recipe spice box, the Polish JSON example and the import dialog.
   The scan screen fills the room below its title instead of running past the
   bottom of a wide window.
+- Opening a product from a recipe line whose last stock has been removed no
+  longer claims it still sits somewhere: the sheet says nothing of it is on
+  hand, and its link opens the list's used-up records instead of a search that
+  finds nothing.
 - The small Net, Tax and Gross labels on the warehouse register's grouped
   cards are dark enough to read on a phone.
 - Places and put-away: reversing a receipt or a move now says what it does
@@ -66,6 +92,9 @@ says what the release does rather than what changed since them.
   directly on a parent location show on its row, an average that counts an
   over-full shelf as 100% says so, and a long location name wraps instead of
   cutting off its code.
+- A quantity on the occupancy screen — in a search chip, on a map tile or
+  under an opened shelf — names its unit in your language, so the Polish
+  screen says *szt.* where it said *pcs*.
 - The question after a put-away names the product's usual location, *Don't ask
   again* looks like the button it is, and the confirmation calls the home
   location and the putaway rules by the names the screens use.
@@ -75,6 +104,8 @@ says what the release does rather than what changed since them.
 - The preview of a built-in document or purchase order layout fills in its
   example partner, addresses and goods in your language rather than in
   English.
+- An empty Document templates screen names all four built-in layouts it
+  offers, instead of saying that two exist.
 - In Polish, the overview's location tile counts an expired record with the
   right word form.
 
@@ -260,6 +291,14 @@ says what the release does rather than what changed since them.
   It comes back to the place it stood in with quantity zero, as the delete
   dialog promises, instead of being refused as if its deletion history held
   no quantity.
+- Phone screens: dialog titles are left-aligned and clear of the close
+  button, a long action under a notification no longer squeezes its message,
+  and menu rows, checkboxes, attachment controls, the batch asset form (which
+  now says why it cannot create yet) and the model dialog keep their shape.
+  A model's card shows its model number. Put-away names the location you
+  chose, an expired replenishment proposal no longer offers to post, a move
+  that fails keeps the "did it physically move?" question open, and a draft
+  backorder is named as a draft rather than by its internal identifier.
 
 #### Accounts and access
 
@@ -315,6 +354,8 @@ says what the release does rather than what changed since them.
   its goods actually arrive or leave, so an issued delivery no longer reads
   together with an order that was never sent. The document count beside them
   keeps listing every document that has left draft unless it was cancelled.
+- The demo's loan desk lends only equipment that had already arrived, so an
+  asset's page dates its check-out and return on or after its arrival.
 
 ### Added
 

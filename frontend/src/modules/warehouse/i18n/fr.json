@@ -992,7 +992,7 @@
     "title": "Modèles de document",
     "subtitle": "Gérer les modèles PDF pour les documents d'entrepôt",
     "confirm_delete": "Supprimer le modèle \"{{name}}\" ?",
-    "empty": "Les documents PDF sont imprimés à partir de l'une des deux mises en page intégrées — Mise en page standard ou Mise en page PL PZ. Copiez-la pour changer leur apparence, ou écrivez la vôtre.",
+    "empty": "Les documents PDF sont imprimés à partir de l'une des quatre mises en page intégrées — Mise en page standard, Mise en page PL PZ, Bordereau de colisage ou Bon de préparation. Copiez-la pour changer leur apparence, ou écrivez la vôtre.",
     "type_standard": "Standard",
     "type_pl_pz": "PL PZ (Polonais)",
     "type_packing_slip": "Bordereau de colisage",
@@ -1823,7 +1823,8 @@
       "expired": "Cette proposition n'est plus valable : l'emplacement a été rempli ou la réserve vidée. Rien n'a été déplacé.",
       "done": "Réapprovisionné — {{number}} comptabilisé",
       "awaitingApproval": "{{number}} attend une approbation ; la marchandise bouge une fois approuvée",
-      "failed": "Le transfert n'a pas pu être comptabilisé."
+      "failed": "Le transfert n'a pas pu être comptabilisé.",
+      "loadFailed": "Impossible de charger la proposition de réapprovisionnement."
     }
   },
   "shipping": {

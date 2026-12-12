@@ -172,7 +172,7 @@ export function ActionMenu({
                     action.onSelect();
                   }}
                   className={cn(
-                    "w-full justify-start gap-2",
+                    "w-full justify-start gap-2 text-left",
                     action.destructive
                       ? "text-on-danger hover:text-on-danger hover:bg-red-100"
                       : "text-on-secondary hover:text-on",

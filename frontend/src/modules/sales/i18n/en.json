@@ -1,0 +1,377 @@
+{
+  "title": "Sales",
+  "description": "Offers and orders that hold the goods through a WZ, customer prices, partial shipping and payments.",
+  "navigation": {
+    "title": "Sales"
+  },
+  "permissions": {
+    "read": "View sales",
+    "readDesc": "Can open Sales and read orders, offers and prices",
+    "write": "Take orders",
+    "writeDesc": "Can write offers and orders, confirm, ship and record payments",
+    "manage": "Manage prices",
+    "manageDesc": "Can change base prices, price lists and the dispatch location",
+    "margin": "See cost and margin",
+    "marginDesc": "Can see what the goods cost and what a sale earns"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "remove": "Remove",
+    "save": "Save",
+    "search": "Search",
+    "noResults": "Nothing found"
+  },
+  "tabs": {
+    "label": "Sales views",
+    "start": "Start",
+    "orders": "Orders",
+    "prices": "Prices",
+    "import": "Import"
+  },
+  "state": {
+    "late": "Late",
+    "offer": "Offer",
+    "expired": "Offer expired",
+    "awaiting": "From the customer, to confirm",
+    "confirmed": "Confirmed",
+    "partly_shipped": "Partly shipped",
+    "shipped": "Shipped",
+    "closed_remainder": "Closed, rest not sent",
+    "cancelled": "Cancelled"
+  },
+  "payment": {
+    "unpaid": "Unpaid",
+    "advance": "Advance paid",
+    "partly_paid": "Partly paid",
+    "paid": "Paid",
+    "record": "Record a payment",
+    "sheetTitle": "Payment",
+    "amount": "Amount",
+    "amountHint": "A refund is a negative amount.",
+    "paidOn": "Paid on",
+    "method": "Method",
+    "note": "Note",
+    "save": "Save payment"
+  },
+  "start": {
+    "guide": "How it works",
+    "import": "Import orders",
+    "newOrder": "New order",
+    "late": "Late",
+    "ready": "Ready to ship",
+    "waiting": "Waiting for goods",
+    "goodsArrived": "Goods arrived: {{arrived}}",
+    "owedNow": "Owed now",
+    "owedCustomers": "Orders: {{orders}}",
+    "nothingYet": "No orders yet",
+    "nothingYetHint": "Write the first order or offer, or bring orders in from a sheet.",
+    "awaiting": "From customers, to confirm",
+    "awaitingHint": "These wait for you; nothing is reserved for them yet.",
+    "todo": "To do",
+    "todoHint": "What waits for a person, the most urgent first.",
+    "filter": "Show",
+    "filters": {
+      "all": "All",
+      "late": "Late",
+      "waiting": "Waiting for goods"
+    },
+    "owedTitle": "To pay now",
+    "owedHint": "Shipped value less payments, by customer.",
+    "dueOn": "due {{date}}",
+    "recordPayment": "Record payment",
+    "promised": "delivery {{date}}"
+  },
+  "todo": {
+    "late": "{{who}}: delivery date has passed",
+    "arrived": "{{who}}: the goods arrived, reserve what is there",
+    "waiting": "{{who}}: waits for goods",
+    "ready": "{{who}}: ready to ship",
+    "sent_back": "{{who}}: the WZ came back from approval",
+    "confirm": "{{who}}: an order to confirm"
+  },
+  "todoBadge": {
+    "late": "Late",
+    "arrived": "Goods arrived",
+    "waiting": "Waiting",
+    "ready": "Ready",
+    "sent_back": "Sent back",
+    "confirm": "To confirm"
+  },
+  "orders": {
+    "title": "Orders",
+    "search": "Search by number, customer or customer's reference",
+    "status": "Status",
+    "all": "All statuses",
+    "statuses": {
+      "OFFER": "Offer",
+      "AWAITING": "From the customer",
+      "CONFIRMED": "Confirmed",
+      "CLOSED": "Closed",
+      "CANCELLED": "Cancelled"
+    },
+    "empty": "No orders match",
+    "emptyHint": "Change the search or the status.",
+    "nothingYet": "No orders yet",
+    "nothingYetHint": "An order starts here, from a partner's page, or from a sheet.",
+    "origin": {
+      "imported": "Imported",
+      "message": "From a message",
+      "link": "From the customer's link"
+    }
+  },
+  "new": {
+    "title": "New order",
+    "customer": "Customer",
+    "customerLabel": "Customer",
+    "chooseCustomer": "Choose a customer",
+    "searchCustomer": "Search customers",
+    "noCustomer": "No such customer",
+    "enablePartnersNotice": "The Partners module is switched off, so there are no customers to choose.",
+    "enablePartnersLink": "Enable Partners",
+    "promised": "Delivery date",
+    "reference": "Customer's order number",
+    "terms": "Days to pay",
+    "validUntil": "Offer valid until",
+    "address": "Delivery address",
+    "note": "Note",
+    "currency": "Currency",
+    "currencyHint": "Leave empty for the organization's own currency.",
+    "rate": "Rate",
+    "lines": "Lines",
+    "asLastTime": "As last time",
+    "needLine": "Add at least one line with a quantity.",
+    "needCustomer": "Choose the customer first.",
+    "saveOffer": "Save as offer",
+    "saveAndConfirm": "Save and confirm"
+  },
+  "lines": {
+    "product": "Product",
+    "chooseProduct": "Choose a product",
+    "searchProduct": "Name, SKU or barcode",
+    "noProduct": "No such product",
+    "serviceName": "Service or fee",
+    "netPrice": "Net price",
+    "quantity": "Quantity",
+    "discount": "Discount %",
+    "addProduct": "Add a product",
+    "addService": "Add a service",
+    "reserve": {
+      "full": "Reserved",
+      "partial": "Partly reserved",
+      "none": "Waiting for goods"
+    },
+    "source": {
+      "customer": "customer's own price",
+      "list_row": "price list: {{name}}",
+      "list_rule": "price list: {{name}}",
+      "base": "base price",
+      "typed": "typed by hand"
+    },
+    "removeNamed": "Remove line {{name}}",
+    "editNamed": "Edit line {{name}}",
+    "searchFailed": "The search failed",
+    "needsPrice": "This customer has no price for it — type one",
+    "priceOptional": "Leave empty to take today's price"
+  },
+  "lineSheet": {
+    "shippedHint": "{{shipped}} already shipped: the quantity cannot go below it.",
+    "priceBeforeDiscount": "Net price before discount",
+    "priceHint": "The discount below applies to this price.",
+    "note": "Note on the line"
+  },
+  "end": {
+    "cancelTitle": "Cancel the order",
+    "cancelHint": "What is reserved for it is released. What has shipped stays shipped.",
+    "cancelSubmit": "Cancel the order",
+    "closeTitle": "Close the order",
+    "closeHint": "The rest that has not shipped is let go.",
+    "closeSubmit": "Close the order",
+    "refuseTitle": "Refuse the order",
+    "refuseHint": "The reason is kept with the order.",
+    "refuseSubmit": "Refuse the order",
+    "reason": "Reason"
+  },
+  "confirmSheet": {
+    "title": "Confirm the offer",
+    "expiredHint": "This offer was valid until {{date}}. Set a new date to confirm it."
+  },
+  "detail": {
+    "addLines": "Add lines",
+    "editHeader": "Edit details",
+    "confirm": "Confirm",
+    "send": "Send by e-mail",
+    "goodsArrived": "Goods have arrived for lines that waited.",
+    "reserveNow": "Reserve what is there now",
+    "validUntil": "valid until {{date}}",
+    "endedBy": {
+      "seller": "Ended by the seller on {{date}}",
+      "customer": "Withdrawn by the customer on {{date}}"
+    },
+    "lines": "Lines",
+    "progress": "shipped {{shipped}}, held {{reserved}}",
+    "net": "Net",
+    "tax": "Tax",
+    "gross": "Gross",
+    "payments": "Payments",
+    "paymentsHint": "Owed now is the value shipped less what was paid.",
+    "shippedValue": "Shipped value",
+    "paid": "Paid",
+    "owedNow": "Owed now",
+    "balanceToReturn": "Balance to return",
+    "dueOn": "Due on",
+    "documents": "Delivery documents (WZ)",
+    "details": "Details",
+    "currency": "Currency",
+    "termsDays_one": "{{count}} day",
+    "termsDays_other": "{{count}} days"
+  },
+  "documents": {
+    "reserved": "Reserved",
+    "waiting_approval": "Reserved, waiting for approval",
+    "sent_back": "Sent back from approval",
+    "shipped": "Shipped",
+    "cancelled": "Cancelled"
+  },
+  "invoice": {
+    "title": "Invoice",
+    "hint": "The invoice is issued in your invoicing program. Copy the data or take the CSV.",
+    "number": "Invoice number",
+    "copy": "Copy invoice data",
+    "copied": "Copied",
+    "csv": "Download CSV",
+    "pdf": "Download confirmation (PDF)"
+  },
+  "prices": {
+    "title": "Prices",
+    "print": "Print",
+    "scope": "Show",
+    "scopes": {
+      "base": "Base prices",
+      "list": "A price list",
+      "customer": "A customer's prices"
+    },
+    "list": "Price list",
+    "chooseList": "Choose a price list",
+    "chooseHint": "The prices appear here once you choose.",
+    "search": "Search products",
+    "empty": "No products",
+    "emptyHint": "Add products in the catalogue first.",
+    "net": "Net price",
+    "source": "Where from",
+    "vat": "VAT",
+    "cost": "Cost",
+    "margin": "Margin",
+    "noCost": "no cost",
+    "priceOf": "Price of {{name}}",
+    "lists": {
+      "title": "Price lists",
+      "hint": "A list gives its own prices, with a lower price from a quantity, or a percent over the base price.",
+      "name": "Name",
+      "rule": "Percent over base (−10 for 10% off)",
+      "ruleShown": "{{percent}}% over base",
+      "add": "Add a list",
+      "customers": "Customers: {{customers}}",
+      "from": "from {{quantity}}",
+      "minQuantity": "From quantity",
+      "addRow": "Add price",
+      "removeTitle": "Remove the list {{name}}?",
+      "removeHint": "Orders keep the prices they already took.",
+      "removeNamed": "Remove the list {{name}}",
+      "removeRowNamed": "Remove the row for {{name}}"
+    }
+  },
+  "settings": {
+    "title": "Where orders ship from",
+    "hint": "The location the WZ takes goods from when an order is confirmed.",
+    "dispatch": "Dispatch location",
+    "default": "The default location"
+  },
+  "partner": {
+    "monthSales": "Sales this month",
+    "owed": "Owed now",
+    "asLastTime": "Order as last time",
+    "newOrder": "New order",
+    "orders": "Orders",
+    "noOrders": "No orders for this partner yet.",
+    "terms": "Terms",
+    "noTerms": "No standing terms yet.",
+    "noList": "No price list"
+  },
+  "import": {
+    "title": "Import orders",
+    "heading": "Orders from a sheet",
+    "hint": "Each customer's order becomes one order that waits for you to confirm. Rows with the same customer and customer's order number go into one order.",
+    "file": "Sheet file",
+    "columns": "Which column is which (rows in the file: {{rows}})",
+    "none": "— none —",
+    "fields": {
+      "customer": "Customer name",
+      "sku": "Product SKU",
+      "barcode": "Barcode (instead of SKU)",
+      "quantity": "Quantity",
+      "unit_price": "Net unit price",
+      "discount_percent": "Discount %",
+      "customer_order_number": "Customer's order number",
+      "promised_date": "Delivery date"
+    },
+    "run": "Import",
+    "done": "Orders made: {{created}}; rows refused: {{refused}}",
+    "seeOrders": "See the orders waiting for you",
+    "rowRefused": "Row {{row}}: {{reason}}"
+  },
+  "guide": {
+    "heading": "How selling works here",
+    "intro": "An order reserves the goods through a delivery document (WZ), so what is sold cannot be sold twice. Prices are net; lists show gross.",
+    "steps": {
+      "prices": {
+        "title": "Set the prices",
+        "body": "Give products a base price, make price lists for groups of customers and set a customer's own price where one is agreed."
+      },
+      "offer": {
+        "title": "Write an offer or an order",
+        "body": "Pick the customer and type the lines; the price is taken once and kept with where it came from. An offer reserves nothing."
+      },
+      "confirm": {
+        "title": "Confirm",
+        "body": "Confirming reserves the goods through a WZ. A line with nothing in stock waits, and you can reserve what has arrived later."
+      },
+      "ship": {
+        "title": "Ship, in parts if need be",
+        "body": "Complete the WZ when the goods leave. What shipped stays put; the order shows the rest still to go."
+      },
+      "pay": {
+        "title": "Record payments",
+        "body": "A payment is a record. Owed now is the shipped value less payments, never below zero; an advance is not an overpayment and a refund is a negative payment."
+      },
+      "invoice": {
+        "title": "Invoice in your program",
+        "body": "Copy the order's data or take the CSV, issue the invoice there, and write its number back on the order."
+      }
+    },
+    "rulesTitle": "Good to know",
+    "rules": {
+      "net": "A discounted unit price is rounded to the cent first: 30 × 11.50 at 7% off is 321.00.",
+      "waits": "A line with nothing in stock waits; the start screen tells you when the goods arrive.",
+      "shipped": "What has shipped cannot be changed or removed; you can still close the order and let the rest go.",
+      "approval": "A WZ held by approvals shows as reserved and waiting for approval.",
+      "import": "An import answers once with what was made and what was refused; nothing is mailed per row.",
+      "link": "An order that comes from the customer waits for you; nothing is reserved for it until you confirm."
+    },
+    "csvTitle": "The sheet for importing orders",
+    "csvIntro": "A plain CSV or spreadsheet with a header row; you say which column is which. One row is one line of an order.",
+    "csvColumns": {
+      "customer": "the customer's name, as in Partners (required)",
+      "sku": "the product's SKU (this or the barcode is required)",
+      "barcode": "the product's barcode, instead of the SKU",
+      "quantity": "the quantity, a number above zero (required)",
+      "unit_price": "net price of one piece; empty takes the customer's price",
+      "discount_percent": "discount in percent, 0 to 100",
+      "customer_order_number": "the customer's own order number; rows sharing it and the customer make one order",
+      "promised_date": "delivery date, written as 2026-12-24 or 24.12.2026"
+    },
+    "invoiceCsv": "The CSV you take from an order has one row per line and these columns, in this order: order_number, customer_order_number, currency, customer_name, customer_tax_id, customer_email, customer_address, delivery_address, line, product_code, description, is_service, quantity_ordered, quantity_shipped, unit, unit_price_net, discount_percent, tax_rate_percent, line_net, line_tax, line_gross.",
+    "open": "Open Sales"
+  },
+  "guardName": "The order form"
+}

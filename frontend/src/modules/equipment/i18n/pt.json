@@ -346,6 +346,7 @@
     "home_location": "Volta para {{name}}"
   },
   "models": {
+    "modelNumberLine": "Número do modelo: {{number}}",
     "title": "Modelos de equipamento",
     "subtitle": "Modelos de equipamento predefinidos para cadastro rápido.",
     "select_model": "Selecionar modelo (opcional)",
@@ -837,6 +838,7 @@
     "downloadFailed": "Falha ao baixar a etiqueta QR"
   },
   "bulk": {
+    "needsSerials": "Adicione pelo menos um número de série para criar equipamentos.",
     "title": "Números de série",
     "pasteTab": "Colar lista",
     "generateTab": "Gerar",

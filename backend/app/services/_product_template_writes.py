@@ -472,6 +472,30 @@ async def template_has_records_async(
     )
 
 
+async def template_has_used_up_records_async(
+    db: AsyncSession, org_id: UUID, template_id: UUID
+) -> bool:
+    """Whether the products list has an empty record of this product to show.
+
+    A record used up to nothing leaves the list's default view, so a screen
+    that sends the reader to it must name the view that brings those records
+    back. Counted the way that view counts them: live records with nothing
+    left, wherever they sit.
+    """
+    return bool(
+        await db.scalar(
+            select(
+                exists().where(
+                    Item.organization_id == org_id,
+                    Item.template_id == template_id,
+                    Item.is_deleted.is_(False),
+                    Item.quantity <= 0,
+                )
+            )
+        )
+    )
+
+
 async def edit_definition_async(
     db: AsyncSession,
     org_id: UUID,

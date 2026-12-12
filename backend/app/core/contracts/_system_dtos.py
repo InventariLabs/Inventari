@@ -341,6 +341,16 @@ class AuditTargetType(StrEnum):
     RENTAL_BLOCK = 'rental_block'
     RENTAL_BUFFER_RULE = 'rental_buffer_rule'
 
+    # Selling
+    #: A customer's order or offer and every act on it, a price or a price
+    #: list that decides what a customer is charged, a customer's terms, and
+    #: where the module's goods are dispatched from.
+    SALES_ORDER = 'sales_order'
+    SALES_PRICE = 'sales_price'
+    SALES_PRICE_LIST = 'sales_price_list'
+    SALES_TERMS = 'sales_terms'
+    SALES_SETTINGS = 'sales_settings'
+
     # Administration
     API_KEY = 'api_key'
     #: A channel organization data leaves by, signed with a secret the

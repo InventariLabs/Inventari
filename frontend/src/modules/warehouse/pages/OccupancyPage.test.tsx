@@ -9,9 +9,10 @@ import {
 } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { render, screen, waitFor, within } from "@/test/utils";
+import { act, render, screen, waitFor, within } from "@/test/utils";
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
+import i18n from "@/i18n/config";
 import type { PutawayOccupancyOverview } from "@/modules/warehouse/api/putaway";
 import {
   containerNode,
@@ -245,8 +246,41 @@ describe("OccupancyPage — the tree", () => {
     await waitFor(() =>
       expect(screen.queryByText("Fridge A")).not.toBeInTheDocument(),
     );
-    expect(within(rowOf("Fridge B")).getByText("12 pcs")).toBeInTheDocument();
-    expect(within(rowOf("Fridge C")).getByText("48 pcs")).toBeInTheDocument();
+    expect(within(rowOf("Fridge B")).getByText("12 pcs.")).toBeInTheDocument();
+    expect(within(rowOf("Fridge C")).getByText("48 pcs.")).toBeInTheDocument();
+  });
+
+  it("writes a searched product's quantity and unit in the reader's language", async () => {
+    await act(() => i18n.changeLanguage("pl"));
+    try {
+      const user = userEvent.setup();
+      serve();
+      render(<OccupancyPage />);
+
+      await screen.findByText("Fridge A");
+      await user.type(
+        screen.getByPlaceholderText("Gdzie leży… nazwa lub kod produktu"),
+        "gouda",
+      );
+      await waitFor(() =>
+        expect(screen.queryByText("Fridge A")).not.toBeInTheDocument(),
+      );
+      expect(
+        within(await findRow("Fridge B")).getByText("12 szt."),
+      ).toBeInTheDocument();
+      expect(
+        within(await findRow("Fridge C")).getByText("48 szt."),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/pcs/)).not.toBeInTheDocument();
+
+      // The products listed under an opened shelf take the same route.
+      await user.click(screen.getByRole("button", { name: "Rozwiń Fridge B" }));
+      expect(await screen.findByText("12 z 40 szt.")).toBeInTheDocument();
+      expect(screen.getByText("14 szt.")).toBeInTheDocument();
+      expect(screen.queryByText(/pcs/)).not.toBeInTheDocument();
+    } finally {
+      await act(() => i18n.changeLanguage("en"));
+    }
   });
 
   it("shows the matching shelves of a folded zone while a search runs", async () => {
@@ -262,7 +296,7 @@ describe("OccupancyPage — the tree", () => {
       "gouda",
     );
     expect(await screen.findByText("Fridge B")).toBeInTheDocument();
-    expect(within(rowOf("Fridge B")).getByText("12 pcs")).toBeInTheDocument();
+    expect(within(rowOf("Fridge B")).getByText("12 pcs.")).toBeInTheDocument();
     // The search over, the fold is back as the reader left it.
     await user.clear(
       screen.getByPlaceholderText("Where is… product name or code"),
@@ -340,7 +374,7 @@ describe("OccupancyPage — the tree", () => {
     fail = false;
     await user.click(within(alert).getByRole("button", { name: "Try again" }));
     expect(
-      within(await findRow("Fridge B")).getByText("12 pcs"),
+      within(await findRow("Fridge B")).getByText("12 pcs."),
     ).toBeInTheDocument();
     expect(screen.queryByText("Fridge A")).not.toBeInTheDocument();
   });
@@ -518,17 +552,17 @@ describe("OccupancyPage — the map", () => {
     // Dense, no limit: the quantity is on the tile, not only in its label.
     expect(
       screen.getByRole("button", { name: "Open: No limit" }),
-    ).toHaveTextContent("7 pcs");
+    ).toHaveTextContent("7 pcs.");
 
     await user.type(
       screen.getByPlaceholderText("Where is… product name or code"),
       "rice",
     );
     const hit = await screen.findByRole("button", {
-      name: "S7: 20% full · 10 pcs",
+      name: "S7: 20% full · 10 pcs.",
     });
     expect(hit).toHaveTextContent("20%");
-    expect(hit).toHaveTextContent("10 pcs");
+    expect(hit).toHaveTextContent("10 pcs.");
   });
 
   it("says empty on the tile of an empty shelf that has a limit, and 0% nowhere", async () => {
@@ -574,12 +608,12 @@ describe("OccupancyPage — the map", () => {
       "gouda",
     );
     const b = await screen.findByRole("button", {
-      name: "Fridge B: 30% full · 12 pcs",
+      name: "Fridge B: 30% full · 12 pcs.",
     });
-    expect(b).toHaveTextContent("12 pcs");
+    expect(b).toHaveTextContent("12 pcs.");
     expect(
-      screen.getByRole("button", { name: "Fridge C: 120% full · 48 pcs" }),
-    ).toHaveTextContent("48 pcs");
+      screen.getByRole("button", { name: "Fridge C: 120% full · 48 pcs." }),
+    ).toHaveTextContent("48 pcs.");
   });
 
   it("brings the panel into view when a tile is picked, and gives a dense zone the full row", async () => {
@@ -668,14 +702,14 @@ describe("OccupancyPage — the map", () => {
       ).not.toBeInTheDocument(),
     );
     expect(
-      screen.getByRole("button", { name: "Fridge B: 30% full · 12 pcs" })
+      screen.getByRole("button", { name: "Fridge B: 30% full · 12 pcs." })
         .className,
     ).toContain("outline-yellow-400");
     // A class name is not a drawn ring: tailwind-merge dropped the bare
     // `outline` beside the arbitrary width once, leaving a width and no style.
     // The style has to survive in the merged class list.
     expect(
-      screen.getByRole("button", { name: "Fridge B: 30% full · 12 pcs" })
+      screen.getByRole("button", { name: "Fridge B: 30% full · 12 pcs." })
         .className,
     ).toContain("[outline-style:solid]");
   });

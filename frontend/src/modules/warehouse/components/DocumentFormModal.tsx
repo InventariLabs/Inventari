@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useRef,
@@ -25,7 +27,6 @@ import {
   FIELD_IDS,
 } from "@/modules/warehouse/components/DocumentFormFields";
 import { DocumentFormHeader } from "@/modules/warehouse/components/DocumentFormHeader";
-import { DocumentImportModal } from "@/modules/warehouse/components/DocumentImportModal";
 import { DocumentLinesEditor } from "@/modules/warehouse/components/DocumentLinesEditor";
 import {
   WorkspaceFormExtra,
@@ -78,6 +79,15 @@ interface Props {
    */
   onCreated?: (created: WarehouseDocument) => void;
 }
+
+// Pasting rows is opened on request: its own chunk keeps the paste panels and
+// the column mapping off the form a phone opens, even where that form is the
+// way into a quarantine decision on the start screen.
+const DocumentImportModal = lazy(() =>
+  import("@/modules/warehouse/components/DocumentImportModal").then(
+    (module) => ({ default: module.DocumentImportModal }),
+  ),
+);
 
 /** Opens the source location list, for a search that found nothing there. */
 function openSourceField() {
@@ -816,7 +826,9 @@ export default function DocumentFormModal({
       </Sheet>
 
       {lineImport.importOpen && (
-        <DocumentImportModal {...lineImport.modalProps} />
+        <Suspense fallback={null}>
+          <DocumentImportModal {...lineImport.modalProps} />
+        </Suspense>
       )}
 
       <ConfirmDialog

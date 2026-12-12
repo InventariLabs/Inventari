@@ -992,7 +992,7 @@
     "title": "Modelos de documento",
     "subtitle": "Gerencie os modelos de PDF dos documentos do armazém",
     "confirm_delete": "Excluir o modelo \"{{name}}\"?",
-    "empty": "Os documentos em PDF são impressos a partir de um dos dois layouts integrados — Layout padrão ou Layout PL PZ. Copie um para mudar a aparência, ou escreva o seu do zero.",
+    "empty": "Os documentos em PDF são impressos a partir de um dos quatro layouts integrados — Layout padrão, Layout PL PZ, Romaneio de embalagem ou Lista de separação. Copie um para mudar a aparência, ou escreva o seu do zero.",
     "type_standard": "Padrão",
     "type_pl_pz": "PL PZ (polonês)",
     "type_packing_slip": "Romaneio de embalagem",
@@ -1799,7 +1799,8 @@
       "expired": "Esta proposta não vale mais: o estoque mudou. Nada foi movido.",
       "done": "Reposto — {{number}} lançado",
       "awaitingApproval": "{{number}} está aguardando aprovação; as mercadorias são movidas quando for aprovado",
-      "failed": "Não foi possível lançar a movimentação."
+      "failed": "Não foi possível lançar a movimentação.",
+      "loadFailed": "Não foi possível carregar a proposta de reposição."
     },
     "taken": "Esta tarefa agora é sua.",
     "giveBack": "Devolvê-la",

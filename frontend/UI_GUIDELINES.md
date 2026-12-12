@@ -718,8 +718,8 @@ Controls that do the same job must **look** like they do the same job. Every for
   (`text-on-muted` / `data-[placeholder]` vs `text-on`), exactly like `Input`.
 - **No `border-2` for emphasis** — on controls, cards and selection tiles alike; emphasis is
   colour plus a tint. `lint:ui` (`border-weight`) names its one exception.
-- `size="sm"` on `Select` is the one compact variant (`h-9`, `text-xs`); it keeps
-  the same radius and border weight.
+- `size="sm"` on `Select` is the one compact variant (`h-11 md:h-8`, `text-xs` — the
+  height of `Button size="sm"`); it keeps the same radius and border weight.
 - **Label geometry is shared, not negotiated per screen.** `labelClassName` exists for what is
   _not_ geometry — today, responsive visibility (`xl:sr-only` in `LineItemsEditor`, where a column
   header takes over). It never re-decides size, case, weight, tracking, colour or margins; a screen

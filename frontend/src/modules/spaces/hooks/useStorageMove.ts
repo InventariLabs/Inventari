@@ -82,9 +82,8 @@ export function useStorageMove() {
       // A location that holds stock is either carried somewhere or only
       // re-filed: the server's dry run says which moves carry products, and
       // backing out of the question moves nothing.
-      const operations = await moveQuestion.ask(operationsFor(moves));
-      if (!operations) return;
-      await apply(operations);
+      const moved = await moveQuestion.ask(operationsFor(moves), apply);
+      if (!moved) return;
       toast.success(t("locations:move.moved", { count: moves.length }), {
         action: {
           label: t("locations:move.undo"),
