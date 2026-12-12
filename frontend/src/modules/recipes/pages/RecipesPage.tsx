@@ -656,7 +656,7 @@ export default function RecipesPage() {
           collections={collections}
           activeCollectionId={activeCollectionId}
           onSelect={selectCollection}
-          onOpenCreate={collectionManager.openCreate}
+          manager={collectionManager}
           canWrite={canWrite}
           t={t}
         />

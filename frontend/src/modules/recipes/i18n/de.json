@@ -809,6 +809,7 @@
   "collections": {
     "load_failed": "Die Sammlungen konnten nicht geladen werden.",
     "all_recipes": "Alle Rezepte",
+    "actions_for": "Aktionen für Sammlung {{name}}",
     "new_collection": "Neue Sammlung",
     "rename": "Umbenennen",
     "delete": "Sammlung löschen",

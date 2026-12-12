@@ -28,6 +28,9 @@ says what the release does rather than what changed since them.
   a phone. A failed product move or removal is also reported in your language.
 - MCP tools: a number written with a decimal comma is told to use a point, and
   `create_item` with an unknown location answers `LOCATION_NOT_FOUND`.
+- A recipe collection can be renamed or deleted from a phone: the chip row
+  above the recipes offers both on the selected collection, with the same
+  confirmation as the desktop sidebar.
 - A module that serves a WebSocket endpoint now runs under its own name,
   exactly as its ordinary endpoints do. It can no longer read another
   module's settings or secrets or speak in that module's event namespace; a

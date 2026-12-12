@@ -810,6 +810,7 @@
   "collections": {
     "load_failed": "No se pudieron cargar las colecciones.",
     "all_recipes": "Todas las recetas",
+    "actions_for": "Acciones para la colección {{name}}",
     "new_collection": "Nueva colección",
     "rename": "Renombrar",
     "delete": "Eliminar colección",

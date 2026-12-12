@@ -54,6 +54,19 @@ const week: RecipeCollection = {
 };
 const soups = leaf("c3", "Soups");
 
+const manager = () => ({
+  modal: null,
+  deleteTarget: null,
+  name: "",
+  openCreate: vi.fn(),
+  openRename: vi.fn(),
+  handleSave: vi.fn(),
+  handleDelete: vi.fn(),
+  setDeleteTarget: vi.fn(),
+  setName: vi.fn(),
+  closeModal: vi.fn(),
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.create.mockResolvedValue({});
@@ -159,18 +172,18 @@ describe("CollectionsChips", () => {
     props: Partial<Parameters<typeof CollectionsChips>[0]>,
   ) => {
     const onSelect = vi.fn();
-    const onOpenCreate = vi.fn();
+    const m = manager();
     render(
       <CollectionsChips
         collections={[week, soups]}
         activeCollectionId={null}
         onSelect={onSelect}
-        onOpenCreate={onOpenCreate}
+        manager={m}
         t={t}
         {...props}
       />,
     );
-    return { onSelect, onOpenCreate };
+    return { onSelect, m };
   };
 
   it("renders nothing while there are no collections to filter by", () => {
@@ -187,9 +200,9 @@ describe("CollectionsChips", () => {
   });
 
   it("offers creating one, unless the reader may not write", () => {
-    const { onOpenCreate } = renderChips({});
+    const { m } = renderChips({});
     fireEvent.click(screen.getByRole("button", { name: /New collection/ }));
-    expect(onOpenCreate).toHaveBeenCalledTimes(1);
+    expect(m.openCreate).toHaveBeenCalledTimes(1);
   });
 
   it("hides the create chip from a reader", () => {
@@ -198,22 +211,42 @@ describe("CollectionsChips", () => {
       screen.queryByRole("button", { name: /New collection/ }),
     ).not.toBeInTheDocument();
   });
+
+  it("renames and deletes the selected collection from the phone chip row", () => {
+    const { m } = renderChips({ activeCollectionId: "c3" });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Actions for collection Soups" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Rename" }));
+    expect(m.openRename).toHaveBeenCalledWith(soups);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Actions for collection Soups" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Delete collection" }));
+    expect(m.setDeleteTarget).toHaveBeenCalledWith(soups);
+  });
+
+  it("keeps the actions off a chip that is not selected", () => {
+    renderChips({ activeCollectionId: "c1" });
+    expect(
+      screen.queryByRole("button", { name: "Actions for collection Soups" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Actions for collection Week" }),
+    ).toBeInTheDocument();
+  });
+
+  it("offers a reader no rename or delete", () => {
+    renderChips({ activeCollectionId: "c3", canWrite: false });
+    expect(
+      screen.queryByRole("button", { name: /^Actions for collection / }),
+    ).not.toBeInTheDocument();
+  });
 });
 
 describe("CollectionsSidebar", () => {
-  const manager = () => ({
-    modal: null,
-    deleteTarget: null,
-    name: "",
-    openCreate: vi.fn(),
-    openRename: vi.fn(),
-    handleSave: vi.fn(),
-    handleDelete: vi.fn(),
-    setDeleteTarget: vi.fn(),
-    setName: vi.fn(),
-    closeModal: vi.fn(),
-  });
-
   const renderSidebar = (
     props: Partial<Parameters<typeof CollectionsSidebar>[0]> = {},
   ) => {

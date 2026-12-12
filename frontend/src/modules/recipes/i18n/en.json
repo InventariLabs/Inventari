@@ -809,6 +809,7 @@
   "collections": {
     "load_failed": "Collections could not be loaded.",
     "all_recipes": "All recipes",
+    "actions_for": "Actions for collection {{name}}",
     "new_collection": "New collection",
     "rename": "Rename",
     "delete": "Delete collection",

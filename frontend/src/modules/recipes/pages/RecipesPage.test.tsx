@@ -409,6 +409,44 @@ describe("RecipesPage", () => {
     expect(chips.parentElement).toBe(flexRow.parentElement);
   });
 
+  it("offers rename and delete for the selected collection on the phone chips", async () => {
+    server.use(
+      http.get("/api/v1/recipes/collections", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              id: "c1",
+              name: "Breakfast",
+              icon: null,
+              parent_id: null,
+              recipe_count: 0,
+              children: [],
+            },
+          ]),
+        ),
+      ),
+    );
+
+    render(<RecipesPage />, { wrapper: createWrapper() });
+    await waitFor(() => {
+      expect(screen.getByText("Pasta Carbonara")).toBeInTheDocument();
+    });
+
+    const chips = within(screen.getByTestId("collections-chips"));
+    fireEvent.click(chips.getByRole("button", { name: "Breakfast" }));
+    fireEvent.click(
+      chips.getByRole("button", { name: "Actions for collection Breakfast" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Delete collection" }));
+
+    // The phone drives the same shared confirmation the desktop sidebar opens.
+    expect(
+      screen.getByText(
+        'Delete collection "Breakfast"? Recipes themselves are kept.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("says the collections could not be loaded instead of showing none", async () => {
     server.use(
       http.get("/api/v1/recipes/collections", () =>
