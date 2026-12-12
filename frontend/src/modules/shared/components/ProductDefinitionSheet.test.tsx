@@ -113,7 +113,7 @@ describe("ProductDefinitionSheet", () => {
     render(<ProductDefinitionSheet templateId="water" onClose={vi.fn()} />);
 
     expect(
-      await screen.findByText(/Nothing of this product is left on a shelf/),
+      await screen.findByText(/This product has no stock on hand/),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Find it on the Products list" }),
