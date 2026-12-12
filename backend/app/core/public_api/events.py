@@ -26,6 +26,8 @@ from app.core._event_bus import event_bus, handler_name
 from app.core._event_types import SystemEvent
 from app.core.contracts.events import (
     EventPayload,
+    event_description_key,
+    event_source_module,
     get_payload_type,
     register_payload,
     registered_payloads,
@@ -34,6 +36,7 @@ from app.core.contracts.events import (
 from app.core.exceptions import ContractViolationError
 from app.core.logging import get_logger
 from app.core.public_api._access import reads, writes
+from app.i18n.service import find_module_message
 
 logger = get_logger(__name__)
 
@@ -163,8 +166,19 @@ class CoreEventsAPI:
         )
 
     @reads
-    def register_payload(self, event_name: str, model: type[EventPayload]) -> None:
+    def register_payload(
+        self,
+        event_name: str,
+        model: type[EventPayload],
+        description_key: str | None = None,
+    ) -> None:
         """Declare the payload contract for one of this module's events.
+
+        *description_key* is the key, in the module's own i18n catalog, of a
+        sentence saying what the event is. With it the event is a webhook
+        event the catalog describes in the reader's language and marks
+        unavailable while the module is off; without it the catalog shows the
+        event's name.
 
         Call it from the module's ``on_startup``. Once registered, every emit of
         *event_name* is validated against *model*, so a subscriber can rely on
@@ -180,7 +194,7 @@ class CoreEventsAPI:
         foo cannot register ``bar.something`` and have every subscriber read
         it as bar's event.
         """
-        register_payload(event_name, model)
+        register_payload(event_name, model, description_key)
 
     @reads
     def registered_events(self) -> dict[str, str]:
@@ -190,3 +204,21 @@ class CoreEventsAPI:
         answers "what can I subscribe to" rather than "what did core ship".
         """
         return {name: tp.__name__ for name, tp in sorted(registered_payloads().items())}
+
+    @reads
+    def event_source_module(self, event_name: str) -> str | None:
+        """The module that has to be on for *event_name* to fire, or ``None`` for core."""
+        return event_source_module(event_name)
+
+    @reads
+    def event_description(self, event_name: str) -> str | None:
+        """What *event_name* is, in the language of the request, from its module's catalog.
+
+        ``None`` when the event was registered without a description, or the
+        module's catalog has no such key.
+        """
+        key = event_description_key(event_name)
+        module = event_source_module(event_name)
+        if key is None or module is None:
+            return None
+        return find_module_message(module, key)

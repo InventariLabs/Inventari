@@ -235,6 +235,138 @@ class TestAvailableEvents:
         assert len(event_types) == len(set(event_types))
 
 
+@pytest.fixture
+def stand_in_module_events() -> Any:
+    """Two events of a module this repository does not ship.
+
+    One is registered with a description from the module's own catalogue (in
+    two languages), one without. The registries are process-wide: they are
+    emptied again afterwards.
+    """
+    from app.core.contracts.events import TenantEventPayload, register_payload
+    from app.core.contracts.events import _registry as registry
+    from app.core.module_identity import module_scope
+    from app.i18n import service as i18n_service
+
+    names = ('work_orders.late_ping', 'work_orders.silent_ping')
+    i18n_service._MODULE_TRANSLATIONS['work_orders'] = {
+        'en': {'event.work_orders.late_ping': 'A work order ran late'},
+        'pl': {'event.work_orders.late_ping': 'Zlecenie się opóźniło'},
+    }
+    with module_scope('work_orders'):
+        register_payload(names[0], TenantEventPayload, 'event.work_orders.late_ping')
+        register_payload(names[1], TenantEventPayload)
+    yield names
+    for name in names:
+        registry._RUNTIME_PAYLOAD_TYPES.pop(name, None)
+        registry._RUNTIME_PAYLOAD_OWNERS.pop(name, None)
+        registry._EVENT_SOURCE_MODULES.pop(name, None)
+        registry._EVENT_DESCRIPTION_KEYS.pop(name, None)
+    i18n_service._MODULE_TRANSLATIONS.pop('work_orders', None)
+
+
+@pytest.mark.integration
+class TestAModulesEventDescribesItself:
+    """A module's event reaches the catalogue with the module's own sentence."""
+
+    def _catalogue(
+        self, client: TestClient, headers: dict[str, str], language: str = 'en'
+    ) -> dict[str, Any]:
+        response = client.get(
+            '/api/v1/webhooks/events',
+            headers={**headers, 'Accept-Language': language},
+        )
+        assert response.status_code == status.HTTP_200_OK
+        return {event['event_type']: event for event in response.json()}
+
+    def test_the_sentence_is_the_modules_own_in_the_readers_language(
+        self,
+        client: TestClient,
+        admin_headers: dict[str, str],
+        stand_in_module_events: tuple[str, str],
+    ) -> None:
+        late, _ = stand_in_module_events
+
+        english = self._catalogue(client, admin_headers, 'en')[late]
+        polish = self._catalogue(client, admin_headers, 'pl')[late]
+
+        assert english['description'] == 'A work order ran late'
+        assert polish['description'] == 'Zlecenie się opóźniło'
+        # A language the module has no file for reads its English sentence.
+        german = self._catalogue(client, admin_headers, 'de')[late]
+        assert german['description'] == 'A work order ran late'
+
+    def test_it_is_unavailable_while_its_module_is_off(
+        self,
+        client: TestClient,
+        admin_headers: dict[str, str],
+        stand_in_module_events: tuple[str, str],
+    ) -> None:
+        late, silent = stand_in_module_events
+        events = self._catalogue(client, admin_headers)
+
+        for name in (late, silent):
+            assert events[name]['source_module'] == 'work_orders'
+            assert events[name]['available'] is False
+
+    def test_an_endpoint_that_listens_only_to_it_is_marked_silent(
+        self,
+        client: TestClient,
+        admin_headers: dict[str, str],
+        stand_in_module_events: tuple[str, str],
+    ) -> None:
+        late, _ = stand_in_module_events
+        response = client.post(
+            '/api/v1/webhooks/endpoints',
+            json={
+                'name': 'Work orders',
+                'url': 'https://example.com/hook',
+                'event_types': [late],
+            },
+            headers=admin_headers,
+        )
+        assert response.status_code == status.HTTP_201_CREATED
+        assert response.json()['events_all_module_disabled'] is True
+
+    def test_without_a_description_it_shows_its_name_and_can_be_subscribed_to(
+        self,
+        client: TestClient,
+        admin_headers: dict[str, str],
+        stand_in_module_events: tuple[str, str],
+    ) -> None:
+        _, silent = stand_in_module_events
+
+        assert self._catalogue(client, admin_headers)[silent]['description'] == silent
+        response = client.post(
+            '/api/v1/webhooks/endpoints',
+            json={
+                'name': 'Silent',
+                'url': 'https://example.com/hook',
+                'event_types': [silent],
+            },
+            headers=admin_headers,
+        )
+        assert response.status_code == status.HTTP_201_CREATED
+
+    @pytest.mark.parametrize('language', ['en', 'pl', 'de', 'es', 'fr', 'pt'])
+    def test_every_shipped_event_has_a_sentence_in_every_maintained_language(
+        self, client: TestClient, admin_headers: dict[str, str], language: str
+    ) -> None:
+        events = self._catalogue(client, admin_headers, language)
+
+        nameless = [
+            name for name, event in events.items() if event['description'] == name
+        ]
+        assert nameless == []
+        english = self._catalogue(client, admin_headers, 'en')
+        if language != 'en':
+            # The sentences are translated, not the English ones repeated.
+            assert (
+                events['recipe.created']['description']
+                != (english['recipe.created']['description'])
+            )
+
+
 # ---------------------------------------------------------------------------
 # Tests: GET/POST /api/v1/webhooks/endpoints
 # ---------------------------------------------------------------------------

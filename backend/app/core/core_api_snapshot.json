@@ -1115,6 +1115,24 @@
             }
           ]
         },
+        "event_description": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "event_name",
+              "required": true
+            }
+          ]
+        },
+        "event_source_module": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "event_name",
+              "required": true
+            }
+          ]
+        },
         "flush_pending_async": {
           "params": [
             {
@@ -1135,6 +1153,11 @@
               "kind": "POSITIONAL_OR_KEYWORD",
               "name": "model",
               "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "description_key",
+              "required": false
             }
           ]
         },

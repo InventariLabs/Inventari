@@ -111,7 +111,7 @@ def _get_router() -> Any:
     return router
 
 
-def _register_event_payloads(context: ModuleContext) -> None:
+def register_event_payloads(context: ModuleContext | None = None) -> None:
     """Declare this module's event payload contracts.
 
     Ownership claims ahead of the planned move of these classes out of the
@@ -127,10 +127,13 @@ def _register_event_payloads(context: ModuleContext) -> None:
     )
     from app.core.public_api import core_api
 
-    core_api.events.register_payload('document.confirmed', DocumentConfirmedPayload)
-    core_api.events.register_payload('document.completed', DocumentCompletedPayload)
-    core_api.events.register_payload('document.cancelled', DocumentCancelledPayload)
-    core_api.events.register_payload('document.shipped', DocumentShippedPayload)
+    for name, model in (
+        ('document.confirmed', DocumentConfirmedPayload),
+        ('document.completed', DocumentCompletedPayload),
+        ('document.cancelled', DocumentCancelledPayload),
+        ('document.shipped', DocumentShippedPayload),
+    ):
+        core_api.events.register_payload(name, model, f'event.{name}')
 
 
 async def _seed_default_profile(context: ModuleContext) -> None:
@@ -244,7 +247,7 @@ def _check_settings(settings: dict[str, Any]) -> None:
 module = define_module(
     router_factory=_get_router,
     interceptors=[_purge_blocker_interceptor()],
-    on_startup_hook=_register_event_payloads,
+    on_startup_hook=register_event_payloads,
     on_install_async_hook=_seed_default_profile,
     register_contributions_hook=_register_scan_provider,
     consumes_stock_quant=True,

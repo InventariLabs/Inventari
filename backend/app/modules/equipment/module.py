@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import get_logger
 from app.core.modules import BaseModule
+from app.core.public_api import core_api
 
 from ._module_declarations import build_equipment_metadata
 
@@ -109,6 +110,23 @@ def _register_document_outflow_guard() -> None:
     )
 
 
+def register_event_payloads() -> None:
+    """Declare this module's event payload contracts, each with its description."""
+    from app.core.contracts.events import (
+        EquipmentCheckinPayload,
+        EquipmentCheckoutPayload,
+    )
+
+    # Ownership claims ahead of the planned move of these classes out of
+    # the core table — no-ops while the core table still lists them.
+    core_api.events.register_payload(
+        'equipment.checkout', EquipmentCheckoutPayload, 'event.equipment.checkout'
+    )
+    core_api.events.register_payload(
+        'equipment.checkin', EquipmentCheckinPayload, 'event.equipment.checkin'
+    )
+
+
 class EquipmentModule(BaseModule):
     def __init__(self) -> None:
         self._metadata = build_equipment_metadata()
@@ -185,16 +203,7 @@ class EquipmentModule(BaseModule):
 
         BaseModule.on_startup(self, context)
 
-        from app.core.contracts.events import (
-            EquipmentCheckinPayload,
-            EquipmentCheckoutPayload,
-        )
-        from app.core.public_api import core_api
-
-        # Ownership claims ahead of the planned move of these classes out of
-        # the core table — no-ops while the core table still lists them.
-        core_api.events.register_payload('equipment.checkout', EquipmentCheckoutPayload)
-        core_api.events.register_payload('equipment.checkin', EquipmentCheckinPayload)
+        register_event_payloads()
 
         try:
             core_api.scheduler.register_task(

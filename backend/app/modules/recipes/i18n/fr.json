@@ -4,5 +4,8 @@
   "ingredient.not_in_recipe": "Ce produit n'est pas un ingrédient de cette recette",
   "picking.session_not_found": "Session de préparation introuvable",
   "picking.already_active": "Une session de préparation active existe déjà pour cette recette",
-  "picking.already_picked": "{name} a déjà été préparé"
+  "picking.already_picked": "{name} a déjà été préparé",
+  "event.recipe.created": "Une recette a été créée",
+  "event.recipe.meal_plan_generated": "Un plan de repas a été généré",
+  "event.recipe.picking_completed": "La préparation des ingrédients est terminée"
 }

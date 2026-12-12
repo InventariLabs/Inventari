@@ -1,1 +1,6 @@
-{}
+{
+  "event.document.cancelled": "A document was cancelled",
+  "event.document.completed": "A document was completed",
+  "event.document.confirmed": "A document was confirmed",
+  "event.document.shipped": "A dispatch was completed with its carrier and tracking number"
+}

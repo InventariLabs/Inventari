@@ -144,6 +144,40 @@ def _register_supplier_prices() -> None:
 _register_supplier_prices()
 
 
+def register_event_payloads() -> None:
+    """Declare this module's event payload contracts, each with its description."""
+    from app.core.contracts.events import (
+        PurchaseOrderCancelledPayload,
+        PurchaseOrderCompletedPayload,
+        PurchaseOrderConfirmedPayload,
+        ReceiptCreatedFromPOPayload,
+    )
+    from app.core.public_api import core_api
+
+    # These four names are this module's own: the core table does not
+    # list them, so the registration below is what makes them known.
+    core_api.events.register_payload(
+        'purchase_order.confirmed',
+        PurchaseOrderConfirmedPayload,
+        'event.purchase_order.confirmed',
+    )
+    core_api.events.register_payload(
+        'purchase_order.completed',
+        PurchaseOrderCompletedPayload,
+        'event.purchase_order.completed',
+    )
+    core_api.events.register_payload(
+        'purchase_order.cancelled',
+        PurchaseOrderCancelledPayload,
+        'event.purchase_order.cancelled',
+    )
+    core_api.events.register_payload(
+        'receipt.created_from_po',
+        ReceiptCreatedFromPOPayload,
+        'event.receipt.created_from_po',
+    )
+
+
 class PurchaseOrdersModule(BaseModule):
     """Purchase Orders warehouse module."""
 
@@ -173,28 +207,7 @@ class PurchaseOrdersModule(BaseModule):
         super().on_startup(context)
         self._context = context
 
-        from app.core.contracts.events import (
-            PurchaseOrderCancelledPayload,
-            PurchaseOrderCompletedPayload,
-            PurchaseOrderConfirmedPayload,
-            ReceiptCreatedFromPOPayload,
-        )
-        from app.core.public_api import core_api
-
-        # These four names are this module's own: the core table does not
-        # list them, so the registration below is what makes them known.
-        core_api.events.register_payload(
-            'purchase_order.confirmed', PurchaseOrderConfirmedPayload
-        )
-        core_api.events.register_payload(
-            'purchase_order.completed', PurchaseOrderCompletedPayload
-        )
-        core_api.events.register_payload(
-            'purchase_order.cancelled', PurchaseOrderCancelledPayload
-        )
-        core_api.events.register_payload(
-            'receipt.created_from_po', ReceiptCreatedFromPOPayload
-        )
+        register_event_payloads()
 
         # By string, not by importing app.modules.warehouse.events: an event
         # name is a contract, another module's code is not (see the docstring

@@ -4,5 +4,8 @@
   "ingredient.not_in_recipe": "Este produto não é um ingrediente desta receita",
   "picking.session_not_found": "Sessão de separação não encontrada",
   "picking.already_active": "Já existe uma sessão de separação ativa para esta receita",
-  "picking.already_picked": "{name} já foi separado"
+  "picking.already_picked": "{name} já foi separado",
+  "event.recipe.created": "Uma receita foi criada",
+  "event.recipe.meal_plan_generated": "Um cardápio foi gerado",
+  "event.recipe.picking_completed": "A separação de ingredientes de uma receita foi concluída"
 }

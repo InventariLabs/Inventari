@@ -58,15 +58,8 @@ def get_module_error_message(
     if lang is None:
         lang = get_current_lang()
 
-    module_data = _MODULE_TRANSLATIONS.get(module_name, {})
-    # English is the one catalog a module must ship, so it answers for a
-    # language the module has no file for and for a key that language lacks.
-    lang_data = module_data.get(lang, {})
-    if key not in lang_data:
-        lang_data = module_data.get('en', {})
-
-    if key in lang_data:
-        msg = lang_data[key]
+    msg = find_module_message(module_name, key, lang)
+    if msg is not None:
         if kwargs:
             try:
                 return msg.format(**kwargs)
@@ -75,6 +68,22 @@ def get_module_error_message(
         return msg
 
     return get_error_message(key, lang, **kwargs)
+
+
+def find_module_message(
+    module_name: str, key: str, lang: Language | None = None
+) -> str | None:
+    """A module's own sentence for *key* in *lang*, or ``None`` when it has none."""
+    if lang is None:
+        lang = get_current_lang()
+
+    module_data = _MODULE_TRANSLATIONS.get(module_name, {})
+    # English is the one catalog a module must ship, so it answers for a
+    # language the module has no file for and for a key that language lacks.
+    lang_data = module_data.get(lang, {})
+    if key not in lang_data:
+        lang_data = module_data.get('en', {})
+    return lang_data.get(key)
 
 
 # Default language from environment variable, fallback to 'en'

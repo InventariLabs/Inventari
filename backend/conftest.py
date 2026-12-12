@@ -620,6 +620,32 @@ def setup_test_db(engine):
     return engine
 
 
+def _register_module_events() -> None:
+    """Run the event registrations the shipped modules make at startup.
+
+    The fixtures below do not run full application startup, so the modules that
+    declare events there would leave the payload registry without their source
+    module and description. Each registration runs as its own module, as it does
+    at startup.
+    """
+    from app.core.module_identity import module_scope
+    from app.modules.equipment.module import register_event_payloads as equipment
+    from app.modules.purchase_orders.module import (
+        register_event_payloads as purchase_orders,
+    )
+    from app.modules.recipes.module import register_event_payloads as recipes
+    from app.modules.warehouse.module import register_event_payloads as warehouse
+
+    for name, register in (
+        ('equipment', equipment),
+        ('purchase_orders', purchase_orders),
+        ('recipes', recipes),
+        ('warehouse', warehouse),
+    ):
+        with module_scope(name):
+            register()
+
+
 @pytest.fixture(scope='function')
 def db_session(engine, setup_test_db) -> Generator[Session]:
     """Creates new database session for each test."""
@@ -656,6 +682,9 @@ def db_session(engine, setup_test_db) -> Generator[Session]:
             if module.metadata.name == 'purchase_orders':
                 module.on_startup(ctx)
         started_subscriptions = hygiene.subscriptions(event_bus) - before
+        # The events a module declares at startup, each under its own name, so
+        # the webhook catalogue knows who describes them and when they fire.
+        _register_module_events()
 
         yield session
     finally:

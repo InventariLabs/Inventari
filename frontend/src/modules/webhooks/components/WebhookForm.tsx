@@ -60,9 +60,6 @@ function WithdrawnEvents({
         >
           <Checkbox checked onChange={() => onToggle(value)} />
           <span className="text-xs font-mono text-on-warning">{value}</span>
-          <span className="text-xs text-on-muted dark:text-on-secondary">
-            {`— ${t(`events.${value}`, { defaultValue: value })}`}
-          </span>
         </label>
       ))}
     </div>
@@ -91,12 +88,10 @@ function EventRow({
       <span className="min-w-0 break-all text-xs font-mono text-on-secondary dark:text-on-muted">
         {event.event_type}
       </span>
-      {/* The catalogue is translated here; the API's English sentence is the
-          fallback for an event added after this locale. */}
+      {/* The sentence comes from the module that registered the event, in the
+          language of the request. */}
       <span className="min-w-0 text-xs text-on-muted dark:text-on-secondary">
-        {`— ${t(`events.${event.event_type}`, {
-          defaultValue: event.description,
-        })}`}
+        {`— ${event.description}`}
       </span>
       {!event.available && event.source_module && (
         <span className="text-[10px] text-on-muted border border-border rounded px-1.5 py-0.5 shrink-0">

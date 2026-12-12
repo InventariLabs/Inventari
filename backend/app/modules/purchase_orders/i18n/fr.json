@@ -1,1 +1,6 @@
-{}
+{
+  "event.purchase_order.cancelled": "Une commande a été annulée",
+  "event.purchase_order.completed": "Une commande a été terminée",
+  "event.purchase_order.confirmed": "Une commande a été confirmée",
+  "event.receipt.created_from_po": "Une réception a été créée depuis une commande"
+}

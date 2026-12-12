@@ -345,8 +345,10 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 |---|---|---|---|
 | `emit_async` | `(event: SystemEvent \| str, payload: Mapping[str, Any] \| EventPayload) -> None` | WRITE | Emit an event after validating its payload against the registry. |
 | `emit_transactional_async` | `(db: AsyncSession, event: SystemEvent \| str, payload: Mapping[str, Any] \| EventPayload) -> None` | WRITE | Outbox-backed emit riding the caller's transaction. |
+| `event_description` | `(event_name: str) -> str \| None` | READ | What *event_name* is, in the language of the request, from its module's catalog. |
+| `event_source_module` | `(event_name: str) -> str \| None` | READ | The module that has to be on for *event_name* to fire, or ``None`` for core. |
 | `flush_pending_async` | `(db: AsyncSession) -> None` | WRITE | Dispatch TESTING-buffered transactional events after ``db.commit()``. |
-| `register_payload` | `(event_name: str, model: type[EventPayload]) -> None` | READ | Declare the payload contract for one of this module's events. |
+| `register_payload` | `(event_name: str, model: type[EventPayload], description_key: str \| None=None) -> None` | READ | Declare the payload contract for one of this module's events. |
 | `registered_events` | `() -> dict[str, str]` | READ | Return ``{event_name: payload_type_name}`` for the event catalog. |
 | `subscribe` | `(event: SystemEvent \| str, handler: Callable[[EventPayload], Any], *, org_filter: UUID \| str \| None=None) -> None` | READ | Subscribe to an event with payload coercion and optional org filter. |
 
@@ -613,9 +615,9 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 ## Statistics
 
-- **Total methods:** 330
+- **Total methods:** 332
 - **Namespaces:** 33
-- **Documented methods:** 330 (100%)
-- **READ methods:** 233 (71%)
+- **Documented methods:** 332 (100%)
+- **READ methods:** 235 (71%)
 - **WRITE methods:** 97 (29%)
 
