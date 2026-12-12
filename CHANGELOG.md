@@ -66,8 +66,18 @@ says what the release does rather than what changed since them.
 - A batch refused for missing stock now says "finish", as its button does,
   and why it is refused although "Already made" accepts the same shortage.
 - A new recipe in Production says, while you type what you are making, that
-  the name still has to be picked from the list or added there. On a phone
-  each ingredient's quantity, unit and remove button share one row.
+  the name still has to be picked from the list or added there. Adding an
+  ingredient the recipe already lists says so instead of doing nothing, and
+  on a phone each ingredient's quantity, unit and remove button share one row.
+- A recipe whose yield nobody stated no longer counts a batch out of only the
+  ingredients that can be weighed: when another ingredient's weight is
+  unknown, Production asks how much a batch makes instead of planning a run
+  from a short weight. A recipe that states its yield or its processing loss,
+  or whose output is counted in pieces, still takes a casing or a jar that has
+  no weight; changing a group, a freshness flag or a note on a line leaves the
+  yield where it was instead of asking for it again.
+- The production plan keeps the previous and next period arrows beside the
+  date range on a phone, even for a week that spans two months.
 - Smaller repairs: the unit conversion tables line up column under column;
   "Packaging" in Polish and "Peanuts" in the allergen list are no longer
   broken or cut; the ingredient name field shows the same focus ring as the

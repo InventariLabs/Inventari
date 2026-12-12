@@ -172,6 +172,49 @@ test.describe("Maker — the production plan", () => {
     ).toBeVisible();
   });
 
+  test("keeps both period arrows beside the range on a phone", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const range = page.getByTestId("maker-plan-range");
+    const previous = page.getByRole("button", { name: "Previous period" });
+    const next = page.getByRole("button", { name: "Next period" });
+    const boxes = async () => {
+      const [rangeBox, previousBox, nextBox] = await Promise.all([
+        range.boundingBox(),
+        previous.boundingBox(),
+        next.boundingBox(),
+      ]);
+      expect(rangeBox).not.toBeNull();
+      expect(previousBox).not.toBeNull();
+      expect(nextBox).not.toBeNull();
+      return {
+        range: rangeBox!,
+        previous: previousBox!,
+        next: nextBox!,
+      };
+    };
+
+    // Six weeks cross a month boundary, whose range is the longest text the
+    // bar has to hold: the arrows stay on its row instead of the next under
+    // the date it moves.
+    for (let step = 0; step < 6; step++) {
+      await next.click();
+      await expect(range).toBeVisible();
+      const { range: rangeBox, previous: previousBox, next: nextBox } =
+        await boxes();
+      const rangeMiddle = rangeBox.y + rangeBox.height / 2;
+      expect(
+        Math.abs(previousBox.y + previousBox.height / 2 - rangeMiddle),
+      ).toBeLessThan(4);
+      expect(
+        Math.abs(nextBox.y + nextBox.height / 2 - rangeMiddle),
+      ).toBeLessThan(4);
+      expect(previousBox.x).toBeLessThan(rangeBox.x);
+      expect(nextBox.x).toBeGreaterThan(rangeBox.x);
+    }
+  });
+
   test("moves a run to another day, and the run keeps the new day", async ({
     page,
   }) => {

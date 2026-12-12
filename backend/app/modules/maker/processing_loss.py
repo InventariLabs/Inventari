@@ -30,10 +30,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import ProductTemplateDTO
 from app.core.exceptions import ServiceRejectionError
+from app.core.module_sdk import UomResolverAsync
 from app.core.money import quantise
 from app.core.public_api import core_api
 
-from . import labelling
+from . import bom_service, labelling
 from ._schemas_production import ProcessingLossRead
 from .models import MakerRecipe, ProductionOrder, ProductionOrderLine
 
@@ -78,8 +79,16 @@ async def batch_weight(
     recipe: MakerRecipe,
     units: labelling.Units | None = None,
 ) -> BatchWeight:
-    """What one batch of *recipe* weighs going in, line by line, yield loss included."""
+    """What one batch of *recipe* weighs going in, line by line, yield loss included.
+
+    A line is read in its own unit, or the one its free text names, as the
+    label reads it; a line that names neither counts in its product's stock
+    unit. A line that names its unit only as text must be weighed in it:
+    the product may have no stock unit, and leaving its quantity out makes
+    every run planned from the batch short.
+    """
     units = units or await labelling.units_async(db, organization_id)
+    resolver = UomResolverAsync(db, organization_id)
     templates = await core_api.product_templates.get_many_async(
         db,
         organization_id,
@@ -91,7 +100,7 @@ async def batch_weight(
         template = templates.get(line.child_template_id)
         grams = units.grams(
             line.qty_per_batch * (Decimal('1') + line.yield_loss_pct / _HUNDRED),
-            line.uom_id,
+            await bom_service.line_unit_id(line.uom_id, line.unit, resolver),
             template,
         )
         if grams is None:
@@ -132,7 +141,11 @@ def _makes_what_goes_in(recipe: MakerRecipe) -> bool:
 
 
 async def follow_expected_loss(
-    db: AsyncSession, organization_id: UUID, recipe: MakerRecipe
+    db: AsyncSession,
+    organization_id: UUID,
+    recipe: MakerRecipe,
+    *,
+    keep_yield: bool = False,
 ) -> None:
     """Bring the yield of a recipe that states its loss in step with its batch.
 
@@ -142,11 +155,30 @@ async def follow_expected_loss(
     states its yield, or whose batch has no ingredients yet, keeps the yield
     it has; one whose batch cannot be weighed any more keeps the last yield
     the loss gave.
+
+    A recipe whose yield nobody stated is refused a line nothing weighs when
+    the other lines can be weighed: the figure would then be the batch
+    without that ingredient, and a run planned by it would carry the wrong
+    weight. A counted output keeps the yield it has, since no weight of its
+    ingredients says how many pieces a batch makes. ``keep_yield`` leaves the
+    last figure standing instead — for taking a line or a loss away, which
+    must not be trapped by the batch that is left.
     """
     if recipe.expected_loss_pct is None and not _makes_what_goes_in(recipe):
         return
     await db.refresh(recipe, ['lines'])
     weight = await batch_weight(db, organization_id, recipe)
+    if (
+        recipe.expected_loss_pct is None
+        and weight.per_output_unit_g is not None
+        and weight.unweighed
+        and weight.in_g is not None
+    ):
+        if keep_yield:
+            return
+        raise ServiceRejectionError(
+            'recipe_yield_unknown', ingredient=', '.join(weight.unweighed)
+        )
     given = weight.yield_of(recipe.expected_loss_pct or Decimal('0'))
     if given is not None and quantise(given, 4) > 0:
         recipe.batch_yield_qty = quantise(given, 4)
@@ -164,11 +196,12 @@ async def state_expected_loss(
     weighed is refused, naming them, and so is an output that cannot be
     weighed. A recipe with no ingredients yet keeps the loss for the yield its
     first ingredients will give. Taken back, the loss leaves a yield somebody
-    gave as it stands; a recipe whose yield nobody gave makes what goes in.
+    gave as it stands; a recipe whose yield nobody gave makes what goes in,
+    or keeps the figure it had when a line cannot be weighed.
     """
     recipe.expected_loss_pct = loss_pct
     if loss_pct is None:
-        await follow_expected_loss(db, organization_id, recipe)
+        await follow_expected_loss(db, organization_id, recipe, keep_yield=True)
         return
     if not recipe.lines:
         return
@@ -190,9 +223,9 @@ async def yield_what_goes_in(
     Nobody said how much a batch loses, so none is assumed: five kilograms of
     meat and ninety grams of salt make 5.09 kg until a loss or a yield is
     stated. A recipe with no ingredients, or whose output is counted rather
-    than weighed, keeps the yield it has; a batch none of whose ingredients
-    can be weighed is refused, naming them, since how much it makes cannot be
-    counted from it.
+    than weighed, keeps the yield it has; a batch with an ingredient nothing
+    weighs is refused, naming it, since a figure counted from the others
+    would leave that ingredient out of what a run plans.
     """
     if not recipe.lines:
         return
@@ -200,7 +233,7 @@ async def yield_what_goes_in(
     if weight.per_output_unit_g is None:
         return
     given = weight.yield_of(Decimal('0'))
-    if given is None or quantise(given, 4) <= 0:
+    if weight.unweighed or given is None or quantise(given, 4) <= 0:
         raise ServiceRejectionError(
             'recipe_yield_unknown', ingredient=', '.join(weight.unweighed)
         )

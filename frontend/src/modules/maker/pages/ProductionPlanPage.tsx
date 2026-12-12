@@ -97,28 +97,33 @@ export default function ProductionPlanPage() {
             {t("planning.view.month")}
           </Button>
         </div>
-        <Button
-          size="sm"
-          variant="ghost"
-          aria-label={t("planning.previous")}
-          onClick={() => setAnchor(shiftAnchor(view, anchor, -1))}
-        >
-          <ChevronLeft size={16} />
-        </Button>
-        <span
-          className="text-sm font-medium text-on"
-          data-testid="maker-plan-range"
-        >
-          {formatDateRange(period.from, period.to)}
-        </span>
-        <Button
-          size="sm"
-          variant="ghost"
-          aria-label={t("planning.next")}
-          onClick={() => setAnchor(shiftAnchor(view, anchor, 1))}
-        >
-          <ChevronRight size={16} />
-        </Button>
+        {/* The arrows belong to the range: a long range on a phone wraps the
+            three together under the view switch instead of leaving the next
+            arrow under the date it moves. */}
+        <div className="flex items-center gap-1">
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label={t("planning.previous")}
+            onClick={() => setAnchor(shiftAnchor(view, anchor, -1))}
+          >
+            <ChevronLeft size={16} />
+          </Button>
+          <span
+            className="whitespace-nowrap text-sm font-medium text-on"
+            data-testid="maker-plan-range"
+          >
+            {formatDateRange(period.from, period.to)}
+          </span>
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label={t("planning.next")}
+            onClick={() => setAnchor(shiftAnchor(view, anchor, 1))}
+          >
+            <ChevronRight size={16} />
+          </Button>
+        </div>
       </div>
 
       {runs.isError || started.isError ? (
