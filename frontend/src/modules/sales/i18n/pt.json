@@ -143,7 +143,10 @@
     "needLine": "Adicione pelo menos uma linha com quantidade.",
     "needCustomer": "Escolha primeiro o cliente.",
     "saveOffer": "Guardar como oferta",
-    "saveAndConfirm": "Guardar e confirmar"
+    "saveAndConfirm": "Guardar e confirmar",
+    "fromMessage": "Rascunho a partir de uma mensagem. Verifique cada linha: nada está guardado ainda.",
+    "sender": "A mensagem é de «{{name}}» — confirme o cliente.",
+    "fixLines": "Em cada linha assinalada escolha um produto e uma quantidade, ou remova-a."
   },
   "lines": {
     "product": "Produto",
@@ -172,7 +175,10 @@
     "editNamed": "Editar a linha {{name}}",
     "searchFailed": "A pesquisa falhou",
     "needsPrice": "Este cliente não tem preço para este produto — introduza um",
-    "priceOptional": "Deixe vazio para usar o preço de hoje"
+    "priceOptional": "Deixe vazio para usar o preço de hoje",
+    "written": "Na mensagem: «{{written}}»",
+    "unmatched": "Sem produto correspondente",
+    "noQuantity": "Sem quantidade"
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} já enviados: a quantidade não pode ser menor.",
@@ -356,7 +362,8 @@
       "shipped": "O que foi enviado não se altera nem remove; pode fechar o pedido e deixar o resto.",
       "approval": "Uma saída retida por aprovações aparece reservada e à espera de aprovação.",
       "import": "Uma importação responde uma vez com o criado e o recusado; não se envia e-mail por linha.",
-      "link": "Um pedido do cliente espera por si; nada é retido até confirmar."
+      "link": "Um pedido do cliente espera por si; nada é retido até confirmar.",
+      "message": "Um pedido por e-mail, mensagem de texto ou lista fotografada: com uma ligação de IA escolhida para isso nas definições de IA, «De uma mensagem» prepara as linhas. Uma linha a que não corresponde um único produto indica-o, e nada é guardado até guardar o pedido."
     },
     "csvTitle": "A folha para importar pedidos",
     "csvIntro": "Um CSV ou folha simples com linha de cabeçalho; indica qual coluna é qual. Uma linha é uma linha de pedido.",
@@ -373,5 +380,20 @@
     "invoiceCsv": "O CSV de um pedido tem uma linha por linha e estas colunas, por esta ordem: order_number, customer_order_number, currency, customer_name, customer_tax_id, customer_email, customer_address, delivery_address, line, product_code, description, is_service, quantity_ordered, quantity_shipped, unit, unit_price_net, discount_percent, tax_rate_percent, line_net, line_tax, line_gross.",
     "open": "Abrir Vendas"
   },
-  "guardName": "O formulário do pedido"
+  "guardName": "O formulário do pedido",
+  "message": {
+    "button": "De uma mensagem",
+    "title": "Pedido a partir de uma mensagem",
+    "hint": "A ligação de IA lê-a e prepara as linhas para verificar. Nada é guardado até guardar o pedido.",
+    "text": "E-mail ou mensagem de texto",
+    "read": "Ler a mensagem",
+    "photo": "Fotografar ou escolher uma lista",
+    "reading": "A ler o pedido…"
+  },
+  "ai": {
+    "textPurposeLabel": "Pedidos a partir de mensagens",
+    "textPurposeDesc": "Lê um e-mail ou mensagem colada para um rascunho de pedido.",
+    "photoPurposeLabel": "Pedidos a partir da foto de uma lista",
+    "photoPurposeDesc": "Lê uma lista fotografada, mesmo manuscrita, para um rascunho de pedido."
+  }
 }

@@ -52,6 +52,8 @@ class ErrorMessages(TypedDict):
     sales_line_in_warehouse: str
     sales_currency_rate_required: str
     sales_price_missing: str
+    sales_message_not_understood: str
+    sales_message_no_lines: str
     sales_nothing_to_reserve: str
     sales_payment_amount_zero: str
     sales_no_dispatch_location: str

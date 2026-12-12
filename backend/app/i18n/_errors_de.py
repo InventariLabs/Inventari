@@ -643,6 +643,8 @@ ERRORS_DE: ErrorMessages = {
     'sales_line_in_warehouse': 'Das Lager hält diese Ware und sie lässt sich jetzt nicht ändern: {why}',
     'sales_currency_rate_required': 'Geben Sie den Wechselkurs für {currency} an',
     'sales_price_missing': '{line} hat keinen Preis — tragen Sie einen ein oder legen Sie einen Basispreis fest',
+    'sales_message_not_understood': 'Die KI-Verbindung konnte daraus keine Bestellung lesen – versuchen Sie es erneut oder geben Sie die Bestellung ein',
+    'sales_message_no_lines': 'In dieser Nachricht wurden keine bestellten Waren gefunden',
     'sales_nothing_to_reserve': 'Im Regal gibt es gerade nichts zu reservieren',
     'sales_payment_amount_zero': 'Eine Zahlung ist nicht null',
     'sales_no_dispatch_location': 'Wählen Sie, von wo die Ware versandt wird',

@@ -506,6 +506,8 @@ ERRORS_PT: ErrorMessages = {
     'sales_line_in_warehouse': 'O armazém retém esta mercadoria e ela não pode ser alterada agora: {why}',
     'sales_currency_rate_required': 'Indique a taxa de câmbio de {currency}',
     'sales_price_missing': '{line} não tem preço — introduza um ou defina um preço base',
+    'sales_message_not_understood': 'A ligação de IA não conseguiu ler uma encomenda daqui — tente novamente ou escreva a encomenda',
+    'sales_message_no_lines': 'Não foram encontrados artigos encomendados nesta mensagem',
     'sales_nothing_to_reserve': 'Não há nada na prateleira para reservar agora',
     'sales_payment_amount_zero': 'Um pagamento não é zero',
     'sales_no_dispatch_location': 'Escolha de onde a mercadoria é expedida',

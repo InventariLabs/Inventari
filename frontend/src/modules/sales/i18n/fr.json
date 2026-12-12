@@ -143,7 +143,10 @@
     "needLine": "Ajoutez au moins une ligne avec une quantité.",
     "needCustomer": "Choisissez d'abord le client.",
     "saveOffer": "Enregistrer comme offre",
-    "saveAndConfirm": "Enregistrer et confirmer"
+    "saveAndConfirm": "Enregistrer et confirmer",
+    "fromMessage": "Brouillon issu d’un message. Vérifiez chaque ligne : rien n’est encore enregistré.",
+    "sender": "Le message vient de « {{name}} » — vérifiez le client.",
+    "fixLines": "Sur chaque ligne signalée, choisissez un produit et une quantité, ou supprimez-la."
   },
   "lines": {
     "product": "Produit",
@@ -172,7 +175,10 @@
     "editNamed": "Modifier la ligne {{name}}",
     "searchFailed": "La recherche a échoué",
     "needsPrice": "Ce client n’a pas de prix pour ce produit — saisissez-en un",
-    "priceOptional": "Laisser vide pour prendre le prix du jour"
+    "priceOptional": "Laisser vide pour prendre le prix du jour",
+    "written": "Dans le message : « {{written}} »",
+    "unmatched": "Aucun produit reconnu",
+    "noQuantity": "Sans quantité"
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} déjà expédiés : la quantité ne peut pas être plus basse.",
@@ -356,7 +362,8 @@
       "shipped": "Ce qui est expédié ne se change ni ne se retire ; vous pouvez clôturer la commande et abandonner le reste.",
       "approval": "Un bon de sortie retenu par les approbations apparaît réservé et en attente d'approbation.",
       "import": "Un import répond une fois : ce qui a été créé et refusé ; aucun e-mail par ligne.",
-      "link": "Une commande venue du client vous attend ; rien n'est retenu avant votre confirmation."
+      "link": "Une commande venue du client vous attend ; rien n'est retenu avant votre confirmation.",
+      "message": "Une commande reçue par e-mail, SMS ou liste photographiée : avec une connexion IA choisie dans les réglages IA, « Depuis un message » prépare les lignes. Une ligne à laquelle ne correspond pas un seul produit le signale, et rien n’est enregistré tant que vous n’enregistrez pas la commande."
     },
     "csvTitle": "Le tableur pour importer des commandes",
     "csvIntro": "Un CSV ou tableur simple avec une ligne d'en-tête ; vous indiquez quelle colonne est quoi. Une ligne = une ligne de commande.",
@@ -373,5 +380,20 @@
     "invoiceCsv": "Le CSV d'une commande a une ligne par ligne et ces colonnes, dans cet ordre : order_number, customer_order_number, currency, customer_name, customer_tax_id, customer_email, customer_address, delivery_address, line, product_code, description, is_service, quantity_ordered, quantity_shipped, unit, unit_price_net, discount_percent, tax_rate_percent, line_net, line_tax, line_gross.",
     "open": "Ouvrir les Ventes"
   },
-  "guardName": "Le formulaire de commande"
+  "guardName": "Le formulaire de commande",
+  "message": {
+    "button": "Depuis un message",
+    "title": "Commande depuis un message",
+    "hint": "La connexion IA le lit et prépare les lignes à vérifier. Rien n’est enregistré tant que vous n’enregistrez pas la commande.",
+    "text": "E-mail ou SMS",
+    "read": "Lire le message",
+    "photo": "Photographier ou choisir une liste",
+    "reading": "Lecture de la commande…"
+  },
+  "ai": {
+    "textPurposeLabel": "Commandes depuis un message",
+    "textPurposeDesc": "Lit un e-mail ou un SMS collé en un brouillon de commande.",
+    "photoPurposeLabel": "Commandes depuis la photo d’une liste",
+    "photoPurposeDesc": "Lit une liste photographiée, même manuscrite, en un brouillon de commande."
+  }
 }

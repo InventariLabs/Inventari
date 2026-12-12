@@ -143,7 +143,10 @@
     "needLine": "Fügen Sie mindestens eine Position mit Menge hinzu.",
     "needCustomer": "Wählen Sie zuerst den Kunden.",
     "saveOffer": "Als Angebot speichern",
-    "saveAndConfirm": "Speichern und bestätigen"
+    "saveAndConfirm": "Speichern und bestätigen",
+    "fromMessage": "Entwurf aus einer Nachricht. Prüfen Sie jede Position: Noch ist nichts gespeichert.",
+    "sender": "Die Nachricht ist von „{{name}}“ – prüfen Sie den Kunden.",
+    "fixLines": "Wählen Sie in jeder markierten Position Produkt und Menge oder entfernen Sie sie."
   },
   "lines": {
     "product": "Produkt",
@@ -172,7 +175,10 @@
     "editNamed": "Position {{name}} bearbeiten",
     "searchFailed": "Die Suche ist fehlgeschlagen",
     "needsPrice": "Dieser Kunde hat keinen Preis dafür — tragen Sie einen ein",
-    "priceOptional": "Leer lassen, um den heutigen Preis zu nehmen"
+    "priceOptional": "Leer lassen, um den heutigen Preis zu nehmen",
+    "written": "In der Nachricht: „{{written}}“",
+    "unmatched": "Keinem Produkt zugeordnet",
+    "noQuantity": "Keine Menge"
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} bereits geliefert: die Menge darf nicht darunter fallen.",
@@ -356,7 +362,8 @@
       "shipped": "Was geliefert wurde, lässt sich nicht ändern oder entfernen; Sie können den Auftrag abschließen und den Rest fallen lassen.",
       "approval": "Ein von Genehmigungen gehaltener Lieferschein erscheint als reserviert und wartet auf Genehmigung.",
       "import": "Ein Import antwortet einmal mit dem Angelegten und Abgelehnten; pro Zeile wird nichts gemailt.",
-      "link": "Ein Auftrag vom Kunden wartet auf Sie; bis zur Bestätigung wird nichts für ihn gehalten."
+      "link": "Ein Auftrag vom Kunden wartet auf Sie; bis zur Bestätigung wird nichts für ihn gehalten.",
+      "message": "Eine Bestellung aus E-Mail, Textnachricht oder fotografierter Liste: Ist dafür in den KI-Einstellungen eine Verbindung gewählt, entwirft „Aus Nachricht“ die Positionen. Eine Position, zu der nicht genau ein Produkt passt, sagt das, und gespeichert wird erst, wenn Sie die Bestellung speichern."
     },
     "csvTitle": "Die Tabelle für den Auftragsimport",
     "csvIntro": "Eine einfache CSV oder Tabelle mit Kopfzeile; Sie ordnen die Spalten zu. Eine Zeile ist eine Position eines Auftrags.",
@@ -373,5 +380,20 @@
     "invoiceCsv": "Die CSV eines Auftrags hat eine Zeile je Position und diese Spalten in dieser Reihenfolge: order_number, customer_order_number, currency, customer_name, customer_tax_id, customer_email, customer_address, delivery_address, line, product_code, description, is_service, quantity_ordered, quantity_shipped, unit, unit_price_net, discount_percent, tax_rate_percent, line_net, line_tax, line_gross.",
     "open": "Verkauf öffnen"
   },
-  "guardName": "Das Auftragsformular"
+  "guardName": "Das Auftragsformular",
+  "message": {
+    "button": "Aus Nachricht",
+    "title": "Bestellung aus einer Nachricht",
+    "hint": "Die KI-Verbindung liest sie und entwirft die Positionen zum Prüfen. Gespeichert wird erst, wenn Sie die Bestellung speichern.",
+    "text": "E-Mail oder Textnachricht",
+    "read": "Nachricht lesen",
+    "photo": "Liste fotografieren oder wählen",
+    "reading": "Bestellung wird gelesen…"
+  },
+  "ai": {
+    "textPurposeLabel": "Bestellungen aus Nachrichten",
+    "textPurposeDesc": "Liest eine eingefügte E-Mail oder Textnachricht in einen Bestellentwurf.",
+    "photoPurposeLabel": "Bestellungen aus dem Foto einer Liste",
+    "photoPurposeDesc": "Liest eine fotografierte, auch handgeschriebene Liste in einen Bestellentwurf."
+  }
 }

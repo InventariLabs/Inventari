@@ -33,9 +33,18 @@ says what the release does rather than what changed since them.
   tab with "Order as last time". The module needs the warehouse, is switched
   off on its own and ships in the six maintained languages with demo data
   and a guide page.
+- The Sales module drafts an order from a pasted e-mail or text message, or
+  from a photo of a list, also a handwritten one. Each of the two has its own
+  connection in the AI settings, and without one its way in is not shown. The
+  draft fills the new order with the customer, when one customer answers to
+  the sender, and with lines matched to products and quantities; a line that
+  fits no single product says so and waits for you. Nothing is saved until you
+  save the order.
 
 ### Fixed
 
+- Looking a partner up by e-mail no longer fails when the partner has an
+  address, which broke "My equipment" and a rental booking for that person.
 - The small Net, Tax and Gross labels on the warehouse register's grouped
   cards are dark enough to read on a phone.
 - Places and put-away: reversing a receipt or a move now says what it does

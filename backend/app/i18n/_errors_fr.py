@@ -639,6 +639,8 @@ ERRORS_FR: ErrorMessages = {
     'sales_line_in_warehouse': 'L’entrepôt retient cette marchandise et elle ne peut pas être modifiée maintenant : {why}',
     'sales_currency_rate_required': 'Indiquez le taux de change pour {currency}',
     'sales_price_missing': '{line} n’a pas de prix — saisissez-en un ou fixez un prix de base',
+    'sales_message_not_understood': 'La connexion IA n’a pas pu en tirer de commande — réessayez ou saisissez la commande',
+    'sales_message_no_lines': 'Aucun article commandé n’a été trouvé dans ce message',
     'sales_nothing_to_reserve': 'Rien à réserver sur l’étagère pour le moment',
     'sales_payment_amount_zero': 'Un paiement n’est pas nul',
     'sales_no_dispatch_location': 'Choisissez d’où la marchandise est expédiée',

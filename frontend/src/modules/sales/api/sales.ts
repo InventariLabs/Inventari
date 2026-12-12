@@ -24,6 +24,8 @@ export type SalesProductHit = components["schemas"]["SalesProductHit"];
 export type InvoiceData = components["schemas"]["InvoiceDataOut"];
 export type OrderImportResult = components["schemas"]["OrderImportResult"];
 export type SalesSettings = components["schemas"]["SettingsOut"];
+export type OrderDraft = components["schemas"]["OrderDraft"];
+export type DraftLine = components["schemas"]["DraftLine"];
 
 export interface OrderListParams {
   status?: string;
@@ -228,6 +230,15 @@ export const salesApi = {
     await api.put("/sales/settings", {
       dispatch_location_id: dispatchLocationId,
     });
+  },
+
+  draftFromText: async (text: string): Promise<OrderDraft> =>
+    (await api.post<OrderDraft>("/sales/orders/draft/text", { text })).data,
+
+  draftFromPhoto: async (file: File): Promise<OrderDraft> => {
+    const form = new FormData();
+    form.append("file", file);
+    return (await api.post<OrderDraft>("/sales/orders/draft/photo", form)).data;
   },
 
   analyzeImport: async (

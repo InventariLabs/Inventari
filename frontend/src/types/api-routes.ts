@@ -393,6 +393,8 @@ export const API_ROUTES = [
   "/api/v1/roles/{role_id}/members",
   "/api/v1/roles/{role_id}/permissions",
   "/api/v1/sales/orders",
+  "/api/v1/sales/orders/draft/photo",
+  "/api/v1/sales/orders/draft/text",
   "/api/v1/sales/orders/import",
   "/api/v1/sales/orders/import/analyze",
   "/api/v1/sales/orders/{order_id}",

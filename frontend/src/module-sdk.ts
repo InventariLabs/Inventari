@@ -80,6 +80,9 @@ export { ATTACHMENT_FILE_ACCEPT } from "@/utils/fileValidation";
 // picker names it.
 export { storageLeafLabel } from "@/utils/storageLeafOption";
 export { effectiveExpiry } from "@/utils/effectiveExpiry";
+// A picked picture made ready to upload: refused by the same sentence on every
+// screen when the server cannot read its format, shrunk in the browser when it can.
+export { prepareImageUpload } from "@/lib/imageUtils";
 // Handing a generated or downloaded file to the browser as a named download.
 export { downloadBlob } from "@/utils/helpers";
 

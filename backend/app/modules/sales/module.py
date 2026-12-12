@@ -9,9 +9,11 @@ from app.core.contracts.events import (
 )
 from app.core.module_sdk import ModuleContext, define_module
 from app.core.public_api import core_api
+from app.core.public_api.llm import LlmCapability
 from app.modules.warehouse.warehouse_api import warehouse_api
 
 from ._events import read_back_document
+from ._reading import PHOTO_PURPOSE, TEXT_PURPOSE, photo_probe, text_probe
 from ._work_items import list_work_items_async
 from .events import SalesEvent
 from .router import router
@@ -36,6 +38,25 @@ def _register_line_remainder_owner() -> None:
         'sales', lambda line: bool((line.meta_data or {}).get('sales'))
     )
 
+
+# Drafting an order from a message: the organization binds a connection to each
+# kind of input in the AI settings, and a kind with none is not offered.
+core_api.llm.register_purpose(
+    key=TEXT_PURPOSE,
+    capability=LlmCapability.TEXT,
+    label_key='sales:ai.textPurposeLabel',
+    description_key='sales:ai.textPurposeDesc',
+    owner_module='sales',
+    probe=text_probe,
+)
+core_api.llm.register_purpose(
+    key=PHOTO_PURPOSE,
+    capability=LlmCapability.VISION,
+    label_key='sales:ai.photoPurposeLabel',
+    description_key='sales:ai.photoPurposeDesc',
+    owner_module='sales',
+    probe=photo_probe,
+)
 
 _register_work_item_provider()
 _register_line_remainder_owner()

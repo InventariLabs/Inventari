@@ -640,6 +640,8 @@ ERRORS_ES: ErrorMessages = {
     'sales_line_in_warehouse': 'El almacén retiene esta mercancía y no se puede cambiar ahora: {why}',
     'sales_currency_rate_required': 'Indique el tipo de cambio de {currency}',
     'sales_price_missing': '{line} no tiene precio — introduzca uno o fije un precio base',
+    'sales_message_not_understood': 'La conexión de IA no pudo leer un pedido de aquí: inténtelo de nuevo o escriba el pedido',
+    'sales_message_no_lines': 'No se encontraron artículos pedidos en este mensaje',
     'sales_nothing_to_reserve': 'No hay nada en el estante que reservar ahora',
     'sales_payment_amount_zero': 'Un pago no es cero',
     'sales_no_dispatch_location': 'Elija desde dónde se despacha la mercancía',

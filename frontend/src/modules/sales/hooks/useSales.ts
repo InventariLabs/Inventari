@@ -1,6 +1,11 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-import { useAppMutation, useModuleQuery } from "@/module-sdk";
+import {
+  prepareImageUpload,
+  useAppMutation,
+  useModuleQuery,
+} from "@/module-sdk";
+import { useAiPurposes } from "@/modules/settings/hooks/useAiConnections";
 
 import {
   salesApi,
@@ -289,6 +294,28 @@ export function useSalesSettings() {
 
 export function useSaveSettings() {
   return useAppMutation(salesApi.saveSettings, invalidateSales);
+}
+
+/** Which kinds of input have an AI connection that can draft an order from them. */
+export function useDraftInputs() {
+  const { data } = useAiPurposes();
+  const usable = (key: string) =>
+    Boolean(data?.some((purpose) => purpose.key === key && purpose.usable));
+  return {
+    text: usable("sales.order_parse"),
+    photo: usable("sales.order_photo"),
+  };
+}
+
+/** A pasted message or a photographed list, read into a draft. Nothing is saved. */
+export function useDraftOrder() {
+  return useAppMutation(
+    async (input: { text: string } | { photo: File }) =>
+      "text" in input
+        ? salesApi.draftFromText(input.text)
+        : salesApi.draftFromPhoto(await prepareImageUpload(input.photo)),
+    () => undefined,
+  );
 }
 
 export function useAnalyzeImport() {
