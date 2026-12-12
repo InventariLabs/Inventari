@@ -149,6 +149,10 @@
     "overCap": {
       "title": "Policzono znacznie więcej, niż jest w systemie",
       "row": "{{name}} — policzono {{counted}}, w systemie {{system}}",
+      "more_one": "i jeszcze {{count}}",
+      "more_few": "i jeszcze {{count}}",
+      "more_many": "i jeszcze {{count}}",
+      "more_other": "i jeszcze {{count}}",
       "confirmLabel": "Zapisz policzone liczby",
       "message_one": "Jedna policzona ilość jest znacznie wyższa niż stan w systemie: {{rows}}. Zapisać policzoną liczbę mimo to?",
       "message_few": "{{count}} policzone ilości są znacznie wyższe niż stan w systemie: {{rows}}. Zapisać policzone liczby mimo to?",

@@ -380,8 +380,8 @@ export default function AssetDetailPage() {
         open={showRestoreConfirm}
         title={
           item?.name
-            ? t("actions.restoreNamed", { name: item.name })
-            : t("actions.restore")
+            ? t("detail.confirm_restore_named", { name: item.name })
+            : t("detail.confirm_restore")
         }
         message={t("detail.confirm_restore_msg")}
         confirmLabel={t("actions.restore")}

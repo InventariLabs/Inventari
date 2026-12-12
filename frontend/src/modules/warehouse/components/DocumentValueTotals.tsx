@@ -53,7 +53,7 @@ export function DocumentValueTotals({ document }: DocumentValueTotalsProps) {
   if (!document.total_gross && !document.total_net) {
     return unpriced ? (
       <Card className="px-4 sm:px-6 py-4 text-sm text-on-secondary">
-        {t("value.unpricedLines")}
+        {t("value.unpricedNoTotals")}
       </Card>
     ) : null;
   }

@@ -115,7 +115,7 @@ describe(" retire vs archive", () => {
       />,
     );
     expect(
-      screen.getByRole("alertdialog", { name: "Restore Desk Lamp" }),
+      screen.getByRole("alertdialog", { name: "Restore Desk Lamp?" }),
     ).toBeInTheDocument();
 
     rerender(

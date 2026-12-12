@@ -47,6 +47,23 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A list opened from a field, such as the one for moving a product, is titled
+  after the field instead of a bare "Select…".
+- Closing a stock take over its tolerance or cap says how many of the listed
+  quantities it did not name.
+- The put-away rule editor no longer offers a receiving area or the quarantine
+  as a target, drops an old refusal once the form changes, sets its buttons
+  side by side on a phone and names its conditions in plain words.
+- The add, edit and batch forms of equipment name Screen Size, Resolution,
+  Phone Number, IP Address, MAC Address, Rack Position and Status in your
+  language, restoring an archived asset asks a question, and the Assignments
+  tab shows a return note whole.
+- The issue and move screens drop a refusal once the list or a place changes,
+  and a closed period no longer asks them to change a date they do not have.
+- A document with no totals no longer speaks of "these totals", the period list
+  in Polish no longer assumes who closed a month was a man, the person assigned
+  to a task on Start reads whole, and a missing rejection reason no longer
+  pushes its buttons out of line.
 - Opening a product from a recipe line whose last stock has been removed no
   longer claims it still sits somewhere: the sheet says nothing of it is on
   hand, and its link opens the list's used-up records instead of a search that

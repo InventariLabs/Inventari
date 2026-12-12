@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryWrapper as wrapper } from "@/test/queryWrapper";
 import i18n from "@/i18n/config";
+import { withLanguage } from "@/test/mocks/i18n";
 import type { CategoryDTO, FieldDefinition } from "@/types";
 import { DynamicField, DynamicFieldsCard } from "./DynamicFieldsCard";
 
@@ -180,5 +181,32 @@ describe("DynamicFieldsCard", () => {
       { wrapper },
     );
     expect(screen.getByText("Details")).toBeInTheDocument();
+  });
+});
+
+/**
+ * A declared field's stored label is English. The failure caught: the add,
+ * edit and batch forms printing it to a reader of another language.
+ */
+describe("DynamicField — built-in field names", () => {
+  it.each([
+    ["size_inches", "Screen Size (inches)", "Przekątna ekranu (cale)"],
+    ["resolution", "Resolution", "Rozdzielczość"],
+    ["phone_number", "Phone Number", "Numer telefonu"],
+    ["ip_address", "IP Address", "Adres IP"],
+    ["mac_address", "MAC Address", "Adres MAC"],
+    ["rack_position", "Rack Position", "Pozycja w szafie rack"],
+  ])("names %s in the reader's language", async (key, stored, shown) => {
+    await withLanguage("pl", () => {
+      render(
+        <DynamicField
+          field={field({ key, label: stored, is_system: true })}
+          value=""
+          onChange={vi.fn()}
+        />,
+        { wrapper },
+      );
+      expect(screen.getByLabelText(shown)).toBeInTheDocument();
+    });
   });
 });

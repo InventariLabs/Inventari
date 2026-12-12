@@ -63,6 +63,7 @@ from .document_stock_executor import execute_stock_operations
 from .document_type_config_service import get_type_config
 from .document_value_service import recompute_document_values
 from .events import DocumentEvent
+from .inventory_period_service import check_stock_change_period_open_async
 from .models import Document, DocumentLine, DocumentStatus, WmsPickLine, WmsPickSession
 from .packing_service import assert_packed_within_done_async
 from .pre_post_checks import (
@@ -1077,6 +1078,10 @@ async def post_new_document(
         if made is not None:
             return made
 
+    # A caller that sends no date has no field for one: the document is dated
+    # today, and the refusal must not ask for another date.
+    if data.scheduled_date is None:
+        await check_stock_change_period_open_async(db, org_id, datetime.now(UTC).date())
     doc = await create_document(db, org_id, data, user_id, currency=currency)
     if post_key:
         doc.post_key = post_key

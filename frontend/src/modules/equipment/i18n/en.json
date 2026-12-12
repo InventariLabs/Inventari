@@ -321,6 +321,8 @@
     "confirm_retire": "Retire this asset?",
     "confirm_retire_named": "Retire {{name}}?",
     "confirm_retire_msg": "The asset will be marked as retired and remain in the register. Its status changes to Retired.",
+    "confirm_restore": "Restore this asset?",
+    "confirm_restore_named": "Restore {{name}}?",
     "confirm_restore_msg": "The asset will be returned to your active assets list.",
     "cannot_retire_deployed": "Cannot retire — return the asset first",
     "cannot_retire_deployed_holder": "Cannot retire — return the asset first",
@@ -477,7 +479,14 @@
       "storageGb": "Storage (GB)",
       "os": "Operating System",
       "groupTag": "Group / Kit Tag",
-      "usefulLifeYears": "Useful Life (years)"
+      "usefulLifeYears": "Useful Life (years)",
+      "sizeInches": "Screen Size (inches)",
+      "resolution": "Resolution",
+      "phoneNumber": "Phone Number",
+      "ipAddress": "IP Address",
+      "macAddress": "MAC Address",
+      "rackPosition": "Rack Position",
+      "equipmentStatus": "Status"
     },
     "placeholders": {
       "name": "e.g. Dell Latitude 5540",

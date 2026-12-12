@@ -284,7 +284,8 @@ export function WorkItemRow({
         {canWrite && canAssign && !done && !onTake && (
           <NativeSelect
             aria-label={t("todo.assignTo", { task: sentence })}
-            wrapperClassName="w-full sm:w-44 sm:shrink-0"
+            // As wide as the longest name it offers, so the holder reads whole.
+            wrapperClassName="w-full sm:w-auto sm:min-w-44 sm:max-w-80 sm:shrink-0"
             value={item.assignee_id ?? ""}
             onChange={(e) => onAssign(item, e.target.value || null)}
           >

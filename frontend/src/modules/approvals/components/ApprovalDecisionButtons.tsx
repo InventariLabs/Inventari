@@ -218,7 +218,9 @@ a hairline across a stack, a rule beside a row.
       </div>
       {showRejectInput && (
         <div className="flex flex-col gap-1">
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          {/* Aligned to the top, with the buttons in a box as tall as the
+              field: a refused reason adds a line under the field only. */}
+          <div className="flex flex-wrap items-start justify-end gap-2">
             {/* The field carries aria-invalid and a message tied to it. `error`
                 gives all three at once (red border, role="alert" message,
                 aria-describedby), the same way every other form reports. */}
@@ -237,28 +239,30 @@ a hairline across a stack, a rule beside a row.
               }
               wrapperClassName="w-auto min-w-0 flex-1 basis-56"
             />
-            {/* ui-pattern: filled-destructive — this row is the confirmation
-                step itself rather than a dialog, so rejecting is what the row
-                exists for and the reason field beside it says so */}
-            <Button
-              size="sm"
-              variant="danger"
-              onClick={handleReject}
-              isLoading={rejectRequest.isPending || isOverrideRejecting}
-            >
-              {t("request.confirmReject")}
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setShowRejectInput(false);
-                setRejectNotes("");
-                setShowReasonError(false);
-              }}
-            >
-              {t("request.cancel")}
-            </Button>
+            <div className="flex h-11 items-center gap-2 md:h-10">
+              {/* ui-pattern: filled-destructive — this row is the confirmation
+                  step itself rather than a dialog, so rejecting is what the row
+                  exists for and the reason field beside it says so */}
+              <Button
+                size="sm"
+                variant="danger"
+                onClick={handleReject}
+                isLoading={rejectRequest.isPending || isOverrideRejecting}
+              >
+                {t("request.confirmReject")}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setShowRejectInput(false);
+                  setRejectNotes("");
+                  setShowReasonError(false);
+                }}
+              >
+                {t("request.cancel")}
+              </Button>
+            </div>
           </div>
         </div>
       )}

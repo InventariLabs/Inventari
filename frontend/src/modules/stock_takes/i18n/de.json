@@ -139,6 +139,8 @@
     "overCap": {
       "title": "Deutlich mehr gezählt als im System",
       "row": "{{name}} — gezählt {{counted}}, System {{system}}",
+      "more_one": "und {{count}} weitere",
+      "more_other": "und {{count}} weitere",
       "confirmLabel": "Gezählte Mengen speichern",
       "message_one": "Eine gezählte Menge liegt weit über dem Systembestand: {{rows}}. Die gezählte Zahl trotzdem speichern?",
       "message_other": "{{count}} gezählte Mengen liegen weit über dem Systembestand: {{rows}}. Die gezählten Zahlen trotzdem speichern?"

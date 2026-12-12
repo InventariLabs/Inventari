@@ -294,14 +294,48 @@ describe("PutawayRuleEditorDialog", () => {
     const submit = screen.getByRole("button", { name: "Create rule" });
     expect(submit).toBeDisabled();
     expect(
-      screen.getByText("At least one match key is required"),
+      screen.getByText("At least one match condition is required"),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("combobox", { name: /Category$/i }));
     await user.click(await screen.findByText("Dairy"));
 
     expect(submit).toBeEnabled();
-    expect(screen.queryByText("At least one match key is required")).toBeNull();
+    expect(
+      screen.queryByText("At least one match condition is required"),
+    ).toBeNull();
+  });
+
+  it("leaves out the places the save would refuse as a target", async () => {
+    // A receiving area and the quarantine were offered and then refused.
+    const user = userEvent.setup();
+    renderDialog();
+
+    await user.click(screen.getByRole("combobox", { name: /To location/i }));
+    await screen.findByText("Rack C-2");
+
+    expect(locationRequests.at(-1)?.get("exclude_held_back")).toBe("true");
+  });
+
+  it("takes a refusal away once the form says something else", async () => {
+    const user = userEvent.setup();
+    const onDraftChange = vi.fn();
+    servePutawayState({ capacity: [], cells: [] });
+    renderDialog({ onDraftChange });
+
+    await user.click(screen.getByRole("combobox", { name: /Category$/i }));
+    await user.click(await screen.findByText("Dairy"));
+    await user.click(screen.getByRole("button", { name: "Create rule" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "To location is required",
+    );
+    onDraftChange.mockClear();
+
+    await user.click(screen.getByRole("combobox", { name: /To location/i }));
+    await user.click(await screen.findByText("Rack C-2"));
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(onDraftChange).toHaveBeenCalled();
   });
 
   it("offers locations inside a warehouse, not just the warehouses", async () => {

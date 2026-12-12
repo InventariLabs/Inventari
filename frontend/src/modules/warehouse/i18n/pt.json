@@ -640,6 +640,7 @@
     "plannedReceiving": "→ {{location}} · área de recebimento, guardar depois"
   },
   "value": {
+    "unpricedNoTotals": "As linhas sem preço não têm valor e esse estoque não tem custo registrado.",
     "unpricedLines": "As linhas sem preço não entram nestes totais e esse estoque não tem custo registrado.",
     "totalsTitle": "Totais do documento",
     "totalNet": "Total líquido",
@@ -1142,7 +1143,7 @@
     },
     "errors": {
       "target_required": "O local de destino é obrigatório",
-      "match_key_required": "Pelo menos um critério de correspondência é obrigatório",
+      "match_key_required": "É obrigatória pelo menos uma condição",
       "priority_invalid": "A prioridade deve ser um número não negativo",
       "save_failed": "Falha ao salvar a regra de armazenagem"
     },

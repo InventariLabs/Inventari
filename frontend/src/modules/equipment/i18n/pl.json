@@ -367,6 +367,8 @@
     "confirm_retire": "Wycofać ten zasób?",
     "confirm_retire_named": "Wycofać zasób {{name}}?",
     "confirm_retire_msg": "Zasób zostanie oznaczony jako wycofany i pozostanie w rejestrze. Jego status zmieni się na „Wycofany”.",
+    "confirm_restore": "Przywrócić ten zasób?",
+    "confirm_restore_named": "Przywrócić {{name}}?",
     "confirm_restore_msg": "Zasób zostanie przywrócony do listy aktywnych.",
     "cannot_retire_deployed": "Nie można wycofać — najpierw przyjmij zasób",
     "cannot_retire_deployed_holder": "Nie można wycofać — najpierw zwróć zasób",
@@ -525,7 +527,14 @@
       "storageGb": "Dysk (GB)",
       "os": "System operacyjny",
       "groupTag": "Oznaczenie grupy / zestawu",
-      "usefulLifeYears": "Okres użytkowania (lata)"
+      "usefulLifeYears": "Okres użytkowania (lata)",
+      "sizeInches": "Przekątna ekranu (cale)",
+      "resolution": "Rozdzielczość",
+      "phoneNumber": "Numer telefonu",
+      "ipAddress": "Adres IP",
+      "macAddress": "Adres MAC",
+      "rackPosition": "Pozycja w szafie rack",
+      "equipmentStatus": "Status"
     },
     "placeholders": {
       "name": "np. Dell Latitude 5540",

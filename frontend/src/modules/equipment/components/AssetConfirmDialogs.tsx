@@ -87,8 +87,8 @@ export function AssetConfirmDialogs({
         open={targets.restore !== null}
         title={
           restoreName
-            ? t("actions.restoreNamed", { name: restoreName })
-            : t("actions.restore")
+            ? t("detail.confirm_restore_named", { name: restoreName })
+            : t("detail.confirm_restore")
         }
         message={t("detail.confirm_restore_msg")}
         confirmLabel={t("actions.restore")}
