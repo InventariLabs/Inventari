@@ -67,6 +67,10 @@ says what the release does rather than what changed since them.
 - In Polish, the overview's location tile counts an expired record with the
   right word form.
 
+- Editing a product or an equipment asset keeps a price below a grosz: a
+  stored six-place price such as 0.007990 opens as 0.00799 and is saved back
+  unchanged, instead of being cut to four places and rounded to 0.008 when
+  the record is saved, even only to rename it.
 - A module that serves a WebSocket endpoint now runs under its own name,
   exactly as its ordinary endpoints do. It can no longer read another
   module's settings or secrets or speak in that module's event namespace; a
