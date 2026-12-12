@@ -436,7 +436,7 @@
     "type_checkout": "Check out",
     "type_checkin": "Return",
     "type_maintenance": "Maintenance",
-    "checked_in_for": "Returned for {{name}} by {{operator}}",
+    "checked_in_for": "Returned from {{name}} by {{operator}}",
     "checked_in": "Returned",
     "issued_by": "Issued by",
     "status_changed": "Status changed",

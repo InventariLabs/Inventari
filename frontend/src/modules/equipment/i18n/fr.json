@@ -443,7 +443,7 @@
     "type_checkout": "Emprunt",
     "type_checkin": "Retour",
     "type_maintenance": "Maintenance",
-    "checked_in_for": "Rendu pour {{name}} par {{operator}}",
+    "checked_in_for": "Retour de {{name}} enregistré par {{operator}}",
     "checked_in": "Rendu",
     "issued_by": "Remis par",
     "status_changed": "Changement de statut",

@@ -16,11 +16,12 @@ says what the release does rather than what changed since them.
 
 - Equipment screens: asset names are no longer cut while there is room; the
   phone bulk bar labels its actions and offers a return only when something
-  is checked out; assigning several assets accepts a typed name; the
-  attestation window says what is still missing and does not ask for e-mail
-  settings where no mail is sent; the attestation page shows its description
-  to the person answering; and the attestation e-mail writes the deadline in
-  the reader's date format.
+  is checked out; assigning several assets accepts a typed name; the asset
+  history says a return came from the holder rather than on their behalf;
+  the attestation window says what is still missing and does not ask for
+  e-mail settings where no mail is sent; the attestation page shows its
+  description to the person answering; and the attestation e-mail writes
+  the deadline in the reader's date format.
 - The small Net, Tax and Gross labels on the warehouse register's grouped
   cards are dark enough to read on a phone.
 - Places and put-away: reversing a receipt or a move now says what it does

@@ -484,7 +484,7 @@
     "type_checkout": "Wydanie",
     "type_checkin": "Zwrot",
     "type_maintenance": "Serwis",
-    "checked_in_for": "Przyjęto w imieniu: {{name}} — przyjął {{operator}}",
+    "checked_in_for": "Przyjęto od {{name}} — przyjął {{operator}}",
     "checked_in": "Przyjęto",
     "issued_by": "Wydano",
     "status_changed": "Zmiana statusu",

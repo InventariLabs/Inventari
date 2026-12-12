@@ -118,7 +118,7 @@ function checkinTitle(event: AssetTimelineEvent, t: TimelineT): string {
   if (event.operator_name) {
     return t(
       "timeline.checked_in_for",
-      "Returned for {{name}} by {{operator}}",
+      "Returned from {{name}} by {{operator}}",
       { name: event.holder_name, operator: event.operator_name },
     );
   }

@@ -436,7 +436,7 @@
     "type_checkout": "Ausleihe",
     "type_checkin": "Rückgabe",
     "type_maintenance": "Wartung",
-    "checked_in_for": "Für {{name}} zurückgegeben durch {{operator}}",
+    "checked_in_for": "Zurückgegeben von {{name}} durch {{operator}}",
     "checked_in": "Zurückgegeben",
     "issued_by": "Ausgegeben von",
     "status_changed": "Status geändert",
