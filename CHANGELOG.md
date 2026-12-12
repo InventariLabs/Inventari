@@ -206,6 +206,11 @@ says what the release does rather than what changed since them.
 - A scan into a dispatch names the stock record the draw would take first: an
   opened pack before a sealed one. The scan sheet's reserved figure follows
   the same order, sitting on the record a draw would take last.
+- A reorder rule set on a warehouse or a zone now counts the stock on the
+  shelves below it, so an alert no longer offers to buy goods that already
+  stand in that building and the quantity it says is available matches what
+  the place holds. A reserve shelf below still fills the place as an internal
+  move first.
 
 ### Added
 
