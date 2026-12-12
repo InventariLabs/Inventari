@@ -1,1 +1,3 @@
-{}
+{
+  "event.sales.invoice_ready": "Une livraison est prête à facturer"
+}

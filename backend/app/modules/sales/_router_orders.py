@@ -1,4 +1,4 @@
-"""Orders: list, read, create, edit, confirm, end, reserve, pay, invoice data, documents."""
+"""Orders: list, read, create, edit, confirm, end, reserve, pay, documents."""
 
 from __future__ import annotations
 
@@ -25,7 +25,6 @@ from app.core.upload_validation import read_import_file
 from . import _queries, _workflow
 from ._documents import order_pdf, send_order_email
 from ._import import import_orders
-from ._invoice import invoice_csv, invoice_data
 from ._journal import journal_order
 from ._orders import create_order, load_order, update_header
 from ._orders import last_rate as last_used_rate
@@ -34,7 +33,6 @@ from .models import SalesPayment
 from .schemas import (
     ConfirmRequest,
     EndRequest,
-    InvoiceDataOut,
     LineUpdate,
     OrderCreate,
     OrderImportResult,
@@ -332,32 +330,6 @@ def _line_and_payment_routes(router: APIRouter) -> None:
 
 
 def _document_routes(router: APIRouter) -> None:
-    @router.get('/orders/{order_id}/invoice-data', response_model=InvoiceDataOut)
-    async def get_invoice_data(
-        order_id: UUID,
-        current_user: UserContextDTO = Depends(get_current_user_context),
-        db: AsyncSession = Depends(get_async_db, scope='function'),
-        org_id: UUID = Depends(require_org),
-    ) -> InvoiceDataOut:
-        return await invoice_data(db, org_id, await load_order(db, org_id, order_id))
-
-    @router.get('/orders/{order_id}/invoice-data.csv', response_class=Response)
-    async def get_invoice_csv(
-        order_id: UUID,
-        current_user: UserContextDTO = Depends(get_current_user_context),
-        db: AsyncSession = Depends(get_async_db, scope='function'),
-        org_id: UUID = Depends(require_org),
-    ) -> Response:
-        order = await load_order(db, org_id, order_id)
-        data = await invoice_data(db, org_id, order)
-        return Response(
-            invoice_csv(data),
-            media_type='text/csv; charset=utf-8',
-            headers={
-                'Content-Disposition': f'attachment; filename="{order.number.replace("/", "-")}.csv"'
-            },
-        )
-
     @router.get('/orders/{order_id}/pdf', response_class=Response)
     async def get_pdf(
         order_id: UUID,

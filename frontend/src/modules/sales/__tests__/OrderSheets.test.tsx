@@ -37,7 +37,11 @@ vi.mock("@/components/ui/DateInput", () => ({
 const ORDER_ID = "33333333-3333-4333-8333-333333333333";
 const LINE_ID = "55555555-5555-4555-8555-555555555555";
 
-const order = { id: ORDER_ID, version: 3 } as Order;
+const order = {
+  id: ORDER_ID,
+  version: 3,
+  invoice_records: [],
+} as Partial<Order> as Order;
 const line = {
   id: LINE_ID,
   name: "Raspberry syrup",

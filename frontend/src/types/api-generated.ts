@@ -8138,6 +8138,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales/invoice-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Records
+         * @description The records still to invoice: ready, or failed with a retry that may help.
+         */
+        get: operations["list_records_api_v1_sales_invoice_records_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/invoice-records/{record_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Record */
+        get: operations["read_record_api_v1_sales_invoice_records__record_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/invoice-records/{record_id}/csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Record Csv */
+        get: operations["record_csv_api_v1_sales_invoice_records__record_id__csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/invoice-records/{record_id}/outcome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report */
+        post: operations["report_api_v1_sales_invoice_records__record_id__outcome_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/invoice-records/{record_id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reopen */
+        post: operations["reopen_api_v1_sales_invoice_records__record_id__reopen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales/orders": {
         parameters: {
             query?: never;
@@ -8259,40 +8347,6 @@ export interface paths {
         put?: never;
         /** Confirm */
         post: operations["confirm_api_v1_sales_orders__order_id__confirm_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/sales/orders/{order_id}/invoice-data": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Invoice Data */
-        get: operations["get_invoice_data_api_v1_sales_orders__order_id__invoice_data_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/sales/orders/{order_id}/invoice-data.csv": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Invoice Csv */
-        get: operations["get_invoice_csv_api_v1_sales_orders__order_id__invoice_data_csv_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -19466,38 +19520,164 @@ export interface components {
             email_status?: string | null;
         };
         /**
-         * InvoiceDataOut
-         * @description The order's customer and lines for an invoicing program, from one function.
+         * InvoiceCustomer
+         * @description The customer as the partner record said when the record was written.
          */
-        InvoiceDataOut: {
+        InvoiceCustomer: {
+            /** Name */
+            name: string | null;
+            /** Tax Id */
+            tax_id: string | null;
+            /** Email */
+            email: string | null;
+            /** Street */
+            street: string | null;
+            /** Postal Code */
+            postal_code: string | null;
+            /** City */
+            city: string | null;
+            /** Country */
+            country: string | null;
+            /** Is Private Person */
+            is_private_person: boolean;
+            /** Delivery Address */
+            delivery_address: string | null;
+        };
+        /**
+         * InvoiceLine
+         * @description A shipped line, or a service billed with it. Money is net of the discount.
+         */
+        InvoiceLine: {
+            /**
+             * Order Line Id
+             * Format: uuid
+             */
+            order_line_id: string;
+            /** Line Number */
+            line_number: number;
+            /** Shipment */
+            shipment: string | null;
+            /** Is Service */
+            is_service: boolean;
+            /** Product Code */
+            product_code: string | null;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: string;
+            /** Unit */
+            unit: string | null;
+            /** Unit Price Net */
+            unit_price_net: string;
+            /** Tax Rate Percent */
+            tax_rate_percent: string;
+            /** Tax Zero Reason */
+            tax_zero_reason: ("not_charged" | "zero_rate") | null;
+            /** Net */
+            net: string;
+            /** Tax */
+            tax: string;
+            /** Gross */
+            gross: string;
+        };
+        /**
+         * InvoiceOutcomeIn
+         * @description What became of a record: the one report every route sends.
+         */
+        InvoiceOutcomeIn: {
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "sent" | "invoiced" | "failed" | "settled";
+            /** Invoice Number */
+            invoice_number?: string | null;
+            /** Invoice Url */
+            invoice_url?: string | null;
+            /** Invoice Id */
+            invoice_id?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /** Retry May Help */
+            retry_may_help?: boolean;
+        };
+        /**
+         * InvoiceRecordData
+         * @description The frozen shape of an invoice record (see docs/subsystems/SALES_INVOICING.md).
+         */
+        InvoiceRecordData: {
             /** Version */
             version: number;
-            /** Number */
-            number: string;
-            /** Customer Reference */
-            customer_reference: string | null;
-            /** External Invoice Number */
-            external_invoice_number: string | null;
+            /** Order Number */
+            order_number: string;
+            /** Customer Order Number */
+            customer_order_number: string | null;
+            /** Shipment */
+            shipment: string | null;
+            /** Shipment Document Id */
+            shipment_document_id: string | null;
+            /**
+             * Shipment Date
+             * Format: date
+             */
+            shipment_date: string;
             /** Currency */
             currency: string | null;
             /** Exchange Rate */
             exchange_rate: string | null;
-            /** Customer */
-            customer: {
-                [key: string]: string | null;
-            };
-            /** Lines */
-            lines: {
-                [key: string]: string | null;
-            }[];
-            /** Totals */
-            totals: {
-                [key: string]: string;
-            };
             /** Payment Terms Days */
             payment_terms_days: number | null;
-            /** Last Shipped On */
-            last_shipped_on: string | null;
+            customer: components["schemas"]["InvoiceCustomer"];
+            /** Lines */
+            lines: components["schemas"]["InvoiceLine"][];
+            /** Total Net */
+            total_net: string;
+            /** Total Tax */
+            total_tax: string;
+            /** Total Gross */
+            total_gross: string;
+        };
+        /**
+         * InvoiceRecordOut
+         * @description A record with where it stands.
+         */
+        InvoiceRecordOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ready" | "sent" | "invoiced" | "failed" | "settled";
+            /** Invoice Number */
+            invoice_number: string | null;
+            /** Invoice Url */
+            invoice_url: string | null;
+            /** Invoice Id */
+            invoice_id: string | null;
+            /** Failure Reason */
+            failure_reason: string | null;
+            /** Retry May Help */
+            retry_may_help: boolean | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            record: components["schemas"]["InvoiceRecordData"];
             /** Text */
             text: string;
         };
@@ -20129,6 +20309,26 @@ export interface components {
         KeysetPaginatedResponse_AuditLogDTO_: {
             /** Items */
             items: components["schemas"]["AuditLogDTO"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Has More */
+            has_more: boolean;
+            /**
+             * Total Capped
+             * @default false
+             */
+            total_capped: boolean;
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** KeysetPaginatedResponse[InvoiceRecordOut] */
+        KeysetPaginatedResponse_InvoiceRecordOut_: {
+            /** Items */
+            items: components["schemas"]["InvoiceRecordOut"][];
             /** Total */
             total: number;
             /** Limit */
@@ -22332,6 +22532,8 @@ export interface components {
             documents: components["schemas"]["DocumentOut"][];
             /** Payments */
             payments: components["schemas"]["PaymentOut"][];
+            /** Invoice Records */
+            invoice_records: components["schemas"]["InvoiceRecordOut"][];
         };
         /** OrderRow */
         OrderRow: {
@@ -50578,6 +50780,164 @@ export interface operations {
             };
         };
     };
+    list_records_api_v1_sales_invoice_records_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeysetPaginatedResponse_InvoiceRecordOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_record_api_v1_sales_invoice_records__record_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceRecordOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_csv_api_v1_sales_invoice_records__record_id__csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_api_v1_sales_invoice_records__record_id__outcome_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceOutcomeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceRecordOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reopen_api_v1_sales_invoice_records__record_id__reopen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceRecordOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_orders_api_v1_sales_orders_get: {
         parameters: {
             query?: {
@@ -50874,66 +51234,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["OrderOut"];
                 };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_invoice_data_api_v1_sales_orders__order_id__invoice_data_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                order_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InvoiceDataOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_invoice_csv_api_v1_sales_orders__order_id__invoice_data_csv_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                order_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -89,6 +89,7 @@
   },
   "revokedToast": "Key revoked — recorded in the audit log",
   "scopes": {
-    "printing": "Printing only"
+    "printing": "Printing only",
+    "sales_invoicing": "Invoicing"
   }
 }

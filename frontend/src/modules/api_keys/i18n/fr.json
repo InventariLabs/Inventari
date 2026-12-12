@@ -89,6 +89,7 @@
   },
   "revokedToast": "Clé révoquée — consignée dans le journal d'audit",
   "scopes": {
-    "printing": "Impression uniquement"
+    "printing": "Impression uniquement",
+    "sales_invoicing": "Facturation"
   }
 }

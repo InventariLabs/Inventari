@@ -12,7 +12,9 @@
     "manage": "Gerir preços",
     "manageDesc": "Pode alterar preços base, listas de preços e o local de expedição",
     "margin": "Ver custo e margem",
-    "marginDesc": "Vê o que custa a mercadoria e o que rende uma venda"
+    "marginDesc": "Vê o que custa a mercadoria e o que rende uma venda",
+    "invoicing": "Entregar dados para faturar",
+    "invoicingDesc": "Pode ler o que está pronto a faturar e comunicar a fatura emitida"
   },
   "common": {
     "cancel": "Cancelar",
@@ -88,7 +90,8 @@
     "waiting": "{{who}}: espera mercadoria",
     "ready": "{{who}}: pronto a enviar",
     "sent_back": "{{who}}: a saída voltou da aprovação",
-    "confirm": "{{who}}: um pedido a confirmar"
+    "confirm": "{{who}}: um pedido a confirmar",
+    "invoice_failed": "{{who}}: não foi emitida uma fatura"
   },
   "todoBadge": {
     "late": "Atrasado",
@@ -96,7 +99,8 @@
     "waiting": "Espera",
     "ready": "Pronto",
     "sent_back": "Devolvido",
-    "confirm": "A confirmar"
+    "confirm": "A confirmar",
+    "invoice_failed": "Fatura falhou"
   },
   "orders": {
     "title": "Pedidos",
@@ -235,12 +239,30 @@
   },
   "invoice": {
     "title": "Fatura",
-    "hint": "A fatura emite-se no seu programa. Copie os dados ou descarregue o CSV.",
+    "hint": "A fatura emite-se no seu programa. Cada expedição deixa um registo com tudo o que é preciso.",
     "number": "Número da fatura",
     "copy": "Copiar dados da fatura",
     "copied": "Copiado",
     "csv": "Descarregar CSV",
-    "pdf": "Descarregar confirmação (PDF)"
+    "pdf": "Descarregar confirmação (PDF)",
+    "json": "Descarregar JSON",
+    "enterNumber": "Introduzir número da fatura",
+    "numberHint": "Para uma fatura que emitiu por si.",
+    "reopen": "Reabrir",
+    "reopenTitle": "Reabrir este registo?",
+    "reopenHint": "O número de fatura guardado aqui é apagado e o registo volta a ficar pronto. A sua automatização é avisada de novo, por isso confirme que não resulta uma segunda fatura.",
+    "services": "Serviços",
+    "notYet": "Aqui aparece um registo quando sai mercadoria ou quando se fecha uma encomenda só de serviços.",
+    "nothing": "Nada foi expedido, por isso não há nada a faturar.",
+    "retryMayHelp": "A sua automatização pode tentar outra vez.",
+    "needsYou": "Corrija a causa e reabra o registo, ou emita a fatura por si e introduza o número.",
+    "state": {
+      "ready": "Pronto a faturar",
+      "sent": "Entregue",
+      "invoiced": "Faturado",
+      "failed": "Falhou",
+      "settled": "Resolvido à mão"
+    }
   },
   "prices": {
     "title": "Preços",
@@ -346,7 +368,7 @@
       },
       "invoice": {
         "title": "Faturar no seu programa",
-        "body": "Copie os dados do pedido ou descarregue o CSV, emita lá a fatura e anote o número no pedido."
+        "body": "Cada expedição deixa um registo. Copie-o ou descarregue o CSV ou o JSON e anote o número da fatura, ou deixe uma automatização fazer as duas coisas."
       }
     },
     "rulesTitle": "Bom saber",
@@ -370,8 +392,20 @@
       "customer_order_number": "número de pedido do cliente; linhas com o mesmo número e cliente formam um pedido",
       "promised_date": "data prometida, p. ex. 2026-12-24 ou 24.12.2026"
     },
-    "invoiceCsv": "O CSV de um pedido tem uma linha por linha e estas colunas, por esta ordem: order_number, customer_order_number, currency, customer_name, customer_tax_id, customer_email, customer_address, delivery_address, line, product_code, description, is_service, quantity_ordered, quantity_shipped, unit, unit_price_net, discount_percent, tax_rate_percent, line_net, line_tax, line_gross.",
-    "open": "Abrir Vendas"
+    "invoiceCsv": "O CSV de um registo tem uma linha por artigo e estas colunas, por esta ordem: order_number, customer_order_number, shipment, shipment_date, payment_terms_days, currency, exchange_rate, customer_name, customer_tax_id, customer_email, customer_street, customer_postal_code, customer_city, customer_country, customer_private_person, delivery_address, line, product_code, description, is_service, quantity, unit, unit_price_net, tax_rate_percent, tax_zero_reason, line_net, line_tax, line_gross.",
+    "open": "Abrir Vendas",
+    "automation": {
+      "title": "Fazer as faturas com o n8n",
+      "intro": "Uma ferramenta de automatização pode preparar o rascunho da fatura. Crie em Chaves API uma chave de faturação e adicione em Webhooks um webhook para o evento sales.invoice_ready, com um segredo de assinatura.",
+      "steps": {
+        "event": "Comece o fluxo com um nó Webhook e indique o endereço dele no webhook do Inventari. Verifique com o seu segredo a assinatura no cabeçalho X-Inventari-Signature-256.",
+        "read": "Leia com um nó HTTP Request o registo indicado pelo evento. Continue apenas se o estado for ready: o mesmo evento pode chegar duas vezes.",
+        "create": "Crie a partir do registo um rascunho de fatura no seu programa.",
+        "report": "Devolva o número. A encomenda mostra-o, com a ligação para a fatura.",
+        "failure": "Se o programa recusar, indique o motivo. Quando tentar de novo não ajudar, a encomenda pede a uma pessoa que veja."
+      },
+      "poll": "Não tem um endereço público para webhooks? Execute o fluxo periodicamente e leia GET /api/v1/sales/invoice-records, a lista do que ainda espera."
+    }
   },
   "guardName": "O formulário do pedido"
 }

@@ -42,6 +42,38 @@ const RULES = [
   { id: "import", key: "guide.rules.import" },
   { id: "link", key: "guide.rules.link" },
 ] as const;
+// What is typed into n8n is the same in every language; only what each step
+// does is translated.
+const FLOW = [
+  {
+    id: "event",
+    labelKey: "guide.automation.steps.event",
+    sample: "Webhook: POST · event sales.invoice_ready",
+  },
+  {
+    id: "read",
+    labelKey: "guide.automation.steps.read",
+    sample:
+      "GET /api/v1/sales/invoice-records/{{ $json.body.data.record_id }}\nX-API-Key: <key>",
+  },
+  {
+    id: "create",
+    labelKey: "guide.automation.steps.create",
+    sample:
+      "record.customer.name, record.customer.tax_id\nrecord.lines[].name, quantity, unit_price_net, tax_rate_percent\nrecord.currency, record.payment_terms_days",
+  },
+  {
+    id: "report",
+    labelKey: "guide.automation.steps.report",
+    sample:
+      'POST /api/v1/sales/invoice-records/{id}/outcome\n{"outcome": "invoiced", "invoice_number": "FV/2026/17", "invoice_url": "https://…", "invoice_id": "…"}',
+  },
+  {
+    id: "failure",
+    labelKey: "guide.automation.steps.failure",
+    sample: '{"outcome": "failed", "reason": "…", "retry_may_help": false}',
+  },
+] as const;
 const COLUMNS = [
   { id: "customer", key: "guide.csvColumns.customer" },
   { id: "sku", key: "guide.csvColumns.sku" },
@@ -110,6 +142,27 @@ export default function GuidePage() {
         </ul>
         <p className="mb-0 mt-2 text-sm text-on-secondary">
           {t("guide.invoiceCsv")}
+        </p>
+      </Card>
+      <Card className="px-4 py-4">
+        <h2 className="m-0 text-base font-semibold">
+          {t("guide.automation.title")}
+        </h2>
+        <p className="mb-0 mt-2 text-sm text-on-secondary">
+          {t("guide.automation.intro")}
+        </p>
+        <ol className="mb-0 mt-3 flex list-decimal flex-col gap-3 pl-5 text-sm text-on-secondary">
+          {FLOW.map((step) => (
+            <li key={step.id}>
+              {t(step.labelKey)}
+              <pre className="mb-0 mt-1 whitespace-pre-wrap break-all rounded-lg bg-surface-raised p-2 text-xs text-on">
+                <code>{step.sample}</code>
+              </pre>
+            </li>
+          ))}
+        </ol>
+        <p className="mb-0 mt-3 text-sm text-on-secondary">
+          {t("guide.automation.poll")}
         </p>
       </Card>
       <div>

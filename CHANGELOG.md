@@ -26,13 +26,17 @@ says what the release does rather than what changed since them.
   lists show gross. Shipping follows the WZ, in parts if need be, and what
   has shipped stays put. Payments are records, an advance is not an
   overpayment, a refund is a negative payment, and "owed now" is the shipped
-  value less payments. The invoice is made in your own program: the order
-  gives a copy of its data and a documented CSV, and keeps the invoice's
-  number. A confirmation can be taken as a PDF and sent by e-mail, orders come
+  value less payments. The invoice is made in your own program: each shipment
+  leaves one frozen, versioned record to copy or download as CSV or JSON, and
+  an automation tool can take it through the `sales.invoice_ready` webhook and
+  an API key for invoicing, then report the invoice's number, link and id, or
+  why it failed. A confirmation can be taken as a PDF and sent by e-mail, orders come
   in from a sheet and are answered once, and the partner's page has a Sales
   tab with "Order as last time". The module needs the warehouse, is switched
   off on its own and ships in the six maintained languages with demo data
   and a guide page.
+- For a module: `app.core.module_sdk` exports `require_any_permission`, for a
+  route that more than one grant opens.
 
 ### Fixed
 

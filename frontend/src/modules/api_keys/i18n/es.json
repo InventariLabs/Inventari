@@ -89,6 +89,7 @@
   },
   "revokedToast": "Clave revocada: anotada en el registro de auditoría",
   "scopes": {
-    "printing": "Solo impresión"
+    "printing": "Solo impresión",
+    "sales_invoicing": "Facturación"
   }
 }

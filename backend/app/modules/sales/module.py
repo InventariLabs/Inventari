@@ -7,13 +7,17 @@ from app.core.contracts.events import (
     SalesOrderCancelledPayload,
     SalesOrderConfirmedPayload,
 )
-from app.core.module_sdk import ModuleContext, define_module
+from app.core.module_sdk import (
+    ModuleContext,
+    define_module,
+    register_api_key_scope,
+)
 from app.core.public_api import core_api
 from app.modules.warehouse.warehouse_api import warehouse_api
 
 from ._events import read_back_document
 from ._work_items import list_work_items_async
-from .events import SalesEvent
+from .events import SalesEvent, SalesInvoiceReadyPayload
 from .router import router
 
 
@@ -40,14 +44,27 @@ def _register_line_remainder_owner() -> None:
 _register_work_item_provider()
 _register_line_remainder_owner()
 
+# A key issued for invoicing (the automation tool that makes the invoices) reaches
+# the invoice records and nothing else. Registered at import: authentication runs
+# on the very first request.
+register_api_key_scope('sales_invoicing', ('sales:invoicing',))
 
-def _on_startup(context: ModuleContext) -> None:
+
+def register_event_payloads() -> None:
+    """Declare the sales events and their payload shapes (also used by the tests)."""
     core_api.events.register_payload(
         SalesEvent.ORDER_CONFIRMED, SalesOrderConfirmedPayload
     )
     core_api.events.register_payload(
         SalesEvent.ORDER_CANCELLED, SalesOrderCancelledPayload
     )
+    core_api.events.register_payload(
+        'sales.invoice_ready', SalesInvoiceReadyPayload, 'event.sales.invoice_ready'
+    )
+
+
+def _on_startup(context: ModuleContext) -> None:
+    register_event_payloads()
 
     async def _read(payload: EventPayload) -> None:
         await read_back_document(payload, context)

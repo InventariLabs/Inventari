@@ -69,6 +69,8 @@
   "rentals:permissions.readDesc",
   "rentals:permissions.write",
   "rentals:permissions.writeDesc",
+  "sales:permissions.invoicing",
+  "sales:permissions.invoicingDesc",
   "sales:permissions.manage",
   "sales:permissions.manageDesc",
   "sales:permissions.margin",

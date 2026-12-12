@@ -1,1 +1,3 @@
-{}
+{
+  "event.sales.invoice_ready": "A shipment is ready to invoice"
+}

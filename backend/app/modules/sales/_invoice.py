@@ -1,189 +1,618 @@
-"""The order's data for an invoicing program: one function over the order, a copy and a CSV.
+"""The invoice record: what a shipment makes ready to invoice, and what became of it.
 
-Inventari issues no invoice. The customer and the lines are taken from the order, never from
-the WZ (whose total lacks the services), with no country's layout. A later hand-off record
-per shipment reads the same function.
+Inventari issues no invoice; the person's invoicing program does. A record is written for
+each completed WZ of an order, from the order's own lines and prices (never from the WZ,
+whose lines lack the services), with only the shipped quantities read from the WZ. It is
+frozen once written. It leaves as a copy, CSV or JSON, or through the
+``sales.invoice_ready`` event and the API, and every route reports back through
+``report_outcome``.
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from datetime import date, datetime
 from decimal import Decimal
+from typing import Any, Protocol
 from uuid import UUID
 
+from sqlalchemy import ColumnElement, SQLColumnExpression, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.module_sdk import rows_to_csv
+from app.core.cursor import KeysetCursor
+from app.core.keyset import read_page_after
+from app.core.module_sdk import (
+    ConflictRejectionError,
+    EntityNotFoundError,
+    ServiceRejectionError,
+    rows_to_csv,
+)
 from app.core.public_api import core_api
+from app.modules.warehouse.schemas import DocumentLineStateDTO
+from app.modules.warehouse.warehouse_api import warehouse_api
 
-from ._orders import format_address
-from ._state import order_money
-from .models import SalesOrder
-from .schemas import InvoiceDataOut
+from ._state import services_billed
+from .events import SalesEvent, SalesInvoiceReadyPayload
+from .models import SalesInvoiceRecord, SalesOrder, SalesOrderLine
+from .schemas import (
+    INVOICE_SHAPE_VERSION,
+    InvoiceCustomer,
+    InvoiceLine,
+    InvoiceOutcomeIn,
+    InvoiceRecordData,
+    InvoiceRecordOut,
+)
 
-#: Bumped when a column is added or renamed; the CSV's header is the documented contract.
-SHAPE_VERSION = 1
+ZERO = Decimal('0')
+#: States a person's typed number settles: nothing has answered for them yet.
+OPEN_STATES = ('ready', 'sent', 'failed')
+#: States that carry an invoice's number; only reopening lets another replace it.
+INVOICED_STATES = ('invoiced', 'settled')
+
 CSV_COLUMNS = (
     'order_number',
     'customer_order_number',
+    'shipment',
+    'shipment_date',
+    'payment_terms_days',
     'currency',
+    'exchange_rate',
     'customer_name',
     'customer_tax_id',
     'customer_email',
-    'customer_address',
+    'customer_street',
+    'customer_postal_code',
+    'customer_city',
+    'customer_country',
+    'customer_private_person',
     'delivery_address',
     'line',
     'product_code',
     'description',
     'is_service',
-    'quantity_ordered',
-    'quantity_shipped',
+    'quantity',
     'unit',
     'unit_price_net',
-    'discount_percent',
     'tax_rate_percent',
+    'tax_zero_reason',
     'line_net',
     'line_tax',
     'line_gross',
 )
 
 
-def _text(value: Decimal | int | str | None) -> str | None:
-    return None if value is None else str(value)
+class PartnerFacts(Protocol):
+    """What a record takes of a partner."""
+
+    @property
+    def name(self) -> str: ...
+    @property
+    def tax_id(self) -> str | None: ...
+    @property
+    def email(self) -> str | None: ...
+    @property
+    def address(self) -> Mapping[str, Any] | None: ...
+    @property
+    def is_consumer(self) -> bool: ...
 
 
-async def invoice_data(
-    db: AsyncSession, org_id: UUID, order: SalesOrder
-) -> InvoiceDataOut:
+@dataclass(frozen=True)
+class Shipment:
+    """The WZ a record stands for; empty for services billed with no shipment."""
+
+    document_id: UUID | None
+    number: str | None
+    shipped_on: date
+
+
+def _customer(
+    partner: PartnerFacts | None, delivery_address: str | None
+) -> InvoiceCustomer:
+    address = (partner.address or {}) if partner else {}
+    return InvoiceCustomer(
+        name=partner.name if partner else None,
+        tax_id=partner.tax_id if partner else None,
+        email=partner.email if partner else None,
+        street=address.get('street') or None,
+        postal_code=address.get('postal_code') or None,
+        city=address.get('city') or None,
+        country=address.get('country') or None,
+        is_private_person=bool(partner and partner.is_consumer),
+        delivery_address=delivery_address,
+    )
+
+
+def build_record(
+    order: SalesOrder,
+    quantities: Sequence[tuple[SalesOrderLine, Decimal]],
+    *,
+    partner: PartnerFacts | None,
+    codes: Mapping[UUID, str | None],
+    units: Mapping[UUID, str | None],
+    currency: str | None,
+    shipment: Shipment,
+) -> InvoiceRecordData:
+    """The record of these quantities of these order lines, at the order's prices."""
+
+    lines: list[InvoiceLine] = []
+    for line, quantity in quantities:
+        unit_price = line.unit_price if line.unit_price is not None else ZERO
+        amounts = warehouse_api.line_amounts(quantity, unit_price, line.tax_rate)
+        rate = line.tax_rate if line.tax_rate is not None else ZERO
+        product = line.product_template_id
+        lines.append(
+            InvoiceLine(
+                order_line_id=line.id,
+                line_number=line.line_number,
+                shipment=shipment.number,
+                is_service=not line.is_stock,
+                product_code=codes.get(product) if product else None,
+                name=line.name,
+                quantity=quantity,
+                unit=units.get(product) if product else None,
+                unit_price_net=unit_price,
+                tax_rate_percent=rate,
+                tax_zero_reason=None
+                if rate
+                else ('not_charged' if line.tax_rate is None else 'zero_rate'),
+                net=amounts.net or ZERO,
+                tax=amounts.tax or ZERO,
+                gross=amounts.gross or ZERO,
+            )
+        )
+    return InvoiceRecordData(
+        version=INVOICE_SHAPE_VERSION,
+        order_number=order.number,
+        customer_order_number=order.customer_reference,
+        shipment=shipment.number,
+        shipment_document_id=shipment.document_id,
+        shipment_date=shipment.shipped_on,
+        currency=currency,
+        exchange_rate=order.exchange_rate,
+        payment_terms_days=order.payment_terms_days,
+        customer=_customer(partner, order.delivery_address),
+        lines=lines,
+        total_net=sum((ln.net for ln in lines), ZERO),
+        total_tax=sum((ln.tax for ln in lines), ZERO),
+        total_gross=sum((ln.gross for ln in lines), ZERO),
+    )
+
+
+async def order_records(
+    db: AsyncSession, order: SalesOrder, *, for_update: bool = False
+) -> list[SalesInvoiceRecord]:
+    """The order's records, oldest first."""
+
+    statement = (
+        select(SalesInvoiceRecord)
+        .where(
+            SalesInvoiceRecord.organization_id == order.organization_id,
+            SalesInvoiceRecord.order_id == order.id,
+        )
+        .order_by(SalesInvoiceRecord.created_at, SalesInvoiceRecord.id)
+        .execution_options(populate_existing=True)
+    )
+    if for_update:
+        statement = statement.with_for_update()
+    return list((await db.scalars(statement)).all())
+
+
+def _unbilled_services(
+    order: SalesOrder, records: Sequence[SalesInvoiceRecord]
+) -> list[tuple[SalesOrderLine, Decimal]]:
+    billed = {
+        line['order_line_id'] for record in records for line in record.data['lines']
+    }
+    return [
+        (line, line.quantity)
+        for line in order.lines
+        if not line.is_stock and str(line.id) not in billed
+    ]
+
+
+async def _announce(db: AsyncSession, record: SalesInvoiceRecord) -> None:
+    await core_api.events.emit_transactional_async(
+        db,
+        SalesEvent.INVOICE_READY,
+        SalesInvoiceReadyPayload(
+            organization_id=str(record.organization_id),
+            record_id=str(record.id),
+            order_id=str(record.order_id),
+            order_number=record.data['order_number'],
+        ),
+    )
+
+
+async def _write(
+    db: AsyncSession,
+    order: SalesOrder,
+    records: list[SalesInvoiceRecord],
+    quantities: list[tuple[SalesOrderLine, Decimal]],
+    shipment: Shipment,
+) -> None:
+    """Freeze one record and announce it.
+
+    A number typed on the order before its first record was made means the person has
+    already invoiced it, so that record is born settled and is not announced.
+    """
+
+    org_id = order.organization_id
     partner = (
         await core_api.partners.get_async(db, org_id, order.partner_id)
         if order.partner_id
         else None
     )
-    products = await core_api.product_templates.get_many_async(
-        db,
-        org_id,
-        [line.product_template_id for line in order.lines if line.product_template_id],
+    product_ids = [
+        line.product_template_id for line, _ in quantities if line.product_template_id
+    ]
+    products = await core_api.product_templates.get_many_async(db, org_id, product_ids)
+    named = await core_api.product_templates.names_and_units_async(
+        db, org_id, product_ids
     )
-    units = await core_api.product_templates.names_and_units_async(
-        db,
-        org_id,
-        [line.product_template_id for line in order.lines if line.product_template_id],
+    org = await core_api.organizations.get_async(db, org_id)
+    data = build_record(
+        order,
+        quantities,
+        partner=partner,
+        codes={key: p.sku or p.barcode for key, p in products.items()},
+        units={key: unit for key, (_, unit) in named.items()},
+        currency=order.currency or (org.currency if org else None),
+        shipment=shipment,
     )
-    customer = {
-        'name': partner.name if partner else None,
-        'tax_id': partner.tax_id if partner else None,
-        'email': partner.email if partner else None,
-        'address': format_address(partner.address) if partner else None,
-        'delivery_address': order.delivery_address,
-        'is_private_person': 'true' if partner and partner.is_consumer else 'false',
-    }
-    lines = []
-    for line in order.lines:
-        product = (
-            products.get(line.product_template_id) if line.product_template_id else None
+    typed = order.external_invoice_number if not records else None
+    record = SalesInvoiceRecord(
+        organization_id=org_id,
+        order_id=order.id,
+        document_id=shipment.document_id,
+        data=data.model_dump(mode='json'),
+        state='settled' if typed else 'ready',
+        invoice_number=typed,
+    )
+    db.add(record)
+    await db.flush()
+    records.append(record)
+    if record.state == 'ready':
+        await _announce(db, record)
+
+
+async def write_shipment_records(
+    db: AsyncSession, order: SalesOrder, rows: Sequence[DocumentLineStateDTO]
+) -> None:
+    """A record for every completed WZ of the order that has none yet.
+
+    Called under the order's lock with the lines of the order's WZs. The services
+    not billed yet go with the first record written after they were added.
+    """
+
+    records = await order_records(db, order)
+    recorded = {record.document_id for record in records}
+    lines = {str(line.id): line for line in order.lines}
+    shipped: dict[tuple[datetime, UUID], dict[str, Decimal]] = {}
+    for row in rows:
+        key = str((row.meta_data.get('sales') or {}).get('order_line_id'))
+        if (
+            row.document_status != 'COMPLETED'
+            or row.document_completed_at is None
+            or row.document_id in recorded
+            or key not in lines
+            or row.done_quantity <= ZERO
+        ):
+            continue
+        document = shipped.setdefault((row.document_completed_at, row.document_id), {})
+        document[key] = document.get(key, ZERO) + row.done_quantity
+    if not shipped:
+        return
+    zone = await core_api.organizations.timezone_async(db, order.organization_id)
+    for (completed_at, document_id), done in sorted(shipped.items()):
+        state = await warehouse_api.get_document_state_async(
+            db, order.organization_id, document_id
         )
-        lines.append(
-            {
-                'line': str(line.line_number),
-                'product_code': (product.sku or product.barcode) if product else None,
-                'description': line.name,
-                'is_service': 'false' if line.is_stock else 'true',
-                'quantity_ordered': _text(line.quantity),
-                'quantity_shipped': _text(line.quantity_shipped),
-                'unit': units[line.product_template_id][1]
-                if line.product_template_id in units
-                else None,
-                'unit_price_net': _text(line.unit_price),
-                'discount_percent': _text(line.discount_percent),
-                'tax_rate_percent': _text(line.tax_rate),
-                'line_net': _text(line.line_net),
-                'line_tax': _text(line.line_tax),
-                'line_gross': _text(line.line_gross),
-            }
+        goods = sorted(
+            ((lines[key], quantity) for key, quantity in done.items()),
+            key=lambda entry: entry[0].line_number,
         )
-    money = order_money(order)
-    totals = {
-        'net': str(money.total_net),
-        'tax': str(money.total_tax),
-        'gross': str(money.total_gross),
-    }
-    data = InvoiceDataOut(
-        version=SHAPE_VERSION,
-        number=order.number,
-        customer_reference=order.customer_reference,
-        external_invoice_number=order.external_invoice_number,
-        currency=order.currency,
-        exchange_rate=order.exchange_rate,
-        customer=customer,
-        lines=lines,
-        totals=totals,
-        payment_terms_days=order.payment_terms_days,
-        last_shipped_on=order.last_shipped_on,
-        text='',
+        await _write(
+            db,
+            order,
+            records,
+            goods + _unbilled_services(order, records),
+            Shipment(
+                document_id=document_id,
+                number=state.number if state else None,
+                shipped_on=completed_at.astimezone(zone).date(),
+            ),
+        )
+
+
+async def write_services_record(db: AsyncSession, order: SalesOrder) -> None:
+    """Bill what no shipment will carry, when the order ends and owes its services."""
+
+    if not services_billed(order):
+        return
+    records = await order_records(db, order)
+    services = _unbilled_services(order, records)
+    if not services:
+        return
+    today = await core_api.organizations.today_async(db, order.organization_id)
+    await _write(
+        db,
+        order,
+        records,
+        services,
+        Shipment(document_id=None, number=None, shipped_on=today),
     )
-    data.text = _as_text(data)
-    return data
 
 
-def _as_text(data: InvoiceDataOut) -> str:
-    """The plain copy for the clipboard: the customer, then a line per row."""
+def _plain_copy(data: InvoiceRecordData) -> str:
+    """The copy for the clipboard: the customer, then a row per line."""
 
+    shown = data.model_dump(mode='json')
     head = [
-        f'{data.number}  {data.customer_reference or ""}'.strip(),
-        *[f'{key}: {value}' for key, value in data.customer.items() if value],
+        f'{data.order_number}  {data.customer_order_number or ""}'.strip(),
+        f'{data.shipment or ""}  {data.shipment_date}'.strip(),
+        *[f'{key}: {value}' for key, value in shown['customer'].items() if value],
         '',
     ]
     rows = [
         '\t'.join(
-            str(line.get(key) or '')
+            str(line[key] or '')
             for key in (
-                'description',
-                'quantity_ordered',
+                'name',
+                'quantity',
+                'unit',
                 'unit_price_net',
                 'tax_rate_percent',
-                'line_net',
+                'net',
             )
         )
-        for line in data.lines
+        for line in shown['lines']
     ]
-    return '\n'.join(
+    total = (
+        f'net {shown["total_net"]}  gross {shown["total_gross"]} {data.currency or ""}'
+    )
+    return '\n'.join([*head, *rows, '', total.strip()])
+
+
+def record_csv(data: InvoiceRecordData) -> str:
+    """One row per line, the record's own facts repeated on each."""
+
+    shown = data.model_dump(mode='json')
+    customer = shown['customer']
+    head = [
+        shown['order_number'],
+        shown['customer_order_number'],
+        shown['shipment'],
+        shown['shipment_date'],
+        shown['payment_terms_days'],
+        shown['currency'],
+        shown['exchange_rate'],
+        customer['name'],
+        customer['tax_id'],
+        customer['email'],
+        customer['street'],
+        customer['postal_code'],
+        customer['city'],
+        customer['country'],
+        'true' if customer['is_private_person'] else 'false',
+        customer['delivery_address'],
+    ]
+    return rows_to_csv(
+        CSV_COLUMNS,
         [
-            *head,
-            *rows,
-            '',
-            f'net {data.totals["net"]}  gross {data.totals["gross"]} {data.currency or ""}',
-        ]
+            [
+                *head,
+                line['line_number'],
+                line['product_code'],
+                line['name'],
+                'true' if line['is_service'] else 'false',
+                line['quantity'],
+                line['unit'],
+                line['unit_price_net'],
+                line['tax_rate_percent'],
+                line['tax_zero_reason'],
+                line['net'],
+                line['tax'],
+                line['gross'],
+            ]
+            for line in shown['lines']
+        ],
     )
 
 
-def invoice_csv(data: InvoiceDataOut) -> str:
-    """Plain CSV: the customer repeated on every row, one row per line."""
+def record_out(record: SalesInvoiceRecord) -> InvoiceRecordOut:
+    data = InvoiceRecordData.model_validate(record.data)
+    return InvoiceRecordOut.model_validate(
+        {
+            'id': record.id,
+            'order_id': record.order_id,
+            'state': record.state,
+            'invoice_number': record.invoice_number,
+            'invoice_url': record.invoice_url,
+            'invoice_id': record.invoice_id,
+            'failure_reason': record.failure_reason,
+            'retry_may_help': record.retry_may_help,
+            'created_at': record.created_at,
+            'updated_at': record.updated_at,
+            'record': data,
+            'text': _plain_copy(data),
+        }
+    )
 
-    rows = []
-    for line in data.lines:
-        rows.append(
-            [
-                data.number,
-                data.customer_reference,
-                data.currency,
-                data.customer.get('name'),
-                data.customer.get('tax_id'),
-                data.customer.get('email'),
-                data.customer.get('address'),
-                data.customer.get('delivery_address'),
-                line['line'],
-                line['product_code'],
-                line['description'],
-                line['is_service'],
-                line['quantity_ordered'],
-                line['quantity_shipped'],
-                line['unit'],
-                line['unit_price_net'],
-                line['discount_percent'],
-                line['tax_rate_percent'],
-                line['line_net'],
-                line['line_tax'],
-                line['line_gross'],
-            ]
+
+async def load_record(
+    db: AsyncSession, org_id: UUID, record_id: UUID, *, for_update: bool = False
+) -> SalesInvoiceRecord:
+    statement = (
+        select(SalesInvoiceRecord)
+        .where(
+            SalesInvoiceRecord.organization_id == org_id,
+            SalesInvoiceRecord.id == record_id,
         )
-    return rows_to_csv(CSV_COLUMNS, rows)
+        .execution_options(populate_existing=True)
+    )
+    if for_update:
+        statement = statement.with_for_update()
+    record = await db.scalar(statement)
+    if record is None:
+        raise EntityNotFoundError('sales_invoice_record')
+    return record
+
+
+def _still_to_invoice() -> ColumnElement[bool]:
+    """Ready, or failed in a way the program said another try may get past."""
+
+    return or_(
+        SalesInvoiceRecord.state == 'ready',
+        and_(
+            SalesInvoiceRecord.state == 'failed',
+            SalesInvoiceRecord.retry_may_help.is_(True),
+        ),
+    )
+
+
+async def list_to_invoice(
+    db: AsyncSession,
+    org_id: UUID,
+    *,
+    limit: int,
+    after: KeysetCursor | None,
+    known_total: int | None,
+) -> tuple[list[SalesInvoiceRecord], int]:
+    """A page of the records still to invoice, newest first."""
+
+    conditions = [SalesInvoiceRecord.organization_id == org_id, _still_to_invoice()]
+    total = (
+        known_total
+        if known_total is not None
+        else await db.scalar(
+            select(func.count()).select_from(SalesInvoiceRecord).where(*conditions)
+        )
+    )
+
+    async def read(
+        extra: Sequence[ColumnElement[bool]],
+        order: Sequence[SQLColumnExpression[datetime] | SQLColumnExpression[UUID]],
+        size: int,
+    ) -> list[SalesInvoiceRecord]:
+        rows = await db.scalars(
+            select(SalesInvoiceRecord)
+            .where(*conditions, *extra)
+            .order_by(*order)
+            .limit(size)
+        )
+        return list(rows.all())
+
+    if after is None:
+        page = await read(
+            [], [SalesInvoiceRecord.created_at.desc(), SalesInvoiceRecord.id], limit
+        )
+    else:
+        page = await read_page_after(
+            read,
+            moment=SalesInvoiceRecord.created_at,
+            row_id=SalesInvoiceRecord.id,
+            after=(after.sort_value, after.row_id),
+            limit=limit,
+        )
+    return page, int(total or 0)
+
+
+async def failed_records(
+    db: AsyncSession, org_id: UUID, limit: int
+) -> list[SalesInvoiceRecord]:
+    """The failures that wait for a person: another try will not get past them."""
+
+    rows = await db.scalars(
+        select(SalesInvoiceRecord)
+        .where(
+            SalesInvoiceRecord.organization_id == org_id,
+            SalesInvoiceRecord.state == 'failed',
+            SalesInvoiceRecord.retry_may_help.is_not(True),
+        )
+        .order_by(SalesInvoiceRecord.updated_at, SalesInvoiceRecord.id)
+        .limit(limit)
+    )
+    return list(rows.all())
+
+
+def _answer(data: InvoiceOutcomeIn) -> dict[str, Any]:
+    """The columns a report sets; a missing number or reason is refused."""
+
+    answer: dict[str, Any] = {
+        'state': data.outcome,
+        'invoice_number': None,
+        'invoice_url': None,
+        'invoice_id': None,
+        'failure_reason': None,
+        'retry_may_help': None,
+    }
+    if data.outcome in INVOICED_STATES:
+        number = (data.invoice_number or '').strip()
+        if not number:
+            raise ServiceRejectionError('sales_invoice_number_required')
+        answer.update(
+            invoice_number=number,
+            invoice_url=data.invoice_url,
+            invoice_id=data.invoice_id,
+        )
+    elif data.outcome == 'failed':
+        reason = (data.reason or '').strip()
+        if not reason:
+            raise ServiceRejectionError('sales_invoice_reason_required')
+        answer.update(failure_reason=reason, retry_may_help=data.retry_may_help)
+    return answer
+
+
+async def report_outcome(
+    db: AsyncSession, org_id: UUID, record_id: UUID, data: InvoiceOutcomeIn
+) -> tuple[SalesInvoiceRecord, bool]:
+    """Take one report; the record and whether it changed anything.
+
+    A repeated report changes nothing. A record that carries a number takes no other
+    report until it is reopened, so a replayed or a second run cannot replace it, and
+    a tool that asks to send it again is told it was invoiced.
+    """
+
+    answer = _answer(data)
+    record = await load_record(db, org_id, record_id, for_update=True)
+    if record.state in INVOICED_STATES:
+        if answer['invoice_number'] == record.invoice_number:
+            return record, False
+        raise ConflictRejectionError(
+            'sales_invoice_already_invoiced', number=record.invoice_number
+        )
+    if all(getattr(record, column) == value for column, value in answer.items()):
+        return record, False
+    for column, value in answer.items():
+        setattr(record, column, value)
+    await db.flush()
+    return record, True
+
+
+async def reopen(
+    db: AsyncSession, org_id: UUID, record_id: UUID
+) -> tuple[SalesInvoiceRecord, bool]:
+    """Make the record ready again and announce it, forgetting what was answered."""
+
+    record = await load_record(db, org_id, record_id, for_update=True)
+    if record.state == 'ready':
+        return record, False
+    record.state = 'ready'
+    record.invoice_number = record.invoice_url = record.invoice_id = None
+    record.failure_reason = record.retry_may_help = None
+    await db.flush()
+    await _announce(db, record)
+    return record, True
+
+
+async def settle_open_records(db: AsyncSession, order: SalesOrder, number: str) -> None:
+    """A number typed on the order settles every record nothing has answered for."""
+
+    for record in await order_records(db, order, for_update=True):
+        if record.state in OPEN_STATES:
+            record.state = 'settled'
+            record.invoice_number = number
+            record.invoice_url = record.invoice_id = None
+            record.failure_reason = record.retry_may_help = None
+    await db.flush()

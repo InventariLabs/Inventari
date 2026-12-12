@@ -89,6 +89,7 @@
   },
   "revokedToast": "Klucz odwołany — zapisano w dzienniku audytu",
   "scopes": {
-    "printing": "Tylko drukowanie"
+    "printing": "Tylko drukowanie",
+    "sales_invoicing": "Fakturowanie"
   }
 }
