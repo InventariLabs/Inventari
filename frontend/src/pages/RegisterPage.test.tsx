@@ -108,11 +108,14 @@ describe("RegisterPage", () => {
     expect(screen.getByText(carried)).toBeInTheDocument();
   });
 
-  it("quotes an organization name no more than its author did", async () => {
+  it.each([
+    ["Hurtownia „Łąkowa”", "— Hurtownia „Łąkowa” (rola:"],
+    ["Organizacja: Ada", "— „Organizacja: Ada” (rola:"],
+  ])("quotes the organization name %s once", async (name, shown) => {
     server.use(
       http.get("*/public/invitation/:code", () =>
         HttpResponse.json({
-          organization_name: "Hurtownia „Łąkowa”",
+          organization_name: name,
           inviter_name: "Ada",
           role: "viewer",
           invited_email: "nowa@example.com",
@@ -130,7 +133,7 @@ describe("RegisterPage", () => {
       );
 
       const said = await screen.findByText(/zaprasza Cię/);
-      expect(said).toHaveTextContent("— Hurtownia „Łąkowa” (rola:");
+      expect(said).toHaveTextContent(shown);
     } finally {
       await act(() => i18n.changeLanguage("en"));
     }

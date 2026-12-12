@@ -141,6 +141,15 @@ function joinAfterSignIn(
   return { from: `/join?code=${encodeURIComponent(inviteCode)}` };
 }
 
+/**
+ * The invitation sentence, without a second pair of quotation marks around a
+ * name that carries its own: the two closing ones would end up side by side.
+ */
+function quotedOnce(sentence: string, name: string): string {
+  if (!/[„“”"«»]/.test(name)) return sentence;
+  return sentence.replace(`„${name}”`, () => name);
+}
+
 /** Whether the form asks for a password: a link, or the first account. */
 function showsPasswordForm(
   token: string | null,
@@ -416,9 +425,12 @@ export default function RegisterPage() {
               §1.1). */}
           {invitation?.organization_name && (
             <p className="text-sm text-on-secondary mt-3">
-              {invitation.inviter_name
-                ? t("inviteContext", invitationVars)
-                : t("inviteContextNoInviter", invitationVars)}
+              {quotedOnce(
+                invitation.inviter_name
+                  ? t("inviteContext", invitationVars)
+                  : t("inviteContextNoInviter", invitationVars),
+                invitation.organization_name,
+              )}
             </p>
           )}
           {approvedRequest && (
