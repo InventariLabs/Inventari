@@ -759,7 +759,7 @@
         "production_run_reversed": "Lote de producción revertido",
         "production_run_unused": "Lote de producción — no usado, devuelto",
         "package_opened": "Envase abierto",
-        "circuit_breaker": "Desactivado por el fusible tras fallos de entrega repetidos",
+        "circuit_breaker": "Desactivado automáticamente tras fallos de entrega repetidos",
         "workflow deactivated": "Flujo desactivado",
         "workflow deleted": "Flujo eliminado"
       },
@@ -886,7 +886,7 @@
         "EXTEND": "Prórroga",
         "CANCEL": "Cancelación"
       },
-      "reactivatedAfterBreaker": "Reactivado tras el corte del fusible",
+      "reactivatedAfterBreaker": "Reactivado tras la desactivación automática",
       "removedCollections": "Subcolecciones eliminadas: {{names}}",
       "poLine": {
         "tax": "IVA {{rate}} %",

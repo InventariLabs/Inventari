@@ -761,7 +761,7 @@
         "production_run_reversed": "Partia produkcji cofnięta",
         "production_run_unused": "Partia produkcji — niezużyte, odłożone",
         "package_opened": "Otwarcie opakowania",
-        "circuit_breaker": "Odłączone przez bezpiecznik po powtarzających się niepowodzeniach dostawy",
+        "circuit_breaker": "Wyłączony automatycznie po powtarzających się błędach dostawy",
         "workflow deactivated": "Przepływ wyłączony",
         "workflow deleted": "Przepływ usunięty"
       },
@@ -888,7 +888,7 @@
         "EXTEND": "Przedłużenie",
         "CANCEL": "Anulowanie"
       },
-      "reactivatedAfterBreaker": "Wznowione po odcięciu przez bezpiecznik",
+      "reactivatedAfterBreaker": "Włączony ponownie po automatycznym wyłączeniu",
       "removedCollections": "Usunięte podkolekcje: {{names}}",
       "poLine": {
         "tax": "VAT {{rate}}%",

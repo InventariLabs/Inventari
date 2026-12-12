@@ -2032,7 +2032,7 @@ describe("AuditLogPage — the breaker's rows name their actor", () => {
     renderPage();
 
     const reason = await screen.findAllByText(
-      "Disabled by the circuit breaker after repeated delivery failures",
+      "Switched off automatically after repeated delivery failures",
     );
     expect(reason.length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText("circuit_breaker")).not.toBeInTheDocument();
@@ -2076,7 +2076,7 @@ describe("AuditLogPage — the breaker's rows name their actor", () => {
       renderPage();
 
       const sentence = await screen.findAllByText(
-        "Wznowione po odcięciu przez bezpiecznik",
+        "Włączony ponownie po automatycznym wyłączeniu",
       );
       expect(sentence.length).toBeGreaterThanOrEqual(1);
     });

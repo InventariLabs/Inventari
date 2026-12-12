@@ -759,7 +759,7 @@
         "production_run_reversed": "Produktionscharge zurückgenommen",
         "production_run_unused": "Produktionscharge — nicht verbraucht, zurückgelegt",
         "package_opened": "Packung geöffnet",
-        "circuit_breaker": "Durch den Schutzschalter nach wiederholten Zustellfehlern deaktiviert",
+        "circuit_breaker": "Nach wiederholten Zustellfehlern automatisch abgeschaltet",
         "workflow deactivated": "Workflow deaktiviert",
         "workflow deleted": "Workflow gelöscht"
       },
@@ -886,7 +886,7 @@
         "EXTEND": "Verlängerung",
         "CANCEL": "Stornierung"
       },
-      "reactivatedAfterBreaker": "Nach der Abschaltung durch den Schutzschalter wieder aktiviert",
+      "reactivatedAfterBreaker": "Nach der automatischen Abschaltung wieder aktiviert",
       "removedCollections": "Entfernte Unterkollektionen: {{names}}",
       "poLine": {
         "tax": "{{rate}} % Steuer",

@@ -759,7 +759,7 @@
         "production_run_reversed": "Production batch taken back",
         "production_run_unused": "Production batch — not used, put back",
         "package_opened": "Package opened",
-        "circuit_breaker": "Disabled by the circuit breaker after repeated delivery failures",
+        "circuit_breaker": "Switched off automatically after repeated delivery failures",
         "workflow deactivated": "Workflow deactivated",
         "workflow deleted": "Workflow deleted"
       },
@@ -886,7 +886,7 @@
         "EXTEND": "Extension",
         "CANCEL": "Cancellation"
       },
-      "reactivatedAfterBreaker": "Reactivated after the circuit breaker cut it off",
+      "reactivatedAfterBreaker": "Reactivated after being switched off automatically",
       "removedCollections": "Sub-collections removed: {{names}}",
       "poLine": {
         "tax": "{{rate}}% tax",
