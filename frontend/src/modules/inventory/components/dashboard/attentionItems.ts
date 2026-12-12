@@ -38,7 +38,11 @@ export function toAttentionItems(
     if (group.kind === "low") {
       // A short product kept as three cartons is three counted records, so
       // the card names three rows; the product-level entry gives the shelf
-      // total against the minimum.
+      // total against the minimum. A product used up to nothing has its last
+      // record filed under the virtual Consumed place: that is where the
+      // record went, not where the product stands, so the row names it only
+      // while there is stock on a shelf.
+      const usedUp = short ? short.on_hand <= 0 : Number(first.quantity) <= 0;
       return {
         id: group.key,
         severity: "low",
@@ -46,7 +50,7 @@ export function toAttentionItems(
         reason: short
           ? lowStockReason(short, t)
           : t("common:dashboard.attention.lowStock"),
-        where,
+        where: usedUp ? undefined : where,
         href: `/inventory/items/${first.id}`,
       };
     }

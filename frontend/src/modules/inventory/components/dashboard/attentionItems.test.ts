@@ -217,6 +217,36 @@ describe("toAttentionItems — a short product's records", () => {
     expect(rows[1].href).toBe("/inventory/items/i-b");
   });
 
+  it("does not name the Consumed place a used-up record was filed in", () => {
+    // Using up the last rice files its record under the virtual Consumed
+    // place. That is where the record went, not where the product stands, so
+    // the row says what is left against the minimum and names no place.
+    const usedUp = buildItem({
+      id: "i-rice",
+      name: "Rice",
+      template_id: "t-rice",
+      location_id: "consumed",
+      quantity: "0.0000",
+    });
+    const [row] = toAttentionItems(
+      [{ key: "low:i-rice", kind: "low", items: [usedUp] }] as AttentionGroup[],
+      () => "Consumed (Virtual)",
+      [
+        product({
+          template_id: "t-rice",
+          name: "Rice",
+          on_hand: 0,
+          minimum: 2,
+          item_id: "i-rice",
+        }),
+      ],
+      t,
+      none,
+    );
+    expect(row.reason).toContain("dashboard.attention.out");
+    expect(row.where).toBeUndefined();
+  });
+
   it("still says a short product is short when its product entry is missing", () => {
     const [row] = toAttentionItems(
       [
