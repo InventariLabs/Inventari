@@ -496,7 +496,11 @@ export default function EquipmentLocationsPage() {
             ) : (
               // tighter rows on phones (85 px → ~69 px) so more
               // locations fit the first screen; desktop keeps p-4.
-              <Card key={loc.id} className="p-3 sm:p-4">
+              <Card
+                key={loc.id}
+                data-testid="location-row"
+                className="p-3 sm:p-4"
+              >
                 <CardContent className="p-0">
                   <div className="flex items-center gap-4">
                     <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-primary-50 dark:bg-primary-900/30 flex items-center justify-center">

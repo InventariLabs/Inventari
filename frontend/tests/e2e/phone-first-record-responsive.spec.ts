@@ -161,9 +161,11 @@ const ROUTES: ListRoute[] = [
   },
   { name: "my equipment", path: "/equipment/my", record: css("main h4") },
   {
+    // Every place is a row here; the link to its assets appears only once
+    // something stands in it, so the link is not the row a reader meets first.
     name: "equipment locations",
     path: "/equipment/locations",
-    record: css('main a[href*="/equipment/assets?location="]'),
+    record: testid("location-row"),
   },
   {
     name: "equipment categories",

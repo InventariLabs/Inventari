@@ -14,6 +14,8 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The small Net, Tax and Gross labels on the warehouse register's grouped
+  cards are dark enough to read on a phone.
 - A module that serves a WebSocket endpoint now runs under its own name,
   exactly as its ordinary endpoints do. It can no longer read another
   module's settings or secrets or speak in that module's event namespace; a
