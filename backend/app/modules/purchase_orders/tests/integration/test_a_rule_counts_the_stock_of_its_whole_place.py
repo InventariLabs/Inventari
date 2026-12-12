@@ -129,6 +129,30 @@ class TestARuleCountsItsWholePlace:
             Decimal(line['quantity_ordered']) for line in draft['created'][0]['lines']
         ] == [Decimal('4250')]
 
+    def test_stock_two_shelves_below_the_place_still_counts(
+        self,
+        client: TestClient,
+        po_auth_headers: dict[str, str],
+        db_session: Session,
+        po_org: Any,
+        po_user: Any,
+        po_partner: Any,
+        po_template: Any,
+        po_location: StorageLocation,
+    ) -> None:
+        """The whole subtree counts, not the children alone."""
+        zone = _shelf(db_session, po_org, po_user, po_location, 'Zone Z')
+        bin_shelf = _shelf(db_session, po_org, po_user, zone, 'Bin Z-1')
+        rule = _rule(db_session, po_org, po_template, po_location, po_partner.id)
+        post_on_shelf(client, po_auth_headers, po_template, po_location.id, '4000')
+        post_on_shelf(client, po_auth_headers, po_template, zone.id, '700')
+        post_on_shelf(client, po_auth_headers, po_template, bin_shelf.id, '300')
+
+        alert = _alert(client, po_auth_headers, rule)
+        # 4000 + 700 + 300: every shelf under the place is its stock.
+        assert alert['available_quantity'] == 5000.0
+        assert alert['suggested_reorder_quantity'] == 5000.0
+
     def test_a_child_reserve_shelf_still_fills_the_place_before_buying(
         self,
         client: TestClient,
