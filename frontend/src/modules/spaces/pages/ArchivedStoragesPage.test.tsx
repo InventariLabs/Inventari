@@ -19,6 +19,7 @@ import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
 import { onePage } from "@/test/mocks/page";
 import { mockPhoneViewport } from "@/test/viewport";
+import { StoragesTreeProbe } from "@/test/StoragesTreeProbe";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -185,6 +186,42 @@ describe("ArchivedStoragesPage", () => {
     await user.click(screen.getByRole("button", { name: "Restore Fridge" }));
 
     await waitFor(() => expect(restored).toEqual(["s-1"]));
+  });
+
+  it("puts a restored location back in the tree without a reload", async () => {
+    // The archive is a page of its own; the tree keeps its own cached answer.
+    // Refreshing the archive alone brought the place back on no tree until the
+    // reader reloaded the page.
+    const user = userEvent.setup();
+    let restoredNow = false;
+    server.use(
+      http.get("/api/v1/locations/tree", () =>
+        HttpResponse.json(restoredNow ? [{ id: "s-1", name: "Fridge" }] : []),
+      ),
+      http.post("/api/v1/locations/:id/unarchive", ({ params }) => {
+        restored.push(String(params.id));
+        restoredNow = true;
+        return HttpResponse.json({ id: params.id, name: "Fridge" });
+      }),
+    );
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <QueryClientProvider client={queryClient}>
+          <HeaderHost>
+            <StoragesTreeProbe />
+            <ArchivedStoragesPage />
+          </HeaderHost>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    );
+
+    await screen.findByText("Fridge");
+    const tree = screen.getByTestId("storages-tree-probe");
+    await user.click(screen.getByRole("button", { name: "Restore Fridge" }));
+
+    await waitFor(() =>
+      expect(within(tree).getByText("Fridge")).toBeInTheDocument(),
+    );
   });
 
   it("leads back to the active list, which is the only way back now", async () => {

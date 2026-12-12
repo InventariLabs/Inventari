@@ -1,10 +1,17 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { onePage } from "@/test/mocks/page";
 import { server } from "@/test/mocks/server";
 import { QueryWrapper } from "@/test/queryWrapper";
 import { serveLocations } from "@/test/serveLocations";
+import { StoragesTreeProbe } from "@/test/StoragesTreeProbe";
 import userEvent from "@testing-library/user-event";
 import { StorageArchiveDialog } from "./StorageArchiveDialog";
 import { settle } from "@/test/time";
@@ -385,6 +392,52 @@ describe("StorageArchiveDialog", () => {
     await waitFor(() => expect(onArchived).toHaveBeenCalledOnce());
     expect(archiveBody).toEqual({ move_items_to: "loc-9" });
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("takes the archived location out of the tree without a reload", async () => {
+    // The tree is drawn from its own cache, not from the archive call's
+    // answer. Until that cache is refreshed the archived place stays on the
+    // screen twice: once as gone from the server, once as still there.
+    mockSummary(0, 0);
+    serveLocations(FLOOR);
+    let archived = false;
+    server.use(
+      http.get("*/api/v1/locations/tree", () =>
+        HttpResponse.json(
+          archived
+            ? [{ id: "loc-9", name: "Shelf B" }]
+            : [
+                { id: "zone-1", name: "Cold Storage" },
+                { id: "loc-9", name: "Shelf B" },
+              ],
+        ),
+      ),
+      http.post("*/api/v1/locations/:id/archive", () => {
+        archived = true;
+        return HttpResponse.json({ id: "zone-1" });
+      }),
+    );
+    render(
+      <QueryWrapper>
+        <StoragesTreeProbe />
+        <StorageArchiveDialog
+          open
+          storageId="zone-1"
+          onOpenChange={vi.fn()}
+          onArchived={vi.fn()}
+        />
+      </QueryWrapper>,
+    );
+
+    const tree = await screen.findByTestId("storages-tree-probe");
+    await within(tree).findByText("Cold Storage");
+    await waitFor(() => expect(confirmButton()).toBeEnabled());
+    fireEvent.click(confirmButton());
+
+    await waitFor(() =>
+      expect(within(tree).queryByText("Cold Storage")).toBeNull(),
+    );
+    expect(within(tree).getByText("Shelf B")).toBeInTheDocument();
   });
 
   it("closes without archiving when Cancel is pressed", async () => {
