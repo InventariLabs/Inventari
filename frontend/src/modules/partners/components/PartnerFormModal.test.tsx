@@ -126,3 +126,11 @@ describe("PartnerFormModal private person", () => {
     );
   });
 });
+
+describe("PartnerFormModal focus", () => {
+  it("opens on the name, not on the close button", () => {
+    render(<PartnerFormModal onClose={vi.fn()} />);
+
+    expect(screen.getByLabelText(/Name/i)).toHaveFocus();
+  });
+});

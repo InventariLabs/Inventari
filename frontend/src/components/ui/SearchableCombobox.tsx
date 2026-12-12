@@ -4,6 +4,7 @@ import { Check, Plus, Search, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useFocusOnMount } from "@/hooks/useFocusOnMount";
 import { Badge } from "./Badge";
 import { DynamicIcon } from "./DynamicIcon";
 import { Sheet, type SheetZTier } from "./Sheet";
@@ -121,6 +122,8 @@ export interface SearchableComboboxProps {
   layer?: SheetZTier;
   /** The trigger cannot be opened — a field the reader may not change. */
   disabled?: boolean;
+  /** Takes the focus as it mounts: the first field of a sheet. */
+  focusOnMount?: boolean;
   /** Names the trigger when the field has no visible label (a cell in a row). */
   "aria-label"?: string;
 }
@@ -423,6 +426,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
   labelClassName,
   wrapperClassName,
   disabled,
+  focusOnMount,
   "aria-label": ariaLabel,
 }) => {
   // Below `sm:` the panel is a bottom sheet, not a popover (UI_GUIDELINES
@@ -496,8 +500,11 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
     }
   };
 
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+  useFocusOnMount(triggerRef, focusOnMount);
   const defaultTrigger = (
     <button
+      ref={triggerRef}
       type="button"
       // A button that opens a list of values to pick one from: what Radix
       // makes the trigger of `Select`. It is also the role that carries

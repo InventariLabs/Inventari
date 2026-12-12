@@ -32,6 +32,8 @@ describe("HomeShelfPrompt", () => {
           kind: "change",
           location_id: "shelf-2",
           location_name: "Shelf A",
+          usual_location_id: "shelf-1",
+          usual_location_name: "Shelf A",
         }}
         isPhone={false}
         onDone={vi.fn()}
@@ -40,7 +42,7 @@ describe("HomeShelfPrompt", () => {
 
     expect(
       await screen.findByText(
-        /Flour usually goes elsewhere.*Main Store › Room 2 › Shelf A/,
+        /home location is Main Store › Room 1 › Shelf A\. Make Main Store › Room 2 › Shelf A/,
       ),
     ).toBeInTheDocument();
   });
@@ -60,7 +62,7 @@ describe("HomeShelfPrompt", () => {
 
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(toast.success).toHaveBeenCalledWith(
-      expect.stringContaining("Cold Room is now the home of Flour"),
+      expect.stringContaining("Cold Room is now the home location of Flour"),
     );
   });
 });

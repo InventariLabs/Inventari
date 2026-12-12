@@ -89,6 +89,8 @@ export { useCanWrite } from "@/hooks/useCanWrite";
 // out differently at the two sizes. The spaces module may not reach into
 // Core's hooks, so the barrel is the door.
 export { useMediaQuery } from "@/hooks/useMediaQuery";
+// The first field of a sheet takes the focus, not the header's Close.
+export { useFocusOnMount } from "@/hooks/useFocusOnMount";
 // A single permission key, for a right another module's manifest declares —
 // a screen offering an approval decision asks `approvals:approve` here.
 export { useHasPermission } from "@/hooks/useHasPermission";

@@ -1,3 +1,5 @@
+import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import React, { useState } from "react";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -19,7 +21,7 @@ import { onePage } from "@/test/mocks/page";
 // an older base of identifiers; the cast keeps them as the test has always held them.
 
 vi.mock("sonner", () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 
 // The row actions are behind `locations:write`; without it there is no Delete
@@ -139,7 +141,22 @@ describe("deleting a location that holds something", () => {
       name: /Cannot delete: 3 records/,
     });
 
-    expect(refused).toBeDisabled();
+    expect(refused).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("tells a tap why the delete is refused, and asks nothing", async () => {
+    renderPage();
+    await screen.findByText("Desk 14");
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /Cannot delete: 3 records/ }),
+    );
+
+    expect(toast.info).toHaveBeenCalledWith(
+      expect.stringContaining("Cannot delete: 3 records"),
+    );
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("leaves the empty one deletable", async () => {
@@ -338,7 +355,7 @@ describe("the count on a scoped row", () => {
       name: /Cannot delete: 5 records/,
     });
 
-    expect(refused).toBeDisabled();
+    expect(refused).toHaveAttribute("aria-disabled", "true");
   });
 });
 

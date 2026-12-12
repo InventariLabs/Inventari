@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
 import { EmptyState, EmptyStateAction } from "@/components/ui/EmptyState";
 import type { ReorderRule, ReplenishmentAlert } from "../api/reorder-rules";
-import { formatQuantityValue } from "@/utils/formatters";
+import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 interface ReorderRulesTableProps {
@@ -98,6 +98,9 @@ export function ReorderRulesTable({
     );
   }
 
+  const amount = (rule: ReorderRule, quantity: ReorderRule["min_quantity"]) =>
+    formatQuantityLocalized(t, quantity, rule.uom_symbol);
+
   // On a phone the buttons are `icon` (44 px) with room between them; the
   // table keeps the compact size.
   const actions = (rule: ReorderRule, touch = false) => (
@@ -156,7 +159,7 @@ export function ReorderRulesTable({
                           {t("reorderRules.min")}
                         </dt>
                         <dd className="text-on">
-                          {formatQuantityValue(rule.min_quantity)}
+                          {amount(rule, rule.min_quantity)}
                         </dd>
                       </div>
                       <div>
@@ -164,7 +167,7 @@ export function ReorderRulesTable({
                           {t("reorderRules.max")}
                         </dt>
                         <dd className="text-on">
-                          {formatQuantityValue(rule.max_quantity)}
+                          {amount(rule, rule.max_quantity)}
                         </dd>
                       </div>
                       <div>
@@ -172,7 +175,7 @@ export function ReorderRulesTable({
                           {t("reorderRules.safety")}
                         </dt>
                         <dd className="text-on">
-                          {formatQuantityValue(rule.safety_stock)}
+                          {amount(rule, rule.safety_stock)}
                         </dd>
                       </div>
                     </dl>
@@ -243,13 +246,13 @@ export function ReorderRulesTable({
                     {locationName(rule.location_id)}
                   </td>
                   <td className="px-4 py-3">
-                    {formatQuantityValue(rule.min_quantity)}
+                    {amount(rule, rule.min_quantity)}
                   </td>
                   <td className="px-4 py-3">
-                    {formatQuantityValue(rule.max_quantity)}
+                    {amount(rule, rule.max_quantity)}
                   </td>
                   <td className="px-4 py-3">
-                    {formatQuantityValue(rule.safety_stock)}
+                    {amount(rule, rule.safety_stock)}
                   </td>
                   <td className="px-4 py-3">
                     {partnerName(rule.preferred_partner_id)}

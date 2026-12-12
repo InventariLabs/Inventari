@@ -17972,6 +17972,10 @@ export interface components {
             location_id: string;
             /** Location Name */
             location_name?: string | null;
+            /** Usual Location Id */
+            usual_location_id?: string | null;
+            /** Usual Location Name */
+            usual_location_name?: string | null;
         };
         /**
          * HomeShelfOut

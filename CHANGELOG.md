@@ -14,6 +14,28 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A sheet or dialog that opens on a form starts on its first field instead of
+  the close button: a partner, a purchase order, a new stock take, a reorder
+  rule and a shelf's settings.
+- The reorder screen writes every quantity with its unit, leaves the reserve
+  out when the reserve locations hold nothing, and no longer names a supplier
+  beside a shortage that is already ordered in full.
+- On the occupancy screen an empty location says so once, goods standing
+  directly on a parent location show on its row, an average that counts an
+  over-full shelf as 100% says so, and a long location name wraps instead of
+  cutting off its code.
+- The question after a put-away names the product's usual location, *Don't ask
+  again* looks like the button it is, and the confirmation calls the home
+  location and the putaway rules by the names the screens use.
+- On a phone, the actions under a location's contents no longer spill out of
+  their buttons, a location that cannot be deleted says why when its delete
+  button is tapped, and long equipment location paths wrap under their cards.
+- The preview of a built-in document or purchase order layout fills in its
+  example partner, addresses and goods in your language rather than in
+  English.
+- In Polish, the overview's location tile counts an expired record with the
+  right word form.
+
 - A module that serves a WebSocket endpoint now runs under its own name,
   exactly as its ordinary endpoints do. It can no longer read another
   module's settings or secrets or speak in that module's event namespace; a

@@ -1774,10 +1774,10 @@
       "title": "Stammplatz",
       "ask": {
         "set": "{{product}} hat noch keinen Stammplatz. Ist {{location}} ab jetzt sein Platz?",
-        "change": "{{product}} kommt sonst woanders hin. {{location}} ab jetzt zum Stammplatz machen?"
+        "change": "Der Stammplatz von {{product}} ist {{usual}}. {{location}} ab jetzt zum Stammplatz machen?"
       },
       "yes": "Ja, als Stammplatz festlegen",
-      "done": "{{location}} ist jetzt der Platz von {{product}}; die Regel steht unter Einlagerungsregeln.",
+      "done": "{{location}} ist jetzt der Stammplatz von {{product}}; die Regel steht unter Einlagerungsregeln.",
       "no": "Nein",
       "dontAsk": "Zu {{product}} nicht mehr fragen",
       "refused": {
@@ -2084,6 +2084,7 @@
     "percent": "{{fill}} %",
     "percentFull": "{{fill}} % belegt",
     "average": "Ø {{fill}} %",
+    "averageCapped": "Ø {{fill}} %, über dem Limit zählt als 100 %",
     "share": "{{fill}} % des Limits",
     "quantityOfLimit": "{{quantity}} von {{limit}} {{unit}}",
     "unmeasured": "Produkte ohne Limit zählen nicht mit",
@@ -2101,7 +2102,8 @@
       "over_one": "{{count}} über dem Limit",
       "over_other": "{{count}} über dem Limit",
       "empty_one": "{{count}} leer",
-      "empty_other": "{{count}} leer"
+      "empty_other": "{{count}} leer",
+      "here": "direkt hier: {{contents}}"
     },
     "map": {
       "topLevel": "Oberste Ebene",

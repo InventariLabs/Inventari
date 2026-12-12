@@ -6,6 +6,7 @@ import type { TFunction } from "i18next";
 import { cn } from "@/lib/utils";
 import { isForbiddenError } from "@/lib/errors";
 import { useDebounce } from "@/hooks/useDebounce";
+import { useFocusOnMount } from "@/hooks/useFocusOnMount";
 import { SEARCH_MAX_LENGTH } from "@/lib/productSearch";
 import { placeListPanel, type ListPanelPlace } from "@/lib/listPanelPlacement";
 import { readableSku } from "@/lib/readableSku";
@@ -143,6 +144,8 @@ interface ProductComboboxProps<T extends ProductComboboxOption> {
    * row should say beyond the product's own names.
    */
   renderOptionMeta?: (product: T) => React.ReactNode;
+  /** Takes the focus as it mounts: the first field of a sheet. */
+  focusOnMount?: boolean;
   /** Visible label, like Input's. */
   label?: string;
   /** Label styling, like Input's — callers with non-standard label rows pass their own. */
@@ -592,9 +595,11 @@ export function ProductCombobox<T extends ProductComboboxOption>({
   required,
   error,
   onQueryChange,
+  focusOnMount,
 }: ProductComboboxProps<T>) {
   const { t } = useTranslation("common");
   const inputRef = useRef<HTMLInputElement>(null);
+  useFocusOnMount(inputRef, focusOnMount);
   // A changed query must not be answered by the results of the query before
   // it — a slow response arriving late would overwrite a fast newer one.
   const requestSeq = useRef(0);

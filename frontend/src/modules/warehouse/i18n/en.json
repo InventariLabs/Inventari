@@ -1774,10 +1774,10 @@
       "title": "Home location",
       "ask": {
         "set": "{{product}} has no home location yet. Is {{location}} where it belongs from now on?",
-        "change": "{{product}} usually goes elsewhere. Make {{location}} its home location from now on?"
+        "change": "{{product}}'s home location is {{usual}}. Make {{location}} its home location from now on?"
       },
       "yes": "Yes, make it the home",
-      "done": "{{location}} is now the home of {{product}}; the rule is under Putaway rules.",
+      "done": "{{location}} is now the home location of {{product}}; the rule is under Putaway rules.",
       "no": "No",
       "dontAsk": "Don't ask about {{product}} again",
       "refused": {
@@ -2084,6 +2084,7 @@
     "percent": "{{fill}}%",
     "percentFull": "{{fill}}% full",
     "average": "{{fill}}% avg.",
+    "averageCapped": "{{fill}}% avg., over the limit counts as 100%",
     "share": "{{fill}}% of its limit",
     "quantityOfLimit": "{{quantity}} of {{limit}} {{unit}}",
     "unmeasured": "Unlimited products are not counted",
@@ -2101,7 +2102,8 @@
       "over_one": "{{count}} over the limit",
       "over_other": "{{count}} over the limit",
       "empty_one": "{{count}} empty",
-      "empty_other": "{{count}} empty"
+      "empty_other": "{{count}} empty",
+      "here": "here: {{contents}}"
     },
     "map": {
       "topLevel": "Top level",

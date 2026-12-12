@@ -163,6 +163,7 @@ async def home_shelf_offer_async(
     template = await core_api.product_templates.get_async(db, org_id, template_id)
     location = await core_api.locations.get_async(db, org_id, chosen_id)
     reason = await home_refusal_async(db, org_id, chosen_id)
+    usual = await core_api.locations.get_async(db, org_id, homes[0]) if homes else None
     return HomeShelfOffer(
         kind='refused' if reason else ('change' if homes else 'set'),
         reason=reason,
@@ -170,6 +171,8 @@ async def home_shelf_offer_async(
         product_name=template.name if template else None,
         location_id=chosen_id,
         location_name=location.name if location else None,
+        usual_location_id=usual.id if usual else None,
+        usual_location_name=usual.name if usual else None,
     )
 
 

@@ -15,7 +15,7 @@ import {
   useMakeHomeShelf,
   useSilenceHomeShelf,
 } from "@/modules/warehouse/hooks/usePutawayRules";
-import { offerSentence } from "./HomeShelfPrompt";
+import { offerParams, offerPlaces, offerSentence } from "./HomeShelfPrompt";
 
 /**
  * What a receipt in one step asks once it is posted: for each product whose
@@ -41,9 +41,7 @@ export function HomeShelvesSheet({
   const pending = make.isPending || silence.isPending;
   // Every shelf asked about, answered rows included, so an answer reads
   // nothing anew.
-  const placeName = useStorageLocationLabels(
-    offers.map((offer) => offer.location_id),
-  );
+  const placeName = useStorageLocationLabels(offerPlaces(offers));
 
   const settle = (offer: HomeShelfOffer) => {
     const rest = open.filter(
@@ -65,10 +63,7 @@ export function HomeShelvesSheet({
       <SheetHeader title={t("todo.homeShelf.title")} onClose={onDone} />
       <SheetBody className="space-y-4 p-5">
         {open.map((offer) => {
-          const params = {
-            product: offer.product_name ?? "",
-            location: placeName(offer.location_id, offer.location_name) ?? "",
-          };
+          const params = offerParams(offer, placeName);
           return (
             <section
               key={offer.product_template_id}
@@ -112,8 +107,9 @@ export function HomeShelvesSheet({
                     {t("todo.homeShelf.no")}
                   </Button>
                   <Button
-                    variant="ghost"
-                    className="whitespace-normal"
+                    variant="outline"
+                    size="content"
+                    className="min-h-11 py-2 whitespace-normal md:min-h-10"
                     disabled={pending}
                     onClick={() =>
                       silence.mutate(offer.product_template_id, {

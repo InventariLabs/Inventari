@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { SheetActions } from "@/components/ui/Sheet";
 import { useTranslation } from "react-i18next";
-import { MapPin, Loader2 } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { LocationCombobox } from "@/module-sdk";
@@ -153,13 +153,10 @@ export default function QuickAddLocationModal({
             </Button>
             <Button
               type="submit"
-              disabled={!name.trim() || createMutation.isPending}
+              disabled={!name.trim()}
+              isLoading={createMutation.isPending}
+              leftIcon={<MapPin size={16} />}
             >
-              {createMutation.isPending ? (
-                <Loader2 size={16} className="animate-spin mr-2" />
-              ) : (
-                <MapPin size={16} className="mr-2" />
-              )}
               {t("locations.add", "Add")}
             </Button>
           </SheetActions>

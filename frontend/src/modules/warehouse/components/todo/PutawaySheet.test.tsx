@@ -414,6 +414,8 @@ describe("PutawaySheet", () => {
       product_name: "Jasmine Rice",
       location_id: "shelf-b",
       location_name: "Shelf B",
+      usual_location_id: "shelf-a",
+      usual_location_name: "Shelf A - Top",
       ...overrides,
     });
 
@@ -463,7 +465,7 @@ describe("PutawaySheet", () => {
       const ask = await screen.findByRole("dialog", { name: "Home location" });
       expect(
         within(ask).getByText(
-          "Jasmine Rice usually goes elsewhere. Make Shelf B its home location from now on?",
+          "Jasmine Rice's home location is Shelf A - Top. Make Shelf B its home location from now on?",
         ),
       ).toBeInTheDocument();
       // The question holds the walk: nothing closes until it is answered.

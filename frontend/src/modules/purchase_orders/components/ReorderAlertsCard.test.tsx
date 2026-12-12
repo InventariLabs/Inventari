@@ -309,3 +309,58 @@ describe("ReorderAlertsCard draft-PO action", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe("ReorderAlertsCard figures", () => {
+  const rule: ReorderRule = {
+    id: "rule-1",
+    organization_id: "org-1",
+    product_template_id: "tpl-1",
+    product_name: "Latte cups",
+    uom_id: "uom-1",
+    uom_symbol: "kg",
+    location_id: "loc-1",
+    min_quantity: "10",
+    max_quantity: "20",
+    safety_stock: "0",
+    preferred_partner_id: null,
+    notes: null,
+    created_at: null,
+    updated_at: null,
+    over_capacity: false,
+  };
+
+  const renderAlert = (alert: Partial<ReplenishmentAlert>) =>
+    render(
+      <ReorderAlertsCard
+        alerts={[{ ...ALERT_WITH_SUPPLIER, ...alert }]}
+        locationName={locationName}
+        rules={[rule]}
+      />,
+      { wrapper: createWrapper() },
+    );
+
+  it("writes every quantity with the rule's unit", () => {
+    renderAlert({ reserve_available_quantity: 3, remaining_to_buy: 5 });
+
+    expect(screen.getByText("available 2 kg / min 10 kg")).toBeInTheDocument();
+    expect(screen.getByText("In reserve locations: 3 kg")).toBeInTheDocument();
+    expect(screen.getByText("To buy: 5 kg")).toBeInTheDocument();
+  });
+
+  it("says nothing about a reserve that holds nothing", () => {
+    renderAlert({ reserve_available_quantity: 0, remaining_to_buy: 18 });
+
+    expect(screen.queryByText(/reserve/i)).not.toBeInTheDocument();
+  });
+
+  it("proposes no supplier for a shortage already ordered in full", () => {
+    renderAlert({
+      reserve_available_quantity: 0,
+      on_its_way_quantity: 18,
+      remaining_to_buy: 0,
+    });
+
+    expect(screen.queryByText(/ACME/)).not.toBeInTheDocument();
+    expect(screen.queryByText("No supplier")).not.toBeInTheDocument();
+  });
+});
