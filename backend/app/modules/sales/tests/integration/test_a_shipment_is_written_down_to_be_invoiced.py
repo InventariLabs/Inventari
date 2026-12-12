@@ -18,6 +18,7 @@ from typing import Any
 
 import httpx
 import pytest
+import time_machine
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
@@ -115,6 +116,7 @@ class TestEachShipmentIsOneFrozenRecord:
         syrup: ProductTemplate,
         stocked: Item,
         trading: dict[str, Any],
+        frozen_clock: time_machine.Traveller,
     ) -> None:
         order = order_of(
             client,
@@ -177,6 +179,8 @@ class TestEachShipmentIsOneFrozenRecord:
             json={'version': later['version']},
         )
         assert reserved.status_code == 200, reserved.text
+        # Records are listed oldest first, so the second needs a later moment.
+        frozen_clock.shift(timedelta(minutes=1))
         ship(client, headers, reserved.json())
 
         first_again, second = _records(client, headers, order)
