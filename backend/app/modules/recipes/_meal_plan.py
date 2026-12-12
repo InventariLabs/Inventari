@@ -592,7 +592,9 @@ async def copy_plan_to_week_async(
     shift = (data.start_date - plan.start_date).days
     new_plan = MealPlan(
         organization_id=org_id,
-        name=_auto_plan_name(data.start_date, data.end_date, lang),
+        name=await _free_plan_name_async(
+            db, org_id, _auto_plan_name(data.start_date, data.end_date, lang)
+        ),
         start_date=data.start_date,
         end_date=data.end_date,
         enabled_slots=list(plan.enabled_slots),

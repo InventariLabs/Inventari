@@ -26,7 +26,8 @@ export function TagsPanel({
   // Same cached query TagManager reads — a merge needs two tags, so the toggle
   // waits for the second. A failed load shows no toggle, and TagManager beside
   // it shows the failure itself.
-  const canMerge = (useRecipeTags().data?.length ?? 0) > 1;
+  const { data: tags, isError, isLoading } = useRecipeTags();
+  const canMerge = !isError && !isLoading && (tags?.length ?? 0) > 1;
 
   if (!isOpen) return null;
 

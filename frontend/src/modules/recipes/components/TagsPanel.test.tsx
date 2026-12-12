@@ -22,10 +22,15 @@ const tags: RecipeTagItem[] = Array.from({ length: 60 }, (_, i) => ({
 }));
 
 let listed = tags;
+let loadFailed = false;
 const setColor = vi.fn();
 
 vi.mock("../hooks/useRecipes", () => ({
-  useRecipeTags: () => ({ data: listed, isLoading: false }),
+  useRecipeTags: () => ({
+    data: listed,
+    isLoading: false,
+    isError: loadFailed,
+  }),
   useSetTagColor: () => ({ mutateAsync: setColor, isPending: false }),
   useMergeTags: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useDeleteTag: () => ({ mutateAsync: deleteTag, isPending: false }),
@@ -44,6 +49,16 @@ describe("TagsPanel", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     listed = tags;
+    loadFailed = false;
+  });
+
+  it("does not offer a merge from tags that could not be reloaded", () => {
+    loadFailed = true;
+    render(<TagsPanel {...baseProps} />);
+
+    expect(
+      screen.queryByRole("button", { name: /merge/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("does not offer a merge while there is only one tag", () => {
