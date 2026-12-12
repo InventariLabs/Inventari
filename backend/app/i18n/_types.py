@@ -666,6 +666,8 @@ class ErrorMessages(TypedDict):
     document_insufficient_stock: str
     document_zone_split_needs_stock_unit: str
     document_record_stands_elsewhere: str
+    document_record_on_a_module_place: str
+    document_insufficient_stock_record_on_a_module_place: str
     document_source_at_another_partner: str
     partner_settlement_sold_or_left: str
     partner_settlement_place_not_at_partner: str

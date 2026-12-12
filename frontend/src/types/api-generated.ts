@@ -18533,7 +18533,7 @@ export interface components {
         /** FleetValuationByCategory */
         FleetValuationByCategory: {
             /** Category Name */
-            category_name: string;
+            category_name: string | null;
             /** Category Code */
             category_code?: string | null;
             /** Purchase Value */
@@ -41470,6 +41470,8 @@ export interface operations {
                 exclude_module_contexts?: boolean;
                 /** @description Locations one vertical module may call its own: tagged for it, or holding its records. A module screen wants this rather than context_tag, which alone loses the untagged locations its records actually stand in. */
                 module_scope?: string | null;
+                /** @description With module_scope, also list the untagged (universal) locations: the places every module shares, such as the main warehouse. A module picker needs them where a record must be moved onto a shelf a warehouse document can take from. */
+                include_universal?: boolean;
                 /** @description Only locations whose name, code or path contains this text. */
                 q?: string | null;
                 /** @description Only these locations: how a screen names the places its rows stand in without reading the catalogue. */

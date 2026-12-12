@@ -27,7 +27,7 @@
     "fieldsTitle": "Champs spécifiques à la catégorie",
     "fieldsHelp": "Définissez des champs supplémentaires (ex. « Taille », « Capacité ») qui apparaîtront dans le formulaire d'ajout uniquement après avoir sélectionné cette catégorie.",
     "fieldsEquipmentTitle": "Configuration des champs",
-    "fieldsEquipmentEmptySubtitle": "Aucun champ prédéfini — cette catégorie commence vide. Ajoutez les champs que ses produits demanderont.",
+    "fieldsEquipmentEmptySubtitle": "Aucun champ prédéfini — cette catégorie commence vide. Ajoutez les champs que ses équipements demanderont.",
     "symbolLabel": "Symbole",
     "symbolHelp": "Cliquez pour choisir un autre emoji",
     "symbolAuto": "Auto (selon le nom)",

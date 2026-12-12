@@ -731,7 +731,8 @@
         "rejected_expiry_date": "Date turned down",
         "shipment": "Shipment",
         "invoice_state": "Invoicing state",
-        "invoice_number": "Invoice number"
+        "invoice_number": "Invoice number",
+        "event": "Event"
       },
       "showWholeChange": "Show the whole change",
       "showLess": "Show less",
@@ -885,7 +886,13 @@
         "invoice_state_sent": "Sent",
         "invoice_state_invoiced": "Invoiced",
         "invoice_state_failed": "Failed",
-        "invoice_state_settled": "Settled by hand"
+        "invoice_state_settled": "Settled by hand",
+        "CAMPAIGN_CREATED": "Campaign created",
+        "CAMPAIGN_LAUNCHED": "Campaign launched",
+        "CAMPAIGN_REMINDED": "Reminders sent",
+        "CAMPAIGN_CLOSED": "Campaign closed",
+        "CAMPAIGN_CANCELLED": "Campaign cancelled",
+        "CAMPAIGN_DELETED": "Campaign deleted"
       },
       "rentalActions": {
         "PICKUP": "Handed out",

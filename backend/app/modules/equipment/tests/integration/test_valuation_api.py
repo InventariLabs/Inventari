@@ -26,7 +26,7 @@ def _make_item_with_price(
     db_session: Session,
     org: Organization,
     storage_location: StorageLocation,
-    category: Category,
+    category: Category | None,
     *,
     name: str,
     price: float | None = None,
@@ -49,7 +49,7 @@ def _make_item_with_price(
         name=name,
         organization_id=org.id,
         storage_location_id=storage_location.id,
-        category_id=category.id,
+        category_id=category.id if category else None,
         quantity=1,
         purchase_price=Decimal(str(price)) if price is not None else None,
         meta_data=meta,
@@ -293,6 +293,30 @@ class TestFleetValuationEndpoint:
         assert len(data['by_category']) == 1
         assert data['by_category'][0]['category_name'] == 'Laptop'
         assert data['by_category'][0]['asset_count'] == 2
+
+    def test_fleet_valuation_leaves_an_uncategorised_row_unnamed(
+        self,
+        client: TestClient,
+        eq_auth_headers: dict[str, str],
+        eq_org: Organization,
+        eq_storage_location: StorageLocation,
+        db_session: Session,
+    ) -> None:
+        """The word for "no category" is the reader's: the server sends none."""
+        _make_item_with_price(
+            db_session,
+            eq_org,
+            eq_storage_location,
+            None,
+            name='Loose drill',
+            price=300,
+        )
+
+        response = client.get('/api/v1/equipment/valuation', headers=eq_auth_headers)
+
+        assert response.status_code == status.HTTP_200_OK
+        [row] = response.json()['by_category']
+        assert row['category_name'] is None
 
     def test_fleet_valuation_excludes_foreign_currency_assets(
         self,

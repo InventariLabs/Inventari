@@ -90,6 +90,10 @@ class TestTheLogSeesAnAttestation:
         assert created.snapshot is not None
         assert created.snapshot['name'] == 'Q3 attestation'
         assert created.snapshot['status'] == 'DRAFT'
+        # The journal summarises an entry by its first fields: what happened,
+        # then to which campaign.
+        assert list(created.snapshot)[:2] == ['event', 'name']
+        assert created.snapshot['event'] == 'CAMPAIGN_CREATED'
 
         assert sent.action == 'UPDATE'
         assert sent.snapshot is not None
@@ -98,6 +102,10 @@ class TestTheLogSeesAnAttestation:
         # How far it went: an attestation nobody could be reached about is a
         # different event from one that went to everybody.
         assert sent.snapshot['responses_created'] == 1
+        assert list(sent.snapshot)[:2] == ['event', 'name']
+        assert sent.snapshot['event'] == 'CAMPAIGN_LAUNCHED'
+        assert 'scope_type' not in sent.snapshot
+        assert 'deadline' not in sent.snapshot
 
     def test_calling_it_off_says_what_it_was(
         self,
@@ -121,6 +129,7 @@ class TestTheLogSeesAnAttestation:
         assert entry.snapshot is not None
         assert entry.snapshot['old_status'] == 'ACTIVE'
         assert entry.snapshot['new_status'] == 'CANCELLED'
+        assert entry.snapshot['event'] == 'CAMPAIGN_CANCELLED'
 
     def test_deleting_a_draft_keeps_what_was_set_up(
         self,
@@ -142,6 +151,7 @@ class TestTheLogSeesAnAttestation:
         assert removed.snapshot is not None
         assert removed.snapshot['name'] == 'Q3 attestation'
         assert removed.snapshot['deadline'] is not None
+        assert removed.snapshot['event'] == 'CAMPAIGN_DELETED'
 
 
 def _holders_token(

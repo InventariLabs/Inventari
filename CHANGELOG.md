@@ -79,6 +79,22 @@ says what the release does rather than what changed since them.
   e-mail settings where no mail is sent; the attestation page shows its
   description to the person answering; and the attestation e-mail writes
   the deadline in the reader's date format.
+- Equipment screens: a category that assets are filed under says it cannot be
+  deleted and no longer offers Delete; the colour picker shows no two
+  identical dots; the template editor and the protocol preview fit a phone; an
+  empty template list offers its two actions once; Cancel and Save stay in view
+  in the maintenance entry; and the status menu opens inside the screen.
+- Equipment notifications write the date the way your country does, say "1
+  day" for one day, and leave the serial number out when there is none.
+- The valuation by category names assets without a category in your language,
+  the audit log shows an asset's price with its currency, and an attestation
+  campaign's entry says what happened to it.
+- A transfer refused because the record stands on an equipment location now
+  gives advice that can be followed: an asset's location picker offers the
+  shared warehouse shelves a warehouse document can take from, and the
+  refusal names the two steps that make the transfer possible.
+- Sample data no longer gives a person's check-out a location, so the handover
+  protocol names the person and keeps the receiving signature.
 - The small Net, Tax and Gross labels on the warehouse register's grouped
   cards are dark enough to read on a phone.
 - Places and put-away: reversing a receipt or a move now says what it does
@@ -471,6 +487,10 @@ says what the release does rather than what changed since them.
 - The product page says in words which stock leaves first instead of FIFO
   or FEFO, and the code hint no longer names the standards behind in-house
   codes.
+- On a phone, the actions on an asset's page carry their names beside the
+  icons, and a location's tile says how many assets are on it and how many with
+  the locations inside it. A read-only account is told so on the equipment
+  overview.
 - **Breaking** (API clients): a name or an identifier that is already taken
   answers 409, as partners, storage locations and recipes do. Creating or
   renaming a category, a role, a storage type or a rental kit with a taken

@@ -3,6 +3,7 @@ import {
   formatDate,
   formatDateTime,
   formatQuantityLocale,
+  formatUnitPrice,
 } from "@/utils/formatters";
 import type { TranslateFn } from "@/types/i18n";
 
@@ -211,6 +212,22 @@ function referenceNameOf(
     return unitLabel(t, recorded);
   }
   return recorded;
+}
+
+/**
+ * A price as money, when the entry carries its currency beside it. An entry
+ * written without one keeps the bare number: a currency guessed now may not
+ * be the one the price was typed in.
+ */
+function priceOf(
+  container: Record<string, unknown>,
+  key: string,
+): string | null {
+  if (key !== "purchase_price") return null;
+  const { purchase_price: amount, currency } = container;
+  if (typeof currency !== "string" || currency === "") return null;
+  if (typeof amount !== "string" && typeof amount !== "number") return null;
+  return formatUnitPrice(amount, currency);
 }
 
 /** True when `key` is a label written for a reference id beside it. */
@@ -841,8 +858,8 @@ function walk(
         depth + 1,
         out,
         resolveId,
-        referenceNameOf(beforeFields, key, t),
-        referenceNameOf(afterFields, key, t),
+        referenceNameOf(beforeFields, key, t) ?? priceOf(beforeFields, key),
+        referenceNameOf(afterFields, key, t) ?? priceOf(afterFields, key),
         t,
       );
     }

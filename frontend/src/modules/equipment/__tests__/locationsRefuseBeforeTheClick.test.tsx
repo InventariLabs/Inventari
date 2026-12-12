@@ -330,7 +330,9 @@ describe("the count on a scoped row", () => {
       expect(screen.getByText("Campus")).toBeInTheDocument();
     });
 
-    expect(screen.getByText("1 here · 3 in the subtree")).toBeInTheDocument();
+    expect(
+      screen.getByText("1 here · 3 with the locations inside"),
+    ).toBeInTheDocument();
   });
 
   it("keeps the all-modules total visible when other modules stand here", async () => {

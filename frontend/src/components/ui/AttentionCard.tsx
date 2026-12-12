@@ -256,20 +256,16 @@ function StatusLine({
   link: { label: string; href: string };
   actions?: ReactNode;
 }) {
-  // A card with an action beside the link wraps: the heading keeps at least
-  // 12rem and the actions fall under it, where they would otherwise leave it
-  // ~60px on a phone, one word per line. A card with only the link keeps the
-  // single row -- the link beside a two-line heading, not under it.
+  // The row wraps rather than squeeze the heading on a phone. With only the
+  // link, it drops under as soon as heading and totals would not fit beside
+  // it at their own width. With actions too, the heading keeps at least 12rem
+  // and they fall under it, where they would otherwise leave it ~60px, one
+  // word per line.
   return (
-    <div
-      className={cn(
-        "flex items-center",
-        actions ? "flex-wrap gap-x-3 gap-y-2" : "gap-3",
-      )}
-    >
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <div
         className={cn(
-          "flex min-w-0 flex-1 items-center gap-3",
+          "flex min-w-0 grow items-center gap-3",
           actions && "basis-48",
         )}
       >

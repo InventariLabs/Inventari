@@ -733,7 +733,8 @@
         "rejected_expiry_date": "Odrzucona data",
         "shipment": "Wysyłka",
         "invoice_state": "Stan fakturowania",
-        "invoice_number": "Numer faktury"
+        "invoice_number": "Numer faktury",
+        "event": "Zdarzenie"
       },
       "showWholeChange": "Pokaż całą zmianę",
       "showLess": "Pokaż mniej",
@@ -887,7 +888,13 @@
         "invoice_state_sent": "Przekazane",
         "invoice_state_invoiced": "Zafakturowane",
         "invoice_state_failed": "Nieudane",
-        "invoice_state_settled": "Rozliczone ręcznie"
+        "invoice_state_settled": "Rozliczone ręcznie",
+        "CAMPAIGN_CREATED": "Utworzono kampanię",
+        "CAMPAIGN_LAUNCHED": "Uruchomiono kampanię",
+        "CAMPAIGN_REMINDED": "Wysłano przypomnienia",
+        "CAMPAIGN_CLOSED": "Zamknięto kampanię",
+        "CAMPAIGN_CANCELLED": "Anulowano kampanię",
+        "CAMPAIGN_DELETED": "Usunięto kampanię"
       },
       "rentalActions": {
         "PICKUP": "Wydanie",

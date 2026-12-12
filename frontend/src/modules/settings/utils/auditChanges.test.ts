@@ -1949,3 +1949,33 @@ describe("the journal reads coded values in words", () => {
     expect(change.to).toBe(plCommon.settings.audit.fieldDefinitions.reordered);
   });
 });
+
+describe("a price in the journal", () => {
+  it("is written with the currency the entry carries", () => {
+    const [price, ...rest] = auditChanges(
+      {
+        before: { purchase_price: "1200.000000", currency: "EUR" },
+        after: { purchase_price: "950.500000", currency: "EUR" },
+      },
+      "UPDATE",
+    );
+
+    expect(price.from).toContain("€");
+    expect(price.from).toContain("1,200.00");
+    expect(price.to).toContain("950.50");
+    // The currency did not move, so it is not a line of its own.
+    expect(rest).toEqual([]);
+  });
+
+  it("stays a bare number in an entry written without a currency", () => {
+    const [price] = auditChanges(
+      {
+        before: { purchase_price: "10.500000" },
+        after: { purchase_price: "12.500000" },
+      },
+      "UPDATE",
+    );
+
+    expect(price.to).not.toMatch(/[€$£]/);
+  });
+});

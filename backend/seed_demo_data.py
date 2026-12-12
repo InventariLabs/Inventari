@@ -3771,7 +3771,6 @@ def _create_assignments_demo(db, org_id, created_by) -> int:
                 item_id=item.id,
                 assigned_to_name=name,
                 assigned_to_email=email,
-                checkout_location_id=item.storage_location_id,
                 checked_out_at=datetime.now(UTC) - timedelta(days=14 + created * 9),
                 expected_return_at=datetime.now(UTC) + timedelta(days=180),
                 checked_out_by=created_by,

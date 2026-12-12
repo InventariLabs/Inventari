@@ -37,6 +37,7 @@ from ._stock_executor_helpers import (
     _resolve_lot,
     line_source_shelf,
     lock_document_stock_async,
+    stands_on_a_module_place,
 )
 from ._stock_executor_outbound import refuse_another_partners_place
 from ._types import Shortfall
@@ -130,6 +131,16 @@ async def _get_doc_to_change(db: AsyncSession, org_id: UUID, doc_id: UUID) -> Do
     return await get_or_raise(db, org_id, doc_id)
 
 
+#: The wording of each record-stands-elsewhere refusal for a record on a place
+#: a module keeps for itself.
+_ON_A_MODULE_PLACE = {
+    'document_record_stands_elsewhere': 'document_record_on_a_module_place',
+    'document_insufficient_stock_record_elsewhere': (
+        'document_insufficient_stock_record_on_a_module_place'
+    ),
+}
+
+
 async def _record_stands_elsewhere(
     db: AsyncSession,
     doc: Document,
@@ -153,8 +164,13 @@ async def _record_stands_elsewhere(
         if document_shelf_id is not None
         else None
     )
+    key = (
+        _ON_A_MODULE_PLACE[message_key]
+        if stands_on_a_module_place(record_shelf)
+        else message_key
+    )
     return ServiceRejectionError(
-        message_key,
+        key,
         item_name=item.name,
         record_shelf=record_shelf.name if record_shelf else str(record_shelf_id),
         document_shelf=(
