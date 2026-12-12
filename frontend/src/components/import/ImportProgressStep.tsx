@@ -117,15 +117,16 @@ export function ImportProgressStep({
         </p>
       </div>
 
-      {/* Stats grid */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-4 max-w-sm mx-auto">
-        <div className="min-w-0 bg-surface px-1 py-4 sm:px-4 rounded-2xl border border-border">
+      {/* Stats grid. Each column starts from its own label, so a long word
+          takes the room a short one leaves instead of breaking. */}
+      <div className="grid grid-cols-[repeat(3,auto)] gap-2 sm:gap-4 max-w-sm mx-auto">
+        <div className="min-w-0 bg-surface px-2 py-4 sm:px-4 rounded-2xl border border-border">
           <p className="text-xs font-medium text-on-muted break-words">
             {t("common:import.statsTotal")}
           </p>
           <p className="text-xl font-semibold text-on">{importResult.total}</p>
         </div>
-        <div className="min-w-0 bg-accent-50 px-1 py-4 sm:px-4 rounded-2xl border border-accent-100">
+        <div className="min-w-0 bg-accent-50 px-2 py-4 sm:px-4 rounded-2xl border border-accent-100">
           <p className="text-xs font-medium text-on-success break-words">
             {t("common:import.statsImported")}
           </p>
@@ -133,7 +134,7 @@ export function ImportProgressStep({
             {importResult.imported}
           </p>
         </div>
-        <div className="min-w-0 bg-red-50 px-1 py-4 sm:px-4 rounded-2xl border border-red-100">
+        <div className="min-w-0 bg-red-50 px-2 py-4 sm:px-4 rounded-2xl border border-red-100">
           <p className="text-xs font-medium text-on-danger break-words">
             {t("common:import.statsFailed")}
           </p>
