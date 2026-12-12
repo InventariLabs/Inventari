@@ -447,10 +447,9 @@ async def reread_source(
             promise.status, promise.change, promise.missing = 'filled', None, None
             continue
         promise.quantity = rest
+        # An open source still owes the rest; only a finished one has lost it.
         if source.state == 'done':
             _lose(promise, 'short')
-        else:
-            promise.change, promise.missing = 'short', rest
     _cut_to_size(claims, sources, changed)
     for order in changed.values():
         touch(order)

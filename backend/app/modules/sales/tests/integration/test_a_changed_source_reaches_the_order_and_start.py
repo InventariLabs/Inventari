@@ -197,11 +197,16 @@ class TestAChangedSourceIsShown:
         receive(client, headers, supplier, syrup, shelf, line_id, '25', '8')
 
         promise = _promise(client, headers, order)
-        assert (promise['status'], promise['change'], promise['quantity']) == (
-            'open',
-            'short',
-            '12.000',
+        assert (
+            promise['status'],
+            promise['change'],
+            promise['missing'],
+            promise['quantity'],
+        ) == ('open', None, None, '12.000')
+        assert read(client, headers, order['id'])['lines'][0]['quantity_reserved'] == (
+            '8.000'
         )
+        assert _on_start(client, headers, order)['kind'] == 'ready'
 
     def test_a_cancelled_purchase_order_brings_nothing(
         self,
