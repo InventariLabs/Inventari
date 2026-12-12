@@ -27,7 +27,7 @@ from tests.integration._shelf import run_in_async_session
 
 from .test_a_run_is_started_filled_in_portions_and_finished import _Winery
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 @pytest.fixture

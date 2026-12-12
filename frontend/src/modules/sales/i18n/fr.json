@@ -381,8 +381,8 @@
   "guardName": "Le formulaire de commande",
   "supply": {
     "failed": "Le stock n'a pas pu être lu.",
-    "onShelf": "Libre en stock : {{available}} ; {{quantity}} seront réservés.",
-    "short": "Libres : {{available}}, il manque {{missing}}.",
+    "onShelf": "{{available}} disponibles en stock : {{quantity}} seront réservés.",
+    "short": "{{available}} disponibles, il manque {{missing}}.",
     "choices": "D'où vient le reste de {{name}}",
     "source": {
       "run": "lot {{number}}, {{date}}",
@@ -392,6 +392,7 @@
     "from": "{{rest}} depuis : {{from}}",
     "leftover": "({{left}} de plus en reliquat)",
     "planRun": "Planifier un lot",
+    "planRunNamed": "Planifier un lot : {{name}}",
     "only": "Seulement {{available}}",
     "backorder": "{{missing}} en reliquat",
     "runDay": "Jour du lot",
@@ -407,15 +408,17 @@
       "purchase": "{{quantity}} de la commande d'achat {{number}}, {{date}}"
     },
     "option": {
-      "run": "Lot {{number}} · {{date}} · libre {{free}}",
-      "purchase": "Commande d'achat {{number}} · {{date}} · libre {{free}}"
+      "run": "Lot {{number}} · {{date}} · disponible {{free}}",
+      "purchase": "Commande d'achat {{number}} · {{date}} · disponible {{free}}"
     },
     "moved": "Reporté : prévu le {{date}}",
     "short": "Manque : {{missing}} de moins que promis",
     "cancelled": "{{number}} a été annulé : {{missing}} sans source",
     "broughtShort": "{{number}} a livré {{missing}} de moins : sans source",
     "withdraw": "Retirer la promesse",
+    "withdrawNamed": "Retirer la promesse : {{name}}, {{number}}",
     "dismiss": "Masquer",
+    "dismissNamed": "Masquer : {{name}}, {{number}}",
     "find": "Trouver une source pour {{quantity}}",
     "sheetTitle": "Source pour {{name}}",
     "sourceLabel": "Provenance",

@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Iterator
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any, cast
 
 import pytest
+import time_machine
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from sqlalchemy.orm import Session
@@ -20,7 +22,7 @@ from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
-from app.modules.sales.tests.integration._sources import a_recipe_for
+from app.modules.sales.tests.integration._sources import InDays, a_recipe_for
 from tests.integration._shelf import put_on_shelf, run_in_async_session, shelf_keeper
 
 API = '/api/v1/sales'
@@ -210,3 +212,13 @@ def making(
 @pytest.fixture
 def supplier(h: ModuleTestHelper, sales_org: Organization, sales_user: User) -> Partner:
     return h.create_partner(sales_org, sales_user, name='Orchard', type='SUPPLIER')
+
+
+@pytest.fixture
+def in_days(frozen_clock: time_machine.Traveller) -> InDays:
+    """Dates counted from today, on a clock held still for the whole test."""
+
+    def _in_days(days: int) -> str:
+        return (date.today() + timedelta(days=days)).isoformat()
+
+    return _in_days

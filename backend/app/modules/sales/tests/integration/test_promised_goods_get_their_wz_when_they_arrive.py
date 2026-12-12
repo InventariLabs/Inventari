@@ -6,9 +6,11 @@ earlier order; goods another order's WZ holds are never taken.
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any
 
 import pytest
+import time_machine
 from fastapi.testclient import TestClient
 
 from app.models.partner import Partner
@@ -17,9 +19,9 @@ from app.models.storage_location import StorageLocation
 
 from ._scene import order_of, read, stock_line
 from ._sources import (
+    InDays,
     confirmed_purchase,
     finish_run,
-    in_days,
     planned_run,
     receive,
 )
@@ -59,6 +61,7 @@ class TestPromisedGoodsGetTheirWz:
         customer: Partner,
         syrup: ProductTemplate,
         shelf: StorageLocation,
+        in_days: InDays,
     ) -> None:
         run = planned_run(client, headers, syrup, shelf, '40', in_days(3))
         order = _waiting(client, headers, customer, syrup, run, '30')
@@ -78,11 +81,15 @@ class TestPromisedGoodsGetTheirWz:
         customer: Partner,
         syrup: ProductTemplate,
         shelf: StorageLocation,
+        in_days: InDays,
+        frozen_clock: time_machine.Traveller,
     ) -> None:
         run = planned_run(client, headers, syrup, shelf, '40', in_days(3))
         first = _waiting(
             client, headers, customer, syrup, run, '10', promised_date=in_days(9)
         )
+        # A later order date, which only a clock moved on can give.
+        frozen_clock.shift(timedelta(minutes=1))
         second = _waiting(
             client, headers, customer, syrup, run, '10', promised_date=in_days(9)
         )
@@ -117,6 +124,7 @@ class TestPromisedGoodsGetTheirWz:
         syrup: ProductTemplate,
         shelf: StorageLocation,
         stocked: object,
+        in_days: InDays,
     ) -> None:
         run = planned_run(client, headers, syrup, shelf, '40', in_days(3))
         holder = order_of(client, headers, customer, [stock_line(syrup, '100')])
@@ -136,6 +144,7 @@ class TestPromisedGoodsGetTheirWz:
         supplier: Partner,
         syrup: ProductTemplate,
         shelf: StorageLocation,
+        in_days: InDays,
     ) -> None:
         _, line_id = confirmed_purchase(
             client, headers, supplier, syrup, '25', in_days(2)

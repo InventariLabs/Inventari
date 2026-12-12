@@ -513,7 +513,7 @@
   "backend/app/modules/maker/cost_rollup.py": 1,
   "backend/app/modules/maker/ingredient_prices.py": 1,
   "backend/app/modules/maker/interceptors.py": 1,
-  "backend/app/modules/maker/maker_api.py": 3,
+  "backend/app/modules/maker/maker_api.py": 2,
   "backend/app/modules/maker/module.py": 12,
   "backend/app/modules/maker/planning_needs.py": 3,
   "backend/app/modules/maker/production_service.py": 21,

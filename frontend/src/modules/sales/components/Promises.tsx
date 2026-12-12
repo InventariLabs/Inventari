@@ -102,34 +102,43 @@ export function LinePromises({
   if (promises.length === 0 && !(short > 0 && canWrite)) return null;
   return (
     <div className="flex w-full flex-col gap-2 pl-9">
-      {promises.map((promise) => (
-        <div
-          key={promise.id}
-          className="flex flex-wrap items-center justify-between gap-2"
-        >
-          <span className="min-w-0">
-            <PromiseText promise={promise} />
-          </span>
-          {canWrite ? (
-            <Button
-              size="sm"
-              variant="outline"
-              isLoading={remove.isPending}
-              onClick={() =>
-                remove.mutate({
-                  id: order.id,
-                  promiseId: promise.id,
-                  version: order.version,
-                })
-              }
-            >
-              {promise.status === "lost"
-                ? t("promise.dismiss")
-                : t("promise.withdraw")}
-            </Button>
-          ) : null}
-        </div>
-      ))}
+      {promises.map((promise) => {
+        // Said aloud, each button names the line and the source it acts on.
+        const named = { name: line.name, number: promise.source_number ?? "" };
+        return (
+          <div
+            key={promise.id}
+            className="flex flex-wrap items-center justify-between gap-2"
+          >
+            <span className="min-w-0">
+              <PromiseText promise={promise} />
+            </span>
+            {canWrite ? (
+              <Button
+                size="sm"
+                variant="outline"
+                isLoading={remove.isPending}
+                aria-label={
+                  promise.status === "lost"
+                    ? t("promise.dismissNamed", named)
+                    : t("promise.withdrawNamed", named)
+                }
+                onClick={() =>
+                  remove.mutate({
+                    id: order.id,
+                    promiseId: promise.id,
+                    version: order.version,
+                  })
+                }
+              >
+                {promise.status === "lost"
+                  ? t("promise.dismiss")
+                  : t("promise.withdraw")}
+              </Button>
+            ) : null}
+          </div>
+        );
+      })}
       {short > 0 && canWrite ? (
         <div>
           <Button size="sm" variant="outline" onClick={() => onFind(short)}>

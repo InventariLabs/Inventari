@@ -18,9 +18,9 @@ from ._scene import API, order_of, read, stock_line
 from ._sources import (
     PURCHASES,
     RUNS,
+    InDays,
     confirmed_purchase,
     finish_run,
-    in_days,
     planned_run,
     receive,
 )
@@ -79,6 +79,7 @@ class TestAChangedSourceIsShown:
         customer: Partner,
         syrup: ProductTemplate,
         shelf: StorageLocation,
+        in_days: InDays,
     ) -> None:
         run = planned_run(client, headers, syrup, shelf, '40', in_days(3))
         order = _waiting(client, headers, customer, syrup, 'run', run, '30')
@@ -106,6 +107,7 @@ class TestAChangedSourceIsShown:
         customer: Partner,
         syrup: ProductTemplate,
         shelf: StorageLocation,
+        in_days: InDays,
     ) -> None:
         run = planned_run(client, headers, syrup, shelf, '40', in_days(3))
         order = _waiting(client, headers, customer, syrup, 'run', run, '30')
@@ -129,6 +131,7 @@ class TestAChangedSourceIsShown:
         customer: Partner,
         syrup: ProductTemplate,
         shelf: StorageLocation,
+        in_days: InDays,
     ) -> None:
         run = planned_run(client, headers, syrup, shelf, '40', in_days(3))
         later = _waiting(client, headers, customer, syrup, 'run', run, '20')
@@ -158,6 +161,7 @@ class TestAChangedSourceIsShown:
         customer: Partner,
         syrup: ProductTemplate,
         shelf: StorageLocation,
+        in_days: InDays,
     ) -> None:
         run = planned_run(client, headers, syrup, shelf, '40', in_days(3))
         order = _waiting(client, headers, customer, syrup, 'run', run, '30')
@@ -183,6 +187,7 @@ class TestAChangedSourceIsShown:
         supplier: Partner,
         syrup: ProductTemplate,
         shelf: StorageLocation,
+        in_days: InDays,
     ) -> None:
         _, line_id = confirmed_purchase(
             client, headers, supplier, syrup, '25', in_days(2)
@@ -206,6 +211,7 @@ class TestAChangedSourceIsShown:
         customer: Partner,
         supplier: Partner,
         syrup: ProductTemplate,
+        in_days: InDays,
     ) -> None:
         purchase, line_id = confirmed_purchase(
             client, headers, supplier, syrup, '25', in_days(2)

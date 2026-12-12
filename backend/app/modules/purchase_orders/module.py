@@ -228,8 +228,10 @@ class PurchaseOrdersModule(BaseModule):
         """Shared recalculation logic for DOCUMENT_COMPLETED / DOCUMENT_CANCELLED."""
         from app.core.public_api import core_api
 
-        from ._service_po_completion import announce_short_receipts
-        from ._service_workflow import recalculate_po_quantities
+        from ._service_po_completion import (
+            announce_short_receipts,
+            recalculate_po_quantities,
+        )
 
         org_id_str = getattr(payload, 'organization_id', None)
         if not org_id_str:

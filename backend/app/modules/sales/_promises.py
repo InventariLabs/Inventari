@@ -27,6 +27,13 @@ from ._reserve import dispatch_location, dispatch_place, reserve
 from .models import SalesOrder, SalesOrderLine, SalesPromise
 from .schemas import PromiseInput, SupplyOut, SupplySourceOut
 
+# The neighbours are optional: a tree without one still loads this module, and
+# every call into one is behind ``is_on``.
+if find_spec('app.modules.maker') is not None:
+    from app.modules.maker.maker_api import maker_api
+if find_spec('app.modules.purchase_orders') is not None:
+    from app.modules.purchase_orders.purchase_orders_api import purchase_orders_api
+
 logger = get_logger(__name__)
 
 ZERO = Decimal('0')
@@ -45,13 +52,9 @@ async def _open_supply(
 ) -> list[tuple[str, IncomingSupplyDTO]]:
     found: list[tuple[str, IncomingSupplyDTO]] = []
     if await is_on(db, org_id, 'maker'):
-        from app.modules.maker.maker_api import maker_api
-
         runs = await maker_api.planned_output_by_day_async(db, org_id, [template_id])
         found += [('run', run) for run in runs]
     if await is_on(db, org_id, 'purchase_orders'):
-        from app.modules.purchase_orders.purchase_orders_api import purchase_orders_api
-
         lines = await purchase_orders_api.open_supply_async(db, org_id, [template_id])
         found += [('purchase', line) for line in lines]
     return found
@@ -63,12 +66,8 @@ async def _read_sources(
     """The named runs or purchase lines as they stand now, in any state."""
 
     if source_type == 'run':
-        from app.modules.maker.maker_api import maker_api
-
         found = await maker_api.batch_outputs_async(db, org_id, source_ids)
     else:
-        from app.modules.purchase_orders.purchase_orders_api import purchase_orders_api
-
         found = await purchase_orders_api.line_supply_async(
             db, org_id, line_ids=source_ids
         )
@@ -127,8 +126,6 @@ async def supply_for(
     ]
     can_plan = False
     if may_plan_runs and await is_on(db, org_id, 'maker'):
-        from app.modules.maker.maker_api import maker_api
-
         can_plan = template_id in await maker_api.list_template_ids_with_bom_async(
             db, org_id
         )
@@ -252,8 +249,6 @@ async def _plan_run(
     place = await dispatch_location(db, org_id, order)
     if place is None:
         raise ServiceRejectionError('sales_no_dispatch_location')
-    from app.modules.maker.maker_api import maker_api
-
     return await maker_api.create_batch_async(
         db,
         org_id,

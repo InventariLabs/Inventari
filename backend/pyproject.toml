@@ -784,6 +784,10 @@ ignore_names = [
     # that declare them are excluded above.
     "source_location_name",
     "target_location_name",
+    # Written on a promise when its source moves, and read only by the
+    # serializer of the sales module's ``PromiseOut`` (``from_attributes``);
+    # the column and the schema are both excluded above.
+    "previous_date",
     # Settings fields read only through settings.model_dump() by the startup
     # check that refuses example placeholders (app/config.py): the backend
     # connects through DATABASE_URL and never names them.

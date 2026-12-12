@@ -56,6 +56,7 @@ export function LineSupply({
 
   const missing = wanted - available;
   const chosen = line.promise;
+  const productName = line.product?.name ?? "";
   const fromSource = (source: SupplySource) => {
     const rest = Math.min(missing, Number(source.free));
     const from = t(
@@ -86,7 +87,7 @@ export function LineSupply({
       </p>
       <div
         role="group"
-        aria-label={t("supply.choices", { name: line.product?.name ?? "" })}
+        aria-label={t("supply.choices", { name: productName })}
         className="flex flex-wrap gap-2"
       >
         {sources.map((source) => {
@@ -110,6 +111,7 @@ export function LineSupply({
         })}
         {sources.length === 0 && canPlanRun ? (
           <Choice
+            aria-label={t("supply.planRunNamed", { name: productName })}
             picked={chosen?.source_type === "new_run"}
             onClick={() =>
               choose({ source_type: "new_run", quantity: quantityOf(missing) })
@@ -149,8 +151,10 @@ export function LineSupply({
 function Choice({
   picked,
   onClick,
+  "aria-label": ariaLabel,
   children,
 }: {
+  "aria-label"?: string;
   picked: boolean;
   onClick: () => void;
   children: string;
@@ -160,6 +164,7 @@ function Choice({
       size="sm"
       variant={picked ? "success" : "outline"}
       aria-pressed={picked}
+      aria-label={ariaLabel}
       onClick={onClick}
     >
       {children}

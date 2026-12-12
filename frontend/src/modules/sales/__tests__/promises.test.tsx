@@ -56,7 +56,7 @@ const run = {
   source_id: RUN_ID,
   group_id: RUN_ID,
   number: "PR/7",
-  day: "2026-12-20",
+  day: "2026-11-20",
   free: "30.000",
 };
 
@@ -68,10 +68,10 @@ const promise = {
   source_group_id: RUN_ID,
   source_number: "PR/7",
   quantity: "18.000",
-  expected_date: "2026-12-22",
+  expected_date: "2026-11-22",
   status: "open",
   change: "moved",
-  previous_date: "2026-12-20",
+  previous_date: "2026-11-20",
   missing: null,
 };
 
@@ -231,15 +231,15 @@ describe("a short line being typed", () => {
     const { user, seen } = renderShortLine();
 
     const part = await screen.findByRole("button", {
-      name: "12 now, 18 from run PR/7, 2026-12-20",
+      name: "12 now, 18 from run PR/7, 2026-11-20",
     });
-    expect(screen.getByText("Free 12, short 18.")).toBeInTheDocument();
+    expect(screen.getByText("12 available, 18 short.")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "18 as a backorder" }),
     ).toHaveAttribute("aria-pressed", "true");
     // A line with a source is not offered a run of its own.
     expect(
-      screen.queryByRole("button", { name: "Plan a run" }),
+      screen.queryByRole("button", { name: /^Plan a run/ }),
     ).not.toBeInTheDocument();
 
     await user.click(part);
@@ -259,15 +259,19 @@ describe("a short line being typed", () => {
     supplyIs({ available: "0.000", sources: [], can_plan_run: true });
     const { user, seen } = renderShortLine();
 
-    await user.click(await screen.findByRole("button", { name: "Plan a run" }));
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Plan a run for Raspberry syrup",
+      }),
+    );
     expect(needsRunDay(seen.lines)).toBe(true);
 
-    await user.type(screen.getByLabelText("Day of the run"), "2026-12-21");
+    await user.type(screen.getByLabelText("Day of the run"), "2026-11-21");
     expect(needsRunDay(seen.lines)).toBe(false);
     expect(payloadOf(seen.lines[0]!)?.promise).toEqual({
       source_type: "new_run",
       quantity: "30",
-      day: "2026-12-21",
+      day: "2026-11-21",
     });
   });
 
@@ -279,7 +283,7 @@ describe("a short line being typed", () => {
       await screen.findByRole("button", { name: "30 as a backorder" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Plan a run" }),
+      screen.queryByRole("button", { name: /^Plan a run/ }),
     ).not.toBeInTheDocument();
   });
 });
@@ -319,10 +323,10 @@ describe("an order waiting for a source", () => {
     );
 
     expect(
-      await screen.findByText("10 from run PR/7, 2026-12-22"),
+      await screen.findByText("10 from run PR/7, 2026-11-22"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Moved: it was due 2026-12-20"),
+      screen.getByText("Moved: it was due 2026-11-20"),
     ).toBeInTheDocument();
     expect(screen.getByText("Urgent")).toBeInTheDocument();
 

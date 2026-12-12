@@ -23,7 +23,7 @@ from app.modules.sales.tests.integration._sources import confirmed_purchase, rec
 from tests._db_hygiene import release_subscriptions, subscriptions
 from tests.integration._shelf import run_in_async_session
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 @pytest.fixture

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from collections.abc import Callable
 from decimal import Decimal
 from typing import Any
 
@@ -21,12 +21,11 @@ from app.modules.warehouse.tests.integration._documents import (
 )
 from tests.integration._shelf import post_on_shelf
 
+#: The ISO date so many days after today; the ``in_days`` fixture.
+InDays = Callable[[int], str]
+
 RUNS = '/api/v1/maker/production/orders'
 PURCHASES = '/api/v1/purchase-orders'
-
-
-def in_days(days: int) -> str:
-    return (date.today() + timedelta(days=days)).isoformat()
 
 
 def a_recipe_for(

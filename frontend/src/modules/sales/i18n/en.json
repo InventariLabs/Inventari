@@ -360,7 +360,7 @@
       "approval": "A WZ held by approvals shows as reserved and waiting for approval.",
       "import": "An import answers once with what was made and what was refused; nothing is mailed per row.",
       "link": "An order that comes from the customer waits for you; nothing is reserved for it until you confirm.",
-      "promise": "A short line can be promised from a dated production run or an open purchase order. The WZ is made by itself when the goods come in, and a source that moves or falls short shows on the order and on Start.",
+      "promise": "A short line can take a promise from a dated production run or an open purchase order. The WZ is made by itself when the goods come in, and a source that moves or falls short shows on the order and on Start.",
       "urgent": "Urgent, then the delivery date, then the order date decide who gets arriving goods; what a WZ already holds is never taken."
     },
     "csvTitle": "The sheet for importing orders",
@@ -381,8 +381,8 @@
   "guardName": "The order form",
   "supply": {
     "failed": "The stock could not be read.",
-    "onShelf": "Free on the shelf: {{available}}; {{quantity}} will be reserved.",
-    "short": "Free {{available}}, short {{missing}}.",
+    "onShelf": "{{available}} available now, {{quantity}} will be reserved.",
+    "short": "{{available}} available, {{missing}} short.",
     "choices": "Where the rest of {{name}} comes from",
     "source": {
       "run": "run {{number}}, {{date}}",
@@ -392,6 +392,7 @@
     "from": "{{rest}} from {{from}}",
     "leftover": "({{left}} more as a backorder)",
     "planRun": "Plan a run",
+    "planRunNamed": "Plan a run for {{name}}",
     "only": "Only {{available}}",
     "backorder": "{{missing}} as a backorder",
     "runDay": "Day of the run",
@@ -407,15 +408,17 @@
       "purchase": "{{quantity}} from purchase order {{number}}, {{date}}"
     },
     "option": {
-      "run": "Run {{number}} · {{date}} · free {{free}}",
-      "purchase": "Purchase order {{number}} · {{date}} · free {{free}}"
+      "run": "Run {{number}} · {{date}} · available {{free}}",
+      "purchase": "Purchase order {{number}} · {{date}} · available {{free}}"
     },
     "moved": "Moved: it was due {{date}}",
-    "short": "Short: {{missing}} fewer will come than promised",
+    "short": "Short: {{missing}} fewer will come than expected",
     "cancelled": "{{number}} was cancelled: {{missing}} have no source",
     "broughtShort": "{{number}} brought {{missing}} too few: they have no source",
     "withdraw": "Withdraw promise",
+    "withdrawNamed": "Withdraw promise: {{name}}, {{number}}",
     "dismiss": "Dismiss",
+    "dismissNamed": "Dismiss: {{name}}, {{number}}",
     "find": "Find a source for {{quantity}}",
     "sheetTitle": "Source for {{name}}",
     "sourceLabel": "Where it comes from",

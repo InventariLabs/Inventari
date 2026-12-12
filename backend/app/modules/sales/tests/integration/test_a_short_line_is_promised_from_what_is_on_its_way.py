@@ -21,7 +21,7 @@ from app.models.storage_location import StorageLocation
 from app.modules.maker.models import ProductionOrder
 
 from ._scene import API, order_of, place, stock_line
-from ._sources import confirmed_purchase, in_days, planned_run
+from ._sources import InDays, confirmed_purchase, planned_run
 
 pytestmark = pytest.mark.integration
 
@@ -53,6 +53,7 @@ class TestAShortLineIsPromised:
         syrup: ProductTemplate,
         shelf: StorageLocation,
         stocked: Item,
+        in_days: InDays,
     ) -> None:
         run = planned_run(client, headers, syrup, shelf, '40', in_days(3))
         planned_run(client, headers, syrup, shelf, '9', None)
@@ -79,6 +80,7 @@ class TestAShortLineIsPromised:
         syrup: ProductTemplate,
         shelf: StorageLocation,
         stocked: Item,
+        in_days: InDays,
     ) -> None:
         run = planned_run(client, headers, syrup, shelf, '40', in_days(3))
 
@@ -105,6 +107,7 @@ class TestAShortLineIsPromised:
         customer: Partner,
         syrup: ProductTemplate,
         shelf: StorageLocation,
+        in_days: InDays,
     ) -> None:
         run = planned_run(client, headers, syrup, shelf, '40', in_days(3))
         order_of(
@@ -133,6 +136,7 @@ class TestAShortLineIsPromised:
         customer: Partner,
         syrup: ProductTemplate,
         shelf: StorageLocation,
+        in_days: InDays,
     ) -> None:
         order = order_of(client, headers, customer, [stock_line(syrup, '12')])
         line = order['lines'][0]
@@ -166,6 +170,7 @@ class TestAShortLineIsPromised:
         customer: Partner,
         syrup: ProductTemplate,
         shelf: StorageLocation,
+        in_days: InDays,
     ) -> None:
         run = planned_run(client, headers, syrup, shelf, '40', in_days(3))
 
@@ -191,6 +196,7 @@ class TestAShortLineIsPromised:
         customer: Partner,
         syrup: ProductTemplate,
         shelf: StorageLocation,
+        in_days: InDays,
     ) -> None:
         run = planned_run(client, headers, syrup, shelf, '40', in_days(3))
         confirmed_purchase(client, headers, supplier, syrup, '25', in_days(5))

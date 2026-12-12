@@ -383,8 +383,8 @@
   "guardName": "Formularz zamówienia",
   "supply": {
     "failed": "Nie udało się odczytać stanu.",
-    "onShelf": "Wolne na stanie: {{available}}, rezerwuję {{quantity}}.",
-    "short": "Wolnych {{available}}, brakuje {{missing}}.",
+    "onShelf": "Dostępne {{available}} na stanie, rezerwuję {{quantity}} na to zamówienie.",
+    "short": "{{available}} dostępne, brakuje {{missing}}.",
     "choices": "Skąd wziąć resztę: {{name}}",
     "source": {
       "run": "partia {{number}}, {{date}}",
@@ -394,6 +394,7 @@
     "from": "{{rest}} ze źródła: {{from}}",
     "leftover": "(pozostałe {{left}} jako zaległe)",
     "planRun": "Zaplanuj partię",
+    "planRunNamed": "Zaplanuj partię: {{name}}",
     "only": "Tylko {{available}}",
     "backorder": "{{missing}} jako zaległe",
     "runDay": "Dzień partii",
@@ -409,15 +410,17 @@
       "purchase": "{{quantity}} z zamówienia zakupu {{number}}, {{date}}"
     },
     "option": {
-      "run": "Partia {{number}} · {{date}} · wolne {{free}}",
-      "purchase": "Zamówienie zakupu {{number}} · {{date}} · wolne {{free}}"
+      "run": "Partia {{number}} · {{date}} · dostępne {{free}}",
+      "purchase": "Zamówienie zakupu {{number}} · {{date}} · dostępne {{free}}"
     },
     "moved": "Przesunięte: miało być {{date}}",
     "short": "Za mało: przyjdzie o {{missing}} mniej, niż obiecano",
     "cancelled": "{{number}} anulowane: {{missing}} bez źródła",
     "broughtShort": "{{number}} dało o {{missing}} za mało: brak dla nich źródła",
     "withdraw": "Wycofaj obietnicę",
+    "withdrawNamed": "Wycofaj obietnicę: {{name}}, {{number}}",
     "dismiss": "Usuń informację",
+    "dismissNamed": "Usuń informację: {{name}}, {{number}}",
     "find": "Znajdź źródło dla {{quantity}}",
     "sheetTitle": "Źródło: {{name}}",
     "sourceLabel": "Skąd",

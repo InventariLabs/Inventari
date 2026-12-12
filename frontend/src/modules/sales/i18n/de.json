@@ -381,8 +381,8 @@
   "guardName": "Das Auftragsformular",
   "supply": {
     "failed": "Der Bestand konnte nicht gelesen werden.",
-    "onShelf": "Frei im Lager: {{available}}; {{quantity}} werden reserviert.",
-    "short": "Frei {{available}}, es fehlen {{missing}}.",
+    "onShelf": "{{available}} sind verfügbar, {{quantity}} werden reserviert.",
+    "short": "{{available}} verfügbar, es fehlen {{missing}}.",
     "choices": "Woher der Rest von {{name}} kommt",
     "source": {
       "run": "Charge {{number}}, {{date}}",
@@ -392,6 +392,7 @@
     "from": "{{rest}} aus: {{from}}",
     "leftover": "(weitere {{left}} als Rückstand)",
     "planRun": "Charge planen",
+    "planRunNamed": "Charge planen: {{name}}",
     "only": "Nur {{available}}",
     "backorder": "{{missing}} als Rückstand",
     "runDay": "Tag der Charge",
@@ -407,15 +408,17 @@
       "purchase": "{{quantity}} aus Bestellung {{number}}, {{date}}"
     },
     "option": {
-      "run": "Charge {{number}} · {{date}} · frei {{free}}",
-      "purchase": "Bestellung {{number}} · {{date}} · frei {{free}}"
+      "run": "Charge {{number}} · {{date}} · verfügbar {{free}}",
+      "purchase": "Bestellung {{number}} · {{date}} · verfügbar {{free}}"
     },
     "moved": "Verschoben: war für {{date}} vorgesehen",
     "short": "Zu wenig: es kommen {{missing}} weniger als zugesagt",
     "cancelled": "{{number}} wurde storniert: {{missing}} ohne Quelle",
     "broughtShort": "{{number}} brachte {{missing}} zu wenig: ohne Quelle",
     "withdraw": "Zusage zurückziehen",
+    "withdrawNamed": "Zusage zurückziehen: {{name}}, {{number}}",
     "dismiss": "Ausblenden",
+    "dismissNamed": "Ausblenden: {{name}}, {{number}}",
     "find": "Quelle für {{quantity}} suchen",
     "sheetTitle": "Quelle für {{name}}",
     "sourceLabel": "Woher",
