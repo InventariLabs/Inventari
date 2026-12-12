@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
+import { addDays } from "date-fns";
 
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
@@ -308,14 +309,12 @@ describe("an order", () => {
       name: "Confirm the offer",
     });
     expect(within(sheet).getByText(/2026-11-01/)).toBeInTheDocument();
-    await user.type(
-      within(sheet).getByLabelText("Offer valid until"),
-      "2026-12-31",
-    );
+    const newDate = addDays(new Date(), 30).toISOString().slice(0, 10);
+    await user.type(within(sheet).getByLabelText("Offer valid until"), newDate);
     await user.click(within(sheet).getByRole("button", { name: "Confirm" }));
 
     await waitFor(() =>
-      expect(sent).toEqual({ version: 3, valid_until: "2026-12-31" }),
+      expect(sent).toEqual({ version: 3, valid_until: newDate }),
     );
   });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import userEvent from "@testing-library/user-event";
+import { addDays } from "date-fns";
 
 import { onePage } from "@/test/mocks/page";
 import { server } from "@/test/mocks/server";
@@ -92,18 +93,17 @@ describe("an offer's valid-until date", () => {
       status: "OFFER",
       valid_until: "2026-11-30",
     } as Order;
+    const newDate = addDays(new Date(), 30).toISOString().slice(0, 10);
     const user = userEvent.setup();
     render(<HeaderSheet order={offer} onClose={vi.fn()} />);
 
     const field = screen.getByLabelText("Offer valid until");
     expect(field).toHaveValue("2026-11-30");
     await user.clear(field);
-    await user.type(field, "2026-12-31");
+    await user.type(field, newDate);
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    await waitFor(() =>
-      expect(sent).toMatchObject({ valid_until: "2026-12-31" }),
-    );
+    await waitFor(() => expect(sent).toMatchObject({ valid_until: newDate }));
   });
 
   it("is asked for again when an expired offer is confirmed", async () => {
@@ -120,6 +120,7 @@ describe("an offer's valid-until date", () => {
       shipping_state: "expired",
       valid_until: "2026-11-30",
     } as Order;
+    const newDate = addDays(new Date(), 30).toISOString().slice(0, 10);
     const onClose = vi.fn();
     const user = userEvent.setup();
     render(<ConfirmSheet order={offer} onClose={onClose} />);
@@ -130,11 +131,11 @@ describe("an offer's valid-until date", () => {
     ).toBeInTheDocument();
     const submit = screen.getByRole("button", { name: "Confirm" });
     expect(submit).toBeDisabled();
-    await user.type(screen.getByLabelText("Offer valid until"), "2026-12-31");
+    await user.type(screen.getByLabelText("Offer valid until"), newDate);
     await user.click(submit);
 
     await waitFor(() =>
-      expect(sent).toEqual({ version: 3, valid_until: "2026-12-31" }),
+      expect(sent).toEqual({ version: 3, valid_until: newDate }),
     );
     expect(onClose).toHaveBeenCalled();
   });
