@@ -69,6 +69,7 @@ import {
 } from "@/modules/warehouse/hooks/useDocumentApproval";
 import { DocumentApprovalRejectedBanner } from "@/modules/warehouse/components/DocumentApprovalRejectedBanner";
 import { useDocumentActions } from "@/modules/warehouse/hooks/useDocumentActions";
+import { useCanDeleteDraft } from "@/modules/warehouse/hooks/useCanDeleteDraft";
 import { useDocumentProfile } from "@/modules/warehouse/hooks/useDocumentProfile";
 import { useDocumentDetailHashOpen } from "@/modules/warehouse/hooks/useDocumentDetailHashOpen";
 import type { ConfirmAction } from "@/modules/warehouse/hooks/useDocumentActions";
@@ -516,7 +517,8 @@ function ManagerOnlyNote({ doc }: { doc: WarehouseDocument }) {
   const { t } = useTranslation("warehouse");
   const canWrite = useCanWrite("warehouse");
   const canManage = useCanManage("warehouse");
-  const key = managerOnlyNoteKey(doc.type, doc.status);
+  const canDeleteDraft = useCanDeleteDraft(doc.created_by);
+  const key = managerOnlyNoteKey(doc.type, doc.status, canDeleteDraft);
   if (!canWrite || canManage || !key) return null;
   return <p className="text-sm text-on-muted">{t(key)}</p>;
 }

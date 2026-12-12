@@ -24,6 +24,7 @@ from .schemas import (
     DocumentModuleLineSchema,
     DocumentSchema,
     DocumentUnitProgressSchema,
+    LineRestatementSchema,
 )
 from .shipment_service import attach_shipments_async
 
@@ -266,12 +267,29 @@ async def _attach_returnable(db: AsyncSession, org_id: UUID, doc: Document) -> N
     corrections, drafts included, have already taken some of it, and the
     service refuses anything past the remainder. The same rule the service
     applies, asked once for the whole document.
+
+    A receipt's ceiling is also what its record still holds, and a draft can
+    be what holds a line: both are named so the correction window can say why
+    it offers less than the line executed.
     """
     if doc.status != DocumentStatus.COMPLETED.value:
         return
     left = await correctable_quantities_async(db, org_id, doc, doc.lines)
     for line in doc.lines:
-        line.returnable_quantity = max(left[line.id], Decimal(0))  # type: ignore[attr-defined]
+        ceiling = left[line.id]
+        line.returnable_quantity = max(ceiling.quantity, Decimal(0))  # type: ignore[attr-defined]
+        line.returnable_on_shelf = ceiling.on_shelf  # type: ignore[attr-defined]
+        holder = ceiling.held_by
+        line.returnable_held_by = (  # type: ignore[attr-defined]
+            LineRestatementSchema(
+                id=holder.id,
+                number=holder.number,
+                type=holder.type,
+                status=holder.status,
+            )
+            if holder is not None
+            else None
+        )
 
 
 async def _attach_generated_backorder(db: AsyncSession, doc: Document) -> None:

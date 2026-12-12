@@ -133,17 +133,5 @@
   "src/modules/warehouse/i18n/en.json::putaway.capacity.reorderWarning::shelf": "Capacity saved. Note: replenishment for {{product}} wants {{reorder}} — more than the shelf holds ({{max}}).",
   "src/modules/warehouse/i18n/en.json::putaway.hints.location_order::shelf": "Goods go to the first shelf they fit; full shelves hand the line to the next one.",
   "src/modules/warehouse/i18n/en.json::putaway.status.moreShelves_one::shelf": "+{{count}} more shelf if it is full",
-  "src/modules/warehouse/i18n/en.json::putaway.status.moreShelves_other::shelf": "+{{count}} more shelves if it is full",
-  "src/modules/webhooks/i18n/en.json::events.item.consumed::product-item": "An item was consumed / decremented",
-  "src/modules/webhooks/i18n/en.json::events.item.created::product-item": "An item was added to inventory",
-  "src/modules/webhooks/i18n/en.json::events.item.deactivated::product-item": "An item was deactivated",
-  "src/modules/webhooks/i18n/en.json::events.item.deleted::product-item": "An item was removed",
-  "src/modules/webhooks/i18n/en.json::events.item.discarded::product-item": "An item was discarded as waste",
-  "src/modules/webhooks/i18n/en.json::events.item.disposed::product-item": "An item was written off",
-  "src/modules/webhooks/i18n/en.json::events.item.status_changed::product-item": "An item changed status",
-  "src/modules/webhooks/i18n/en.json::events.item.transferred::product-item": "An item was transferred to another location",
-  "src/modules/webhooks/i18n/en.json::events.item.updated::product-item": "An item was modified",
-  "src/modules/webhooks/i18n/en.json::events.item.used::product-item": "An item was used up",
-  "src/modules/webhooks/i18n/en.json::events.item.used::used-up": "An item was used up",
-  "src/modules/webhooks/i18n/en.json::events.label.assigned::product-item": "A label was assigned to an item"
+  "src/modules/warehouse/i18n/en.json::putaway.status.moreShelves_other::shelf": "+{{count}} more shelves if it is full"
 }

@@ -1120,6 +1120,30 @@ async def get_by_id_async(
     return result.first()
 
 
+async def get_by_ids_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    item_ids: Iterable[UUID],
+) -> dict[UUID, Item]:
+    """The batch twin of ``get_by_id_async``: id -> item, missing ids absent.
+
+    A reader weighing many lines against their records asks once, not once a
+    line: the statement count of a receipt correction stays flat as the
+    receipt grows.
+    """
+    ids = list(item_ids)
+    if not ids:
+        return {}
+    result = await db.scalars(
+        select(Item).where(
+            Item.id.in_(ids),
+            Item.organization_id == organization_id,
+            Item.is_deleted.is_(False),
+        )
+    )
+    return {item.id: item for item in result.all()}
+
+
 async def existing_item_ids_async(
     db: AsyncSession,
     organization_id: UUID,

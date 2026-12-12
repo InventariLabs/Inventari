@@ -32,6 +32,12 @@ interface CorrectionLineDraft {
   original_quantity: number;
   /** What a correction can still take off the line (the server's answer). */
   removable_quantity: number;
+  /** The part of the line held back, and what holds the ceiling below the
+   * executed quantity: a draft already restating the line, or what the
+   * shelf still holds. */
+  held_quantity: number;
+  on_shelf_quantity: number | null;
+  held_by: { number: string; type: string; status: string } | null;
   quantity_delta: number;
   /** The line's unit — what the delta is counted in, and its step. */
   uom_id: string | null;
@@ -61,6 +67,18 @@ export function CorrectionFormModal({
       removable_quantity: Number(
         line.returnable_quantity ?? line.done_quantity ?? line.quantity ?? 0,
       ),
+      held_quantity: Number(line.held_quantity ?? 0),
+      on_shelf_quantity:
+        line.returnable_on_shelf != null
+          ? Number(line.returnable_on_shelf)
+          : null,
+      held_by: line.returnable_held_by
+        ? {
+            number: line.returnable_held_by.number,
+            type: line.returnable_held_by.type,
+            status: line.returnable_held_by.status,
+          }
+        : null,
       quantity_delta: 0,
       uom_id: line.uom_id ?? null,
       notes: "",
@@ -103,6 +121,43 @@ export function CorrectionFormModal({
     setLines((prev) =>
       prev.map((line, i) => (i === index ? { ...line, notes } : line)),
     );
+  };
+
+  // Why the line offers less than it executed. The ceiling is the server's
+  // answer: an earlier draft may still hold part of the line, or the shelf
+  // may hold less than the receipt brought. Saying it here keeps a person
+  // from reading "at most 0" as a refusal with no way forward.
+  const limitReasons = (line: CorrectionLineDraft): string[] => {
+    if (line.removable_quantity >= line.original_quantity) return [];
+    const reasons: string[] = [];
+    if (line.held_by) {
+      const number = { number: line.held_by.number };
+      if (line.held_by.status !== "DRAFT") {
+        reasons.push(t("corrections.limitByDocument", number));
+      } else if (line.held_by.type === "CORRECTION") {
+        reasons.push(t("corrections.limitByDraftCorrection", number));
+      } else {
+        reasons.push(t("corrections.limitByDraftReturn", number));
+      }
+    }
+    if (line.on_shelf_quantity != null) {
+      reasons.push(
+        t("corrections.limitOnShelf", {
+          quantity: formatQuantityValue(line.on_shelf_quantity),
+        }),
+      );
+    }
+    if (line.held_quantity > 0) {
+      reasons.push(
+        t("corrections.limitHeld", {
+          quantity: formatQuantityValue(line.held_quantity),
+        }),
+      );
+    }
+    if (reasons.length === 0) {
+      reasons.push(t("corrections.limitTaken"));
+    }
+    return reasons;
   };
 
   const changedLines = lines.filter((l) => l.quantity_delta !== 0);
@@ -187,6 +242,12 @@ export function CorrectionFormModal({
                 })}
               </span>
             </div>
+
+            {limitReasons(line).map((reason) => (
+              <p key={reason} className="text-xs text-on-secondary">
+                {reason}
+              </p>
+            ))}
 
             <div className="flex items-center gap-2">
               <span className="text-xs text-on-secondary w-14 shrink-0">

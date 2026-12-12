@@ -136,6 +136,72 @@ describe("CorrectionFormModal", () => {
     expect((deltaInput as HTMLInputElement).value).toBe("-2");
   });
 
+  it("says that the shelf holds less than the line executed", () => {
+    const base = makeDocument();
+    const document = makeDocument({
+      lines: [
+        {
+          ...base.lines[0],
+          done_quantity: "5",
+          returnable_quantity: "3.3",
+          returnable_on_shelf: "3.3",
+        },
+      ],
+    });
+    render(<CorrectionFormModal document={document} onClose={vi.fn()} />);
+
+    expect(screen.getByText("Executed: 5")).toBeInTheDocument();
+    expect(screen.getByText("You can remove up to 3.3")).toBeInTheDocument();
+    expect(screen.getByText("On hand: 3.3")).toBeInTheDocument();
+  });
+
+  it("names the draft correction that already holds the line", () => {
+    const base = makeDocument();
+    const document = makeDocument({
+      lines: [
+        {
+          ...base.lines[0],
+          done_quantity: "5",
+          returnable_quantity: "3",
+          returnable_held_by: {
+            id: "draft-1",
+            number: "DRAFT-123",
+            type: "CORRECTION",
+            status: "DRAFT",
+          },
+        },
+      ],
+    });
+    render(<CorrectionFormModal document={document} onClose={vi.fn()} />);
+
+    expect(
+      screen.getByText(
+        "The draft correction DRAFT-123 already holds part of this line — finish or delete it to remove more.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("says nothing about a limit that equals what the line executed", () => {
+    render(<CorrectionFormModal document={makeDocument()} onClose={vi.fn()} />);
+
+    expect(screen.queryByText(/On hand:/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/already holds/)).not.toBeInTheDocument();
+  });
+
+  it("still says why when the server names no single cause", () => {
+    const base = makeDocument();
+    const document = makeDocument({
+      lines: [{ ...base.lines[0], returnable_quantity: "2" }],
+    });
+    render(<CorrectionFormModal document={document} onClose={vi.fn()} />);
+
+    expect(
+      screen.getByText(
+        "Part of this line has already been taken or is no longer in stock.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("treats a cleared field as no change, not as NaN", async () => {
     // Number("") is NaN; it survived the clamp, counted as a changed line and
     // was posted as null, which the API answered with a 422. A cleared field
