@@ -233,7 +233,7 @@
     "generateCodeLabel": "Generar código",
     "noCodeWarning": "Sin código definido: el escaneo no funcionará para esta ubicación.",
     "archive": "Archivar",
-    "archiveTitle": "Archivar ubicación",
+    "archiveTitle": "Archivar la ubicación «{{name}}»",
     "archiveConfirmEmpty": "La ubicación se ocultará de listas y selectores. Los productos no se eliminan.",
     "archiveConfirmItems": "Esta ubicación contiene productos. Elige adónde moverlos: al archivar se trasladan allí.",
     "archiveConfirmUnknown": "No se pudo comprobar qué contiene esta ubicación. Si contiene algo, elige adónde moverlo; de lo contrario, se rechazará el archivado.",

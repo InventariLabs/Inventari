@@ -536,13 +536,15 @@ describe("AiConnectionFields — what the connection test reports", () => {
 
     await clickTest();
 
-    expect(toasts.error).toHaveBeenCalledWith(
-      expect.stringContaining("I cannot make out the printed text."),
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "I cannot make out the printed text.",
     );
+    // Said once, beside the button: no toast repeats the sentence.
+    expect(toasts.error).not.toHaveBeenCalled();
     expect(toasts.success).not.toHaveBeenCalled();
   });
 
-  it("truncates a rambling refusal instead of pasting it into the toast", async () => {
+  it("truncates a rambling refusal instead of pasting it into the form", async () => {
     vi.spyOn(aiConnectionsApi, "test").mockResolvedValue(
       result({
         verdict: "contract_failed",
@@ -559,7 +561,7 @@ describe("AiConnectionFields — what the connection test reports", () => {
 
     await clickTest();
 
-    const message = toasts.error.mock.calls[0][0] as string;
+    const message = (await screen.findByRole("alert")).textContent ?? "";
     expect(message.length).toBeLessThan(400);
     expect(message).toContain("…");
   });
@@ -593,9 +595,10 @@ describe("AiConnectionFields — what the connection test reports", () => {
 
     await clickTest();
 
-    expect(toasts.error).toHaveBeenCalledWith(
-      expect.stringContaining("Check credentials"),
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Check credentials",
     );
+    expect(toasts.error).not.toHaveBeenCalled();
   });
 
   it("shows the backend's refusal, not a generic sentence, on a 400", async () => {
@@ -644,25 +647,20 @@ describe("AiConnectionFields — what the connection test reports", () => {
       "provider",
     ]);
 
-    expect(toasts.error).toHaveBeenCalledWith(
-      expect.stringContaining("could not be resolved — check the spelling"),
-    );
-    expect(toasts.error).not.toHaveBeenCalledWith(
-      expect.stringContaining("Check the key"),
-    );
-    // The same sentence stands in the form, beside the button: the toast is
-    // gone in seconds and the reader who pressed it is looking at the dialog.
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    const refusal = await screen.findByRole("alert");
+    expect(refusal).toHaveTextContent(
       /could not be resolved — check the spelling/,
     );
+    expect(refusal).not.toHaveTextContent("Check the key");
+    expect(toasts.error).not.toHaveBeenCalled();
   });
 });
 
 /**
  * A refusal the reader cannot see is one they repeat — and the test is a
- * billed call, so repeating it spends the organization's budget again. The
- * toast is how this app reports a failed action, but it belongs to the whole
- * screen and it fades; the sentence has to stand where the button is.
+ * billed call, so repeating it spends the organization's budget again. A
+ * toast belongs to the whole screen and fades; the sentence has to stand where
+ * the button is, and only there.
  */
 describe("AiConnectionFields — a failed test stands beside the button", () => {
   const draft = (over: Partial<AiConnectionDraft> = {}): AiConnectionDraft => ({
@@ -699,6 +697,16 @@ describe("AiConnectionFields — a failed test stands beside the button", () => 
   beforeEach(() => {
     // The earlier pins spy on the api client, and a spy outlives its test.
     vi.restoreAllMocks();
+  });
+
+  it("brings the sentence into view, where the form has scrolled past it", async () => {
+    const scrolled = vi.spyOn(HTMLElement.prototype, "scrollIntoView");
+    answerWith(500, {});
+
+    await clickTest();
+
+    const refusal = await screen.findByRole("alert");
+    await waitFor(() => expect(scrolled.mock.contexts).toContain(refusal));
   });
 
   it("puts a validation refusal (422) in the form", async () => {

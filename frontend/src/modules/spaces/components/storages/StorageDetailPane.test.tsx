@@ -238,12 +238,18 @@ describe("StorageDetailPane — the header's actions", () => {
     await user.click(screen.getByRole("button", { name: "Move to…" }));
     expect(props.onMove).toHaveBeenCalledWith(["shelf-a"]);
 
-    // The phone's back button and the path's crumb both name the parent.
-    const [back, crumb] = screen.getAllByRole("button", { name: "Rack 1" });
-    await user.click(back);
-    await user.click(crumb);
-    expect(props.onSelect).toHaveBeenNthCalledWith(1, "rack-1");
-    expect(props.onSelect).toHaveBeenNthCalledWith(2, "rack-1");
+    // The path's crumb is the one way back up: a back button above it named
+    // the same parent a second time.
+    const crumbs = screen.getAllByRole("button", { name: "Rack 1" });
+    expect(crumbs).toHaveLength(1);
+    await user.click(crumbs[0]);
+    expect(props.onSelect).toHaveBeenCalledWith("rack-1");
+  });
+
+  it("puts no dash under the name where no type is set", () => {
+    renderPane();
+
+    expect(screen.queryByText("—")).not.toBeInTheDocument();
   });
 });
 

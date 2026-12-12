@@ -431,7 +431,7 @@ async def _resolve_bin_location_async(
         loc = await core_api.locations.get_async(db, org_id, location_id)
         if loc:
             parts.append(shelf_caption(loc))
-    sku = line.sku
-    if sku:
-        parts.append(sku)
-    return ' / '.join(parts) if parts else None
+    if line.sku:
+        # Named and set apart: joined like a path level it read as a place.
+        parts.append(f'SKU {line.sku}')
+    return ' · '.join(parts) if parts else None

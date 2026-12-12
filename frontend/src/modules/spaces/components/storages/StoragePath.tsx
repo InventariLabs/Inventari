@@ -35,14 +35,14 @@ export function StoragePath({
               variant="ghost"
               size="inline"
               onClick={onAll}
-              className="min-h-6 rounded text-sm text-on-muted hover:text-on hover:underline"
+              className="min-h-11 rounded text-sm text-on-muted hover:text-on hover:underline md:min-h-6"
             >
               {t("path.all")}
             </Button>
           ) : (
             <Link
               to={allHref}
-              className="inline-flex min-h-6 items-center rounded hover:text-on hover:underline"
+              className="inline-flex min-h-11 items-center rounded hover:text-on hover:underline md:min-h-6"
             >
               {t("path.all")}
             </Link>
@@ -65,7 +65,7 @@ export function StoragePath({
                   variant="ghost"
                   size="inline"
                   onClick={() => onSelect(node.id)}
-                  className="min-h-6 truncate rounded text-sm text-on-muted hover:text-on hover:underline"
+                  className="min-h-11 truncate rounded text-sm text-on-muted hover:text-on hover:underline md:min-h-6"
                 >
                   {node.name}
                 </Button>

@@ -14,6 +14,18 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Places and put-away: reversing a receipt or a move now says what it does
+  to the stock; scanning a line counted in millilitres, kilograms or another
+  measure starts at what is still expected instead of 1; put-away no longer
+  offers the receiving area as a destination and says what failed; the phone
+  receiving counter shows its unit; long location names wrap on the overview,
+  in the location tree and in the move window; and the archive question names
+  the location.
+- AI connections: a failed connection test is reported once, beside the
+  button, the custom provider is named in your language, and the screen fits
+  a phone. A failed product move or removal is also reported in your language.
+- MCP tools: a number written with a decimal comma is told to use a point, and
+  `create_item` with an unknown location answers `LOCATION_NOT_FOUND`.
 - A module that serves a WebSocket endpoint now runs under its own name,
   exactly as its ordinary endpoints do. It can no longer read another
   module's settings or secrets or speak in that module's event namespace; a

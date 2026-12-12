@@ -13,6 +13,7 @@
  *   - window.alert(...) / window.confirm(...)
  *   - an errorFallback option or prop, which useAppMutation shows as a toast
  *     whenever the API sends no message of its own
+ *   - the fallback handed to extractApiError(), shown on the same terms
  *   - aria-label="..." / aria-description="..." / aria-placeholder="..." /
  *     alt="..." / errorFallback="..." / placeholder="..." / title="..." JSX
  *     attributes whose value is written out rather than translated,
@@ -380,6 +381,21 @@ function checkAst(rel, text, kind, report) {
               `${rel}:${lineOf(node)}: raw string "${value.trim().slice(0, 60)}" passed directly to ${callee.getText(source)}()`,
             );
           }
+        }
+      }
+    }
+
+    // The sentence extractApiError() falls back on, wherever it is shown.
+    if (
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === "extractApiError"
+    ) {
+      for (const value of displayTexts(node.arguments[1])) {
+        if (isRawDisplayText(value)) {
+          report(
+            `${rel}:${lineOf(node)}: raw string "${value.trim().slice(0, 60)}" as the extractApiError() fallback — move it through t()`,
+          );
         }
       }
     }

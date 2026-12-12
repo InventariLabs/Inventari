@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -6,7 +6,13 @@ import { MoveItemModal } from "./MoveItemModal";
 import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
 import { buildItem, buildItemTemplate } from "@/test/factories/item";
+import { withLanguage } from "@/test/mocks/i18n";
+import { toast } from "sonner";
 import { keepsUntil } from "@/module-sdk";
+
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
+}));
 
 // The two lists a move can be offered: the form's picker asks without the
 // module-owned locations, the raw list carries them too.
@@ -226,6 +232,31 @@ describe("MoveItemModal — one question, one answer", () => {
 
     expect(screen.queryByText(/Module: food/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/food/i)).not.toBeInTheDocument();
+  });
+  // The toast's own words when the server says nothing readable: they stayed
+  // English on a Polish screen.
+  it("says in the reader's language that the move failed", async () => {
+    server.use(
+      http.patch("/api/v1/items/item-1/move", () =>
+        HttpResponse.json({}, { status: 500 }),
+      ),
+    );
+    const user = userEvent.setup();
+    await withLanguage("pl", async () => {
+      renderModal();
+      const trigger = (await screen.findByText("Home Shelf")).closest(
+        "button",
+      ) as HTMLButtonElement;
+      await user.click(trigger);
+      await user.click(await screen.findByText("Garage"));
+      await user.click(screen.getByRole("button", { name: /^przenieś$/i }));
+
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith(
+          "Nie udało się przenieść produktu. Spróbuj ponownie.",
+        ),
+      );
+    });
   });
 });
 

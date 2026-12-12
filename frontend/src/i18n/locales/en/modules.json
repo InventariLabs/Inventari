@@ -110,7 +110,7 @@
     "saving": "Saving…",
     "formDescription": "Configure an LLM endpoint. The pool is shared across all AI features.",
     "fieldName": "Name",
-    "fieldNamePlaceholder": "e.g. Storeroom shelf sensor",
+    "fieldNamePlaceholder": "e.g. Main model",
     "fieldProvider": "Provider",
     "fieldApiKey": "API key",
     "fieldApiKeyDocs": "Where to get your {{provider}} key",

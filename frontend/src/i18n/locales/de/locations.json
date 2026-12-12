@@ -221,7 +221,7 @@
     "generateCodeLabel": "Code generieren",
     "noCodeWarning": "Kein Lagerortcode festgelegt — Scannen funktioniert für diesen Lagerort nicht.",
     "archive": "Archivieren",
-    "archiveTitle": "Lagerort archivieren",
+    "archiveTitle": "Lagerort „{{name}}“ archivieren",
     "archiveConfirmEmpty": "Der Lagerort wird aus Listen und Auswahlen ausgeblendet. Produkte werden nicht gelöscht.",
     "archiveConfirmItems": "An diesem Lagerort liegen Produkte. Wählen Sie, wohin sie verschoben werden sollen — beim Archivieren werden sie dorthin umgelagert.",
     "archiveConfirmUnknown": "Der Inhalt dieses Lagerorts konnte nicht geprüft werden. Falls er etwas enthält, wählen Sie ein Ziel — sonst wird das Archivieren abgelehnt.",

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
+import { withLanguage } from "@/test/mocks/i18n";
 
 import { PurposeBindingSelect } from "@/modules/settings/components/ai/PurposeBindingSelect";
 import { signInWith, signOut } from "@/test/auth";
@@ -353,6 +354,20 @@ describe("PurposeBindingSelect — telling the options apart", () => {
         name: "MiniMax · Label reader · MiniMax-M3",
       }),
     ).toBeInTheDocument();
+  });
+
+  it("names the custom provider in the reader's language", async () => {
+    await withLanguage("pl", async () => {
+      renderWith([
+        conn({ id: "c1", name: "Label reader", provider: "custom" }),
+      ]);
+
+      expect(
+        screen.getByRole("option", {
+          name: "Własny (zgodny z OpenAI) · Label reader · MiniMax-M3",
+        }),
+      ).toBeInTheDocument();
+    });
   });
 
   it("keeps two connections to one model apart", () => {

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 from collections.abc import Callable
 from contextlib import AsyncExitStack
 from pathlib import Path
@@ -32,6 +33,9 @@ from .resources import register_resources
 from .tools import register_tools
 
 _MANIFEST = json.loads(Path(__file__).with_name('manifest.json').read_text('utf-8'))
+
+#: A number written the way half of the maintained languages write it.
+_DECIMAL_COMMA = re.compile(r'\s*-?\d+,\d+\s*')
 
 _INSTRUCTIONS = """\
 Tools for an Inventari workspace. Search stock with search_items, then read one
@@ -83,10 +87,18 @@ def _argument_refusal(schema: dict[str, Any], error: ValidationError) -> ToolErr
         prop = properties.get(argument, {})
         missing = problem['type'] == 'missing'
         codes.append('ARGUMENT_REQUIRED' if missing else 'ARGUMENT_INVALID')
+        if missing:
+            key = 'argument_required'
+        elif problem['type'] == 'decimal_parsing' and _DECIMAL_COMMA.fullmatch(
+            str(problem['input'])
+        ):
+            key = 'argument_decimal_comma'
+        else:
+            key = 'argument_invalid'
         sentences.append(
             get_module_error_message(
                 MODULE_NAME,
-                'argument_required' if missing else 'argument_invalid',
+                key,
                 lang,
                 argument=argument,
                 expected=_expected(prop, schema),

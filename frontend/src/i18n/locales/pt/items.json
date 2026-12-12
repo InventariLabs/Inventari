@@ -583,6 +583,7 @@
     "consumedSuccessWithReason": "Registrado ({{reason}}): retirado {{removed}} — restam {{remaining}}",
     "movePrompt": "Escolha um novo local para {{name}}:",
     "moveSuccess": "Movido com sucesso",
+    "moveFailed": "Não foi possível mover o produto. Tente novamente.",
     "addOneFailed": "Não foi possível adicionar a unidade",
     "consumedSuccessRemaining": "Retirado: {{removed}} — restam {{remaining}}",
     "addedOneSuccess": "1 unidade adicionada — {{remaining}} em estoque",

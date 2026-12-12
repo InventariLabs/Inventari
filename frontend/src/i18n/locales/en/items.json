@@ -582,6 +582,7 @@
     "consumedSuccessWithReason": "Noted ({{reason}}): removed {{removed}} — {{remaining}} left.",
     "movePrompt": "Choose a new location for {{name}}:",
     "moveSuccess": "Moved successfully",
+    "moveFailed": "Could not move the product. Try again.",
     "addOneFailed": "Failed to add the unit",
     "consumedSuccessRemaining": "Removed {{removed}} — {{remaining}} left",
     "addedOneSuccess": "Added 1 unit — {{remaining}} in stock",

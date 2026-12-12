@@ -288,7 +288,8 @@ export default function ProductFormContent({
               label started this column ~24px lower than the name field
               beside it, and the two never lined up. */}
           <div className="flex items-center justify-end gap-3 mt-1.5">
-            {onAddStorage && (
+            {/* The note above an empty picker carries its own create button. */}
+            {onAddStorage && !storageGate && (
               <Button
                 type="button"
                 variant="link"

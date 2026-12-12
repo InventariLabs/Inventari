@@ -583,6 +583,7 @@
     "consumedSuccessWithReason": "Noté ({{reason}}) : {{removed}} retiré — il en reste {{remaining}}",
     "movePrompt": "Choisissez un nouvel emplacement pour {{name}} :",
     "moveSuccess": "Déplacé avec succès",
+    "moveFailed": "Impossible de déplacer le produit. Réessayez.",
     "addOneFailed": "Échec de l'ajout",
     "consumedSuccessRemaining": "Retiré : {{removed}} — {{remaining}} restant",
     "addedOneSuccess": "1 unité ajoutée — {{remaining}} en stock",

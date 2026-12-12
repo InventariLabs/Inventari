@@ -227,7 +227,7 @@
     "generateCodeLabel": "Générer le code",
     "noCodeWarning": "Aucun code défini — le scan ne fonctionnera pas pour cet emplacement.",
     "archive": "Archiver",
-    "archiveTitle": "Archiver l'emplacement",
+    "archiveTitle": "Archiver l'emplacement « {{name}} »",
     "archiveConfirmEmpty": "L'emplacement sera masqué des listes et sélecteurs. Les produits ne sont pas supprimés.",
     "archiveConfirmItems": "Cet emplacement contient des produits. Choisissez où les déplacer — l'archivage les y transfère.",
     "archiveConfirmUnknown": "Impossible de vérifier le contenu de cet emplacement. S'il contient quelque chose, choisissez où le déplacer — sinon l'archivage sera refusé.",

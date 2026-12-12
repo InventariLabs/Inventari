@@ -237,7 +237,7 @@
     "generateCodeLabel": "Wygeneruj kod",
     "noCodeWarning": "Brak kodu miejsca — skanowanie nie będzie działać dla tego miejsca.",
     "archive": "Archiwizuj",
-    "archiveTitle": "Archiwizacja miejsca",
+    "archiveTitle": "Archiwizacja miejsca „{{name}}”",
     "archiveConfirmEmpty": "Miejsce zostanie ukryte z list i wyborów. Produkty nie są usuwane.",
     "archiveConfirmItems": "W tym miejscu są produkty. Wybierz, dokąd je przenieść — archiwizacja przeniesie je do wskazanego miejsca.",
     "archiveConfirmUnknown": "Nie udało się sprawdzić, co jest w tym miejscu. Jeśli coś w nim jest, wskaż, dokąd to przenieść — inaczej archiwizacja zostanie odrzucona.",
