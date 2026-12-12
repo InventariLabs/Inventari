@@ -376,7 +376,7 @@ class TestResolveBinLocationAsync:
             result = await _resolve_bin_location_async(db, line, doc, uuid4())
         # The code gets a worker to the shelf; the name is how the shelf is
         # spoken everywhere else in the app, and the row showed only the code.
-        assert result == 'A1 · Shelf A / SKU-001'
+        assert result == 'A1 · Shelf A · SKU SKU-001'
 
     @pytest.mark.asyncio
     async def test_returns_none_when_no_location(self) -> None:

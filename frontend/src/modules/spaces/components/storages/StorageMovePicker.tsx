@@ -150,7 +150,7 @@ export function StorageMovePicker({
       <SheetHeader>
         <SheetTitle>{title}</SheetTitle>
       </SheetHeader>
-      <SheetBody className="space-y-3">
+      <SheetBody className="space-y-3 p-4">
         <Input
           placeholder={t("locations:move.searchPlaceholder")}
           aria-label={t("locations:move.searchPlaceholder")}
@@ -180,10 +180,10 @@ export function StorageMovePicker({
                   className="justify-start"
                 >
                   <span className="min-w-0">
-                    <span className="block truncate text-sm text-on">
+                    <span className="row-name block text-sm text-on">
                       {row.name}
                     </span>
-                    <span className="block truncate text-xs text-on-muted">
+                    <span className="row-name block text-xs text-on-muted">
                       {row.full_path}
                     </span>
                   </span>

@@ -110,7 +110,7 @@
     "saving": "Zapisywanie…",
     "formDescription": "Skonfiguruj punkt końcowy LLM. Pula jest współdzielona między funkcjami AI.",
     "fieldName": "Nazwa",
-    "fieldNamePlaceholder": "np. Czujnik na półce w spiżarni",
+    "fieldNamePlaceholder": "np. Główny model",
     "fieldProvider": "Dostawca",
     "fieldApiKey": "Klucz API",
     "fieldApiKeyDocs": "Skąd wziąć klucz {{provider}}",

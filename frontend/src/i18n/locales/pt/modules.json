@@ -110,7 +110,7 @@
     "saving": "Salvando…",
     "formDescription": "Configure um endpoint de LLM. O conjunto é compartilhado por todos os recursos de IA.",
     "fieldName": "Nome",
-    "fieldNamePlaceholder": "ex.: Sensor da prateleira do almoxarifado",
+    "fieldNamePlaceholder": "ex.: Modelo principal",
     "fieldProvider": "Provedor",
     "fieldApiKey": "Chave de API",
     "fieldApiKeyDocs": "Onde obter sua chave de {{provider}}",

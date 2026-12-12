@@ -10,6 +10,7 @@
   "call_without_identity": "Cet appel d'outil n'a pas d'espace de travail authentifié.",
   "argument_required": "Cet outil a besoin de {argument}. {description}",
   "argument_invalid": "La valeur donnée pour {argument} ne correspond pas à son type : {expected}. {description}",
+  "argument_decimal_comma": "Écrivez {argument} avec un point décimal et non une virgule, par exemple 12.5. {description}",
   "item_not_found": "Aucun enregistrement d'id {item_id} n'existe dans cet espace de travail.",
   "location_not_found": "Aucun emplacement d'id {location_id} n'existe dans cet espace de travail.",
   "location_required": "Un enregistrement a besoin d'un emplacement : indiquez location_id. list_locations vous en donne un.",

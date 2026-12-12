@@ -352,3 +352,29 @@ describe("DocumentDetailPage.confirmDialogTitle", () => {
     );
   });
 });
+
+describe("the dialog that reverses a posted document", () => {
+  const facts = {
+    required: false,
+    workflowConfigured: false,
+    hasThreshold: false,
+    approvalsEnabled: true,
+  };
+  const undo = (type: string) =>
+    confirmDialogMessage("undo", { type, status: "COMPLETED" }, facts, t);
+
+  // Reversing a receipt takes the goods off the shelf, so "goes back on it"
+  // was the opposite of what the press does.
+  it.each(["IN", "INTERNAL_IN"])("says a %s receipt leaves stock", (type) => {
+    expect(undo(type)).toMatch(/takes the received goods out of stock/i);
+    expect(undo(type)).not.toMatch(/puts the stock back/i);
+  });
+
+  it("says a move goes back to where it was", () => {
+    expect(undo("INT")).toMatch(/back where they came from/i);
+  });
+
+  it("keeps the return-to-stock sentence for an issue", () => {
+    expect(undo("OUT")).toMatch(/puts the stock back/i);
+  });
+});

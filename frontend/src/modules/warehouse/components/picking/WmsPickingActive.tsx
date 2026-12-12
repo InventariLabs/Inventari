@@ -11,6 +11,7 @@ import type {
   WmsPickLine,
   WmsPickSession,
 } from "@/modules/warehouse/api/documents";
+import { useScanQuantity } from "@/modules/warehouse/hooks/useScanQuantity";
 import { PickListButton } from "./PickListButton";
 import WmsPickLineRow from "./WmsPickLineRow";
 import WmsPickStep from "./WmsPickStep";
@@ -56,7 +57,6 @@ export default function WmsPickingActive({
   const { t } = useTranslation(["warehouse", "common"]);
   const barcodeRef = useRef<HTMLInputElement>(null);
   const lotRef = useRef<HTMLInputElement>(null);
-  const [quantity, setQuantity] = useState("1");
   const [cameraOpen, setCameraOpen] = useState(false);
   // A code the camera reads takes the same path as one typed and confirmed.
   const camera = useScanCamera({ onCodeScanned: (code) => submitScan(code) });
@@ -75,6 +75,10 @@ export default function WmsPickingActive({
   const isMultiDocument = session.documents.length > 1;
 
   const nextLine = pendingLines[0];
+  const quantity = useScanQuantity(
+    nextLine?.uom_symbol,
+    nextLine ? nextLine.expected_quantity - nextLine.picked_quantity : 0,
+  );
   // Every line answered on a transfer that confirms its destination: the
   // sheet asks for that label instead of another product.
   const awaitingDestination = awaitsDestination(session, lines);
@@ -100,17 +104,16 @@ export default function WmsPickingActive({
   // typed into the field and confirmed.
   const submitScan = (scanned?: string) => {
     const barcode = (scanned ?? barcodeRef.current?.value)?.trim();
-    const qty = Number(quantity) || 1;
     if (!barcode) {
       // The field is empty: the button opens the camera instead of doing
       // nothing, and the panel itself says why a refused camera refused.
       openCamera();
       return;
     }
-    onScan(barcode, qty, lotRef.current?.value.trim() || undefined);
+    onScan(barcode, quantity.amount, lotRef.current?.value.trim() || undefined);
     if (barcodeRef.current) barcodeRef.current.value = "";
     if (lotRef.current) lotRef.current.value = "";
-    setQuantity("1");
+    quantity.reset();
   };
   useScannerInput(submitScan, {
     enabled: Boolean(nextLine) || awaitingDestination,
@@ -190,8 +193,8 @@ export default function WmsPickingActive({
           }
           refusal={refusal ?? null}
           lotRef={lotRef}
-          quantity={quantity}
-          onQuantityChange={setQuantity}
+          quantity={quantity.value}
+          onQuantityChange={quantity.set}
           onScan={submitScan}
           camera={camera}
           cameraOpen={cameraOpen}

@@ -184,6 +184,17 @@ def register_write_tools(server: MCPServer) -> None:
         call_id = uuid4()
         unit = (unit or '').strip() or None
         async with request_session() as db:
+            # Refused here by the name the other tools use: the create below
+            # answers an id nobody has with an error the transport cannot word.
+            shelf = await core_api.locations.get_async(
+                db, identity.organization_id, location_id
+            )
+            if shelf is None:
+                raise refusal(
+                    'LOCATION_NOT_FOUND',
+                    'location_not_found',
+                    location_id=str(location_id),
+                )
             uom = None
             if unit is not None:
                 # The catalogue the product screens offer, resolved by the

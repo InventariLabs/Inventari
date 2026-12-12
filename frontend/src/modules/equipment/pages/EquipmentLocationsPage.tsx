@@ -366,7 +366,7 @@ export default function EquipmentLocationsPage() {
   // says to move them first.
   const handleArchive = async (loc: StorageLocationSummary) => {
     const ok = await confirm({
-      title: t("locations:edit.archiveTitle"),
+      title: t("locations:edit.archiveTitle", { name: loc.name }),
       // Not the core "Products are not deleted": nothing stands here to be
       // asked about. The places inside stay, as the spaces dialog says.
       message: [

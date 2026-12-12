@@ -131,6 +131,27 @@ describe("ProductFormContent — the row above the sections", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  // Two buttons under one field for one act read as two different things.
+  it("leaves creating to the note that stands where there is no location", () => {
+    render(
+      <ProductFormContent
+        formData={{ name: "" }}
+        onChange={vi.fn()}
+        errors={{}}
+        fieldDefinitions={[nameField]}
+        storageGate={<button type="button">Create location</button>}
+        onAddStorage={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Create location" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /add new location/i }),
+    ).not.toBeInTheDocument();
+  });
+
   it("offers no new location where the caller cannot make one", () => {
     renderForm({ name: "" });
 

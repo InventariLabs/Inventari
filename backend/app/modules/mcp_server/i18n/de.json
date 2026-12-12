@@ -10,6 +10,7 @@
   "call_without_identity": "Dieser Werkzeugaufruf hat keinen authentifizierten Arbeitsbereich.",
   "argument_required": "Dieses Werkzeug braucht {argument}. {description}",
   "argument_invalid": "Der Wert für {argument} passt nicht zu seinem Typ: {expected}. {description}",
+  "argument_decimal_comma": "Schreiben Sie {argument} mit einem Dezimalpunkt statt eines Kommas, zum Beispiel 12.5. {description}",
   "item_not_found": "In diesem Arbeitsbereich gibt es keinen Eintrag mit der ID {item_id}.",
   "location_not_found": "In diesem Arbeitsbereich gibt es keinen Standort mit der ID {location_id}.",
   "location_required": "Ein Eintrag braucht einen Standort: geben Sie location_id an. list_locations nennt Ihnen einen.",

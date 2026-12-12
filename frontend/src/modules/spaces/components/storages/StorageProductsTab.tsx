@@ -176,7 +176,9 @@ export function StorageProductsTab({
             }
           },
           onError: (error: unknown) => {
-            toast.error(extractApiError(error, "Failed to remove from stock"));
+            toast.error(
+              extractApiError(error, t("items:quickActions.consumeFailed")),
+            );
           },
         },
       ),

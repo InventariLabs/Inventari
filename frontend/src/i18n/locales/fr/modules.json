@@ -110,7 +110,7 @@
     "saving": "Enregistrement…",
     "formDescription": "Configurez un point de terminaison LLM. Le réservoir est partagé entre toutes les fonctionnalités IA.",
     "fieldName": "Nom",
-    "fieldNamePlaceholder": "ex. Capteur de l'étagère du garde-manger",
+    "fieldNamePlaceholder": "ex. : Modèle principal",
     "fieldProvider": "Fournisseur",
     "fieldApiKey": "Clé API",
     "fieldApiKeyDocs": "Où obtenir votre clé {{provider}}",

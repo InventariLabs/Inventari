@@ -5,7 +5,11 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ProviderLogo } from "@/modules/settings/components/ai/ProviderLogo";
-import { getProviderDescriptor } from "@/modules/settings/components/ai/providers";
+import {
+  getProviderDescriptor,
+  providerName,
+} from "@/modules/settings/components/ai/providers";
+import { makeTDynamic } from "@/lib/i18nHelpers";
 import type { AiConnection } from "@/types/ai";
 
 interface AiConnectionCardProps {
@@ -23,6 +27,9 @@ export function AiConnectionCard({
 }: AiConnectionCardProps) {
   const { t } = useTranslation("modules");
   const providerMeta = getProviderDescriptor(connection.provider);
+  const provider = providerMeta
+    ? providerName(providerMeta, makeTDynamic(t))
+    : connection.provider;
 
   return (
     <Card className="p-4 flex flex-col gap-3">
@@ -35,7 +42,7 @@ export function AiConnectionCard({
           />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h3 className="font-semibold text-on truncate">
+              <h3 className="row-name font-semibold text-on">
                 {connection.name}
               </h3>
               {isBoundHere && (
@@ -46,8 +53,8 @@ export function AiConnectionCard({
                 />
               )}
             </div>
-            <p className="text-xs text-on-muted truncate">
-              {providerMeta?.name ?? connection.provider}
+            <p className="row-name text-xs text-on-muted">
+              {provider}
               {connection.model_name ? ` · ${connection.model_name}` : ""}
             </p>
           </div>

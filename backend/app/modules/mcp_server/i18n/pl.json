@@ -10,6 +10,7 @@
   "call_without_identity": "To wywołanie narzędzia nie ma uwierzytelnionej przestrzeni roboczej.",
   "argument_required": "To narzędzie potrzebuje argumentu {argument}. {description}",
   "argument_invalid": "Wartość podana jako {argument} nie pasuje do jego typu: {expected}. {description}",
+  "argument_decimal_comma": "Zapisz {argument} z kropką dziesiętną, nie z przecinkiem, na przykład 12.5. {description}",
   "item_not_found": "W tej przestrzeni nie ma wpisu o id {item_id}.",
   "location_not_found": "W tej przestrzeni nie ma lokalizacji o id {location_id}.",
   "location_required": "Wpis potrzebuje lokalizacji: podaj location_id. list_locations wskaże ci jedną.",

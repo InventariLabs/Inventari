@@ -407,7 +407,8 @@ const TreeRow = memo(function TreeRow({
           onDrop(node);
         }}
         className={cn(
-          "group flex cursor-pointer items-center gap-1 rounded-lg pr-1 text-sm",
+          // A thumb's height below `md:`, where the tree stands in a sheet.
+          "group flex min-h-11 cursor-pointer items-center gap-1 rounded-lg pr-1 text-sm md:min-h-0",
           "hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           selected
             ? "bg-primary-50 text-primary-800 dark:bg-primary-950/40 dark:text-primary-200"
@@ -454,7 +455,8 @@ const TreeRow = memo(function TreeRow({
             aria-hidden="true"
           />
         )}
-        <span className="min-w-0 flex-1 truncate">
+        {/* The whole name: it wraps rather than cuts, the row growing. */}
+        <span className="row-name flex-1">
           {node.partner_name
             ? t("locations:atPartnerLabel", {
                 location: node.name,

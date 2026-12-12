@@ -18,6 +18,7 @@ import {
   locationChoiceOf,
   type LocationChoice,
 } from "@/modules/warehouse/locationChoices";
+import { useReceivingModes } from "@/modules/warehouse/hooks/usePutawayRules";
 import { usePutAwayWorkItem } from "@/modules/warehouse/hooks/useWorkItems";
 import type { WorkItem } from "@/modules/warehouse/types";
 import FloorShelf, {
@@ -89,6 +90,7 @@ function PhoneShelfStep({
   onChoose,
   onCancel,
   onPick,
+  except,
 }: {
   chosenId: string;
   place: FloorShelfPlace | null;
@@ -101,6 +103,8 @@ function PhoneShelfStep({
   onChoose: () => void;
   onCancel: () => void;
   onPick: (locationId: string | null) => void;
+  /** The receiving areas: goods are carried from them, never onto them. */
+  except: string[];
 }) {
   const { t } = useTranslation("warehouse");
   return (
@@ -126,6 +130,7 @@ function PhoneShelfStep({
             value={chosenId || null}
             placeholder={t("floorShelf.choose")}
             onChange={onPick}
+            except={except}
           />
           <Button variant="ghost" className="w-full" onClick={onCancel}>
             {t("common:form.cancel")}
@@ -240,7 +245,12 @@ export function PutawaySheet({
   useEffect(() => {
     if (exhausted && !asking) onClose();
   }, [exhausted, asking, onClose]);
-  const putAway = usePutAwayWorkItem();
+  const putAway = usePutAwayWorkItem(t("todo.putawaySheet.failed"));
+  const { data: receivingModes = [], isError: modesFailed } =
+    useReceivingModes();
+  const receivingAreas = receivingModes.flatMap((mode) =>
+    mode.receiving_location_id ? [mode.receiving_location_id] : [],
+  );
 
   const chosenId = picked[task.key] ?? task.place_id ?? "";
   // The shelf the card names is read by id: the walk never needs the list.
@@ -377,12 +387,14 @@ export function PutawaySheet({
             onChoose={() => setChoosing(true)}
             onCancel={() => setChoosing(false)}
             onPick={choose}
+            except={receivingAreas}
           />
         ) : (
           <>
             <LocationField
               label={t("todo.putawaySheet.location")}
               scope={{ purpose: "stock" }}
+              except={receivingAreas}
               value={chosenId}
               onChange={(id) => choose(id || null)}
               placeholder={t("todo.putawaySheet.chooseLocation")}
@@ -400,7 +412,7 @@ export function PutawaySheet({
             />
           </>
         )}
-        {treeFailed && (
+        {(treeFailed || modesFailed) && (
           <p role="alert" className="text-sm text-on-warning">
             {t("start.warehouse.failed")}
           </p>
