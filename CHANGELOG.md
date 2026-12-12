@@ -245,6 +245,14 @@ says what the release does rather than what changed since them.
   It comes back to the place it stood in with quantity zero, as the delete
   dialog promises, instead of being refused as if its deletion history held
   no quantity.
+- Phone screens: dialog titles are left-aligned and clear of the close
+  button, a long action under a notification no longer squeezes its message,
+  and menu rows, checkboxes, attachment controls, the batch asset form (which
+  now says why it cannot create yet) and the model dialog keep their shape.
+  A model's card shows its model number. Put-away names the location you
+  chose, an expired replenishment proposal no longer offers to post, a move
+  that fails keeps the "did it physically move?" question open, and a draft
+  backorder is named as a draft rather than by its internal identifier.
 
 #### Accounts and access
 

@@ -346,6 +346,7 @@
     "home_location": "Zurück nach {{name}}"
   },
   "models": {
+    "modelNumberLine": "Modellnummer: {{number}}",
     "title": "Gerätemodelle",
     "subtitle": "Vordefinierte Vorlagen für die schnelle Geräteerfassung.",
     "select_model": "Modell auswählen (optional)",
@@ -837,6 +838,7 @@
     "downloadFailed": "QR-Etikett konnte nicht heruntergeladen werden"
   },
   "bulk": {
+    "needsSerials": "Fügen Sie mindestens eine Seriennummer hinzu, um Geräte anzulegen.",
     "title": "Seriennummern",
     "pasteTab": "Liste einfügen",
     "generateTab": "Generieren",

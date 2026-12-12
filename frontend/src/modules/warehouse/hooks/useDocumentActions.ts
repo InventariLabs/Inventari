@@ -147,7 +147,10 @@ function announceCompletion(
   if (completed?.generated_backorder_id) {
     toast.success(
       context.t("backorder.createdToast", {
-        number: completed.generated_backorder_number ?? "",
+        number: documentTitle(context.t, {
+          number: completed.generated_backorder_number ?? "",
+          type: completed.type,
+        }),
       }),
       {
         action: {

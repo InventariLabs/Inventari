@@ -1799,7 +1799,8 @@
       "expired": "Esta proposta não vale mais: o estoque mudou. Nada foi movido.",
       "done": "Reposto — {{number}} lançado",
       "awaitingApproval": "{{number}} está aguardando aprovação; as mercadorias são movidas quando for aprovado",
-      "failed": "Não foi possível lançar a movimentação."
+      "failed": "Não foi possível lançar a movimentação.",
+      "loadFailed": "Não foi possível carregar a proposta de reposição."
     },
     "taken": "Esta tarefa agora é sua.",
     "giveBack": "Devolvê-la",

@@ -3,7 +3,11 @@ import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { useConfirm } from "@/hooks/useConfirm";
 import { useFieldBuilderCommit } from "@/components/ui/FieldBuilder";
-import { extractApiError, extractApiErrorCode } from "@/lib/errors";
+import {
+  extractApiError,
+  extractApiErrorCode,
+  ReadableError,
+} from "@/lib/errors";
 import type {
   StorageLocation,
   FieldDefinition,
@@ -89,7 +93,9 @@ export function useStorageEditForm(
       void askWhetherItMovedThenSave(fieldDefinitions);
       return;
     }
-    save(undefined, fieldDefinitions);
+    save(undefined, fieldDefinitions).catch((err: unknown) => {
+      toast.error(extractApiError(err, t("common:errors.actionFailed")));
+    });
   }
 
   /**
@@ -100,16 +106,17 @@ export function useStorageEditForm(
     fieldDefinitions: FieldDefinition[],
   ) {
     try {
-      const answered = await moveQuestion.ask([
-        { op: "move", id: editingStorage.id, parent_id: formData.parent_id },
-      ]);
-      if (answered) save(answered[0]?.relocation, fieldDefinitions);
+      await moveQuestion.ask(
+        [{ op: "move", id: editingStorage.id, parent_id: formData.parent_id }],
+        (operations) => save(operations[0]?.relocation, fieldDefinitions),
+      );
     } catch (err: unknown) {
       toast.error(extractApiError(err, t("common:errors.actionFailed")));
     }
   }
 
-  function save(
+  /** Rejects with the sentence to show, so the caller says where it goes. */
+  async function save(
     relocation: StorageReorgOperation["relocation"],
     fieldDefinitions: FieldDefinition[],
   ) {
@@ -126,30 +133,29 @@ export function useStorageEditForm(
         is_reserve,
       },
     };
-    updateMutation.mutate(
-      { id: editingStorage.id, data: payload },
-      {
-        onSuccess: () => {
-          toast.success(t("messages.storageUpdated"));
-          onClose();
-        },
-        // A collision is a 409 carrying its own code, so the reader gets a
-        // sentence in their own language. Before this the screen relayed the
-        // service's English one, which is what a status code is for.
-        onError: (err: unknown) => {
-          const code = extractApiErrorCode(err);
-          if (code === "STORAGE_CONFLICT") {
-            toast.error(
-              t("messages.nameTaken", { name: formData.name.trim() }),
-            );
-          } else if (code === "STORAGE_SHORT_CODE_CONFLICT") {
-            toast.error(t("messages.shortCodeTaken"));
-          } else {
-            toast.error(extractApiError(err, t("common:errors.actionFailed")));
-          }
-        },
-      },
-    );
+    try {
+      await updateMutation.mutateAsync({
+        id: editingStorage.id,
+        data: payload,
+      });
+    } catch (err: unknown) {
+      // A collision is a 409 carrying its own code, so the reader gets a
+      // sentence in their own language, not the service's English one.
+      const code = extractApiErrorCode(err);
+      if (code === "STORAGE_CONFLICT") {
+        throw new ReadableError(
+          t("messages.nameTaken", { name: formData.name.trim() }),
+        );
+      }
+      if (code === "STORAGE_SHORT_CODE_CONFLICT") {
+        throw new ReadableError(t("messages.shortCodeTaken"));
+      }
+      throw new ReadableError(
+        extractApiError(err, t("common:errors.actionFailed")),
+      );
+    }
+    toast.success(t("messages.storageUpdated"));
+    onClose();
   }
 
   async function handleDelete() {

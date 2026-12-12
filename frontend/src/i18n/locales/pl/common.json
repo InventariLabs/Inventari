@@ -477,7 +477,7 @@
         "safety_stock": "Zapas bezpieczeństwa",
         "source": "Źródło",
         "starts_at": "Początek",
-        "use_by": "Zużyć do po otwarciu",
+        "use_by": "Po otwarciu zużyć do",
         "user": "Użytkownik",
         "field_definitions": "Definicje pól",
         "fields": "Pola",
