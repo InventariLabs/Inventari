@@ -213,6 +213,8 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
   const waiting = Boolean(loading) && visibleOptions.length === 0;
   // One column of names: a row without an icon keeps the icon's room beside
   // rows that have one, and beside the "none of these" row, which always does.
+  // The branch's rule — some rows carry an icon, so the rest keep its room —
+  // is the `some` half of this; the clear row widens it.
   const iconColumn =
     (clearable && Boolean(value)) || visibleOptions.some((o) => o.icon);
   return (

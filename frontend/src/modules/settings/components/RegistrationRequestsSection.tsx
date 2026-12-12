@@ -13,6 +13,7 @@ import {
   useApproveRegistrationRequest,
   useRejectRegistrationRequest,
 } from "@/modules/settings/hooks/useRegistrationRequests";
+import { useOrganization } from "@/modules/settings/hooks/useOrganization";
 
 /**
  * Pending and approved-but-unfinished registration requests. Until this section existed the API
@@ -25,6 +26,8 @@ import {
 export default function RegistrationRequestsSection() {
   const { t } = useTranslation("common");
   const { data: requests, isError, error, refetch } = useRegistrationRequests();
+  // Without a mail server nothing was tried, so nothing failed.
+  const { data: organization } = useOrganization();
   const approveMutation = useApproveRegistrationRequest();
   const rejectMutation = useRejectRegistrationRequest();
   // The link SMTP could not deliver has to reach the user some other way.
@@ -184,7 +187,9 @@ export default function RegistrationRequestsSection() {
       {manualLink && (
         <div className="space-y-1.5">
           <p className="text-xs text-on-secondary">
-            {t("settings.organization.requests.approvedNoEmail")}
+            {organization?.can_send_email === false
+              ? t("settings.organization.requests.approvedNoMailServer")
+              : t("settings.organization.requests.approvedNoEmail")}
           </p>
           <div className="flex items-center gap-2 p-3 bg-surface-raised rounded-lg border border-border">
             <p className="text-xs font-mono text-on-primary truncate flex-1">

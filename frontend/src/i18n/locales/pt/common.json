@@ -245,6 +245,7 @@
         "newLinkFor": "Novo link para {{name}}",
         "approved": "Solicitação aprovada — o link de cadastro foi enviado por e-mail",
         "approvedNoEmail": "Solicitação aprovada, mas não foi possível enviar o e-mail — repasse este link ao usuário:",
+        "approvedNoMailServer": "Solicitação aprovada. Esta organização não envia e-mail, então repasse este link à pessoa:",
         "awaitingRegistration": "Aprovada — aguardando cadastro",
         "newLink": "Novo link",
         "rejectTitle": "Rejeitar esta solicitação?",
@@ -1000,7 +1001,13 @@
       "reasons": {
         "notConfigured": "O SMTP ainda não está configurado",
         "halfLogin": "O usuário e a senha do SMTP precisam ser preenchidos os dois ou deixados os dois vazios",
-        "unreported": "O servidor de correio não indicou nenhum motivo"
+        "unreported": "O servidor de correio não indicou nenhum motivo",
+        "timedOut": "O servidor de e-mail não respondeu a tempo",
+        "refused": "O servidor de e-mail recusou a conexão",
+        "hostNotFound": "Nenhum servidor de e-mail foi encontrado com esse nome",
+        "unreachable": "Não foi possível alcançar o servidor de e-mail pela rede",
+        "closed": "O servidor de e-mail encerrou a conexão",
+        "loginRefused": "O servidor de e-mail recusou o usuário ou a senha"
       }
     },
     "about": {

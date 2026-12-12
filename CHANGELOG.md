@@ -31,6 +31,20 @@ says what the release does rather than what changed since them.
 - A recipe collection can be renamed or deleted from a phone: the chip row
   above the recipes offers both on the selected collection, with the same
   confirmation as the desktop sidebar.
+- Signing in from an invitation page takes you on into the organization that
+  invited you, instead of into your own until you open the link again. The page
+  also no longer doubles the quotation marks in a Polish organization name that
+  carries its own.
+- On an installation or organization that sends no mail, approving an access
+  request says so rather than reporting a failed message. A mail that could not
+  be delivered gives the common reasons — no answer, a refused connection, an
+  unknown host, a rejected password — in your language, and an invitation's
+  dates are written like the dates elsewhere.
+- The location wizard keeps a readable column on a wide screen for a first
+  location, its "You will track" card and the quick-add history note are
+  legible, and a fridge with nothing extra to record says so in plain words. It
+  warns before adding a place whose name one at the top level already has, and
+  the place picker tells the two apart.
 - A module that serves a WebSocket endpoint now runs under its own name,
   exactly as its ordinary endpoints do. It can no longer read another
   module's settings or secrets or speak in that module's event namespace; a

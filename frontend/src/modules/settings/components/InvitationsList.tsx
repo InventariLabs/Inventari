@@ -6,7 +6,7 @@ import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { formatDateMedium } from "@/utils/formatters";
+import { formatDate } from "@/utils/formatters";
 import { cn } from "@/lib/utils";
 import type { Invitation } from "@/lib/api/organizations";
 
@@ -200,7 +200,7 @@ function InvitationRecipient({
           )}
         >
           {t("settings.organization.invitationJoined", {
-            time: formatDateMedium(invitation.used_at),
+            time: formatDate(invitation.used_at),
           })}
         </span>
       )}
@@ -345,7 +345,7 @@ function InvitationTable({
                 {roleLabel(invitation)}
               </td>
               <td className="px-2 py-2 text-on-secondary tabular-nums">
-                {formatDateMedium(invitation.expires_at)}
+                {formatDate(invitation.expires_at)}
               </td>
               <td className="px-2 py-2">
                 <InvitationStatus invitation={invitation} />
@@ -401,7 +401,7 @@ function InvitationCards({
               {roleLabel(invitation)}
               {" · "}
               {t("settings.organization.invitationExpiresAt", {
-                time: formatDateMedium(invitation.expires_at),
+                time: formatDate(invitation.expires_at),
               })}
             </span>
             <InvitationStatus invitation={invitation} />

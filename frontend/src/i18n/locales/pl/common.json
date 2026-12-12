@@ -247,6 +247,7 @@
         "newLinkFor": "Nowy link dla: {{name}}",
         "approved": "Prośba o dostęp zaakceptowana — link rejestracyjny wysłany mailem",
         "approvedNoEmail": "Prośba o dostęp zaakceptowana, ale nie udało się wysłać maila — przekaż użytkownikowi ten link:",
+        "approvedNoMailServer": "Prośba o dostęp zaakceptowana. Ta organizacja nie wysyła poczty, więc przekaż użytkownikowi ten link:",
         "awaitingRegistration": "Zaakceptowany — czeka na rejestrację",
         "newLink": "Nowy link",
         "rejectTitle": "Odrzucić ten wniosek?",
@@ -1002,7 +1003,13 @@
       "reasons": {
         "notConfigured": "SMTP nie jest jeszcze skonfigurowany",
         "halfLogin": "Nazwa użytkownika i hasło SMTP muszą być podane oba albo oba puste",
-        "unreported": "Serwer poczty nie podał powodu"
+        "unreported": "Serwer poczty nie podał powodu",
+        "timedOut": "Serwer poczty nie odpowiedział na czas",
+        "refused": "Serwer poczty odrzucił połączenie",
+        "hostNotFound": "Nie znaleziono serwera poczty o tej nazwie",
+        "unreachable": "Nie udało się połączyć z serwerem poczty przez sieć",
+        "closed": "Serwer poczty zamknął połączenie",
+        "loginRefused": "Serwer poczty odrzucił nazwę użytkownika lub hasło"
       }
     },
     "about": {
