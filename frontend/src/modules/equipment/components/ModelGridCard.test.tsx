@@ -3,12 +3,16 @@ import { describe, it, expect, vi } from "vitest";
 import { ModelGridCard } from "./ModelGridCard";
 import type { EquipmentModel } from "@/modules/equipment/api/equipment";
 
-const model = {
+const model: EquipmentModel = {
   id: "model-1",
   name: "Latitude 5540",
   brand: "Dell",
+  image_url: null,
+  description: null,
+  category_id: null,
+  category_name: null,
   equipment_meta: { model: "P104F" },
-} as unknown as EquipmentModel;
+};
 
 function renderCard(shown: EquipmentModel) {
   render(
