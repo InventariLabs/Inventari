@@ -992,7 +992,7 @@
     "title": "Dokumentvorlagen",
     "subtitle": "PDF-Vorlagen für Warenwirtschaftsdokumente verwalten",
     "confirm_delete": "Vorlage \"{{name}}\" löschen?",
-    "empty": "PDF-Belege werden aus einem der beiden integrierten Layouts gedruckt — Standardlayout oder PL-PZ-Layout. Kopieren Sie eines, um das Aussehen zu ändern, oder schreiben Sie ein eigenes.",
+    "empty": "PDF-Belege werden aus einem der vier integrierten Layouts gedruckt — Standardlayout, PL-PZ-Layout, Packliste oder Kommissionierliste. Kopieren Sie eines, um das Aussehen zu ändern, oder schreiben Sie ein eigenes.",
     "type_standard": "Standard",
     "type_pl_pz": "PL PZ (Polnisch)",
     "type_packing_slip": "Packliste",

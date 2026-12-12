@@ -992,7 +992,7 @@
     "title": "Document templates",
     "subtitle": "Manage PDF templates for warehouse documents",
     "confirm_delete": "Delete template \"{{name}}\"?",
-    "empty": "PDF documents are printed from one of the two built-in layouts — Standard layout or PL PZ layout. Copy one to change how it looks, or write your own from scratch.",
+    "empty": "PDF documents are printed from one of the four built-in layouts — Standard layout, PL PZ layout, Packing slip or Pick list. Copy one to change how it looks, or write your own from scratch.",
     "type_standard": "Standard",
     "type_pl_pz": "PL PZ (Polish)",
     "type_packing_slip": "Packing slip",

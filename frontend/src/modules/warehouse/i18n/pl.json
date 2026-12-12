@@ -1082,7 +1082,7 @@
     "title": "Szablony dokumentów",
     "subtitle": "Zarządzaj szablonami PDF dla dokumentów magazynowych",
     "confirm_delete": "Usunąć szablon „{{name}}”?",
-    "empty": "Dokumenty PDF drukują się z jednego z dwóch wbudowanych układów — Układ standardowy albo Układ PZ (PL). Skopiuj go, aby zmienić ich wygląd, albo napisz własny od zera.",
+    "empty": "Dokumenty PDF drukują się z jednego z czterech wbudowanych układów — Układ standardowy, Układ PZ (PL), List pakowy albo Lista kompletacji. Skopiuj go, aby zmienić ich wygląd, albo napisz własny od zera.",
     "type_standard": "Standard",
     "type_pl_pz": "PL PZ (Polski)",
     "type_packing_slip": "List pakowy",
