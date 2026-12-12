@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@/test/utils";
+import { render, screen, waitFor } from "@/test/utils";
 import { withLanguage } from "@/test/mocks/i18n";
 import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
@@ -215,5 +215,64 @@ describe("InfoTab — notes", () => {
     expect(
       screen.getByText("Keep the charger in the bag."),
     ).toBeInTheDocument();
+  });
+});
+
+describe("InfoTab — useful life", () => {
+  it("states it once, on the valuation card", async () => {
+    server.use(
+      http.get("/api/v1/categories", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              id: "cat-1",
+              name: "Laptop",
+              code: "LAPTOP",
+              context_tag: "equipment",
+              sort_order: 1,
+              is_active: true,
+              meta_data: null,
+              field_definitions: [
+                {
+                  key: "useful_life_years",
+                  type: "number",
+                  label: "Useful Life (years)",
+                  visible: true,
+                  required: false,
+                },
+              ],
+            },
+          ]),
+        ),
+      ),
+      http.get("/api/v1/equipment/item-1/valuation", () =>
+        HttpResponse.json({
+          item_id: "item-1",
+          item_name: "Asset 1",
+          serial_number: null,
+          purchase_price: "1200.00",
+          book_value: "900.00",
+          depreciation_pct: "25.0",
+          useful_life_years: 4,
+          is_depreciable: true,
+        }),
+      ),
+    );
+
+    render(
+      <InfoTab
+        item={makeItem({
+          category_id: "cat-1",
+          metadata: {
+            equipment: { useful_life_years: "4", other_field: "x" },
+          },
+        })}
+      />,
+    );
+
+    expect(await screen.findByText("4 years")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getAllByText(/^Useful Life/)).toHaveLength(1),
+    );
   });
 });

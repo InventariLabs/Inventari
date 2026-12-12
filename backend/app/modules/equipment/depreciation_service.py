@@ -175,7 +175,7 @@ async def get_fleet_valuation_async(db: AsyncSession, org_id: UUID) -> FleetValu
     aggregation remains in Python. The currency guard still applies —
        only the organization's currency is summed; assets without a
        purchase price, in a foreign currency, or retired are reported via
-       ``excluded_count`` so the counts here can be reconciled with the
+       ``excluded_count`` and the count for each reason, so the counts here can be reconciled with the
        categories catalogue's.
     """
 
@@ -219,7 +219,9 @@ async def _compute_fleet_valuation_async(
     total_depreciation = ZERO
     valued_count = 0
     depreciable_count = 0
-    excluded_count = 0
+    retired_count = 0
+    unpriced_count = 0
+    foreign_currency_count = 0
     no_status_assets: list[ValuationAssetWithoutStatus] = []
     by_category: dict[str, dict[str, Any]] = {}
 
@@ -231,7 +233,7 @@ async def _compute_fleet_valuation_async(
             # but the register still holds the asset, and a count that loses
             # it silently leaves the reader no way to reconcile this number
             # against the categories catalogue's.
-            excluded_count += 1
+            retired_count += 1
             continue
 
         purchase_price = (
@@ -244,11 +246,11 @@ async def _compute_fleet_valuation_async(
             # cannot be summed. Falling out here without a trace let the
             # fleet value sit lower than the register while excluded_count
             # claimed nothing was skipped.
-            excluded_count += 1
+            unpriced_count += 1
             continue
 
         if org_currency and item.currency and item.currency != org_currency:
-            excluded_count += 1
+            foreign_currency_count += 1
             continue
 
         if not status:
@@ -320,7 +322,10 @@ async def _compute_fleet_valuation_async(
         ],
         asset_count=valued_count,
         depreciable_count=depreciable_count,
-        excluded_count=excluded_count,
+        excluded_count=retired_count + unpriced_count + foreign_currency_count,
+        excluded_retired_count=retired_count,
+        excluded_unpriced_count=unpriced_count,
+        excluded_currency_count=foreign_currency_count,
         no_status_count=len(no_status_assets),
         no_status_assets=no_status_assets,
     )

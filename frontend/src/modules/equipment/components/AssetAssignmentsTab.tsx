@@ -158,6 +158,12 @@ export function AssignmentsTab({
                           : {a.checkout_location_name}
                         </div>
                       )}
+                    {a.checkout_notes && (
+                      <div className="mt-1 text-xs text-on-secondary whitespace-pre-wrap break-words">
+                        {t("assignments.checkout_modal.notes")}:{" "}
+                        {a.checkout_notes}
+                      </div>
+                    )}
                     <div className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-on-muted">
                       <span>
                         {t("assignments.checked_out_at")}:{" "}

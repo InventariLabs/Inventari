@@ -61232,6 +61232,21 @@
             "title": "Excluded Count",
             "default": 0
           },
+          "excluded_retired_count": {
+            "type": "integer",
+            "title": "Excluded Retired Count",
+            "default": 0
+          },
+          "excluded_unpriced_count": {
+            "type": "integer",
+            "title": "Excluded Unpriced Count",
+            "default": 0
+          },
+          "excluded_currency_count": {
+            "type": "integer",
+            "title": "Excluded Currency Count",
+            "default": 0
+          },
           "no_status_count": {
             "type": "integer",
             "title": "No Status Count",
@@ -68591,7 +68606,8 @@
           "cost": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "number",
+                "minimum": 0.0
               },
               {
                 "type": "string"
@@ -68605,7 +68621,8 @@
           "currency": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 3
               },
               {
                 "type": "null"
@@ -68628,7 +68645,8 @@
           "performed_by": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 255
               },
               {
                 "type": "null"

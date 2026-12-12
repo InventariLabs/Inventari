@@ -308,6 +308,24 @@ def _checkout(
 
 
 @pytest.mark.integration
+def test_a_correction_cannot_book_a_negative_cost(
+    client: TestClient,
+    eq_auth_headers: dict[str, str],
+    eq_item: Item,
+) -> None:
+    """An edited entry holds to the same cost floor as a new one."""
+    log_id = _create_maintenance_log(client, eq_auth_headers, eq_item.id).json()['id']
+
+    response = client.put(
+        f'/api/v1/equipment/maintenance/{log_id}',
+        headers=eq_auth_headers,
+        json={'cost': '-5'},
+    )
+
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+
+
+@pytest.mark.integration
 class TestMaintenanceWithOpenAssignment:
     """A maintenance entry must not trap a checked-out asset.
 

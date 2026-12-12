@@ -86,6 +86,9 @@ export interface CategoryAvatarCategory {
   code?: string | null;
   /** Vertical context (e.g. "equipment", "food"). */
   contextTag?: string | null;
+  /** The same context as the API spells it, so a category record passed
+   *  whole draws the symbol every other screen draws for it. */
+  context_tag?: string | null;
 }
 
 export interface CategoryAvatarProps {
@@ -128,7 +131,7 @@ export function CategoryAvatar({
       emoji: category.emoji,
       name: category.name,
       code: category.code,
-      contextTag: category.contextTag,
+      contextTag: category.contextTag ?? category.context_tag,
     });
 
     // Color resolution order:

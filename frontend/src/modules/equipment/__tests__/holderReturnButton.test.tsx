@@ -127,7 +127,7 @@ describe("AssetDetailHeaderActions — the hints speak the viewer's verb", () =>
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole("menu")).toHaveTextContent(
-      "Nie można ustawić konserwacji — najpierw zwróć zasób",
+      "Nie można zmienić statusu — najpierw zwróć zasób",
     );
     expect(screen.queryByText(/przyjmij/)).not.toBeInTheDocument();
   });
@@ -140,7 +140,7 @@ describe("AssetDetailHeaderActions — the hints speak the viewer's verb", () =>
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole("menu")).toHaveTextContent(
-      "Nie można ustawić konserwacji — najpierw przyjmij zasób",
+      "Nie można zmienić statusu — najpierw przyjmij zasób",
     );
   });
 });

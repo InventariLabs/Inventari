@@ -9,6 +9,9 @@ import { useFleetValuation } from "@/modules/equipment/hooks/useValuation";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { getCategoryLabel } from "@/modules/equipment/components/assetUtils";
 import { formatMoney } from "@/utils/formatters";
+import type { components } from "@/types/api-generated";
+
+type FleetValuation = components["schemas"]["FleetValuation"];
 
 export function FleetValuationWidget() {
   const { t, i18n } = useTranslation("equipment");
@@ -55,11 +58,7 @@ export function FleetValuationWidget() {
             </ul>
           </div>
         )}
-        {val.excluded_count > 0 && (
-          <p className="text-xs text-on-muted mb-3">
-            {t("valuation.excluded_note", { count: val.excluded_count })}
-          </p>
-        )}
+        <ExcludedNotes valuation={val} />
         {showFinance && unconfigured > 0 && (
           <p className="text-xs text-on-muted mb-3">
             {t("valuation.undepreciated_note", { count: unconfigured })}
@@ -189,6 +188,23 @@ export function FleetValuationWidget() {
         )}
       </CardContent>
     </Card>
+  );
+}
+
+/** Why assets are left out of the sum: one line for each reason that holds. */
+function ExcludedNotes({ valuation }: { valuation: FleetValuation }) {
+  const { t } = useTranslation("equipment");
+  const reasons = [
+    ["valuation.excluded_unpriced_note", valuation.excluded_unpriced_count],
+    ["valuation.excluded_currency_note", valuation.excluded_currency_count],
+    ["valuation.excluded_retired_note", valuation.excluded_retired_count],
+  ] as const;
+  return reasons.map(([key, count]) =>
+    count ? (
+      <p key={key} className="text-xs text-on-muted mb-3">
+        {t(key, { count })}
+      </p>
+    ) : null,
   );
 }
 

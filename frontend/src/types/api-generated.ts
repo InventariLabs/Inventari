@@ -17822,6 +17822,21 @@ export interface components {
              */
             excluded_count: number;
             /**
+             * Excluded Retired Count
+             * @default 0
+             */
+            excluded_retired_count: number;
+            /**
+             * Excluded Unpriced Count
+             * @default 0
+             */
+            excluded_unpriced_count: number;
+            /**
+             * Excluded Currency Count
+             * @default 0
+             */
+            excluded_currency_count: number;
+            /**
              * No Status Count
              * @default 0
              */

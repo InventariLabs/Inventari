@@ -65,6 +65,7 @@ export const MODULE_PATHS: Readonly<Record<string, ModulePaths>> = {
       "/equipment/categories",
       "/equipment/templates",
       "/equipment/locations",
+      "/equipment/locations/archived",
       "/equipment/campaigns",
       "/equipment/campaigns/:id",
       "/equipment/settings",

@@ -377,9 +377,13 @@ class FleetValuation(BaseModel):
     # When this is zero the interface shows purchase value alone — no
     # financial column is presented without a configuration behind it.
     depreciable_count: int = 0
-    # number of non-retired assets not summed into the totals: they have no
-    # purchase price, or their currency differs from the organization's.
+    # number of assets not summed into the totals, and of those how many for
+    # each reason. Each is counted once, under the first that applies: retired,
+    # then no purchase price, then a currency other than the organization's.
     excluded_count: int = 0
+    excluded_retired_count: int = 0
+    excluded_unpriced_count: int = 0
+    excluded_currency_count: int = 0
     # Counted assets whose status has not been recorded.
     no_status_count: int = 0
     no_status_assets: list[ValuationAssetWithoutStatus] = Field(default_factory=list)

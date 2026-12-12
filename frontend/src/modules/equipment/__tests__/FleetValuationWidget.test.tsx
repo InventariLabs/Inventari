@@ -174,25 +174,30 @@ describe("FleetValuationWidget", () => {
     });
   });
 
-  it("renders an exclusion note for foreign-currency assets", async () => {
+  it("names only the reasons that leave assets out of the sum", async () => {
     server.use(
       http.get("/api/v1/equipment/valuation", () =>
-        HttpResponse.json({ ...mockFleetValuation, excluded_count: 3 }),
+        HttpResponse.json({
+          ...mockFleetValuation,
+          excluded_count: 3,
+          excluded_unpriced_count: 2,
+          excluded_retired_count: 1,
+          excluded_currency_count: 0,
+        }),
       ),
     );
 
     render(<FleetValuationWidget />, { wrapper: createWrapper() });
 
-    await waitFor(() => {
-      expect(
-        // Plural forms replaced the "asset(s)" placeholder;
-        // the sentence itself was reworded when the exclusion started naming
-        // every cause — no price, a foreign currency, or retired.
-        screen.getByText(
-          /Not included in the totals: 3 assets without a purchase price, priced in another currency, or retired/,
-        ),
-      ).toBeInTheDocument();
-    });
+    expect(
+      await screen.findByText(
+        "Left out of the sum: 2 assets without a purchase price",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Left out of the sum: 1 retired asset"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/another currency/)).not.toBeInTheDocument();
   });
 
   it("renders header labels", async () => {

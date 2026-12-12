@@ -32,6 +32,13 @@ const EquipmentLocationsPage = lazy(
   () => import("./pages/EquipmentLocationsPage"),
 );
 
+// The core screen of archived locations, under this module's navigation.
+const ArchivedLocationsPage = lazy(() =>
+  import("@/modules/spaces/moduleApi").then((m) => ({
+    default: m.ArchivedStoragesPage,
+  })),
+);
+
 const AuditCampaignsPage = lazy(() => import("./pages/AuditCampaignsPage"));
 const CampaignDetailPage = lazy(() => import("./pages/CampaignDetailPage"));
 const MyAssetsPage = lazy(() => import("./pages/MyAssetsPage"));
@@ -151,6 +158,10 @@ moduleRegistry.register({
     {
       path: "/equipment/locations",
       component: EquipmentLocationsPage,
+    },
+    {
+      path: "/equipment/locations/archived",
+      component: ArchivedLocationsPage,
     },
     {
       path: "/equipment/campaigns",

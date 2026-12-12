@@ -41,6 +41,20 @@ describe("CategoryAvatar - cascade resolution", () => {
     expect(screen.getByAltText("💻")).toBeInTheDocument();
   });
 
+  it("reads the context of a category record passed as the API sends it", () => {
+    render(
+      <CategoryAvatar
+        category={{
+          ...baseCategory,
+          name: "Xylophone",
+          context_tag: "equipment",
+          contextTag: undefined,
+        }}
+      />,
+    );
+    expect(screen.getByAltText("💻")).toBeInTheDocument();
+  });
+
   it("falls back to package emoji for completely empty category", () => {
     render(
       <CategoryAvatar

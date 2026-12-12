@@ -312,11 +312,18 @@ class TestStorageAndCategoryActsAreRecorded:
         assert deleted.status_code == 204
 
         entries = await _entries(real_async_client, admin, target_type='category')
+        creation = next(
+            e
+            for e in entries
+            if e['action'] == 'CREATE' and e['target_id'] == category['id']
+        )
         entry = next(
             e
             for e in entries
             if e['action'] == 'HARD_DELETE' and e['target_id'] == category['id']
         )
+        # The creation names the same fields as the deletion does.
+        assert creation['snapshot'] == entry['snapshot']
         snapshot = entry['snapshot']
         assert snapshot['name'] == category['name']
         assert snapshot['icon'] == 'flame'
