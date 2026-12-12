@@ -16,7 +16,8 @@
   },
   "picker": {
     "moduleBadge": "Module: {{module}}",
-    "keptOut": "Not available in this field ({{module}} locations): {{names}}"
+    "keptOut": "Not available in this field ({{module}} locations): {{names}}",
+    "topLevel": "Top level"
   },
   "form": {
     "location": "How to get there (optional)",
@@ -191,7 +192,8 @@
     "newLocation": "New location",
     "typeOrSelect": "Type or select",
     "trackingFieldsLabel": "You will track",
-    "onlyLocation": "Location only — no tracking fields",
+    "onlyLocation": "what is here and how much",
+    "sameNameAtTop": "A place with this name already exists at the top level. Done creates a second one.",
     "customize": "customize →",
     "customFields": "Custom fields",
     "advancedOptions": "Advanced options",

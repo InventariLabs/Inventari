@@ -18,7 +18,8 @@
   },
   "picker": {
     "moduleBadge": "Moduł: {{module}}",
-    "keptOut": "Niedostępne w tym polu (miejsca modułu {{module}}): {{names}}"
+    "keptOut": "Niedostępne w tym polu (miejsca modułu {{module}}): {{names}}",
+    "topLevel": "Najwyższy poziom"
   },
   "form": {
     "location": "Jak tu trafić (opcjonalnie)",
@@ -196,7 +197,8 @@
     "newLocation": "Nowe miejsce",
     "typeOrSelect": "Wpisz lub wybierz",
     "trackingFieldsLabel": "Będziesz śledzić",
-    "onlyLocation": "Tylko miejsce — bez pól śledzenia",
+    "onlyLocation": "co tu leży i ile",
+    "sameNameAtTop": "Miejsce o tej nazwie już istnieje na najwyższym poziomie. „Gotowe” utworzy drugie.",
     "customize": "dostosuj →",
     "customFields": "Własne pola",
     "advancedOptions": "Opcje zaawansowane",

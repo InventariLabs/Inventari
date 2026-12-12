@@ -16,7 +16,8 @@
   },
   "picker": {
     "moduleBadge": "Modul: {{module}}",
-    "keptOut": "In diesem Feld nicht wählbar (Lagerorte des Moduls {{module}}): {{names}}"
+    "keptOut": "In diesem Feld nicht wählbar (Lagerorte des Moduls {{module}}): {{names}}",
+    "topLevel": "Oberste Ebene"
   },
   "form": {
     "location": "Wegbeschreibung (optional)",
@@ -185,7 +186,8 @@
     "newLocation": "Neuer Lagerort",
     "typeOrSelect": "Eingeben oder auswählen",
     "trackingFieldsLabel": "Sie verfolgen",
-    "onlyLocation": "Nur Ort – keine Verfolgungsfelder",
+    "onlyLocation": "was hier liegt und wie viel",
+    "sameNameAtTop": "Ein Ort mit diesem Namen besteht bereits auf der obersten Ebene. „Fertig“ legt einen zweiten an.",
     "customize": "anpassen →",
     "customFields": "Benutzerdefinierte Felder",
     "advancedOptions": "Erweiterte Optionen",

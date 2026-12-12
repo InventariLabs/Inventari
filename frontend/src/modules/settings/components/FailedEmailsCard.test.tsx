@@ -25,7 +25,7 @@ const FAILURE = {
   subject: "You have been invited",
   attempts: 5,
   max_attempts: 5,
-  last_error: "[Errno 111] Connection refused",
+  last_error: "(550, b'5.1.1 Mailbox unknown')",
   created_at: new Date("2026-09-20T10:00:00Z").toISOString(),
 };
 
@@ -44,9 +44,40 @@ describe("FailedEmailsCard", () => {
     const row = await screen.findByTestId("failed-email-row");
     expect(within(row).getByText("anna@example.com")).toBeInTheDocument();
     expect(within(row).getByText("You have been invited")).toBeInTheDocument();
-    expect(
-      within(row).getByText(/Errno 111.*Connection refused/),
-    ).toBeInTheDocument();
+    expect(within(row).getByText(/550.*Mailbox unknown/)).toBeInTheDocument();
+  });
+
+  it.each([
+    ["timed out", "Serwer poczty nie odpowiedział na czas"],
+    ["[Errno 111] Connection refused", "Serwer poczty odrzucił połączenie"],
+    [
+      "[Errno -2] Name or service not known",
+      "Nie znaleziono serwera poczty o tej nazwie",
+    ],
+    [
+      "[Errno 113] No route to host",
+      "Nie udało się połączyć z serwerem poczty przez sieć",
+    ],
+    ["Connection unexpectedly closed", "Serwer poczty zamknął połączenie"],
+    [
+      "(535, b'5.7.8 Username and Password not accepted')",
+      "Serwer poczty odrzucił nazwę użytkownika lub hasło",
+    ],
+  ])("words the failure %s in the reader's language", async (stored, said) => {
+    server.use(
+      http.get("*/organizations/my/failed-emails", () =>
+        HttpResponse.json(onePage([{ ...FAILURE, last_error: stored }])),
+      ),
+    );
+    await act(() => i18n.changeLanguage("pl"));
+    try {
+      renderCard();
+
+      const row = await screen.findByTestId("failed-email-row");
+      expect(within(row).getByText(`Powód: ${said}`)).toBeInTheDocument();
+    } finally {
+      await act(() => i18n.changeLanguage("en"));
+    }
   });
 
   it("says nothing was lost rather than showing an empty list", async () => {

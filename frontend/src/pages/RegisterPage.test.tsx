@@ -20,6 +20,7 @@ import type { AuthState } from "@/store/authStore";
 import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
+import i18n from "i18next";
 import { queryKeys } from "@/hooks/queries/keys";
 
 // Mock API
@@ -75,6 +76,64 @@ describe("RegisterPage", () => {
     expect(
       screen.getByRole("button", { name: /Request Access/i }),
     ).toBeInTheDocument();
+  });
+
+  function SignInArrival() {
+    return <p>{JSON.stringify(useLocation().state)}</p>;
+  }
+
+  it.each([
+    ["an invited visitor", null, '{"from":"/join?code=ABC%20123"}'],
+    ["a signed-in visitor", { id: "u1", email: "a@example.com" }, "null"],
+  ])("hands the sign-in the invitation of %s", (_who, user, carried) => {
+    useAuthStore.setState({
+      user: user as AuthState["user"],
+      isAuthenticated: Boolean(user),
+    });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/register?invite=ABC%20123"]}>
+          <Routes>
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/login" element={<SignInArrival />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(
+      screen.getByRole("link", { name: /log in to existing account/i }),
+    );
+
+    expect(screen.getByText(carried)).toBeInTheDocument();
+  });
+
+  it("quotes an organization name no more than its author did", async () => {
+    server.use(
+      http.get("*/public/invitation/:code", () =>
+        HttpResponse.json({
+          organization_name: "Hurtownia „Łąkowa”",
+          inviter_name: "Ada",
+          role: "viewer",
+          invited_email: "nowa@example.com",
+        }),
+      ),
+    );
+    await act(() => i18n.changeLanguage("pl"));
+    try {
+      render(
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter initialEntries={["/register?invite=ABC123"]}>
+            <RegisterPage />
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+
+      const said = await screen.findByText(/zaprasza Cię/);
+      expect(said).toHaveTextContent("— Hurtownia „Łąkowa” (rola:");
+    } finally {
+      await act(() => i18n.changeLanguage("en"));
+    }
   });
 
   it("should show link to login page", () => {

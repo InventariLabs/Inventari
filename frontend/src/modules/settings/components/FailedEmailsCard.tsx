@@ -77,19 +77,51 @@ export default function FailedEmailsCard() {
 }
 
 /**
- * The reasons the mail queue and the SMTP configuration write themselves
+ * The failures this screen can word in the reader's language. The first three
+ * are written by the mail queue and the SMTP configuration themselves
  * (`SmtpConfig.problem` in `email_service.py` and `_UNREPORTED_FAILURE` in
- * `email_jobs.py`), in English whatever the reader's language. Anything else
- * in `last_error` is the relay's or the socket's own text, which nobody here
- * can translate and an administrator can search for as it stands.
+ * `email_jobs.py`); the rest are what `CONNECTION_FAILURES` recognises.
  */
-const OWN_REASONS: Record<string, string> = {
+const REASONS: Record<string, string> = {
   "SMTP is not configured": "settings.failedEmails.reasons.notConfigured",
   "SMTP username and password must both be set, or both left empty for a relay that does not ask for a login":
     "settings.failedEmails.reasons.halfLogin",
   "SMTP send failed without a reported reason":
     "settings.failedEmails.reasons.unreported",
+  timedOut: "settings.failedEmails.reasons.timedOut",
+  refused: "settings.failedEmails.reasons.refused",
+  hostNotFound: "settings.failedEmails.reasons.hostNotFound",
+  unreachable: "settings.failedEmails.reasons.unreachable",
+  closed: "settings.failedEmails.reasons.closed",
+  loginRefused: "settings.failedEmails.reasons.loginRefused",
 };
+
+/**
+ * Failures of the connection itself, worded by the socket and the mail
+ * library. Matched by their words: the error number in front of them differs
+ * from one operating system to the next.
+ */
+const CONNECTION_FAILURES: [RegExp, string][] = [
+  [/timed out/i, "timedOut"],
+  [/connection refused/i, "refused"],
+  [
+    /name or service not known|name resolution|nodename nor servname|no address associated/i,
+    "hostNotFound",
+  ],
+  [/no route to host|network is unreachable/i, "unreachable"],
+  [/connection unexpectedly closed|connection reset/i, "closed"],
+  [/^\(535,/, "loginRefused"],
+];
+
+/**
+ * The `REASONS` entry a stored failure falls under. What has none is the
+ * relay's own reply, which nobody here can translate and an administrator can
+ * search for as it stands.
+ */
+function reasonName(lastError: string): string | undefined {
+  if (lastError in REASONS) return lastError;
+  return CONNECTION_FAILURES.find(([words]) => words.test(lastError))?.[1];
+}
 
 /**
  * One lost message: who it was for, what it was, and what the relay said.
@@ -100,6 +132,7 @@ const OWN_REASONS: Record<string, string> = {
  */
 function FailedEmailRow({ failure }: { failure: FailedEmail }) {
   const { t } = useTranslation("common");
+  const name = failure.last_error ? reasonName(failure.last_error) : undefined;
   return (
     <li
       data-testid="failed-email-row"
@@ -122,9 +155,7 @@ function FailedEmailRow({ failure }: { failure: FailedEmail }) {
       {failure.last_error && (
         <p className="text-xs text-on-danger break-words">
           {t("settings.failedEmails.reason", {
-            reason: OWN_REASONS[failure.last_error]
-              ? t(OWN_REASONS[failure.last_error])
-              : failure.last_error,
+            reason: name ? t(REASONS[name]) : failure.last_error,
           })}
         </p>
       )}

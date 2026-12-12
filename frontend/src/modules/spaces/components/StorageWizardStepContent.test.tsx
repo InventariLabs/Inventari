@@ -15,6 +15,7 @@ const baseProps: StepContentProps = {
   parentId: null,
   parentName: "Kitchen",
   locationName: "Fridge",
+  nameStandsAtTop: false,
   selectedFields: null,
   effectiveFields: ["barcode", "price", "notes", "shelf_location"],
   customFields: [] as FieldDefinition[],

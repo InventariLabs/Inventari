@@ -16,7 +16,8 @@
   },
   "picker": {
     "moduleBadge": "Módulo: {{module}}",
-    "keptOut": "No disponible en este campo (ubicaciones del módulo {{module}}): {{names}}"
+    "keptOut": "No disponible en este campo (ubicaciones del módulo {{module}}): {{names}}",
+    "topLevel": "Nivel superior"
   },
   "form": {
     "location": "Cómo llegar (opcional)",
@@ -197,7 +198,8 @@
     "newLocation": "Nueva ubicación",
     "typeOrSelect": "Escribe o selecciona",
     "trackingFieldsLabel": "Seguirás",
-    "onlyLocation": "Solo ubicación — sin campos de seguimiento",
+    "onlyLocation": "qué hay aquí y cuánto",
+    "sameNameAtTop": "Ya existe una ubicación con este nombre en el nivel superior. «Hecho» crea otra.",
     "customize": "personalizar →",
     "customFields": "Campos personalizados",
     "advancedOptions": "Opciones avanzadas",

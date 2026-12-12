@@ -82,6 +82,42 @@ describe("RegistrationRequestsSection", () => {
     expect(container.firstChild).toBeNull();
   });
 
+  it.each([
+    [false, "This organization does not send email"],
+    [true, "but no email could be sent"],
+  ])(
+    "hands over the link saying why it was not mailed (can send: %s)",
+    async (canSend, said) => {
+      server.use(
+        http.get("*/organizations/my", () =>
+          HttpResponse.json({
+            id: "org-1",
+            name: "Acme",
+            can_send_email: canSend,
+          }),
+        ),
+        http.get("*/auth/registration-requests", () =>
+          HttpResponse.json(onePage([pendingRequest])),
+        ),
+        http.post("*/auth/registration-requests/req-1/approve", () =>
+          HttpResponse.json({
+            message: "ok",
+            registration_token: "tok",
+            registration_link: "/register?token=tok",
+            email_sent: false,
+          }),
+        ),
+      );
+      renderSection();
+
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Approve New User" }),
+      );
+
+      expect(await screen.findByText(new RegExp(said))).toBeInTheDocument();
+    },
+  );
+
   it("lists a pending request and approves it, emailing the link", async () => {
     server.use(
       http.get("*/auth/registration-requests", () =>

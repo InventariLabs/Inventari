@@ -36,6 +36,8 @@ export interface StepContentProps {
   parentId: string | null;
   parentName: string;
   locationName: string;
+  /** A place standing at the top already carries the typed name. */
+  nameStandsAtTop: boolean;
   selectedFields: string[] | null;
   effectiveFields: string[];
   customFields: FieldDefinition[];
@@ -78,6 +80,7 @@ export function StepContent({
   parentId,
   parentName,
   locationName,
+  nameStandsAtTop,
   effectiveFields,
   customFields,
   fieldBuilderRef,
@@ -196,6 +199,11 @@ export function StepContent({
           className="text-base"
           placeholder={t("locations:onboarding.step2Placeholder")}
         />
+        {nameStandsAtTop && (
+          <p role="status" className="text-sm text-on-warning">
+            {t("locations:onboarding.sameNameAtTop")}
+          </p>
+        )}
         <div className="flex flex-wrap gap-2">
           {locationSuggestions.map((s) => (
             <Button
@@ -213,7 +221,7 @@ export function StepContent({
         {/* Tracking-fields preview — always shown when a name is typed */}
         {locationName.trim() && (
           <div className="p-3 rounded-2xl bg-primary-50 border border-primary-100 space-y-2">
-            <p className="text-[10px] font-medium uppercase tracking-widest text-primary-400">
+            <p className="text-[10px] font-medium uppercase tracking-widest text-on-primary">
               {t("locations:onboarding.trackingFieldsLabel")}
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -228,7 +236,7 @@ export function StepContent({
                 return (
                   <span
                     key={key}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-card border border-primary-200 text-xs font-medium text-primary-800"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-card border border-primary-200 text-xs font-medium text-on-primary"
                   >
                     {Icon && <Icon size={12} className="text-primary-500" />}
                     {label}
@@ -236,7 +244,7 @@ export function StepContent({
                 );
               })}
               {effectiveFields.length === 0 && (
-                <span className="text-xs text-primary-500">
+                <span className="text-xs text-on-primary">
                   {t("locations:onboarding.onlyLocation")}
                 </span>
               )}
@@ -246,7 +254,7 @@ export function StepContent({
                 size="content"
                 variant="link"
                 onClick={onCustomize}
-                className="text-primary-400 hover:text-primary-600 px-0 py-2 min-h-11 md:min-h-10 text-xs"
+                className="text-on-primary px-0 py-2 min-h-11 md:min-h-10 text-xs"
               >
                 {t("locations:onboarding.customize")}
               </Button>
