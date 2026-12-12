@@ -1,3 +1,4 @@
+import { TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { ImportMapping, MappingField } from "./types";
 
@@ -11,6 +12,9 @@ interface ImportPreviewTableProps {
   fields: MappingField[];
   /** Which sheet column feeds which field. */
   mapping: ImportMapping;
+  /** Per sheet column, the rows whose cell is not a number. Marked under a
+   *  field that takes one. */
+  notNumbers?: Record<string, number[]>;
 }
 
 /** What the mapping actually reads, on the rows the reader can see.
@@ -34,6 +38,7 @@ export function ImportPreviewTable({
   rowsAsWritten = rows,
   fields,
   mapping,
+  notNumbers = {},
 }: ImportPreviewTableProps) {
   const { t } = useTranslation(["common"]);
   const mapped = fields.filter((field) => mapping[field.key]);
@@ -70,9 +75,18 @@ export function ImportPreviewTable({
                   const source = field.date
                     ? row
                     : (rowsAsWritten[index] ?? row);
+                  const unreadable =
+                    field.number &&
+                    notNumbers[mapping[field.key]]?.includes(index);
                   return (
                     <td key={field.key} className="px-2 py-1.5 text-on">
                       {String(source[mapping[field.key]] ?? "")}
+                      {unreadable && (
+                        <span className="flex items-center gap-1 whitespace-nowrap font-medium text-amber-700 dark:text-amber-400">
+                          <TriangleAlert size={12} aria-hidden="true" />
+                          {t("common:import.notANumber")}
+                        </span>
+                      )}
                     </td>
                   );
                 })}

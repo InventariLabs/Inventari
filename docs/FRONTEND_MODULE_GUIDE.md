@@ -786,10 +786,11 @@ an equipment asset, a recipe — adds it with one call, made before any early re
 import { useRecordVisit } from "@/module-sdk";
 
 const { data: warranty } = useWarranty(id);
-useRecordVisit("warranty_tracker", warranty); // { id, name } once loaded, undefined before
+useRecordVisit("warranty_tracker", warranty); // { id, name, detail? } once loaded, undefined before
 ```
 
-The entry is stored under the page's own address and named by the record's `name`; the list names
+The entry is stored under the page's own address and named by the record's `name`, with `detail` (a
+place, a date, a serial number) under it where two records can share a name; the list names
 the module the way its launcher tile does. Lists and forms do not call it.
 
 ---

@@ -140,9 +140,15 @@ async def open_location(
         pytest.param(_on_the_product(sku='A-1'), ['SKU'], id='sku'),
         pytest.param(_on_the_product(min_quantity=3), ['Stock alert'], id='alert'),
         pytest.param(_on_the_product(min_quantity=0), [], id='alert-of-zero'),
-        pytest.param(_on_the_product(weight_value=Decimal('5')), ['Weight'], id='kg'),
+        pytest.param(
+            _on_the_product(weight_value=Decimal('5')),
+            ['Weight', 'Weight Unit'],
+            id='kg',
+        ),
         pytest.param(_on_the_product(weight_value=Decimal('0')), [], id='no-weight'),
-        pytest.param(_counted_by_weight, ['Weight'], id='counted-by-weight'),
+        pytest.param(
+            _counted_by_weight, ['Weight', 'Weight Unit'], id='counted-by-weight'
+        ),
         pytest.param(_expiring, ['Expiry Date'], id='expiry'),
         pytest.param(_frozen, ['Freeze Date'], id='frozen'),
         pytest.param(
@@ -162,6 +168,11 @@ async def open_location(
         pytest.param(_on_the_record(currency='EUR'), ['Currency'], id='currency'),
         pytest.param(_priced_not_a_number, [], id='price-not-a-number'),
         pytest.param(_on_the_record(meta_data=None), [], id='meta-null'),
+        pytest.param(
+            _on_the_record(meta_data={'emptied_from': str(uuid.uuid4())}),
+            [],
+            id='the-shelf-a-used-up-record-left',
+        ),
     ],
 )
 async def test_a_record_that_carries_a_value_adds_its_column(

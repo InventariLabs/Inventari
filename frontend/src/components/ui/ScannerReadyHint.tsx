@@ -9,13 +9,14 @@ import { cn } from "@/lib/utils";
 export function ScannerReadyHint({ className }: { className?: string }) {
   const { t } = useTranslation("common");
   return (
-    <p
-      className={cn(
-        "flex items-center gap-1 text-xs text-on-secondary",
-        className,
-      )}
-    >
-      <ScanBarcode size={12} aria-hidden="true" />
+    // The icon sits in the line of text, so a centred hint that wraps keeps
+    // it beside its first word instead of at the far edge.
+    <p className={cn("text-xs text-on-secondary", className)}>
+      <ScanBarcode
+        size={12}
+        className="mr-1 inline-block align-[-2px]"
+        aria-hidden="true"
+      />
       {t("scannerHint")}
     </p>
   );

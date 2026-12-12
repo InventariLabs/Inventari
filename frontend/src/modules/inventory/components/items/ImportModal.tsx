@@ -40,10 +40,11 @@ const MAPPING_FIELDS: {
   labelKey: string;
   required?: boolean;
   date?: boolean;
+  number?: boolean;
 }[] = [
   { key: "name", labelKey: "items:import.fields.name", required: true },
   { key: "sku", labelKey: "items:import.fields.sku" },
-  { key: "quantity", labelKey: "items:import.fields.quantity" },
+  { key: "quantity", labelKey: "items:import.fields.quantity", number: true },
   { key: "unit", labelKey: "items:import.fields.unit" },
   {
     key: "expiry_date",
@@ -64,8 +65,16 @@ const MAPPING_FIELDS: {
   { key: "brand", labelKey: "items:import.fields.brand" },
   { key: "barcode", labelKey: "items:import.fields.barcode" },
   { key: "serial_number", labelKey: "items:import.fields.serialNumber" },
-  { key: "purchase_price", labelKey: "items:import.fields.purchasePrice" },
-  { key: "min_quantity", labelKey: "items:import.fields.stockAlert" },
+  {
+    key: "purchase_price",
+    labelKey: "items:import.fields.purchasePrice",
+    number: true,
+  },
+  {
+    key: "min_quantity",
+    labelKey: "items:import.fields.stockAlert",
+    number: true,
+  },
   { key: "description", labelKey: "items:import.fields.description" },
   { key: "label_code", labelKey: "items:import.fields.labelCode" },
 ];
@@ -198,6 +207,7 @@ export default function ImportModal({ onClose }: Props) {
       label: t(f.labelKey),
       required: f.required,
       date: f.date,
+      number: f.number,
     })),
     // A user's field keeps the words its label was given, and a date field
     // reads its column the way the import stores it.

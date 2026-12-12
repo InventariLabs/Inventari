@@ -50,6 +50,7 @@
   "flashlightNotSupported": "Linterna no compatible",
   "historyHelp": "Coincide con tus productos anteriores",
   "manualInputHint": "Un código de barras del envase o un código de etiqueta como STM-0001.",
+  "manualInputEmpty": "Escribe primero un código y luego pulsa «Escanear».",
   "result": {
     "labelReady": "Etiqueta lista para asignar",
     "previously": "Anteriormente: {{product}}",

@@ -36,6 +36,17 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Products: totals under the product list keep their grams and millilitres
+  (5.17 kg, not 5.2 kg); the *Low* badge no longer pushes a quantity out of
+  its column; the archived product's page names it; *Recently visited* says
+  where each of two same-named records stands; and deleting or restoring a
+  product shows in the stock movements as such, no longer as an issue and a
+  hand-made addition (movement sources `item_deletion` and `item_restore`;
+  movements written earlier keep theirs).
+- Scanning and imports: pressing *Scan* with no code says so; the import
+  preview marks a quantity or price that is not a number; and the product
+  export names the unit of its *Weight* column and drops the internal
+  `emptied_from` column.
 - Products, scanning and imports: a purchase price headed in your language
   (*Cena zakupu*, *Einkaufspreis* and so on) is imported instead of silently
   left out; a receipt held back for quarantine says so; the question about a

@@ -96072,6 +96072,16 @@
             },
             "type": "object",
             "title": "Filled Counts"
+          },
+          "preview_not_numbers": {
+            "additionalProperties": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Preview Not Numbers"
           }
         },
         "type": "object",
@@ -96080,7 +96090,8 @@
           "preview_rows",
           "preview_rows_as_written",
           "total_rows",
-          "filled_counts"
+          "filled_counts",
+          "preview_not_numbers"
         ],
         "title": "SheetAnalysisResponse",
         "description": "What the mapping step is told about an uploaded sheet.\n\nHeaders alone were not enough. The reader chose a mapping without seeing\na single value, so a sheet with a shifted header row \u2014 or one pandas split\non the wrong delimiter \u2014 looked correctly mapped, and the mismatch only\nshowed up after the rows had been written."

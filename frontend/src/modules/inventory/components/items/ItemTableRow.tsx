@@ -445,18 +445,20 @@ function ItemTableRowBase({
           a product setting, not list information, and now shows nothing. */}
       <td className={cell}>
         <div className="flex items-center justify-end gap-2">
-          {/* A figure, not a control: a click on a quantity that opened
-              "Set stock alert" gave no warning of it. The alert has its own
-              button among the row's actions. */}
-          <div className="flex items-center justify-end gap-1.5 px-2 py-1">
-            {quantityContent}
-          </div>
+          {/* Before the figure: after it, the badge would push this row's
+              number out of the column the other rows line up in. */}
           {isLow && (
             <Badge variant="warning" className="gap-1 px-1.5 py-0 shrink-0">
               <TrendingDown size={10} />
               <span>{t("items:stock.lowStock")}</span>
             </Badge>
           )}
+          {/* A figure, not a control: a click on a quantity that opened
+              "Set stock alert" gave no warning of it. The alert has its own
+              button among the row's actions. */}
+          <div className="flex items-center justify-end gap-1.5 px-2 py-1">
+            {quantityContent}
+          </div>
         </div>
       </td>
 

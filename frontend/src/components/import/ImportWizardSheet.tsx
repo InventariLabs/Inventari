@@ -136,6 +136,9 @@ export function ImportWizardSheet<R extends ImportOutcome>({
   const [previewRowsAsWritten, setPreviewRowsAsWritten] = useState<
     ImportPreviewRow[]
   >([]);
+  const [previewNotNumbers, setPreviewNotNumbers] = useState<
+    SheetAnalysis["preview_not_numbers"]
+  >({});
   const [filledCounts, setFilledCounts] = useState<
     SheetAnalysis["filled_counts"]
   >({});
@@ -152,6 +155,7 @@ export function ImportWizardSheet<R extends ImportOutcome>({
       setHeaders(analysis.headers);
       setPreviewRows(analysis.preview_rows);
       setPreviewRowsAsWritten(analysis.preview_rows_as_written);
+      setPreviewNotNumbers(analysis.preview_not_numbers);
       setFilledCounts(analysis.filled_counts);
       setMapping(suggest(analysis.headers));
       setStep("mapping");
@@ -260,6 +264,7 @@ export function ImportWizardSheet<R extends ImportOutcome>({
             mapping={mapping}
             previewRows={previewRows}
             previewRowsAsWritten={previewRowsAsWritten}
+            previewNotNumbers={previewNotNumbers}
             onMappingChange={setMapping}
             headerExtras={mappingHeaderExtras?.(ctx)}
           >

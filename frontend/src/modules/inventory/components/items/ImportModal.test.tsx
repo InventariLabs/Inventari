@@ -246,6 +246,30 @@ describe("ImportModal (products)", () => {
     ).toBeInTheDocument();
   });
 
+  it("marks the quantity it cannot read before the import runs", async () => {
+    analyzeImport.mockResolvedValue({
+      headers: ["name", "quantity"],
+      preview_rows: [
+        { name: "Flour", quantity: "2" },
+        { name: "Rice", quantity: "dwa" },
+      ],
+      preview_rows_as_written: [
+        { name: "Flour", quantity: "2" },
+        { name: "Rice", quantity: "dwa" },
+      ],
+      total_rows: 2,
+      filled_counts: {},
+      // The names are no numbers either; only a number field is marked.
+      preview_not_numbers: { name: [0, 1], quantity: [1] },
+    });
+    await reachMappingStep();
+
+    const cell = screen.getByRole("cell", { name: /dwa/ });
+    expect(cell).toHaveTextContent("not a number");
+    expect(screen.getAllByText("not a number")).toHaveLength(1);
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
   describe("the move from Grocy's database file", () => {
     const analysis = {
       products: 12,

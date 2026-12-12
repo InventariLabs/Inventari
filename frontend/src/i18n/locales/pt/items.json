@@ -554,6 +554,7 @@
     "virtualStorageHint": "{{location}}: o sistema moveu este registro para cá quando o estoque acabou — ele não conta mais no estoque. \"Mover\" o traz de volta a uma prateleira e, depois, \"Adicionar\" restaura a quantidade.",
     "notFound": "Este produto não existe mais, ou você não tem acesso a ele.",
     "inArchive": "Este produto está no arquivo.",
+    "inArchiveNamed": "“{{name}}” está no arquivo.",
     "inArchiveDesc": "Excluir um produto é reversível — quantidade, local e preço voltam quando ele é restaurado. A exclusão permanente é a única irreversível.",
     "openArchive": "Abrir o arquivo",
     "viewDetails": "Detalhes do produto",
@@ -613,7 +614,7 @@
     "unpriced_other": "{{count}} posições não têm custo em stock e ficam de fora do valor.",
     "excludedCurrency_one": "{{count}} posição está valorizada em {{currencies}}, não na moeda da organização ({{currency}}); os valores noutra moeda não entram no total.",
     "excludedCurrency_other": "{{count}} posições estão valorizadas em {{currencies}}, não na moeda da organização ({{currency}}); os valores noutra moeda não entram no total.",
-    "valueUnavailableUnderFilter": "As camadas de custo não têm valor para uma parte filtrada — limpe os filtros para ver o valor do estoque.",
+    "valueUnavailableUnderFilter": "O valor do estoque só é mostrado para a lista completa — limpe os filtros para vê-lo.",
     "volume": "{{volume}} l",
     "weight": "{{weight}} kg"
   },

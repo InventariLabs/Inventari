@@ -51,7 +51,7 @@ describe("ItemsTotalsFooter — the value it holds is the value the ledger holds
     renderWithProviders(<ItemsTotalsFooter aggregates={aggregates()} />);
 
     expect(screen.getByText("65.00 zł")).toBeInTheDocument();
-    expect(screen.queryByText(/filtered slice/i)).toBeNull();
+    expect(screen.queryByText(/for the whole list only/i)).toBeNull();
   });
 
   it("names the module items a slice leaves to the statistics total", () => {
@@ -86,7 +86,7 @@ describe("ItemsTotalsFooter — the value it holds is the value the ledger holds
     );
 
     expect(
-      screen.getByText(/cost layers hold no value for a filtered slice/i),
+      screen.getByText(/shown for the whole list only/i),
     ).toBeInTheDocument();
     expect(screen.queryByText(/zł/)).toBeNull();
     // The count still describes the slice.
@@ -217,7 +217,7 @@ describe("ItemsTotalsFooter — litres are not kilograms", () => {
       />,
     );
 
-    expect(screen.getByText("2.0 l")).toBeInTheDocument();
+    expect(screen.getByText("2 l")).toBeInTheDocument();
     expect(screen.queryByText(/kg/)).toBeNull();
   });
 
@@ -229,7 +229,18 @@ describe("ItemsTotalsFooter — litres are not kilograms", () => {
     );
 
     expect(screen.getByText("1.5 kg")).toBeInTheDocument();
-    expect(screen.getByText("2.0 l")).toBeInTheDocument();
+    expect(screen.getByText("2 l")).toBeInTheDocument();
+  });
+
+  it("keeps the grams and millilitres of a total, without padding zeros", () => {
+    renderWithProviders(
+      <ItemsTotalsFooter
+        aggregates={aggregates({ total_weight: 5.17, total_volume: 2.25 })}
+      />,
+    );
+
+    expect(screen.getByText("5.17 kg")).toBeInTheDocument();
+    expect(screen.getByText("2.25 l")).toBeInTheDocument();
   });
 });
 
@@ -261,7 +272,9 @@ describe("ItemsTotalsFooter — a profile that does not show stock value", () =>
     expect(screen.getByText("42 positions")).toBeInTheDocument();
     expect(screen.getByText("12.5 kg")).toBeInTheDocument();
     expect(
-      screen.queryByText(/cost layers|cost history|filtered slice|ledger/i),
+      screen.queryByText(
+        /cost layers|cost history|for the whole list only|ledger/i,
+      ),
     ).toBeNull();
   });
 

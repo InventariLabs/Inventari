@@ -477,7 +477,14 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                           className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-on cursor-pointer aria-selected:bg-primary-50 aria-selected:text-primary-700 transition-colors"
                         >
                           <Clock size={15} className="text-on-muted shrink-0" />
-                          <span className="flex-1 truncate">{item.title}</span>
+                          <span className="flex-1 min-w-0">
+                            <span className="block truncate">{item.title}</span>
+                            {item.detail && (
+                              <span className="block truncate text-xs text-on-muted">
+                                {item.detail}
+                              </span>
+                            )}
+                          </span>
                           <span className="text-[10px] text-on-muted">
                             {moduleName(item.module)}
                           </span>

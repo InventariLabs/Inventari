@@ -61,6 +61,7 @@ const recent = vi.hoisted(() => ({
   items: [] as {
     id: string;
     title: string;
+    detail?: string;
     module: string;
     path: string;
     timestamp: number;
@@ -418,6 +419,24 @@ describe("CommandPalette — focus mode keeps hidden modules out", () => {
     const modules = mockSearch.mock.calls.at(-1)?.[1] as string[];
     expect(modules).toContain("settings");
     expect(modules).not.toContain("inventory");
+  });
+
+  it("says under a recent record what tells it from its namesake", async () => {
+    recent.items = [
+      {
+        id: "i1",
+        title: "Flour",
+        detail: "Shelf A",
+        module: "inventory",
+        path: "/inventory/items/i1",
+        timestamp: 1,
+      },
+    ];
+    renderPalette();
+    await userEvent.type(await screen.findByRole("combobox"), "flour");
+    expect(
+      await screen.findByRole("option", { name: /Flour.*Shelf A/ }),
+    ).toBeInTheDocument();
   });
 
   it("leaves a recently visited page of a hidden module out", async () => {

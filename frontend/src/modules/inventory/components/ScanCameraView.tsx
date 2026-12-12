@@ -61,6 +61,7 @@ function ManualCodeEntry({
 }) {
   const { t: tScan } = useTranslation(["scan", "common"]);
   const [value, setValue] = useState("");
+  const [emptySubmitted, setEmptySubmitted] = useState(false);
   // A USB scanner at a desktop types into the field without a click first; on
   // a phone the focus would open a keyboard over the camera.
   const isDesktop = useMediaQuery("(min-width: 768px)");
@@ -71,7 +72,11 @@ function ManualCodeEntry({
 
   const submit = () => {
     const code = value.trim();
-    if (!code) return;
+    if (!code) {
+      setEmptySubmitted(true);
+      inputRef.current?.focus();
+      return;
+    }
     onSubmit(code);
     setValue("");
   };
@@ -84,13 +89,17 @@ function ManualCodeEntry({
           {tScan("manualInputLabel")}
         </div>
       )}
-      <div className="flex gap-2">
+      <div className="flex items-start gap-2">
         <Input
           type="text"
           aria-label={tScan("manualInputLabel")}
           data-testid="manual-barcode-input"
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={(e) => {
+            setValue(e.target.value);
+            setEmptySubmitted(false);
+          }}
+          error={emptySubmitted ? tScan("manualInputEmpty") : undefined}
           onKeyDown={(e) => {
             if (e.key === "Enter") submit();
           }}
@@ -108,7 +117,8 @@ function ManualCodeEntry({
       </p>
       {/* The view listens for a USB or Bluetooth scanner, so a code it reads
           needs no field at all. */}
-      <ScannerReadyHint className="mt-2 justify-center" />
+      {/* Not on a phone, where no scanner sits beside the screen. */}
+      <ScannerReadyHint className="mt-2 text-center max-md:hidden" />
     </div>
   );
 }

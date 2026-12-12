@@ -605,6 +605,7 @@
     "virtualStorageHint": "{{location}}: system zapisał ten rekord tutaj, gdy zapas się skończył — nie liczy się on już do stanów. „Przenieś” zwróci go na półkę, a „Dodaj” odtworzy ilość.",
     "notFound": "Tego produktu już nie ma albo nie masz do niego dostępu.",
     "inArchive": "Ten produkt jest w archiwum.",
+    "inArchiveNamed": "Produkt „{{name}}” jest w archiwum.",
     "inArchiveDesc": "Usunięcie produktu jest odwracalne — przy przywracaniu wracają ilość, miejsce i cena. Tylko trwałe usunięcie jest naprawdę nieodwracalne.",
     "openArchive": "Otwórz archiwum",
     "viewDetails": "Szczegóły produktu",
@@ -670,7 +671,7 @@
     "excludedCurrency_few": "{{count}} pozycje są wycenione w {{currencies}}, a nie w walucie organizacji ({{currency}}); kwot w innej walucie nie wlicza się do sumy.",
     "excludedCurrency_many": "{{count}} pozycji jest wycenionych w {{currencies}}, a nie w walucie organizacji ({{currency}}); kwot w innej walucie nie wlicza się do sumy.",
     "excludedCurrency_other": "{{count}} pozycji jest wycenionej w {{currencies}}, a nie w walucie organizacji ({{currency}}); kwot w innej walucie nie wlicza się do sumy.",
-    "valueUnavailableUnderFilter": "Warstwy kosztu nie mają wartości dla wycinka wyznaczonego filtrami — wyczyść filtry, aby zobaczyć wartość zapasu.",
+    "valueUnavailableUnderFilter": "Wartość zapasu pokazujemy tylko dla całej listy — wyczyść filtry, aby ją zobaczyć.",
     "volume": "{{volume}} l",
     "weight": "{{weight}} kg"
   },

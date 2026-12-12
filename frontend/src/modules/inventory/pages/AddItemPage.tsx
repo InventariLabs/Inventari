@@ -207,6 +207,9 @@ export default function AddItemPage() {
               <Button
                 type="submit"
                 form="quick-add-form"
+                // Cancel gives way: a long label ("Produkt hinzufügen")
+                // otherwise broke in two on a phone.
+                className="whitespace-nowrap"
                 disabled={
                   activeTab === "vision" ||
                   assignMutation.isPending ||

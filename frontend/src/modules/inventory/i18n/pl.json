@@ -57,7 +57,9 @@
       "item_history": "Zapis historyczny",
       "opening_balance": "Bilans otwarcia",
       "recipe_picking": "Gotowanie",
-      "location_relocation": "Przeniesione z miejscem"
+      "location_relocation": "Przeniesione z miejscem",
+      "item_deletion": "Usunięcie",
+      "item_restore": "Przywrócenie"
     },
     "filters": {
       "location": "Miejsce",

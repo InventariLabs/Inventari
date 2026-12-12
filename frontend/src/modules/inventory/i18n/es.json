@@ -55,7 +55,9 @@
       "item_history": "Registro histórico",
       "opening_balance": "Saldo inicial",
       "recipe_picking": "Cocina",
-      "location_relocation": "Trasladado con la ubicación"
+      "location_relocation": "Trasladado con la ubicación",
+      "item_deletion": "Eliminación",
+      "item_restore": "Restauración"
     },
     "filters": {
       "location": "Ubicación",

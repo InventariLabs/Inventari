@@ -84,6 +84,7 @@ describe("ImportWizardSheet mapping step", () => {
             preview_rows_as_written: [],
             total_rows: 0,
             filled_counts: {},
+            preview_not_numbers: {},
           })
         }
         suggest={() => ({ name: "name" })}
