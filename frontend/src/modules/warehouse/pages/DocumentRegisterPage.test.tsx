@@ -324,6 +324,19 @@ function shippedWindow() {
   mockRows(rows);
 }
 
+/** The register summary a test reads, for one response. */
+function mockRegister(
+  data: RegisterResponse | undefined,
+  extra: Partial<ReturnType<typeof documentsHooks.useDocumentRegister>> = {},
+) {
+  vi.mocked(documentsHooks.useDocumentRegister).mockReturnValue({
+    data,
+    isLoading: false,
+    isError: false,
+    ...extra,
+  } as unknown as ReturnType<typeof documentsHooks.useDocumentRegister>);
+}
+
 function mockRows(data: RegisterRowsResponse | undefined) {
   vi.mocked(documentsHooks.useDocumentRegisterRows).mockReturnValue({
     data,
@@ -371,11 +384,7 @@ describe("DocumentRegisterPage — totals columns", () => {
       isLoading: false,
     } as unknown as ReturnType<typeof profileHooks.useDocumentProfile>);
 
-    mockedUseDocumentRegister.mockReturnValue({
-      data: buildRegisterResponse(),
-      isLoading: false,
-      isError: false,
-    } as unknown as ReturnType<typeof documentsHooks.useDocumentRegister>);
+    mockRegister(buildRegisterResponse());
     mockRows(buildRowsResponse());
   });
 
@@ -446,11 +455,7 @@ describe("DocumentRegisterPage — totals columns", () => {
   });
 
   it("states receipts and issues apart when every type is shown", async () => {
-    vi.mocked(documentsHooks.useDocumentRegister).mockReturnValue({
-      data: mixedDirectionsResponse(),
-      isLoading: false,
-      isError: false,
-    } as unknown as ReturnType<typeof documentsHooks.useDocumentRegister>);
+    mockRegister(mixedDirectionsResponse());
     const user = (await import("@testing-library/user-event")).default.setup();
     render(
       <HeaderHarness>
@@ -458,8 +463,8 @@ describe("DocumentRegisterPage — totals columns", () => {
       </HeaderHarness>,
     );
 
-    // Three money cards, each with one line per side of the register — a
-    // receipt and an issue no longer add into one figure that means neither.
+    // Three money cards, each with one line per side of the register, so a
+    // receipt and an issue are two figures that each describe their own rows.
     const receipts = screen.getAllByText("Receipts");
     const issues = screen.getAllByText("Issues");
     const other = screen.getAllByText("Other");
@@ -482,14 +487,10 @@ describe("DocumentRegisterPage — totals columns", () => {
 
   it("names write-offs in the issues line when the money is split", () => {
     const response = mixedDirectionsResponse();
-    vi.mocked(documentsHooks.useDocumentRegister).mockReturnValue({
-      data: {
-        ...response,
-        summary: { ...response.summary, scrap_documents: 1 },
-      },
-      isLoading: false,
-      isError: false,
-    } as unknown as ReturnType<typeof documentsHooks.useDocumentRegister>);
+    mockRegister({
+      ...response,
+      summary: { ...response.summary, scrap_documents: 1 },
+    });
     render(
       <HeaderHarness>
         <DocumentRegisterPage />
@@ -504,27 +505,23 @@ describe("DocumentRegisterPage — totals columns", () => {
     const receipts = response.summary.totals_by_direction[0];
     const usd = receipts.totals_by_currency[0];
     const eur = { ...usd, currency: "EUR" };
-    vi.mocked(documentsHooks.useDocumentRegister).mockReturnValue({
-      data: {
-        ...response,
-        summary: {
-          ...response.summary,
-          totals_by_direction: [
-            {
-              ...receipts,
-              total_net: null,
-              total_tax: null,
-              total_gross: null,
-              currency: null,
-              totals_by_currency: [usd, eur],
-            },
-            response.summary.totals_by_direction[1],
-          ],
-        },
+    mockRegister({
+      ...response,
+      summary: {
+        ...response.summary,
+        totals_by_direction: [
+          {
+            ...receipts,
+            total_net: null,
+            total_tax: null,
+            total_gross: null,
+            currency: null,
+            totals_by_currency: [usd, eur],
+          },
+          response.summary.totals_by_direction[1],
+        ],
       },
-      isLoading: false,
-      isError: false,
-    } as unknown as ReturnType<typeof documentsHooks.useDocumentRegister>);
+    });
     render(
       <HeaderHarness>
         <DocumentRegisterPage />
@@ -920,10 +917,6 @@ describe("DocumentRegisterPage — the day window it opens with", () => {
  * exercise the stacked branch; this one says what the other one renders.
  */
 describe("DocumentRegisterPage — the desktop branch is a table", () => {
-  const mockedUseDocumentRegister = vi.mocked(
-    documentsHooks.useDocumentRegister,
-  );
-
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubGlobal(
@@ -943,11 +936,7 @@ describe("DocumentRegisterPage — the desktop branch is a table", () => {
       data: null,
       isLoading: false,
     } as unknown as ReturnType<typeof profileHooks.useDocumentProfile>);
-    mockedUseDocumentRegister.mockReturnValue({
-      data: buildRegisterResponse(),
-      isLoading: false,
-      isError: false,
-    } as unknown as ReturnType<typeof documentsHooks.useDocumentRegister>);
+    mockRegister(buildRegisterResponse());
     mockRows(buildRowsResponse());
   });
 
@@ -1078,27 +1067,23 @@ describe("DocumentRegisterPage — what the totals leave out or fold in", () => 
     expectOneMoneyColour();
     unmount();
 
-    // An empty window has no currency, so all three cards show an em dash;
-    // the Gross dash alone used to be green.
+    // An empty window has no currency, so all three cards show an em dash in
+    // one colour.
     const response = buildRegisterResponse();
-    vi.mocked(documentsHooks.useDocumentRegister).mockReturnValue({
-      data: {
-        ...response,
-        groups: [],
-        summary: {
-          ...response.summary,
-          total_documents: 0,
-          total_net: null,
-          total_tax: null,
-          total_gross: null,
-          currency: null,
-          totals_by_currency: [],
-          totals_by_direction: [],
-        },
+    mockRegister({
+      ...response,
+      groups: [],
+      summary: {
+        ...response.summary,
+        total_documents: 0,
+        total_net: null,
+        total_tax: null,
+        total_gross: null,
+        currency: null,
+        totals_by_currency: [],
+        totals_by_direction: [],
       },
-      isLoading: false,
-      isError: false,
-    } as unknown as ReturnType<typeof documentsHooks.useDocumentRegister>);
+    });
     mockRows(undefined);
     render(
       <HeaderHarness>

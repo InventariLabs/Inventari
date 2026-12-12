@@ -199,7 +199,7 @@ function SummaryMoney({
       {rows.map(({ direction, buckets }) => (
         <span
           key={direction}
-          className="flex items-baseline justify-center gap-2"
+          className="flex flex-wrap items-baseline justify-center gap-2"
         >
           <span className="text-[10px] font-medium uppercase tracking-wide text-on-secondary">
             {directionName(direction, scrap, t)}

@@ -55,7 +55,7 @@ _DIRECTION_ORDER: tuple[Literal['in', 'out', 'other'], ...] = ('in', 'out', 'oth
 DEFAULT_ROWS_LIMIT = 50
 
 
-def _direction_column() -> ColumnElement[Any]:
+def _direction_column() -> ColumnElement[str]:
     """The side of the register a document's money belongs to."""
     return case(
         (Document.type.in_(_RECEIPT_TYPES), 'in'),

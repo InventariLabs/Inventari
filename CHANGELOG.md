@@ -39,8 +39,8 @@ says what the release does rather than what changed since them.
 - The warehouse register no longer adds receipts and issues into one net, tax
   and gross figure. When every type is shown, each money card states what came
   in and what went out — with the write-offs marked in the issues line — and a
-  chosen type keeps its single figure. No money figure is picked out in green
-  when there is none to read.
+  chosen type keeps its single figure. The three money figures share one
+  colour, so none stands out.
 - The small Net, Tax and Gross labels on the warehouse register's grouped
   cards are dark enough to read on a phone.
 - Places and put-away: reversing a receipt or a move now says what it does

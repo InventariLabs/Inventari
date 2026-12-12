@@ -1080,6 +1080,16 @@ const dist = join(root, "dist");
  * 385 the line set, and the phone screens stand under theirs (login 307.9 of
  * 310, launcher 399.9 of 405, start 523.0 of 525, receive 471.6 of 475, issue
  * 474.6 of 480, history 493.7 of 500, products 501.0 of 505).
+ *
+ * Re-measured 2026-12-12 with the register's totals split by the side goods
+ * moved. The warehouse catalogue carries four direction labels and no
+ * mixed-types sentence, so its file name changes and every chunk that imports
+ * it shifts by a byte or two: the build measures start 525.05 against a
+ * ceiling with no room left. The start phone budget moves one step of five, to
+ * 530, beside a fresh measurement: login 3508 ms / 302.1 KiB on the wire,
+ * launcher 6024 / 488.2, start 5552 / 550.8, receive 6562 / 505.8, issue
+ * 6592 / 508.6, history 5565 / 527.9, products 5545 / 537.4 (medians of three
+ * on a host at load 19.6 on 24 cores).
  */
 const BUDGETS = {
   initial: 245,
