@@ -4006,6 +4006,13 @@ def _create_rentals_demo(db, org_id, created_by) -> int:
     if db.query(RentalBooking).filter(RentalBooking.organization_id == org_id).count():
         return 0
 
+    now = datetime.now(UTC)
+    local_at, later_today = _organization_day(db, org_id)
+    # The returned loan below starts nine days back, and a delivery opens a
+    # record on the day its receipt closed: an asset the shelves took in this
+    # week cannot be on a loan from last week.
+    returned_start = local_at(-9, 9).astimezone(UTC)
+
     held = {
         row[0]
         for row in db.query(EquipmentAssignment.item_id)
@@ -4018,7 +4025,11 @@ def _create_rentals_demo(db, org_id, created_by) -> int:
     assets = [
         item
         for item in db.query(Item)
-        .filter(Item.organization_id == org_id, Item.is_deleted.is_(False))
+        .filter(
+            Item.organization_id == org_id,
+            Item.is_deleted.is_(False),
+            Item.created_at <= returned_start,
+        )
         .order_by(Item.name)
         .all()
         if item.id not in held
@@ -4028,8 +4039,6 @@ def _create_rentals_demo(db, org_id, created_by) -> int:
     if len(assets) < 4:
         return 0
 
-    now = datetime.now(UTC)
-    local_at, later_today = _organization_day(db, org_id)
     created = 0
 
     profile = _rental_borrower_profile(db, org_id, created_by)
@@ -4154,9 +4163,9 @@ def _create_rentals_demo(db, org_id, created_by) -> int:
         assets[3],
         status='RETURNED',
         borrower_index=3,
-        starts_at=local_at(-9, 9).astimezone(UTC),
+        starts_at=returned_start,
         ends_at=local_at(-6, 12).astimezone(UTC),
-        picked_up_at=local_at(-9, 9).astimezone(UTC),
+        picked_up_at=returned_start,
         returned_at=local_at(-6, 12).astimezone(UTC),
         condition='GOOD',
         note='returned loan',
