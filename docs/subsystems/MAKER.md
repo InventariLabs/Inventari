@@ -152,7 +152,10 @@ whose yield nobody stated refuses a line nothing weighs while another line can
 be weighed (`recipe_yield_unknown`, naming it): the figure counted from the
 others would leave that ingredient out of what a run plans, so how much a batch
 makes is asked instead. Stating the recipe's yield or its loss lets such a line
-stay. A yield stated
+stay, and so does an output counted in pieces: no weight of its ingredients
+says how many pieces a batch makes. An edit that moves no quantity, unit or
+yield loss — a class, a freshness flag, a note — does not recount the yield or
+ask for one. A yield stated
 outright — "Use the average" of the recipe's runs among them — moves the loss
 to what that yield implies. The recipe read says `batch_weight_g` and
 `implied_loss_pct`.

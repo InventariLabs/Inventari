@@ -60,8 +60,10 @@ says what the release does rather than what changed since them.
 - A recipe whose yield nobody stated no longer counts a batch out of only the
   ingredients that can be weighed: when another ingredient's weight is
   unknown, Production asks how much a batch makes instead of planning a run
-  from a short weight. A recipe that states its yield or its processing loss
-  still takes a casing or a jar that has no weight.
+  from a short weight. A recipe that states its yield or its processing loss,
+  or whose output is counted in pieces, still takes a casing or a jar that has
+  no weight; changing a group, a freshness flag or a note on a line leaves the
+  yield where it was instead of asking for it again.
 - The production plan keeps the previous and next period arrows beside the
   date range on a phone, even for a week that spans two months.
 - Smaller repairs: the unit conversion tables line up column under column;

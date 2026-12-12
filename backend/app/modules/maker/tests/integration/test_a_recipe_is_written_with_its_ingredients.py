@@ -21,7 +21,7 @@ from app.core.testing import ModuleTestHelper
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.uom import Uom
-from app.modules.maker.models import MakerRecipe
+from app.modules.maker.models import BoMLine, MakerRecipe
 
 pytestmark = pytest.mark.integration
 
@@ -604,3 +604,249 @@ class TestAYieldNobodyStatedNeedsEveryLineWeighed:
 
         assert created.status_code == 201, created.text
         assert Decimal(created.json()['batch_yield_qty']) == Decimal('0.75')
+
+
+class TestAnEditThatLeavesTheWeightAlone:
+    """A group, a freshness flag or a note is not an ingredient's weight.
+
+    A recipe saved before an unweighable line was refused may hold one, and a
+    recipe whose stated loss was taken back keeps such a line too. An edit that
+    moves no quantity, unit or yield loss leaves that batch as it was, so it
+    must save rather than ask for a yield nothing about the edit changed.
+    """
+
+    @staticmethod
+    def _legacy_recipe(
+        db_session: Session,
+        org: Organization,
+        product: ProductTemplate,
+        weighed: ProductTemplate,
+        counted: ProductTemplate,
+        weighed_uom: Uom,
+        counted_uom: Uom,
+    ) -> tuple[MakerRecipe, BoMLine, BoMLine]:
+        """A recipe saved with 1 kg of meat and eggs nothing weighs."""
+        recipe = MakerRecipe(
+            organization_id=org.id,
+            output_template_id=product.id,
+            name=product.name,
+            batch_yield_qty=Decimal('1'),
+            yield_stated=False,
+        )
+        db_session.add(recipe)
+        db_session.flush()
+        meat = BoMLine(
+            organization_id=org.id,
+            recipe_id=recipe.id,
+            parent_template_id=product.id,
+            child_template_id=weighed.id,
+            qty_per_batch=Decimal('1'),
+            uom_id=weighed_uom.id,
+            unit=weighed_uom.symbol,
+        )
+        eggs = BoMLine(
+            organization_id=org.id,
+            recipe_id=recipe.id,
+            parent_template_id=product.id,
+            child_template_id=counted.id,
+            qty_per_batch=Decimal('6'),
+            uom_id=counted_uom.id,
+            unit=counted_uom.symbol,
+        )
+        db_session.add_all([meat, eggs])
+        db_session.commit()
+        return recipe, meat, eggs
+
+    def test_a_group_and_a_freshness_change_save(
+        self,
+        client: TestClient,
+        db_session: Session,
+        org: Organization,
+        headers: dict[str, str],
+    ) -> None:
+        kg, pcs = _uom(db_session, 'kg'), _uom(db_session, 'pcs')
+        ham = _template(db_session, org, 'Smoked ham', kg)
+        meat = _template(db_session, org, 'Pork leg', kg)
+        eggs = _template(db_session, org, 'Eggs', pcs)
+        recipe, meat_line, _ = self._legacy_recipe(
+            db_session, org, ham, meat, eggs, kg, pcs
+        )
+
+        edited = client.patch(
+            f'{RECIPES}/{recipe.id}/bom-lines/{meat_line.id}',
+            headers=headers,
+            json={'group_name': 'Meat class I', 'make_fresh': True},
+        )
+
+        assert edited.status_code == 200, edited.text
+        assert edited.json()['group_name'] == 'Meat class I'
+        assert edited.json()['make_fresh'] is True
+        read = client.get(f'{RECIPES}/{recipe.id}', headers=headers)
+        assert read.status_code == 200, read.text
+        assert Decimal(read.json()['batch_yield_qty']) == Decimal('1')
+
+    def test_a_note_on_the_unweighed_line_saves(
+        self,
+        client: TestClient,
+        db_session: Session,
+        org: Organization,
+        headers: dict[str, str],
+    ) -> None:
+        kg, pcs = _uom(db_session, 'kg'), _uom(db_session, 'pcs')
+        ham = _template(db_session, org, 'Smoked ham', kg)
+        meat = _template(db_session, org, 'Pork leg', kg)
+        eggs = _template(db_session, org, 'Eggs', pcs)
+        recipe, _, eggs_line = self._legacy_recipe(
+            db_session, org, ham, meat, eggs, kg, pcs
+        )
+
+        edited = client.patch(
+            f'{RECIPES}/{recipe.id}/bom-lines/{eggs_line.id}',
+            headers=headers,
+            json={'notes': 'Bring to room temperature'},
+        )
+
+        assert edited.status_code == 200, edited.text
+        assert edited.json()['notes'] == 'Bring to room temperature'
+
+    def test_a_quantity_change_still_asks_for_the_yield(
+        self,
+        client: TestClient,
+        db_session: Session,
+        org: Organization,
+        headers: dict[str, str],
+    ) -> None:
+        """Only an edit that moves no weight skips the question."""
+        kg, pcs = _uom(db_session, 'kg'), _uom(db_session, 'pcs')
+        ham = _template(db_session, org, 'Smoked ham', kg)
+        meat = _template(db_session, org, 'Pork leg', kg)
+        eggs = _template(db_session, org, 'Eggs', pcs)
+        recipe, meat_line, _ = self._legacy_recipe(
+            db_session, org, ham, meat, eggs, kg, pcs
+        )
+
+        refused = client.patch(
+            f'{RECIPES}/{recipe.id}/bom-lines/{meat_line.id}',
+            headers=headers,
+            json={'qty_per_batch': '2'},
+        )
+
+        assert refused.status_code == 400, refused.text
+        assert refused.json()['detail']['code'] == 'RECIPE_YIELD_UNKNOWN'
+
+    def test_an_edit_saves_after_a_stated_loss_is_taken_back(
+        self,
+        client: TestClient,
+        db_session: Session,
+        org: Organization,
+        headers: dict[str, str],
+    ) -> None:
+        """A casing keeps the loss-given figure; a later group change still saves."""
+        kg, pcs = _uom(db_session, 'kg'), _uom(db_session, 'pcs')
+        ham = _template(db_session, org, 'Smoked ham', kg)
+        meat = _template(db_session, org, 'Pork leg', kg)
+        casing = _template(db_session, org, 'Casing', pcs)
+        created = client.post(
+            RECIPES,
+            headers=headers,
+            json={
+                'output_template_id': str(ham.id),
+                'name': 'Smoked ham',
+                'expected_loss_pct': '25',
+                'lines': [_line(meat, '1', kg), _line(casing, '2', pcs)],
+            },
+        )
+        assert created.status_code == 201, created.text
+        recipe_id = created.json()['id']
+        meat_line = next(
+            line['id']
+            for line in created.json()['lines']
+            if line['child_template_id'] == str(meat.id)
+        )
+
+        taken_back = client.patch(
+            f'{RECIPES}/{recipe_id}',
+            headers=headers,
+            json={'expected_loss_pct': None},
+        )
+        assert taken_back.status_code == 200, taken_back.text
+
+        edited = client.patch(
+            f'{RECIPES}/{recipe_id}/bom-lines/{meat_line}',
+            headers=headers,
+            json={'group_name': 'Meat class I'},
+        )
+
+        assert edited.status_code == 200, edited.text
+        assert edited.json()['group_name'] == 'Meat class I'
+        read = client.get(f'{RECIPES}/{recipe_id}', headers=headers)
+        assert read.status_code == 200, read.text
+        assert Decimal(read.json()['batch_yield_qty']) == Decimal('0.75')
+
+
+class TestACountedOutputKeepsItsYield:
+    """A batch counted in pieces is never counted from what it weighs.
+
+    A soap recipe makes jars, so a kilogram of oil says nothing of how many
+    jars a batch fills; nor does a jar's own unknown weight stand in the way.
+    """
+
+    def test_a_counted_recipe_takes_a_jar_nothing_weighs(
+        self,
+        client: TestClient,
+        db_session: Session,
+        org: Organization,
+        headers: dict[str, str],
+    ) -> None:
+        kg, pcs = _uom(db_session, 'kg'), _uom(db_session, 'pcs')
+        soap = _template(db_session, org, 'Soap', pcs)
+        oil = _template(db_session, org, 'Olive oil', kg)
+        jar = _template(db_session, org, 'Jar', pcs)
+
+        created = client.post(
+            RECIPES,
+            headers=headers,
+            json={
+                'output_template_id': str(soap.id),
+                'name': 'Olive soap',
+                'lines': [_line(oil, '1', kg), _line(jar, '6', pcs)],
+            },
+        )
+
+        assert created.status_code == 201, created.text
+        assert Decimal(created.json()['batch_yield_qty']) == Decimal('1')
+
+    def test_a_jar_added_to_a_counted_recipe_saves(
+        self,
+        client: TestClient,
+        db_session: Session,
+        org: Organization,
+        headers: dict[str, str],
+    ) -> None:
+        kg, pcs = _uom(db_session, 'kg'), _uom(db_session, 'pcs')
+        soap = _template(db_session, org, 'Soap', pcs)
+        oil = _template(db_session, org, 'Olive oil', kg)
+        jar = _template(db_session, org, 'Jar', pcs)
+        created = client.post(
+            RECIPES,
+            headers=headers,
+            json={
+                'output_template_id': str(soap.id),
+                'name': 'Olive soap',
+                'lines': [_line(oil, '1', kg)],
+            },
+        )
+        assert created.status_code == 201, created.text
+        recipe_id = created.json()['id']
+
+        added = client.post(
+            f'{RECIPES}/{recipe_id}/bom-lines',
+            headers=headers,
+            json=_line(jar, '6', pcs),
+        )
+
+        assert added.status_code == 201, added.text
+        read = client.get(f'{RECIPES}/{recipe_id}', headers=headers)
+        assert read.status_code == 200, read.text
+        assert Decimal(read.json()['batch_yield_qty']) == Decimal('1')
+        assert len(read.json()['lines']) == 2

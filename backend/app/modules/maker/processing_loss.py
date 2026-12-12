@@ -159,9 +159,10 @@ async def follow_expected_loss(
     A recipe whose yield nobody stated is refused a line nothing weighs when
     the other lines can be weighed: the figure would then be the batch
     without that ingredient, and a run planned by it would carry the wrong
-    weight. ``keep_yield`` leaves the last figure standing instead — for
-    taking a line or a loss away, which must not be trapped by the batch that
-    is left.
+    weight. A counted output keeps the yield it has, since no weight of its
+    ingredients says how many pieces a batch makes. ``keep_yield`` leaves the
+    last figure standing instead — for taking a line or a loss away, which
+    must not be trapped by the batch that is left.
     """
     if recipe.expected_loss_pct is None and not _makes_what_goes_in(recipe):
         return
@@ -169,6 +170,7 @@ async def follow_expected_loss(
     weight = await batch_weight(db, organization_id, recipe)
     if (
         recipe.expected_loss_pct is None
+        and weight.per_output_unit_g is not None
         and weight.unweighed
         and weight.in_g is not None
     ):
