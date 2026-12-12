@@ -323,9 +323,11 @@ def test_the_module_declares_its_events_when_it_starts(monkeypatch) -> None:
 
     monkeypatch.setattr(core_api.scheduler, 'register_task', lambda *a, **k: None)
     names = [name for name in NAMES if name.startswith('rentals.')]
+    # The entries may not exist when this test runs alone: the module has then
+    # never started in this process, and there is nothing to remove.
     for name in names:
-        monkeypatch.delitem(registry._EVENT_SOURCE_MODULES, name)
-        monkeypatch.delitem(registry._EVENT_DESCRIPTION_KEYS, name)
+        monkeypatch.delitem(registry._EVENT_SOURCE_MODULES, name, raising=False)
+        monkeypatch.delitem(registry._EVENT_DESCRIPTION_KEYS, name, raising=False)
 
     with module_scope('rentals'):
         _start_reminder_worker(cast(Any, None))
