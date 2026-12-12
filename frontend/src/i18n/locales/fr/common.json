@@ -251,7 +251,7 @@
         "rejectConfirm": "{{email}} sera retiré de la file. Cette personne peut redemander l'accès.",
         "rejected": "Demande rejetée"
       },
-      "currencyChangeWarning": "Les montants déjà enregistrés conservent leurs chiffres — rien n'est converti.",
+      "currencyChangeWarning": "Les montants déjà enregistrés conservent leurs chiffres — rien n'est converti. Un produit valorisé avant le changement garde son prix dans l'ancienne devise jusqu'à ce que vous l'ouvriez et saisissiez à nouveau le prix dans la nouvelle.",
       "timezone": "Fuseau horaire",
       "timezoneHint": "Quand commence un jour pour les péremptions, les périodes d'inventaire et les rapports — l'horloge de l'organisation, pas celle du serveur.",
       "loadFailed": "Échec du chargement de l'organisation",

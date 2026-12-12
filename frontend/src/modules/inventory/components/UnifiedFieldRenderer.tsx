@@ -7,6 +7,7 @@ import {
   isPackageCategory,
   useUoms,
 } from "@/modules/shared/hooks/useUoms";
+import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { defaultPriceUnit } from "@/modules/shared/lib/priceRate";
 import { UomSelect } from "@/modules/shared/components/UomSelect";
 import { Input } from "@/components/ui/Input";
@@ -87,6 +88,7 @@ export default function UnifiedFieldRenderer({
   const { t } = useTranslation(["items", "common", "categories"]);
   const tDyn = makeTDynamic(t);
   const { data: uomCategories } = useUoms();
+  const organizationCurrency = useOrganizationCurrency();
 
   // Type-safe accessors for known formData fields
   const fdUomId = formData.uom_id as string | undefined;
@@ -105,6 +107,20 @@ export default function UnifiedFieldRenderer({
   const unitCategoryName = getUomCategoryName(uomCategories, fdUomId);
   const fdQuantity = formData.quantity as string | undefined;
   const fdMetadata = formData.metadata as Record<string, unknown> | undefined;
+
+  // The currency a stored price was written in, when it is not the one the
+  // organization uses now. The price input stays in the organization's
+  // currency: a number typed there replaces the stored one, and the save
+  // moves the record to the current currency with it.
+  const formerPriceCurrency =
+    organizationCurrency &&
+    typeof formData.currency === "string" &&
+    formData.currency !== "" &&
+    formData.currency !== organizationCurrency &&
+    formData.purchase_price != null &&
+    formData.purchase_price !== ""
+      ? formData.currency
+      : null;
 
   // Each field's label needs an id to point at. Field keys are unique within
   // one set of definitions, but the same renderer appears several times on a
@@ -417,6 +433,15 @@ export default function UnifiedFieldRenderer({
               <p className="text-xs text-on-muted ml-1">
                 {t("items:fields.purchasePriceUnitHint", {
                   unit: unitLabel(t, priceUnit.symbol) || priceUnit.name,
+                })}
+              </p>
+            )}
+
+            {field.key === "purchase_price" && formerPriceCurrency && (
+              <p className="text-xs text-on-warning ml-1">
+                {t("items:fields.purchasePriceCurrencyHint", {
+                  stored: formerPriceCurrency,
+                  current: organizationCurrency ?? formerPriceCurrency,
                 })}
               </p>
             )}

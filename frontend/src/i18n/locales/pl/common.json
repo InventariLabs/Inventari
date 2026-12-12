@@ -253,7 +253,7 @@
         "rejectConfirm": "{{email}} zniknie z kolejki. Ta osoba może poprosić o dostęp ponownie.",
         "rejected": "Prośba o dostęp odrzucona"
       },
-      "currencyChangeWarning": "Kwoty już zapisane zachowują swoje liczby — nic nie zostanie przeliczone.",
+      "currencyChangeWarning": "Kwoty już zapisane zachowują swoje liczby — nic nie zostanie przeliczone. Produkt wyceniony przed zmianą zachowuje cenę w dotychczasowej walucie, dopóki nie otworzysz go i nie wpiszesz ceny ponownie w nowej.",
       "timezone": "Strefa czasowa",
       "timezoneHint": "Kiedy zaczyna się dzień dla dat „ważne do”, okresów inwentaryzacji i raportów — zegar organizacji, nie serwera.",
       "loadFailed": "Nie udało się wczytać organizacji",

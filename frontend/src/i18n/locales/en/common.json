@@ -251,7 +251,7 @@
         "rejectConfirm": "{{email}} will be taken out of the queue. They can ask for access again.",
         "rejected": "Request rejected"
       },
-      "currencyChangeWarning": "Amounts already recorded keep the numbers they were saved with — nothing is converted.",
+      "currencyChangeWarning": "Amounts already recorded keep the numbers they were saved with — nothing is converted. A product priced before the change keeps its price in the previous currency until you open it and enter the price again in the new one.",
       "timezone": "Timezone",
       "timezoneHint": "When a day starts for expiry counts, inventory periods and reports — the organization's clock, not the server's.",
       "loadFailed": "Could not load the organization",

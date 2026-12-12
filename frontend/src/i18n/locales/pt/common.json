@@ -251,7 +251,7 @@
         "rejectConfirm": "{{email}} sairá da fila. A pessoa pode pedir acesso novamente.",
         "rejected": "Solicitação rejeitada"
       },
-      "currencyChangeWarning": "Os valores já registrados mantêm os números com que foram salvos — nada é convertido.",
+      "currencyChangeWarning": "Os valores já registrados mantêm os números com que foram salvos — nada é convertido. Um produto valorizado antes da alteração mantém o preço na moeda anterior até o abrires e introduzires novamente o preço na nova.",
       "timezone": "Fuso horário",
       "timezoneHint": "Quando começa um dia para contagens de validade, períodos de estoque e relatórios — o relógio da organização, não o do servidor.",
       "loadFailed": "Não foi possível carregar a organização",
