@@ -277,7 +277,7 @@ async def release_all(
             )
         except DocumentChangeRefusedError as exc:
             raise ServiceRejectionError(
-                'sales_line_in_warehouse', document=state.number, why=exc.reason
+                'sales_line_in_warehouse', why=exc.reason
             ) from exc
     await recompute(db, org_id, order)
 

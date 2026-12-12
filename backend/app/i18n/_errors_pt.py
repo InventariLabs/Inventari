@@ -503,7 +503,7 @@ ERRORS_PT: ErrorMessages = {
     'sales_reservation_refused': 'A mercadoria de {line} foi tomada entretanto — verifique a prateleira e confirme de novo',
     'sales_state_forbids': 'Uma encomenda no estado {status} não pode ser alterada assim',
     'sales_line_shipped': '{line} já foi enviada, por isso o preço e uma quantidade inferior à enviada não podem mudar',
-    'sales_line_in_warehouse': 'O documento {document} retém esta mercadoria e não pode ser alterado agora: {why}',
+    'sales_line_in_warehouse': 'O armazém retém esta mercadoria e ela não pode ser alterada agora: {why}',
     'sales_currency_rate_required': 'Indique a taxa de câmbio de {currency}',
     'sales_price_missing': '{line} não tem preço — introduza um ou defina um preço base',
     'sales_nothing_to_reserve': 'Não há nada na prateleira para reservar agora',

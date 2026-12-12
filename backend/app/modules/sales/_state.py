@@ -141,19 +141,21 @@ def order_money(order: SalesOrder) -> OrderMoney:
         payment_state = 'unpaid'
     elif paid >= total_gross and total_gross > ZERO:
         payment_state = 'paid'
+    elif shipped_gross <= ZERO:
+        payment_state = 'advance'
     else:
         payment_state = 'partly_paid'
     due_on = None
     if owed > ZERO and order.last_shipped_on is not None:
         due_on = order.last_shipped_on + timedelta(days=order.payment_terms_days or 0)
     return OrderMoney(
-        total_net=_sum(line.line_net for line in order.lines),
-        total_tax=_sum(line.line_tax for line in order.lines),
-        total_gross=total_gross,
-        paid=paid,
-        shipped_gross=shipped_gross,
+        total_net=quantise(_sum(line.line_net for line in order.lines)),
+        total_tax=quantise(_sum(line.line_tax for line in order.lines)),
+        total_gross=quantise(total_gross),
+        paid=quantise(paid),
+        shipped_gross=quantise(shipped_gross),
         owed_now=quantise(owed),
-        balance_to_return=quantise(over) if ended else ZERO,
+        balance_to_return=quantise(over if ended else ZERO),
         payment_state=payment_state,
         due_on=due_on,
     )

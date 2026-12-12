@@ -177,6 +177,27 @@ async def end_order(
     return order
 
 
+async def withdraw_order(
+    db: AsyncSession, org_id: UUID, order_id: UUID, reason: str | None = None
+) -> SalesOrder:
+    """The customer takes back an order the seller has not confirmed yet.
+
+    Nothing is held for such an order, so there is nothing to release; the order
+    keeps that it was the customer who ended it.
+    """
+
+    order = await load_order(db, org_id, order_id, for_update=True)
+    refuse_unless(order, 'AWAITING')
+    order.status = 'CANCELLED'
+    order.ended_by = 'customer'
+    order.ended_reason = reason
+    order.ended_at = datetime.now(UTC)
+    touch(order)
+    await db.flush()
+    await _emit(db, SalesEvent.ORDER_CANCELLED, order, ended_by='customer')
+    return order
+
+
 async def add_line(
     db: AsyncSession,
     org_id: UUID,
@@ -239,9 +260,7 @@ async def _change_warehouse(
             add=add,
         )
     except DocumentChangeRefusedError as exc:
-        raise ServiceRejectionError(
-            'sales_line_in_warehouse', line=line_name, why=exc.reason
-        ) from exc
+        raise ServiceRejectionError('sales_line_in_warehouse', why=exc.reason) from exc
 
 
 async def update_line(

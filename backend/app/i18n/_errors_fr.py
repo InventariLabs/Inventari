@@ -636,7 +636,7 @@ ERRORS_FR: ErrorMessages = {
     'sales_reservation_refused': 'La marchandise de {line} a été prise entre-temps — vérifiez l’étagère et confirmez à nouveau',
     'sales_state_forbids': 'Une commande à l’état {status} ne peut pas être modifiée ainsi',
     'sales_line_shipped': '{line} est déjà expédiée : son prix et une quantité inférieure à l’expédiée ne peuvent pas changer',
-    'sales_line_in_warehouse': 'Le document {document} retient cette marchandise et ne peut pas être modifié maintenant : {why}',
+    'sales_line_in_warehouse': 'L’entrepôt retient cette marchandise et elle ne peut pas être modifiée maintenant : {why}',
     'sales_currency_rate_required': 'Indiquez le taux de change pour {currency}',
     'sales_price_missing': '{line} n’a pas de prix — saisissez-en un ou fixez un prix de base',
     'sales_nothing_to_reserve': 'Rien à réserver sur l’étagère pour le moment',

@@ -640,7 +640,7 @@ ERRORS_DE: ErrorMessages = {
     'sales_reservation_refused': 'Die Ware für {line} wurde inzwischen vergeben — prüfen Sie das Regal und bestätigen Sie erneut',
     'sales_state_forbids': 'Ein Auftrag im Zustand {status} lässt sich so nicht ändern',
     'sales_line_shipped': '{line} ist bereits versandt, daher lassen sich Preis und eine Menge unter der versandten nicht ändern',
-    'sales_line_in_warehouse': 'Beleg {document} hält diese Ware und lässt sich jetzt nicht ändern: {why}',
+    'sales_line_in_warehouse': 'Das Lager hält diese Ware und sie lässt sich jetzt nicht ändern: {why}',
     'sales_currency_rate_required': 'Geben Sie den Wechselkurs für {currency} an',
     'sales_price_missing': '{line} hat keinen Preis — tragen Sie einen ein oder legen Sie einen Basispreis fest',
     'sales_nothing_to_reserve': 'Im Regal gibt es gerade nichts zu reservieren',

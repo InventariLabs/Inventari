@@ -12,7 +12,6 @@ from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from sqlalchemy.orm import Session
 
-import app.modules.sales.models  # noqa: F401
 from app.core.testing import ModuleTestHelper
 from app.models.item import Item
 from app.models.organization import Organization

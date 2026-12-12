@@ -637,7 +637,7 @@ ERRORS_ES: ErrorMessages = {
     'sales_reservation_refused': 'La mercancía de {line} se tomó entretanto — revise el estante y confirme de nuevo',
     'sales_state_forbids': 'Un pedido en estado {status} no se puede cambiar así',
     'sales_line_shipped': '{line} ya se envió, así que su precio y una cantidad inferior a la enviada no se pueden cambiar',
-    'sales_line_in_warehouse': 'El documento {document} retiene esta mercancía y no se puede cambiar ahora: {why}',
+    'sales_line_in_warehouse': 'El almacén retiene esta mercancía y no se puede cambiar ahora: {why}',
     'sales_currency_rate_required': 'Indique el tipo de cambio de {currency}',
     'sales_price_missing': '{line} no tiene precio — introduzca uno o fije un precio base',
     'sales_nothing_to_reserve': 'No hay nada en el estante que reservar ahora',

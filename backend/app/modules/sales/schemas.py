@@ -7,10 +7,16 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, PlainSerializer
+
+#: A quantity, an amount and a price always travel with their own number of places,
+#: whether they were just written or read back, so a client compares strings safely.
+Qty = Annotated[Decimal, PlainSerializer(lambda v: f'{v:.3f}', return_type=str)]
+Money = Annotated[Decimal, PlainSerializer(lambda v: f'{v:.2f}', return_type=str)]
+Price = Annotated[Decimal, PlainSerializer(lambda v: f'{v:.6f}', return_type=str)]
 
 Origin = Literal['typed', 'imported', 'message', 'link']
 Currency = Field(default=None, min_length=3, max_length=3)
@@ -117,25 +123,25 @@ class LineOut(BaseModel):
     product_template_id: UUID | None
     name: str
     is_stock: bool
-    quantity: Decimal
+    quantity: Qty
     uom_id: UUID | None
-    list_price: Decimal | None
+    list_price: Price | None
     price_source: str | None
     price_source_name: str | None
     discount_percent: Decimal
-    unit_price: Decimal | None
+    unit_price: Money | None
     tax_rate: Decimal | None
     promised_date: date | None
-    line_net: Decimal | None
-    line_tax: Decimal | None
-    line_gross: Decimal | None
-    quantity_shipped: Decimal
-    quantity_reserved: Decimal
+    line_net: Money | None
+    line_tax: Money | None
+    line_gross: Money | None
+    quantity_shipped: Qty
+    quantity_reserved: Qty
     note: str | None
     #: ``full``, ``partial`` or ``none``; empty for a fee or a service.
     reserve_state: str | None = None
     #: The goods have arrived for a line that waits: "reserve what is there now".
-    goods_available: Decimal | None = None
+    goods_available: Qty | None = None
     #: Why this line cannot change now (``shipped``, ``picking``, ``approval``).
     locked_reason: str | None = None
 
@@ -163,20 +169,20 @@ class PaymentOut(BaseModel):
     id: UUID
     order_id: UUID
     paid_on: date
-    amount: Decimal
+    amount: Money
     method: str | None
     note: str | None
     created_at: datetime
 
 
 class MoneyOut(BaseModel):
-    total_net: Decimal
-    total_tax: Decimal
-    total_gross: Decimal
-    paid: Decimal
-    shipped_gross: Decimal
-    owed_now: Decimal
-    balance_to_return: Decimal
+    total_net: Money
+    total_tax: Money
+    total_gross: Money
+    paid: Money
+    shipped_gross: Money
+    owed_now: Money
+    balance_to_return: Money
     payment_state: str
     due_on: date | None
 

@@ -149,10 +149,10 @@ class SalesOrderLine(CoreModelBase):
     line_gross: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
     #: Recomputed from every WZ of the order, from scratch, under its lock.
     quantity_shipped: Mapped[Decimal] = mapped_column(
-        Numeric(12, 3), default=Decimal('0')
+        Numeric(12, 3), default=Decimal('0.000')
     )
     quantity_reserved: Mapped[Decimal] = mapped_column(
-        Numeric(12, 3), default=Decimal('0')
+        Numeric(12, 3), default=Decimal('0.000')
     )
     note: Mapped[str | None] = mapped_column(Text)
 
