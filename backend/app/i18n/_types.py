@@ -32,6 +32,36 @@ MAINTAINED_LANGUAGES: tuple[Language, ...] = tuple(
 class ErrorMessages(TypedDict):
     """Type definition for error messages dictionary."""
 
+    sales_order_not_found: str
+    sales_order_line_not_found: str
+    sales_price_not_found: str
+    sales_price_list_not_found: str
+    sales_terms_not_found: str
+    sales_customer_required: str
+    sales_lines_required: str
+    sales_order_stale: str
+    sales_price_exists: str
+    sales_price_list_exists: str
+    sales_price_list_stale: str
+    sales_terms_exist: str
+    sales_offer_expired: str
+    sales_tax_id_required: str
+    sales_reservation_refused: str
+    sales_state_forbids: str
+    sales_line_shipped: str
+    sales_line_in_warehouse: str
+    sales_currency_rate_required: str
+    sales_price_missing: str
+    sales_nothing_to_reserve: str
+    sales_payment_amount_zero: str
+    sales_no_dispatch_location: str
+    sales_stock_line_needs_product: str
+    sales_line_needs_name: str
+    sales_refusal_needs_reason: str
+    sales_import_customer_not_found: str
+    sales_import_product_not_found: str
+    sales_import_order_skipped: str
+
     rental_line_names_one_kind: str
     rental_asset_line_quantity: str
     rental_model_line_needs_model: str

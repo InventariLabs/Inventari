@@ -1823,7 +1823,8 @@
       "expired": "Dieser Vorschlag gilt nicht mehr: Das Regal wurde aufgefüllt oder die Reserve geleert. Es wurde nichts bewegt.",
       "done": "Aufgefüllt — {{number}} gebucht",
       "awaitingApproval": "{{number}} wartet auf Genehmigung; die Ware bewegt sich nach der Genehmigung",
-      "failed": "Die Umlagerung konnte nicht gebucht werden."
+      "failed": "Die Umlagerung konnte nicht gebucht werden.",
+      "loadFailed": "Der Nachfüllvorschlag konnte nicht geladen werden."
     }
   },
   "shipping": {

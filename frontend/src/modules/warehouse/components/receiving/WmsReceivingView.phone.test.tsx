@@ -1260,6 +1260,17 @@ describe("WmsReceivingView on a phone", () => {
     ).toBeInTheDocument();
   });
 
+  it("names a backorder still in draft by its kind, not by its raw identifier", async () => {
+    await finishShortPhoneSession(
+      [{ id: "plums", fromOrder: false, code: "SHORTAGE" }],
+      { id: "bo-1", number: "DRAFT-7FFC907ABBAB" },
+    );
+    expect(
+      await screen.findByText(/waits on backorder .+ – draft BBAB\.$/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/DRAFT-/)).not.toBeInTheDocument();
+  });
+
   it("does not attribute one line's backorder to a line that was closed", async () => {
     await finishShortPhoneSession(
       [

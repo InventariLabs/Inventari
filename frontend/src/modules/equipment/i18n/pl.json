@@ -392,6 +392,7 @@
     "home_location": "Wraca do: {{name}}"
   },
   "models": {
+    "modelNumberLine": "Numer modelu: {{number}}",
     "title": "Modele sprzętu",
     "subtitle": "Gotowe szablony zasobów do szybkiej rejestracji.",
     "select_model": "Wybierz model (opcjonalnie)",
@@ -919,6 +920,7 @@
     "downloadFailed": "Nie udało się pobrać etykiety QR"
   },
   "bulk": {
+    "needsSerials": "Dodaj co najmniej jeden numer seryjny, aby utworzyć zasoby.",
     "title": "Numery seryjne",
     "pasteTab": "Wklej listę",
     "generateTab": "Generuj",

@@ -545,7 +545,7 @@
   "detail": {
     "pageTitle": "Produkt",
     "overviewTab": "Übersicht",
-    "useBy": "Verbrauchen bis nach dem Öffnen",
+    "useBy": "Nach dem Öffnen verbrauchen bis",
     "useByClear": "Löschen",
     "description": "Beschreibung / Notizen",
     "labelCode": "Etikettencode",

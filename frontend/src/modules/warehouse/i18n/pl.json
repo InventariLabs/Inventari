@@ -1955,7 +1955,8 @@
       "expired": "Ta propozycja już nie obowiązuje: stan się zmienił. Nic nie przeniesiono.",
       "done": "Uzupełniono — zaksięgowano {{number}}",
       "awaitingApproval": "{{number}} czeka na akceptację; towar przeniesie się po niej",
-      "failed": "Nie udało się zaksięgować przesunięcia."
+      "failed": "Nie udało się zaksięgować przesunięcia.",
+      "loadFailed": "Nie udało się wczytać propozycji uzupełnienia."
     }
   },
   "shipping": {

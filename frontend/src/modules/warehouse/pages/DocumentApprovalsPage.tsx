@@ -440,7 +440,7 @@ function ApprovalRequestCard({
                 {previewLines.map((line) => (
                   <li key={line.id} className="flex items-center gap-1.5">
                     <span className="text-on">{line.name}</span>
-                    <span className="text-on-muted tabular-nums">
+                    <span className="shrink-0 whitespace-nowrap text-on-muted tabular-nums">
                       {" "}
                       ×{" "}
                       {formatQuantityLocalized(

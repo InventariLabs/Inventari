@@ -71,6 +71,14 @@ export interface SearchableComboboxProps {
    */
   trigger?: React.ReactElement;
   onClose?: () => void;
+  /**
+   * Where the focus goes once a pick has closed the panel, in place of the
+   * trigger. A caller whose next field follows the choice — an order line
+   * sending it to the quantity — names it here: the panel is gone when this
+   * runs, and the trigger's hand-back is skipped, so the caller's move and
+   * the panel's cannot race. Absent, the trigger takes the focus.
+   */
+  onAfterSelect?: () => void;
   onCreateNew?: (query: string) => void;
   /**
    * Hands the typed query to the caller, who looks it up on the server. The
@@ -214,6 +222,20 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
 }) => {
   const { t } = useTranslation("common");
   const waiting = Boolean(loading) && visibleOptions.length === 0;
+  // A scan ends with Enter before the server's answer is back. The rows on
+  // screen are not the answer to this query yet, so the pick waits: the query
+  // is remembered and the first row of its answer is taken when it lands. A
+  // query typed past it drops the pending pick.
+  const pendingPick = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (loading || pendingPick.current === null) return;
+    if (pendingPick.current !== searchQuery) {
+      pendingPick.current = null;
+      return;
+    }
+    pendingPick.current = null;
+    if (visibleOptions.length > 0) handleSelect(visibleOptions[0].id);
+  }, [loading, searchQuery, visibleOptions, handleSelect]);
   // One column of names: a row without an icon keeps the icon's room beside
   // rows that have one, and beside the "none of these" row, which always does.
   // The branch's rule — some rows carry an icon, so the rest keep its room —
@@ -251,11 +273,17 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
               // The sheet renders inside the form it belongs to, so a bare
               // Enter here would submit that form with the field still
               // unanswered. Enter takes the first match instead — what the
-              // phone keyboard's "Go" key is asking for anyway.
+              // phone keyboard's "Go" key is asking for anyway. While the
+              // answer is still on its way it is remembered and taken when
+              // it arrives: a scanner ends the code with Enter before the
+              // search has answered.
               if (e.key !== "Enter") return;
               e.preventDefault();
-              if (!loading && visibleOptions.length > 0)
-                handleSelect(visibleOptions[0].id);
+              if (loading) {
+                pendingPick.current = searchQuery;
+                return;
+              }
+              if (visibleOptions.length > 0) handleSelect(visibleOptions[0].id);
             }}
             placeholder={searchPlaceholder}
             className="w-full h-11 md:h-10 pl-9 pr-9 bg-surface border border-border rounded-lg outline-none focus:border-primary-500 focus:bg-surface-card transition-all text-sm"
@@ -423,6 +451,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
   title,
   trigger,
   onClose,
+  onAfterSelect,
   onCreateNew,
   onSearchChange,
   error,
@@ -452,8 +481,11 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
   // closed through "create new" and the layer that door opens has taken
   // focus into its name field, the hand-back took it away again. A door
   // that opens nothing focusable (a handler that only sets a value) leaves
-  // focus nowhere, so the trigger gets it back then.
+  // focus nowhere, so the trigger gets it back then. A pick whose caller
+  // moves the focus itself is the same case: the hand-back would come after
+  // the caller's move and take it away.
   const keepFocusOnClose = React.useRef(false);
+  const afterSelect = React.useRef<(() => void) | null>(null);
   const [searchQuery, setQuery] = React.useState("");
   const setSearchQuery = (next: string) => {
     setQuery(next);
@@ -477,11 +509,33 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
     : NO_OPTIONS;
 
   const handleSelect = (id: string) => {
+    if (onAfterSelect) {
+      afterSelect.current = onAfterSelect;
+      // The caller places the focus when the panel is gone; the hand-back to
+      // the trigger would land after that and take it away.
+      keepFocusOnClose.current = true;
+    }
     onChange(id);
     setOpen(false);
     setSearchQuery("");
     if (onClose) onClose();
   };
+
+  // A close is done before this runs — the phone's sheet has already handed
+  // the focus back to its trigger, which is why the caller's move comes
+  // after it. On a wide screen the popover's own hand-back is a task of its
+  // own; `keepFocusOnClose` stops it from undoing this move.
+  React.useEffect(() => {
+    if (open) {
+      // A hand-back belongs to one close; the next close decides again.
+      keepFocusOnClose.current = false;
+      return;
+    }
+    const move = afterSelect.current;
+    if (!move) return;
+    afterSelect.current = null;
+    move();
+  }, [open]);
 
   const handleCreateNew = onCreateNew
     ? (query: string) => {

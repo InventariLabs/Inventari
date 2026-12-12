@@ -1,0 +1,256 @@
+import { api, type components } from "@/module-sdk";
+
+export type Order = components["schemas"]["OrderOut"];
+export type OrderLine = components["schemas"]["LineOut"];
+export type OrderPage =
+  components["schemas"]["KeysetPaginatedResponse_OrderRow_"];
+export type OrderCreate = components["schemas"]["OrderCreate"];
+export type OrderUpdate = components["schemas"]["OrderUpdate"];
+export type LineInput = components["schemas"]["OrderLineInput-Input"];
+export type LineUpdate = components["schemas"]["LineUpdate"];
+export type PaymentCreate = components["schemas"]["PaymentCreate"];
+export type Payment = components["schemas"]["PaymentOut"];
+export type Start = components["schemas"]["StartOut"];
+export type StartTodo = components["schemas"]["StartTodo"];
+export type PriceLine = components["schemas"]["PriceLine"];
+export type PricePage = components["schemas"]["PaginatedResponse_PriceLine_"];
+export type PriceList = components["schemas"]["PriceListOut"];
+export type PriceListIn = components["schemas"]["PriceListIn"];
+export type PriceRowIn = components["schemas"]["PriceRowIn"];
+export type PartnerSales = components["schemas"]["PartnerSalesOut"];
+export type Terms = components["schemas"]["TermsOut"];
+export type TermsIn = components["schemas"]["TermsIn"];
+export type SalesProductHit = components["schemas"]["SalesProductHit"];
+export type InvoiceData = components["schemas"]["InvoiceDataOut"];
+export type OrderImportResult = components["schemas"]["OrderImportResult"];
+export type SalesSettings = components["schemas"]["SettingsOut"];
+
+export interface OrderListParams {
+  status?: string;
+  search?: string;
+  partner_id?: string;
+  limit?: number;
+  cursor?: string;
+}
+
+export const salesApi = {
+  start: async (): Promise<Start> =>
+    (await api.get<Start>("/sales/start")).data,
+
+  orders: async (params: OrderListParams): Promise<OrderPage> =>
+    (await api.get<OrderPage>("/sales/orders", { params })).data,
+
+  order: async (id: string): Promise<Order> =>
+    (await api.get<Order>(`/sales/orders/${id}`)).data,
+
+  createOrder: async (data: OrderCreate): Promise<Order> =>
+    (await api.post<Order>("/sales/orders", data)).data,
+
+  updateOrder: async (id: string, data: OrderUpdate): Promise<Order> =>
+    (await api.patch<Order>(`/sales/orders/${id}`, data)).data,
+
+  confirm: async (
+    id: string,
+    body: { version?: number; valid_until?: string },
+  ): Promise<Order> =>
+    (await api.post<Order>(`/sales/orders/${id}/confirm`, body)).data,
+
+  reserve: async (id: string, version?: number): Promise<Order> =>
+    (await api.post<Order>(`/sales/orders/${id}/reserve`, { version })).data,
+
+  cancel: async (
+    id: string,
+    body: { version?: number; reason?: string },
+  ): Promise<Order> =>
+    (await api.post<Order>(`/sales/orders/${id}/cancel`, body)).data,
+
+  close: async (
+    id: string,
+    body: { version?: number; reason?: string },
+  ): Promise<Order> =>
+    (await api.post<Order>(`/sales/orders/${id}/close`, body)).data,
+
+  refuse: async (
+    id: string,
+    body: { version?: number; reason?: string },
+  ): Promise<Order> =>
+    (await api.post<Order>(`/sales/orders/${id}/refuse`, body)).data,
+
+  addLine: async (
+    id: string,
+    line: LineInput,
+    version?: number,
+  ): Promise<Order> =>
+    (
+      await api.post<Order>(`/sales/orders/${id}/lines`, line, {
+        params: { version },
+      })
+    ).data,
+
+  updateLine: async (
+    id: string,
+    lineId: string,
+    data: LineUpdate,
+  ): Promise<Order> =>
+    (await api.patch<Order>(`/sales/orders/${id}/lines/${lineId}`, data)).data,
+
+  removeLine: async (
+    id: string,
+    lineId: string,
+    version?: number,
+  ): Promise<Order> =>
+    (
+      await api.delete<Order>(`/sales/orders/${id}/lines/${lineId}`, {
+        params: { version },
+      })
+    ).data,
+
+  addPayment: async (id: string, data: PaymentCreate): Promise<Payment> =>
+    (await api.post<Payment>(`/sales/orders/${id}/payments`, data)).data,
+
+  invoiceData: async (id: string): Promise<InvoiceData> =>
+    (await api.get<InvoiceData>(`/sales/orders/${id}/invoice-data`)).data,
+
+  invoiceCsv: async (id: string): Promise<Blob> =>
+    (
+      await api.get<Blob>(`/sales/orders/${id}/invoice-data.csv`, {
+        responseType: "blob",
+      })
+    ).data,
+
+  pdf: async (id: string): Promise<Blob> =>
+    (
+      await api.get<Blob>(`/sales/orders/${id}/pdf`, {
+        responseType: "blob",
+      })
+    ).data,
+
+  send: async (id: string): Promise<void> => {
+    await api.post(`/sales/orders/${id}/send`);
+  },
+
+  rate: async (currency: string): Promise<{ exchange_rate: string | null }> =>
+    (
+      await api.get<{ exchange_rate: string | null }>("/sales/rate", {
+        params: { currency },
+      })
+    ).data,
+
+  prices: async (params: {
+    scope: "base" | "list" | "customer";
+    scope_id?: string;
+    q?: string;
+  }): Promise<PricePage> =>
+    (await api.get<PricePage>("/sales/prices", { params })).data,
+
+  setBasePrice: async (
+    productId: string,
+    price: string,
+    version?: number,
+  ): Promise<void> => {
+    await api.put(`/sales/prices/base/${productId}`, { price, version });
+  },
+
+  removeBasePrice: async (productId: string): Promise<void> => {
+    await api.delete(`/sales/prices/base/${productId}`);
+  },
+
+  setCustomerPrice: async (
+    partnerId: string,
+    productId: string,
+    price: string,
+    version?: number,
+  ): Promise<void> => {
+    await api.put(`/sales/prices/customers/${partnerId}/${productId}`, {
+      price,
+      version,
+    });
+  },
+
+  removeCustomerPrice: async (
+    partnerId: string,
+    productId: string,
+  ): Promise<void> => {
+    await api.delete(`/sales/prices/customers/${partnerId}/${productId}`);
+  },
+
+  priceLists: async (): Promise<{ items: PriceList[] }> =>
+    (await api.get<{ items: PriceList[] }>("/sales/price-lists")).data,
+
+  createPriceList: async (data: PriceListIn): Promise<PriceList> =>
+    (await api.post<PriceList>("/sales/price-lists", data)).data,
+
+  updatePriceList: async (id: string, data: PriceListIn): Promise<PriceList> =>
+    (await api.patch<PriceList>(`/sales/price-lists/${id}`, data)).data,
+
+  deletePriceList: async (id: string): Promise<void> => {
+    await api.delete(`/sales/price-lists/${id}`);
+  },
+
+  addPriceRow: async (id: string, data: PriceRowIn): Promise<void> => {
+    await api.post(`/sales/price-lists/${id}/rows`, data);
+  },
+
+  removePriceRow: async (id: string, rowId: string): Promise<void> => {
+    await api.delete(`/sales/price-lists/${id}/rows/${rowId}`);
+  },
+
+  terms: async (partnerId: string): Promise<Terms | null> =>
+    (await api.get<Terms | null>(`/sales/partners/${partnerId}/terms`)).data,
+
+  saveTerms: async (partnerId: string, data: TermsIn): Promise<Terms> =>
+    (await api.put<Terms>(`/sales/partners/${partnerId}/terms`, data)).data,
+
+  partnerSales: async (partnerId: string): Promise<PartnerSales> =>
+    (await api.get<PartnerSales>(`/sales/partners/${partnerId}/sales`)).data,
+
+  asLastTime: async (partnerId: string): Promise<{ lines: LineInput[] }> =>
+    (
+      await api.get<{ lines: LineInput[] }>(
+        `/sales/partners/${partnerId}/as-last-time`,
+      )
+    ).data,
+
+  products: async (
+    q: string,
+    partnerId?: string,
+  ): Promise<{ items: SalesProductHit[] }> =>
+    (
+      await api.get<{ items: SalesProductHit[] }>("/sales/products/search", {
+        params: { q, partner_id: partnerId },
+      })
+    ).data,
+
+  settings: async (): Promise<SalesSettings> =>
+    (await api.get<SalesSettings>("/sales/settings")).data,
+
+  saveSettings: async (dispatchLocationId: string | null): Promise<void> => {
+    await api.put("/sales/settings", {
+      dispatch_location_id: dispatchLocationId,
+    });
+  },
+
+  analyzeImport: async (
+    file: File,
+  ): Promise<{ headers: string[]; total_rows: number }> => {
+    const form = new FormData();
+    form.append("file", file);
+    return (
+      await api.post<{ headers: string[]; total_rows: number }>(
+        "/sales/orders/import/analyze",
+        form,
+      )
+    ).data;
+  },
+
+  importOrders: async (
+    file: File,
+    mapping: Record<string, string>,
+  ): Promise<OrderImportResult> => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("mapping", JSON.stringify(mapping));
+    return (await api.post<OrderImportResult>("/sales/orders/import", form))
+      .data;
+  },
+};

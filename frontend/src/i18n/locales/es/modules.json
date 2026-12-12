@@ -43,6 +43,10 @@
       "name": "Alquileres",
       "description": "Reserva equipos para un periodo, entrégalos y recíbelos de vuelta."
     },
+    "sales": {
+      "name": "Ventas",
+      "description": "Ofertas y pedidos que reservan la mercancía mediante una salida, precios de clientes, envíos parciales y pagos."
+    },
     "example_widgets": {
       "name": "Widgets de ejemplo",
       "description": "Módulo de referencia que demuestra los patrones de módulos de Inventari: gestione widgets simples con nombre, color y cantidad."

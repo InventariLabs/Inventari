@@ -188,6 +188,28 @@ const DYNAMIC_ALLOWLIST = [
   { ns: "rentals", prefix: "detail.condition" },
   { ns: "rentals", prefix: "calendar.legend" },
   { ns: "rentals", prefix: "guide.steps" },
+  // sales: the view row, the badge for each state an order is in and each way
+  // of paying, the list's status and origin filters, the start screen's work
+  // kinds and filters, the document, price-source and reserve labels, and the
+  // guide's steps, rules and sheet columns are read one label per value the
+  // API or a list carries.
+  { ns: "sales", prefix: "tabs" },
+  { ns: "sales", prefix: "state" },
+  { ns: "sales", prefix: "payment" },
+  { ns: "sales", prefix: "todo" },
+  { ns: "sales", prefix: "todoBadge" },
+  { ns: "sales", prefix: "start.filters" },
+  { ns: "sales", prefix: "orders.statuses" },
+  { ns: "sales", prefix: "orders.origin" },
+  { ns: "sales", prefix: "documents" },
+  { ns: "sales", prefix: "lines.source" },
+  { ns: "sales", prefix: "lines.reserve" },
+  { ns: "sales", prefix: "detail.endedBy" },
+  { ns: "sales", prefix: "end" },
+  { ns: "sales", prefix: "import.fields" },
+  { ns: "sales", prefix: "guide.steps" },
+  { ns: "sales", prefix: "guide.rules" },
+  { ns: "sales", prefix: "guide.csvColumns" },
   // StockLotsPage: t(`...lots.setTo.${status}`) — one menu entry per state a
   // batch can be moved into.
   { ns: "inventory", prefix: "lots.setTo" },

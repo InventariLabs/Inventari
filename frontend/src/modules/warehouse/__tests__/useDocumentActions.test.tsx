@@ -241,6 +241,42 @@ describe("useDocumentActions backorder toast", () => {
     );
   });
 
+  it("names a draft backorder by its kind, not by its raw identifier", () => {
+    const { result } = renderHook(
+      () =>
+        useDocumentActions({
+          docId: "doc-1",
+          duplicateMutation: { mutateAsync: vi.fn() },
+          confirmMutation: stubMutation(),
+          postNowMutation: stubMutation(),
+          completeMutation: resolvingCompleteMutation({
+            generated_backorder_id: "bo-1",
+            generated_backorder_number: "DRAFT-7FFC907ABBAB",
+            type: "IN",
+          }),
+          cancelMutation: stubMutation(),
+          deleteMutation: stubMutation(),
+          undoMutation: stubMutation(),
+        }),
+      { wrapper },
+    );
+
+    act(() => {
+      result.current.handleComplete({
+        lines: [{ line_id: "l1", done_quantity: 1 }],
+      });
+    });
+
+    expect(toast.success).toHaveBeenCalledWith(
+      expect.stringMatching(/Backorder .+ – draft BBAB created/),
+      expect.anything(),
+    );
+    expect(toast.success).not.toHaveBeenCalledWith(
+      expect.stringContaining("DRAFT-"),
+      expect.anything(),
+    );
+  });
+
   it("shows the plain completed toast when no backorder was created", () => {
     const { result } = renderHook(
       () =>

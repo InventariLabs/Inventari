@@ -109,6 +109,37 @@ describe("DocumentMetadataGrid references", () => {
     expect(screen.queryByText("Purchase order")).toBeNull();
   });
 
+  it("names a draft backorder by its kind, not by its raw identifier", () => {
+    const spoken: unknown[] = [];
+    render(
+      <MemoryRouter>
+        <DocumentMetadataGrid
+          doc={receipt({
+            generated_backorder_id: "bo-1",
+            generated_backorder_number: "DRAFT-7FFC907ABBAB",
+          })}
+          isDraft={false}
+          partners={[]}
+          notesEditValue={null}
+          onNotesChange={() => {}}
+          onNotesBlur={() => {}}
+          onPartnerChange={() => {}}
+          formatDate={() => "2026-11-19"}
+          formatDateTime={() => "2026-11-19 09:00"}
+          t={(key, options) => {
+            if (key === "warehouse:backorder.createdBanner")
+              spoken.push(options?.number);
+            return key === "warehouse:draftTitle"
+              ? `draft ${String(options?.suffix)}`
+              : key;
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(spoken).toContain("draft BBAB");
+  });
+
   it("names a stock take's reference in words and links to its report", () => {
     renderGrid(
       receipt({ type: "INTERNAL_IN", external_reference: `stock_take:${ID}` }),

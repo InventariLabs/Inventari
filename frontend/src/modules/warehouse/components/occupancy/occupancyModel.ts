@@ -1,5 +1,4 @@
 import type { PutawayOccupancyOverview } from "@/modules/warehouse/api/putaway";
-import { formatQuantityLocale } from "@/utils/formatters";
 import { LOCATION_PATH_SEPARATOR } from "@/utils/helpers";
 
 export type OccupancyNode = PutawayOccupancyOverview["nodes"][number];
@@ -63,14 +62,6 @@ export function hitsAt(
 export function onlyProduct(cell: OccupancyCell): OccupancyEntry | null {
   if (cell.products !== 1) return null;
   return cell.entries.find((entry) => Number(entry.quantity) > 0) ?? null;
-}
-
-/** "50 pcs": what a search found on a shelf, as it is printed. */
-export function hitQuantity(hit: {
-  quantity: string;
-  unit: string | null;
-}): string {
-  return `${formatQuantityLocale(hit.quantity)} ${hit.unit ?? ""}`.trim();
 }
 
 /**

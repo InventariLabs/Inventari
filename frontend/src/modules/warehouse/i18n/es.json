@@ -1823,7 +1823,8 @@
       "expired": "Esta propuesta ya no vale: la ubicación se llenó o la reserva se vació. No se movió nada.",
       "done": "Repuesto — {{number}} registrado",
       "awaitingApproval": "{{number}} espera aprobación; la mercancía se mueve al aprobarse",
-      "failed": "No se pudo registrar el traslado."
+      "failed": "No se pudo registrar el traslado.",
+      "loadFailed": "No se pudo cargar la propuesta de reposición."
     }
   },
   "shipping": {

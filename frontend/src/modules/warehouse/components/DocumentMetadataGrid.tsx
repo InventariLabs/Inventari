@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import type { PartnerOption } from "@/hooks/usePartnerPicker";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 import { useDocumentReference } from "@/modules/warehouse/lib/documentReference";
+import { documentTitle } from "@/modules/warehouse/lib/documentTitle";
 import {
   documentApprover,
   documentConfirmation,
@@ -404,7 +405,10 @@ export function DocumentMetadataGrid({
           <div>
             <p className="text-xs text-on-muted mb-0.5">
               {t("warehouse:backorder.createdBanner", {
-                number: doc.generated_backorder_number ?? "",
+                number: documentTitle(t, {
+                  number: doc.generated_backorder_number ?? "",
+                  type: doc.type,
+                }),
               })}
             </p>
             <Link
