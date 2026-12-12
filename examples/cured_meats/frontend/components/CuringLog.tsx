@@ -1,8 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Card, Input } from "@/module-sdk";
 import type { SlotDataMap } from "@/module-sdk";
-import { MODULE, addReading, ownFields, type LogEntry } from "../curing";
+import {
+  MODULE,
+  addReading,
+  ownFields,
+  readLog,
+  type LogEntry,
+} from "../curing";
 
 /**
  * The batch's log: what production announced (started, a portion, finished)
@@ -17,14 +23,66 @@ export default function CuringLog({
   const { t } = useTranslation(MODULE);
   const { order } = data;
   const own = ownFields(order.meta_data);
-  const [log, setLog] = useState<LogEntry[]>(
-    Array.isArray(own.log) ? (own.log as LogEntry[]) : [],
-  );
+  const isCured = "log" in own;
+  // Production's events land in the order's own fields, so they arrive with a
+  // refreshed order after a start, a portion or a finish. Follow that copy
+  // instead of keeping the one from the first render, which left a started
+  // batch reading "Nothing logged yet" until the page was reloaded.
+  const announced = Array.isArray(own.log) ? (own.log as LogEntry[]) : null;
+  const [log, setLog] = useState<LogEntry[]>(announced ?? []);
+  useEffect(() => {
+    if (announced) setLog(announced);
+  }, [announced]);
+
+  // The order refreshes before production's outbox has delivered the event,
+  // so a started batch can still read empty. Read the log from the module
+  // once the batch moves and keep asking until what the order says happened
+  // is in it; a run's page is open for minutes, not milliseconds.
+  const status = order.status;
+  const portions = order.portions?.length ?? 0;
+  useEffect(() => {
+    if (!isCured || status === "DRAFT" || status === "CANCELLED") return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let attempts = 0;
+
+    const caughtUp = (entries: LogEntry[]): boolean => {
+      const count = (event: string) =>
+        entries.filter((entry) => entry.event === event).length;
+      if (count("batch_started") === 0) return false;
+      if (count("portion_added") < portions) return false;
+      if (status === "COMPLETED" && count("batch_finished") === 0) return false;
+      return true;
+    };
+
+    const refresh = async () => {
+      try {
+        const entries = await readLog(order.id);
+        if (cancelled) return;
+        setLog(entries);
+        if (!caughtUp(entries) && attempts < 5) {
+          attempts += 1;
+          timer = setTimeout(() => void refresh(), 2000);
+        }
+      } catch {
+        if (cancelled || attempts >= 5) return;
+        attempts += 1;
+        timer = setTimeout(() => void refresh(), 2000);
+      }
+    };
+
+    void refresh();
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [isCured, order.id, status, portions]);
+
   const [temperature, setTemperature] = useState("");
   const [note, setNote] = useState("");
   const [failed, setFailed] = useState(false);
 
-  if (!("log" in own)) return null;
+  if (!isCured) return null;
 
   const add = async () => {
     setFailed(false);

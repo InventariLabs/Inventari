@@ -33,6 +33,13 @@ export async function saveSettings(
   await api.put(`/cured-meats/recipes/${recipeId}`, settings);
 }
 
+export async function readLog(batchId: string): Promise<LogEntry[]> {
+  const response = await api.get<{ log: LogEntry[] }>(
+    `/cured-meats/batches/${batchId}`,
+  );
+  return response.data.log;
+}
+
 export async function addReading(
   batchId: string,
   temperatureC: string,

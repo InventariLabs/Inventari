@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Card, Input } from "@/module-sdk";
+import { Button, Card, Input, extractApiError } from "@/module-sdk";
 import type { SlotDataMap } from "@/module-sdk";
 import { MODULE, ownFields, saveSettings } from "../curing";
 
@@ -36,9 +36,11 @@ export default function CuringCalculator({
         salt_g_per_kg: saltPerKg,
       });
       setMessage(t("calculator.saved"));
-    } catch {
+    } catch (error) {
       setFailed(true);
-      setMessage(t("calculator.saveFailed"));
+      // The server answers a limit with its own sentence ("at most 30 g per
+      // kg"); show it rather than offer a retry that is refused the same way.
+      setMessage(extractApiError(error, t("calculator.saveFailed")));
     }
   };
 

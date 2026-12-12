@@ -392,6 +392,15 @@ class TestACuredBatchFromTheScale:
             'reading',
         ]
 
+        async def _read_back(db: AsyncSession) -> list[str]:
+            read = await router.get_batch_log(made.batch_id, db=db, org_id=org)
+            return [str(entry['event']) for entry in read.log]
+
+        assert run_in_async_session(async_engine_fixture, _read_back) == [
+            'batch_started',
+            'reading',
+        ]
+
     def test_a_batch_that_was_not_made_with_the_calculator_has_no_log(
         self,
         async_engine_fixture: AsyncEngine,

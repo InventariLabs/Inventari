@@ -133,6 +133,21 @@ async def make_batch(
     return MadeBatch(batch_id=batch_id, salt_g=salt)
 
 
+@router.get('/batches/{batch_id}', response_model=Log)
+async def get_batch_log(
+    batch_id: UUID,
+    db: AsyncSession = Depends(get_async_db),
+    org_id: UUID = Depends(require_org),
+) -> Log:
+    """The batch's log as production stores it, events and readings alike."""
+    own = await maker_api.get_module_data_async(db, org_id, 'batch', batch_id, MODULE)
+    if not own:
+        raise ValidationException(
+            get_module_error_message(MODULE, 'not_a_cured_batch'), field='batch_id'
+        )
+    return Log(log=list(own.get('log', [])))
+
+
 @router.post('/batches/{batch_id}/readings', response_model=Log)
 async def add_reading(
     batch_id: UUID,
