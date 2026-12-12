@@ -1,8 +1,14 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "@/test/mocks/server";
 import CreateApiKeyModal from "../components/CreateApiKeyModal";
 
@@ -27,7 +33,7 @@ const capabilities = (scopes: string[]) => ({
   scopes: scopes.map((name) => ({ name, permissions: ["printing:agent"] })),
 });
 
-function renderModal(onSubmit = vi.fn()) {
+function renderModal(onSubmit = vi.fn(), onCancel = vi.fn()) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -36,7 +42,7 @@ function renderModal(onSubmit = vi.fn()) {
       <CreateApiKeyModal
         isLoading={false}
         onSubmit={onSubmit}
-        onCancel={vi.fn()}
+        onCancel={onCancel}
       />
     </QueryClientProvider>,
   );
@@ -242,5 +248,57 @@ describe("CreateApiKeyModal", () => {
     expect(
       screen.queryByText(/could not be loaded, so no key can be issued/i),
     ).not.toBeInTheDocument();
+  });
+
+  describe("leaving a filled-in form", () => {
+    beforeEach(() => {
+      server.use(
+        http.get("/api/v1/api-keys/capabilities", () =>
+          HttpResponse.json(capabilities([])),
+        ),
+      );
+    });
+
+    it("closes at once while nothing was entered", async () => {
+      const onCancel = vi.fn();
+      renderModal(vi.fn(), onCancel);
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(onCancel).toHaveBeenCalledOnce();
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
+
+    it("asks before Escape throws away a typed name, and closes on Discard", async () => {
+      const onCancel = vi.fn();
+      renderModal(vi.fn(), onCancel);
+      await userEvent.type(screen.getByRole("textbox"), "garage printer");
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+      expect(onCancel).not.toHaveBeenCalled();
+
+      await userEvent.click(screen.getByRole("button", { name: "Discard" }));
+      expect(onCancel).toHaveBeenCalledOnce();
+    });
+
+    it("asks before a tap on the backdrop or Cancel throws it away", async () => {
+      const onCancel = vi.fn();
+      renderModal(vi.fn(), onCancel);
+      await userEvent.type(screen.getByRole("textbox"), "garage printer");
+
+      const backdrop = screen.getByRole("dialog").parentElement as HTMLElement;
+      fireEvent.mouseDown(backdrop);
+      fireEvent.click(backdrop);
+      expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+      await userEvent.click(
+        screen.getByRole("button", { name: "Keep editing" }),
+      );
+
+      await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+      expect(onCancel).not.toHaveBeenCalled();
+    });
   });
 });

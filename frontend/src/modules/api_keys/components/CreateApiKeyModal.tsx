@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { Checkbox } from "@/module-sdk";
 import { Sheet, SheetActions } from "@/components/ui/Sheet";
+import { DiscardDraftDialog, useDiscardGuard } from "@/module-sdk";
 import { QueryFailure } from "@/components/ui/QueryResult";
 import { useApiKeyCapabilities } from "../hooks/useApiKeys";
 import { usePermissionLabel } from "@/modules/shared/hooks/permissionLabel";
@@ -141,6 +142,13 @@ export default function CreateApiKeyModal({
   // `null` until the reader ticks something: until then the ticks show the
   // default set, read off the server once it has answered.
   const [picked, setPicked] = useState<Set<string> | null>(null);
+  // Anything the reader has set — a name, an expiry, a scope, a ticked
+  // permission — is work: the key is issued once and cannot be reopened.
+  const discard = useDiscardGuard(
+    name.trim() !== "" || expiry !== "never" || scope !== "" || picked !== null,
+    onCancel,
+    t("form.title"),
+  );
   const capabilitiesQuery = useApiKeyCapabilities();
   const capabilities = capabilitiesQuery.data;
   const scopes = capabilities?.scopes ?? [];
@@ -181,7 +189,7 @@ export default function CreateApiKeyModal({
   };
 
   return (
-    <Sheet open onClose={onCancel} aria-label={t("form.title")}>
+    <Sheet open onClose={discard.requestClose} aria-label={t("form.title")}>
       <form
         className="flex flex-col flex-1 overflow-hidden"
         onSubmit={handleSubmit}
@@ -251,7 +259,7 @@ export default function CreateApiKeyModal({
         </div>
 
         <SheetActions className="px-6 pb-6">
-          <Button type="button" variant="ghost" onClick={onCancel}>
+          <Button type="button" variant="ghost" onClick={discard.requestClose}>
             {t("common:form.cancel")}
           </Button>
           <Button type="submit" isLoading={isLoading} disabled={!canSubmit}>
@@ -259,6 +267,7 @@ export default function CreateApiKeyModal({
           </Button>
         </SheetActions>
       </form>
+      <DiscardDraftDialog {...discard.dialogProps} />
     </Sheet>
   );
 }

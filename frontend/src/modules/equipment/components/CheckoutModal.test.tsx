@@ -628,3 +628,58 @@ describe("CheckoutModal — a refusal is read in the dialog", () => {
     );
   });
 });
+
+describe("CheckoutModal — leaving a filled-in dialog", () => {
+  it("closes at once when nothing was entered", async () => {
+    mockDirectories();
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    render(<CheckoutModal item={makeItem()} onClose={onClose} />);
+    await screen.findByLabelText(/assigned to \(name\)/i);
+
+    await user.keyboard("{Escape}");
+
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("asks before Escape throws away the typed assignee, and closes on Discard", async () => {
+    mockDirectories();
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    render(<CheckoutModal item={makeItem()} onClose={onClose} />);
+    await user.type(
+      await screen.findByLabelText(/assigned to \(name\)/i),
+      "Jan Test",
+    );
+
+    await user.keyboard("{Escape}");
+
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("asks before Cancel throws it away, and keeps the typed name on Keep editing", async () => {
+    mockDirectories();
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    render(<CheckoutModal item={makeItem()} onClose={onClose} />);
+    await user.type(
+      await screen.findByLabelText(/assigned to \(name\)/i),
+      "Jan Test",
+    );
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Keep editing" }),
+    );
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/assigned to \(name\)/i)).toHaveValue(
+      "Jan Test",
+    );
+  });
+});

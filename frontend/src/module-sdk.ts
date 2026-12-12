@@ -126,6 +126,10 @@ export { placeListPanel, type ListPanelPlace } from "@/lib/listPanelPlacement";
 export { useActiveProfile } from "@/hooks/useActiveProfile";
 // A form holding typed work asks before a tab or the palette leaves it.
 export { useFormGuard } from "@/hooks/useFormGuard";
+// A sheet or dialog with typed work in it asks before Escape, a tap beside it
+// or its close button throws that away; the dialog renders the question.
+export { useDiscardGuard } from "@/hooks/useDiscardGuard";
+export { DiscardDraftDialog } from "@/components/ui/DiscardDraftDialog";
 // A list read that stays quiet while its module is switched off, or while the
 // organization's module set is still loading.
 export { useModuleQuery } from "@/hooks/queries/useModuleQuery";

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { DateInput } from "@/components/ui/DateInput";
 import { Textarea } from "@/components/ui/Textarea";
+import { DiscardDraftDialog, useDiscardGuard } from "@/module-sdk";
 import { Select } from "@/components/ui/Select";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import {
@@ -54,6 +55,20 @@ export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
   // Campaign scope — ALL / STORAGE / CATEGORY plus the filter id.
   const [scopeType, setScopeType] = useState<ScopeType>("ALL");
   const [scopeFilterId, setScopeFilterId] = useState<string>("");
+
+  // What the reader has typed or chosen is work: Escape, a click outside, the
+  // close button and Cancel all ask before dropping it. The reminder opens on
+  // 3 days, so it only counts once it has moved.
+  const discard = useDiscardGuard(
+    name.trim() !== "" ||
+      description.trim() !== "" ||
+      deadline !== "" ||
+      reminderDays !== "3" ||
+      emailSubject.trim() !== "" ||
+      scopeType !== "ALL",
+    onClose,
+    t("attestation.createTitle", "New attestation"),
+  );
 
   // Pull categories so the operator can narrow the scope; the equipment-owned
   // storages (tagged ``equipment``) are searched in their own picker.
@@ -108,7 +123,7 @@ export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
 
   // ui/Dialog rather than a fixed z-[100] overlay.
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && discard.requestClose()}>
       <DialogContent className="w-full max-w-md sm:max-w-lg lg:max-w-xl gap-0 p-0 rounded-T-3xl sm:rounded-2xl max-h-[90vh] flex flex-col overflow-hidden">
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 space-y-4 pt-3">
           <DialogHeader>
@@ -272,7 +287,7 @@ export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="outline" onClick={onClose}>
+            <Button variant="outline" onClick={discard.requestClose}>
               {t("common.cancel", "Cancel")}
             </Button>
             <Button
@@ -290,6 +305,7 @@ export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
             </Button>
           </div>
         </div>
+        <DiscardDraftDialog {...discard.dialogProps} />
       </DialogContent>
     </Dialog>
   );

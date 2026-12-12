@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { DateInput } from "@/components/ui/DateInput";
 import { Textarea } from "@/components/ui/Textarea";
+import { DiscardDraftDialog, useDiscardGuard } from "@/module-sdk";
 import {
   Dialog,
   DialogContent,
@@ -87,6 +88,21 @@ export function MaintenanceLogModal({
     }
   }, [timezone]);
 
+  // Everything the reader has filled in is work: Escape, a click outside, the
+  // close button and Cancel all ask before dropping it. The date opens on
+  // today, so it only counts once it has moved off it.
+  const discard = useDiscardGuard(
+    form.maintenance_type !== "" ||
+      form.title.trim() !== "" ||
+      form.description.trim() !== "" ||
+      form.cost !== "" ||
+      form.performed_by.trim() !== "" ||
+      form.next_maintenance_at !== "" ||
+      form.performed_at !== todayInZone(timezone),
+    onClose,
+    t("maintenance.add_log"),
+  );
+
   // The button stays live and answers on press: a missing answer is named by a
   // toast, text at the field and `aria-invalid`.
   // A repair filed today on an asset that is still available leaves it
@@ -147,7 +163,7 @@ export function MaintenanceLogModal({
   // retained: form body has min-h-0 flex-1 overflow-y-auto so the action
   // buttons always stay inside the viewport on small screens.
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
+    <Dialog open onOpenChange={(o) => !o && discard.requestClose()}>
       <DialogContent
         className="w-full max-w-md sm:max-w-lg lg:max-w-xl gap-0 p-0 rounded-t-3xl sm:rounded-2xl max-h-[90vh] flex flex-col overflow-hidden"
         data-testid="maintenance-modal-card"
@@ -280,7 +296,7 @@ export function MaintenanceLogModal({
             <Button
               type="button"
               variant="outline"
-              onClick={onClose}
+              onClick={discard.requestClose}
               disabled={createMutation.isPending}
             >
               {t("common:actions.cancel", "Cancel")}
@@ -293,6 +309,7 @@ export function MaintenanceLogModal({
             </Button>
           </SheetActions>
         </form>
+        <DiscardDraftDialog {...discard.dialogProps} />
       </DialogContent>
     </Dialog>
   );
