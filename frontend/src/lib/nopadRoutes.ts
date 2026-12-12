@@ -5,7 +5,7 @@
  * The shell and the module shell both read this list: the first gives the page
  * its height, the second lets the screen grow into it.
  */
-export const NOPAD_ROUTE_PREFIXES = ["/inventory/scan", "/scan"] as const;
+const NOPAD_ROUTE_PREFIXES = ["/inventory/scan", "/scan"] as const;
 
 export const isNopadRoute = (pathname: string) =>
   NOPAD_ROUTE_PREFIXES.some((prefix) => pathname.startsWith(prefix));

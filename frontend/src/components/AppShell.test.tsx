@@ -847,22 +847,22 @@ describe("AppShell — a new screen opens at its top", () => {
 });
 
 /**
- * The shell and the module shell above the scanner must hand it a definite
- * height: the panel used to be a window tall on top of the app bar, the module
- * tabs and the page title, so at 1920x1080 it ran 152px past the fold and the
- * page scrolled 216px. jsdom has no layout, so this pins the chain that gives
- * it the room left — the measurement comes from a real window.
+ * The shell and the module shell above the scanner hand it a definite height:
+ * the panel takes what the app bar, the module tabs and the page title leave,
+ * so at 1920x1080 it ends at the fold. jsdom has no layout, so this pins the
+ * chain that gives it the room left — the measurement comes from a real
+ * window.
  */
 describe("AppShell — the scanner takes the room left under the page title", () => {
   const realObserver = globalThis.ResizeObserver;
 
   beforeEach(() => {
     // The module tabs measure their scroller; jsdom has no ResizeObserver.
-    globalThis.ResizeObserver = class {
+    globalThis.ResizeObserver = class implements ResizeObserver {
       observe() {}
       unobserve() {}
       disconnect() {}
-    } as unknown as typeof ResizeObserver;
+    };
     modulesState.enabledModules = ["inventory"];
     modulesState.focusModule = null;
     modulesState.focusStatus = "ready";
