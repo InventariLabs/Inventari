@@ -27,7 +27,8 @@
     "start": "Start",
     "orders": "Aufträge",
     "prices": "Preise",
-    "import": "Import"
+    "import": "Import",
+    "report": "Umsatz & Marge"
   },
   "state": {
     "late": "Verspätet",
@@ -347,6 +348,14 @@
       "invoice": {
         "title": "In Ihrem Programm fakturieren",
         "body": "Kopieren Sie die Auftragsdaten oder laden Sie die CSV, stellen Sie dort die Rechnung aus und tragen Sie die Nummer am Auftrag ein."
+      },
+      "report": {
+        "title": "Umsatz und Marge ansehen",
+        "body": "Umsatz & Marge zeigt einen Zeitraum je Produkt und je Kunde, mit CSV. Dafür braucht es das Recht, Kosten und Marge zu sehen."
+      },
+      "consignment": {
+        "title": "Mit einem Kommissionspartner abrechnen",
+        "body": "Auf der Registerkarte Verkauf des Partners eintragen, was von der Ware bei ihm übrig ist, und „Verkauftes abrechnen“ drücken. So entstehen der Auftrag und sein WZ zu den Preisen des Partners."
       }
     },
     "rulesTitle": "Gut zu wissen",
@@ -356,7 +365,8 @@
       "shipped": "Was geliefert wurde, lässt sich nicht ändern oder entfernen; Sie können den Auftrag abschließen und den Rest fallen lassen.",
       "approval": "Ein von Genehmigungen gehaltener Lieferschein erscheint als reserviert und wartet auf Genehmigung.",
       "import": "Ein Import antwortet einmal mit dem Angelegten und Abgelehnten; pro Zeile wird nichts gemailt.",
-      "link": "Ein Auftrag vom Kunden wartet auf Sie; bis zur Bestätigung wird nichts für ihn gehalten."
+      "link": "Ein Auftrag vom Kunden wartet auf Sie; bis zur Bestätigung wird nichts für ihn gehalten.",
+      "cost": "Ein Versand mit unbekannten Kosten oder in anderer Währung zählt zum Umsatz, aber nicht zur Marge. Leistungen und Gebühren erhöhen die Marge nie."
     },
     "csvTitle": "Die Tabelle für den Auftragsimport",
     "csvIntro": "Eine einfache CSV oder Tabelle mit Kopfzeile; Sie ordnen die Spalten zu. Eine Zeile ist eine Position eines Auftrags.",
@@ -371,7 +381,55 @@
       "promised_date": "zugesagter Termin, etwa 2026-12-24 oder 24.12.2026"
     },
     "invoiceCsv": "Die CSV eines Auftrags hat eine Zeile je Position und diese Spalten in dieser Reihenfolge: order_number, customer_order_number, currency, customer_name, customer_tax_id, customer_email, customer_address, delivery_address, line, product_code, description, is_service, quantity_ordered, quantity_shipped, unit, unit_price_net, discount_percent, tax_rate_percent, line_net, line_tax, line_gross.",
-    "open": "Verkauf öffnen"
+    "open": "Verkauf öffnen",
+    "reportCsv": "Spalten der Berichts-CSV: date, order_number, customer_name, description, is_service, quantity, unit, sales_net, cost_of_goods, margin, currency. Kosten und Marge bleiben leer, wenn die Kosten unbekannt sind."
   },
-  "guardName": "Das Auftragsformular"
+  "guardName": "Das Auftragsformular",
+  "report": {
+    "title": "Umsatz und Marge",
+    "subtitle": "Nettobeträge. Gezählt wird, was im gewählten Zeitraum das Lager verlassen hat.",
+    "period": "Zeitraum",
+    "lastTwelve": "Letzte 12 Monate",
+    "csv": "CSV herunterladen",
+    "sales": "Umsatz",
+    "ofWithoutCost": "davon {{amount}} ohne bekannte Kosten",
+    "ofServices": "davon {{amount}} Leistungen",
+    "costOfGoods": "Wareneinsatz",
+    "cost": "Kosten",
+    "costNote": "aus den Chargen des WZ",
+    "margin": "Marge",
+    "marginNote": "auf Waren mit bekannten Kosten, ohne Leistungen",
+    "owedNow": "Jetzt fällig",
+    "customers_one": "{{count}} Kunde",
+    "customers_other": "{{count}} Kunden",
+    "byProduct": "Nach Produkt",
+    "byCustomer": "Nach Kunde",
+    "customer": "Kunde",
+    "service": "Leistung",
+    "noCost": "keine Kosten",
+    "orders_one": "{{count}} Auftrag",
+    "orders_other": "{{count}} Aufträge",
+    "footnote": "Die Marge eines Kunden wird aus Waren mit bekannten Kosten berechnet; Leistungen erhöhen sie nicht.",
+    "empty": "In diesem Zeitraum wurde nichts versandt",
+    "emptyHint": "Umsätze erscheinen hier, sobald ein WZ eines Auftrags abgeschlossen ist.",
+    "noAccess": "Kein Zugriff auf die Marge",
+    "noAccessHint": "Dieser Bericht braucht das Recht, Kosten und Marge zu sehen."
+  },
+  "held": {
+    "title": "Ware beim Partner",
+    "place": "Ort",
+    "lastSettled": "zuletzt abgerechnet {{date}}",
+    "bring": "Ware bringen",
+    "onRecord": "Laut Bestand",
+    "left": "Übrig",
+    "leftOf": "Übrig: {{name}}",
+    "sold": "Verkauft",
+    "priceOf": "Preis: {{name}}",
+    "empty": "Laut Bestand liegt an diesem Ort nichts.",
+    "total": "Summe netto",
+    "totalFromList": "Summe netto, Preisliste „{{name}}“",
+    "explain": "Die Ware im Regal des Partners gehört dir und zählt zum Bestand. Die Abrechnung legt einen Auftrag an und bucht das Verkaufte mit einem WZ aus dem Regal aus; der Rest bleibt.",
+    "settle": "Verkauftes abrechnen",
+    "settled": "Das Verkaufte ist abgerechnet"
+  }
 }

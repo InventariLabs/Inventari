@@ -27,7 +27,8 @@
     "start": "Start",
     "orders": "Orders",
     "prices": "Prices",
-    "import": "Import"
+    "import": "Import",
+    "report": "Sales & margin"
   },
   "state": {
     "late": "Late",
@@ -347,6 +348,14 @@
       "invoice": {
         "title": "Invoice in your program",
         "body": "Copy the order's data or take the CSV, issue the invoice there, and write its number back on the order."
+      },
+      "report": {
+        "title": "See sales and margin",
+        "body": "Sales & margin shows a period per product and per customer, with CSV. It needs the permission to see cost and margin."
+      },
+      "consignment": {
+        "title": "Settle with a partner who sells on commission",
+        "body": "On the partner's Sales tab, type what remains of the goods they hold and press “Settle what sold”. It writes the order and its WZ at the partner's prices."
       }
     },
     "rulesTitle": "Good to know",
@@ -356,7 +365,8 @@
       "shipped": "What has shipped cannot be changed or removed; you can still close the order and let the rest go.",
       "approval": "A WZ held by approvals shows as reserved and waiting for approval.",
       "import": "An import answers once with what was made and what was refused; nothing is mailed per row.",
-      "link": "An order that comes from the customer waits for you; nothing is reserved for it until you confirm."
+      "link": "An order that comes from the customer waits for you; nothing is reserved for it until you confirm.",
+      "cost": "A shipment whose cost is unknown, or in another currency, counts in sales but not in the margin. Services and fees never raise the margin."
     },
     "csvTitle": "The sheet for importing orders",
     "csvIntro": "A plain CSV or spreadsheet with a header row; you say which column is which. One row is one line of an order.",
@@ -371,7 +381,55 @@
       "promised_date": "delivery date, written as 2026-12-24 or 24.12.2026"
     },
     "invoiceCsv": "The CSV you take from an order has one row per line and these columns, in this order: order_number, customer_order_number, currency, customer_name, customer_tax_id, customer_email, customer_address, delivery_address, line, product_code, description, is_service, quantity_ordered, quantity_shipped, unit, unit_price_net, discount_percent, tax_rate_percent, line_net, line_tax, line_gross.",
-    "open": "Open Sales"
+    "open": "Open Sales",
+    "reportCsv": "Report CSV columns: date, order_number, customer_name, description, is_service, quantity, unit, sales_net, cost_of_goods, margin, currency. Cost and margin are empty where the cost is not known."
   },
-  "guardName": "The order form"
+  "guardName": "The order form",
+  "report": {
+    "title": "Sales and margin",
+    "subtitle": "Net amounts. What was shipped in the chosen period counts.",
+    "period": "Period",
+    "lastTwelve": "Last 12 months",
+    "csv": "Download CSV",
+    "sales": "Sales",
+    "ofWithoutCost": "of which {{amount}} without a known cost",
+    "ofServices": "of which {{amount}} services",
+    "costOfGoods": "Cost of goods sold",
+    "cost": "Cost",
+    "costNote": "from the batches the WZ took",
+    "margin": "Margin",
+    "marginNote": "on goods of known cost, without services",
+    "owedNow": "Owed now",
+    "customers_one": "{{count}} customer",
+    "customers_other": "{{count}} customers",
+    "byProduct": "By product",
+    "byCustomer": "By customer",
+    "customer": "Customer",
+    "service": "service",
+    "noCost": "no cost",
+    "orders_one": "{{count}} order",
+    "orders_other": "{{count}} orders",
+    "footnote": "A customer's margin is worked out on goods of known cost; services don't raise it.",
+    "empty": "Nothing was shipped in this period",
+    "emptyHint": "Sales appear here once a WZ of an order is completed.",
+    "noAccess": "You don't have access to margin",
+    "noAccessHint": "This report needs the permission to see cost and margin."
+  },
+  "held": {
+    "title": "Goods at the partner",
+    "place": "Location",
+    "lastSettled": "last settled {{date}}",
+    "bring": "Bring goods",
+    "onRecord": "Per records",
+    "left": "Remaining",
+    "leftOf": "Remaining: {{name}}",
+    "sold": "Sold",
+    "priceOf": "Price: {{name}}",
+    "empty": "The records show nothing at this location.",
+    "total": "Total net",
+    "totalFromList": "Total net, price list “{{name}}”",
+    "explain": "The goods at the partner are yours and count as stock. Settling writes an order and ships what sold from their location with a WZ; the rest stays.",
+    "settle": "Settle what sold",
+    "settled": "What sold is settled"
+  }
 }

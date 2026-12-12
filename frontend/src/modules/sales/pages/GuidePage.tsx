@@ -33,6 +33,16 @@ const STEPS = [
     title: "guide.steps.invoice.title",
     body: "guide.steps.invoice.body",
   },
+  {
+    id: "consignment",
+    title: "guide.steps.consignment.title",
+    body: "guide.steps.consignment.body",
+  },
+  {
+    id: "report",
+    title: "guide.steps.report.title",
+    body: "guide.steps.report.body",
+  },
 ] as const;
 const RULES = [
   { id: "net", key: "guide.rules.net" },
@@ -41,6 +51,7 @@ const RULES = [
   { id: "approval", key: "guide.rules.approval" },
   { id: "import", key: "guide.rules.import" },
   { id: "link", key: "guide.rules.link" },
+  { id: "cost", key: "guide.rules.cost" },
 ] as const;
 const COLUMNS = [
   { id: "customer", key: "guide.csvColumns.customer" },
@@ -110,6 +121,9 @@ export default function GuidePage() {
         </ul>
         <p className="mb-0 mt-2 text-sm text-on-secondary">
           {t("guide.invoiceCsv")}
+        </p>
+        <p className="mb-0 mt-2 text-sm text-on-secondary">
+          {t("guide.reportCsv")}
         </p>
       </Card>
       <div>

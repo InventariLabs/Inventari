@@ -18,6 +18,7 @@ import { BrandLogo } from "@/components/ui/BrandLogo";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { useProfileTheme } from "@/hooks/useProfileTheme";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
+import { holdsPermission } from "@/hooks/useHasPermission";
 import { useRoleCheck } from "@/hooks/useHasRole";
 import { useRouteScroll } from "@/hooks/useRouteScroll";
 import { useShellBack } from "@/hooks/useShellBack";
@@ -192,6 +193,9 @@ export default function AppShell() {
     return applyNavOverrides(items, navOverrides)
       .filter((item) => canSee(item.roles))
       .filter(
+        (item) => !item.permission || holdsPermission(user, item.permission),
+      )
+      .filter(
         (item) =>
           !item.requiresModules ||
           item.requiresModules.some((name) => enabledModules.includes(name)),
@@ -202,6 +206,7 @@ export default function AppShell() {
     focusModule,
     navOverrides,
     canSee,
+    user,
     enabledModules,
   ]);
 

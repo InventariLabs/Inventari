@@ -1,0 +1,74 @@
+"""Who keeps the books of a settlement with a partner: the warehouse, or a module's order.
+
+With no module claiming it, what sold at a partner's place leaves as a
+dispatch to the partner. A module that keeps orders registers a booker at its
+import time, like a pre-post check: while it is enabled for the organization,
+every settlement is handed to it — from the warehouse's own door and from the
+module's alike — so the sale has one record. The booker writes its order
+around the dispatch and posts the dispatch through *post*, in the
+settlement's transaction. It runs as its module, whichever door the request
+came through, so it may announce its own events; the posting runs as before.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Awaitable, Callable
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.module_sdk import acting_for
+from app.core.public_api import core_api
+
+from .models import Document
+from .schemas import DocumentCreate
+
+#: ``(dispatch, module) -> the posted dispatch``; *module* then owns the document.
+PostDispatch = Callable[[DocumentCreate, str], Awaitable[Document]]
+#: ``(db, org_id, user_id, dispatch, post) -> the posted dispatch``.
+SettlementBooker = Callable[
+    [AsyncSession, UUID, UUID, DocumentCreate, PostDispatch], Awaitable[Document]
+]
+
+_BOOKERS: dict[str, SettlementBooker] = {}
+
+
+def register_partner_settlement_booker(module: str, booker: SettlementBooker) -> None:
+    """Claim the settlements of the organizations that have *module* enabled.
+
+    Registering twice for the same module replaces the earlier booker.
+    """
+    _BOOKERS[module] = booker
+
+
+async def settlement_booker(db: AsyncSession, org_id: UUID) -> SettlementBooker | None:
+    """The booker of the organization's settlements: the first enabled claimant by name.
+
+    A booker's error propagates: posting the dispatch without the order it
+    owes would leave the sale recorded in one place and missing in the other.
+    """
+    for module, booker in sorted(_BOOKERS.items()):
+        if await core_api.organizations.is_module_enabled_async(db, org_id, module):
+            return _as_module(module, booker)
+    return None
+
+
+def _as_module(module: str, booker: SettlementBooker) -> SettlementBooker:
+    """*booker* run under *module*'s identity, its posting under the caller's."""
+
+    async def book(
+        db: AsyncSession,
+        org_id: UUID,
+        user_id: UUID,
+        dispatch: DocumentCreate,
+        post: PostDispatch,
+    ) -> Document:
+        with acting_for(module) as as_caller:
+
+            async def post_as_caller(document: DocumentCreate, owner: str) -> Document:
+                with as_caller():
+                    return await post(document, owner)
+
+            return await booker(db, org_id, user_id, dispatch, post_as_caller)
+
+    return book

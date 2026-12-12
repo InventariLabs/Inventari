@@ -30,8 +30,13 @@ says what the release does rather than what changed since them.
   gives a copy of its data and a documented CSV, and keeps the invoice's
   number. A confirmation can be taken as a PDF and sent by e-mail, orders come
   in from a sheet and are answered once, and the partner's page has a Sales
-  tab with "Order as last time". The module needs the warehouse, is switched
-  off on its own and ships in the six maintained languages with demo data
+  tab with "Order as last time", which also shows the goods left at a partner
+  who sells on commission: type what remains and "Settle what sold" writes the
+  order and its WZ at the partner's prices. A Sales and margin report, for
+  those who may see margin, gives a period's sales, the cost of what was
+  shipped, the margin and what is owed, per product and per customer, with
+  CSV; goods whose cost is not known and services never raise the margin. The
+  module needs the warehouse, is switched off on its own and ships in the six maintained languages with demo data
   and a guide page.
 
 ### Fixed

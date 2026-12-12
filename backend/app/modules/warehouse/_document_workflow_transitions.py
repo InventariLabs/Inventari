@@ -1057,6 +1057,7 @@ async def post_new_document(
     currency: str | None = None,
     post_key: str | None = None,
     may_exceed_over_receipt: bool = False,
+    created_by_module: str | None = None,
 ) -> Document:
     """Create a document from scratch and post it, in one transaction.
 
@@ -1077,7 +1078,14 @@ async def post_new_document(
         if made is not None:
             return made
 
-    doc = await create_document(db, org_id, data, user_id, currency=currency)
+    doc = await create_document(
+        db,
+        org_id,
+        data,
+        user_id,
+        currency=currency,
+        created_by_module=created_by_module,
+    )
     if post_key:
         doc.post_key = post_key
     for line, sent in zip(doc.lines, data.lines, strict=True):

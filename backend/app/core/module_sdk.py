@@ -124,6 +124,7 @@ from app.core.migration_helpers import (
     create_table_if_absent,
     relation_exists,
 )
+from app.core.module_identity import acting_for
 from app.core.module_ownership import general_rows, hidden_module_tags_async
 from app.core.module_scope import get_context_tags_of
 from app.core.move_contributors import (
@@ -186,6 +187,7 @@ from app.services.identity_service import get_current_user
 # repository uses ``ModuleModelBase``.
 
 __all__ = [
+    'acting_for',
     'ATTACHMENT_CONTENT_TYPES',
     'PRICE_MAX',
     'PRICE_MAX_DIGITS',

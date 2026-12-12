@@ -51,6 +51,12 @@ class DocumentRead:
         return 'reserved'
 
 
+def line_meta(line: SalesOrderLine) -> dict[str, dict[str, object]]:
+    """What a WZ line carries so the order line it ships can be read back."""
+
+    return {MODULE: {'order_line_id': str(line.id), 'line_number': line.line_number}}
+
+
 async def dispatch_location(
     db: AsyncSession, org_id: UUID, order: SalesOrder
 ) -> UUID | None:
@@ -190,12 +196,7 @@ async def reserve(
                     uom_id=line.uom_id,
                     unit_price=line.unit_price,
                     tax_rate=line.tax_rate,
-                    meta_data={
-                        MODULE: {
-                            'order_line_id': str(line.id),
-                            'line_number': line.line_number,
-                        }
-                    },
+                    meta_data=line_meta(line),
                 )
             )
     if not document_lines:

@@ -27,8 +27,8 @@ which is the check the seams named above now make.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from contextlib import contextmanager
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, contextmanager
 from contextvars import ContextVar, Token
 from typing import Any
 
@@ -40,7 +40,7 @@ def current_module() -> str | None:
     return _current_module.get()
 
 
-def bind_module(module_name: str) -> Token[str | None]:
+def bind_module(module_name: str | None) -> Token[str | None]:
     """Bind *module_name* as the current module; returns a reset token."""
     return _current_module.set(module_name)
 
@@ -51,13 +51,31 @@ def reset_module(token: Token[str | None]) -> None:
 
 
 @contextmanager
-def module_scope(module_name: str) -> Iterator[None]:
-    """Run the block as *module_name*, restoring the previous identity."""
+def module_scope(module_name: str | None) -> Iterator[None]:
+    """Run the block as *module_name* (``None``: the core), restoring the previous one."""
     token = bind_module(module_name)
     try:
         yield
     finally:
         reset_module(token)
+
+
+@contextmanager
+def acting_for(
+    module_name: str,
+) -> Iterator[Callable[[], AbstractContextManager[None]]]:
+    """Run a callback another module registered, as that module.
+
+    For a module that keeps a registry of callbacks and runs one inside its own
+    request: the callback then speaks for its owner (emits its events). Yields a
+    scope that goes back to the caller's identity, for what the caller hands the
+    callback to do on its behalf. Refused, like any other naming of a module, to
+    a module the repository does not ship.
+    """
+    refuse_foreign_module(module_name, api='acting_for')
+    caller = current_module()
+    with module_scope(module_name):
+        yield lambda: module_scope(caller)
 
 
 def foreign_module_refusal(module_name: str, *, api: str) -> str | None:

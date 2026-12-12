@@ -165,6 +165,12 @@ export interface ModuleNavItem {
    */
   roles?: string[];
   /**
+   * Permission key that opens this entry, e.g. `sales:margin`. For a screen
+   * whose API is gated by a permission a role may be given or denied, where
+   * `roles` could not follow. Hides the entry only, like `roles`.
+   */
+  permission?: string;
+  /**
    * Modules that make this entry worth offering. Omitted means always.
    *
    * For a screen whose subject only exists once some other module is

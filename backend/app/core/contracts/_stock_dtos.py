@@ -29,6 +29,17 @@ class StockQuantDTO(BaseModel):
         return self.quantity - self.reserved_quantity
 
 
+class DocumentLineCostDTO(BaseModel):
+    """What the goods one document line dispatched had cost, from its cost layers."""
+
+    #: ``None`` when nobody knows the cost: never read it as zero.
+    value: Decimal | None
+    #: The currency of ``value``; ``None`` is the organization's own.
+    currency: str | None
+    #: The layers' own basis (``CostBasis``); ``unknown`` when any of them is.
+    cost_basis: str
+
+
 class ShelfContentsDTO(BaseModel):
     """What stands on one shelf, told the way a map of a whole floor needs it.
 

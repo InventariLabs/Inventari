@@ -27,7 +27,8 @@
     "start": "Início",
     "orders": "Pedidos",
     "prices": "Preços",
-    "import": "Importar"
+    "import": "Importar",
+    "report": "Vendas e margem"
   },
   "state": {
     "late": "Atrasado",
@@ -347,6 +348,14 @@
       "invoice": {
         "title": "Faturar no seu programa",
         "body": "Copie os dados do pedido ou descarregue o CSV, emita lá a fatura e anote o número no pedido."
+      },
+      "report": {
+        "title": "Veja as vendas e a margem",
+        "body": "Vendas e margem mostra um período por produto e por cliente, com CSV. Exige a permissão de ver custo e margem."
+      },
+      "consignment": {
+        "title": "Faça o acerto com um parceiro à consignação",
+        "body": "No separador Vendas do parceiro, escreva o que resta da mercadoria e prima «Acertar o vendido». São criados o pedido e o seu WZ aos preços do parceiro."
       }
     },
     "rulesTitle": "Bom saber",
@@ -356,7 +365,8 @@
       "shipped": "O que foi enviado não se altera nem remove; pode fechar o pedido e deixar o resto.",
       "approval": "Uma saída retida por aprovações aparece reservada e à espera de aprovação.",
       "import": "Uma importação responde uma vez com o criado e o recusado; não se envia e-mail por linha.",
-      "link": "Um pedido do cliente espera por si; nada é retido até confirmar."
+      "link": "Um pedido do cliente espera por si; nada é retido até confirmar.",
+      "cost": "Uma expedição de custo desconhecido, ou noutra moeda, conta nas vendas mas não na margem. Serviços e taxas nunca aumentam a margem."
     },
     "csvTitle": "A folha para importar pedidos",
     "csvIntro": "Um CSV ou folha simples com linha de cabeçalho; indica qual coluna é qual. Uma linha é uma linha de pedido.",
@@ -371,7 +381,57 @@
       "promised_date": "data prometida, p. ex. 2026-12-24 ou 24.12.2026"
     },
     "invoiceCsv": "O CSV de um pedido tem uma linha por linha e estas colunas, por esta ordem: order_number, customer_order_number, currency, customer_name, customer_tax_id, customer_email, customer_address, delivery_address, line, product_code, description, is_service, quantity_ordered, quantity_shipped, unit, unit_price_net, discount_percent, tax_rate_percent, line_net, line_tax, line_gross.",
-    "open": "Abrir Vendas"
+    "open": "Abrir Vendas",
+    "reportCsv": "Colunas do CSV do relatório: date, order_number, customer_name, description, is_service, quantity, unit, sales_net, cost_of_goods, margin, currency. Custo e margem ficam vazios quando o custo não é conhecido."
   },
-  "guardName": "O formulário do pedido"
+  "guardName": "O formulário do pedido",
+  "report": {
+    "title": "Vendas e margem",
+    "subtitle": "Valores líquidos. Conta o que saiu do armazém no período escolhido.",
+    "period": "Período",
+    "lastTwelve": "Últimos 12 meses",
+    "csv": "Transferir CSV",
+    "sales": "Vendas",
+    "ofWithoutCost": "das quais {{amount}} sem custo conhecido",
+    "ofServices": "das quais {{amount}} em serviços",
+    "costOfGoods": "Custo do vendido",
+    "cost": "Custo",
+    "costNote": "dos lotes que saíram no WZ",
+    "margin": "Margem",
+    "marginNote": "sobre mercadoria de custo conhecido, sem serviços",
+    "owedNow": "A pagar agora",
+    "customers_one": "{{count}} cliente",
+    "customers_many": "{{count}} clientes",
+    "customers_other": "{{count}} clientes",
+    "byProduct": "Por produto",
+    "byCustomer": "Por cliente",
+    "customer": "Cliente",
+    "service": "serviço",
+    "noCost": "sem custo",
+    "orders_one": "{{count}} pedido",
+    "orders_many": "{{count}} pedidos",
+    "orders_other": "{{count}} pedidos",
+    "footnote": "A margem de um cliente calcula-se sobre mercadoria de custo conhecido; os serviços não a aumentam.",
+    "empty": "Nada foi expedido neste período",
+    "emptyHint": "As vendas aparecem aqui quando um WZ de um pedido é concluído.",
+    "noAccess": "Não tem acesso à margem",
+    "noAccessHint": "Este relatório exige a permissão de ver custo e margem."
+  },
+  "held": {
+    "title": "Mercadoria no parceiro",
+    "place": "Local",
+    "lastSettled": "último acerto {{date}}",
+    "bring": "Levar mercadoria",
+    "onRecord": "Nos registos",
+    "left": "Resta",
+    "leftOf": "Resta: {{name}}",
+    "sold": "Vendido",
+    "priceOf": "Preço: {{name}}",
+    "empty": "Os registos não mostram nada neste local.",
+    "total": "Total líquido",
+    "totalFromList": "Total líquido, tabela «{{name}}»",
+    "explain": "A mercadoria na prateleira do parceiro é sua e conta como stock. O acerto cria um pedido e dá saída ao vendido da prateleira com um WZ; o resto fica.",
+    "settle": "Acertar o vendido",
+    "settled": "O vendido está acertado"
+  }
 }

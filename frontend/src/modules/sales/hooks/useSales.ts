@@ -1,9 +1,10 @@
-import type { QueryClient } from "@tanstack/react-query";
+import { keepPreviousData, type QueryClient } from "@tanstack/react-query";
 
 import { useAppMutation, useModuleQuery } from "@/module-sdk";
 
 import {
   salesApi,
+  type HeldParams,
   type LineInput,
   type LineUpdate,
   type OrderListParams,
@@ -11,6 +12,8 @@ import {
   type PaymentCreate,
   type PriceList,
   type PriceRowIn,
+  type ReportPeriod,
+  type SettlementCreate,
   type TermsIn,
 } from "../api/sales";
 import { queryKeys } from "../queryKeys";
@@ -270,6 +273,32 @@ export function usePartnerSales(partnerId: string | undefined) {
     queryFn: () => salesApi.partnerSales(partnerId as string),
     extraEnabled: Boolean(partnerId),
   });
+}
+
+export function useReport(period: ReportPeriod, enabled: boolean) {
+  return useModuleQuery(MODULE, {
+    queryKey: queryKeys.sales.report({ ...period }),
+    queryFn: () => salesApi.report(period),
+    extraEnabled: enabled,
+  });
+}
+
+export function useHeld(partnerId: string, params: HeldParams) {
+  return useModuleQuery(MODULE, {
+    queryKey: queryKeys.sales.held(partnerId, { ...params }),
+    queryFn: () => salesApi.held(partnerId, params),
+    // The table stays while a typed count is being worked out.
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useSettle() {
+  return useAppMutation(
+    ({ data, press }: { data: SettlementCreate; press: string }) =>
+      salesApi.settle(data, press),
+    // The goods left the partner's shelf, which the warehouse's screens show too.
+    (qc) => qc.invalidateQueries(),
+  );
 }
 
 export function useProductSearch(q: string, partnerId?: string) {
