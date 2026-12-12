@@ -28,8 +28,8 @@
   "settings": {
     "allowedHosts": "Hosts permitidos",
     "allowedHostsDesc": "Cabeçalhos Host que o endpoint MCP aceita, além de localhost. Um valor por linha.",
-    "allowedOrigins": "Origens permitidas",
-    "allowedOriginsDesc": "Cabeçalhos Origin que o endpoint MCP aceita, além de localhost. Um valor por linha.",
+    "allowedOrigins": "Endereços web permitidos",
+    "allowedOriginsDesc": "Páginas web que podem chamar o endpoint MCP a partir de um navegador, além das páginas deste computador (localhost). Um endereço por linha, por exemplo https://app.example.com.",
     "open": "Configurações do Servidor MCP"
   }
 }

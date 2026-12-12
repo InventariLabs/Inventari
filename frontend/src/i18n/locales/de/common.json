@@ -171,7 +171,8 @@
       "statusConfigured": "Versendet E-Mail",
       "statusNotConfigured": "Nicht konfiguriert",
       "demoNotice": "Dies ist die öffentliche Demo — die App versendet keine echten E-Mails. Jede Nachricht wird im Demo-Posteingang aufgefangen, den der nächtliche Reset leert.",
-      "demoInboxLink": "Demo-Posteingang öffnen"
+      "demoInboxLink": "Demo-Posteingang öffnen",
+      "saved": "Einstellungen des E-Mail-Servers gespeichert"
     },
     "organization": {
       "currency": "Organisationswährung",
@@ -226,7 +227,7 @@
         "custom": "Eigene Rollen",
         "customBadge": "Eigene"
       },
-      "ownRoleFixed": "Das sind Sie. Ihre Rolle ändert ein anderer Administrator — der Server lehnt die Änderung der eigenen Rolle ab, damit sich eine Organisation nicht mit einem Klick aus ihren eigenen Einstellungen aussperrt.",
+      "ownRoleFixed": "Das sind Sie. Ein anderer Administrator kann Ihre Rolle ändern oder Sie entfernen.",
       "inviteRole": "Rolle",
       "invitationsTitle": "Ausgestellte Einladungen",
       "noInvitations": "Es wurde noch keine Einladung ausgestellt.",

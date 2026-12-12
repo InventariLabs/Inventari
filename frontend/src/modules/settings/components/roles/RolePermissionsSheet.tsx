@@ -18,6 +18,7 @@ import { FormSheetFooter } from "@/components/ui/FormSheetFooter";
 import { Input } from "@/components/ui/Input";
 import {
   Sheet,
+  SheetActions,
   SheetBody,
   SheetFooter,
   SheetHeader,
@@ -202,7 +203,7 @@ export function RolePermissionsSheet({
     >
       <SheetHeader onClose={discard.requestClose}>
         <div className="min-w-0 flex-1">
-          <h2 className="font-semibold text-on text-lg truncate">
+          <h2 className="font-semibold text-on text-lg break-words">
             {displayName}
           </h2>
           <p className="text-xs text-on-muted mt-0.5">
@@ -302,14 +303,16 @@ export function RolePermissionsSheet({
       </SheetBody>
 
       {readOnly ? (
-        <SheetFooter>
+        <SheetFooter className="space-y-2">
           <p className="flex items-center gap-2 text-xs text-on-muted">
             <Lock size={14} aria-hidden />
             {t("settings.rbac.systemRoleFooter")}
           </p>
-          <Button variant="outline" onClick={discard.requestClose}>
-            {t("actions.close")}
-          </Button>
+          <SheetActions>
+            <Button variant="outline" onClick={discard.requestClose}>
+              {t("actions.close")}
+            </Button>
+          </SheetActions>
         </SheetFooter>
       ) : (
         <FormSheetFooter

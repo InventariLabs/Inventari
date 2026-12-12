@@ -28,8 +28,8 @@
   "settings": {
     "allowedHosts": "Hosts permitidos",
     "allowedHostsDesc": "Cabeceras Host que acepta el punto de acceso MCP, además de localhost. Un valor por línea.",
-    "allowedOrigins": "Orígenes permitidos",
-    "allowedOriginsDesc": "Cabeceras Origin que acepta el punto de acceso MCP, además de localhost. Un valor por línea.",
+    "allowedOrigins": "Direcciones web permitidas",
+    "allowedOriginsDesc": "Páginas web que pueden llamar al punto de acceso MCP desde un navegador, además de las páginas de este equipo (localhost). Una dirección por línea, por ejemplo https://app.example.com.",
     "open": "Ajustes del servidor MCP"
   }
 }

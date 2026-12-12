@@ -238,7 +238,7 @@ export default function RolesPage() {
                     >
                       <td className="px-4 py-3">
                         <span className="flex items-center gap-2 min-w-0">
-                          <span className="font-medium text-on truncate">
+                          <span className="min-w-0 font-medium text-on break-words">
                             {roleDisplayName(role, t)}
                           </span>
                           {role.is_system && (
@@ -290,7 +290,7 @@ export default function RolesPage() {
                     >
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2">
-                          <span className="font-medium text-on truncate">
+                          <span className="min-w-0 font-medium text-on break-words">
                             {roleDisplayName(role, t)}
                           </span>
                           {role.is_system && (

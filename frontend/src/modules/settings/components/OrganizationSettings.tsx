@@ -198,7 +198,7 @@ function OrganizationCard({
           <Users size={17} />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-on truncate leading-tight">
+          <p className="text-sm font-semibold text-on break-words leading-tight">
             {household?.name ?? "—"}
           </p>
           {household?.short_id && (

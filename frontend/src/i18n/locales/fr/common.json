@@ -171,7 +171,8 @@
       "statusConfigured": "Envoie des e-mails",
       "statusNotConfigured": "Non configuré",
       "demoNotice": "Ceci est la démo publique — l'application n'envoie aucun e-mail réel. Chaque message est capturé dans la boîte de réception de la démo, vidée par la réinitialisation nocturne.",
-      "demoInboxLink": "Ouvrir la boîte de réception de la démo"
+      "demoInboxLink": "Ouvrir la boîte de réception de la démo",
+      "saved": "Paramètres du serveur de messagerie enregistrés"
     },
     "organization": {
       "currency": "Devise de l'organisation",
@@ -226,7 +227,7 @@
         "custom": "Rôles personnalisés",
         "customBadge": "Personnalisé"
       },
-      "ownRoleFixed": "C'est vous. Un autre administrateur doit changer votre rôle — le serveur refuse qu'on modifie le sien, pour qu'une organisation ne se ferme pas ses propres réglages d'un clic.",
+      "ownRoleFixed": "C'est vous. Un autre administrateur peut changer votre rôle ou vous retirer.",
       "inviteRole": "Rôle",
       "invitationsTitle": "Invitations émises",
       "noInvitations": "Aucune invitation n'a encore été émise.",

@@ -171,7 +171,8 @@
       "statusConfigured": "Envia e-mails",
       "statusNotConfigured": "Não configurado",
       "demoNotice": "Esta é a demonstração pública — o app não envia e-mails de verdade. Todas as mensagens ficam na caixa de entrada da demonstração, que é esvaziada na redefinição noturna.",
-      "demoInboxLink": "Abrir a caixa de entrada da demonstração"
+      "demoInboxLink": "Abrir a caixa de entrada da demonstração",
+      "saved": "Configurações do servidor de e-mail salvas"
     },
     "organization": {
       "currency": "Moeda da organização",
@@ -226,7 +227,7 @@
         "custom": "Funções personalizadas",
         "customBadge": "Personalizada"
       },
-      "ownRoleFixed": "Este é você. Outro administrador precisa alterar sua função — o servidor recusa a alteração que você faz em si mesmo, para que uma organização não fique sem acesso às próprias configurações com um clique.",
+      "ownRoleFixed": "Este é você. Outro administrador pode alterar sua função ou remover você.",
       "inviteRole": "Função",
       "invitationsTitle": "Convites emitidos",
       "noInvitations": "Nenhum convite foi emitido ainda.",

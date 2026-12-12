@@ -32,6 +32,7 @@ vi.mock("@/modules/warehouse/hooks/useDocuments", () => ({
 
 vi.mock("@/modules/settings/hooks/useOrganization", () => ({
   useShowModuleData: () => true,
+  useOrganization: () => ({ data: { currency: "PLN" } }),
 }));
 
 /**
@@ -100,6 +101,14 @@ describe("OpeningStockImportModal", () => {
     expect(
       screen.getByRole("button", { name: /Process Import/ }),
     ).toBeEnabled();
+  });
+
+  it("names the organization's currency over the previewed prices", async () => {
+    await reachMapping();
+
+    expect(
+      screen.getByRole("columnheader", { name: "Unit price (PLN)" }),
+    ).toBeInTheDocument();
   });
 
   it("hands the mapping and the location over and offers the draft", async () => {

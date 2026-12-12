@@ -171,7 +171,8 @@
       "statusConfigured": "Sends mail",
       "statusNotConfigured": "Not configured",
       "demoNotice": "This is the public demo — the app sends no real email. Every message is caught in the demo inbox, which the nightly reset empties.",
-      "demoInboxLink": "Open the demo inbox"
+      "demoInboxLink": "Open the demo inbox",
+      "saved": "Mail server settings saved"
     },
     "organization": {
       "currency": "Organization currency",
@@ -226,7 +227,7 @@
         "custom": "Custom roles",
         "customBadge": "Custom"
       },
-      "ownRoleFixed": "This is you. Another administrator has to change your role — the server refuses the change you make to yourself, so an organization cannot be locked out of its own settings by one click.",
+      "ownRoleFixed": "This is you. Another administrator can change your role or remove you.",
       "inviteRole": "Role",
       "invitationsTitle": "Issued invitations",
       "noInvitations": "No invitation has been issued yet.",

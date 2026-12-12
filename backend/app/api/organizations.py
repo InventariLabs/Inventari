@@ -1,6 +1,7 @@
 from typing import Any
 from uuid import UUID
 
+import markupsafe
 from fastapi import (
     APIRouter,
     Body,
@@ -41,6 +42,7 @@ from app.core.limiter import limiter
 from app.core.logging import get_logger
 from app.core.public_api import core_api
 from app.core.upload_validation import read_capped_upload
+from app.i18n._email_content import get_test_email_content
 from app.i18n.service import get_current_lang, get_error_message
 from app.schemas._common import (
     LogoUploadResponse,
@@ -213,25 +215,22 @@ async def send_test_email(
     smtp_config: SmtpConfig = Body(...),
     current_user: UserContextDTO = Depends(get_current_admin_user),
 ) -> Any:
-    from app.services.email_service import email_service
+    from app.services.email_service import email_service, email_shell
 
-    subject = 'Inventari - Test Email'
-    html_content = f"""
-    <html>
-        <body>
-            <h2 style="color: #2563eb;">Test successful!</h2>
-            <p>Your SMTP configuration is correct.</p>
-            <p>Sent to: <b>{current_user.email}</b></p>
-            <hr>
-            <p style="font-size: 12px; color: #999;">Inventari System Test</p>
-        </body>
-    </html>
-    """
+    content = get_test_email_content(get_current_lang())
+    sent_to = content['sent_to'].format(
+        email=markupsafe.escape(current_user.email or '')
+    )
+    html_content = email_shell(
+        content['greeting'],
+        f'            <p>{content["body"]}</p>\n            <p>{sent_to}</p>',
+        content['auto_gen'],
+    )
 
     result = await run_in_threadpool(
         email_service.deliver,
         current_user.email or '',
-        subject,
+        content['subject'],
         html_content,
         smtp_config=smtp_config.model_dump(exclude_none=True)
         | (

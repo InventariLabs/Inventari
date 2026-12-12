@@ -6,7 +6,6 @@
   "noKeysDescription": "Wygeneruj klucz API, aby skrypty, Home Assistant lub inne automatyzacje mogły się połączyć.",
   "table": {
     "name": "Nazwa",
-    "key": "Klucz",
     "created": "Utworzono",
     "lastUsed": "Ostatnio użyty",
     "expires": "Wygasa",

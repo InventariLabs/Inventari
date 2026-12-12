@@ -6,7 +6,6 @@
   "noKeysDescription": "Generieren Sie einen API-Schlüssel, um Skripten, Home Assistant oder anderen Automatisierungen die Verbindung zu ermöglichen.",
   "table": {
     "name": "Name",
-    "key": "Schlüssel",
     "created": "Erstellt",
     "lastUsed": "Zuletzt verwendet",
     "expires": "Läuft ab",

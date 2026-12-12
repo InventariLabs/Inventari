@@ -6,7 +6,6 @@
   "noKeysDescription": "Générez une clé API pour permettre aux scripts, Home Assistant ou autres automatisations de se connecter.",
   "table": {
     "name": "Nom",
-    "key": "Clé",
     "created": "Créée",
     "lastUsed": "Dernière utilisation",
     "expires": "Expire",

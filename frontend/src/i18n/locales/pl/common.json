@@ -173,7 +173,8 @@
       "statusConfigured": "Wysyła pocztę",
       "statusNotConfigured": "Nieskonfigurowane",
       "demoNotice": "To publiczne demo — aplikacja nie wysyła prawdziwych e-maili. Każda wiadomość trafia do skrzynki demo, którą nocny reset opróżnia.",
-      "demoInboxLink": "Otwórz skrzynkę demo"
+      "demoInboxLink": "Otwórz skrzynkę demo",
+      "saved": "Zapisano ustawienia serwera poczty"
     },
     "organization": {
       "currency": "Waluta organizacji",
@@ -228,7 +229,7 @@
         "custom": "Role własne",
         "customBadge": "Własna"
       },
-      "ownRoleFixed": "To Ty. Twoją rolę zmienia inny administrator — serwer odrzuca zmianę własnej roli, żeby organizacja nie zamknęła sobie dostępu do ustawień jednym kliknięciem.",
+      "ownRoleFixed": "To Ty. Zmienić Twoją rolę albo usunąć Cię może inny administrator.",
       "inviteRole": "Rola",
       "invitationsTitle": "Wystawione zaproszenia",
       "noInvitations": "Nie wystawiono jeszcze żadnego zaproszenia.",

@@ -36,6 +36,14 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Settings and integrations: the product and opening-stock imports name the
+  organization's currency over their price columns; the test e-mail is written
+  in your language; saving the mail server says what was saved; the audit log
+  names a role's permissions instead of showing their keys; a module settings
+  page that failed to load offers a retry; long organization, role and API key
+  names are shown whole, and the API key table fits a desktop screen with its
+  revoke buttons; the MCP setting once called *Allowed origins* is now
+  *Allowed web addresses*.
 - Opening a product from a recipe line whose last stock has been removed no
   longer claims it still sits somewhere: the sheet says nothing of it is on
   hand, and its link opens the list's used-up records instead of a search that

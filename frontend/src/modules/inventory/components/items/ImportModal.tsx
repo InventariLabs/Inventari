@@ -13,6 +13,7 @@ import { ImportWizardSheet } from "@/components/import/ImportWizardSheet";
 import type { MappingField } from "@/components/import/types";
 import { useImportItems } from "@/modules/inventory/hooks/useItemMutations";
 import { useCanWrite } from "@/hooks/useCanWrite";
+import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { useShowInventoryValue } from "@/modules/shared/hooks/useShowInventoryValue";
 import type { LabelMatchMode } from "@/lib/api/items";
 import { useScopedCategories } from "@/modules/shared/hooks/useCategories";
@@ -190,12 +191,18 @@ export default function ImportModal({ onClose }: Props) {
   const offered = priceOffered
     ? MAPPING_FIELDS
     : MAPPING_FIELDS.filter((f) => f.key !== "purchase_price");
+  // A cell carries no currency: the column says which one its prices are
+  // stored in.
+  const currency = useOrganizationCurrency();
   const ownFields = productFields(storages, categories);
   const unsupported = categoriesNeedingUncarriableFields(categories);
   const fields: MappingField[] = [
     ...offered.map((f) => ({
       key: f.key,
-      label: t(f.labelKey),
+      label:
+        f.key === "purchase_price" && currency
+          ? `${t(f.labelKey)} (${currency})`
+          : t(f.labelKey),
       required: f.required,
       date: f.date,
     })),

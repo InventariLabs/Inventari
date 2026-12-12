@@ -28,8 +28,8 @@
   "settings": {
     "allowedHosts": "Hôtes autorisés",
     "allowedHostsDesc": "En-têtes Host acceptés par le point d'accès MCP, en plus de localhost. Une valeur par ligne.",
-    "allowedOrigins": "Origines autorisées",
-    "allowedOriginsDesc": "En-têtes Origin acceptés par le point d'accès MCP, en plus de localhost. Une valeur par ligne.",
+    "allowedOrigins": "Adresses web autorisées",
+    "allowedOriginsDesc": "Pages web qui peuvent appeler le point d'accès MCP depuis un navigateur, en plus des pages de cet ordinateur (localhost). Une adresse par ligne, par exemple https://app.example.com.",
     "open": "Paramètres du serveur MCP"
   }
 }

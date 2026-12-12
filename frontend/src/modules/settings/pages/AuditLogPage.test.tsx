@@ -247,7 +247,7 @@ describe("AuditLogPage", () => {
     server.use(
       http.get("/api/v1/audit-log", () => HttpResponse.json(EMPTY_PAGE)),
       http.get("/api/v1/audit-log/target-types", () => HttpResponse.json([])),
-      // Read only when a key's row is on the page; an empty catalogue leaves
+      // Read only when a row lists permissions; an empty catalogue leaves
       // the permissions to the key module's own wording.
       http.get("/api/v1/roles/permission-catalog", () =>
         HttpResponse.json({ system: [], modules: [] }),
@@ -861,6 +861,58 @@ describe("AuditLogPage", () => {
               snapshot: {
                 name: "Print agent",
                 key_prefix: "inv_live_b3be",
+                permissions: ["printing:agent"],
+              },
+              reason: null,
+              meta_data: null,
+              created_at: "2026-08-20T10:05:00Z",
+            },
+          ],
+        }),
+      ),
+    );
+
+    renderPage();
+
+    expect(await screen.findByText(/Act as a print agent/)).toBeInTheDocument();
+    expect(screen.queryByText(/printing:agent/)).not.toBeInTheDocument();
+  });
+
+  it("names a role's permissions on a page with no key on it", async () => {
+    server.use(
+      http.get("/api/v1/roles/permission-catalog", () =>
+        HttpResponse.json({
+          system: [],
+          modules: [
+            {
+              module: "printing",
+              permissions: [
+                {
+                  key: "printing:agent",
+                  label_key: "printing:permissions.agent",
+                  description_key: "printing:permissions.agent",
+                  default_roles: [],
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+      http.get("/api/v1/audit-log", () =>
+        HttpResponse.json({
+          ...EMPTY_PAGE,
+          total: 1,
+          items: [
+            {
+              id: "r1",
+              organization_id: "o1",
+              user_id: "u1",
+              user_email: "admin@example.com",
+              action: "CREATE",
+              target_type: "role",
+              target_id: "7d6f4bf7-1111-2222-3333-444455556666",
+              snapshot: {
+                name: "Counter",
                 permissions: ["printing:agent"],
               },
               reason: null,
