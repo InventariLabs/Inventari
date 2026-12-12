@@ -1548,7 +1548,9 @@
     "saved": "Producto guardado",
     "saveFailed": "No se pudo guardar el producto.",
     "shared": "Este producto viene del catálogo compartido y no se puede cambiar.",
-    "hasRecords": "Este producto ya tiene registros de existencias, así que se edita en ellos.",
+    "hasRecords": "Este producto ya tiene registros de existencias; su stock y detalles como el peso se modifican en ellos.",
+    "usedUp": "No queda nada en existencia; su stock y detalles como el peso se modifican en el registro que queda.",
+    "historyOnly": "Solo queda su historial de existencias, así que no se modifica aquí.",
     "openList": "Buscarlo en la lista de productos",
     "edit": "Editar el producto {{name}}"
   },

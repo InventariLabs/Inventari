@@ -1545,7 +1545,9 @@
     "saved": "Product saved",
     "saveFailed": "The product could not be saved.",
     "shared": "This product comes from the shared catalogue, so it cannot be changed.",
-    "hasRecords": "This product has stock records, so it is edited on them.",
+    "hasRecords": "This product has stock records; its stock and details such as weight are managed on them.",
+    "usedUp": "This product has no stock on hand; its stock and details such as weight are managed on the record it left.",
+    "historyOnly": "Only its stock history remains, so it is not changed here.",
     "openList": "Find it on the Products list",
     "edit": "Edit product {{name}}"
   },
