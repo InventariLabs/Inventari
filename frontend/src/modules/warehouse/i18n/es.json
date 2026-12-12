@@ -113,8 +113,8 @@
     "discardConfirm": "Descartar",
     "discardCancel": "Seguir editando",
     "documentSectionEyebrow": "Configuración del documento",
-    "documentSectionHint": "Defina el flujo de trabajo, socio, ubicaciones y detalles de programación antes de agregar líneas.",
-    "linesSectionEyebrow": "Espacio de trabajo de líneas",
+    "documentSectionHint": "Complete los datos del documento y luego agregue sus líneas.",
+    "linesSectionEyebrow": "Mercancías del documento",
     "linesSectionHint": "Agregue, escanee y refine las líneas del documento en un espacio de trabajo enfocado.",
     "selectPartner": "Seleccionar socio (opcional)",
     "selectPartnerRequired": "Seleccionar socio",
@@ -128,7 +128,7 @@
     "noLocationsAllClaimed": "Todas las ubicaciones pertenecen a un módulo, así que no se ofrece ninguna aquí. Activa «Mostrar datos de módulos» en Configuración o añade una ubicación sin módulo.",
     "noOfferableLocations": "Aquí no hay ninguna ubicación que pueda contener stock: añade una primero.",
     "openModuleDataSettings": "Abrir ajustes",
-    "createNewPartner": "+ Crear nuevo socio",
+    "createNewPartner": "Crear nuevo socio",
     "enablePartnersNotice": "Activa el módulo Partners para asignar un proveedor o cliente.",
     "enablePartnersLink": "Activar Partners",
     "selectSource": "Seleccionar ubicación origen",
@@ -565,7 +565,7 @@
       "quarantine": "Una regla coincidente apunta a la ubicación de cuarentena ({{rule}}) — no aplicada; la línea irá a {{location}}"
     },
     "lineTargetLabel": "Destino de la línea",
-    "lineTargetFollowPlan": "Según el plan (regla / documento)",
+    "lineTargetFollowPlan": "Según el plan",
     "lineTargetCurrent": "actual",
     "lineTargetPlanned": "planificada",
     "ruleMatchKeys": {
@@ -647,7 +647,8 @@
     "totalGross": "Total bruto",
     "scrapCost": "Coste de la baja",
     "byRateTitle": "IVA por tipo",
-    "byRateRate": "Tipo"
+    "byRateRate": "Tipo",
+    "otherCurrency": "Los importes en {{currencies}} se quedan en la moneda anotada en el documento. No se convierten a {{currency}}, la moneda de la organización."
   },
   "profile": {
     "guardName": "La configuración del perfil de almacén",
@@ -810,7 +811,8 @@
     "createButton": "Crear devolución ({{count}} líneas)",
     "createButton_one": "Crear devolución (1 línea)",
     "createButton_other": "Crear devolución ({{count}} líneas)",
-    "isReturnOf": "Devolución de"
+    "isReturnOf": "Devolución de",
+    "listed": "Devoluciones"
   },
   "backorder": {
     "isBackorderOf": "Pendiente de entrega de",
@@ -1954,6 +1956,10 @@
       "empty": "Hoy todavía no se ha contabilizado ningún documento.",
       "emptyWarehouse": "Hoy no se ha contabilizado ningún documento en esta ubicación.",
       "error": "No se pudieron cargar las entradas de hoy."
+    },
+    "readOnly": {
+      "title": "Trabajo de hoy",
+      "subtitle": "Lo que está pendiente y lo que ha pasado hoy."
     }
   },
   "surplusQuestion": {
@@ -2314,7 +2320,7 @@
     "undoHintReceive": "Deshacer vuelve a sacar la mercancía del stock y escribe una corrección de {{number}}. Nada desaparece del historial.",
     "undoHintIssue": "Deshacer devuelve la mercancía al stock y escribe una corrección de {{number}}. Nada desaparece del historial.",
     "undoHintMove": "Deshacer devuelve la mercancía a su sitio y escribe una devolución de {{number}}. Nada desaparece del historial.",
-    "undoHeldGoods": "Deshacer no está disponible: una parte de esta recepción está retenida en cuarentena. Use Corregir para cambiar lo que hay en la estantería y trate la mercancía retenida por separado."
+    "undoHeldGoods": "Deshacer no está disponible: una parte de esta recepción está retenida en cuarentena. Para cambiar lo que hay en la estantería, use «Nueva corrección» en el documento y trate la mercancía retenida por separado."
   },
   "board": {
     "title": "Tablero de trabajo",

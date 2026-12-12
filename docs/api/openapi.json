@@ -61435,6 +61435,13 @@
             ],
             "title": "Return Of Number"
           },
+          "returns": {
+            "items": {
+              "$ref": "#/components/schemas/ReturnRef"
+            },
+            "type": "array",
+            "title": "Returns"
+          },
           "reversed_by_id": {
             "anyOf": [
               {
@@ -89686,6 +89693,13 @@
             ],
             "title": "Return Of Number"
           },
+          "returns": {
+            "items": {
+              "$ref": "#/components/schemas/ReturnRef"
+            },
+            "type": "array",
+            "title": "Returns"
+          },
           "reversed_by_id": {
             "anyOf": [
               {
@@ -96089,6 +96103,30 @@
         ],
         "title": "ReturnReasonCode",
         "description": "Why goods come back \u2014 same bargain as CorrectionReasonCode."
+      },
+      "ReturnRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "type": {
+            "$ref": "#/components/schemas/DocumentType"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "type"
+        ],
+        "title": "ReturnRef",
+        "description": "A return raised against a document."
       },
       "ReturnRequest": {
         "properties": {

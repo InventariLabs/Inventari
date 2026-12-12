@@ -139,6 +139,38 @@ function ReturnOfReference({
   );
 }
 
+/** The returns raised against this document, each a link to it. A draft
+ * return is listed too, under the name a draft goes by. */
+function ReturnsReference({
+  doc,
+  t,
+}: {
+  doc: WarehouseDocument;
+  t: (key: string, options?: Record<string, unknown>) => string;
+}) {
+  const returns = doc.returns ?? [];
+  if (returns.length === 0) return null;
+  return (
+    <div>
+      <p className="text-xs text-on-muted mb-0.5">
+        {t("warehouse:returns.listed")}
+      </p>
+      <div className="flex flex-wrap gap-x-3">
+        {returns.map((returned) => (
+          <Link
+            key={returned.id}
+            to={`/warehouse/documents/${returned.id}`}
+            className="inline-flex min-h-6 items-center gap-1 text-sm text-on-primary hover:underline"
+          >
+            {documentTitle(t, returned)}
+            <ArrowUpRight size={13} />
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** The correction that undid this document in one press, linked under a
  * translated label. Only a completed reversal is attached by the server, so
  * the row never claims stock went back that is still waiting for approval. */
@@ -421,6 +453,7 @@ export function DocumentMetadataGrid({
           </div>
         )}
         <ReturnOfReference doc={doc} t={t} />
+        <ReturnsReference doc={doc} t={t} />
         <ReversedByReference doc={doc} t={t} />
         {reason && (
           <div>

@@ -285,7 +285,7 @@ describe("PurchaseOrderFormModal — what a save sends", () => {
     const user = userEvent.setup();
     render(<PurchaseOrderFormModal onClose={vi.fn()} onSuccess={vi.fn()} />);
     await user.click(
-      screen.getByRole("button", { name: "+ Create new partner" }),
+      screen.getByRole("button", { name: "Create new partner" }),
     );
     await user.click(screen.getByRole("button", { name: "Cancel partner" }));
     expect(

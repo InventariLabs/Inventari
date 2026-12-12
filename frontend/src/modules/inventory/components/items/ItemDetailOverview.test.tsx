@@ -284,7 +284,7 @@ describe("ItemDetailOverview — the order the product's stock leaves in", () =>
     });
 
     expect(screen.getByText("Issue order")).toBeInTheDocument();
-    expect(screen.getByText("FEFO")).toBeInTheDocument();
+    expect(screen.getByText("Earliest expiry first")).toBeInTheDocument();
   });
 
   it("reads a product with none set as FIFO, as the stock engine does", () => {
@@ -293,7 +293,7 @@ describe("ItemDetailOverview — the order the product's stock leaves in", () =>
       storages: [shelf],
     });
 
-    expect(screen.getByText("FIFO")).toBeInTheDocument();
+    expect(screen.getByText("Oldest received first")).toBeInTheDocument();
   });
 
   it("has no row for a record without a product", () => {

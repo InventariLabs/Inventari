@@ -218,7 +218,7 @@ describe("IssueGoodsPage", () => {
     renderPage();
 
     await user.click(
-      await screen.findByRole("button", { name: "+ Create new partner" }),
+      await screen.findByRole("button", { name: "Create new partner" }),
     );
 
     expect(await screen.findByDisplayValue("Bistro Nowe")).toBeInTheDocument();

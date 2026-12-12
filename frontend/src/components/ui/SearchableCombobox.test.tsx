@@ -648,4 +648,27 @@ describe("SearchableCombobox panel placement", () => {
       expect(onChange).toHaveBeenCalledWith("apple");
     });
   });
+
+  it("keeps the icon's place on a row without one, so the names line up", () => {
+    render(<SearchableCombobox {...baseProps} />);
+    fireEvent.click(screen.getByRole("combobox"));
+
+    const row = screen.getByRole("button", { name: "Banana" });
+    const placeholder = row.firstElementChild;
+    expect(placeholder).toHaveAttribute("aria-hidden", "true");
+    expect(placeholder).toHaveClass("w-8", "shrink-0");
+  });
+
+  it("keeps no empty place in a list without icons", () => {
+    render(
+      <SearchableCombobox
+        {...baseProps}
+        options={[{ id: "2", name: "Banana" }]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("combobox"));
+
+    const row = screen.getByRole("button", { name: "Banana" });
+    expect(row.querySelector('[aria-hidden="true"]')).toBeNull();
+  });
 });

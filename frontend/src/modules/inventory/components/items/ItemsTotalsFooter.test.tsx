@@ -272,3 +272,16 @@ describe("ItemsTotalsFooter — a profile that does not show stock value", () =>
     expect(screen.getByText("42 positions")).toBeInTheDocument();
   });
 });
+
+describe("ItemsTotalsFooter — a sum below one unit", () => {
+  it("shows the grams of a light slice instead of zero kilograms", () => {
+    renderWithProviders(
+      <ItemsTotalsFooter
+        aggregates={aggregates({ total_weight: 0.02, total_volume: 2.25 })}
+      />,
+    );
+
+    expect(screen.getByText(/0\.020 kg/)).toBeInTheDocument();
+    expect(screen.getByText(/2\.3 l/i)).toBeInTheDocument();
+  });
+});

@@ -10,6 +10,8 @@ import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/Input";
 import { unitLabel } from "@/lib/i18nHelpers";
 import {
+  currencyPlaces,
+  currencySymbol,
   decimalForInput,
   formatUnitPrice,
   typedDecimal,
@@ -22,12 +24,31 @@ type InputProps = Omit<
   "type" | "value" | "onChange" | "suffix" | "step" | "min"
 >;
 
+/** A figure with at least the places its currency writes: 24.9 as 24.90. */
+function padToCurrency(figure: string, currency: string): string {
+  const parts = /^(\d+)(?:([.,])(\d*))?$/.exec(figure);
+  if (!parts) return figure;
+  const [, whole, mark = ".", fraction = ""] = parts;
+  let places: number;
+  try {
+    places = currencyPlaces(currency);
+  } catch {
+    return figure;
+  }
+  return fraction.length < places
+    ? `${whole}${mark}${fraction.padEnd(places, "0")}`
+    : figure;
+}
+
 export interface UnitPriceInputProps extends InputProps {
   /** The stored price per `uomId`. */
   value: string;
   /** The unit the stored price is per. A product kept in grams is asked per
    *  kilogram; a line already in kilograms is asked as it is. */
   uomId?: string | null;
+  /** The money the figure is in: named beside the field, and the figure
+   *  written with its decimal places. */
+  currency?: string | null;
   /** `text` reads and writes the figure with the reader's decimal mark, for
    *  a sheet whose numbers take a comma; the number field is the default. */
   type?: "number" | "text";
@@ -49,17 +70,24 @@ export interface UnitPriceInputProps extends InputProps {
 export function UnitPriceInput({
   value,
   uomId,
+  currency,
   type = "number",
   onChange,
   onBlur,
   onFocus,
   ...props
 }: UnitPriceInputProps) {
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const { data: categories } = useUoms();
   const base = findUom(categories, uomId);
   const shown = defaultPriceUnit(categories, uomId) ?? base;
   const showsAnother = Boolean(base && shown && base.id !== shown.id);
+  const suffix = [
+    currencySymbol(currency, i18n.language),
+    showsAnother && shown ? `/ ${unitLabel(t, shown.symbol)}` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   const toShown = useCallback(
     (stored: string) => {
@@ -67,9 +95,11 @@ export function UnitPriceInput({
         showsAnother && base && shown
           ? (ratePerUnit(stored, "1", base, shown) ?? stored)
           : stored;
-      return type === "text" ? decimalForInput(converted, 6) : converted;
+      const figure =
+        type === "text" ? decimalForInput(converted, 6) : converted;
+      return currency ? padToCurrency(figure, currency) : figure;
     },
-    [base, shown, showsAnother, type],
+    [base, shown, showsAnother, type, currency],
   );
   const toStored = useCallback(
     (typed: string) => {
@@ -83,14 +113,18 @@ export function UnitPriceInput({
 
   const [text, setText] = useState(() => toShown(value));
   const [focused, setFocused] = useState(false);
-  const last = useRef({ value, unit: shown?.id ?? null });
+  const last = useRef({ value, unit: shown?.id ?? null, currency });
 
   useEffect(() => {
-    const unitChanged = last.current.unit !== (shown?.id ?? null);
+    // The unit and the currency arrive after the first draw, and each changes
+    // how the same stored figure is written.
+    const writingChanged =
+      last.current.unit !== (shown?.id ?? null) ||
+      last.current.currency !== currency;
     const valueChanged = last.current.value !== value;
-    last.current = { value, unit: shown?.id ?? null };
-    if (unitChanged || (valueChanged && !focused)) setText(toShown(value));
-  }, [value, shown?.id, focused, toShown]);
+    last.current = { value, unit: shown?.id ?? null, currency };
+    if (writingChanged || (valueChanged && !focused)) setText(toShown(value));
+  }, [value, shown?.id, currency, focused, toShown]);
 
   return (
     <Input
@@ -99,9 +133,7 @@ export function UnitPriceInput({
       inputMode="decimal"
       min={type === "number" ? 0 : undefined}
       step={type === "number" ? "any" : undefined}
-      suffix={
-        showsAnother && shown ? `/ ${unitLabel(t, shown.symbol)}` : undefined
-      }
+      suffix={suffix || undefined}
       value={text}
       onChange={(e) => {
         setText(e.target.value);

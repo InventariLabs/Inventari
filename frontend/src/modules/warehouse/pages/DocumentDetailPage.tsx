@@ -412,6 +412,20 @@ function StaleDocumentNotice({
   );
 }
 
+/** The line under the title: the document's kind, unless the title already
+ * names it, as a draft's does. */
+function headerSubtitle(
+  t: Parameters<typeof documentTitle>[0],
+  doc: { number: string; type: string; is_opening?: boolean },
+): string | undefined {
+  const kind =
+    documentTitle(t, doc) === doc.number
+      ? t(`types.${doc.type}`, { defaultValue: doc.type })
+      : undefined;
+  const opening = doc.is_opening ? t("openingStock.badge") : undefined;
+  return [kind, opening].filter(Boolean).join(" · ") || undefined;
+}
+
 /** Whether the page shows the corrections card: a completed document the API
  * lets take a correction. A document that only records another step's
  * movement posted nothing, so it has no movement of its own to restate — the
@@ -651,9 +665,7 @@ export default function DocumentDetailPage() {
     setHeader({
       backTo: "/warehouse",
       title: documentTitle(t, doc),
-      subtitle: doc.is_opening
-        ? `${t(`types.${doc.type}`, { defaultValue: doc.type })} · ${t("openingStock.badge")}`
-        : t(`types.${doc.type}`, { defaultValue: doc.type }),
+      subtitle: headerSubtitle(t, doc),
       statusBadge: <DocumentStatusBadge status={doc.status} />,
       actions: (
         <DocumentHeaderActions

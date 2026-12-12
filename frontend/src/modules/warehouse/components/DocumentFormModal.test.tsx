@@ -1270,7 +1270,7 @@ describe("DocumentFormModal", () => {
       render(<DocumentFormModal initialType="IN" onClose={vi.fn()} />);
     });
 
-    const createBtn = screen.getByText("+ Create new partner");
+    const createBtn = screen.getByText("Create new partner");
     await act(async () => {
       await user.click(createBtn);
     });
@@ -1302,7 +1302,7 @@ describe("DocumentFormModal", () => {
     });
 
     await act(async () => {
-      await user.click(screen.getByText("+ Create new partner"));
+      await user.click(screen.getByText("Create new partner"));
     });
     await act(async () => {
       await user.click(screen.getByText("Simulate Create"));
@@ -1330,7 +1330,7 @@ describe("DocumentFormModal", () => {
     });
 
     await act(async () => {
-      await user.click(screen.getByText("+ Create new partner"));
+      await user.click(screen.getByText("Create new partner"));
     });
     expect(screen.getByTestId("partner-inline-create")).toBeInTheDocument();
 
@@ -2036,6 +2036,11 @@ describe("DocumentFormModal — the amounts it shows are the amounts it saves", 
     await act(async () => {
       await user.click(screen.getByRole("button", { name: "Add line" }));
     });
+    // A line that names something, so an unpriced one is worth a warning.
+    await user.type(
+      screen.getAllByRole("combobox", { name: "Item" })[0],
+      "Bolts",
+    );
 
     // A move between shelves changes where the goods stand, not what they
     // are worth: no price field, no VAT field, and no warning that the
@@ -2055,6 +2060,11 @@ describe("DocumentFormModal — the amounts it shows are the amounts it saves", 
     await act(async () => {
       await user.click(screen.getByRole("button", { name: "Add line" }));
     });
+    // A line that names something, so an unpriced one is worth a warning.
+    await user.type(
+      screen.getAllByRole("combobox", { name: "Item" })[0],
+      "Bolts",
+    );
 
     expect(screen.getAllByText(/unit price/i).length).toBeGreaterThan(0);
     expect(document.getElementById("line-item-0-tax-rate")).not.toBeNull();
@@ -2071,6 +2081,11 @@ describe("DocumentFormModal — the amounts it shows are the amounts it saves", 
     await act(async () => {
       await user.click(screen.getByRole("button", { name: "Add line" }));
     });
+    // A line that names something, so an unpriced one is worth a warning.
+    await user.type(
+      screen.getAllByRole("combobox", { name: "Item" })[0],
+      "Bolts",
+    );
 
     expect(screen.queryByText(/unit price/i)).not.toBeInTheDocument();
     expect(document.getElementById("line-item-0-tax-rate")).toBeNull();
@@ -2149,13 +2164,36 @@ describe("DocumentFormModal — the empty-price warning speaks for its lines", (
     } as unknown as ReturnType<typeof profileHooks.useDocumentProfile>);
   });
 
+  it("neither counts nor prices the empty line a new form opens with", async () => {
+    const user = userEvent.setup();
+    await act(async () => {
+      render(<DocumentFormModal initialType="IN" onClose={vi.fn()} />);
+    });
+    const warning =
+      "Some lines have no unit price — this document has no accounting value.";
+
+    expect(screen.queryByText(warning)).not.toBeInTheDocument();
+    expect(screen.queryByText("1 item")).not.toBeInTheDocument();
+
+    await user.type(screen.getByRole("combobox", { name: "Item" }), "Bolts");
+
+    expect(screen.getByText(warning)).toBeInTheDocument();
+    expect(screen.getByText("1 item")).toBeInTheDocument();
+  });
+
   it("says what the price sources answered under the line they answered for", async () => {
     // One sentence under the table could not be true of a line that asked and
     // found nothing and of an empty line beside it, which has not asked yet.
     const user = userEvent.setup();
     editorStub.enabled = true;
     await act(async () => {
-      render(<DocumentFormModal initialType="IN" onClose={vi.fn()} />);
+      render(
+        <DocumentFormModal
+          initialType="IN"
+          initialLines={[{ item_id: "item-1", name: "Milk", quantity: "3" }]}
+          onClose={vi.fn()}
+        />,
+      );
     });
     const [first] = editorStub.lineKeys;
     await user.click(
