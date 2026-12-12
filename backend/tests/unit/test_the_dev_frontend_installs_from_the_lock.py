@@ -86,15 +86,19 @@ def _startup_script() -> str:
     return argv[2]
 
 
+# A moment well before any install the test starts, so both manifests look
+# stale to the startup freshness check without reading the moving clock.
+_MANIFEST_MTIME = 1_000_000_000
+
+
 def _frontend_tree(tmp_path: Path) -> Path:
     """A checkout whose manifests predate anything an install writes."""
     frontend = tmp_path / 'frontend'
     frontend.mkdir()
     (frontend / 'package.json').write_text('{}', encoding='utf-8')
     (frontend / 'package-lock.json').write_text('{}', encoding='utf-8')
-    old = time.time() - 3600
-    os.utime(frontend / 'package.json', (old, old))
-    os.utime(frontend / 'package-lock.json', (old, old))
+    os.utime(frontend / 'package.json', (_MANIFEST_MTIME, _MANIFEST_MTIME))
+    os.utime(frontend / 'package-lock.json', (_MANIFEST_MTIME, _MANIFEST_MTIME))
     return frontend
 
 
