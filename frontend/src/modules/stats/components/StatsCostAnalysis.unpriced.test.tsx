@@ -208,7 +208,7 @@ describe("StatsCostAnalysis — savings and the monthly trend", () => {
     await withLanguage("pl", () => {
       render(
         <StatsCostAnalysis
-          t={tFor("stats") as never}
+          t={t}
           costAnalysis={analysis([category()], {
             savings_opportunities: [opportunity("Milk"), opportunity("Bread")],
           })}

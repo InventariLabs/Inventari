@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { withLanguage } from "@/test/mocks/i18n";
+import { mockPhoneViewport } from "@/test/viewport";
 import { render, screen, within } from "@testing-library/react";
 import StockReconciliationPanel from "./StockReconciliationPanel";
 import type { Reconciliation } from "../types/analytics";
@@ -23,10 +24,6 @@ function renderPanel(data: Partial<Reconciliation> = {}) {
 }
 
 describe("StockReconciliationPanel", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
   it("shows a figure for each of the two pairs", () => {
     renderPanel({
       quant_move_drift_count: 7,
@@ -66,26 +63,24 @@ describe("StockReconciliationPanel", () => {
   });
 
   it("puts the figures under the text on a phone, not in columns", () => {
-    vi.spyOn(window, "matchMedia").mockImplementation(
-      (query) =>
-        ({
-          matches: query === "(max-width: 639px)",
-          media: query,
-          addEventListener: () => {},
-          removeEventListener: () => {},
-        }) as unknown as MediaQueryList,
-    );
-    renderPanel({
-      quant_move_drift_count: 7,
-      quant_move_drift_total: "12.000",
-    });
+    const media = vi.mocked(window.matchMedia);
+    const desktop = media.getMockImplementation()!;
+    mockPhoneViewport("(max-width: 639px)");
+    try {
+      renderPanel({
+        quant_move_drift_count: 7,
+        quant_move_drift_total: "12.000",
+      });
 
-    expect(screen.getAllByRole("columnheader")).toHaveLength(1);
-    const ledger = screen
-      .getAllByRole("row")
-      .find((row) => within(row).queryByText(/movement ledger/));
-    expect(within(ledger!).getAllByRole("cell")).toHaveLength(1);
-    expect(within(ledger!).getByText("12")).toBeInTheDocument();
+      expect(screen.getAllByRole("columnheader")).toHaveLength(1);
+      const ledger = screen
+        .getAllByRole("row")
+        .find((row) => within(row).queryByText(/movement ledger/));
+      expect(within(ledger!).getAllByRole("cell")).toHaveLength(1);
+      expect(within(ledger!).getByText("12")).toBeInTheDocument();
+    } finally {
+      media.mockImplementation(desktop);
+    }
   });
 
   it("says how much was read to reach the figures", () => {
