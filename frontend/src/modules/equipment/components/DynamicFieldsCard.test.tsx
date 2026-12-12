@@ -61,6 +61,26 @@ describe("DynamicField — the asset status select", () => {
     ]);
   });
 
+  it("offers nothing to change while the asset is handed out", () => {
+    // The server refuses AVAILABLE until the return, and the status menu on
+    // the asset's page already says so. The form must not promise otherwise.
+    render(
+      <DynamicField
+        field={statusField}
+        value="DEPLOYED"
+        onChange={vi.fn()}
+        handedOut
+      />,
+      { wrapper },
+    );
+    const select = screen.getByRole("combobox");
+    expect(select).toBeDisabled();
+    expect(optionsOf(select)).toEqual(["Select…", "Checked Out"]);
+    expect(
+      screen.getByText("Cannot change the status — return the asset first"),
+    ).toBeInTheDocument();
+  });
+
   it("passes other selects' options through untouched", () => {
     const onChange = vi.fn();
     render(

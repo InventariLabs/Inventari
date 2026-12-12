@@ -27,8 +27,18 @@ const STATUS_LABEL_KEYS: Record<string, string> = {
  * picker must not propose them. A unit already carrying one keeps it as a
  * visible (but not re-selectable once left) option, so the form stays truthful
  * about what it is editing.
+ *
+ * An open checkout leaves nothing to choose: the server refuses AVAILABLE
+ * until the return, and MAINTENANCE would be a status the overview keeps
+ * counting as deployed. The current status stays listed, as it does in the
+ * asset's own status menu.
  */
-function statusOptions(options: string[], current: string): string[] {
+function statusOptions(
+  options: string[],
+  current: string,
+  handedOut: boolean,
+): string[] {
+  if (handedOut) return current ? [current] : [];
   const settable = options.filter(
     (opt) => !(CONSEQUENCE_STATUSES as string[]).includes(opt),
   );
@@ -44,6 +54,8 @@ interface DynamicFieldProps {
   field: FieldDefinition;
   value: DynamicValue;
   onChange: (v: DynamicValue) => void;
+  /** An open checkout: the status waits for the return, so none is offered. */
+  handedOut?: boolean;
 }
 
 function toStr(raw: unknown): string {
@@ -81,7 +93,12 @@ function asList(raw: unknown): string[] {
   return [];
 }
 
-export function DynamicField({ field, value, onChange }: DynamicFieldProps) {
+export function DynamicField({
+  field,
+  value,
+  onChange,
+  handedOut = false,
+}: DynamicFieldProps) {
   const { t } = useTranslation("equipment");
   // organization currency fallback for money fields — hoisted
   // because hooks must not sit inside a switch branch.
@@ -102,7 +119,8 @@ export function DynamicField({ field, value, onChange }: DynamicFieldProps) {
   );
 
   switch (field.type) {
-    case "select":
+    case "select": {
+      const statusLocked = field.key === "equipment_status" && handedOut;
       return (
         <div className="w-full space-y-1.5">
           {label}
@@ -111,12 +129,18 @@ export function DynamicField({ field, value, onChange }: DynamicFieldProps) {
             value={toStr(value)}
             onChange={(e) => onChange(e.target.value)}
             required={field.required}
+            disabled={statusLocked}
+            description={
+              statusLocked
+                ? t("detail.cannot_change_status_deployed")
+                : undefined
+            }
           >
             <option value="">
               {field.placeholder ?? t("form.placeholders.select")}
             </option>
             {(field.key === "equipment_status"
-              ? statusOptions(field.options ?? [], toStr(value))
+              ? statusOptions(field.options ?? [], toStr(value), handedOut)
               : (field.options ?? [])
             ).map((opt) => (
               <option key={opt} value={opt}>
@@ -128,6 +152,7 @@ export function DynamicField({ field, value, onChange }: DynamicFieldProps) {
           </NativeSelect>
         </div>
       );
+    }
     case "textarea":
       return (
         <div className="sm:col-span-2 w-full space-y-1.5">
@@ -269,6 +294,7 @@ interface DynamicFieldsCardProps {
   activeCategory: CategoryDTO | undefined;
   formDynamic: Record<string, DynamicValue>;
   onSetDynamic: (key: string, value: DynamicValue) => void;
+  handedOut?: boolean;
   t: LabelTranslate;
 }
 
@@ -277,6 +303,7 @@ export function DynamicFieldsCard({
   activeCategory,
   formDynamic,
   onSetDynamic,
+  handedOut = false,
   t,
 }: DynamicFieldsCardProps) {
   if (visibleFields.length === 0) return null;
@@ -298,6 +325,7 @@ export function DynamicFieldsCard({
               field={field}
               value={formDynamic[field.key]}
               onChange={(v) => onSetDynamic(field.key, v)}
+              handedOut={handedOut}
             />
           ))}
         </div>

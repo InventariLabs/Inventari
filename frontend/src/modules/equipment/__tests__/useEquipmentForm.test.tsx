@@ -81,6 +81,7 @@ vi.mock("@/lib/api/labels", () => ({
 }));
 vi.mock("@/modules/equipment/api/equipment", () => ({
   equipmentApi: {
+    getItemAssignmentHistory: vi.fn().mockResolvedValue([]),
     bulkCreateItems: vi.fn().mockResolvedValue({
       created: 2,
       failed: 0,
@@ -436,6 +437,43 @@ describe("useEquipmentForm — an edited asset changes its place", () => {
       "edit-1",
       expect.objectContaining({ location_id: "loc-2" }),
     );
+  });
+});
+
+describe("useEquipmentForm — a held asset keeps its status", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("reports an open checkout, so the form does not offer a refused change", async () => {
+    vi.mocked(itemsApi.getById).mockResolvedValue(mockItem());
+    vi.mocked(equipmentApi.getItemAssignmentHistory).mockResolvedValueOnce([
+      { id: "a1", checked_in_at: null },
+    ] as never);
+    const { Wrapper } = makeWrapper();
+    const { result } = renderHook(() => useEquipmentForm("edit-1", {}), {
+      wrapper: Wrapper,
+    });
+
+    await waitFor(() => expect(result.current.handedOut).toBe(true));
+  });
+
+  it("releases the status when the asset is back", async () => {
+    vi.mocked(itemsApi.getById).mockResolvedValue(mockItem());
+    vi.mocked(equipmentApi.getItemAssignmentHistory).mockResolvedValueOnce([
+      { id: "a1", checked_in_at: "2026-01-01T00:00:00Z" },
+    ] as never);
+    const { Wrapper } = makeWrapper();
+    const { result } = renderHook(() => useEquipmentForm("edit-1", {}), {
+      wrapper: Wrapper,
+    });
+
+    await waitFor(() =>
+      expect(equipmentApi.getItemAssignmentHistory).toHaveBeenCalledWith(
+        "edit-1",
+      ),
+    );
+    expect(result.current.handedOut).toBe(false);
   });
 });
 
