@@ -55,6 +55,7 @@
     "save": "Zapisz płatność"
   },
   "start": {
+    "guide": "Jak to działa",
     "import": "Importuj zamówienia",
     "newOrder": "Nowe zamówienie",
     "late": "Spóźnione",
@@ -151,7 +152,6 @@
     "netPrice": "Cena netto",
     "quantity": "Ilość",
     "discount": "Rabat %",
-    "remove": "Usuń pozycję",
     "addProduct": "Dodaj produkt",
     "addService": "Dodaj usługę",
     "reserve": {
@@ -165,7 +165,10 @@
       "list_rule": "cennik: {{name}}",
       "base": "cena bazowa",
       "typed": "wpisana ręcznie"
-    }
+    },
+    "removeNamed": "Usuń pozycję {{name}}",
+    "editNamed": "Edytuj pozycję {{name}}",
+    "searchFailed": "Wyszukiwanie nie powiodło się"
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} już wysłano: ilość nie może być mniejsza.",
@@ -208,7 +211,6 @@
     "balanceToReturn": "Do zwrotu",
     "dueOn": "Termin płatności",
     "documents": "Dokumenty wydania (WZ)",
-    "document": "Dokument",
     "details": "Dane",
     "currency": "Waluta",
     "termsDays_one": "{{count}} dzień",
@@ -266,7 +268,9 @@
       "minQuantity": "Od ilości",
       "addRow": "Dodaj cenę",
       "removeTitle": "Usunąć cennik {{name}}?",
-      "removeHint": "Zamówienia zachowują ceny, które już wzięły."
+      "removeHint": "Zamówienia zachowują ceny, które już wzięły.",
+      "removeNamed": "Usuń cennik {{name}}",
+      "removeRowNamed": "Usuń wiersz dla {{name}}"
     }
   },
   "settings": {

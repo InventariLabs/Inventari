@@ -1,7 +1,6 @@
 import { api, type components } from "@/module-sdk";
 
 export type Order = components["schemas"]["OrderOut"];
-export type OrderRow = components["schemas"]["OrderRow"];
 export type OrderLine = components["schemas"]["LineOut"];
 export type OrderPage =
   components["schemas"]["KeysetPaginatedResponse_OrderRow_"];
@@ -21,9 +20,9 @@ export type PriceRowIn = components["schemas"]["PriceRowIn"];
 export type PartnerSales = components["schemas"]["PartnerSalesOut"];
 export type Terms = components["schemas"]["TermsOut"];
 export type TermsIn = components["schemas"]["TermsIn"];
-export type ProductHit = components["schemas"]["ProductHit"];
+export type SalesProductHit = components["schemas"]["SalesProductHit"];
 export type InvoiceData = components["schemas"]["InvoiceDataOut"];
-export type ImportResult = components["schemas"]["ImportResult"];
+export type OrderImportResult = components["schemas"]["OrderImportResult"];
 export type SalesSettings = components["schemas"]["SettingsOut"];
 
 export interface OrderListParams {
@@ -59,12 +58,23 @@ export const salesApi = {
   reserve: async (id: string, version?: number): Promise<Order> =>
     (await api.post<Order>(`/sales/orders/${id}/reserve`, { version })).data,
 
-  end: async (
+  cancel: async (
     id: string,
-    action: "cancel" | "close" | "refuse",
     body: { version?: number; reason?: string },
   ): Promise<Order> =>
-    (await api.post<Order>(`/sales/orders/${id}/${action}`, body)).data,
+    (await api.post<Order>(`/sales/orders/${id}/cancel`, body)).data,
+
+  close: async (
+    id: string,
+    body: { version?: number; reason?: string },
+  ): Promise<Order> =>
+    (await api.post<Order>(`/sales/orders/${id}/close`, body)).data,
+
+  refuse: async (
+    id: string,
+    body: { version?: number; reason?: string },
+  ): Promise<Order> =>
+    (await api.post<Order>(`/sales/orders/${id}/refuse`, body)).data,
 
   addLine: async (
     id: string,
@@ -204,9 +214,9 @@ export const salesApi = {
   products: async (
     q: string,
     partnerId?: string,
-  ): Promise<{ items: ProductHit[] }> =>
+  ): Promise<{ items: SalesProductHit[] }> =>
     (
-      await api.get<{ items: ProductHit[] }>("/sales/products/search", {
+      await api.get<{ items: SalesProductHit[] }>("/sales/products/search", {
         params: { q, partner_id: partnerId },
       })
     ).data,
@@ -236,10 +246,11 @@ export const salesApi = {
   importOrders: async (
     file: File,
     mapping: Record<string, string>,
-  ): Promise<ImportResult> => {
+  ): Promise<OrderImportResult> => {
     const form = new FormData();
     form.append("file", file);
     form.append("mapping", JSON.stringify(mapping));
-    return (await api.post<ImportResult>("/sales/orders/import", form)).data;
+    return (await api.post<OrderImportResult>("/sales/orders/import", form))
+      .data;
   },
 };

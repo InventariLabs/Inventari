@@ -29,7 +29,7 @@ from app.core.public_api import core_api
 
 from ._journal import journal_order
 from ._orders import create_order
-from .schemas import ImportResult, OrderCreate, OrderLineInput
+from .schemas import OrderCreate, OrderImportResult, OrderLineInput
 
 #: The field each column of the sheet may carry, and the header it is looked for under.
 FIELDS = (
@@ -190,7 +190,7 @@ async def import_orders(
     content: bytes,
     filename: str,
     mapping: Mapping[str, object],
-) -> ImportResult:
+) -> OrderImportResult:
     """Make an order of each group of rows that reads whole; refuse the rest by row."""
 
     df = read_rows(content, filename)
@@ -266,7 +266,7 @@ async def import_orders(
     errors.sort(key=lambda entry: entry['row'])
     counts: dict[str, int] = defaultdict(int)
     counts['refused'] = len(errors)
-    return ImportResult(
+    return OrderImportResult(
         created=len(made),
         refused=counts['refused'],
         orders=made,

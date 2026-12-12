@@ -110,8 +110,10 @@ export function OrderLinesEditor({
               />
             </div>
             <Button
-              variant="outline"
-              aria-label={t("lines.remove")}
+              variant="ghostDanger"
+              aria-label={t("lines.removeNamed", {
+                name: line.product ? line.product.name : line.name,
+              })}
               disabled={lines.length === 1}
               onClick={() => onChange(lines.filter((l) => l.key !== line.key))}
             >
@@ -171,7 +173,9 @@ function ProductField({
       loading={hits.isFetching}
       placeholder={t("lines.chooseProduct")}
       searchPlaceholder={t("lines.searchProduct")}
-      emptyMessage={t("lines.noProduct")}
+      emptyMessage={
+        hits.isError ? t("lines.searchFailed") : t("lines.noProduct")
+      }
       title={t("lines.product")}
     />
   );

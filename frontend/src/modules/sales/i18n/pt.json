@@ -55,6 +55,7 @@
     "save": "Guardar o pagamento"
   },
   "start": {
+    "guide": "Como funciona",
     "import": "Importar pedidos",
     "newOrder": "Novo pedido",
     "late": "Atrasados",
@@ -151,7 +152,6 @@
     "netPrice": "Preço líquido",
     "quantity": "Quantidade",
     "discount": "Desconto %",
-    "remove": "Remover a linha",
     "addProduct": "Adicionar um produto",
     "addService": "Adicionar um serviço",
     "reserve": {
@@ -165,7 +165,10 @@
       "list_rule": "lista de preços: {{name}}",
       "base": "preço base",
       "typed": "escrito à mão"
-    }
+    },
+    "removeNamed": "Remover a linha {{name}}",
+    "editNamed": "Editar a linha {{name}}",
+    "searchFailed": "A pesquisa falhou"
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} já enviados: a quantidade não pode ser menor.",
@@ -208,7 +211,6 @@
     "balanceToReturn": "A devolver",
     "dueOn": "Vence em",
     "documents": "Saídas (WZ)",
-    "document": "Documento",
     "details": "Dados",
     "currency": "Moeda",
     "termsDays_one": "{{count}} dia",
@@ -264,7 +266,9 @@
       "minQuantity": "A partir da quantidade",
       "addRow": "Adicionar preço",
       "removeTitle": "Remover a lista {{name}}?",
-      "removeHint": "Os pedidos mantêm os preços que já tomaram."
+      "removeHint": "Os pedidos mantêm os preços que já tomaram.",
+      "removeNamed": "Remover a lista {{name}}",
+      "removeRowNamed": "Remover a linha de {{name}}"
     }
   },
   "settings": {

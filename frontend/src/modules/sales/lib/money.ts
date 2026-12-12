@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useOrganizationCurrency } from "@/module-sdk";
 
 /** A string amount from the API, shown with its currency in the reader's locale. */
-export function formatMoney(
+function formatMoney(
   amount: string | null | undefined,
   currency: string | null | undefined,
   locale: string,
@@ -11,20 +11,19 @@ export function formatMoney(
   if (amount === null || amount === undefined || amount === "") return "—";
   const value = Number(amount);
   if (!Number.isFinite(value)) return amount;
+  const plain = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
   // No currency is invented: an amount whose currency is not known yet shows as a bare number.
-  if (!currency) {
-    return new Intl.NumberFormat(locale, {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(value);
-  }
+  if (!currency) return plain.format(value);
   try {
     return new Intl.NumberFormat(locale, {
       style: "currency",
       currency,
     }).format(value);
   } catch {
-    return `${value.toFixed(2)} ${currency}`;
+    return `${plain.format(value)} ${currency}`;
   }
 }
 

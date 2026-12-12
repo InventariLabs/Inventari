@@ -6,24 +6,54 @@ import { Card, buttonVariants, useModulePageHeader } from "@/module-sdk";
 
 import { SalesTabs } from "../components/SalesTabs";
 
-const STEPS = ["prices", "offer", "confirm", "ship", "pay", "invoice"] as const;
+const STEPS = [
+  {
+    id: "prices",
+    title: "guide.steps.prices.title",
+    body: "guide.steps.prices.body",
+  },
+  {
+    id: "offer",
+    title: "guide.steps.offer.title",
+    body: "guide.steps.offer.body",
+  },
+  {
+    id: "confirm",
+    title: "guide.steps.confirm.title",
+    body: "guide.steps.confirm.body",
+  },
+  {
+    id: "ship",
+    title: "guide.steps.ship.title",
+    body: "guide.steps.ship.body",
+  },
+  { id: "pay", title: "guide.steps.pay.title", body: "guide.steps.pay.body" },
+  {
+    id: "invoice",
+    title: "guide.steps.invoice.title",
+    body: "guide.steps.invoice.body",
+  },
+] as const;
 const RULES = [
-  "net",
-  "waits",
-  "shipped",
-  "approval",
-  "import",
-  "link",
+  { id: "net", key: "guide.rules.net" },
+  { id: "waits", key: "guide.rules.waits" },
+  { id: "shipped", key: "guide.rules.shipped" },
+  { id: "approval", key: "guide.rules.approval" },
+  { id: "import", key: "guide.rules.import" },
+  { id: "link", key: "guide.rules.link" },
 ] as const;
 const COLUMNS = [
-  "customer",
-  "sku",
-  "barcode",
-  "quantity",
-  "unit_price",
-  "discount_percent",
-  "customer_order_number",
-  "promised_date",
+  { id: "customer", key: "guide.csvColumns.customer" },
+  { id: "sku", key: "guide.csvColumns.sku" },
+  { id: "barcode", key: "guide.csvColumns.barcode" },
+  { id: "quantity", key: "guide.csvColumns.quantity" },
+  { id: "unit_price", key: "guide.csvColumns.unit_price" },
+  { id: "discount_percent", key: "guide.csvColumns.discount_percent" },
+  {
+    id: "customer_order_number",
+    key: "guide.csvColumns.customer_order_number",
+  },
+  { id: "promised_date", key: "guide.csvColumns.promised_date" },
 ] as const;
 
 export default function GuidePage() {
@@ -45,18 +75,14 @@ export default function GuidePage() {
       </Card>
       <ol className="m-0 flex list-none flex-col gap-4 p-0">
         {STEPS.map((step, index) => (
-          <li key={step}>
+          <li key={step.id}>
             <Card className="flex gap-3 px-4 py-4">
               <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-primary-50 text-sm font-semibold text-on">
                 {index + 1}
               </span>
               <div className="flex min-w-0 flex-col gap-1">
-                <h2 className="m-0 text-base font-semibold">
-                  {t(`guide.steps.${step}.title`)}
-                </h2>
-                <p className="m-0 text-sm text-on-secondary">
-                  {t(`guide.steps.${step}.body`)}
-                </p>
+                <h2 className="m-0 text-base font-semibold">{t(step.title)}</h2>
+                <p className="m-0 text-sm text-on-secondary">{t(step.body)}</p>
               </div>
             </Card>
           </li>
@@ -66,7 +92,7 @@ export default function GuidePage() {
         <h2 className="m-0 text-base font-semibold">{t("guide.rulesTitle")}</h2>
         <ul className="mb-0 mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-on-secondary">
           {RULES.map((rule) => (
-            <li key={rule}>{t(`guide.rules.${rule}`)}</li>
+            <li key={rule.id}>{t(rule.key)}</li>
           ))}
         </ul>
       </Card>
@@ -77,8 +103,8 @@ export default function GuidePage() {
         </p>
         <ul className="mb-0 mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-on-secondary">
           {COLUMNS.map((column) => (
-            <li key={column}>
-              <code>{column}</code> — {t(`guide.csvColumns.${column}`)}
+            <li key={column.id}>
+              <code>{column.id}</code> — {t(column.key)}
             </li>
           ))}
         </ul>

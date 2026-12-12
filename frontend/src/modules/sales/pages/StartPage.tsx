@@ -22,17 +22,22 @@ import { SalesTabs } from "../components/SalesTabs";
 import { useStart } from "../hooks/useSales";
 import { useMoney } from "../lib/money";
 
-const FILTERS = ["all", "late", "waiting"] as const;
-type Filter = (typeof FILTERS)[number];
+const FILTER_KEYS = {
+  all: "start.filters.all",
+  late: "start.filters.late",
+  waiting: "start.filters.waiting",
+} as const;
+const FILTERS = Object.keys(FILTER_KEYS) as Array<keyof typeof FILTER_KEYS>;
+type Filter = keyof typeof FILTER_KEYS;
 
-const TODO_KINDS = [
-  "late",
-  "arrived",
-  "waiting",
-  "ready",
-  "sent_back",
-  "confirm",
-] as const;
+const TODO_KEYS = {
+  late: { title: "todo.late", badge: "todoBadge.late" },
+  arrived: { title: "todo.arrived", badge: "todoBadge.arrived" },
+  waiting: { title: "todo.waiting", badge: "todoBadge.waiting" },
+  ready: { title: "todo.ready", badge: "todoBadge.ready" },
+  sent_back: { title: "todo.sent_back", badge: "todoBadge.sent_back" },
+  confirm: { title: "todo.confirm", badge: "todoBadge.confirm" },
+} as const;
 
 function matches(filter: Filter, todo: StartTodo): boolean {
   if (filter === "all") return true;
@@ -51,23 +56,33 @@ export default function StartPage() {
     setHeader({
       title: t("title"),
       subtitle: t("description"),
-      actions: canWrite ? (
+      actions: (
         <div className="flex flex-wrap gap-2">
           <Link
-            to="/sales/import"
+            to="/sales/guide"
             className={buttonVariants({ variant: "outline" })}
           >
-            {t("start.import")}
+            {t("start.guide")}
           </Link>
-          <Link
-            to="/sales/orders/new"
-            className={buttonVariants({ variant: "primary" })}
-          >
-            <Plus className="mr-1.5 h-4 w-4" />
-            {t("start.newOrder")}
-          </Link>
+          {canWrite ? (
+            <>
+              <Link
+                to="/sales/import"
+                className={buttonVariants({ variant: "outline" })}
+              >
+                {t("start.import")}
+              </Link>
+              <Link
+                to="/sales/orders/new"
+                className={buttonVariants({ variant: "primary" })}
+              >
+                <Plus className="mr-1.5 h-4 w-4" />
+                {t("start.newOrder")}
+              </Link>
+            </>
+          ) : null}
         </div>
-      ) : undefined,
+      ),
     });
   }, [setHeader, t, canWrite]);
 
@@ -180,7 +195,7 @@ function StartBody({
               >
                 {FILTERS.map((value) => (
                   <option key={value} value={value}>
-                    {t(`start.filters.${value}` as const)}
+                    {t(FILTER_KEYS[value])}
                   </option>
                 ))}
               </NativeSelect>
@@ -259,9 +274,11 @@ function Counter({
 
 function TodoRow({ item }: { item: StartTodo }) {
   const { t } = useTranslation("sales");
-  const kind = (TODO_KINDS as readonly string[]).includes(item.kind)
-    ? item.kind
+  const kind = Object.hasOwn(TODO_KEYS, item.kind)
+    ? (item.kind as keyof typeof TODO_KEYS)
     : "ready";
+  const title = t(TODO_KEYS[kind].title, { who: item.partner_name ?? "—" });
+  const badge = t(TODO_KEYS[kind].badge);
   return (
     <li className="border-t border-border">
       <Link
@@ -269,9 +286,7 @@ function TodoRow({ item }: { item: StartTodo }) {
         className="flex flex-wrap items-center gap-3 px-4 py-3 text-inherit no-underline hover:bg-surface-raised"
       >
         <span className="min-w-0 flex-[1_1_240px]">
-          <span className="block text-sm font-semibold">
-            {t(`todo.${kind}` as const, { who: item.partner_name ?? "—" })}
-          </span>
+          <span className="block text-sm font-semibold">{title}</span>
           <span className="block text-sm text-on-muted">
             {item.number}
             {item.document_number ? ` · ${item.document_number}` : ""}
@@ -280,9 +295,7 @@ function TodoRow({ item }: { item: StartTodo }) {
               : ""}
           </span>
         </span>
-        <Badge variant={kind === "late" ? "danger" : "info"}>
-          {t(`todoBadge.${kind}` as const)}
-        </Badge>
+        <Badge variant={kind === "late" ? "danger" : "info"}>{badge}</Badge>
       </Link>
     </li>
   );

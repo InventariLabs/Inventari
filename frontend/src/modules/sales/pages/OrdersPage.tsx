@@ -19,6 +19,7 @@ import {
 
 import {
   OrderStateBadge,
+  OriginLabel,
   PaymentStateBadge,
 } from "../components/OrderStateBadge";
 import { SalesTabs } from "../components/SalesTabs";
@@ -26,13 +27,14 @@ import { useOrders } from "../hooks/useSales";
 import { useMoney } from "../lib/money";
 
 const PAGE_SIZE = 25;
-const STATUSES = [
-  "OFFER",
-  "AWAITING",
-  "CONFIRMED",
-  "CLOSED",
-  "CANCELLED",
-] as const;
+const STATUS_KEYS = {
+  OFFER: "orders.statuses.OFFER",
+  AWAITING: "orders.statuses.AWAITING",
+  CONFIRMED: "orders.statuses.CONFIRMED",
+  CLOSED: "orders.statuses.CLOSED",
+  CANCELLED: "orders.statuses.CANCELLED",
+} as const;
+const STATUSES = Object.keys(STATUS_KEYS) as Array<keyof typeof STATUS_KEYS>;
 
 export default function OrdersPage() {
   const { t } = useTranslation("sales");
@@ -88,7 +90,7 @@ export default function OrdersPage() {
             <option value="">{t("orders.all")}</option>
             {STATUSES.map((value) => (
               <option key={value} value={value}>
-                {t(`orders.statuses.${value}` as const)}
+                {t(STATUS_KEYS[value])}
               </option>
             ))}
           </NativeSelect>
@@ -139,9 +141,14 @@ export default function OrdersPage() {
                         {order.customer_reference
                           ? ` · ${order.customer_reference}`
                           : ""}
-                        {order.origin !== "typed"
-                          ? ` · ${t(`orders.origin.${order.origin}` as const)}`
-                          : ""}
+                        {order.origin !== "typed" ? (
+                          <>
+                            {" "}
+                            · <OriginLabel origin={order.origin} />
+                          </>
+                        ) : (
+                          ""
+                        )}
                       </span>
                     </div>
                     <span className="text-sm font-semibold tabular-nums">

@@ -9,7 +9,6 @@ import {
   type OrderListParams,
   type OrderUpdate,
   type PaymentCreate,
-  type PriceListIn,
   type PriceRowIn,
   type TermsIn,
 } from "../api/sales";
@@ -90,7 +89,7 @@ export function useEndOrder() {
       action: "cancel" | "close" | "refuse";
       version?: number;
       reason?: string;
-    }) => salesApi.end(id, action, { version, reason }),
+    }) => salesApi[action](id, { version, reason }),
     invalidateSales,
   );
 }
@@ -206,14 +205,6 @@ export function usePriceLists() {
 
 export function useCreatePriceList() {
   return useAppMutation(salesApi.createPriceList, invalidateSales);
-}
-
-export function useUpdatePriceList() {
-  return useAppMutation(
-    ({ id, data }: { id: string; data: PriceListIn }) =>
-      salesApi.updatePriceList(id, data),
-    invalidateSales,
-  );
 }
 
 export function useDeletePriceList() {

@@ -55,6 +55,7 @@
     "save": "Zahlung speichern"
   },
   "start": {
+    "guide": "So funktioniert es",
     "import": "Aufträge importieren",
     "newOrder": "Neuer Auftrag",
     "late": "Verspätet",
@@ -151,7 +152,6 @@
     "netPrice": "Nettopreis",
     "quantity": "Menge",
     "discount": "Rabatt %",
-    "remove": "Position entfernen",
     "addProduct": "Produkt hinzufügen",
     "addService": "Dienstleistung hinzufügen",
     "reserve": {
@@ -165,7 +165,10 @@
       "list_rule": "Preisliste: {{name}}",
       "base": "Basispreis",
       "typed": "von Hand eingetragen"
-    }
+    },
+    "removeNamed": "Position {{name}} entfernen",
+    "editNamed": "Position {{name}} bearbeiten",
+    "searchFailed": "Die Suche ist fehlgeschlagen"
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} bereits geliefert: die Menge darf nicht darunter fallen.",
@@ -208,7 +211,6 @@
     "balanceToReturn": "Zu erstatten",
     "dueOn": "Fällig am",
     "documents": "Lieferscheine (WZ)",
-    "document": "Beleg",
     "details": "Angaben",
     "currency": "Währung",
     "termsDays_one": "{{count}} Tag",
@@ -264,7 +266,9 @@
       "minQuantity": "Ab Menge",
       "addRow": "Preis hinzufügen",
       "removeTitle": "Liste {{name}} entfernen?",
-      "removeHint": "Aufträge behalten die Preise, die sie schon übernommen haben."
+      "removeHint": "Aufträge behalten die Preise, die sie schon übernommen haben.",
+      "removeNamed": "Liste {{name}} entfernen",
+      "removeRowNamed": "Zeile für {{name}} entfernen"
     }
   },
   "settings": {

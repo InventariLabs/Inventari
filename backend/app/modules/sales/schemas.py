@@ -327,7 +327,7 @@ class SettingsIn(BaseModel):
     dispatch_location_id: UUID | None = None
 
 
-class ProductHit(BaseModel):
+class SalesProductHit(BaseModel):
     id: UUID
     name: str
     sku: str | None
@@ -405,7 +405,7 @@ class SendRequest(BaseModel):
     pass
 
 
-class ImportResult(BaseModel):
+class OrderImportResult(BaseModel):
     """What an import made and what it refused, answered once to the person who ran it."""
 
     created: int

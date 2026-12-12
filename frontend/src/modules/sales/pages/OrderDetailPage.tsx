@@ -24,7 +24,11 @@ import {
 } from "../components/OrderSheets";
 import {
   OrderStateBadge,
+  DocumentStateLabel,
+  OriginLabel,
   PaymentStateBadge,
+  PriceSource,
+  ReserveLabel,
 } from "../components/OrderStateBadge";
 import { SalesTabs } from "../components/SalesTabs";
 import {
@@ -227,7 +231,7 @@ function StateCard({ order }: { order: Order }) {
       ) : null}
       {order.origin !== "typed" ? (
         <Badge variant="outline">
-          {t(`orders.origin.${order.origin}` as const)}
+          <OriginLabel origin={order.origin} />
         </Badge>
       ) : null}
       {order.valid_until ? (
@@ -238,10 +242,10 @@ function StateCard({ order }: { order: Order }) {
       {order.ended_at ? (
         <span className="text-sm text-on-secondary">
           {t(
-            `detail.endedBy.${order.ended_by === "customer" ? "customer" : "seller"}` as const,
-            {
-              date: formatDateTime(order.ended_at),
-            },
+            order.ended_by === "customer"
+              ? "detail.endedBy.customer"
+              : "detail.endedBy.seller",
+            { date: formatDateTime(order.ended_at) },
           )}
           {order.ended_reason ? ` — ${order.ended_reason}` : ""}
         </span>
@@ -291,9 +295,15 @@ function LinesCard({
               <span className="block text-sm text-on-muted">
                 {formatQty(line.quantity)} ×{" "}
                 {money(line.unit_price, order.currency)}
-                {line.price_source
-                  ? ` · ${t(`lines.source.${line.price_source}` as const, { name: line.price_source_name ?? "" })}`
-                  : ""}
+                {line.price_source ? (
+                  <>
+                    {" · "}
+                    <PriceSource
+                      source={line.price_source}
+                      name={line.price_source_name}
+                    />
+                  </>
+                ) : null}
               </span>
               {line.is_stock && order.status === "CONFIRMED" ? (
                 <span className="block text-sm text-on-secondary">
@@ -308,34 +318,42 @@ function LinesCard({
               <Badge
                 variant={line.reserve_state === "full" ? "success" : "warning"}
               >
-                {t(`lines.reserve.${line.reserve_state}` as const)}
+                <ReserveLabel state={line.reserve_state} />
               </Badge>
             ) : null}
             <span className="w-28 text-right text-sm font-semibold tabular-nums">
               {money(line.line_gross, order.currency)}
             </span>
             {editable ? (
-              <span className="flex gap-2">
+              <span className="flex items-center gap-2">
                 <Button
                   variant="outline"
+                  aria-label={t("lines.editNamed", { name: line.name })}
                   onClick={() => onDialog({ kind: "line", line })}
                 >
                   {t("common.edit")}
                 </Button>
                 {Number(line.quantity_shipped) === 0 ? (
-                  <Button
-                    variant="outline"
-                    isLoading={remove.isPending}
-                    onClick={() =>
-                      remove.mutate({
-                        id: order.id,
-                        lineId: line.id,
-                        version: order.version,
-                      })
-                    }
-                  >
-                    {t("common.remove")}
-                  </Button>
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className="mx-1 h-5 w-px shrink-0 bg-border"
+                    />
+                    <Button
+                      variant="ghostDanger"
+                      aria-label={t("lines.removeNamed", { name: line.name })}
+                      isLoading={remove.isPending}
+                      onClick={() =>
+                        remove.mutate({
+                          id: order.id,
+                          lineId: line.id,
+                          version: order.version,
+                        })
+                      }
+                    >
+                      {t("common.remove")}
+                    </Button>
+                  </>
                 ) : null}
               </span>
             ) : null}
@@ -454,10 +472,10 @@ function DocumentsCard({ order }: { order: Order }) {
               to={`/warehouse/documents/${doc.document_id}`}
               className="text-sm font-semibold text-on-primary underline"
             >
-              {doc.number ?? t("detail.document")}
+              {doc.number ?? <DocumentStateLabel state={doc.state} />}
             </Link>
             <Badge variant={doc.state === "shipped" ? "success" : "info"}>
-              {t(`documents.${doc.state}` as const)}
+              <DocumentStateLabel state={doc.state} />
             </Badge>
           </li>
         ))}
@@ -468,14 +486,13 @@ function DocumentsCard({ order }: { order: Order }) {
 
 function HeaderCard({ order }: { order: Order }) {
   const { t } = useTranslation("sales");
+  const termsDays = order.payment_terms_days;
   const facts: Array<[string, string | null | undefined]> = [
     [t("new.promised"), order.promised_date],
     [t("new.reference"), order.customer_reference],
     [
       t("new.terms"),
-      order.payment_terms_days == null
-        ? null
-        : t("detail.termsDays", { count: order.payment_terms_days }),
+      termsDays == null ? null : t("detail.termsDays", { count: termsDays }),
     ],
     [t("new.address"), order.delivery_address],
     [

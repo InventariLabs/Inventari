@@ -18771,26 +18771,6 @@ export interface components {
             [key: string]: string | number | null;
         };
         /**
-         * ImportResult
-         * @description What an import made and what it refused, answered once to the person who ran it.
-         */
-        ImportResult: {
-            /** Created */
-            created: number;
-            /** Refused */
-            refused: number;
-            /** Orders */
-            orders: string[];
-            /** Errors */
-            errors: {
-                [key: string]: unknown;
-            }[];
-            /** Refused File */
-            refused_file: {
-                [key: string]: string;
-            } | null;
-        };
-        /**
          * InRepairItem
          * @description A unit the register holds in repair, with no date it is back.
          *
@@ -22166,6 +22146,26 @@ export interface components {
             lines: components["schemas"]["OrderLineInput-Input"][];
         };
         /**
+         * OrderImportResult
+         * @description What an import made and what it refused, answered once to the person who ran it.
+         */
+        OrderImportResult: {
+            /** Created */
+            created: number;
+            /** Refused */
+            refused: number;
+            /** Orders */
+            orders: string[];
+            /** Errors */
+            errors: {
+                [key: string]: unknown;
+            }[];
+            /** Refused File */
+            refused_file: {
+                [key: string]: string;
+            } | null;
+        };
+        /**
          * OrderLineInput
          * @description A line as typed: a product (stock) or a name only (a fee or a service).
          */
@@ -23722,24 +23722,6 @@ export interface components {
              */
             total_capped: boolean;
         };
-        /** PaginatedResponse[ProductHit] */
-        PaginatedResponse_ProductHit_: {
-            /** Items */
-            items: components["schemas"]["ProductHit"][];
-            /** Total */
-            total: number;
-            /** Limit */
-            limit: number;
-            /** Offset */
-            offset: number;
-            /** Has More */
-            has_more: boolean;
-            /**
-             * Total Capped
-             * @default false
-             */
-            total_capped: boolean;
-        };
         /** PaginatedResponse[ProductProfile] */
         PaginatedResponse_ProductProfile_: {
             /** Items */
@@ -24014,6 +23996,24 @@ export interface components {
         PaginatedResponse_RoleHolderDTO_: {
             /** Items */
             items: components["schemas"]["RoleHolderDTO"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Has More */
+            has_more: boolean;
+            /**
+             * Total Capped
+             * @default false
+             */
+            total_capped: boolean;
+        };
+        /** PaginatedResponse[SalesProductHit] */
+        PaginatedResponse_SalesProductHit_: {
+            /** Items */
+            items: components["schemas"]["SalesProductHit"][];
             /** Total */
             total: number;
             /** Limit */
@@ -25772,28 +25772,6 @@ export interface components {
              * @default true
              */
             expected: boolean;
-        };
-        /** ProductHit */
-        ProductHit: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Name */
-            name: string;
-            /** Sku */
-            sku: string | null;
-            /** Barcode */
-            barcode: string | null;
-            /** Uom Id */
-            uom_id: string | null;
-            /** Price */
-            price: string | null;
-            /** Price Source */
-            price_source: string | null;
-            /** Tax Rate */
-            tax_rate: string | null;
         };
         /**
          * ProductLabelExport
@@ -29822,6 +29800,28 @@ export interface components {
             group_name?: string | null;
             /** Put In Qty */
             put_in_qty?: string | null;
+        };
+        /** SalesProductHit */
+        SalesProductHit: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Sku */
+            sku: string | null;
+            /** Barcode */
+            barcode: string | null;
+            /** Uom Id */
+            uom_id: string | null;
+            /** Price */
+            price: string | null;
+            /** Price Source */
+            price_source: string | null;
+            /** Tax Rate */
+            tax_rate: string | null;
         };
         /** SavingsOpportunity */
         SavingsOpportunity: {
@@ -50626,7 +50626,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ImportResult"];
+                    "application/json": components["schemas"]["OrderImportResult"];
                 };
             };
             /** @description Validation Error */
@@ -51719,7 +51719,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaginatedResponse_ProductHit_"];
+                    "application/json": components["schemas"]["PaginatedResponse_SalesProductHit_"];
                 };
             };
             /** @description Validation Error */

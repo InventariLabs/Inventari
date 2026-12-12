@@ -1,10 +1,13 @@
-import type { LineInput, ProductHit } from "../api/sales";
+import type { LineInput, SalesProductHit } from "../api/sales";
 
 /** One line of the order being typed: a product from the catalogue, or a fee or service. */
 export interface LineDraft {
   key: number;
   kind: "product" | "service";
-  product: Pick<ProductHit, "id" | "name" | "price" | "price_source"> | null;
+  product: Pick<
+    SalesProductHit,
+    "id" | "name" | "price" | "price_source"
+  > | null;
   /** A service line's own name and net price. */
   name: string;
   unitPrice: string;

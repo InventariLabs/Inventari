@@ -34,10 +34,10 @@ from .models import SalesPayment
 from .schemas import (
     ConfirmRequest,
     EndRequest,
-    ImportResult,
     InvoiceDataOut,
     LineUpdate,
     OrderCreate,
+    OrderImportResult,
     OrderLineInput,
     OrderOut,
     OrderRow,
@@ -156,14 +156,14 @@ def register_order_routes(router: APIRouter) -> None:
         content = await read_import_file(file)
         return dict(await analyze_import_file(content, file.filename or ''))
 
-    @router.post('/orders/import', response_model=ImportResult)
+    @router.post('/orders/import', response_model=OrderImportResult)
     async def import_sheet(
         file: UploadFile,
         mapping: str = Form(default='{}'),
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> ImportResult:
+    ) -> OrderImportResult:
         """Orders from a sheet: each waits for the seller, and the answer comes once."""
 
         content = await read_import_file(file)

@@ -8,11 +8,15 @@ import {
   Card,
   CUSTOMER_ROLE_TYPES,
   EmptyState,
+  InlineQueryError,
   Input,
   NativeSelect,
   QueryResult,
   ReadOnlyNotice,
   SearchableCombobox,
+  Table,
+  Th,
+  formatQuantityLocale,
   useCanWrite,
   useDebounce,
   useHasPermission,
@@ -22,6 +26,7 @@ import {
 
 import type { PriceLine } from "../api/sales";
 import { PriceLists } from "../components/PriceLists";
+import { PriceSource } from "../components/OrderStateBadge";
 import { SalesTabs } from "../components/SalesTabs";
 import { SettingsCard } from "../components/SettingsCard";
 import {
@@ -30,6 +35,7 @@ import {
   useSetBasePrice,
   useSetCustomerPrice,
 } from "../hooks/useSales";
+import { useMoney } from "../lib/money";
 
 type Scope = "base" | "list" | "customer";
 
@@ -94,6 +100,12 @@ export default function PricesPage() {
             ))}
           </NativeSelect>
         ) : null}
+        {scope === "list" && lists.isError ? (
+          <InlineQueryError
+            error={lists.error}
+            onRetry={() => void lists.refetch()}
+          />
+        ) : null}
         {scope === "customer" ? (
           <SearchableCombobox
             id="sales-prices-customer"
@@ -126,6 +138,12 @@ export default function PricesPage() {
             ) : (
               <PriceTable
                 lines={data.items}
+                currency={
+                  scope === "list"
+                    ? lists.data?.items.find((list) => list.id === listId)
+                        ?.currency
+                    : undefined
+                }
                 scope={scope}
                 partnerId={partnerId}
                 withMargin={withMargin}
@@ -155,39 +173,35 @@ export default function PricesPage() {
 
 function PriceTable({
   lines,
+  currency,
   scope,
   partnerId,
   withMargin,
   editable,
 }: {
   lines: PriceLine[];
+  /** The list's own currency; the organization's where it names none. */
+  currency: string | null | undefined;
   scope: Scope;
   partnerId: string;
   withMargin: boolean;
   editable: boolean;
 }) {
   const { t } = useTranslation("sales");
+  const money = useMoney();
   return (
     <Card className="overflow-x-auto p-0">
-      <table className="w-full min-w-[34rem] text-sm">
+      <Table caption={t("prices.title")} className="min-w-[34rem]">
         <thead>
-          <tr className="border-b border-border text-left text-on-muted">
-            <th className="px-4 py-2 font-medium">{t("lines.product")}</th>
-            <th className="px-4 py-2 text-right font-medium">
-              {t("prices.net")}
-            </th>
-            <th className="px-4 py-2 font-medium">{t("prices.source")}</th>
-            <th className="px-4 py-2 text-right font-medium">
-              {t("prices.vat")}
-            </th>
+          <tr>
+            <Th>{t("lines.product")}</Th>
+            <Th className="text-right">{t("prices.net")}</Th>
+            <Th>{t("prices.source")}</Th>
+            <Th className="text-right">{t("prices.vat")}</Th>
             {withMargin ? (
               <>
-                <th className="px-4 py-2 text-right font-medium">
-                  {t("prices.cost")}
-                </th>
-                <th className="px-4 py-2 text-right font-medium">
-                  {t("prices.margin")}
-                </th>
+                <Th className="text-right">{t("prices.cost")}</Th>
+                <Th className="text-right">{t("prices.margin")}</Th>
               </>
             ) : null}
           </tr>
@@ -208,33 +222,39 @@ function PriceTable({
                 {editable ? (
                   <PriceCell line={line} scope={scope} partnerId={partnerId} />
                 ) : (
-                  (line.price ?? "—")
+                  money(line.price, currency)
                 )}
               </td>
               <td className="px-4 py-2">
                 {line.source ? (
                   <Badge variant="outline">
-                    {t(`lines.source.${line.source}`, { name: "" })}
+                    <PriceSource source={line.source} />
                   </Badge>
                 ) : null}
               </td>
               <td className="px-4 py-2 text-right tabular-nums">
-                {line.tax_rate ? `${Number(line.tax_rate)}%` : "—"}
+                {line.tax_rate
+                  ? `${formatQuantityLocale(line.tax_rate)}%`
+                  : "—"}
               </td>
               {withMargin ? (
                 <>
                   <td className="px-4 py-2 text-right tabular-nums">
-                    {line.no_cost ? t("prices.noCost") : (line.cost ?? "—")}
+                    {line.no_cost
+                      ? t("prices.noCost")
+                      : money(line.cost, currency)}
                   </td>
                   <td className="px-4 py-2 text-right tabular-nums">
-                    {line.margin_percent ? `${line.margin_percent}%` : "—"}
+                    {line.margin_percent
+                      ? `${formatQuantityLocale(line.margin_percent, 1)}%`
+                      : "—"}
                   </td>
                 </>
               ) : null}
             </tr>
           ))}
         </tbody>
-      </table>
+      </Table>
     </Card>
   );
 }
@@ -283,7 +303,8 @@ function PriceCell({
     <Input
       aria-label={t("prices.priceOf", { name: line.name })}
       inputMode="decimal"
-      className="w-28 text-right"
+      wrapperClassName="w-28"
+      className="text-right"
       value={value}
       onChange={(event) => setValue(event.target.value)}
       onBlur={save}

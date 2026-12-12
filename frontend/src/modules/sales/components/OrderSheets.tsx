@@ -24,6 +24,24 @@ import { OrderLinesEditor } from "./OrderLinesEditor";
 
 type Done = () => void;
 
+const END_KEYS = {
+  cancel: {
+    title: "end.cancelTitle",
+    hint: "end.cancelHint",
+    submit: "end.cancelSubmit",
+  },
+  close: {
+    title: "end.closeTitle",
+    hint: "end.closeHint",
+    submit: "end.closeSubmit",
+  },
+  refuse: {
+    title: "end.refuseTitle",
+    hint: "end.refuseHint",
+    submit: "end.refuseSubmit",
+  },
+} as const;
+
 /** A payment, or a refund as a negative amount. */
 export function PaymentSheet({
   order,
@@ -42,7 +60,12 @@ export function PaymentSheet({
   const valid =
     value !== "" && Number(value) !== 0 && Number.isFinite(Number(value));
   return (
-    <Sheet open onClose={onClose} maxWidth="md">
+    <Sheet
+      open
+      onClose={onClose}
+      maxWidth="md"
+      aria-label={t("payment.sheetTitle")}
+    >
       <SheetHeader title={t("payment.sheetTitle")} onClose={onClose} />
       <form
         className="flex min-h-0 flex-1 flex-col"
@@ -114,9 +137,13 @@ export function EndSheet({
   const end = useEndOrder();
   const [reason, setReason] = useState("");
   const needReason = action === "refuse";
+  const keys = END_KEYS[action];
+  const title = t(keys.title);
+  const hint = t(keys.hint);
+  const submitText = t(keys.submit);
   return (
-    <Sheet open onClose={onClose} maxWidth="md">
-      <SheetHeader title={t(`end.${action}Title` as const)} onClose={onClose} />
+    <Sheet open onClose={onClose} maxWidth="md" aria-label={title}>
+      <SheetHeader title={title} onClose={onClose} />
       <form
         className="flex min-h-0 flex-1 flex-col"
         onSubmit={(event) => {
@@ -133,9 +160,7 @@ export function EndSheet({
         }}
       >
         <SheetBody className="flex flex-col gap-4 p-4">
-          <p className="m-0 text-sm text-on-secondary">
-            {t(`end.${action}Hint` as const)}
-          </p>
+          <p className="m-0 text-sm text-on-secondary">{hint}</p>
           <Textarea
             label={t("end.reason")}
             value={reason}
@@ -146,7 +171,7 @@ export function EndSheet({
           isPending={end.isPending}
           lineCount={0}
           cancelText={t("common.cancel")}
-          submitText={t(`end.${action}Submit` as const)}
+          submitText={submitText}
           submitDisabled={needReason && !reason.trim()}
           onCancel={onClose}
           onSubmit={() => undefined}
@@ -176,7 +201,7 @@ export function LineSheet({
   const [price, setPrice] = useState(line.unit_price ?? "");
   const [note, setNote] = useState(line.note ?? "");
   return (
-    <Sheet open onClose={onClose} maxWidth="md">
+    <Sheet open onClose={onClose} maxWidth="md" aria-label={line.name}>
       <SheetHeader title={line.name} onClose={onClose} />
       <form
         className="flex min-h-0 flex-1 flex-col"
@@ -264,17 +289,31 @@ export function AddLinesSheet({
   const [lines, setLines] = useState<LineDraft[]>(() => [emptyLine()]);
   const payloads = lines.map(payloadOf).filter((line) => line !== null);
 
-  const save = async () => {
-    let version = order.version;
-    for (const line of payloads) {
-      const next = await add.mutateAsync({ id: order.id, line, version });
-      version = next.version;
-    }
-    onClose();
+  // One line at a time, each on the version the last one left; a refusal is
+  // toasted by the mutation and stops the rest.
+  const save = () => {
+    const queue = [...payloads];
+    const next = (version: number) => {
+      const line = queue.shift();
+      if (!line) {
+        onClose();
+        return;
+      }
+      add.mutate(
+        { id: order.id, line, version },
+        { onSuccess: (saved) => next(saved.version) },
+      );
+    };
+    next(order.version);
   };
 
   return (
-    <Sheet open onClose={onClose} maxWidth="2xl">
+    <Sheet
+      open
+      onClose={onClose}
+      maxWidth="2xl"
+      aria-label={t("detail.addLines")}
+    >
       <SheetHeader title={t("detail.addLines")} onClose={onClose} />
       <SheetBody className="p-4">
         <OrderLinesEditor
@@ -292,7 +331,7 @@ export function AddLinesSheet({
         onCancel={onClose}
         onSubmit={(event) => {
           event.preventDefault();
-          void save();
+          save();
         }}
       />
     </Sheet>
@@ -318,7 +357,12 @@ export function HeaderSheet({
   const [note, setNote] = useState(order.note ?? "");
   const [invoice, setInvoice] = useState(order.external_invoice_number ?? "");
   return (
-    <Sheet open onClose={onClose} maxWidth="lg">
+    <Sheet
+      open
+      onClose={onClose}
+      maxWidth="lg"
+      aria-label={t("detail.editHeader")}
+    >
       <SheetHeader title={t("detail.editHeader")} onClose={onClose} />
       <form
         className="flex min-h-0 flex-1 flex-col"

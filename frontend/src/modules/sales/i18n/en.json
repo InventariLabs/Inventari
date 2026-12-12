@@ -10,7 +10,7 @@
     "write": "Take orders",
     "writeDesc": "Can write offers and orders, confirm, ship and record payments",
     "manage": "Manage prices",
-    "manageDesc": "Can change base prices, price lists and the dispatch place",
+    "manageDesc": "Can change base prices, price lists and the dispatch location",
     "margin": "See cost and margin",
     "marginDesc": "Can see what the goods cost and what a sale earns"
   },
@@ -55,6 +55,7 @@
     "save": "Save payment"
   },
   "start": {
+    "guide": "How it works",
     "import": "Import orders",
     "newOrder": "New order",
     "late": "Late",
@@ -66,7 +67,7 @@
     "nothingYet": "No orders yet",
     "nothingYetHint": "Write the first order or offer, or bring orders in from a sheet.",
     "awaiting": "From customers, to confirm",
-    "awaitingHint": "These wait for you; nothing is held for them yet.",
+    "awaitingHint": "These wait for you; nothing is reserved for them yet.",
     "todo": "To do",
     "todoHint": "What waits for a person, the most urgent first.",
     "filter": "Show",
@@ -79,10 +80,10 @@
     "owedHint": "Shipped value less payments, by customer.",
     "dueOn": "due {{date}}",
     "recordPayment": "Record payment",
-    "promised": "promised {{date}}"
+    "promised": "delivery {{date}}"
   },
   "todo": {
-    "late": "{{who}}: promised date has passed",
+    "late": "{{who}}: delivery date has passed",
     "arrived": "{{who}}: the goods arrived, reserve what is there",
     "waiting": "{{who}}: waits for goods",
     "ready": "{{who}}: ready to ship",
@@ -126,7 +127,7 @@
     "chooseCustomer": "Choose a customer",
     "searchCustomer": "Search customers",
     "noCustomer": "No such customer",
-    "promised": "Promised date",
+    "promised": "Delivery date",
     "reference": "Customer's order number",
     "terms": "Days to pay",
     "validUntil": "Offer valid until",
@@ -151,7 +152,6 @@
     "netPrice": "Net price",
     "quantity": "Quantity",
     "discount": "Discount %",
-    "remove": "Remove line",
     "addProduct": "Add a product",
     "addService": "Add a service",
     "reserve": {
@@ -165,7 +165,10 @@
       "list_rule": "price list: {{name}}",
       "base": "base price",
       "typed": "typed by hand"
-    }
+    },
+    "removeNamed": "Remove line {{name}}",
+    "editNamed": "Edit line {{name}}",
+    "searchFailed": "The search failed"
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} already shipped: the quantity cannot go below it.",
@@ -173,7 +176,7 @@
   },
   "end": {
     "cancelTitle": "Cancel the order",
-    "cancelHint": "What is held for it is released. What has shipped stays shipped.",
+    "cancelHint": "What is reserved for it is released. What has shipped stays shipped.",
     "cancelSubmit": "Cancel the order",
     "closeTitle": "Close the order",
     "closeHint": "The rest that has not shipped is let go.",
@@ -188,7 +191,7 @@
     "editHeader": "Edit details",
     "confirm": "Confirm",
     "send": "Send by e-mail",
-    "goodsArrived": "Goods are on the shelf for lines that waited.",
+    "goodsArrived": "Goods have arrived for lines that waited.",
     "reserveNow": "Reserve what is there now",
     "validUntil": "valid until {{date}}",
     "endedBy": {
@@ -208,7 +211,6 @@
     "balanceToReturn": "Balance to return",
     "dueOn": "Due on",
     "documents": "Delivery documents (WZ)",
-    "document": "Document",
     "details": "Details",
     "currency": "Currency",
     "termsDays_one": "{{count}} day",
@@ -264,14 +266,16 @@
       "minQuantity": "From quantity",
       "addRow": "Add price",
       "removeTitle": "Remove the list {{name}}?",
-      "removeHint": "Orders keep the prices they already took."
+      "removeHint": "Orders keep the prices they already took.",
+      "removeNamed": "Remove the list {{name}}",
+      "removeRowNamed": "Remove the row for {{name}}"
     }
   },
   "settings": {
     "title": "Where orders ship from",
-    "hint": "The place the WZ takes goods from when an order is confirmed.",
-    "dispatch": "Dispatch place",
-    "default": "The warehouse's default"
+    "hint": "The location the WZ takes goods from when an order is confirmed.",
+    "dispatch": "Dispatch location",
+    "default": "The default location"
   },
   "partner": {
     "monthSales": "Sales this month",
@@ -299,7 +303,7 @@
       "unit_price": "Net unit price",
       "discount_percent": "Discount %",
       "customer_order_number": "Customer's order number",
-      "promised_date": "Promised date"
+      "promised_date": "Delivery date"
     },
     "run": "Import",
     "done": "Orders made: {{created}}; rows refused: {{refused}}",
@@ -308,7 +312,7 @@
   },
   "guide": {
     "heading": "How selling works here",
-    "intro": "An order holds the goods through a delivery document (WZ), so what is promised cannot be sold twice. Prices are net; lists show gross.",
+    "intro": "An order reserves the goods through a delivery document (WZ), so what is sold cannot be sold twice. Prices are net; lists show gross.",
     "steps": {
       "prices": {
         "title": "Set the prices",
@@ -320,11 +324,11 @@
       },
       "confirm": {
         "title": "Confirm",
-        "body": "Confirming reserves the goods through a WZ. A line with nothing on the shelf waits, and you can reserve what is there later."
+        "body": "Confirming reserves the goods through a WZ. A line with nothing in stock waits, and you can reserve what has arrived later."
       },
       "ship": {
         "title": "Ship, in parts if need be",
-        "body": "Complete the WZ in the warehouse. What shipped stays put; the order shows the rest still to go."
+        "body": "Complete the WZ when the goods leave. What shipped stays put; the order shows the rest still to go."
       },
       "pay": {
         "title": "Record payments",
@@ -338,11 +342,11 @@
     "rulesTitle": "Good to know",
     "rules": {
       "net": "A discounted unit price is rounded to the cent first: 30 × 11.50 at 7% off is 321.00.",
-      "waits": "A line with nothing on the shelf waits; the start screen tells you when the goods arrive.",
+      "waits": "A line with nothing in stock waits; the start screen tells you when the goods arrive.",
       "shipped": "What has shipped cannot be changed or removed; you can still close the order and let the rest go.",
       "approval": "A WZ held by approvals shows as reserved and waiting for approval.",
       "import": "An import answers once with what was made and what was refused; nothing is mailed per row.",
-      "link": "An order that comes from the customer waits for you; nothing is held for it until you confirm."
+      "link": "An order that comes from the customer waits for you; nothing is reserved for it until you confirm."
     },
     "csvTitle": "The sheet for importing orders",
     "csvIntro": "A plain CSV or spreadsheet with a header row; you say which column is which. One row is one line of an order.",
@@ -354,7 +358,7 @@
       "unit_price": "net price of one piece; empty takes the customer's price",
       "discount_percent": "discount in percent, 0 to 100",
       "customer_order_number": "the customer's own order number; rows sharing it and the customer make one order",
-      "promised_date": "promised date, written as 2026-12-24 or 24.12.2026"
+      "promised_date": "delivery date, written as 2026-12-24 or 24.12.2026"
     },
     "invoiceCsv": "The CSV you take from an order has one row per line and these columns, in this order: order_number, customer_order_number, currency, customer_name, customer_tax_id, customer_email, customer_address, delivery_address, line, product_code, description, is_service, quantity_ordered, quantity_shipped, unit, unit_price_net, discount_percent, tax_rate_percent, line_net, line_tax, line_gross.",
     "open": "Open Sales"

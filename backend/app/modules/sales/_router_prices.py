@@ -36,7 +36,7 @@ from .schemas import (
     PriceListOut,
     PriceRowIn,
     PriceRowOut,
-    ProductHit,
+    SalesProductHit,
     SettingsIn,
     SettingsOut,
     StartOut,
@@ -451,7 +451,7 @@ def _customer_and_settings_routes(router: APIRouter) -> None:
             )
         return {'lines': lines}
 
-    @router.get('/products/search', response_model=PaginatedResponse[ProductHit])
+    @router.get('/products/search', response_model=PaginatedResponse[SalesProductHit])
     async def search_products(
         q: str = Query(min_length=1, max_length=100),
         partner_id: UUID | None = None,
@@ -460,7 +460,7 @@ def _customer_and_settings_routes(router: APIRouter) -> None:
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> PaginatedResponse[ProductHit]:
+    ) -> PaginatedResponse[SalesProductHit]:
         """A code, a name or a scan, with the price this customer would be given."""
 
         found = await core_api.product_templates.search_ranked_async(
@@ -479,7 +479,7 @@ def _customer_and_settings_routes(router: APIRouter) -> None:
             probe = SimpleNamespace(product_template_id=product.id, tax_rate=None)
             await warehouse_api.fill_line_tax_rates_async(db, org_id, [probe])
             hits.append(
-                ProductHit(
+                SalesProductHit(
                     id=product.id,
                     name=product.name,
                     sku=product.sku,
@@ -490,7 +490,9 @@ def _customer_and_settings_routes(router: APIRouter) -> None:
                     tax_rate=probe.tax_rate,
                 )
             )
-        return PaginatedResponse[ProductHit].from_full_list(hits, offset=0, limit=10)
+        return PaginatedResponse[SalesProductHit].from_full_list(
+            hits, offset=0, limit=10
+        )
 
     @router.get('/settings', response_model=SettingsOut)
     async def read_settings(

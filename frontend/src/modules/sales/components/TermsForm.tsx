@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import {
   FormSheetFooter,
+  InlineQueryError,
   Input,
   NativeSelect,
   Sheet,
@@ -31,7 +32,7 @@ export function TermsForm({
   const [days, setDays] = useState(terms?.payment_terms_days?.toString() ?? "");
   const [address, setAddress] = useState(terms?.delivery_address ?? "");
   return (
-    <Sheet open onClose={onClose} maxWidth="md">
+    <Sheet open onClose={onClose} maxWidth="md" aria-label={t("partner.terms")}>
       <SheetHeader title={t("partner.terms")} onClose={onClose} />
       <form
         className="flex min-h-0 flex-1 flex-col"
@@ -64,6 +65,12 @@ export function TermsForm({
               </option>
             ))}
           </NativeSelect>
+          {lists.isError ? (
+            <InlineQueryError
+              error={lists.error}
+              onRetry={() => void lists.refetch()}
+            />
+          ) : null}
           <Input
             label={t("new.terms")}
             inputMode="numeric"

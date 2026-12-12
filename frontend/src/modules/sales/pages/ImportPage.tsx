@@ -27,6 +27,17 @@ const FIELDS = [
   "promised_date",
 ] as const;
 
+const FIELD_LABELS = {
+  customer: "import.fields.customer",
+  sku: "import.fields.sku",
+  barcode: "import.fields.barcode",
+  quantity: "import.fields.quantity",
+  unit_price: "import.fields.unit_price",
+  discount_percent: "import.fields.discount_percent",
+  customer_order_number: "import.fields.customer_order_number",
+  promised_date: "import.fields.promised_date",
+} as const;
+
 const GUESS: Record<(typeof FIELDS)[number], RegExp> = {
   customer: /customer|klient|kunde|cliente|client/i,
   sku: /sku|product|produkt|artikel|producto|produit|produto/i,
@@ -107,7 +118,7 @@ export default function ImportPage() {
             {FIELDS.map((field) => (
               <NativeSelect
                 key={field}
-                label={t(`import.fields.${field}`)}
+                label={t(FIELD_LABELS[field])}
                 value={mapping[field] ?? ""}
                 onChange={(event) =>
                   setMapping((current) => ({

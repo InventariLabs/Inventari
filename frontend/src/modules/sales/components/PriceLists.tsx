@@ -6,7 +6,9 @@ import {
   Card,
   ConfirmDialog,
   Input,
+  QueryResult,
   SearchableCombobox,
+  formatQuantityLocale,
 } from "@/module-sdk";
 
 import type { PriceList } from "../api/sales";
@@ -18,6 +20,7 @@ import {
   useProductSearch,
   useRemovePriceRow,
 } from "../hooks/useSales";
+import { useMoney } from "../lib/money";
 
 /** The price lists: named sets of prices and quantity breaks, or a percent over the base. */
 export function PriceLists({ canManage }: { canManage: boolean }) {
@@ -26,15 +29,18 @@ export function PriceLists({ canManage }: { canManage: boolean }) {
   const create = useCreatePriceList();
   const [name, setName] = useState("");
   const [percent, setPercent] = useState("");
-  const items = lists.data?.items ?? [];
 
   return (
     <Card className="flex flex-col gap-3 p-4">
       <h2 className="m-0 text-base font-semibold">{t("prices.lists.title")}</h2>
       <p className="m-0 text-sm text-on-muted">{t("prices.lists.hint")}</p>
-      {items.map((list) => (
-        <ListBlock key={list.id} list={list} canManage={canManage} />
-      ))}
+      <QueryResult query={lists}>
+        {(data) =>
+          data.items.map((list) => (
+            <ListBlock key={list.id} list={list} canManage={canManage} />
+          ))
+        }
+      </QueryResult>
       {canManage ? (
         <form
           className="flex flex-wrap items-end gap-2"
@@ -89,6 +95,7 @@ function ListBlock({
   canManage: boolean;
 }) {
   const { t } = useTranslation("sales");
+  const money = useMoney();
   const remove = useDeletePriceList();
   const removeRow = useRemovePriceRow();
   const [confirming, setConfirming] = useState(false);
@@ -98,14 +105,20 @@ function ListBlock({
         <span className="text-sm font-semibold">
           {list.name}
           {list.rule_percent
-            ? ` · ${t("prices.lists.ruleShown", { percent: list.rule_percent })}`
+            ? ` · ${t("prices.lists.ruleShown", {
+                percent: formatQuantityLocale(list.rule_percent),
+              })}`
             : ""}
         </span>
         <span className="text-sm text-on-muted">
           {t("prices.lists.customers", { customers: list.customer_ids.length })}
         </span>
         {canManage ? (
-          <Button variant="outline" onClick={() => setConfirming(true)}>
+          <Button
+            variant="ghostDanger"
+            aria-label={t("prices.lists.removeNamed", { name: list.name })}
+            onClick={() => setConfirming(true)}
+          >
             {t("common.remove")}
           </Button>
         ) : null}
@@ -119,12 +132,19 @@ function ListBlock({
             >
               <span className="min-w-0 flex-1 truncate">
                 {row.product_name} ·{" "}
-                {t("prices.lists.from", { quantity: row.min_quantity })}
+                {t("prices.lists.from", {
+                  quantity: formatQuantityLocale(row.min_quantity),
+                })}
               </span>
-              <span className="tabular-nums">{row.price}</span>
+              <span className="tabular-nums">
+                {money(row.price, list.currency)}
+              </span>
               {canManage ? (
                 <Button
-                  variant="outline"
+                  variant="ghostDanger"
+                  aria-label={t("prices.lists.removeRowNamed", {
+                    name: row.product_name,
+                  })}
                   onClick={() =>
                     removeRow.mutate({ id: list.id, rowId: row.id })
                   }
@@ -166,7 +186,7 @@ function RowForm({ listId }: { listId: string }) {
   }));
   return (
     <form
-      className="flex flex-wrap items-end gap-2"
+      className="field-row flex flex-wrap gap-2"
       onSubmit={(event) => {
         event.preventDefault();
         add.mutate(
@@ -198,7 +218,9 @@ function RowForm({ listId }: { listId: string }) {
         loading={hits.isFetching}
         placeholder={t("lines.chooseProduct")}
         searchPlaceholder={t("lines.searchProduct")}
-        emptyMessage={t("lines.noProduct")}
+        emptyMessage={
+          hits.isError ? t("lines.searchFailed") : t("lines.noProduct")
+        }
         title={t("lines.product")}
       />
       <Input

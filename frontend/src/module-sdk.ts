@@ -290,7 +290,7 @@ export { formatDateTime, formatDateInZone } from "@/utils/formatters";
 // A record page tells a failed read from a record that is not there, and a
 // failed read offers a retry; a missing one sends the reader back.
 export { RecordNotFound } from "@/components/ui/RecordNotFound";
-export { QueryError } from "@/components/ui/QueryResult";
+export { QueryError, InlineQueryError } from "@/components/ui/QueryResult";
 export { isNotFoundError } from "@/lib/errors";
 export { default as LoadingSpinner } from "@/components/LoadingSpinner";
 // The organization's clock, for a form that asks a day and a time and must

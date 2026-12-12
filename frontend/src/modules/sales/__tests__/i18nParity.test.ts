@@ -18,12 +18,12 @@ import pt from "../i18n/pt.json";
 type Catalog = Record<string, unknown>;
 
 const catalogs: Record<string, Catalog> = {
-  en: en as unknown as Catalog,
-  pl: pl as unknown as Catalog,
-  de: de as unknown as Catalog,
-  fr: fr as unknown as Catalog,
-  es: es as unknown as Catalog,
-  pt: pt as unknown as Catalog,
+  en,
+  pl,
+  de,
+  fr,
+  es,
+  pt,
 };
 
 function leaves(node: unknown, prefix = ""): string[] {

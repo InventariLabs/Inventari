@@ -25,6 +25,7 @@ export function PartnerSales({ data }: { data: SlotDataMap["partner_tab"] }) {
   const sales = usePartnerSales(partner.id);
   const terms = useTerms(partner.id);
   const [editing, setEditing] = useState(false);
+  const termsDays = terms.data?.payment_terms_days;
 
   return (
     <div className="flex flex-col gap-4">
@@ -102,8 +103,8 @@ export function PartnerSales({ data }: { data: SlotDataMap["partner_tab"] }) {
           ) : null}
         </div>
         <p className="m-0 text-sm text-on-secondary">
-          {terms.data?.payment_terms_days != null
-            ? t("detail.termsDays", { count: terms.data.payment_terms_days })
+          {termsDays != null
+            ? t("detail.termsDays", { count: termsDays })
             : t("partner.noTerms")}
         </p>
         {terms.data?.delivery_address ? (

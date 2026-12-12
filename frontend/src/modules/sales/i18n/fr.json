@@ -55,6 +55,7 @@
     "save": "Enregistrer le paiement"
   },
   "start": {
+    "guide": "Comment ça marche",
     "import": "Importer des commandes",
     "newOrder": "Nouvelle commande",
     "late": "En retard",
@@ -151,7 +152,6 @@
     "netPrice": "Prix net",
     "quantity": "Quantité",
     "discount": "Remise %",
-    "remove": "Retirer la ligne",
     "addProduct": "Ajouter un produit",
     "addService": "Ajouter un service",
     "reserve": {
@@ -165,7 +165,10 @@
       "list_rule": "liste de prix : {{name}}",
       "base": "prix de base",
       "typed": "saisi à la main"
-    }
+    },
+    "removeNamed": "Retirer la ligne {{name}}",
+    "editNamed": "Modifier la ligne {{name}}",
+    "searchFailed": "La recherche a échoué"
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} déjà expédiés : la quantité ne peut pas être plus basse.",
@@ -208,7 +211,6 @@
     "balanceToReturn": "À rembourser",
     "dueOn": "Échéance",
     "documents": "Bons de sortie (WZ)",
-    "document": "Document",
     "details": "Informations",
     "currency": "Devise",
     "termsDays_one": "{{count}} jour",
@@ -264,7 +266,9 @@
       "minQuantity": "À partir de",
       "addRow": "Ajouter un prix",
       "removeTitle": "Retirer la liste {{name}} ?",
-      "removeHint": "Les commandes gardent les prix déjà pris."
+      "removeHint": "Les commandes gardent les prix déjà pris.",
+      "removeNamed": "Retirer la liste {{name}}",
+      "removeRowNamed": "Retirer la ligne de {{name}}"
     }
   },
   "settings": {

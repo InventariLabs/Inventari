@@ -114,7 +114,7 @@ export default function NewOrderPage() {
           emptyMessage={t("new.noCustomer")}
           title={t("new.customerLabel")}
         />
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="field-row grid grid-cols-1 gap-3 sm:grid-cols-2">
           <DateInput
             label={t("new.promised")}
             value={promised}
@@ -153,7 +153,7 @@ export default function NewOrderPage() {
           value={note}
           onChange={(event) => setNote(event.target.value)}
         />
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="field-row grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Input
             label={t("new.currency")}
             value={currency}
