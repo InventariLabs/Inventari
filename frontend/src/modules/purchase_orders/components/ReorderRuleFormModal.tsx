@@ -151,6 +151,7 @@ export function ReorderRuleFormModal({
             byte-for-byte copy of its dropdown. */}
         {!form.id && (
           <ProductCombobox
+            focusOnMount
             label={t("reorderRules.product")}
             value={form.product}
             onSelect={onProductSelected}
@@ -173,6 +174,8 @@ export function ReorderRuleFormModal({
         )}
 
         <LocationCombobox
+          // An edit has no product field above it.
+          focusOnMount={!!form.id}
           label={t("reorderRules.location")}
           value={form.locationId}
           onChange={(v) => onChange({ ...form, locationId: v })}

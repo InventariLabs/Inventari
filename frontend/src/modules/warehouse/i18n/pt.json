@@ -1813,7 +1813,7 @@
       "title": "Local habitual",
       "ask": {
         "set": "{{product}} ainda não tem local habitual. {{location}} é onde ele fica a partir de agora?",
-        "change": "{{product}} costuma ir para outro lugar. Tornar {{location}} o local habitual dele a partir de agora?"
+        "change": "O local habitual de {{product}} é {{usual}}. Tornar {{location}} o local habitual dele a partir de agora?"
       },
       "yes": "Sim, tornar o local habitual",
       "done": "{{location}} agora é o local habitual de {{product}}; a regra fica em Regras de armazenagem.",
@@ -2093,6 +2093,7 @@
     "percent": "{{fill}}%",
     "percentFull": "{{fill}}% cheio",
     "average": "{{fill}}% em média",
+    "averageCapped": "{{fill}}% em média, acima do limite conta como 100%",
     "share": "{{fill}}% do limite",
     "quantityOfLimit": "{{quantity}} de {{limit}} {{unit}}",
     "unmeasured": "Produtos sem limite não são contados",
@@ -2110,7 +2111,8 @@
       "over_one": "{{count}} acima do limite",
       "over_other": "{{count}} acima do limite",
       "empty_one": "{{count}} vazio",
-      "empty_other": "{{count}} vazios"
+      "empty_other": "{{count}} vazios",
+      "here": "aqui mesmo: {{contents}}"
     },
     "map": {
       "topLevel": "Nível superior",

@@ -69,6 +69,7 @@ export function PODocumentInfoSection({
       <div className="field-row grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1">
           <SearchableCombobox
+            focusOnMount
             id={PO_PARTNER_FIELD_ID}
             label={partnerLabel}
             options={partners}

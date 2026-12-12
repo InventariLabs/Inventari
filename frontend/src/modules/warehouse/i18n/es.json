@@ -1782,10 +1782,10 @@
       "title": "Ubicación habitual",
       "ask": {
         "set": "{{product}} aún no tiene ubicación habitual. ¿Es {{location}} su sitio a partir de ahora?",
-        "change": "{{product}} suele ir a otro sitio. ¿Hacer de {{location}} su ubicación habitual a partir de ahora?"
+        "change": "La ubicación habitual de {{product}} es {{usual}}. ¿Hacer de {{location}} su ubicación habitual a partir de ahora?"
       },
       "yes": "Sí, hacerla habitual",
-      "done": "{{location}} es ahora la ubicación de {{product}}; la regla está en Reglas de almacenamiento.",
+      "done": "{{location}} es ahora la ubicación habitual de {{product}}; la regla está en Reglas de almacenamiento.",
       "no": "No",
       "dontAsk": "No volver a preguntar por {{product}}",
       "refused": {
@@ -2093,6 +2093,7 @@
     "percent": "{{fill}} %",
     "percentFull": "ocupada al {{fill}} %",
     "average": "media {{fill}} %",
+    "averageCapped": "media {{fill}} %, lo que pasa del límite cuenta como 100 %",
     "share": "{{fill}} % de su límite",
     "quantityOfLimit": "{{quantity}} de {{limit}} {{unit}}",
     "unmeasured": "Los productos sin límite no se cuentan",
@@ -2110,7 +2111,8 @@
       "over_one": "{{count}} por encima del límite",
       "over_other": "{{count}} por encima del límite",
       "empty_one": "{{count}} vacías",
-      "empty_other": "{{count}} vacías"
+      "empty_other": "{{count}} vacías",
+      "here": "aquí mismo: {{contents}}"
     },
     "map": {
       "topLevel": "Nivel superior",

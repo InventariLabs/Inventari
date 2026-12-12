@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@/test/utils";
+import { render, screen, waitFor } from "@/test/utils";
 import userEvent from "@testing-library/user-event";
 import { withLanguage } from "@/test/mocks/i18n";
 import type { CatalogueSearchResult } from "@/modules/warehouse/moduleApi";
@@ -239,5 +239,20 @@ describe("ReorderRuleFormModal validation", () => {
     expect(row).toHaveClass("grid-cols-3");
     expect(row).toHaveClass("items-stretch");
     expect(row).not.toHaveClass("items-end");
+  });
+});
+
+describe("ReorderRuleFormModal focus", () => {
+  it("opens a new rule on the product", () => {
+    renderModal();
+
+    expect(screen.getByRole("combobox", { name: /Product/ })).toHaveFocus();
+  });
+
+  it("opens an existing rule on the location", async () => {
+    renderModal({ ...emptyForm, id: "rule-1", product: milk });
+
+    const location = await screen.findByRole("combobox", { name: /Location/ });
+    await waitFor(() => expect(location).toHaveFocus());
   });
 });

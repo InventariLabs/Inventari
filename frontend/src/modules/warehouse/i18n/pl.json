@@ -1914,10 +1914,10 @@
       "title": "Stałe miejsce",
       "ask": {
         "set": "{{product}} nie ma jeszcze stałego miejsca. Czy {{location}} to miejsce, w którym ma leżeć od teraz?",
-        "change": "{{product}} zwykle trafia gdzie indziej. Ustawić {{location}} jako jego stałe miejsce od teraz?"
+        "change": "Stałe miejsce produktu {{product}} to {{usual}}. Ustawić {{location}} jako jego stałe miejsce od teraz?"
       },
       "yes": "Tak, ustaw jako stałe",
-      "done": "{{location}} to teraz dom produktu {{product}}; reguła jest w Regułach odkładania.",
+      "done": "{{location}} to teraz stałe miejsce produktu {{product}}; reguła jest w Regułach rozmieszczania.",
       "no": "Nie",
       "dontAsk": "Nie pytaj więcej o {{product}}",
       "refused": {
@@ -2237,6 +2237,7 @@
     "percent": "{{fill}}%",
     "percentFull": "zajęte w {{fill}}%",
     "average": "śr. {{fill}}%",
+    "averageCapped": "śr. {{fill}}%, ponad limit liczone jako 100%",
     "share": "{{fill}}% limitu",
     "quantityOfLimit": "{{quantity}} z {{limit}} {{unit}}",
     "unmeasured": "Produkty bez limitu nie są liczone",
@@ -2266,7 +2267,8 @@
       "empty_one": "puste: {{count}}",
       "empty_few": "puste: {{count}}",
       "empty_many": "puste: {{count}}",
-      "empty_other": "puste: {{count}}"
+      "empty_other": "puste: {{count}}",
+      "here": "bezpośrednio tu: {{contents}}"
     },
     "map": {
       "topLevel": "Najwyższy poziom",

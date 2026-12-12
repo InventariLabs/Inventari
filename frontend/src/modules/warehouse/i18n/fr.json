@@ -1782,10 +1782,10 @@
       "title": "Emplacement habituel",
       "ask": {
         "set": "{{product}} n'a pas encore d'emplacement habituel. {{location}} est-il désormais sa place ?",
-        "change": "{{product}} va d'habitude ailleurs. Faire de {{location}} son emplacement habituel ?"
+        "change": "L'emplacement habituel de {{product}} est {{usual}}. Faire de {{location}} son emplacement habituel ?"
       },
       "yes": "Oui, en faire l'emplacement habituel",
-      "done": "{{location}} est maintenant l'emplacement de {{product}} ; la règle est dans les règles de rangement.",
+      "done": "{{location}} est maintenant l'emplacement habituel de {{product}} ; la règle est dans les règles de rangement.",
       "no": "Non",
       "dontAsk": "Ne plus demander pour {{product}}",
       "refused": {
@@ -2093,6 +2093,7 @@
     "percent": "{{fill}} %",
     "percentFull": "occupé à {{fill}} %",
     "average": "moy. {{fill}} %",
+    "averageCapped": "moy. {{fill}} %, au-delà de la limite compte pour 100 %",
     "share": "{{fill}} % de sa limite",
     "quantityOfLimit": "{{quantity}} sur {{limit}} {{unit}}",
     "unmeasured": "Les produits sans limite ne sont pas comptés",
@@ -2110,7 +2111,8 @@
       "over_one": "{{count}} au-dessus de la limite",
       "over_other": "{{count}} au-dessus de la limite",
       "empty_one": "{{count}} vides",
-      "empty_other": "{{count}} vides"
+      "empty_other": "{{count}} vides",
+      "here": "directement ici : {{contents}}"
     },
     "map": {
       "topLevel": "Niveau supérieur",

@@ -31,6 +31,8 @@ const rice = offer({
   location_id: "l-2",
   location_name: "Dry Store",
   kind: "change",
+  usual_location_id: "l-9",
+  usual_location_name: "Back Room",
 });
 
 describe("HomeShelvesSheet", () => {
@@ -41,7 +43,7 @@ describe("HomeShelvesSheet", () => {
       screen.getByText(/Flour has no home location yet.*Cold Room/),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Rice usually goes elsewhere.*Dry Store/),
+      screen.getByText(/Rice's home location is Back Room.*Dry Store/),
     ).toBeInTheDocument();
   });
 
@@ -78,7 +80,7 @@ describe("HomeShelvesSheet", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        /Rice usually goes elsewhere.*Main Store › Room 2 › Shelf A/,
+        /Rice's home location is Back Room.*Main Store › Room 2 › Shelf A/,
       ),
     ).toBeInTheDocument();
 
@@ -118,9 +120,9 @@ describe("HomeShelvesSheet", () => {
       location_id: "l-1",
     });
     expect(toast.success).toHaveBeenCalledWith(
-      expect.stringContaining("Cold Room is now the home of Flour"),
+      expect.stringContaining("Cold Room is now the home location of Flour"),
     );
-    expect(screen.getByText(/Rice usually goes elsewhere/)).toBeInTheDocument();
+    expect(screen.getByText(/Rice's home location is/)).toBeInTheDocument();
     expect(onDone).not.toHaveBeenCalled();
   });
 

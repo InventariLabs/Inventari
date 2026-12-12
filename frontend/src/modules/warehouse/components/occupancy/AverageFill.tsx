@@ -4,17 +4,20 @@ import { cn } from "@/lib/utils";
 /** A location's average over its limited shelves — one plain segment. */
 export function AverageFill({
   average,
+  capped = false,
   size = "regular",
 }: {
   average: number;
+  /** A shelf under it is over its limit, and counted as 100% here. */
+  capped?: boolean;
   size?: "regular" | "compact";
 }) {
   const { t } = useTranslation("warehouse");
+  const sentence = capped
+    ? t("occupancy.averageCapped", { fill: average })
+    : t("occupancy.average", { fill: average });
   return (
-    <span
-      className="flex items-center gap-2"
-      title={t("occupancy.average", { fill: average })}
-    >
+    <span className="flex items-center gap-2" title={sentence}>
       <span
         aria-hidden="true"
         className={cn(
@@ -30,7 +33,7 @@ export function AverageFill({
       <span className="text-xs tabular-nums text-on-secondary">
         {size === "compact"
           ? t("occupancy.percent", { fill: average })
-          : t("occupancy.average", { fill: average })}
+          : sentence}
       </span>
     </span>
   );

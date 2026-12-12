@@ -27,9 +27,14 @@ from app.core.template_schemas import (
     PlaceholderInfo,
 )
 from app.core.utils import content_disposition
-from app.i18n.service import get_current_lang
+from app.i18n.service import (
+    get_current_lang,
+    get_language_from_accept_header,
+    get_unit_label,
+)
 
 from . import _template_transfer as template_transfer
+from ._pdf_labels import _get_example_words
 from .document_pdf_service import (
     _TEMPLATES_DIR,
     build_pdf_context,
@@ -444,20 +449,21 @@ def _example_context(lang: str = 'en') -> dict[str, Any]:
         number='IN/2026/001',
         status='DRAFT',
     )
+    words = _get_example_words(lang)
     doc.partner_snapshot = {
-        'name': 'Acme Supplies',
+        'name': words['partner'],
         'code': 'SUP-001',
         'tax_id': 'PL1234567890',
         'address': {
-            'street': 'Cold Storage Rd 1',
-            'city': 'Warsaw',
+            'street': words['street'],
+            'city': words['city'],
             'postal_code': '00-001',
             'country': 'PL',
         },
     }
     line = DocumentLine(
         id=UUID('00000000-0000-0000-0000-000000000002'),
-        name='Example Item',
+        name=words['item'],
         quantity=2,
         expected_quantity=2,
         done_quantity=0,
@@ -475,7 +481,7 @@ def _example_context(lang: str = 'en') -> dict[str, Any]:
         lines=[DocumentPackageLine(document_line_id=line.id, quantity=2)],
     )
     issuer = IssuerContext(
-        name='Acme Supplies',
+        name=words['partner'],
         tax_id='PL1234567890',
         # Formatted for the print language, as a real issuer's is: a fixed
         # "Poland" sat above the partner's "Polska" on a Polish preview.
@@ -489,9 +495,9 @@ def _example_context(lang: str = 'en') -> dict[str, Any]:
         [
             {
                 'shelf_code': 'A-01',
-                'shelf_name': 'Shelf A-01',
+                'shelf_name': words['shelf'],
                 'quantity': Decimal('2'),
-                'unit': 'pcs',
+                'unit': get_unit_label('pcs', get_language_from_accept_header(lang)),
                 'name': line.name,
                 'sku': 'SKU-001',
                 'lot': None,

@@ -17,6 +17,7 @@ import {
   containerNode,
   entry,
   floor,
+  overviewCell,
   shelfNode,
   shelfRead,
   stockRowsMatching,
@@ -115,7 +116,9 @@ describe("OccupancyPage — the tree", () => {
 
     await screen.findByText("Cold");
     const zone = within(rowOf("Cold"));
-    expect(zone.getByText("83% avg.")).toBeInTheDocument();
+    expect(
+      zone.getByText("83% avg., over the limit counts as 100%"),
+    ).toBeInTheDocument();
     expect(
       zone.getByText(
         "4 locations · 3 with a limit · 1 full · 1 over the limit · 1 empty",
@@ -123,6 +126,34 @@ describe("OccupancyPage — the tree", () => {
     ).toBeInTheDocument();
     // A zone with nothing limited has no average to show.
     expect(within(rowOf("Dry")).queryByText(/avg\./)).not.toBeInTheDocument();
+  });
+
+  it("says once that an empty location is empty", async () => {
+    serve();
+    render(<OccupancyPage />);
+
+    await screen.findByText("Fridge D");
+    expect(within(rowOf("Fridge D")).getAllByText("Empty")).toHaveLength(1);
+  });
+
+  it("shows on a parent the goods standing directly on it", async () => {
+    const nodes = floor.nodes.map((node) =>
+      node.name === "Cold"
+        ? {
+            ...node,
+            cell: overviewCell("Cold", "Cold", [
+              entry("Salt", "3", null, "kg"),
+            ]),
+          }
+        : node,
+    );
+    serve({ ...floor, nodes });
+    render(<OccupancyPage />);
+
+    await screen.findByText("Cold");
+    expect(
+      within(rowOf("Cold")).getByText(/^here: 3 kg · Salt · 4 locations/),
+    ).toBeInTheDocument();
   });
 
   it("shows the counters from the server's totals", async () => {

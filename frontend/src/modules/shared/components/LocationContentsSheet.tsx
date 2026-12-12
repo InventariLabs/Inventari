@@ -167,7 +167,9 @@ export function LocationContentsSheet({
       </SheetBody>
 
       <SheetFooter>
-        <SheetActions className="grid grid-cols-2 sm:flex sm:flex-wrap">
+        {/* Up to five long labels: one column, so none spills out of its
+            button and the rows stay even at every width. */}
+        <SheetActions className="grid grid-cols-1">
           {onUseAsContext && (
             <Button
               variant="outline"

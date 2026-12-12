@@ -1188,7 +1188,7 @@
       "emptyLink": "Przejdź do produktów"
     },
     "composition": {
-      "expired_one": "{{count}} przeterminowana",
+      "expired_one": "{{count}} przeterminowany",
       "expired_few": "{{count}} przeterminowane",
       "expired_many": "{{count}} przeterminowanych",
       "expired_other": "{{count}} przeterminowanych",

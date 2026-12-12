@@ -61615,6 +61615,29 @@
               }
             ],
             "title": "Location Name"
+          },
+          "usual_location_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usual Location Id"
+          },
+          "usual_location_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usual Location Name"
           }
         },
         "type": "object",

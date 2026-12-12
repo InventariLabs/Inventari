@@ -379,6 +379,9 @@ class HomeShelfOffer(BaseModel):
     product_name: str | None = None
     location_id: UUID
     location_name: str | None = None
+    #: The home the product has now, where ``change`` offers to replace it.
+    usual_location_id: UUID | None = None
+    usual_location_name: str | None = None
 
 
 class HomeShelfSet(BaseModel):
