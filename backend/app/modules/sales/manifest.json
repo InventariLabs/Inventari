@@ -51,9 +51,18 @@
       "default_roles": [
         "manager"
       ]
+    },
+    {
+      "key": "sales:invoicing",
+      "label_key": "sales:permissions.invoicing",
+      "description_key": "sales:permissions.invoicingDesc",
+      "default_roles": [
+        "manager"
+      ]
     }
   ],
   "permission_action_exceptions": {
+    "sales:invoicing": "An automation tool that makes the invoices reads the invoice records and reports the invoice back, and nothing else of the orders: the grant is what a key scoped to invoicing carries.",
     "sales:margin": "Seeing what the goods cost and what the sale earned is not an action on an order: a person who takes orders is refused it while still reading and writing every order."
   }
 }

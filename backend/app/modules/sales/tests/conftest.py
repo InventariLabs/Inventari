@@ -31,6 +31,7 @@ def _sales_event_subscription() -> Iterator[None]:
     from app.core.context import ModuleContext
     from app.core.contracts.events import EventPayload
     from app.core.events import event_bus
+    from app.core.module_identity import module_scope
     from app.modules.sales._events import read_back_document
 
     context = ModuleContext(event_bus=event_bus)
@@ -38,8 +39,11 @@ def _sales_event_subscription() -> Iterator[None]:
     async def _read(payload: EventPayload) -> None:
         await read_back_document(payload, context)
 
-    event_bus.subscribe('document.completed', _read)
-    event_bus.subscribe('document.cancelled', _read)
+    # As the startup hook runs: the handler is the sales module's own, so what it
+    # announces is announced by sales and not by the warehouse whose request it is.
+    with module_scope('sales'):
+        event_bus.subscribe('document.completed', _read)
+        event_bus.subscribe('document.cancelled', _read)
     yield
     for event_type in ('document.cancelled', 'document.completed'):
         event_bus._listeners[event_type] = [

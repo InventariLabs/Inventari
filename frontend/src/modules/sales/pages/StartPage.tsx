@@ -37,6 +37,10 @@ const TODO_KEYS = {
   ready: { title: "todo.ready", badge: "todoBadge.ready" },
   sent_back: { title: "todo.sent_back", badge: "todoBadge.sent_back" },
   confirm: { title: "todo.confirm", badge: "todoBadge.confirm" },
+  invoice_failed: {
+    title: "todo.invoice_failed",
+    badge: "todoBadge.invoice_failed",
+  },
 } as const;
 
 function matches(filter: Filter, todo: StartTodo): boolean {
@@ -206,7 +210,10 @@ function StartBody({
           </p>
           <ul className="m-0 list-none p-0">
             {todo.map((item) => (
-              <TodoRow key={`${item.order_id}-${item.kind}`} item={item} />
+              <TodoRow
+                key={`${item.order_id}-${item.kind}-${item.document_number}`}
+                item={item}
+              />
             ))}
           </ul>
         </Card>
@@ -295,7 +302,13 @@ function TodoRow({ item }: { item: StartTodo }) {
               : ""}
           </span>
         </span>
-        <Badge variant={kind === "late" ? "danger" : "info"}>{badge}</Badge>
+        <Badge
+          variant={
+            kind === "late" || kind === "invoice_failed" ? "danger" : "info"
+          }
+        >
+          {badge}
+        </Badge>
       </Link>
     </li>
   );

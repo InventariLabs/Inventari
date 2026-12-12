@@ -29888,6 +29888,283 @@
         }
       }
     },
+    "/api/v1/sales/invoice-records": {
+      "get": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "List Records",
+        "description": "The records still to invoice: ready, or failed with a retry that may help.",
+        "operationId": "list_records_api_v1_sales_invoice_records_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeysetPaginatedResponse_InvoiceRecordOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales/invoice-records/{record_id}": {
+      "get": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Read Record",
+        "operationId": "read_record_api_v1_sales_invoice_records__record_id__get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Record Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceRecordOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales/invoice-records/{record_id}/csv": {
+      "get": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Record Csv",
+        "operationId": "record_csv_api_v1_sales_invoice_records__record_id__csv_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Record Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales/invoice-records/{record_id}/outcome": {
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Report",
+        "operationId": "report_api_v1_sales_invoice_records__record_id__outcome_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Record Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceOutcomeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceRecordOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales/invoice-records/{record_id}/reopen": {
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Reopen",
+        "operationId": "reopen_api_v1_sales_invoice_records__record_id__reopen_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Record Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceRecordOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sales/orders": {
       "get": {
         "tags": [
@@ -30446,101 +30723,6 @@
                 }
               }
             }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/sales/orders/{order_id}/invoice-data": {
-      "get": {
-        "tags": [
-          "Sales"
-        ],
-        "summary": "Get Invoice Data",
-        "operationId": "get_invoice_data_api_v1_sales_orders__order_id__invoice_data_get",
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          },
-          {
-            "ApiKey": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "order_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Order Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvoiceDataOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/sales/orders/{order_id}/invoice-data.csv": {
-      "get": {
-        "tags": [
-          "Sales"
-        ],
-        "summary": "Get Invoice Csv",
-        "operationId": "get_invoice_csv_api_v1_sales_orders__order_id__invoice_data_csv_get",
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          },
-          {
-            "ApiKey": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "order_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Order Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -66537,17 +66719,313 @@
         "title": "InvitationSummary",
         "description": "One issued invitation, as the settings screen lists them."
       },
-      "InvoiceDataOut": {
+      "InvoiceCustomer": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "tax_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Id"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "street": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Street"
+          },
+          "postal_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Postal Code"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "is_private_person": {
+            "type": "boolean",
+            "title": "Is Private Person"
+          },
+          "delivery_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Address"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "tax_id",
+          "email",
+          "street",
+          "postal_code",
+          "city",
+          "country",
+          "is_private_person",
+          "delivery_address"
+        ],
+        "title": "InvoiceCustomer",
+        "description": "The customer as the partner record said when the record was written."
+      },
+      "InvoiceLine": {
+        "properties": {
+          "order_line_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Line Id"
+          },
+          "line_number": {
+            "type": "integer",
+            "title": "Line Number"
+          },
+          "shipment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipment"
+          },
+          "is_service": {
+            "type": "boolean",
+            "title": "Is Service"
+          },
+          "product_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "unit_price_net": {
+            "type": "string",
+            "title": "Unit Price Net"
+          },
+          "tax_rate_percent": {
+            "type": "string",
+            "title": "Tax Rate Percent"
+          },
+          "tax_zero_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "not_charged",
+                  "zero_rate"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Zero Reason"
+          },
+          "net": {
+            "type": "string",
+            "title": "Net"
+          },
+          "tax": {
+            "type": "string",
+            "title": "Tax"
+          },
+          "gross": {
+            "type": "string",
+            "title": "Gross"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_line_id",
+          "line_number",
+          "shipment",
+          "is_service",
+          "product_code",
+          "name",
+          "quantity",
+          "unit",
+          "unit_price_net",
+          "tax_rate_percent",
+          "tax_zero_reason",
+          "net",
+          "tax",
+          "gross"
+        ],
+        "title": "InvoiceLine",
+        "description": "A shipped line, or a service billed with it. Money is net of the discount."
+      },
+      "InvoiceOutcomeIn": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "sent",
+              "invoiced",
+              "failed",
+              "settled"
+            ],
+            "title": "Outcome"
+          },
+          "invoice_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Number"
+          },
+          "invoice_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "pattern": "^https?://\\S+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Url"
+          },
+          "invoice_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Id"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "retry_may_help": {
+            "type": "boolean",
+            "title": "Retry May Help",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "outcome"
+        ],
+        "title": "InvoiceOutcomeIn",
+        "description": "What became of a record: the one report every route sends."
+      },
+      "InvoiceRecordData": {
         "properties": {
           "version": {
             "type": "integer",
             "title": "Version"
           },
-          "number": {
+          "order_number": {
             "type": "string",
-            "title": "Number"
+            "title": "Order Number"
           },
-          "customer_reference": {
+          "customer_order_number": {
             "anyOf": [
               {
                 "type": "string"
@@ -66556,9 +67034,9 @@
                 "type": "null"
               }
             ],
-            "title": "Customer Reference"
+            "title": "Customer Order Number"
           },
-          "external_invoice_number": {
+          "shipment": {
             "anyOf": [
               {
                 "type": "string"
@@ -66567,7 +67045,24 @@
                 "type": "null"
               }
             ],
-            "title": "External Invoice Number"
+            "title": "Shipment"
+          },
+          "shipment_document_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipment Document Id"
+          },
+          "shipment_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Shipment Date"
           },
           "currency": {
             "anyOf": [
@@ -66591,44 +67086,6 @@
             ],
             "title": "Exchange Rate"
           },
-          "customer": {
-            "additionalProperties": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "type": "object",
-            "title": "Customer"
-          },
-          "lines": {
-            "items": {
-              "additionalProperties": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "type": "object"
-            },
-            "type": "array",
-            "title": "Lines"
-          },
-          "totals": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "type": "object",
-            "title": "Totals"
-          },
           "payment_terms_days": {
             "anyOf": [
               {
@@ -66640,17 +67097,139 @@
             ],
             "title": "Payment Terms Days"
           },
-          "last_shipped_on": {
+          "customer": {
+            "$ref": "#/components/schemas/InvoiceCustomer"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/InvoiceLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "total_net": {
+            "type": "string",
+            "title": "Total Net"
+          },
+          "total_tax": {
+            "type": "string",
+            "title": "Total Tax"
+          },
+          "total_gross": {
+            "type": "string",
+            "title": "Total Gross"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "order_number",
+          "customer_order_number",
+          "shipment",
+          "shipment_document_id",
+          "shipment_date",
+          "currency",
+          "exchange_rate",
+          "payment_terms_days",
+          "customer",
+          "lines",
+          "total_net",
+          "total_tax",
+          "total_gross"
+        ],
+        "title": "InvoiceRecordData",
+        "description": "The frozen shape of an invoice record (see docs/subsystems/SALES_INVOICING.md)."
+      },
+      "InvoiceRecordOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Id"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "sent",
+              "invoiced",
+              "failed",
+              "settled"
+            ],
+            "title": "State"
+          },
+          "invoice_number": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "date"
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Last Shipped On"
+            "title": "Invoice Number"
+          },
+          "invoice_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Url"
+          },
+          "invoice_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Id"
+          },
+          "failure_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Reason"
+          },
+          "retry_may_help": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retry May Help"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "record": {
+            "$ref": "#/components/schemas/InvoiceRecordData"
           },
           "text": {
             "type": "string",
@@ -66659,21 +67238,21 @@
         },
         "type": "object",
         "required": [
-          "version",
-          "number",
-          "customer_reference",
-          "external_invoice_number",
-          "currency",
-          "exchange_rate",
-          "customer",
-          "lines",
-          "totals",
-          "payment_terms_days",
-          "last_shipped_on",
+          "id",
+          "order_id",
+          "state",
+          "invoice_number",
+          "invoice_url",
+          "invoice_id",
+          "failure_reason",
+          "retry_may_help",
+          "created_at",
+          "updated_at",
+          "record",
           "text"
         ],
-        "title": "InvoiceDataOut",
-        "description": "The order's customer and lines for an invoicing program, from one function."
+        "title": "InvoiceRecordOut",
+        "description": "A record with where it stands."
       },
       "Item": {
         "properties": {
@@ -68549,6 +69128,58 @@
           "has_more"
         ],
         "title": "KeysetPaginatedResponse[AuditLogDTO]"
+      },
+      "KeysetPaginatedResponse_InvoiceRecordOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InvoiceRecordOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More"
+          },
+          "total_capped": {
+            "type": "boolean",
+            "title": "Total Capped",
+            "default": false
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "has_more"
+        ],
+        "title": "KeysetPaginatedResponse[InvoiceRecordOut]"
       },
       "KeysetPaginatedResponse_OrderRow_": {
         "properties": {
@@ -74892,6 +75523,13 @@
             },
             "type": "array",
             "title": "Payments"
+          },
+          "invoice_records": {
+            "items": {
+              "$ref": "#/components/schemas/InvoiceRecordOut"
+            },
+            "type": "array",
+            "title": "Invoice Records"
           }
         },
         "type": "object",
@@ -74924,7 +75562,8 @@
           "money",
           "lines",
           "documents",
-          "payments"
+          "payments",
+          "invoice_records"
         ],
         "title": "OrderOut"
       },

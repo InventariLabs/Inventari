@@ -61,6 +61,10 @@ class ErrorMessages(TypedDict):
     sales_import_customer_not_found: str
     sales_import_product_not_found: str
     sales_import_order_skipped: str
+    sales_invoice_record_not_found: str
+    sales_invoice_number_required: str
+    sales_invoice_reason_required: str
+    sales_invoice_already_invoiced: str
 
     rental_line_names_one_kind: str
     rental_asset_line_quantity: str

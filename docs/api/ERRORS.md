@@ -797,6 +797,9 @@ apart.
 | `SALES_IMPORT_CUSTOMER_NOT_FOUND` | No customer called "{name}" — it is matched by name |
 | `SALES_IMPORT_ORDER_SKIPPED` | This order was not made because row {row} of it cannot be read |
 | `SALES_IMPORT_PRODUCT_NOT_FOUND` | No product with the code "{value}" |
+| `SALES_INVOICE_ALREADY_INVOICED` | This shipment is already invoiced as {number} — reopen it before reporting anything else |
+| `SALES_INVOICE_NUMBER_REQUIRED` | Give the invoice number |
+| `SALES_INVOICE_REASON_REQUIRED` | A failure says why |
 | `SALES_LINES_REQUIRED` | An order has at least one line |
 | `SALES_LINE_IN_WAREHOUSE` | The warehouse holds these goods and they cannot be changed now: {why} |
 | `SALES_LINE_NEEDS_NAME` | A line has a name |

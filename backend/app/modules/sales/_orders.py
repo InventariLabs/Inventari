@@ -23,6 +23,7 @@ from app.core.module_sdk import (
 from app.core.public_api import core_api
 from app.modules.warehouse.warehouse_api import warehouse_api
 
+from ._invoice import settle_open_records
 from ._pricing import ResolvedPrice, apply_money, resolve_price
 from ._status_labels import order_status_label
 from .models import SalesCustomerTerms, SalesOrder, SalesOrderLine
@@ -322,6 +323,11 @@ async def update_header(
     ):
         if field in sent:
             setattr(order, field, getattr(data, field))
+    if 'external_invoice_number' in sent:
+        number = (data.external_invoice_number or '').strip()
+        order.external_invoice_number = number or None
+        if number:
+            await settle_open_records(db, order, number)
     if 'valid_until' in sent and order.status == 'OFFER':
         order.valid_until = data.valid_until
     if ('currency' in sent or 'exchange_rate' in sent) and in_plan:

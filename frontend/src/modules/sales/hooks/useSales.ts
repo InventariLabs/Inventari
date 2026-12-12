@@ -4,6 +4,7 @@ import { useAppMutation, useModuleQuery } from "@/module-sdk";
 
 import {
   salesApi,
+  type InvoiceOutcome,
   type LineInput,
   type LineUpdate,
   type OrderListParams,
@@ -143,6 +144,18 @@ export function useAddPayment() {
 
 export function useSendOrder() {
   return useAppMutation(salesApi.send, invalidateSales);
+}
+
+export function useReportOutcome() {
+  return useAppMutation(
+    ({ recordId, body }: { recordId: string; body: InvoiceOutcome }) =>
+      salesApi.reportOutcome(recordId, body),
+    invalidateSales,
+  );
+}
+
+export function useReopenRecord() {
+  return useAppMutation(salesApi.reopenRecord, invalidateSales);
 }
 
 export function useRate(currency: string) {

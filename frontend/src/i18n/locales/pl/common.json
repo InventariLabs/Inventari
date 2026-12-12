@@ -730,7 +730,10 @@
         "group_name": "Klasa",
         "document_number": "Numer dokumentu",
         "previous_expiry_date": "Poprzednia data „ważne do”",
-        "rejected_expiry_date": "Odrzucona data"
+        "rejected_expiry_date": "Odrzucona data",
+        "shipment": "Wysyłka",
+        "invoice_state": "Stan fakturowania",
+        "invoice_number": "Numer faktury"
       },
       "showWholeChange": "Pokaż całą zmianę",
       "showLess": "Pokaż mniej",
@@ -879,7 +882,12 @@
         "status_RESERVED": "Zarezerwowane",
         "status_PICKED_UP": "Wydane",
         "status_RETURNED": "Zwrócone",
-        "status_CANCELLED": "Anulowane"
+        "status_CANCELLED": "Anulowane",
+        "invoice_state_ready": "Gotowe do faktury",
+        "invoice_state_sent": "Przekazane",
+        "invoice_state_invoiced": "Zafakturowane",
+        "invoice_state_failed": "Nieudane",
+        "invoice_state_settled": "Rozliczone ręcznie"
       },
       "rentalActions": {
         "PICKUP": "Wydanie",

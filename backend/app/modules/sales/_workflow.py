@@ -26,6 +26,7 @@ from app.modules.warehouse.warehouse_api import (
     warehouse_api,
 )
 
+from ._invoice import write_services_record
 from ._orders import (
     MODULE,
     PLAN_STATUSES,
@@ -174,6 +175,7 @@ async def end_order(
     order.ended_by_user = user_id
     touch(order)
     await db.flush()
+    await write_services_record(db, order)
     await _emit(db, SalesEvent.ORDER_CANCELLED, order, ended_by=ended_by)
     return order
 

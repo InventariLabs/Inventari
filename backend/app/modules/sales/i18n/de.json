@@ -1,1 +1,5 @@
-{}
+{
+  "event.sales.invoice_ready": "Eine Lieferung ist bereit zur Rechnung",
+  "event.sales_order.cancelled": "Ein Verkaufsauftrag wurde storniert",
+  "event.sales_order.confirmed": "Ein Verkaufsauftrag wurde bestätigt"
+}
