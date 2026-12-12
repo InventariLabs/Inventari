@@ -322,11 +322,13 @@ async def _attach_document_stats_async(
     """Attach per-partner document collaboration stats.
 
        One grouped query over ``documents`` for the page's partner ids.
-       All three numbers share the same set: every COMPLETED document — one
-       whose goods actually arrived or left. A partner with only drafts,
-       documents waiting for approval, confirmed documents or cancellations
-       reports zero documents, no turnover and no last activity together: an
-       ordered but undelivered document adds nothing until it is completed.
+       Turnover and last activity count only COMPLETED documents — one whose
+       goods actually arrived or left: a document waiting for approval, a
+       confirmed one or a draft adds nothing, so an ordered but undelivered
+       document never reads as business already done. The document count
+       beside them lists every document that has left draft and was not
+       cancelled, the same set the Documents tab shows, so the number above
+       the tab matches its rows.
 
        Turnover is the net of the partner's business, not a sum of
        magnitudes. A document with no relation behind it — a receipt from a
@@ -343,19 +345,22 @@ async def _attach_document_stats_async(
        returns and corrections were worth.
 
        Turnover is summed per ``currency`` and never mixes currencies:
-       ``total_amount`` carries a total only when the partner's countable
+       ``total_amount`` carries a total only when the partner's completed
        documents fall under exactly one currency (an unknown/NULL currency
-       counts as a single group); a partner whose documents carry no value has
-       a total of zero; otherwise it stays ``None`` so the UI can
-       say "multiple currencies" instead of labelling a mixed sum with the
-       organization's currency. ``turnover_currency`` names the currency of a
-    shown total so the UI labels the amount correctly.
+       counts as a single group); a partner whose completed documents are
+       absent or carry no value has a total of zero; otherwise it stays
+       ``None`` so the UI can say "multiple currencies" instead of labelling
+       a mixed sum with the organization's currency. A confirmed document's
+       sum is NULL and is left out of this check, so its currency cannot make
+       a single-currency total read as mixed. ``turnover_currency`` names the
+       currency of a shown total so the UI labels the amount correctly.
 
     A second grouped query counts the partner's purchase orders. It counts
     EVERY order — all statuses, DRAFT and CANCELLED included — because the
     link this number backs opens the purchase-order list, whose status filter
-    defaults to ALL. The documents count beside it counts only completed
-    documents; the difference between the two is intended, not accidental.
+    defaults to ALL. The documents count beside it deliberately excludes
+    DRAFT and CANCELLED; the difference between the two is intended, not
+    accidental.
     """
     items: list[PartnerListItem] = [
         PartnerListItem.model_validate(p, from_attributes=True) for p in partners
@@ -432,13 +437,17 @@ async def _attach_document_stats_async(
                        COUNT(*) AS document_count,
                        SUM(
                            documents.total_gross * COALESCE(signed.sign, 1)
+                       ) FILTER (
+                           WHERE documents.status = 'COMPLETED'
                        ) AS total_amount,
-                       MAX(documents.created_at) AS last_activity_at
+                       MAX(documents.created_at) FILTER (
+                           WHERE documents.status = 'COMPLETED'
+                       ) AS last_activity_at
                 FROM documents
                 LEFT JOIN signed ON signed.document_id = documents.id
                 WHERE documents.organization_id = :org
                   AND documents.partner_id = ANY(:ids)
-                  AND documents.status = 'COMPLETED'
+                  AND documents.status NOT IN ('DRAFT', 'CANCELLED')
                 GROUP BY documents.partner_id, documents.currency
                 """
             ),

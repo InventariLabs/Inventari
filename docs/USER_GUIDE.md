@@ -2238,7 +2238,11 @@ was. Warehouse documents copy the partner's details when they are confirmed, so 
 changes to the partner do not rewrite them.
 
 A click on a partner in the list opens a quick look at its details, with the
-number of its documents, its turnover and its last activity. **Open the
+number of its documents, its turnover and its last activity. The turnover and
+the last activity count only completed documents — the goods actually received
+or issued — while the number of documents covers every document that has left
+draft unless it was cancelled, the same set its **Documents** tab lists.
+**Open the
 partner's page** leads to a page of its own: its header names the partner and
 holds **Edit** and the actions the modules add, and its tabs start with
 **Details** — the partner's fields, switched off or back on there — followed by
@@ -2246,7 +2250,7 @@ one tab for each module that keeps the partner's records: **Purchases** with the
 purchase orders placed with it, **Documents** with its warehouse documents, and
 **Rentals** with its **Rental history** — the loans out now, the next bookings
 and the latest past ones. **Purchases** and **Documents** carry the number the
-partners list shows (completed documents, purchase orders
+partners list shows (documents without drafts or cancellations, purchase orders
 of every status) and list the latest ten, newest first, with a button to the
 full list filtered to the partner; **Rentals** shows the first five and has
 **View all bookings** for the rest. The quick look links to each tab by the

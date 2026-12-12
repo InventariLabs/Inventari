@@ -277,7 +277,7 @@ moduleRegistry.register({
         key: "documents",
         label: "warehouse:partnerTab.label",
         icon: FileText,
-        // Completed documents only, as the partners list counts them.
+        // Without drafts, as the partners list counts them.
         count: (partner) => partner.document_count,
         permission: "warehouse:read",
       },

@@ -210,7 +210,7 @@ says what the release does rather than what changed since them.
   a confirmed document or one still waiting for approval adds nothing until
   its goods actually arrive or leave, so an issued delivery no longer reads
   together with an order that was never sent. The document count beside them
-  follows the same rule.
+  keeps listing every document that has left draft unless it was cancelled.
 
 ### Added
 
