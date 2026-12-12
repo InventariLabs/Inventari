@@ -12,6 +12,7 @@ import {
 import { itemsApi } from "@/lib/api/items";
 import { labelsApi } from "@/lib/api/labels";
 import { equipmentApi } from "@/modules/equipment/api/equipment";
+import type { EquipmentAssignment } from "@/modules/equipment/api/equipment";
 import { SessionEndedError } from "@/lib/errors";
 import i18next from "i18next";
 import { toast } from "sonner";
@@ -96,6 +97,41 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 // without the DOM, so the stub says exactly the shape it needs.
 function submitEvent(): React.FormEvent {
   return { preventDefault: () => {} } as React.FormEvent;
+}
+
+// A complete assignment for the history mock: the hook reads checked_in_at,
+// and typing the rest keeps the mock honest about the server's shape.
+function mockAssignment(
+  overrides: Partial<EquipmentAssignment> = {},
+): EquipmentAssignment {
+  return {
+    id: "a1",
+    item_id: "edit-1",
+    item_name: "Laptop",
+    item_serial: null,
+    item_asset_tag: null,
+    assignee_partner_id: null,
+    partner_name: null,
+    checkout_location_id: null,
+    checkout_location_name: null,
+    assigned_to_name: "Jan Nowak",
+    assigned_to_email: null,
+    holder_name: null,
+    holder_kind: "person",
+    held_by_viewer: false,
+    checked_out_at: "2025-12-01T00:00:00Z",
+    expected_return_at: null,
+    checked_in_at: null,
+    checked_out_by: "user-1",
+    checked_in_by: null,
+    checked_out_by_name: null,
+    checked_in_by_name: null,
+    checkout_notes: null,
+    checkin_notes: null,
+    checkin_condition: null,
+    created_at: "2025-12-01T00:00:00Z",
+    ...overrides,
+  };
 }
 
 function makeWrapper() {
@@ -448,8 +484,8 @@ describe("useEquipmentForm — a held asset keeps its status", () => {
   it("reports an open checkout, so the form does not offer a refused change", async () => {
     vi.mocked(itemsApi.getById).mockResolvedValue(mockItem());
     vi.mocked(equipmentApi.getItemAssignmentHistory).mockResolvedValueOnce([
-      { id: "a1", checked_in_at: null },
-    ] as never);
+      mockAssignment(),
+    ]);
     const { Wrapper } = makeWrapper();
     const { result } = renderHook(() => useEquipmentForm("edit-1", {}), {
       wrapper: Wrapper,
@@ -461,8 +497,8 @@ describe("useEquipmentForm — a held asset keeps its status", () => {
   it("releases the status when the asset is back", async () => {
     vi.mocked(itemsApi.getById).mockResolvedValue(mockItem());
     vi.mocked(equipmentApi.getItemAssignmentHistory).mockResolvedValueOnce([
-      { id: "a1", checked_in_at: "2026-01-01T00:00:00Z" },
-    ] as never);
+      mockAssignment({ checked_in_at: "2026-01-01T00:00:00Z" }),
+    ]);
     const { Wrapper } = makeWrapper();
     const { result } = renderHook(() => useEquipmentForm("edit-1", {}), {
       wrapper: Wrapper,
