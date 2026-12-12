@@ -1000,7 +1000,10 @@ describe("DocumentDetailLinesCard — an adjustment's lines", () => {
       enabledModules: ["warehouse", "stock_takes"],
       isModuleEnabled: () => true,
       isLoading: false,
-    } as unknown as ReturnType<typeof modulesCtx.useModules>);
+      refreshModules: vi.fn(),
+      focusModule: null,
+      hiddenModules: [],
+    });
 
     renderCard(
       [

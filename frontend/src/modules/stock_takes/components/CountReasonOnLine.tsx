@@ -16,11 +16,19 @@ export default function CountReasonOnLine({
   const code = data.line.metaData.stock_takes?.discrepancy_reason_code as
     StockTakeDiscrepancyCode | undefined;
   if (!code) return null;
+  const reasons: Record<StockTakeDiscrepancyCode, string> = {
+    DAMAGE: t("reasons.discrepancy.codes.DAMAGE"),
+    EXPIRED: t("reasons.discrepancy.codes.EXPIRED"),
+    LOSS: t("reasons.discrepancy.codes.LOSS"),
+    WRONG_LOCATION: t("reasons.discrepancy.codes.WRONG_LOCATION"),
+    WRONG_UNIT: t("reasons.discrepancy.codes.WRONG_UNIT"),
+    MISCOUNT: t("reasons.discrepancy.codes.MISCOUNT"),
+    SYSTEM_ERROR: t("reasons.discrepancy.codes.SYSTEM_ERROR"),
+    OTHER: t("reasons.discrepancy.codes.OTHER"),
+  };
   return (
     <p className="mt-1 text-xs text-on-secondary">
-      {t("item.documentReason", {
-        reason: t(`reasons.discrepancy.codes.${code}`),
-      })}
+      {t("item.documentReason", { reason: reasons[code] })}
     </p>
   );
 }

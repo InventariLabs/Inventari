@@ -251,7 +251,7 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
                 if (!saveIsDisabled(isSaved || isUpdatePending, counted))
                   onSave(itemId);
               }}
-              // A scanner's keys that land here are the next product, not a
+              // Keys a scanner types here are the next product, not a
               // quantity: the scan is taken and the box keeps what it held.
               {...{ [SCANNER_KEEP_ATTRIBUTE]: "" }}
               className="h-11 text-center"

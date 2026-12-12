@@ -104,10 +104,13 @@ function offersPartnerPicker(doc: WarehouseDocument, isDraft: boolean) {
 }
 
 /** An adjustment moves nothing to its place: it corrects what stands there. */
-function targetLabelKey(doc: WarehouseDocument): string {
+function targetLabel(
+  doc: WarehouseDocument,
+  t: (key: string, options?: Record<string, unknown>) => string,
+): string {
   return doc.type === "ADJUSTMENT"
-    ? "warehouse:fields.location"
-    : "warehouse:fields.targetLocation";
+    ? t("warehouse:fields.location")
+    : t("warehouse:fields.targetLocation");
 }
 
 /** Who wrote the document down, falling back to the id for a record that
@@ -385,7 +388,7 @@ export function DocumentMetadataGrid({
         {doc.target_location_name && (
           <div>
             <p className="text-xs text-on-muted mb-0.5">
-              {t(targetLabelKey(doc))}
+              {targetLabel(doc, t)}
             </p>
             <p className="text-on break-words">{doc.target_location_name}</p>
           </div>

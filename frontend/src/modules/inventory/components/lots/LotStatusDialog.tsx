@@ -51,13 +51,22 @@ export function LotStatusDialog({
 
   if (!request) return null;
 
+  // A whole sentence per state: a state dropped into one template keeps its
+  // own capital and the wrong grammatical case.
+  const name = request.lotName;
+  const titles: Record<LotStatus, string> = {
+    active: t("inventory:lots.reasonDialog.title.active", { name }),
+    quarantined: t("inventory:lots.reasonDialog.title.quarantined", { name }),
+    held: t("inventory:lots.reasonDialog.title.held", { name }),
+    expired: t("inventory:lots.reasonDialog.title.expired", { name }),
+    recalled: t("inventory:lots.reasonDialog.title.recalled", { name }),
+  };
+
   return (
     <ConfirmDialog
       open
       variant={HOLDING.has(request.status) ? "warning" : "default"}
-      title={t(`inventory:lots.reasonDialog.title.${request.status}`, {
-        name: request.lotName,
-      })}
+      title={titles[request.status]}
       message={t("inventory:lots.reasonDialog.message")}
       confirmLabel={t("inventory:lots.reasonDialog.confirm")}
       cancelLabel={t("common:form.cancel")}
