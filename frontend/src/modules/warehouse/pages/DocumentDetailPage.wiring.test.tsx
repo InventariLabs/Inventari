@@ -637,7 +637,9 @@ describe("DocumentDetailPage — a member is told what only a manager can do", (
     renderPage();
 
     expect(
-      screen.getByText(/can manage documents can delete this draft/),
+      screen.getByText(
+        /Only the person who wrote this draft or someone who manages documents can delete it/,
+      ),
     ).toBeVisible();
   });
 
@@ -655,6 +657,6 @@ describe("DocumentDetailPage — a member is told what only a manager can do", (
     givenDocument({ type: "CORRECTION", status: "DRAFT" });
     renderPage();
 
-    expect(screen.queryByText(/can manage documents/)).toBeNull();
+    expect(screen.queryByText(/someone who manages documents/)).toBeNull();
   });
 });

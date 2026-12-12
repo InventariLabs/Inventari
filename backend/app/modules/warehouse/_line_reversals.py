@@ -21,6 +21,7 @@ contract.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from decimal import Decimal
 from uuid import UUID
 
@@ -82,47 +83,175 @@ async def reversible_quantities_async(
     }
 
 
+@dataclass(frozen=True)
+class HoldingDocument:
+    """A document that already restates part of a line and so lowers its ceiling.
+
+    Drafts count: their lines are a promise not to take the same goods twice,
+    and the person correcting the original has to finish or remove one before
+    the line offers the goods again.
+    """
+
+    id: UUID
+    number: str
+    type: str
+    status: str
+
+
+@dataclass(frozen=True)
+class LineHolding:
+    """What already restates a line: the document to name, and the goods the
+    restatements that have not been applied still claim from its record.
+
+    A draft, a confirmation still waiting for approval and a confirmed
+    document all keep their goods on the shelf until they are completed, so
+    the record alone overstates what another correction may take.
+    """
+
+    document: HoldingDocument | None
+    pending: Decimal
+
+
+@dataclass(frozen=True)
+class CorrectableLine:
+    """What a correction can take off one line, and what lowers it there."""
+
+    quantity: Decimal
+    #: What the line's record holds, in the line's own unit, when the shelf —
+    #: net of the restatements still holding it — is what caps ``quantity``.
+    on_shelf: Decimal | None = None
+    #: The document already holding part of the line, when one does.
+    held_by: HoldingDocument | None = None
+
+
+async def _line_holdings_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    original_lines: Sequence[DocumentLine],
+) -> dict[UUID, LineHolding]:
+    """Name, per line, one restatement that already takes part of it, and sum
+    the goods the restatements not yet applied still claim from its record.
+
+    A draft wins over a completed document because it is the answer the
+    reader can still act on; among equals the newest is named. A correction
+    that adds to the line holds nothing back and is skipped.
+    """
+    ids = [line.id for line in original_lines]
+    holdings: dict[UUID, LineHolding] = {}
+    for start in range(0, len(ids), 5000):
+        rows = await db.execute(
+            select(
+                DocumentLine.corrects_line_id,
+                DocumentLine.quantity,
+                Document.id,
+                Document.number,
+                Document.type,
+                Document.status,
+            )
+            .join(Document, Document.id == DocumentLine.document_id)
+            .where(
+                DocumentLine.corrects_line_id.in_(ids[start : start + 5000]),
+                Document.organization_id == organization_id,
+                Document.status != DocumentStatus.CANCELLED.value,
+                or_(
+                    Document.type != DocumentType.CORRECTION.value,
+                    DocumentLine.quantity < 0,
+                ),
+            )
+            .order_by(
+                case((Document.status == DocumentStatus.DRAFT.value, 0), else_=1),
+                Document.created_at.desc(),
+            )
+        )
+        for line_id, quantity, document_id, number, type_, status_ in rows.all():
+            held = holdings.get(line_id)
+            document = held.document if held is not None else None
+            pending = held.pending if held is not None else Decimal('0')
+            if status_ != DocumentStatus.COMPLETED.value:
+                # A return's line is positive and always a taking-back; a
+                # correction's delta is signed, and the query keeps only the
+                # negative ones.
+                pending += (
+                    -quantity
+                    if type_ == DocumentType.CORRECTION.value
+                    else abs(quantity)
+                )
+            if document is None:
+                document = HoldingDocument(document_id, number, type_, status_)
+            holdings[line_id] = LineHolding(document, pending)
+    return holdings
+
+
 async def correctable_quantities_async(
     db: AsyncSession,
     organization_id: UUID,
     original: Document,
     original_lines: Sequence[DocumentLine],
-) -> dict[UUID, Decimal]:
+) -> dict[UUID, CorrectableLine]:
     """What a correction of *original* can really take off each of its lines.
 
     :func:`reversible_quantities_async` answers for the document: what the
-    line executed, less what has been restated since. A receipt that held
-    part of a line back booked the two parts apart, and the line points at the
-    record of the part that was not held; the held part lies on the
-    quarantine shelf under a record of its own, so a correction — which
-    changes the line's record — cannot reach it. For such a line the answer
-    is the smaller of the two: what the document says is left, and what the
-    line's record holds.
+    line executed, less what has been restated since. The shelf answers a
+    second question: a receipt of ten whose four goods were issued still says
+    ten left on the line while the record holds six, and a correction of ten
+    would be refused only at completion, after the person had typed it. The
+    answer is the smaller of the two: what the document says is left, and what
+    the line's record holds less the goods the restatements not yet applied
+    already claim.
 
-    Only a line that held something back is measured against its record: the
-    others are held to the document alone, as before, and cost no extra read.
-    Only a receipt holds goods back; any other document is answered by the
-    document alone.
+    A receipt that held part of a line back booked the two parts apart, and
+    the line points at the record of the part that was not held; the held part
+    lies on the quarantine shelf under a record of its own, so the record the
+    correction reaches is already the smaller number.
+
+    Only a receipt can be capped this way: a dispatch's negative correction
+    puts goods back rather than taking them off the shelf, and a transfer's
+    record is what moves. Any other document is answered by the document
+    alone.
     """
     left = await reversible_quantities_async(db, organization_id, original_lines)
-    if not dt.is_receipt(original.type):
-        return left
-    for line in original_lines:
-        if not line.held_quantity or line.item_id is None or left[line.id] <= 0:
-            continue
-        record = await core_api.items.get_async(db, organization_id, line.item_id)
-        if record is None or record.quantity is None:
-            continue
-        left_in_stock_unit = await core_api.uoms.to_stock_uom_async(
-            db, organization_id, line.product_template_id, left[line.id], line.uom_id
+    holdings = await _line_holdings_async(db, organization_id, original_lines)
+    records = (
+        await core_api.items.get_many_async(
+            db,
+            organization_id,
+            [line.item_id for line in original_lines if line.item_id is not None],
         )
-        if left_in_stock_unit > record.quantity:
-            # The ratio carries the cap back into the line's own unit,
-            # whatever the factor between the two is.
-            left[line.id] = (
-                left[line.id] * max(record.quantity, Decimal(0)) / left_in_stock_unit
-            )
-    return left
+        if dt.is_receipt(original.type)
+        else {}
+    )
+    corrected: dict[UUID, CorrectableLine] = {}
+    for line in original_lines:
+        quantity = left[line.id]
+        holding = holdings.get(line.id)
+        pending = holding.pending if holding is not None else Decimal('0')
+        on_shelf: Decimal | None = None
+        if dt.is_receipt(original.type) and line.item_id is not None and quantity > 0:
+            record = records.get(line.item_id)
+            if record is not None and record.quantity is not None:
+                left_in_stock_unit = await core_api.uoms.to_stock_uom_async(
+                    db,
+                    organization_id,
+                    line.product_template_id,
+                    quantity,
+                    line.uom_id,
+                )
+                if left_in_stock_unit > 0:
+                    # The record's own figure, carried into the line's unit
+                    # whatever the factor between the two is.
+                    on_hand = (
+                        quantity * max(record.quantity, Decimal(0)) / left_in_stock_unit
+                    )
+                    available = max(on_hand - pending, Decimal(0))
+                    if available < quantity:
+                        on_shelf = on_hand
+                        quantity = available
+        corrected[line.id] = CorrectableLine(
+            quantity,
+            on_shelf,
+            holding.document if holding is not None else None,
+        )
+    return corrected
 
 
 async def reversible_quantity_async(

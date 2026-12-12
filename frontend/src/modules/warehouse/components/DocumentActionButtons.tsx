@@ -24,6 +24,7 @@ import {
   UNDOABLE_DOCUMENT_TYPES,
   undoLabelKey,
 } from "@/modules/warehouse/types";
+import { useCanDeleteDraft } from "@/modules/warehouse/hooks/useCanDeleteDraft";
 
 // Both paths end in the same stock movement, so the names have to carry
 // what differs: the inline panel takes the document type's verb, the WMS
@@ -74,6 +75,7 @@ const RETURNABLE_TYPES = new Set(["IN", "OUT", "INT"]);
 interface DraftActionsProps {
   isCorrection: boolean;
   canManage: boolean;
+  canDeleteDraft: boolean;
   docType: string;
   stockAlreadyApplied?: boolean;
   isPlanned: boolean;
@@ -99,6 +101,7 @@ interface DraftActionsProps {
 function DraftActions({
   isCorrection,
   canManage,
+  canDeleteDraft,
   docType,
   stockAlreadyApplied,
   isPlanned,
@@ -125,7 +128,7 @@ function DraftActions({
         >
           {t("warehouse:actions.applyCorrection")}
         </Button>
-        {canManage && (
+        {canDeleteDraft && (
           <Button
             variant="ghostDanger"
             size="sm"
@@ -238,18 +241,19 @@ function cancelOffersItself(
 
 /**
  * What a member who may write but not manage is told they cannot do here,
- * as an i18n key: discard a draft correction (only a manager deletes it),
- * or cancel a document the Cancel button offers to managers alone. Null
- * where nothing on the document is kept from them. The disabled Cancel
- * explains itself in a title, which a phone never shows, so the page says
- * it in words as well.
+ * as an i18n key: discard somebody else's draft (its author or a manager
+ * deletes it), or cancel a document the Cancel button offers to managers
+ * alone. Null where nothing on the document is kept from them. The disabled
+ * Cancel explains itself in a title, which a phone never shows, so the page
+ * says it in words as well.
  */
 export function managerOnlyNoteKey(
   docType: string,
   docStatus: string,
+  canDeleteDraft: boolean,
 ): string | null {
   const isCorrection = docType === "CORRECTION";
-  if (isCorrection && docStatus === "DRAFT")
+  if (isCorrection && docStatus === "DRAFT" && !canDeleteDraft)
     return "warehouse:actions.deleteNeedsManager";
   if (cancelOffersItself(isCorrection, docStatus === "CONFIRMED", docStatus))
     return "warehouse:actions.cancelNeedsManager";
@@ -261,6 +265,8 @@ interface DocumentActionButtonsProps {
   isConfirmed: boolean;
   docStatus: string;
   docType: string;
+  /** The member who wrote the document: they may delete their own draft. */
+  createdBy?: string;
   /** The document only records a movement another step already made: its
    * draft action keeps the record and moves no stock, and the button says
    * so instead of offering one of the stock verbs. */
@@ -313,6 +319,7 @@ export function DocumentActionButtons({
   isConfirmed,
   docStatus,
   docType,
+  createdBy,
   stockAlreadyApplied,
   isApplyCorrectionPending,
   isCompletePending,
@@ -363,12 +370,13 @@ export function DocumentActionButtons({
   const showCorrectionApply =
     isCorrection && (isDraft || docStatus === "CONFIRMED");
   const canWrite = useCanWrite("warehouse");
-  // Cancel and delete: the backend checks warehouse:manage, and a test there
-  // says so in as many words. This asked for the role names instead, so a
-  // custom role holding the key was refused by the screen and accepted by the
-  // API — the two have to name the same right (backend/AGENTS.md §7,
-  // "gate on a permission, never on a role name").
+  // Cancel and delete: the API checks warehouse:manage, and a member may
+  // also delete the correction draft they wrote. The screen asks for the
+  // same rights, not the role names, so a custom role holding the key is
+  // offered what the API accepts (backend/AGENTS.md §7, "gate on a
+  // permission, never on a role name").
   const canManage = useCanManage("warehouse");
+  const canDeleteDraft = useCanDeleteDraft(createdBy);
   // Cancelling a document that has already been confirmed is what releases
   // the stock it reserved, and the API does it for anyone holding
   // warehouse:manage. The screen offered it on a draft only, so a document
@@ -412,6 +420,7 @@ export function DocumentActionButtons({
         <DraftActions
           isCorrection={isCorrection}
           canManage={canManage}
+          canDeleteDraft={canDeleteDraft}
           docType={docType}
           stockAlreadyApplied={stockAlreadyApplied}
           isPlanned={isPlanned}

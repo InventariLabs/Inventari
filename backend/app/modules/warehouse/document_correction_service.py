@@ -181,7 +181,7 @@ async def create_correction(
             await core_api.uoms.validate_quantity_precision_async(
                 db, original_line.uom_id, abs(qty_delta), org_id
             )
-        left = left_on_line[original_line.id]
+        left = left_on_line[original_line.id].quantity
         if left + qty_delta < 0:
             raise ServiceRejectionError(
                 'document_correction_below_zero',

@@ -11,7 +11,11 @@ from sqlalchemy.orm import selectinload
 
 from app.core.contracts import AuditAction, AuditTargetType
 from app.core.db_utils import acquire_advisory_lock
-from app.core.exceptions import NotFoundException, ServiceRejectionError
+from app.core.exceptions import (
+    ForbiddenRejectionError,
+    NotFoundException,
+    ServiceRejectionError,
+)
 from app.core.logging import get_logger
 from app.core.module_sdk import if_match_holds, stale_edit_refusal
 from app.core.public_api import core_api
@@ -1320,6 +1324,8 @@ async def delete_document(
     org_id: UUID,
     doc_id: UUID,
     user_id: UUID | None = None,
+    *,
+    may_manage: bool,
 ) -> None:
     # Under the row's lock, as a confirm takes it: a delete that read DRAFT
     # before a confirm committed would remove the confirmed document.
@@ -1331,6 +1337,12 @@ async def delete_document(
     # and deleting it erases the record of the act along with the paper.
     if doc.status != DocumentStatus.DRAFT.value:
         raise ServiceRejectionError('document_delete_status')
+    # A member may discard the correction draft they wrote — a refused
+    # correction would otherwise hold the line it restates until somebody who
+    # manages documents deletes it. Every other draft, and everybody else's,
+    # stays a manager's to remove.
+    if not may_manage and not (doc.type == dt.CORRECTION and doc.created_by == user_id):
+        raise ForbiddenRejectionError('insufficient_permissions')
 
     # A module that holds documents drops what it keeps about this one: the
     # approvals module withdraws a request still open on it, so its queue

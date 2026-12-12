@@ -208,7 +208,6 @@
   "frontend/src/store/authStore.ts": 1,
   "frontend/src/test/form-guard-coverage.test.ts": 1,
   "frontend/tests/e2e/a11y-axe.spec.ts": 1,
-  "frontend/tests/e2e/demo-notice-responsive.spec.ts": 1,
   "frontend/tests/e2e/error-handling.spec.ts": 1,
   "frontend/tests/e2e/globalSetup.ts": 1,
   "frontend/tests/e2e/maker-bom-entry.spec.ts": 1,

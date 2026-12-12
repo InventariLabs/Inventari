@@ -16373,6 +16373,9 @@ export interface components {
             held_quantity: string;
             /** Returnable Quantity */
             returnable_quantity?: string | null;
+            /** Returnable On Shelf */
+            returnable_on_shelf?: string | null;
+            returnable_held_by?: components["schemas"]["LineRestatementSchema"] | null;
             /** Uom Id */
             uom_id: string | null;
             uom: components["schemas"]["UomInfoDTO"] | null;
@@ -20049,6 +20052,23 @@ export interface components {
              */
             max_quantity: number;
             nearest_window?: components["schemas"]["WindowSuggestion"] | null;
+        };
+        /**
+         * LineRestatementSchema
+         * @description A document that already restates part of a line and holds its ceiling.
+         */
+        LineRestatementSchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            /** Type */
+            type: string;
+            /** Status */
+            status: string;
         };
         /** LineSchema */
         LineSchema: {

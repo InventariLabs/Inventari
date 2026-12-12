@@ -56572,6 +56572,27 @@
             ],
             "title": "Returnable Quantity"
           },
+          "returnable_on_shelf": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returnable On Shelf"
+          },
+          "returnable_held_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LineRestatementSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "uom_id": {
             "anyOf": [
               {
@@ -67432,6 +67453,36 @@
           "available"
         ],
         "title": "LineCheck"
+      },
+      "LineRestatementSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "type",
+          "status"
+        ],
+        "title": "LineRestatementSchema",
+        "description": "A document that already restates part of a line and holds its ceiling."
       },
       "LineSchema": {
         "properties": {

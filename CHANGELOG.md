@@ -27,6 +27,13 @@ says what the release does rather than what changed since them.
 - Archiving a location from its dialog takes it out of the location tree at
   once, and restoring one from the archive puts it back there, instead of
   leaving the tree on its old state until the page is reloaded.
+- A correction no longer offers to take back more than it can apply: a
+  receipt line's ceiling is what its record still holds less what a draft
+  correction already claims from it, and when a line offers less than it
+  executed the correction window says why, naming the draft correction that
+  already holds part of it. A correction refused when applied can now be
+  deleted by the member who wrote it, instead of keeping the line out of
+  reach until a manager removes the draft.
 - A form in a sheet or dialog no longer throws away what you typed when you
   press Escape, tap beside it or press close: it asks first, and an untouched
   form still closes at once. This covers a role's permissions and the new-role

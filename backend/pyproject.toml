@@ -858,9 +858,12 @@ ignore_names = [
     # exclude above covers, only the assignment sits in a scanned service.
     "reversed_by_id",
     "reversed_by_number",
-    # The same, on a line: what a return can still take, stamped by the
-    # document read and serialized by ``DocumentLineSchema``.
+    # The same, on a line: what a return can still take, what the shelf still
+    # holds and which document already restates it — stamped by the document
+    # read and serialized by ``DocumentLineSchema``.
     "returnable_quantity",
+    "returnable_on_shelf",
+    "returnable_held_by",
     # A production line's own cost basis, written when the line is created
     # and again when a closing correction re-rates it
     # (production_service.py). The ingredients page reads it from the API

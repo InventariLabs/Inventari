@@ -126,6 +126,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `get_any_async` | `(db: AsyncSession, organization_id: UUID, item_id: UUID) -> ItemDTO \| None` | READ | Get item including soft-deleted ones (for protocol rendering). |
 | `get_async` | `(db: AsyncSession, organization_id: UUID, item_id: UUID) -> ItemDTO \| None` | READ | — |
 | `get_for_update_async` | `(db: AsyncSession, organization_id: UUID, item_id: UUID) -> ItemDTO \| None` | READ | Return a single item with row-level lock (SELECT ... FOR NO KEY UPDATE). |
+| `get_many_async` | `(db: AsyncSession, organization_id: UUID, item_ids: Iterable[UUID]) -> dict[UUID, ItemDTO]` | READ | Batch twin of ``get_async``: id -> item, missing ids absent. |
 | `has_active_barcode_async` | `(db: AsyncSession, organization_id: UUID, barcode: str) -> bool` | READ | — |
 | `inherited_category_async` | `(db: AsyncSession, organization_id: UUID, *, source_category_id: UUID \| None=None, template_id: UUID \| None=None) -> UUID \| None` | READ | The category a new record of this product is filed under. |
 | `latest_purchase_prices_async` | `(db: AsyncSession, organization_id: UUID, template_ids: list[UUID]) -> dict[UUID, Decimal]` | READ | The newest recorded purchase price of each product that has one. |
@@ -615,9 +616,9 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 ## Statistics
 
-- **Total methods:** 332
+- **Total methods:** 333
 - **Namespaces:** 33
-- **Documented methods:** 332 (100%)
-- **READ methods:** 235 (71%)
+- **Documented methods:** 333 (100%)
+- **READ methods:** 236 (71%)
 - **WRITE methods:** 97 (29%)
 
