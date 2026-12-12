@@ -34,6 +34,11 @@ says what the release does rather than what changed since them.
   already holds part of it. A correction refused when applied can now be
   deleted by the member who wrote it, instead of keeping the line out of
   reach until a manager removes the draft.
+- A product priced before the organization changed currency can be edited
+  again. An edit that leaves the price alone keeps the price and the currency
+  it was written in; the product sheet says which currency that is, and a
+  price entered again is saved in the organization's current currency. The
+  currency warning in Settings says what happens to priced products.
 - A form in a sheet or dialog no longer throws away what you typed when you
   press Escape, tap beside it or press close: it asks first, and an untouched
   form still closes at once. This covers a role's permissions and the new-role

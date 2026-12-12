@@ -251,7 +251,7 @@
         "rejectConfirm": "{{email}} saldrá de la cola. Puede volver a solicitar acceso.",
         "rejected": "Solicitud rechazada"
       },
-      "currencyChangeWarning": "Los importes ya registrados conservan sus cifras: no se convierte nada.",
+      "currencyChangeWarning": "Los importes ya registrados conservan sus cifras: no se convierte nada. Un producto valorado antes del cambio conserva su precio en la moneda anterior hasta que lo abras y vuelvas a introducir el precio en la nueva.",
       "timezone": "Zona horaria",
       "timezoneHint": "Cuándo empieza un día para las fechas de caducidad, los períodos de inventario y los informes: el reloj de la organización, no el del servidor.",
       "loadFailed": "No se pudo cargar la organización",

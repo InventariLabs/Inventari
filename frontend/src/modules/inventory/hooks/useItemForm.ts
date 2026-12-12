@@ -72,6 +72,10 @@ export interface ItemFormData {
   expiry_date: string;
   freeze_date: string;
   purchase_price: string;
+  /** The currency the stored price was written in, as the record carries it.
+   * It is not an input: the price is typed in the organization's currency,
+   * and the server moves the record there when the number changes. */
+  currency?: string;
   shelf_location: string;
   category_id: string;
   weight: string;

@@ -366,6 +366,7 @@
     "sku": "SKU",
     "serial_number": "Número de série",
     "purchasePriceUnitHint": "Por 1 {{unit}} — não o valor pago pela quantidade inteira.",
+    "purchasePriceCurrencyHint": "O preço guardado está em {{stored}}. Um preço introduzido aqui é guardado em {{current}} — os valores não são convertidos.",
     "asset_tag": "Etiqueta de patrimônio",
     "manufacturer": "Fabricante",
     "model": "Modelo",

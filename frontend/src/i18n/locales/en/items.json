@@ -365,6 +365,7 @@
     "sku": "SKU",
     "serial_number": "Serial Number",
     "purchasePriceUnitHint": "Per 1 {{unit}} — not the amount paid for the whole quantity.",
+    "purchasePriceCurrencyHint": "The saved price is in {{stored}}. A price entered here is saved in {{current}} — amounts are not converted.",
     "asset_tag": "Asset Tag",
     "manufacturer": "Manufacturer",
     "model": "Model",
