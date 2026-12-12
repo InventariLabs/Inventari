@@ -211,6 +211,10 @@ says what the release does rather than what changed since them.
   stand in that building and the quantity it says is available matches what
   the place holds. A reserve shelf below still fills the place as an internal
   move first.
+- A pasted sheet whose analysis fails stays in the import box as it was left:
+  a row refused for a mistake can be corrected there and analyzed again,
+  instead of the reader having to copy the whole sheet from its source once
+  more.
 
 ### Added
 

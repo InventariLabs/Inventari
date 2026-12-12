@@ -325,7 +325,6 @@ export function DocumentImportModal(props: DocumentImportModalProps) {
 
   const handleParsePaste = useCallback(
     async (text: string) => {
-      setPasteText(text);
       setFile(null);
       setIsAnalyzing(true);
       clearAnalysis();
@@ -335,9 +334,12 @@ export function DocumentImportModal(props: DocumentImportModalProps) {
           { text },
           { readOnly: true },
         );
+        // The text becomes the source only once it has been read: setting it
+        // earlier swaps the tabs for the preview mid-request and unmounts the
+        // paste panel, taking a refused sheet with it.
+        setPasteText(text);
         showAnalysis(response.data);
       } catch (error) {
-        setPasteText("");
         toast.error(extractApiError(error, t("import.parseError")));
       } finally {
         setIsAnalyzing(false);
