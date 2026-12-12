@@ -24,6 +24,14 @@ vi.mock("@/modules/shared/hooks/useUoms", async (importOriginal) => ({
             factor: 1,
             rounding: "1.000000",
           },
+          {
+            id: "uom-tbsp",
+            name: "Tablespoon",
+            symbol: "tbsp",
+            category_id: "cat-units",
+            factor: 1,
+            rounding: "0.001000",
+          },
         ],
       },
     ],
@@ -61,6 +69,26 @@ describe("UomSelect", () => {
       expect(screen.queryByText("pcs")).toBeNull();
       // and the unit's name from the catalogue that translates names
       expect(screen.getByText("Sztuka")).toBeInTheDocument();
+    });
+  });
+
+  it.each([
+    ["1", "łyżka"],
+    ["2", "łyżki"],
+    ["5", "łyżek"],
+    ["", "łyżka"],
+  ])("agrees with the amount %s written beside it", async (amount, word) => {
+    await withLanguage("pl", () => {
+      render(
+        <UomSelect
+          compact
+          value="uom-tbsp"
+          amount={amount}
+          onChange={() => {}}
+        />,
+      );
+
+      expect(screen.getByRole("button")).toHaveTextContent(word);
     });
   });
 

@@ -450,6 +450,15 @@
     "review_template_unmatched": "Nicht zugeordnet",
     "review_change_template": "Produktverknüpfung ändern",
     "review_template_search": "Produkte suchen…",
+    "example": {
+      "name": "Beispielrezept",
+      "description": "Ein Beispiel, das das Importformat zeigt",
+      "instructions": "Alle Zutaten verrühren und bei 180°C backen.",
+      "tag": "Beispiel",
+      "flour": "Mehl",
+      "eggs": "Eier",
+      "milk": "Milch"
+    },
     "show_example": "Beispielformat einfügen",
     "example_replace_title": "Ihren Text ersetzen?",
     "example_replace_message": "Das Beispiel ersetzt das JSON im Feld.",

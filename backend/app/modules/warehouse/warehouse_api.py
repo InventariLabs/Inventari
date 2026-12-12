@@ -555,6 +555,8 @@ class WarehouseAPI:
         may_exceed: bool,
         product: str | None,
         order_label: tuple[str, int] | None,
+        product_template_id: UUID | None = None,
+        uom_id: UUID | None = None,
     ) -> tuple[str, str] | None:
         """Whether *quantity*, past *remaining* on an order line, may stand.
 
@@ -574,6 +576,8 @@ class WarehouseAPI:
             may_exceed=may_exceed,
             product=product,
             order_label=order_label,
+            product_template_id=product_template_id,
+            uom_id=uom_id,
         )
 
     @staticmethod

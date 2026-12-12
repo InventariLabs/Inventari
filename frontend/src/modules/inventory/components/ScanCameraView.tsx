@@ -272,7 +272,7 @@ export default function ScanCameraView({
 
       {/* Desktop Mode / Camera Not Active Overlay */}
       {!isCameraActive && !scannerError && (
-        <div className="absolute inset-0 z-50 bg-surface flex flex-col items-center justify-center p-10 text-center animate-in fade-in">
+        <div className="absolute inset-0 z-50 bg-surface flex flex-col items-center overflow-y-auto [justify-content:safe_center] p-10 text-center animate-in fade-in">
           <div className="w-32 h-32 bg-surface-card text-primary-600 rounded-2xl flex items-center justify-center mb-10 shadow-md ring-1 ring-gray-100">
             <Camera size={64} strokeWidth={1.2} />
           </div>
@@ -296,7 +296,7 @@ export default function ScanCameraView({
 
       {/* Error Overlay */}
       {scannerError && (
-        <div className="absolute inset-0 z-50 bg-surface-card/95 backdrop-blur-xl flex flex-col items-center justify-center p-10 text-center animate-in fade-in">
+        <div className="absolute inset-0 z-50 bg-surface-card/95 backdrop-blur-xl flex flex-col items-center overflow-y-auto [justify-content:safe_center] p-10 text-center animate-in fade-in">
           <div className="w-20 h-20 bg-red-50 text-red-500 rounded-xl flex items-center justify-center mb-6 shadow-sm">
             <X size={40} />
           </div>

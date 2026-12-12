@@ -248,6 +248,58 @@ class TestTheRampAcceptsASurplus:
         assert line.done_quantity == Decimal('4')
         assert line.discrepancy_code == 'SURPLUS'
 
+    @pytest.mark.parametrize(
+        ('line_unit', 'stated'),
+        [(None, 'kg'), ('g', 'g')],
+        ids=['the stock unit', 'a unit of its own'],
+    )
+    def test_the_question_names_the_unit_the_line_counts_in(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        doc_org: Organization,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_partner: Partner,
+        line_unit: str | None,
+        stated: str,
+    ) -> None:
+        """A bare "1 more" reads as one piece where the line counts packs."""
+        template = h.create_template(
+            doc_org, name='Flour', uom_id=str(h.get_uom('kg').id)
+        )
+        receiver = _receiver_headers(
+            h, doc_org, may_exceed=True, email='asked-unit@example.com'
+        )
+        line = {'product_template_id': str(template.id), 'expected_quantity': '3'}
+        if line_unit is not None:
+            line['uom_id'] = str(h.get_uom(line_unit).id)
+        doc = create_document(
+            client,
+            doc_auth_headers,
+            {
+                'type': 'IN',
+                'partner_id': str(doc_partner.id),
+                'target_location_id': str(doc_target_location.id),
+                'lines': [line],
+            },
+        )
+        confirm_document(client, doc_auth_headers, doc['id'])
+        session = _start_receiving(client, receiver, doc['id'])
+
+        asked = client.post(
+            f'/api/v1/warehouse/documents/{doc["id"]}/receiving/'
+            f'{session["id"]}/short-receive',
+            headers=receiver,
+            json={'line_id': session['lines'][0]['id'], 'received_quantity': '4'},
+        )
+
+        assert asked.status_code == status.HTTP_409_CONFLICT, asked.text
+        assert asked.json()['detail']['message'] == (
+            f'Flour: receiving 4 {stated} is 1 {stated} more than the 3 {stated} '
+            'expected. Receive the surplus?'
+        )
+
     def test_past_the_ceiling_even_the_holder_is_refused(
         self,
         client: TestClient,

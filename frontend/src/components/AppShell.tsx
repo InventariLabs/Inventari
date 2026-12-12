@@ -464,7 +464,11 @@ export default function AppShell() {
         </div>
         <div
           className={cn(
-            !isNopadRoute && "p-3 lg:p-4 2xl:p-6 3xl:p-8",
+            // The scanner fills a phone's screen edge to edge; from `lg:` up it
+            // is a page like any other and starts where they do.
+            isNopadRoute
+              ? "lg:p-4 2xl:p-6 3xl:p-8"
+              : "p-3 lg:p-4 2xl:p-6 3xl:p-8",
             // The screen below the app bar — and above the bottom bar, whose
             // room `main` already pads in: counted twice, every short page
             // on a phone scrolled by the bar's height.

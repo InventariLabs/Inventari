@@ -104,6 +104,28 @@ describe("PostedActionResult", () => {
     expect(screen.getByText(/set aside in quarantine/)).toBeInTheDocument();
   });
 
+  it.each([
+    ["2", "All of them are in quarantine", /The goods are in stock/],
+    ["1", "Part of the delivery is in quarantine", null],
+  ])(
+    "says where a receipt's goods went when %s of 2 were held",
+    (held, sentence, absent) => {
+      renderResult(
+        posted({
+          type: "IN",
+          number: "IN/2026/018",
+          lines: [{ id: "l1", done_quantity: "2", held_quantity: held }],
+        } as unknown as Partial<WarehouseDocument>),
+        1,
+        undefined,
+        "receive",
+      );
+
+      expect(screen.getByText(new RegExp(sentence))).toBeInTheDocument();
+      if (absent) expect(screen.queryByText(absent)).not.toBeInTheDocument();
+    },
+  );
+
   it("undoes the posting and names the reversal instead of offering undo again", async () => {
     const user = userEvent.setup();
     server.use(

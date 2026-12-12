@@ -289,11 +289,7 @@ export function ImportWizardSheet<R extends ImportOutcome>({
         <SheetActions>
           {step === "mapping" && (
             <>
-              <Button
-                variant="ghost"
-                onClick={() => setStep("upload")}
-                className="uppercase text-[10px] tracking-[0.2em]"
-              >
+              <Button variant="ghost" onClick={() => setStep("upload")}>
                 {t("common:actions.back")}
               </Button>
               <Button
@@ -307,11 +303,7 @@ export function ImportWizardSheet<R extends ImportOutcome>({
           )}
           {step === "review" && fileSource && (
             <>
-              <Button
-                variant="ghost"
-                onClick={() => setStep("upload")}
-                className="uppercase text-[10px] tracking-[0.2em]"
-              >
+              <Button variant="ghost" onClick={() => setStep("upload")}>
                 {t("common:actions.back")}
               </Button>
               <Button onClick={handleImport}>
@@ -324,11 +316,7 @@ export function ImportWizardSheet<R extends ImportOutcome>({
             <Button onClick={onClose}>{texts.closeAndView}</Button>
           )}
           {step === "upload" && (
-            <Button
-              variant="ghost"
-              onClick={onClose}
-              className="uppercase text-[10px] tracking-[0.2em]"
-            >
+            <Button variant="ghost" onClick={onClose}>
               {t("common:actions.cancel")}
             </Button>
           )}

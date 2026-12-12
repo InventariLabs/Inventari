@@ -67,8 +67,13 @@ const recent = vi.hoisted(() => ({
   }[],
 }));
 
+const account = vi.hoisted(() => ({
+  user: { id: 1, role: "user", permissions: ["items:write"] },
+}));
+
 vi.mock("@/store/authStore", () => ({
-  useAuthStore: () => ({ user: { id: 1 } }),
+  useAuthStore: (select?: (state: typeof account) => unknown) =>
+    select ? select(account) : account,
 }));
 
 vi.mock("@/lib/recentItems", () => ({
@@ -397,7 +402,7 @@ describe("CommandPalette — focus mode keeps hidden modules out", () => {
     renderPalette();
     await userEvent.type(await screen.findByRole("combobox"), "add");
     expect(
-      screen.queryByRole("option", { name: "Add new item" }),
+      screen.queryByRole("option", { name: "Add new product" }),
     ).not.toBeInTheDocument();
     await userEvent.clear(screen.getByRole("combobox"));
     await userEvent.type(screen.getByRole("combobox"), "scan");
@@ -634,5 +639,34 @@ describe("CommandPalette — it opens over whatever sheet is open", () => {
 
     const question = screen.getByRole("alertdialog");
     expect(question.style.zIndex).toBe("var(--z-fullscreen)");
+  });
+});
+
+describe("CommandPalette — quick actions of a read-only account", () => {
+  beforeEach(() => {
+    useFormGuardStore.getState().setDirtyForm(null);
+    mockSearch.mockReturnValue({ results: [], isLoading: false });
+  });
+
+  afterEach(() => {
+    account.user.permissions = ["items:write"];
+  });
+
+  it("offers adding a product to an account that may write one", async () => {
+    renderPalette();
+    expect(
+      await screen.findByRole("option", { name: "Add new product" }),
+    ).toBeInTheDocument();
+  });
+
+  it("does not offer a form that can only refuse", async () => {
+    account.user.permissions = ["items:read"];
+    renderPalette();
+    expect(
+      await screen.findByRole("option", { name: "Scan barcode" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("option", { name: "Add new product" }),
+    ).not.toBeInTheDocument();
   });
 });

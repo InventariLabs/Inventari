@@ -800,6 +800,21 @@ describe("ScanPage — an account that may not change stock", () => {
     ).toBeInTheDocument();
   });
 
+  it("gives the notice its own room rather than a layer over the camera", async () => {
+    render(
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <ScanPage />
+        </BrowserRouter>
+      </QueryClientProvider>,
+    );
+
+    // jsdom has no layout: the camera's full-screen states paint over anything
+    // positioned on top of them, so the notice must stay in the flow.
+    const notice = await screen.findByRole("note");
+    expect(notice.parentElement).not.toHaveClass("absolute");
+  });
+
   it("refuses a blank label instead of opening the product form", async () => {
     vi.mocked(labelsApi.scan).mockResolvedValue({
       status: "unassigned",

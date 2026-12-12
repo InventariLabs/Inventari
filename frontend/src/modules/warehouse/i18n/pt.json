@@ -2284,6 +2284,8 @@
       "title_other": "{{count}} linhas recebidas",
       "body": "As mercadorias estão em estoque.",
       "bodyWaiting": "A mercadoria aguarda em {{location}} e foi criada uma tarefa de armazenagem para levá-la à prateleira.",
+      "bodyHeldAll": "Tudo foi colocado em quarentena e não está disponível.",
+      "heldPart": "Uma parte foi colocada em quarentena e não está disponível.",
       "another": "Receber mais",
       "undoneTitle": "Recebimento desfeito"
     },

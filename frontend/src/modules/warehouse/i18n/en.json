@@ -2284,6 +2284,8 @@
       "title_other": "Received {{count}} lines",
       "body": "The goods are in stock.",
       "bodyWaiting": "The goods wait in {{location}}, and a putaway task was created to move them on.",
+      "bodyHeldAll": "All of them are in quarantine and are not available to use.",
+      "heldPart": "Part of the delivery is in quarantine and is not available to use.",
       "another": "Receive more",
       "undoneTitle": "Receipt undone"
     },

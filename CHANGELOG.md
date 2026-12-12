@@ -14,6 +14,15 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Products, scanning and imports: a purchase price headed in your language
+  (*Cena zakupu*, *Einkaufspreis* and so on) is imported instead of silently
+  left out; a receipt held back for quarantine says so; the question about a
+  surplus delivery names the unit; a read-only account sees the notice on the
+  scan screen and is not offered *Add new product*; and Escape on the
+  nutrition scanner no longer also closes the product sheet beneath it. When
+  no AI connection is set up, a photo scan says that instead of blaming the
+  photo. Smaller fixes reach the archive list on a phone, unit plurals in
+  recipes, the recipe spice box, the Polish JSON example and the import dialog.
 - The small Net, Tax and Gross labels on the warehouse register's grouped
   cards are dark enough to read on a phone.
 - Places and put-away: reversing a receipt or a move now says what it does

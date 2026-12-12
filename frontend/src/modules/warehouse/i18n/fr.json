@@ -2284,6 +2284,8 @@
       "title_other": "{{count}} articles reçus",
       "body": "La marchandise est en stock.",
       "bodyWaiting": "La marchandise attend dans {{location}} ; une tâche de rangement a été créée pour la mettre en place.",
+      "bodyHeldAll": "Tout a été mis en quarantaine et n’est pas disponible.",
+      "heldPart": "Une partie a été mise en quarantaine et n’est pas disponible.",
       "another": "Recevoir encore",
       "undoneTitle": "Réception annulée"
     },

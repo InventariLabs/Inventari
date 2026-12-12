@@ -2284,6 +2284,8 @@
       "title_other": "{{count}} Positionen eingegangen",
       "body": "Die Ware ist im Bestand.",
       "bodyWaiting": "Die Ware wartet in {{location}}; eine Einlagerungsaufgabe wurde angelegt, um sie ins Regal zu bringen.",
+      "bodyHeldAll": "Alles wurde in Quarantäne genommen und ist nicht verfügbar.",
+      "heldPart": "Ein Teil wurde in Quarantäne genommen und ist nicht verfügbar.",
       "another": "Weitere annehmen",
       "undoneTitle": "Wareneingang rückgängig gemacht"
     },
