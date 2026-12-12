@@ -8,6 +8,7 @@ import { createElement, type ComponentType } from "react";
 import { http, HttpResponse } from "msw";
 import { server } from "./mocks/server";
 import type { MakerRecipe, ProductionOrder } from "@/modules/maker/types/maker";
+import { bomLine, makerRecipe, productionOrder } from "./factories/maker";
 
 /**
  * The cured-meats example's two slots, rendered from the files the module
@@ -65,23 +66,18 @@ afterAll(() => {
 });
 
 function orderWith(status: string, log: unknown): ProductionOrder {
-  return {
-    id: "ord-1",
-    status,
-    meta_data: { cured_meats: { log } },
-  } as unknown as ProductionOrder;
+  return productionOrder({ status, meta_data: { cured_meats: { log } } });
 }
 
 function curedRecipe(): MakerRecipe {
-  return {
-    id: "rec-1",
+  return makerRecipe({
     name: "Cured pork shoulder",
     lines: [
-      {
+      bomLine({
         id: "line-1",
         child_template_id: "tpl-meat",
         child_template_name: "Pork shoulder",
-      },
+      }),
     ],
     meta_data: {
       cured_meats: {
@@ -89,7 +85,7 @@ function curedRecipe(): MakerRecipe {
         salt_g_per_kg: "25",
       },
     },
-  } as unknown as MakerRecipe;
+  });
 }
 
 describe("cured meats example — the batch log", () => {
