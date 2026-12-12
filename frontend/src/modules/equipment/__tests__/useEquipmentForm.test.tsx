@@ -439,6 +439,35 @@ describe("useEquipmentForm — an edited asset changes its place", () => {
   });
 });
 
+describe("useEquipmentForm — a stored price as the input holds it", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("loads a six-place price without cutting it to four places", async () => {
+    vi.mocked(itemsApi.getById).mockResolvedValueOnce(
+      mockItem({ purchase_price: "0.007990" }),
+    );
+    const { Wrapper } = makeWrapper();
+    const { result } = renderHook(() => useEquipmentForm("edit-1", {}), {
+      wrapper: Wrapper,
+    });
+
+    await waitFor(() =>
+      expect(result.current.form.purchase_price).toBe("0.00799"),
+    );
+
+    await act(async () => {
+      await result.current.handleSubmit(submitEvent());
+    });
+
+    expect(itemsApi.update).toHaveBeenCalledWith(
+      "edit-1",
+      expect.objectContaining({ purchase_price: 0.00799 }),
+    );
+  });
+});
+
 describe("useEquipmentForm — invalidates cache after create + image upload", () => {
   beforeEach(() => {
     vi.clearAllMocks();

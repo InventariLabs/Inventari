@@ -930,6 +930,38 @@ describe("useItemForm — a stored price as the input holds it", () => {
     });
     expect(result.current.formData.purchase_price).toBe("0");
   });
+
+  it("opens a six-place price as it was kept, instead of four", () => {
+    const { result } = renderItemForm({
+      ...defaultProps,
+      form: "item_edit",
+      initialData: { name: "Curing salt", purchase_price: "0.007990" },
+    });
+    expect(result.current.formData.purchase_price).toBe("0.00799");
+  });
+
+  it("saves a six-place price unchanged when the record is only renamed", async () => {
+    const onSubmit = vi.fn();
+    const { result } = renderItemForm({
+      ...defaultProps,
+      onSubmit,
+      form: "item_edit",
+      initialData: apiItem({
+        name: "Curing salt",
+        location_id: "loc-1",
+        quantity: "1.000",
+        uom_id: PIECE,
+        purchase_price: "0.007990",
+      }),
+    });
+    await waitForUomCategory(result, "Count");
+
+    act(() => result.current.handleInputChange("name", "Curing salt fine"));
+    act(() => result.current.submit());
+
+    const payload = onSubmit.mock.calls[0][0] as Record<string, unknown>;
+    expect(payload.purchase_price).toBe(0.00799);
+  });
 });
 
 describe("useItemForm — add and edit compute the same fields", () => {

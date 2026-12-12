@@ -206,15 +206,28 @@ function warnIfCategoryHidesFilledFields(
 }
 
 /**
- * A stored quantity or price as the form's input should hold it. The API
- * sends the column's full scale ("20.000", "0.1250"), where the add form,
- * the list and the page say 20 and 0.125. The padding goes; the value does
- * not change.
+ * A stored decimal as the form's input should hold it. The API sends the
+ * column's full scale ("20.000", "0.125000"), where the add form, the list
+ * and the page say 20 and 0.125. The padding goes; the value does not
+ * change. A quantity keeps four places and a price six, the precision its
+ * column stores.
  */
-function editableDecimal(value: unknown, whenMissing = ""): string {
+function editableDecimal(
+  value: unknown,
+  whenMissing = "",
+  maxDecimals = 4,
+): string {
   return value == null
     ? whenMissing
-    : formatDecimalQty(value as string | number);
+    : formatDecimalQty(value as string | number, maxDecimals);
+}
+
+/**
+ * A stored price as the form's input should hold it, to the six places its
+ * column keeps.
+ */
+function editablePrice(value: unknown): string {
+  return editableDecimal(value, "", 6);
 }
 
 /** What the form holds before anybody touches it.
@@ -246,7 +259,7 @@ function initialFormState(
       freeze_date: initialData?.freeze_date || "",
       // A price of 0 is a price: only a missing one opens blank, so a free
       // item keeps its price through the form.
-      purchase_price: editableDecimal(initialData?.purchase_price),
+      purchase_price: editablePrice(initialData?.purchase_price),
       shelf_location: initialData?.shelf_location || "",
       category_id: initialData?.category_id || "",
       weight: templateWeight(initialData).weight ?? "",
@@ -381,7 +394,7 @@ function useRefillFromRecord(
       displayData.quantity = editableDecimal(initialData.quantity);
     }
     if (initialData.purchase_price != null) {
-      displayData.purchase_price = editableDecimal(initialData.purchase_price);
+      displayData.purchase_price = editablePrice(initialData.purchase_price);
     }
 
     // What the record says now, laid over the form as it was last filled.
