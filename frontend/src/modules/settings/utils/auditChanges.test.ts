@@ -1955,7 +1955,7 @@ describe("auditChanges equipment records", () => {
     common: plCommon,
     equipment: plEquipment,
     modules: plModules,
-  }) as never;
+  });
 
   it("names a category's module instead of its tag", () => {
     const changes = auditChanges(

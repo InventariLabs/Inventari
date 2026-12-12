@@ -194,17 +194,27 @@ export function FleetValuationWidget() {
 /** Why assets are left out of the sum: one line for each reason that holds. */
 function ExcludedNotes({ valuation }: { valuation: FleetValuation }) {
   const { t } = useTranslation("equipment");
-  const reasons = [
-    ["valuation.excluded_unpriced_note", valuation.excluded_unpriced_count],
-    ["valuation.excluded_currency_note", valuation.excluded_currency_count],
-    ["valuation.excluded_retired_note", valuation.excluded_retired_count],
-  ] as const;
-  return reasons.map(([key, count]) =>
-    count ? (
-      <p key={key} className="text-xs text-on-muted mb-3">
-        {t(key, { count })}
-      </p>
-    ) : null,
+  const unpriced = valuation.excluded_unpriced_count;
+  const foreign = valuation.excluded_currency_count;
+  const retired = valuation.excluded_retired_count;
+  return (
+    <>
+      {unpriced > 0 && (
+        <p className="text-xs text-on-muted mb-3">
+          {t("valuation.excluded_unpriced_note", { count: unpriced })}
+        </p>
+      )}
+      {foreign > 0 && (
+        <p className="text-xs text-on-muted mb-3">
+          {t("valuation.excluded_currency_note", { count: foreign })}
+        </p>
+      )}
+      {retired > 0 && (
+        <p className="text-xs text-on-muted mb-3">
+          {t("valuation.excluded_retired_note", { count: retired })}
+        </p>
+      )}
+    </>
   );
 }
 

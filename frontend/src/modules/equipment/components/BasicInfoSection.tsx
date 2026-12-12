@@ -7,13 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { LabelPickerInput } from "@/modules/shared/components/LabelPickerInput";
 import { EquipmentCategoryField } from "@/modules/equipment/components/EquipmentCategoryField";
 import { Link } from "react-router-dom";
-import {
-  Settings2,
-  MapPinPlus,
-  Camera,
-  CameraOff,
-  Loader2,
-} from "lucide-react";
+import { Settings2, Plus, Camera, CameraOff, Loader2 } from "lucide-react";
 import type { CategoryDTO } from "@/types";
 import type { EquipmentFormData } from "../pages/AddEquipmentPage";
 
@@ -150,11 +144,11 @@ export function BasicInfoSection({
               variant="outline"
               size="icon"
               onClick={onShowAddLocation}
-              className="border-dashed shrink-0"
+              className="shrink-0"
               title={t("locations.addTitle", "Add Location")}
               aria-label={t("locations.addTitle", "Add Location")}
             >
-              <MapPinPlus size={18} />
+              <Plus size={16} />
             </Button>
           </div>
         </div>

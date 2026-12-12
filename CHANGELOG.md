@@ -21,8 +21,8 @@ says what the release does rather than what changed since them.
   at hand-out, a handed-out asset is no longer offered *Available* only to be
   refused it, the asset page states the useful life once and counts its years
   correctly, the fleet valuation names why assets are left out of the sum, the
-  archived places stay under the equipment navigation, and the two add buttons
-  of the asset form look different.
+  archived places stay under the equipment navigation, the two add buttons of
+  the asset form look alike, and the status menu stays on screen on a phone.
 - A category's creation in the audit log names the same fields its deletion
   does, its module is named instead of its internal tag, and it draws the same
   automatic symbol in the form's preview as in the lists.

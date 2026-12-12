@@ -1,5 +1,6 @@
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { RefreshCw, Check } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import {
@@ -55,7 +56,8 @@ const VARIANT_DOT: Record<
  * A ghost icon-button (RefreshCw, matching the list-page bulk "Status" action)
  * opens a small dropdown and passes the selected status to the parent. The
  * current status is always listed, even when it is one the menu cannot set,
- * so the reader can see where they stand.
+ * so the reader can see where they stand. The dropdown is a popover so that
+ * it stays on screen wherever the header wraps its button to.
  */
 export function AssetStatusMenu({
   currentStatus,
@@ -66,7 +68,6 @@ export function AssetStatusMenu({
 }: AssetStatusMenuProps) {
   const { t } = useTranslation("equipment");
   const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
 
   const selectable = handedOut ? [] : SELECTABLE_STATUSES;
 
@@ -80,45 +81,28 @@ export function AssetStatusMenu({
         ? selectable
         : [currentStatus, ...selectable];
 
-  useEffect(() => {
-    if (!open) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(e.target as Node)
-      ) {
-        setOpen(false);
-      }
-    };
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleKey);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleKey);
-    };
-  }, [open]);
-
   return (
-    <div className="relative" ref={containerRef}>
-      <Button
-        variant="ghost"
-        size="icon"
-        disabled={disabled}
-        onClick={() => setOpen((v) => !v)}
-        title={t("actions.change_status", "Change status")}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={t("actions.change_status", "Change status")}
-      >
-        <RefreshCw size={16} />
-      </Button>
-      {open && (
-        <div
+    <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
+      <PopoverPrimitive.Trigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          disabled={disabled}
+          title={t("actions.change_status", "Change status")}
+          aria-haspopup="menu"
+          aria-label={t("actions.change_status", "Change status")}
+        >
+          <RefreshCw size={16} />
+        </Button>
+      </PopoverPrimitive.Trigger>
+      <PopoverPrimitive.Portal>
+        <PopoverPrimitive.Content
           role="menu"
-          className="absolute right-0 top-full z-[var(--z-confirm)] mt-1 w-44 overflow-hidden rounded-xl border border-border bg-surface-card py-1 shadow-lg"
+          aria-label={t("actions.change_status", "Change status")}
+          align="end"
+          sideOffset={4}
+          collisionPadding={8}
+          className="z-[var(--z-popover)] w-44 overflow-hidden rounded-xl border border-border bg-surface-card py-1 shadow-lg"
         >
           {options.map((status) => {
             const isActive = status === currentStatus;
@@ -166,8 +150,8 @@ export function AssetStatusMenu({
                 : t("detail.cannot_change_status_deployed")}
             </p>
           )}
-        </div>
-      )}
-    </div>
+        </PopoverPrimitive.Content>
+      </PopoverPrimitive.Portal>
+    </PopoverPrimitive.Root>
   );
 }
