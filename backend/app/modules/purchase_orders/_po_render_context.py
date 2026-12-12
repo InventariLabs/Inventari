@@ -22,6 +22,7 @@ from app.core.datetimes import format_date_for
 from app.core.money import ZERO, amounts_by_rate, line_amounts, quantise
 from app.core.print_identity import IssuerContext, print_date_rows
 from app.core.public_api import core_api
+from app.core.utils import pick_by_lang
 
 from .po_pdf_service import get_po_labels
 
@@ -198,12 +199,79 @@ def build_po_context(
     }
 
 
-def example_order() -> SimpleNamespace:
+# The words of the made-up order a layout is previewed on: company, its
+# street and city, supplier, their street and city, product.
+_EXAMPLE_WORDS_EN = (
+    'Example Company',
+    'Main 1',
+    'Warsaw',
+    'Acme Supplies',
+    'Side 2',
+    'Kraków',
+    'Example Item',
+)
+_EXAMPLE_WORDS_PL = (
+    'Przykładowa Firma',
+    'ul. Główna 1',
+    'Warszawa',
+    'Hurtownia Przykładowa',
+    'ul. Boczna 2',
+    'Kraków',
+    'Przykładowy produkt',
+)
+_EXAMPLE_WORDS_DE = (
+    'Musterfirma',
+    'Hauptstraße 1',
+    'Warschau',
+    'Muster Großhandel',
+    'Nebenstraße 2',
+    'Krakau',
+    'Beispielartikel',
+)
+_EXAMPLE_WORDS_FR = (
+    'Société Exemple',
+    '1 rue Principale',
+    'Varsovie',
+    'Fournisseur Exemple',
+    '2 rue Latérale',
+    'Cracovie',
+    'Article exemple',
+)
+_EXAMPLE_WORDS_ES = (
+    'Empresa Ejemplo',
+    'Calle Mayor 1',
+    'Varsovia',
+    'Proveedor Ejemplo',
+    'Calle Lateral 2',
+    'Cracovia',
+    'Artículo de ejemplo',
+)
+_EXAMPLE_WORDS_PT = (
+    'Empresa Exemplo',
+    'Rua Principal 1',
+    'Varsóvia',
+    'Fornecedor Exemplo',
+    'Rua Lateral 2',
+    'Cracóvia',
+    'Item de exemplo',
+)
+
+
+def example_order(lang: str) -> SimpleNamespace:
     """A representative order for the template editor's preview.
 
     Purely in-memory, shaped like the order ``build_po_context`` reads, so a
     layout previews on the same keys it prints with.
     """
+    company, street, city, supplier, side_street, side_city, item = pick_by_lang(
+        lang,
+        _EXAMPLE_WORDS_EN,
+        pl=_EXAMPLE_WORDS_PL,
+        de=_EXAMPLE_WORDS_DE,
+        fr=_EXAMPLE_WORDS_FR,
+        es=_EXAMPLE_WORDS_ES,
+        pt=_EXAMPLE_WORDS_PT,
+    )
     return SimpleNamespace(
         id=UUID('00000000-0000-0000-0000-000000000001'),
         number='PO/2026/0001',
@@ -213,19 +281,23 @@ def example_order() -> SimpleNamespace:
         scheduled_date=datetime(2026, 1, 22, 9, 0),
         notes=None,
         organization=SimpleNamespace(
-            name='Example Company',
+            name=company,
             tax_id='PL1234567890',
-            address={'street': 'Main 1', 'city': 'Warsaw', 'postal_code': '00-001'},
+            address={'street': street, 'city': city, 'postal_code': '00-001'},
             country='PL',
         ),
         partner=SimpleNamespace(
-            name='Acme Supplies',
+            name=supplier,
             tax_id='PL9876543210',
-            address={'street': 'Side 2', 'city': 'Kraków', 'postal_code': '30-001'},
+            address={
+                'street': side_street,
+                'city': side_city,
+                'postal_code': '30-001',
+            },
         ),
         lines=[
             SimpleNamespace(
-                name='Example Item',
+                name=item,
                 product_template=None,
                 uom=None,
                 quantity_ordered=Decimal('10'),

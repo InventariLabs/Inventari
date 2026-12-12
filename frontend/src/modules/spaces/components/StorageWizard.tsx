@@ -67,10 +67,13 @@ function useWizardStepFocus(
   }, [step, parentInputRef, locationInputRef]);
 }
 
+/** The width the first run's title, fields and button share. */
+const FIRST_RUN_COLUMN = "mx-auto w-full max-w-lg";
+
 interface WizardHeaderProps {
   step: Step;
   title: string;
-  /** Fullscreen onboarding wears the quieter chrome of a first-run screen. */
+  /** The first run fills the screen, so its chrome keeps to a centred column. */
   firstRun: boolean;
   canGoBack: boolean;
   backLabel: string;
@@ -94,51 +97,63 @@ function WizardHeader({
   return (
     <div
       className={cn(
-        "flex items-center justify-between flex-shrink-0",
-        firstRun ? "px-4 pt-4 pb-3 border-b border-border" : "px-5 pb-3",
+        "flex-shrink-0",
+        firstRun ? "px-5 pt-4 pb-3 border-b border-border" : "px-5 pb-3",
       )}
     >
-      <div className="flex items-center gap-3">
-        {canGoBack && (
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onBack}
-            aria-label={backLabel}
-          >
-            <ChevronLeft size={iconSize} />
-          </Button>
+      <div
+        className={cn(
+          "flex items-center justify-between gap-3",
+          firstRun && FIRST_RUN_COLUMN,
         )}
-        <div>
-          {firstRun ? (
-            <p className="text-sm font-semibold text-on-secondary">{title}</p>
-          ) : (
-            <h2 className="font-semibold text-on text-base leading-tight">
-              {title}
-            </h2>
+      >
+        <div className="flex items-center gap-3">
+          {canGoBack && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onBack}
+              aria-label={backLabel}
+            >
+              <ChevronLeft size={iconSize} />
+            </Button>
           )}
-          <div
-            className={cn("flex gap-1.5 w-full", firstRun ? "mt-1" : "mt-1.5")}
-          >
-            {[1, 2, 3].map((s) => (
-              <div
-                key={s}
-                className={`h-1.5 flex-1 rounded-full transition-all ${
-                  s <= step ? "bg-primary-500" : "bg-surface-inset"
-                }`}
-              />
-            ))}
+          <div>
+            {firstRun ? (
+              <p className="text-base md:text-lg font-semibold text-on">
+                {title}
+              </p>
+            ) : (
+              <h2 className="font-semibold text-on text-base leading-tight">
+                {title}
+              </h2>
+            )}
+            <div
+              className={cn(
+                "flex gap-1.5 w-full",
+                firstRun ? "mt-1" : "mt-1.5",
+              )}
+            >
+              {[1, 2, 3].map((s) => (
+                <div
+                  key={s}
+                  className={`h-1.5 flex-1 rounded-full transition-all ${
+                    s <= step ? "bg-primary-500" : "bg-surface-inset"
+                  }`}
+                />
+              ))}
+            </div>
           </div>
         </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onClose}
+          aria-label={closeLabel}
+        >
+          <X size={iconSize} />
+        </Button>
       </div>
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={onClose}
-        aria-label={closeLabel}
-      >
-        <X size={iconSize} />
-      </Button>
     </div>
   );
 }
@@ -425,6 +440,18 @@ export default function StorageWizard({
   };
 
   const stepTitles = useWizardStepTitles(parentLabel);
+  const column = cn(isFirstRun && FIRST_RUN_COLUMN);
+
+  // A name is unique among siblings only, so a second "Fridge" inside a room
+  // is accepted beside the one at the top. Compartment names repeat from
+  // cabinet to cabinet by design; the places at the top are the ones a second
+  // of is easy to make unawares.
+  const nameStandsAtTop = existing.rows.some(
+    (row) =>
+      !row.parent_id &&
+      !(row.settings as { archived?: boolean } | null)?.archived &&
+      row.name.toLowerCase() === locationName.trim().toLowerCase(),
+  );
 
   if (!isOpen) return null;
 
@@ -439,6 +466,7 @@ export default function StorageWizard({
       parentId={parentId}
       parentName={parentName}
       locationName={locationName}
+      nameStandsAtTop={nameStandsAtTop}
       selectedFields={selectedFields}
       effectiveFields={effectiveFields}
       customFields={customFields}
@@ -544,10 +572,12 @@ export default function StorageWizard({
       />
 
       <SheetBody className={isFirstRun ? "px-5 py-6" : "px-5"}>
-        {stepContent}
+        <div className={column}>{stepContent}</div>
       </SheetBody>
 
-      <SheetFooter>{footer}</SheetFooter>
+      <SheetFooter>
+        <div className={column}>{footer}</div>
+      </SheetFooter>
 
       <ConfirmDialog
         open={discardConfirmOpen}

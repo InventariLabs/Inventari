@@ -16,7 +16,8 @@
   },
   "picker": {
     "moduleBadge": "Módulo: {{module}}",
-    "keptOut": "Indisponível neste campo (locais do módulo {{module}}): {{names}}"
+    "keptOut": "Indisponível neste campo (locais do módulo {{module}}): {{names}}",
+    "topLevel": "Nível superior"
   },
   "form": {
     "location": "Como chegar lá (opcional)",
@@ -220,7 +221,8 @@
     "newLocation": "Novo local",
     "typeOrSelect": "Digite ou selecione",
     "trackingFieldsLabel": "Você vai controlar",
-    "onlyLocation": "Somente o local — sem campos de controle",
+    "onlyLocation": "o que há aqui e quanto",
+    "sameNameAtTop": "Já existe um local com esse nome no nível superior. “Concluir” cria um segundo.",
     "customize": "personalizar →",
     "customFields": "Campos personalizados",
     "advancedOptions": "Opções avançadas",

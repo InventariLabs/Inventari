@@ -127,6 +127,29 @@ function onlyTheSession(
   return signedIn && !token && !inviteCode;
 }
 
+/**
+ * What the sign-in link carries for an invited person with an account: the
+ * address that redeems the invitation, so signing in continues to it. Not for
+ * a signed-in visitor, whom /login forwards at once — the account on screen
+ * would join without having been asked.
+ */
+function joinAfterSignIn(
+  signedIn: boolean,
+  inviteCode: string | null,
+): { from: string } | undefined {
+  if (signedIn || !inviteCode) return undefined;
+  return { from: `/join?code=${encodeURIComponent(inviteCode)}` };
+}
+
+/**
+ * The invitation sentence, without a second pair of quotation marks around a
+ * name that carries its own: the two closing ones would end up side by side.
+ */
+function quotedOnce(sentence: string, name: string): string {
+  if (!/[„“”"«»]/.test(name)) return sentence;
+  return sentence.replace(`„${name}”`, () => name);
+}
+
 /** Whether the form asks for a password: a link, or the first account. */
 function showsPasswordForm(
   token: string | null,
@@ -169,6 +192,7 @@ export default function RegisterPage() {
   // screen has nothing to offer a signed-in visitor: the request form below
   // would be filled in for an account they already have.
   const sessionOnly = onlyTheSession(Boolean(signedIn), token, inviteCode);
+  const afterSignIn = joinAfterSignIn(Boolean(signedIn), inviteCode);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -388,6 +412,7 @@ export default function RegisterPage() {
             {t("or")}
             <Link
               to="/login"
+              state={afterSignIn}
               className="inline-flex min-h-11 items-center md:min-h-0 text-primary-700 hover:text-primary-800 dark:text-primary-500 dark:hover:text-primary-500 transition-colors underline decoration-2 underline-offset-4"
             >
               {t("loginToExisting")}
@@ -400,9 +425,12 @@ export default function RegisterPage() {
               §1.1). */}
           {invitation?.organization_name && (
             <p className="text-sm text-on-secondary mt-3">
-              {invitation.inviter_name
-                ? t("inviteContext", invitationVars)
-                : t("inviteContextNoInviter", invitationVars)}
+              {quotedOnce(
+                invitation.inviter_name
+                  ? t("inviteContext", invitationVars)
+                  : t("inviteContextNoInviter", invitationVars),
+                invitation.organization_name,
+              )}
             </p>
           )}
           {approvedRequest && (

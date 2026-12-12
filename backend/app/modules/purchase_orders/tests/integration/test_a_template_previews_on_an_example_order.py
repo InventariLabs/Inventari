@@ -28,6 +28,26 @@ def test_a_layout_comes_back_rendered(
     assert '{{' not in html
 
 
+def test_the_example_order_speaks_the_readers_language(
+    client: TestClient, po_auth_headers: dict[str, str]
+) -> None:
+    resp = client.post(
+        URL,
+        headers={**po_auth_headers, 'Accept-Language': 'pl'},
+        json={
+            'body_html': (
+                '<p>{{ organization_name }} | {{ vendor_name }}</p>'
+                '{% for line in lines %}<p>{{ line.product_name }}</p>{% endfor %}'
+            )
+        },
+    )
+
+    assert resp.status_code == status.HTTP_200_OK, resp.text
+    html = resp.json()['html']
+    for english in ('Acme Supplies', 'Example Item'):
+        assert english not in html
+
+
 def test_the_built_in_layout_previews(
     client: TestClient, po_auth_headers: dict[str, str]
 ) -> None:

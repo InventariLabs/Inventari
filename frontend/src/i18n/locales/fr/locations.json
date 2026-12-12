@@ -16,7 +16,8 @@
   },
   "picker": {
     "moduleBadge": "Module : {{module}}",
-    "keptOut": "Indisponible dans ce champ (emplacements du module {{module}}) : {{names}}"
+    "keptOut": "Indisponible dans ce champ (emplacements du module {{module}}) : {{names}}",
+    "topLevel": "Premier niveau"
   },
   "form": {
     "location": "Comment s'y rendre (facultatif)",
@@ -191,7 +192,8 @@
     "newLocation": "Nouvel emplacement",
     "typeOrSelect": "Saisir ou sélectionner",
     "trackingFieldsLabel": "Vous suivrez",
-    "onlyLocation": "Emplacement seul — aucun champ de suivi",
+    "onlyLocation": "ce qui s’y trouve et en quelle quantité",
+    "sameNameAtTop": "Un emplacement portant ce nom existe déjà au premier niveau. « Terminé » en crée un second.",
     "customize": "personnaliser →",
     "customFields": "Champs personnalisés",
     "advancedOptions": "Options avancées",

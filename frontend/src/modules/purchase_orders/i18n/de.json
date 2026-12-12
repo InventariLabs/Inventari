@@ -283,7 +283,7 @@
     "alertLocation": "in {{location}}",
     "alertSupplier": "Lieferant {{supplier}}",
     "noSupplier": "Kein Lieferant",
-    "reserveHolds": "Reserve: {{quantity}}",
+    "reserveHolds": "In Reserve-Regalen: {{quantity}}",
     "remainingToBuy": "Zu kaufen: {{quantity}}",
     "coveredByReserve": "Die Reserve deckt den ganzen Fehlbestand",
     "alreadyOrdered": "Bereits bestellt: {{quantity}}",

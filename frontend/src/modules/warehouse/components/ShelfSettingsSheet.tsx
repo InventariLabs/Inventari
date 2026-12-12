@@ -19,6 +19,7 @@ import {
 import { QueryFailure } from "@/components/ui/QueryResult";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { useConfirm } from "@/hooks/useConfirm";
+import { useFocusOnMount } from "@/module-sdk";
 import { useFormGuard } from "@/hooks/useFormGuard";
 import { queryKeys } from "@/hooks/queries/keys";
 import { storagesApi } from "@/lib/api/storages";
@@ -793,6 +794,8 @@ function MixingSection({
   canWriteStorages: boolean;
 }) {
   const { t } = useTranslation(["warehouse", "locations"]);
+  const sequenceRef = useRef<HTMLInputElement>(null);
+  useFocusOnMount(sequenceRef, true);
   const mixingOptions = [
     {
       id: "mixed",
@@ -809,6 +812,7 @@ function MixingSection({
     <>
       <section className="space-y-2">
         <Input
+          ref={sequenceRef}
           id="shelf-settings-sequence"
           label={t("locations:edit.sequenceLabel")}
           type="number"

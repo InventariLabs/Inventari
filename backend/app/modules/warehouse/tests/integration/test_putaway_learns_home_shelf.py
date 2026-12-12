@@ -236,6 +236,9 @@ class TestPutawayLearnsHomeShelf:
         assert offer['product_name'] == 'Jasmine Rice'
         assert offer['location_id'] == str(shelf_b.id)
         assert offer['location_name'] == 'Shelf B'
+        # The question names the home it offers to replace.
+        assert offer['usual_location_id'] == str(shelf_a.id)
+        assert offer['usual_location_name'] == 'Shelf A'
 
         # No answer yet: the next delivery is still sent to the old shelf.
         _receive(client, doc_auth_headers, doc_partner, warehouse, rice)

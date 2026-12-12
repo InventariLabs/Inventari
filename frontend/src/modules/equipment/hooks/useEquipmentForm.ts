@@ -144,7 +144,9 @@ export function useEquipmentForm(
           location_id: item.location_id,
           barcode: item.barcode ?? "",
           label_code: item.label_code ?? "",
-          purchase_price: formatDecimalQty(item.purchase_price),
+          // A price column keeps six places: cutting a per-gram price to the
+          // quantity cap would round 0.007990 to 0.008 on the next save.
+          purchase_price: formatDecimalQty(item.purchase_price, 6),
           purchase_date: String(equip.purchase_date ?? ""),
           warranty_until: String(equip.warranty_until ?? ""),
           notes: String(equip.notes ?? ""),

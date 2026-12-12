@@ -175,35 +175,42 @@ export function OccupancyTree(props: OccupancyTreeProps) {
   );
 }
 
-/** The one line a location row says about what is inside it. */
-function contentsText(
-  node: OccupancyNode,
-  t: ReturnType<typeof useTranslation>["t"],
-): string {
-  const { summary, cell } = node;
-  if (summary) {
-    const parts = [
-      t("occupancy.summary.locations", { count: summary.shelves }),
-      t("occupancy.summary.withLimit", { count: summary.with_limit }),
-    ];
-    if (summary.full > 0) {
-      parts.push(t("occupancy.summary.full", { count: summary.full }));
-    }
-    if (summary.over > 0) {
-      parts.push(t("occupancy.summary.over", { count: summary.over }));
-    }
-    if (summary.empty > 0) {
-      parts.push(t("occupancy.summary.empty", { count: summary.empty }));
-    }
-    return parts.join(" · ");
-  }
-  if (!cell) return "";
-  if (cell.products === 0) return t("occupancy.empty");
+type Translate = ReturnType<typeof useTranslation>["t"];
+
+/**
+ * What stands on the location itself. An empty one says so in the fill
+ * column, so there is nothing to repeat here.
+ */
+function ownContents(cell: OccupancyNode["cell"], t: Translate): string {
+  if (!cell || cell.products === 0) return "";
   const only = onlyProduct(cell);
   if (only) {
     return `${formatQuantityLocale(only.quantity)} ${only.product_unit_symbol ?? ""} · ${only.product_template_name ?? ""}`;
   }
   return t("occupancy.products", { count: cell.products });
+}
+
+/** The one line a location row says about what is inside it. */
+function contentsText(node: OccupancyNode, t: Translate): string {
+  const { summary, cell } = node;
+  const own = ownContents(cell, t);
+  if (!summary) return own;
+  const parts = [
+    t("occupancy.summary.locations", { count: summary.shelves }),
+    t("occupancy.summary.withLimit", { count: summary.with_limit }),
+  ];
+  if (summary.full > 0) {
+    parts.push(t("occupancy.summary.full", { count: summary.full }));
+  }
+  if (summary.over > 0) {
+    parts.push(t("occupancy.summary.over", { count: summary.over }));
+  }
+  if (summary.empty > 0) {
+    parts.push(t("occupancy.summary.empty", { count: summary.empty }));
+  }
+  // Goods standing on a parent are in none of its shelves' counts.
+  if (own) parts.unshift(t("occupancy.summary.here", { contents: own }));
+  return parts.join(" · ");
 }
 
 function LocationRow({
@@ -231,7 +238,7 @@ function LocationRow({
       {cell ? (
         <FillBar cell={cell} />
       ) : summary?.average_fill != null ? (
-        <AverageFill average={summary.average_fill} />
+        <AverageFill average={summary.average_fill} capped={summary.over > 0} />
       ) : null}
       {cell?.unmeasured && (
         <p className="text-xs text-on-secondary">{t("occupancy.unmeasured")}</p>
@@ -286,12 +293,12 @@ function LocationRow({
               variant="ghost"
               size="inline"
               onClick={() => onOpenSettings(node)}
-              className="min-w-0 justify-start truncate px-1 py-0.5 text-left text-sm font-medium text-on"
+              className="row-name justify-start px-1 py-0.5 text-left text-sm font-medium text-on md:truncate"
             >
               {node.name}
             </Button>
           ) : (
-            <span className="min-w-0 truncate text-sm font-semibold text-on">
+            <span className="row-name text-sm font-semibold text-on md:truncate">
               {node.name}
             </span>
           )}
@@ -346,7 +353,7 @@ function ProductRow({
     <tr {...trProps} className="block bg-surface-raised/30 md:table-row">
       <td className="block px-4 pb-0 pt-2 md:table-cell md:py-2">
         <span
-          className="block truncate text-sm text-on-secondary"
+          className="row-name block text-sm text-on-secondary md:truncate"
           style={{ paddingLeft: `${node.depth * 20 + 36}px` }}
         >
           {entry.product_template_name}

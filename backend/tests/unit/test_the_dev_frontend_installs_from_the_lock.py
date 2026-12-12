@@ -16,7 +16,11 @@ tree.
 
 from __future__ import annotations
 
+import fcntl
+import json
 import os
+import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -73,3 +77,153 @@ def test_a_changed_manifest_reaches_the_installer() -> None:
     cmd = next(line for line in _lines() if line.startswith('CMD '))
     assert 'package.json -nt node_modules' in cmd
     assert 'package-lock.json -nt node_modules' in cmd
+
+
+def _startup_script() -> str:
+    cmd = next(line for line in _lines() if line.startswith('CMD '))
+    argv: list[str] = json.loads(cmd[len('CMD ') :])
+    assert argv[:2] == ['sh', '-c'], f'the startup command is not a shell: {argv}'
+    return argv[2]
+
+
+# A moment well before any install the test starts, so both manifests look
+# stale to the startup freshness check without reading the moving clock.
+_MANIFEST_MTIME = 1_000_000_000
+
+
+def _frontend_tree(tmp_path: Path) -> Path:
+    """A checkout whose manifests predate anything an install writes."""
+    frontend = tmp_path / 'frontend'
+    frontend.mkdir()
+    (frontend / 'package.json').write_text('{}', encoding='utf-8')
+    (frontend / 'package-lock.json').write_text('{}', encoding='utf-8')
+    os.utime(frontend / 'package.json', (_MANIFEST_MTIME, _MANIFEST_MTIME))
+    os.utime(frontend / 'package-lock.json', (_MANIFEST_MTIME, _MANIFEST_MTIME))
+    return frontend
+
+
+def _install_fake_npm(frontend: Path, script: str) -> None:
+    npm = frontend / 'npm'
+    npm.write_text(script, encoding='utf-8')
+    npm.chmod(0o755)
+
+
+def _startup_env(frontend: Path, log: Path | None = None) -> dict[str, str]:
+    env = dict(os.environ)
+    env['PATH'] = f'{frontend}:{env["PATH"]}'
+    if log is not None:
+        env['NPM_LOG'] = str(log)
+    return env
+
+
+# An install takes a second, and a second install refuses to run beside it the
+# way npm does: both reify the same node_modules and one meets ENOTEMPTY.
+_SERIALISING_NPM = """\
+#!/bin/sh
+echo "$1" >> "$NPM_LOG"
+case "$1" in
+  ci)
+    if [ -e install-in-progress ]; then
+      echo "npm error ENOTEMPTY: directory not empty, rmdir node_modules/recharts/es6" >&2
+      exit 1
+    fi
+    : > install-in-progress
+    rm -rf node_modules
+    sleep 1
+    mkdir -p node_modules/.bin
+    touch node_modules
+    rm install-in-progress
+    ;;
+  run)
+    sleep 2
+    ;;
+esac
+"""
+
+
+def test_two_stacks_share_one_startup_install(tmp_path: Path) -> None:
+    """Both dev stacks bind one checkout, so one install serves both starts.
+
+    The primary and the isolated stack mount the same ``frontend`` directory.
+    Overlapping ``npm ci`` runs delete each other's ``node_modules`` and npm
+    exits with ENOTEMPTY, which the startup command then reports as lock
+    drift that npm never described.
+    """
+    frontend = _frontend_tree(tmp_path)
+    log = tmp_path / 'npm.log'
+    _install_fake_npm(frontend, _SERIALISING_NPM)
+    env = _startup_env(frontend, log)
+    script = _startup_script()
+
+    first = subprocess.Popen(['/bin/sh', '-c', script], cwd=frontend, env=env)
+    second: subprocess.Popen[bytes] | None = None
+    try:
+        marker = frontend / 'install-in-progress'
+        deadline = time.monotonic() + 10
+        while not marker.exists() and time.monotonic() < deadline:
+            time.sleep(0.01)
+        assert marker.exists(), 'the first start never reached the install'
+
+        second = subprocess.Popen(['/bin/sh', '-c', script], cwd=frontend, env=env)
+        deadline = time.monotonic() + 10
+        while log.read_text(encoding='utf-8').split() != ['ci', 'run', 'run']:
+            if time.monotonic() > deadline:
+                break
+            time.sleep(0.01)
+        assert log.read_text(encoding='utf-8').split() == ['ci', 'run', 'run'], (
+            'the second start installed over the first'
+        )
+        with (frontend / 'package.json').open('rb') as manifest:
+            fcntl.flock(manifest, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+        assert second.wait(timeout=30) == 0, 'the second start failed its install'
+        assert first.wait(timeout=30) == 0
+    finally:
+        for process in (first, second):
+            if process is not None and process.poll() is None:
+                process.kill()
+                process.wait()
+
+
+_DRIFT_OUTPUT = (
+    'npm error `npm ci` can only install packages when your package.json and '
+    'package-lock.json or npm-shrinkwrap.json are in sync. Please update your '
+    'lock file with `npm install` before continuing.'
+)
+
+
+@pytest.mark.parametrize(
+    ('output', 'message'),
+    [
+        (_DRIFT_OUTPUT, 'out of sync'),
+        (
+            "npm error ENOTEMPTY: directory not empty, rmdir 'node_modules/recharts/es6'",
+            'npm ci failed',
+        ),
+    ],
+)
+def test_only_an_out_of_sync_lock_gets_the_regeneration_hint(
+    tmp_path: Path, output: str, message: str
+) -> None:
+    """The hint names the lock only when npm's own refusal names it.
+
+    A failed install has many causes; a container that calls every one of them
+    a lock drift sends the reader to regenerate a file that is correct.
+    """
+    frontend = _frontend_tree(tmp_path)
+    (frontend / 'npm-error.txt').write_text(output, encoding='utf-8')
+    _install_fake_npm(frontend, '#!/bin/sh\ncat npm-error.txt >&2\nexit 1\n')
+
+    result = subprocess.run(
+        ['/bin/sh', '-c', _startup_script()],
+        cwd=frontend,
+        env=_startup_env(frontend),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+    assert result.returncode == 1
+    assert message in result.stderr
+    if message != 'out of sync':
+        assert 'out of sync' not in result.stderr

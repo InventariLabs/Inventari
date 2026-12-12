@@ -107,6 +107,7 @@ export function useLocationPicker(
   selectedId?: string | null,
   options?: { enabled?: boolean },
 ) {
+  const { t } = useTranslation("locations");
   const showModuleData = useShowModuleData();
   const atPartner = useAtPartnerName();
   const [search, setSearch] = useState("");
@@ -138,8 +139,18 @@ export function useLocationPicker(
   const pinned =
     !onPage && !search && selected ? [locationOption(selected, atPartner)] : [];
 
+  // Two places under one name read as one. The one at the top has no way above
+  // it to print, so it says that it stands there.
+  const found = [...pinned, ...rows];
+  const told = found.map((option) =>
+    !option.path &&
+    found.some((other) => other !== option && other.name === option.name)
+      ? { ...option, path: t("picker.topLevel") }
+      : option,
+  );
+
   return {
-    options: [...pinned, ...rows],
+    options: told,
     setSearch,
     // Typed text the server has not answered yet is also "on its way": the
     // rows on screen answer the previous query. So is an empty answer whose

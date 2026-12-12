@@ -193,11 +193,15 @@ function LocationActions({
       >
         <Pencil size={16} />
       </Button>
+      {/* A refused Delete still takes the tap: a finger has no hover to
+          read the reason by, and a disabled button answers nothing. */}
       <Button
         variant="ghostDanger"
         size="icon"
-        onClick={onDelete}
-        disabled={deleting || blocking > 0}
+        onClick={blocking > 0 ? () => toast.info(refusal) : onDelete}
+        disabled={deleting}
+        aria-disabled={blocking > 0 || undefined}
+        className={blocking > 0 ? "opacity-50" : undefined}
         title={blocking > 0 ? refusal : undefined}
         aria-label={
           blocking > 0 ? refusal : t("common:a11y.deleteNamed", { name })
@@ -525,11 +529,13 @@ export default function EquipmentLocationsPage() {
                           {loc.name}
                         </Link>
                       ) : (
-                        <span className="font-medium text-sm text-on">
+                        <span className="flex items-center min-h-11 md:min-h-8 font-medium text-sm text-on">
                           {loc.name}
                         </span>
                       )}
-                      <span className="flex items-center gap-2 flex-wrap">
+                      {/* One per line on a phone, so a long count does not
+                          move on one card and stay put on the next. */}
+                      <span className="flex flex-col items-start gap-x-2 sm:flex-row sm:flex-wrap sm:items-center">
                         {loc.context_tag === "equipment" && (
                           <span className="inline-flex items-center px-1.5 py-px rounded-md bg-accent-50 text-accent-700 border border-accent-200 dark:bg-accent-900/40 dark:text-accent-200 dark:border-accent-800 text-[10px] font-medium uppercase tracking-wide">
                             {t("locationsPage.equipmentTag", "Equipment")}
@@ -562,16 +568,6 @@ export default function EquipmentLocationsPage() {
                           </span>
                         )}
                       </span>
-                      {locationPathBelowName(loc) && (
-                        <p className="text-xs text-on-muted mt-0.5 truncate">
-                          {locationPathBelowName(loc)}
-                        </p>
-                      )}
-                      {loc.short_code && (
-                        <span className="text-xs font-mono text-on-muted">
-                          {loc.short_code}
-                        </span>
-                      )}
                     </div>
                     {canWrite && (
                       <LocationActions
@@ -583,6 +579,20 @@ export default function EquipmentLocationsPage() {
                         onArchive={() => handleArchive(loc)}
                         onDelete={() => handleDelete(loc)}
                       />
+                    )}
+                  </div>
+                  {/* Under the whole row, indented to the name: beside the
+                      buttons a phone has room for half a path. */}
+                  <div className="flex flex-col pl-[3.25rem]">
+                    {locationPathBelowName(loc) && (
+                      <p className="row-name text-xs text-on-muted mt-0.5">
+                        {locationPathBelowName(loc)}
+                      </p>
+                    )}
+                    {loc.short_code && (
+                      <span className="text-xs font-mono text-on-muted">
+                        {loc.short_code}
+                      </span>
                     )}
                   </div>
                 </CardContent>

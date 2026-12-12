@@ -245,6 +245,7 @@
         "newLinkFor": "Nouveau lien pour {{name}}",
         "approved": "Demande approuvée — lien d'inscription envoyé par e-mail",
         "approvedNoEmail": "Demande approuvée, mais aucun e-mail n'a pu être envoyé — transmettez ce lien à l'utilisateur :",
+        "approvedNoMailServer": "Demande approuvée. Cette organisation n’envoie pas d’e-mails : transmettez ce lien à la personne :",
         "awaitingRegistration": "Approuvée — en attente d'inscription",
         "newLink": "Nouveau lien",
         "rejectTitle": "Refuser cette demande ?",
@@ -1000,7 +1001,13 @@
       "reasons": {
         "notConfigured": "SMTP n’est pas encore configuré",
         "halfLogin": "L’identifiant et le mot de passe SMTP doivent être renseignés tous les deux, ou laissés vides tous les deux",
-        "unreported": "Le serveur de messagerie n’a donné aucune raison"
+        "unreported": "Le serveur de messagerie n’a donné aucune raison",
+        "timedOut": "Le serveur de messagerie n’a pas répondu à temps",
+        "refused": "Le serveur de messagerie a refusé la connexion",
+        "hostNotFound": "Aucun serveur de messagerie trouvé sous ce nom",
+        "unreachable": "Le serveur de messagerie est injoignable sur le réseau",
+        "closed": "Le serveur de messagerie a fermé la connexion",
+        "loginRefused": "Le serveur de messagerie a rejeté l’identifiant ou le mot de passe"
       }
     },
     "about": {

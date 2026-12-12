@@ -245,6 +245,7 @@
         "newLinkFor": "Neuer Link für {{name}}",
         "approved": "Anfrage genehmigt — Registrierungslink per E-Mail gesendet",
         "approvedNoEmail": "Anfrage genehmigt, aber es konnte keine E-Mail gesendet werden — geben Sie dem Nutzer diesen Link:",
+        "approvedNoMailServer": "Anfrage genehmigt. Diese Organisation versendet keine E-Mails – geben Sie diesen Link an die Person weiter:",
         "awaitingRegistration": "Genehmigt — wartet auf die Registrierung",
         "newLink": "Neuer Link",
         "rejectTitle": "Diese Anfrage ablehnen?",
@@ -1000,7 +1001,13 @@
       "reasons": {
         "notConfigured": "SMTP ist noch nicht eingerichtet",
         "halfLogin": "SMTP-Benutzername und -Passwort müssen beide ausgefüllt oder beide leer sein",
-        "unreported": "Der Mailserver hat keinen Grund genannt"
+        "unreported": "Der Mailserver hat keinen Grund genannt",
+        "timedOut": "Der Mailserver hat nicht rechtzeitig geantwortet",
+        "refused": "Der Mailserver hat die Verbindung abgelehnt",
+        "hostNotFound": "Unter diesem Namen wurde kein Mailserver gefunden",
+        "unreachable": "Der Mailserver war über das Netzwerk nicht erreichbar",
+        "closed": "Der Mailserver hat die Verbindung geschlossen",
+        "loginRefused": "Der Mailserver hat Benutzername oder Passwort abgelehnt"
       }
     },
     "about": {

@@ -150,10 +150,11 @@ async def preview_template(
 
     from ._po_render_context import build_po_context, example_order
 
+    lang = get_current_lang()
     try:
         html = core_api.pdf.render_html(
             data.body_html,
-            build_po_context(example_order(), get_current_lang()),
+            build_po_context(example_order(lang), lang),
             templates_dir=Path(__file__).parent / 'templates',
         )
     except Exception as exc:  # a draft template is user input

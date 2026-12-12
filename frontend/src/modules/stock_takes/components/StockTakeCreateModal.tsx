@@ -156,6 +156,7 @@ export default function StockTakeCreateModal({
                   so every location is countable. ADR-018 makes that the rule
                   everywhere: leafness never decided what may hold things. */}
               <LocationCombobox
+                focusOnMount
                 label={t("modal.storageLabel")}
                 required
                 scope={{ purpose: "stock" }}

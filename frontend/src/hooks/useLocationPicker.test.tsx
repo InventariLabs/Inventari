@@ -33,6 +33,34 @@ describe("useLocationPicker", () => {
     expect(result.current.total).toBe(1);
   });
 
+  it("says which of two places under one name stands at the top", async () => {
+    server.use(
+      http.get("/api/v1/locations", () =>
+        HttpResponse.json({
+          items: [
+            { id: "top", name: "Fridge", full_path: "Fridge" },
+            { id: "inner", name: "Fridge", full_path: "Kitchen › Fridge" },
+            shelf,
+            { id: "lone", name: "Freezer", full_path: "Freezer" },
+          ],
+          total: 4,
+        }),
+      ),
+    );
+
+    const { result } = renderHook(() => useLocationPicker({}), {
+      wrapper: QueryWrapper,
+    });
+
+    await waitFor(() => expect(result.current.options).toHaveLength(4));
+    expect(result.current.options.map((option) => option.path)).toEqual([
+      "Top level",
+      "Kitchen",
+      "Pantry",
+      undefined,
+    ]);
+  });
+
   it("reports a failed read, then lists the places once the reader retries", async () => {
     let calls = 0;
     server.use(

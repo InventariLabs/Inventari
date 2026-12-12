@@ -905,6 +905,7 @@
   "collections": {
     "load_failed": "Nie udało się wczytać kolekcji.",
     "all_recipes": "Wszystkie przepisy",
+    "actions_for": "Akcje kolekcji {{name}}",
     "new_collection": "Nowa kolekcja",
     "rename": "Zmień nazwę",
     "delete": "Usuń kolekcję",

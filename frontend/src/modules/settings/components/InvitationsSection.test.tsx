@@ -1,4 +1,5 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import i18n from "i18next";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
@@ -345,6 +346,28 @@ describe("InvitationsSection", () => {
     const row = within(table).getByTestId("invitation-row");
     expect(within(row).getByText("anna@example.com")).toBeInTheDocument();
     expect(within(row).getByText("Waiting")).toBeInTheDocument();
+  });
+
+  it("writes when an invitation lapses as the other dates are written", async () => {
+    server.use(
+      http.get("*/organizations/my/invitations", () =>
+        HttpResponse.json(
+          onePage([
+            { ...PENDING_INVITATION, expires_at: "2099-12-13T12:00:00Z" },
+          ]),
+        ),
+      ),
+    );
+
+    await act(() => i18n.changeLanguage("pl"));
+    try {
+      renderSection();
+
+      const table = await screen.findByTestId("invitations-table");
+      expect(within(table).getByText("13.12.2099")).toBeInTheDocument();
+    } finally {
+      await act(() => i18n.changeLanguage("en"));
+    }
   });
 
   it("separates an invitation whose mail was lost from one merely waiting", async () => {

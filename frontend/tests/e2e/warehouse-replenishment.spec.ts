@@ -256,7 +256,7 @@ test.describe("Warehouse — replenishing a pick face from reserve", () => {
     const alertRow = page
       .getByRole("listitem")
       .filter({ hasText: s.productName });
-    await expect(alertRow).toContainText(`Reserve holds ${ON_RESERVE}`);
+    await expect(alertRow).toContainText(`In reserve locations: ${ON_RESERVE}`);
     await expect(alertRow).toContainText("Reserve covers the whole shortage");
 
     // The same offer is a task on Start …

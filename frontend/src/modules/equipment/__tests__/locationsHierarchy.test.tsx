@@ -174,7 +174,9 @@ describe("equipment locations and the hierarchy they live in", () => {
     });
 
     expect(refused).toHaveLength(2);
-    for (const button of refused) expect(button).toBeDisabled();
+    for (const button of refused) {
+      expect(button).toHaveAttribute("aria-disabled", "true");
+    }
   });
 
   it("still deletes an empty one", async () => {

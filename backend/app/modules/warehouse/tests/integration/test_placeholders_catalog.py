@@ -214,6 +214,27 @@ class TestTemplatePreviewEndpoint:
         assert 'Goods Receipt' in en.json()['html']
         assert 'Przyjęcie' in pl.json()['html']
 
+    def test_the_example_goods_and_partner_speak_the_callers_language(
+        self, client: TestClient, doc_auth_headers: dict[str, str]
+    ) -> None:
+        body = (
+            '<p>{{ partner.name }} | {{ partner.street }}</p>'
+            '{% for line in lines %}'
+            '<p>{{ line.product_name }} | {{ line.to_location_name }}</p>'
+            '{% endfor %}'
+        )
+
+        resp = client.post(
+            self.URL,
+            headers={**doc_auth_headers, 'Accept-Language': 'pl'},
+            json={'body_html': body},
+        )
+
+        assert resp.status_code == status.HTTP_200_OK, resp.text
+        html = resp.json()['html']
+        for english in ('Acme Supplies', 'Cold Storage', 'Example Item', 'Shelf'):
+            assert english not in html
+
     def test_a_layout_with_a_fixed_language_previews_in_it_alone(
         self, client: TestClient, doc_auth_headers: dict[str, str]
     ) -> None:

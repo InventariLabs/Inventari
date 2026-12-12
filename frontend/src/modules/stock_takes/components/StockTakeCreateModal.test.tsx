@@ -388,3 +388,14 @@ describe("StockTakeCreateModal — a count without a name", () => {
     expect(screen.getByText("Select location")).toBeInTheDocument();
   });
 });
+
+describe("StockTakeCreateModal focus", () => {
+  it("opens on the location, not on the close button", async () => {
+    serveLocations([{ id: "s-1", name: "Fridge" }]);
+
+    render(<StockTakeCreateModal isOpen onClose={vi.fn()} />);
+
+    const location = await screen.findByRole("combobox", { name: /Location/ });
+    await waitFor(() => expect(location).toHaveFocus());
+  });
+});

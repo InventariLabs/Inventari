@@ -458,6 +458,63 @@ _LINE_STATUS_LABELS_PT: dict[str, str] = {
 }
 
 
+# The words of the made-up document a layout is previewed on.
+_EXAMPLE_WORDS_EN = {
+    'partner': 'Acme Supplies',
+    'street': 'Cold Storage Rd 1',
+    'city': 'Warsaw',
+    'item': 'Example Item',
+    'shelf': 'Shelf A-01',
+}
+_EXAMPLE_WORDS_PL = {
+    'partner': 'Hurtownia Przykładowa',
+    'street': 'ul. Magazynowa 1',
+    'city': 'Warszawa',
+    'item': 'Przykładowy produkt',
+    'shelf': 'Regał A-01',
+}
+_EXAMPLE_WORDS_DE = {
+    'partner': 'Muster Großhandel',
+    'street': 'Lagerstraße 1',
+    'city': 'Warschau',
+    'item': 'Beispielartikel',
+    'shelf': 'Regal A-01',
+}
+_EXAMPLE_WORDS_FR = {
+    'partner': 'Fournisseur Exemple',
+    'street': '1 rue des Entrepôts',
+    'city': 'Varsovie',
+    'item': 'Article exemple',
+    'shelf': 'Étagère A-01',
+}
+_EXAMPLE_WORDS_ES = {
+    'partner': 'Proveedor Ejemplo',
+    'street': 'Calle del Almacén 1',
+    'city': 'Varsovia',
+    'item': 'Artículo de ejemplo',
+    'shelf': 'Estante A-01',
+}
+_EXAMPLE_WORDS_PT = {
+    'partner': 'Fornecedor Exemplo',
+    'street': 'Rua do Armazém 1',
+    'city': 'Varsóvia',
+    'item': 'Item de exemplo',
+    'shelf': 'Prateleira A-01',
+}
+
+
+def _get_example_words(lang: str) -> dict[str, str]:
+    return pick_by_lang(
+        lang,
+        _EXAMPLE_WORDS_EN,
+        pl=_EXAMPLE_WORDS_PL,
+        de=_EXAMPLE_WORDS_DE,
+        fr=_EXAMPLE_WORDS_FR,
+        es=_EXAMPLE_WORDS_ES,
+        pt=_EXAMPLE_WORDS_PT,
+    )
+
+
 def _get_line_status_map(lang: str) -> dict[str, str]:
     return pick_by_lang(
         lang,

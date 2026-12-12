@@ -42,6 +42,49 @@ says what the release does rather than what changed since them.
   a phone. A failed product move or removal is also reported in your language.
 - MCP tools: a number written with a decimal comma is told to use a point, and
   `create_item` with an unknown location answers `LOCATION_NOT_FOUND`.
+- A recipe collection can be renamed or deleted from a phone: the chip row
+  above the recipes offers both on the selected collection, with the same
+  confirmation as the desktop sidebar.
+- Signing in from an invitation page takes you on into the organization that
+  invited you, instead of into your own until you open the link again. The page
+  also no longer doubles the quotation marks in a Polish organization name that
+  carries its own.
+- On an installation or organization that sends no mail, approving an access
+  request says so rather than reporting a failed message. A mail that could not
+  be delivered gives the common reasons — no answer, a refused connection, an
+  unknown host, a rejected password — in your language, and an invitation's
+  dates are written like the dates elsewhere.
+- The location wizard keeps a readable column on a wide screen for a first
+  location, its "You will track" card and the quick-add history note are
+  legible, and a fridge with nothing extra to record says so in plain words. It
+  warns before adding a place whose name one at the top level already has, and
+  the place picker tells the two apart.
+- A sheet or dialog that opens on a form starts on its first field instead of
+  the close button: a partner, a purchase order, a new stock take, a reorder
+  rule and a shelf's settings.
+- The reorder screen writes every quantity with its unit, leaves the reserve
+  out when the reserve locations hold nothing, and no longer names a supplier
+  beside a shortage that is already ordered in full.
+- On the occupancy screen an empty location says so once, goods standing
+  directly on a parent location show on its row, an average that counts an
+  over-full shelf as 100% says so, and a long location name wraps instead of
+  cutting off its code.
+- The question after a put-away names the product's usual location, *Don't ask
+  again* looks like the button it is, and the confirmation calls the home
+  location and the putaway rules by the names the screens use.
+- On a phone, the actions under a location's contents no longer spill out of
+  their buttons, a location that cannot be deleted says why when its delete
+  button is tapped, and long equipment location paths wrap under their cards.
+- The preview of a built-in document or purchase order layout fills in its
+  example partner, addresses and goods in your language rather than in
+  English.
+- In Polish, the overview's location tile counts an expired record with the
+  right word form.
+
+- Editing a product or an equipment asset keeps a price below a grosz: a
+  stored six-place price such as 0.007990 opens as 0.00799 and is saved back
+  unchanged, instead of being cut to four places and rounded to 0.008 when
+  the record is saved, even only to rename it.
 - A module that serves a WebSocket endpoint now runs under its own name,
   exactly as its ordinary endpoints do. It can no longer read another
   module's settings or secrets or speak in that module's event namespace; a

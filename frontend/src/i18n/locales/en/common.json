@@ -245,6 +245,7 @@
         "newLinkFor": "New link for {{name}}",
         "approved": "Request approved — the registration link was sent by email",
         "approvedNoEmail": "Request approved, but no email could be sent — pass this link to the user:",
+        "approvedNoMailServer": "Request approved. This organization does not send email, so pass this link to the user:",
         "awaitingRegistration": "Approved — waiting for registration",
         "newLink": "New link",
         "rejectTitle": "Reject this request?",
@@ -1000,7 +1001,13 @@
       "reasons": {
         "notConfigured": "SMTP is not set up yet",
         "halfLogin": "The SMTP username and password must both be set, or both left empty",
-        "unreported": "The mail server gave no reason"
+        "unreported": "The mail server gave no reason",
+        "timedOut": "The mail server did not answer in time",
+        "refused": "The mail server refused the connection",
+        "hostNotFound": "No mail server was found under that name",
+        "unreachable": "The mail server could not be reached over the network",
+        "closed": "The mail server closed the connection",
+        "loginRefused": "The mail server rejected the username or password"
       }
     },
     "about": {

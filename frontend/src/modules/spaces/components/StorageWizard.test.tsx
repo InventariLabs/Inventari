@@ -176,6 +176,33 @@ describe("StorageWizard", () => {
     );
   });
 
+  it("says when a place at the top already carries the typed name", async () => {
+    const user = userEvent.setup();
+    serve([
+      makeStorageSummary({ id: "fridge", name: "Fridge" }),
+      makeStorageSummary({ id: "kitchen", name: "Kitchen" }),
+    ]);
+    render(<StorageWizard isOpen={true} onClose={vi.fn()} />, {
+      wrapper: createWrapper(),
+    });
+
+    await user.click(
+      await screen.findByRole("combobox", { name: /existing location/i }),
+    );
+    await user.click(await screen.findByText("Kitchen"));
+    const name = await screen.findByRole("textbox");
+
+    fireEvent.change(name, { target: { value: "fridge " } });
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "A location with this name already exists at the top level.",
+    );
+    // A second one inside another place is the reader's to make.
+    expect(screen.getByRole("button", { name: "Done" })).toBeEnabled();
+
+    fireEvent.change(name, { target: { value: "Drawer" } });
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
   it("will not report a creation when nothing would be created", async () => {
     const user = userEvent.setup();
     serve(deepChain);
