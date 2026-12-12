@@ -186,7 +186,11 @@ describe("toAttentionItems — a short product's records", () => {
         name: "Milk",
         template_id: "t-milk",
         location_id: location,
-        expiry_date: "2027-06-01",
+        // A year out, read from the clock: only the threshold puts this
+        // carton on the card, whatever day the test runs.
+        expiry_date: new Date(Date.now() + 365 * 86_400_000)
+          .toISOString()
+          .slice(0, 10),
         quantity: "1",
       });
     const rows = toAttentionItems(

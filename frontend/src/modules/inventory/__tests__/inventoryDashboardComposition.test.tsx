@@ -90,6 +90,13 @@ const record = (id: string, name: string, location: string, extra = {}) => ({
   ...extra,
 });
 
+// A carton dated a year out: past the expiring horizon, so only the low
+// threshold puts it on the card. Read from the clock, so the date never
+// turns into the past under the test's feet.
+const farAway = new Date(Date.now() + 365 * 86_400_000)
+  .toISOString()
+  .slice(0, 10);
+
 let shoppingListPosts = 0;
 
 function serve({
@@ -427,7 +434,7 @@ describe("the inventory overview", () => {
         record("milk-old", "Milk", "fridge", { template_id: "t-milk" }),
         record("milk-far", "Milk", "fridge", {
           template_id: "t-milk",
-          expiry_date: "2027-06-01",
+          expiry_date: farAway,
         }),
         record("rice", "Rice", "fridge", { expiry_date: null }),
       ],
