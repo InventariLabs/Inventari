@@ -578,6 +578,11 @@ describe("DocumentsTodoPage", () => {
       "href",
       "/warehouse/approvals",
     );
+    // As tall as the warehouse select that shares its row.
+    expect(screen.getByRole("link", { name: /To approve/ })).toHaveClass(
+      "h-11",
+      "md:h-10",
+    );
   });
 
   it("offers no stock takes link where the module is off", () => {
@@ -1297,6 +1302,18 @@ describe("DocumentsTodoPage", () => {
     for (const name of [/Receive goods/, /Issue goods/, /Move/, "Count"]) {
       expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
     }
+  });
+
+  it("asks a read-only account to choose nothing", () => {
+    rights.write = false;
+    answer(queue([task()]));
+    render(<DocumentsTodoPage />);
+
+    const header = headerStub.setHeader.mock.calls.at(-1)?.[0];
+    expect(header?.title).toBe("Work today");
+    expect(header?.subtitle).toBe(
+      "What is waiting and what has happened today.",
+    );
   });
 
   it("offers a read-only account no way to act on documents, assign or add", () => {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ClipboardList, Plus } from "lucide-react";
+import { ClipboardList, ClipboardPaste, Plus } from "lucide-react";
 
 import {
   Badge,
@@ -19,7 +19,7 @@ import {
 import type { Start, StartTodo } from "../api/sales";
 import { OrderStateBadge } from "../components/OrderStateBadge";
 import { SalesTabs } from "../components/SalesTabs";
-import { useStart } from "../hooks/useSales";
+import { useDraftInputs, useStart } from "../hooks/useSales";
 import { useMoney } from "../lib/money";
 
 const FILTER_KEYS = {
@@ -37,6 +37,10 @@ const TODO_KEYS = {
   ready: { title: "todo.ready", badge: "todoBadge.ready" },
   sent_back: { title: "todo.sent_back", badge: "todoBadge.sent_back" },
   confirm: { title: "todo.confirm", badge: "todoBadge.confirm" },
+  invoice_failed: {
+    title: "todo.invoice_failed",
+    badge: "todoBadge.invoice_failed",
+  },
 } as const;
 
 function matches(filter: Filter, todo: StartTodo): boolean {
@@ -51,6 +55,8 @@ export default function StartPage() {
   const canWrite = useCanWrite("sales");
   const start = useStart();
   const [filter, setFilter] = useState<Filter>("all");
+  const inputs = useDraftInputs();
+  const canDraft = inputs.text || inputs.photo;
 
   useEffect(() => {
     setHeader({
@@ -66,6 +72,15 @@ export default function StartPage() {
           </Link>
           {canWrite ? (
             <>
+              {canDraft ? (
+                <Link
+                  to="/sales/orders/new?from_message=1"
+                  className={buttonVariants({ variant: "outline" })}
+                >
+                  <ClipboardPaste className="mr-1.5 h-4 w-4" />
+                  {t("message.button")}
+                </Link>
+              ) : null}
               <Link
                 to="/sales/import"
                 className={buttonVariants({ variant: "outline" })}
@@ -84,7 +99,7 @@ export default function StartPage() {
         </div>
       ),
     });
-  }, [setHeader, t, canWrite]);
+  }, [setHeader, t, canWrite, canDraft]);
 
   return (
     <div className="flex flex-col gap-5">
@@ -206,7 +221,10 @@ function StartBody({
           </p>
           <ul className="m-0 list-none p-0">
             {todo.map((item) => (
-              <TodoRow key={`${item.order_id}-${item.kind}`} item={item} />
+              <TodoRow
+                key={`${item.order_id}-${item.kind}-${item.document_number}`}
+                item={item}
+              />
             ))}
           </ul>
         </Card>
@@ -295,7 +313,13 @@ function TodoRow({ item }: { item: StartTodo }) {
               : ""}
           </span>
         </span>
-        <Badge variant={kind === "late" ? "danger" : "info"}>{badge}</Badge>
+        <Badge
+          variant={
+            kind === "late" || kind === "invoice_failed" ? "danger" : "info"
+          }
+        >
+          {badge}
+        </Badge>
       </Link>
     </li>
   );

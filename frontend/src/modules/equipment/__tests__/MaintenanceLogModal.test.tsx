@@ -63,6 +63,19 @@ describe("MaintenanceLogModal", () => {
     );
   });
 
+  it("keeps the buttons outside the scroll layer, Save still tied to the form", () => {
+    open();
+
+    const body = screen.getByTestId("maintenance-modal-body");
+    const save = screen.getByRole("button", { name: "Save" });
+    expect(body).not.toContainElement(save);
+    expect(body).not.toContainElement(
+      screen.getByRole("button", { name: "Cancel" }),
+    );
+    expect(body.id).not.toBe("");
+    expect(save).toHaveAttribute("form", body.id);
+  });
+
   it("clears the complaint as soon as the answer arrives", async () => {
     const user = userEvent.setup();
     open();

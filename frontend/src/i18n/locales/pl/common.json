@@ -731,7 +731,11 @@
         "group_name": "Klasa",
         "document_number": "Numer dokumentu",
         "previous_expiry_date": "Poprzednia data „ważne do”",
-        "rejected_expiry_date": "Odrzucona data"
+        "rejected_expiry_date": "Odrzucona data",
+        "shipment": "Wysyłka",
+        "invoice_state": "Stan fakturowania",
+        "invoice_number": "Numer faktury",
+        "event": "Zdarzenie"
       },
       "showWholeChange": "Pokaż całą zmianę",
       "showLess": "Pokaż mniej",
@@ -880,7 +884,18 @@
         "status_RESERVED": "Zarezerwowane",
         "status_PICKED_UP": "Wydane",
         "status_RETURNED": "Zwrócone",
-        "status_CANCELLED": "Anulowane"
+        "status_CANCELLED": "Anulowane",
+        "invoice_state_ready": "Gotowe do faktury",
+        "invoice_state_sent": "Przekazane",
+        "invoice_state_invoiced": "Zafakturowane",
+        "invoice_state_failed": "Nieudane",
+        "invoice_state_settled": "Rozliczone ręcznie",
+        "CAMPAIGN_CREATED": "Utworzono kampanię",
+        "CAMPAIGN_LAUNCHED": "Uruchomiono kampanię",
+        "CAMPAIGN_REMINDED": "Wysłano przypomnienia",
+        "CAMPAIGN_CLOSED": "Zamknięto kampanię",
+        "CAMPAIGN_CANCELLED": "Anulowano kampanię",
+        "CAMPAIGN_DELETED": "Usunięto kampanię"
       },
       "rentalActions": {
         "PICKUP": "Wydanie",
@@ -1518,10 +1533,10 @@
   "results_many": "{{count}} wyników",
   "results_other": "{{count}} wyników",
   "selection": {
-    "count_one": "zaznaczono {{count}}",
-    "count_few": "zaznaczono {{count}}",
-    "count_many": "zaznaczono {{count}}",
-    "count_other": "zaznaczono {{count}}",
+    "count_one": "Zaznaczono {{count}}",
+    "count_few": "Zaznaczono {{count}}",
+    "count_many": "Zaznaczono {{count}}",
+    "count_other": "Zaznaczono {{count}}",
     "countOnPage_one": "1 zaznaczony na tej stronie z {{total}}",
     "countOnPage_few": "{{count}} zaznaczone na tej stronie z {{total}}",
     "countOnPage_many": "{{count}} zaznaczonych na tej stronie z {{total}}",

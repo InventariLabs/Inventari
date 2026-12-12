@@ -76,4 +76,9 @@ describe("ArchivedAssetRow", () => {
     expect(screen.getByText("screen cracked in transit")).toBeInTheDocument();
     expect(screen.getByText("Note:")).toBeInTheDocument();
   });
+
+  it("says what its date is the date of", () => {
+    renderRow();
+    expect(screen.getByText(/^Archived on .*2026/)).toBeInTheDocument();
+  });
 });

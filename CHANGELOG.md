@@ -26,13 +26,24 @@ says what the release does rather than what changed since them.
   lists show gross. Shipping follows the WZ, in parts if need be, and what
   has shipped stays put. Payments are records, an advance is not an
   overpayment, a refund is a negative payment, and "owed now" is the shipped
-  value less payments. The invoice is made in your own program: the order
-  gives a copy of its data and a documented CSV, and keeps the invoice's
-  number. A confirmation can be taken as a PDF and sent by e-mail, orders come
+  value less payments. The invoice is made in your own program: each shipment
+  leaves one frozen, versioned record to copy or download as CSV or JSON, and
+  an automation tool can take it through the `sales.invoice_ready` webhook and
+  an API key for invoicing, then report the invoice's number, link and id, or
+  why it failed. A confirmation can be taken as a PDF and sent by e-mail, orders come
   in from a sheet and are answered once, and the partner's page has a Sales
   tab with "Order as last time". The module needs the warehouse, is switched
   off on its own and ships in the six maintained languages with demo data
   and a guide page.
+- The Sales module drafts an order from a pasted e-mail or text message, or
+  from a photo of a list, also a handwritten one. Each of the two has its own
+  connection in the AI settings, and without one its way in is not shown. The
+  draft fills the new order with the customer, when one customer answers to
+  the sender, and with lines matched to products and quantities; a line that
+  fits no single product says so and waits for you. Nothing is saved until you
+  save the order.
+- For a module: `app.core.module_sdk` exports `require_any_permission`, for a
+  route that more than one grant opens.
 
 ### Fixed
 
@@ -58,6 +69,47 @@ says what the release does rather than what changed since them.
   longer claims it still sits somewhere: the sheet says nothing of it is on
   hand, and its link opens the list's used-up records instead of a search that
   finds nothing.
+- Looking a partner up by e-mail no longer fails when the partner has an
+  address, which broke "My equipment" and a rental booking for that person.
+- A document that was partly or fully returned links to its returns.
+- A new document no longer warns about a missing price, or counts a line,
+  before anything is entered on it; a toast no longer lies over a dialog's
+  close button, and a place list keeps its names in one column.
+- A stored price is shown with its currency and its decimal places in the
+  product sheet, a sum under one kilogram or litre keeps its grams, and a
+  long product name or partner name is no longer cut where there is room.
+- The note about a receipt with held goods names the button the document
+  page offers, and receiving on a phone says where a line is booked when no
+  shelf is suggested for it.
+- A read-only account is no longer asked to choose what to do on the
+  warehouse start screen, and a number of phone and desktop layout faults on
+  the document, return, period, category, product and partner screens are
+  fixed. A place at a long-named partner keeps its cell to a few lines in
+  the product list, with the whole name in its tooltip.
+- Equipment screens: asset names are no longer cut while there is room; the
+  phone bulk bar labels its actions and offers a return only when something
+  is checked out; assigning several assets accepts a typed name; the asset
+  history says a return came from the holder rather than on their behalf;
+  the attestation window says what is still missing and does not ask for
+  e-mail settings where no mail is sent; the attestation page shows its
+  description to the person answering; and the attestation e-mail writes
+  the deadline in the reader's date format.
+- Equipment screens: a category that assets are filed under says it cannot be
+  deleted and no longer offers Delete; the colour picker shows no two
+  identical dots; the template editor and the protocol preview fit a phone; an
+  empty template list offers its two actions once; Cancel and Save stay in view
+  in the maintenance entry; and the status menu opens inside the screen.
+- Equipment notifications write the date the way your country does, say "1
+  day" for one day, and leave the serial number out when there is none.
+- The valuation by category names assets without a category in your language,
+  the audit log shows an asset's price with its currency, and an attestation
+  campaign's entry says what happened to it.
+- A transfer refused because the record stands on an equipment location now
+  gives advice that can be followed: an asset's location picker offers the
+  shared warehouse shelves a warehouse document can take from, and the
+  refusal names the two steps that make the transfer possible.
+- Sample data no longer gives a person's check-out a location, so the handover
+  protocol names the person and keeps the receiving signature.
 - The small Net, Tax and Gross labels on the warehouse register's grouped
   cards are dark enough to read on a phone.
 - Places and put-away: reversing a receipt or a move now says what it does
@@ -366,6 +418,11 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- Settling with a partner shows the money the priced sales come to before
+  they are booked, and names the currency at each price.
+- The document list, the register and a document say why an amount is in a
+  currency other than the organization's: it stays as written, and nothing
+  converts it.
 - Rentals announce what happens to a booking, so a webhook, a calendar or a
   chat can follow it: `rentals.booking_created`, `rentals.booking_cancelled`,
   `rentals.booking_extended` (with the old and the new end),
@@ -442,6 +499,13 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- The product page says in words which stock leaves first instead of FIFO
+  or FEFO, and the code hint no longer names the standards behind in-house
+  codes.
+- On a phone, the actions on an asset's page carry their names beside the
+  icons, and a location's tile says how many assets are on it and how many with
+  the locations inside it. A read-only account is told so on the equipment
+  overview.
 - **Breaking** (API clients): a name or an identifier that is already taken
   answers 409, as partners, storage locations and recipes do. Creating or
   renaming a category, a role, a storage type or a rental kit with a taken

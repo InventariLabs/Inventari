@@ -118,12 +118,12 @@ describe("the import screen's counters", () => {
         />,
       );
 
-      expect(screen.getByText("1 linia zaimportowana")).toBeInTheDocument();
+      expect(screen.getByText("1 pozycja zaimportowana")).toBeInTheDocument();
       expect(
         screen.getByText(/2 dopasowane, 1 niedopasowany/),
       ).toBeInTheDocument();
       expect(screen.getByText("1 błąd")).toBeInTheDocument();
-      expect(screen.queryByText("1 linii zaimportowanych")).toBeNull();
+      expect(screen.queryByText("1 pozycji zaimportowanych")).toBeNull();
       expect(screen.queryByText("1 błędów")).toBeNull();
     });
   });
@@ -150,7 +150,7 @@ describe("the import screen's counters", () => {
 
       const notice = screen.getByRole("status");
       expect(notice).toHaveTextContent(
-        "1 linia nie znalazła stanu do pobrania",
+        "1 pozycja nie znalazła stanu do pobrania",
       );
       expect(notice).toHaveTextContent("Wiersz 2: Kefir 1 l");
     });

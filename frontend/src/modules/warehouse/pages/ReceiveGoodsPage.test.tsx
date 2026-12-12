@@ -543,7 +543,7 @@ describe("ReceiveGoodsPage", () => {
     renderPage();
 
     await user.click(
-      await screen.findByRole("button", { name: "+ Create new partner" }),
+      await screen.findByRole("button", { name: "Create new partner" }),
     );
 
     expect(

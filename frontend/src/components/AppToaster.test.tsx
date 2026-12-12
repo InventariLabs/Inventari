@@ -52,6 +52,18 @@ describe("AppToaster — the notification surface", () => {
   });
 });
 
+// jsdom lays nothing out, so the rule that moves a toast off a dialog's close
+// button is pinned where it is written.
+const STYLES = readFileSync(join(__dirname, "..", "index.css"), "utf8");
+
+describe("toasts while a dialog is open", () => {
+  it("hold the top edge of the window, above the dialog's close button", () => {
+    expect(STYLES).toMatch(
+      /body:has\(\[role="dialog"\]\[aria-modal="true"\]\)\s+\[data-sonner-toaster\]\[data-y-position="top"\]\s*\{\s*top: 14px !important;/,
+    );
+  });
+});
+
 // The entry point mounts `Root`, and `Root` draws the providers and the trees.
 const ENTRY_SOURCE = readFileSync(join(__dirname, "..", "main.tsx"), "utf8");
 const ROOT_SOURCE = readFileSync(join(__dirname, "..", "Root.tsx"), "utf8");

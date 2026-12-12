@@ -34,6 +34,8 @@ import {
 import { getStorageLocationPath } from "@/utils/helpers";
 import { useAtPartnerName } from "@/module-sdk";
 import { formatDate, toAmount } from "@/utils/formatters";
+import { removalStrategyLabel } from "@/modules/inventory/lib/removalStrategy";
+import type { TranslateFn } from "@/types/i18n";
 import {
   isVirtualUsage,
   virtualUsageLabel,
@@ -46,12 +48,11 @@ interface ItemDetailOverviewProps {
   categories: CategoryDTO[] | undefined;
 }
 
-/** The product's issue order. FIFO answers when nothing was set — the same
- *  reading the stock engine gives an empty one; a record without a product
- *  has no row. */
-function removalStrategyText(item: Item): string | null {
+/** The product's issue order, in words; a record without a product has no
+ *  row. */
+function removalStrategyText(t: TranslateFn, item: Item): string | null {
   if (!item.template) return null;
-  return item.template.removal_strategy ?? "FIFO";
+  return removalStrategyLabel(t, item.template.removal_strategy);
 }
 
 /** One labelled value. Rows with nothing in them are not rendered at all. */
@@ -330,7 +331,7 @@ export default function ItemDetailOverview({
             : null}
         </Field>
         <Field label={t("items:detail.removalStrategy")}>
-          {removalStrategyText(item)}
+          {removalStrategyText(t, item)}
         </Field>
         <Field label={t("items:itemWeight")}>
           {/* The weight is converted, not stored, and arrives with the

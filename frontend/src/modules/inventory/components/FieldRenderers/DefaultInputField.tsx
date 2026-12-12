@@ -17,8 +17,8 @@ interface DefaultInputFieldProps {
   quantity?: unknown;
   uomId?: string;
   uomCategories?: UomCategory[];
-  /** The currency a price field is typed in. */
-  currency?: string;
+  /** The money a price field's figure is in; absent where it is not known. */
+  currency?: string | null;
   error?: string;
   /** Id of a hint the caller renders beside the field that describes it. */
   describedBy?: string;

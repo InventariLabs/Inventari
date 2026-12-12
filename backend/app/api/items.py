@@ -259,9 +259,10 @@ async def bulk_update_items(
         return {'updated': count}
     except InterceptorError as exc:
         # The same answer the single edit gives a module's veto: 422 with the
-        # interceptor's sentence, not a 500 from an unmapped exception.
+        # interceptor's sentence and its own code, not a 500 from an unmapped
+        # exception and not a generic code that hides what was refused.
         raise AppException(
             status_code=422,
-            code='INTERCEPTOR_ERROR',
+            code=exc.error_code or 'INTERCEPTOR_ERROR',
             message=exc.message,
         ) from exc

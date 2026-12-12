@@ -9,5 +9,6 @@ import type { TFunction } from "i18next";
  */
 export function scopeLabel(scope: string, t: TFunction): string {
   if (scope === "printing") return t("api_keys:scopes.printing");
+  if (scope === "sales_invoicing") return t("api_keys:scopes.sales_invoicing");
   return scope;
 }

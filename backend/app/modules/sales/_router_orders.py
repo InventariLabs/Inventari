@@ -1,4 +1,4 @@
-"""Orders: list, read, create, edit, confirm, end, reserve, pay, invoice data, documents."""
+"""Orders: list, read, create, edit, confirm, end, reserve, pay, documents."""
 
 from __future__ import annotations
 
@@ -17,26 +17,29 @@ from app.core.module_sdk import (
     KeysetPaginatedResponse,
     get_async_db,
     get_current_user_context,
+    map_service_errors,
     require_org,
 )
 from app.core.public_api import core_api
-from app.core.upload_validation import read_import_file
+from app.core.upload_validation import read_capped_upload, read_import_file
 
 from . import _queries, _workflow
 from ._documents import order_pdf, send_order_email
+from ._draft import draft_from
 from ._import import import_orders
-from ._invoice import invoice_csv, invoice_data
 from ._journal import journal_order
 from ._orders import create_order, load_order, update_header
 from ._orders import last_rate as last_used_rate
+from ._reading import read_order, scale_photo
 from ._view import order_out
 from .models import SalesPayment
 from .schemas import (
     ConfirmRequest,
     EndRequest,
-    InvoiceDataOut,
     LineUpdate,
+    MessageIn,
     OrderCreate,
+    OrderDraft,
     OrderImportResult,
     OrderLineInput,
     OrderOut,
@@ -98,7 +101,13 @@ def register_order_routes(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
     ) -> OrderOut:
-        order = await create_order(db, org_id, current_user.id, data)
+        order = await create_order(
+            db,
+            org_id,
+            current_user.id,
+            data,
+            origin='message' if data.from_message else 'typed',
+        )
         if not data.as_offer:
             order = await _workflow.confirm_order(db, org_id, order.id, current_user.id)
         await journal_order(
@@ -212,8 +221,42 @@ def register_order_routes(router: APIRouter) -> None:
     for action in ('cancel', 'close', 'refuse'):
         _end_route(router, action)
 
+    _draft_routes(router)
     _line_and_payment_routes(router)
     _document_routes(router)
+
+
+#: What a photograph may weigh; a browser sends it scaled well below this.
+_MAX_PHOTO_BYTES = 10 * 1024 * 1024
+
+
+def _draft_routes(router: APIRouter) -> None:
+    """Read an order for the person to check; neither route saves anything."""
+
+    @router.post('/orders/draft/text', response_model=OrderDraft)
+    @map_service_errors
+    async def draft_from_text(
+        data: MessageIn,
+        current_user: UserContextDTO = Depends(get_current_user_context),
+        db: AsyncSession = Depends(get_async_db, scope='function'),
+        org_id: UUID = Depends(require_org),
+    ) -> OrderDraft:
+        reading = await read_order(db, org_id, current_user.id, message=data.text)
+        return await draft_from(db, org_id, reading)
+
+    @router.post('/orders/draft/photo', response_model=OrderDraft)
+    @map_service_errors
+    async def draft_from_photo(
+        file: UploadFile,
+        current_user: UserContextDTO = Depends(get_current_user_context),
+        db: AsyncSession = Depends(get_async_db, scope='function'),
+        org_id: UUID = Depends(require_org),
+    ) -> OrderDraft:
+        content = await read_capped_upload(file, limit=_MAX_PHOTO_BYTES)
+        reading = await read_order(
+            db, org_id, current_user.id, photo=scale_photo(content)
+        )
+        return await draft_from(db, org_id, reading)
 
 
 def _line_and_payment_routes(router: APIRouter) -> None:
@@ -332,32 +375,6 @@ def _line_and_payment_routes(router: APIRouter) -> None:
 
 
 def _document_routes(router: APIRouter) -> None:
-    @router.get('/orders/{order_id}/invoice-data', response_model=InvoiceDataOut)
-    async def get_invoice_data(
-        order_id: UUID,
-        current_user: UserContextDTO = Depends(get_current_user_context),
-        db: AsyncSession = Depends(get_async_db, scope='function'),
-        org_id: UUID = Depends(require_org),
-    ) -> InvoiceDataOut:
-        return await invoice_data(db, org_id, await load_order(db, org_id, order_id))
-
-    @router.get('/orders/{order_id}/invoice-data.csv', response_class=Response)
-    async def get_invoice_csv(
-        order_id: UUID,
-        current_user: UserContextDTO = Depends(get_current_user_context),
-        db: AsyncSession = Depends(get_async_db, scope='function'),
-        org_id: UUID = Depends(require_org),
-    ) -> Response:
-        order = await load_order(db, org_id, order_id)
-        data = await invoice_data(db, org_id, order)
-        return Response(
-            invoice_csv(data),
-            media_type='text/csv; charset=utf-8',
-            headers={
-                'Content-Disposition': f'attachment; filename="{order.number.replace("/", "-")}.csv"'
-            },
-        )
-
     @router.get('/orders/{order_id}/pdf', response_class=Response)
     async def get_pdf(
         order_id: UUID,

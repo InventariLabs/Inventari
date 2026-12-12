@@ -11,8 +11,6 @@ import { BrowserRouter } from "react-router-dom";
 import { afterEach, describe, it, expect, vi } from "vitest";
 import i18n from "@/i18n/config";
 import UnifiedFieldRenderer from "./UnifiedFieldRenderer";
-import { http, HttpResponse } from "msw";
-import { server } from "@/test/mocks/server";
 import type { FieldDefinition } from "@/types";
 
 /**
@@ -89,17 +87,6 @@ describe("purchase price says which unit it is per", () => {
     );
   });
 
-  it("names the organization's currency in the box", async () => {
-    server.use(
-      http.get("*/organizations/my", () =>
-        HttpResponse.json({ id: "org-1", name: "Home", currency: "PLN" }),
-      ),
-    );
-    renderPrice({ purchase_price: "45", uom_id: "2" });
-
-    await waitFor(() => expect(screen.getByText(/PLN|zł/)).toBeInTheDocument());
-  });
-
   it("stays quiet when no unit has been chosen", async () => {
     renderPrice({ purchase_price: "45" });
 
@@ -128,5 +115,24 @@ describe("the unit in the hint is named the way the unit picker names it", () =>
     renderPrice({ purchase_price: "45", uom_id: "3" });
 
     await waitFor(() => expect(screen.getByText(hint)).toBeInTheDocument());
+  });
+});
+
+describe("purchase price says which money it is in", () => {
+  it("names the currency and writes its decimal places", async () => {
+    renderPrice({ purchase_price: "24.9", uom_id: "2" });
+
+    const field = screen.getByLabelText(/purchase price/i);
+    // The test organization keeps its books in PLN.
+    await waitFor(() => expect(field).toHaveDisplayValue("24.90"));
+    expect(field.parentElement).toHaveTextContent(/PLN|zł/);
+  });
+
+  it("writes no symbol beside a price kept in a former currency", async () => {
+    renderPrice({ purchase_price: "24.9", uom_id: "2", currency: "USD" });
+
+    const field = screen.getByLabelText(/purchase price/i);
+    await waitFor(() => expect(screen.getByText(/USD/)).toBeInTheDocument());
+    expect(field.parentElement).not.toHaveTextContent(/PLN|zł|\$/);
   });
 });

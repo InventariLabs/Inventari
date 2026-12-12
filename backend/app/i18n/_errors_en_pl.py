@@ -564,6 +564,8 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'sales_line_in_warehouse': 'The warehouse holds these goods and they cannot be changed now: {why}',
         'sales_currency_rate_required': 'Give the exchange rate for {currency}',
         'sales_price_missing': '{line} has no price — enter one or set a base price',
+        'sales_message_not_understood': 'The AI connection could not read an order from this — try again, or type the order in',
+        'sales_message_no_lines': 'No ordered goods were found in this message',
         'sales_nothing_to_reserve': 'Nothing on the shelf to reserve right now',
         'sales_payment_amount_zero': 'A payment is not zero',
         'sales_no_dispatch_location': 'Choose where the goods are dispatched from',
@@ -573,6 +575,10 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'sales_import_customer_not_found': 'No customer called "{name}" — it is matched by name',
         'sales_import_product_not_found': 'No product with the code "{value}"',
         'sales_import_order_skipped': 'This order was not made because row {row} of it cannot be read',
+        'sales_invoice_record_not_found': 'Invoice record not found',
+        'sales_invoice_number_required': 'Give the invoice number',
+        'sales_invoice_reason_required': 'A failure says why',
+        'sales_invoice_already_invoiced': 'This shipment is already invoiced as {number} — reopen it before reporting anything else',
         'rental_line_names_one_kind': 'A line names one asset or one model, not both',
         'rental_asset_line_quantity': 'An asset line asks for one unit',
         'rental_model_line_needs_model': 'A model line names a model',
@@ -731,12 +737,14 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'document_insufficient_stock': 'Insufficient stock to confirm: {available} of {needed} available, {missing} missing',
         'document_zone_split_needs_stock_unit': 'The line for "{item_name}" is written in a unit other than the product\'s stock unit and cannot be split over several shelves — write it in the stock unit, or take it from one shelf',
         'document_record_stands_elsewhere': 'The record "{item_name}" stands on "{record_shelf}", but the document takes from "{document_shelf}" — point the document at the shelf the record stands on, or move the record first',
+        'document_record_on_a_module_place': 'The record "{item_name}" stands on "{record_shelf}", but the document takes from "{document_shelf}". A warehouse document cannot take from "{record_shelf}" — choose a warehouse shelf for the document and move the record onto it first',
         'document_source_at_another_partner': '"{place}" stands at {partner}: its goods go out to {partner} only. Take them back home with a transfer first, or dispatch them to {partner}',
         'partner_settlement_sold_or_left': 'Give either what sold or what is left for each product, not both',
         'partner_settlement_place_not_at_partner': '"{place}" does not stand at {partner}',
         'partner_settlement_more_left_than_there': '{left} of {product} left is more than the {there} the records say are there',
         'partner_settlement_nothing_sold': 'Nothing sold: every product is still all there, so there is nothing to settle',
         'document_insufficient_stock_record_elsewhere': 'Insufficient stock to confirm: {available} of {needed} available on "{document_shelf}", {missing} missing; the record "{item_name}" stands on "{record_shelf}" — point the document at that shelf, or move the record first',
+        'document_insufficient_stock_record_on_a_module_place': 'Insufficient stock to confirm: {available} of {needed} available on "{document_shelf}", {missing} missing; the record "{item_name}" stands on "{record_shelf}", which a warehouse document cannot take from — choose a warehouse shelf for the document and move the record onto it first',
         'stock_would_go_negative': 'That would leave stock below zero. Something else has moved these goods in the meantime — reload and try again.',
         'stock_reserved_over_quantity': 'That would hold more of these goods than are on the shelf. Release a reservation, or count the shelf again.',
         'document_exceeds_order_line': 'This would receive {quantity} against an order line with only {remaining} left — past the {tolerance}% over-receipt tolerance it needs someone who may receive over tolerance',
@@ -1028,8 +1036,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
             'The organization does not show what its stock is worth, so there is no statement to export. Turn the stock value on in the statistics settings first.'
         ),
         'equipment_still_assigned': (
-            'The asset is still checked out to someone. Return it on the '
-            "asset's page first."
+            "The asset is still checked out. Return it on the asset's page first."
         ),
         'equipment_still_assigned_by_removal_order': (
             'The removal order takes the checked-out asset {asset} first, '
@@ -1839,6 +1846,8 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'sales_line_in_warehouse': 'Magazyn trzyma ten towar i nie można go teraz zmienić: {why}',
         'sales_currency_rate_required': 'Podaj kurs waluty {currency}',
         'sales_price_missing': 'Pozycja {line} nie ma ceny — wpisz ją albo ustaw cenę bazową',
+        'sales_message_not_understood': 'Połączenie AI nie odczytało stąd zamówienia — spróbuj ponownie albo wpisz je ręcznie',
+        'sales_message_no_lines': 'W tej wiadomości nie znaleziono żadnych zamawianych towarów',
         'sales_nothing_to_reserve': 'Na półce nie ma teraz nic do zarezerwowania',
         'sales_payment_amount_zero': 'Wpłata nie jest zerem',
         'sales_no_dispatch_location': 'Wybierz, skąd towar jest wydawany',
@@ -1848,6 +1857,10 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'sales_import_customer_not_found': 'Nie ma klienta „{name}” — dopasowanie po nazwie',
         'sales_import_product_not_found': 'Nie ma produktu o kodzie „{value}”',
         'sales_import_order_skipped': 'To zamówienie nie powstało, bo wiersza {row} nie da się odczytać',
+        'sales_invoice_record_not_found': 'Zapis do faktury nie został znaleziony',
+        'sales_invoice_number_required': 'Podaj numer faktury',
+        'sales_invoice_reason_required': 'Niepowodzenie mówi, dlaczego',
+        'sales_invoice_already_invoiced': 'Ta wysyłka ma już fakturę {number} — otwórz ją ponownie, zanim zgłosisz cokolwiek innego',
         'rental_line_names_one_kind': 'Pozycja wskazuje jedną sztukę albo jeden model, nie oba',
         'rental_asset_line_quantity': 'Pozycja konkretnej sztuki prosi o jedną sztukę',
         'rental_model_line_needs_model': 'Pozycja modelu musi wskazać model',
@@ -2009,12 +2022,14 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'document_insufficient_stock': 'Za mało zapasu, aby potwierdzić dokument: dostępne {available} z {needed}, brakuje {missing}',
         'document_zone_split_needs_stock_unit': 'Pozycja „{item_name}” jest zapisana w innej jednostce niż jednostka zapasu produktu i nie da się jej rozdzielić na kilka półek — zapisz ją w jednostce zapasu albo pobierz z jednej półki',
         'document_record_stands_elsewhere': 'Rekord „{item_name}” stoi na półce „{record_shelf}”, a dokument zdejmuje z „{document_shelf}” — skieruj dokument na półkę, na której stoi rekord, albo przenieś rekord',
+        'document_record_on_a_module_place': 'Rekord „{item_name}” stoi w „{record_shelf}”, a dokument zdejmuje z „{document_shelf}”. Z miejsca „{record_shelf}” dokument magazynowy nie może brać — wskaż w dokumencie półkę magazynową i najpierw przenieś na nią rekord',
         'document_source_at_another_partner': '„{place}” jest u partnera {partner}: towar stamtąd wydasz tylko jemu. Najpierw zabierz go do siebie przesunięciem albo wydaj partnerowi {partner}',
         'partner_settlement_sold_or_left': 'Dla każdego produktu podaj albo ile poszło, albo ile zostało — nie oba',
         'partner_settlement_place_not_at_partner': '„{place}” nie jest u partnera {partner}',
         'partner_settlement_more_left_than_there': 'Zostało {left} z {product}, a według stanu jest tam tylko {there}',
         'partner_settlement_nothing_sold': 'Nic nie poszło: każdy produkt wciąż jest w całości, więc nie ma czego rozliczać',
         'document_insufficient_stock_record_elsewhere': 'Za mało zapasu, aby potwierdzić dokument: na półce „{document_shelf}” dostępne {available} z {needed}, brakuje {missing}; rekord „{item_name}” stoi na półce „{record_shelf}” — skieruj dokument na tę półkę albo przenieś rekord',
+        'document_insufficient_stock_record_on_a_module_place': 'Za mało zapasu, aby potwierdzić dokument: na półce „{document_shelf}” dostępne {available} z {needed}, brakuje {missing}; rekord „{item_name}” stoi w „{record_shelf}”, skąd dokument magazynowy nie może brać — wskaż w dokumencie półkę magazynową i najpierw przenieś na nią rekord',
         'stock_would_go_negative': 'To zeszłoby ze stanem poniżej zera. W międzyczasie ktoś ruszył ten towar — odśwież i spróbuj ponownie.',
         'stock_reserved_over_quantity': 'To zablokowałoby więcej towaru, niż leży na półce. Zwolnij rezerwację albo policz półkę ponownie.',
         'document_exceeds_order_line': 'Przyjęcie {quantity} przekracza pozycję zamówienia, na której zostało {remaining} — powyżej tolerancji nadwyżki {tolerance}% potrzebna jest osoba z uprawnieniem do przyjmowania ponad tolerancję',
@@ -2272,7 +2287,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
             'przywróć standardowy katalog jednostek.'
         ),
         'equipment_still_assigned': (
-            'Zasób jest nadal wydany osobie. Najpierw przyjmij go na stronie zasobu.'
+            'Zasób jest nadal wydany. Najpierw przyjmij go na stronie zasobu.'
         ),
         'equipment_still_assigned_by_removal_order': (
             'Kolejność wydania najpierw zdejmuje wypożyczony zasób {asset}, '

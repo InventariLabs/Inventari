@@ -43,6 +43,39 @@ class TestCoreAPIPartnersCreate:
         assert result.is_active is True
         assert result.id is not None
 
+    def test_a_partner_with_an_address_is_read_by_email_and_in_the_list(
+        self, db_session, test_household, test_user, async_engine_fixture
+    ):
+        from app.database import async_sessionmaker
+
+        ctx = make_user_context(test_household.id, test_user.id)
+
+        async def _create_and_read():
+            maker = async_sessionmaker(
+                bind=async_engine_fixture, expire_on_commit=False
+            )
+            async with maker() as session:
+                await core_api.partners.create_async(
+                    session,
+                    test_household.id,
+                    PartnerCreateDTO(
+                        name='ACME Corp',
+                        type='CUSTOMER',
+                        email='info@acme.com',
+                        address={'city': 'Gdynia'},
+                    ),
+                    ctx,
+                )
+                return [
+                    await core_api.partners.list_by_email_async(
+                        session, test_household.id, 'INFO@acme.com'
+                    ),
+                    await core_api.partners.list_async(session, test_household.id),
+                ]
+
+        for found in run_async(_create_and_read()):
+            assert [partner.address['city'] for partner in found] == ['Gdynia']
+
     def test_create_partner_normalizes_website(
         self, db_session, test_household, test_user, async_engine_fixture
     ):

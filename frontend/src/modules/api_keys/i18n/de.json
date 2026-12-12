@@ -88,6 +88,7 @@
   },
   "revokedToast": "Schlüssel widerrufen — im Prüfprotokoll vermerkt",
   "scopes": {
-    "printing": "Nur Drucken"
+    "printing": "Nur Drucken",
+    "sales_invoicing": "Fakturierung"
   }
 }

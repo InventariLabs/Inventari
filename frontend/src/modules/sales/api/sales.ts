@@ -21,9 +21,12 @@ export type PartnerSales = components["schemas"]["PartnerSalesOut"];
 export type Terms = components["schemas"]["TermsOut"];
 export type TermsIn = components["schemas"]["TermsIn"];
 export type SalesProductHit = components["schemas"]["SalesProductHit"];
-export type InvoiceData = components["schemas"]["InvoiceDataOut"];
+export type InvoiceRecord = components["schemas"]["InvoiceRecordOut"];
+export type InvoiceOutcome = components["schemas"]["InvoiceOutcomeIn"];
 export type OrderImportResult = components["schemas"]["OrderImportResult"];
 export type SalesSettings = components["schemas"]["SettingsOut"];
+export type OrderDraft = components["schemas"]["OrderDraft"];
+export type OrderDraftLine = components["schemas"]["OrderDraftLine"];
 
 export interface OrderListParams {
   status?: string;
@@ -108,15 +111,27 @@ export const salesApi = {
   addPayment: async (id: string, data: PaymentCreate): Promise<Payment> =>
     (await api.post<Payment>(`/sales/orders/${id}/payments`, data)).data,
 
-  invoiceData: async (id: string): Promise<InvoiceData> =>
-    (await api.get<InvoiceData>(`/sales/orders/${id}/invoice-data`)).data,
-
-  invoiceCsv: async (id: string): Promise<Blob> =>
+  recordCsv: async (recordId: string): Promise<Blob> =>
     (
-      await api.get<Blob>(`/sales/orders/${id}/invoice-data.csv`, {
+      await api.get<Blob>(`/sales/invoice-records/${recordId}/csv`, {
         responseType: "blob",
       })
     ).data,
+
+  reportOutcome: async (
+    recordId: string,
+    body: InvoiceOutcome,
+  ): Promise<InvoiceRecord> =>
+    (
+      await api.post<InvoiceRecord>(
+        `/sales/invoice-records/${recordId}/outcome`,
+        body,
+      )
+    ).data,
+
+  reopenRecord: async (recordId: string): Promise<InvoiceRecord> =>
+    (await api.post<InvoiceRecord>(`/sales/invoice-records/${recordId}/reopen`))
+      .data,
 
   pdf: async (id: string): Promise<Blob> =>
     (
@@ -228,6 +243,15 @@ export const salesApi = {
     await api.put("/sales/settings", {
       dispatch_location_id: dispatchLocationId,
     });
+  },
+
+  draftFromText: async (text: string): Promise<OrderDraft> =>
+    (await api.post<OrderDraft>("/sales/orders/draft/text", { text })).data,
+
+  draftFromPhoto: async (file: File): Promise<OrderDraft> => {
+    const form = new FormData();
+    form.append("file", file);
+    return (await api.post<OrderDraft>("/sales/orders/draft/photo", form)).data;
   },
 
   analyzeImport: async (

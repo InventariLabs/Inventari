@@ -47,7 +47,7 @@ export default function FieldBuilderHeader({
               "optional extra fields" line was a third caption over one
               collapsed section, under a section label that already said it. */}
           {(fields.length > 0 || subtitleOverride) && (
-            <p className="text-[10px] font-medium uppercase tracking-widest text-on-muted">
+            <p className="text-xs text-on-muted">
               {fields.length > 0
                 ? t("modules:fieldBuilder.fieldsCount", {
                     count: fields.length,

@@ -729,7 +729,11 @@
         "group_name": "Klasse",
         "document_number": "Belegnummer",
         "previous_expiry_date": "Bisheriges Verfallsdatum",
-        "rejected_expiry_date": "Verworfenes Datum"
+        "rejected_expiry_date": "Verworfenes Datum",
+        "shipment": "Lieferung",
+        "invoice_state": "Rechnungsstatus",
+        "invoice_number": "Rechnungsnummer",
+        "event": "Ereignis"
       },
       "showWholeChange": "Ganze Änderung anzeigen",
       "showLess": "Weniger anzeigen",
@@ -878,7 +882,18 @@
         "status_RESERVED": "Reserviert",
         "status_PICKED_UP": "Ausgegeben",
         "status_RETURNED": "Zurückgenommen",
-        "status_CANCELLED": "Storniert"
+        "status_CANCELLED": "Storniert",
+        "invoice_state_ready": "Bereit zur Rechnung",
+        "invoice_state_sent": "Übergeben",
+        "invoice_state_invoiced": "Berechnet",
+        "invoice_state_failed": "Fehlgeschlagen",
+        "invoice_state_settled": "Von Hand erledigt",
+        "CAMPAIGN_CREATED": "Kampagne erstellt",
+        "CAMPAIGN_LAUNCHED": "Kampagne gestartet",
+        "CAMPAIGN_REMINDED": "Erinnerungen gesendet",
+        "CAMPAIGN_CLOSED": "Kampagne abgeschlossen",
+        "CAMPAIGN_CANCELLED": "Kampagne abgebrochen",
+        "CAMPAIGN_DELETED": "Kampagne gelöscht"
       },
       "rentalActions": {
         "PICKUP": "Ausgabe",

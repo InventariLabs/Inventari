@@ -729,7 +729,11 @@
         "group_name": "Clase",
         "document_number": "Número de documento",
         "previous_expiry_date": "Fecha de caducidad anterior",
-        "rejected_expiry_date": "Fecha descartada"
+        "rejected_expiry_date": "Fecha descartada",
+        "shipment": "Envío",
+        "invoice_state": "Estado de facturación",
+        "invoice_number": "Número de factura",
+        "event": "Evento"
       },
       "showWholeChange": "Mostrar el cambio completo",
       "showLess": "Mostrar menos",
@@ -878,7 +882,18 @@
         "status_RESERVED": "Reservado",
         "status_PICKED_UP": "Entregado",
         "status_RETURNED": "Devuelto",
-        "status_CANCELLED": "Cancelado"
+        "status_CANCELLED": "Cancelado",
+        "invoice_state_ready": "Listo para facturar",
+        "invoice_state_sent": "Entregado",
+        "invoice_state_invoiced": "Facturado",
+        "invoice_state_failed": "Fallido",
+        "invoice_state_settled": "Resuelto a mano",
+        "CAMPAIGN_CREATED": "Campaña creada",
+        "CAMPAIGN_LAUNCHED": "Campaña lanzada",
+        "CAMPAIGN_REMINDED": "Recordatorios enviados",
+        "CAMPAIGN_CLOSED": "Campaña cerrada",
+        "CAMPAIGN_CANCELLED": "Campaña cancelada",
+        "CAMPAIGN_DELETED": "Campaña eliminada"
       },
       "rentalActions": {
         "PICKUP": "Entrega",

@@ -139,7 +139,7 @@ class TestCheckOverdue:
         assert 'Zaległy' in args[1]['title']['pl']
         assert (
             args[1]['content']['en']
-            == 'Laptop, assigned to John, was due back 5 day(s) ago.'
+            == 'Laptop, assigned to John, was due back 5 days ago.'
         )
 
     @patch('app.modules.equipment.notification_worker.core_api')
@@ -169,7 +169,7 @@ class TestCheckOverdue:
         ]
         assert (
             content['en']
-            == 'Laptop, standing in Server Rack A, was due back 4 day(s) ago.'
+            == 'Laptop, standing in Server Rack A, was due back 4 days ago.'
         )
         assert 'Server Rack A' in content['pl']
         for lang, sentence in content.items():
@@ -276,9 +276,13 @@ class TestRunNotificationCheckAsync:
             'app.modules.equipment.notification_worker._check_warranty_async',
         ) as mock_warranty:
             await run_equipment_notification_check_async(db)
-            mock_warranty.assert_called_once_with(db, org.id, days=30)
+            mock_warranty.assert_called_once_with(
+                db, org.id, days=30, country=org.country
+            )
             mock_overdue.assert_called_once_with(db, org.id)
-            mock_maintenance.assert_called_once_with(db, org.id, days=7)
+            mock_maintenance.assert_called_once_with(
+                db, org.id, days=7, country=org.country
+            )
             db.commit.assert_awaited_once()
 
     @patch('app.modules.equipment.notification_worker._check_maintenance')
@@ -511,3 +515,77 @@ class TestCheckWarrantyAsync:
             db = _mock_db()
             await _check_warranty_async(db, org_id, days=30)
             mock_core.notifications.notify_org_admins_async.assert_not_called()
+
+
+@pytest.mark.unit
+class TestNotificationWording:
+    """What the stored sentence says: a counted day, a date as the language
+    writes it, and no serial number for an asset that has none."""
+
+    @patch('app.modules.equipment.notification_worker.core_api')
+    async def test_warranty_one_day_without_serial(self, mock_core: Any) -> None:
+        _org_clock(mock_core)
+        from app.modules.equipment._schemas_dashboard import WarrantyAlert
+
+        alert = WarrantyAlert(
+            item_id=uuid4(),
+            item_name='Laptop',
+            category_code='LAPTOP',
+            serial_number=None,
+            warranty_until=date(2025, 12, 20),
+            days_remaining=1,
+            assigned_to=None,
+        )
+        mock_core.notifications.exists_unread_by_meta_async = AsyncMock(
+            return_value=False
+        )
+        mock_core.notifications.notify_org_admins_async = AsyncMock(return_value=[])
+        mock_core.notifications.publish_async = AsyncMock()
+        with patch(
+            'app.modules.equipment.dashboard_service.get_warranty_alerts',
+            new_callable=AsyncMock,
+            return_value=[alert],
+        ):
+            await _check_warranty_async(_mock_db(), uuid4(), days=30, country='PL')
+
+        content = mock_core.notifications.notify_org_admins_async.call_args[1][
+            'content'
+        ]
+        assert content['pl'] == (
+            'Gwarancja na Laptop kończy się za 1 dzień, 20.12.2025.'
+        )
+        assert content['en'] == (
+            'The warranty on Laptop expires in 1 day, on 20 Dec 2025.'
+        )
+        assert content['de'] == (
+            'Die Garantie für Laptop läuft in 1 Tag ab, am 20.12.2025.'
+        )
+
+    @patch('app.modules.equipment.notification_worker.core_api')
+    async def test_overdue_counts_one_and_many_days(self, mock_core: Any) -> None:
+        _org_clock(mock_core)
+        mock_core.notifications.exists_unread_by_meta_async = AsyncMock(
+            return_value=False
+        )
+        mock_core.notifications.notify_org_admins_async = AsyncMock(return_value=[])
+        mock_core.notifications.publish_async = AsyncMock()
+
+        async def _sentences(days_overdue: int) -> dict[str, str]:
+            db = _mock_db()
+            rows = MagicMock()
+            rows.scalars.return_value.__aiter__.return_value = [
+                _mock_assignment(days_overdue=days_overdue)
+            ]
+            db.stream = AsyncMock(return_value=rows)
+            await _check_overdue(db, uuid4())
+            call = mock_core.notifications.notify_org_admins_async.call_args
+            content: dict[str, str] = call[1]['content']
+            return content
+
+        one = await _sentences(1)
+        assert 'miał wrócić 1 dzień temu' in one['pl']
+        assert 'was due back 1 day ago' in one['en']
+        assert 'il y a 1 jour.' in one['fr']
+        many = await _sentences(5)
+        assert 'miał wrócić 5 dni temu' in many['pl']
+        assert 'vor 5 Tagen' in many['de']

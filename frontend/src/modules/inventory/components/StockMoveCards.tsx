@@ -25,6 +25,22 @@ interface StockMoveCardsProps {
   showProduct?: boolean;
 }
 
+/** One end of a movement: a place's path, or the word for the world outside,
+ * which stays on one line beside a path that takes the rest of the row. */
+function MoveEnd({
+  place,
+  outside,
+}: {
+  place: string | null | undefined;
+  outside: string;
+}) {
+  return place != null ? (
+    <span>{place}</span>
+  ) : (
+    <span className="shrink-0 whitespace-nowrap">{outside}</span>
+  );
+}
+
 export function StockMoveCards({
   moves,
   showProduct = true,
@@ -74,19 +90,23 @@ export function StockMoveCards({
             </span>
           </div>
           <div className="flex items-center gap-1.5 text-sm text-on-secondary">
-            <span>
-              {relocation(move)?.from ??
+            <MoveEnd
+              place={
+                relocation(move)?.from ??
                 move.from_location_path ??
-                placeName(move.from_location_id, move.from_location_name) ??
-                outsideFrom}
-            </span>
+                placeName(move.from_location_id, move.from_location_name)
+              }
+              outside={outsideFrom}
+            />
             <ArrowRight size={14} className="shrink-0" aria-hidden="true" />
-            <span>
-              {relocation(move)?.to ??
+            <MoveEnd
+              place={
+                relocation(move)?.to ??
                 move.to_location_path ??
-                placeName(move.to_location_id, move.to_location_name) ??
-                outsideTo}
-            </span>
+                placeName(move.to_location_id, move.to_location_name)
+              }
+              outside={outsideTo}
+            />
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs text-on-muted">
             {/* Joined once, so dropping any one of them never leaves a
