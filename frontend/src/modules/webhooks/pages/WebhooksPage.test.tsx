@@ -587,7 +587,7 @@ describe("WebhooksPage row actions", () => {
     render(<WebhooksPage />, { wrapper: Wrapper });
     fireEvent.click(
       await screen.findByRole("button", {
-        name: /Delivery logs Test Webhook/i,
+        name: /Delivery log Test Webhook/i,
       }),
     );
     const dialog = await screen.findByRole("dialog");
@@ -640,7 +640,7 @@ describe("WebhooksPage row actions", () => {
     render(<WebhooksPage />, { wrapper: StaleWrapper });
     fireEvent.click(
       await screen.findByRole("button", {
-        name: /Delivery logs Test Webhook/i,
+        name: /Delivery log Test Webhook/i,
       }),
     );
     const dialog = await screen.findByRole("dialog");
@@ -657,7 +657,7 @@ describe("WebhooksPage row actions", () => {
 
     fireEvent.click(
       screen.getByRole("button", {
-        name: /Delivery logs Test Webhook/i,
+        name: /Delivery log Test Webhook/i,
       }),
     );
     const reopened = await screen.findByRole("dialog");
@@ -797,7 +797,7 @@ describe("WebhooksPage row actions", () => {
     render(<WebhooksPage />, { wrapper: Wrapper });
     fireEvent.click(
       await screen.findByRole("button", {
-        name: /Delivery logs Test Webhook/i,
+        name: /Delivery log Test Webhook/i,
       }),
     );
     await screen.findByRole("dialog");

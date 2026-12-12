@@ -1,6 +1,6 @@
 {
   "title": "Webhooks",
-  "subtitle": "Notificaciones HTTP salientes sobre los eventos de tu espacio de trabajo.",
+  "subtitle": "Notificaciones HTTP salientes sobre los eventos de tu organización.",
   "addWebhook": "Añadir webhook",
   "noWebhooks": "Sin webhooks configurados",
   "noWebhooksDescription": "Añada un webhook para enviar notificaciones HTTP cuando ocurran eventos.",
@@ -12,12 +12,12 @@
   "failuresSinceSuccess_other": "{{count}} entregas fallidas desde la última correcta.",
   "consecutiveFailures": "Fallos consecutivos",
   "test": "Probar",
-  "testHint": "Envía ahora un evento de ejemplo. Una prueba fallida cuenta para el límite del disyuntor, igual que una entrega real.",
+  "testHint": "«Probar» envía ahora un evento de ejemplo. Una prueba fallida cuenta para el límite del disyuntor, igual que una entrega real.",
   "reactivate": "Reactivar",
   "thresholdLink": "Ajustar el umbral de fallos",
   "delete": "Eliminar",
   "edit": "Editar",
-  "logs": "Registros de entrega",
+  "logs": "Registro de entregas",
   "form": {
     "titleCreate": "Añadir webhook",
     "titleEdit": "Editar webhook",
@@ -45,7 +45,7 @@
     "eventsSelected_other": "({{count}} seleccionados)"
   },
   "delivery": {
-    "title": "Registros de entrega",
+    "title": "Registro de entregas",
     "empty": "Sin entregas aún",
     "error": "Error",
     "success": "Éxito",
@@ -91,25 +91,26 @@
     "rejected": "Falló el ping de prueba: el receptor respondió {{status}}. La respuesta completa está en el registro de entregas."
   },
   "confirmDelete": "¿Eliminar webhook \"{{name}}\"?",
-  "confirmDeleteDescription": "Esto eliminará permanentemente el webhook y todos sus registros de entrega.",
+  "confirmDeleteDescription": "Esto eliminará permanentemente el webhook y su registro de entregas.",
   "deleteSuccess": "Webhook eliminado",
   "reactivateSuccess": "Webhook reactivado",
   "createSuccess": "Webhook creado",
   "updateSuccess": "Webhook actualizado",
-  "never": "Nunca",
+  "never": "nunca",
+  "lastSent": "Último envío: {{when}}",
   "statusActive": "Activo",
   "statusFailing": "Con fallos",
   "unknownError": "Error desconocido",
   "navigation": {
     "webhooks": "Webhooks"
   },
-  "circuitBreakerWarning_one": "Este webhook se ha desactivado automáticamente tras 1 fallo consecutivo — la causa del último intento consta en los registros de entrega.",
-  "circuitBreakerWarning_other": "Este webhook se ha desactivado automáticamente tras {{count}} fallos consecutivos — la causa del último intento consta en los registros de entrega.",
-  "circuitBreakerWarning_many": "Este webhook se ha desactivado automáticamente tras {{count}} fallos consecutivos — la causa del último intento consta en los registros de entrega.",
+  "circuitBreakerWarning_one": "Este webhook se ha desactivado automáticamente tras 1 fallo consecutivo — la causa del último intento consta en el registro de entregas.",
+  "circuitBreakerWarning_other": "Este webhook se ha desactivado automáticamente tras {{count}} fallos consecutivos — la causa del último intento consta en el registro de entregas.",
+  "circuitBreakerWarning_many": "Este webhook se ha desactivado automáticamente tras {{count}} fallos consecutivos — la causa del último intento consta en el registro de entregas.",
   "eventsWhileOff": "Los eventos que ocurren mientras está desactivado no se entregan, no se ponen en cola ni se registran, y Reactivar no los reproduce. Las entregas que seguían esperando un reintento cuando se desactivó se abandonan igual — quedan en el registro de entregas como fallidas.",
   "settings": {
     "logRetentionDays": "Retención de registros (días)",
-    "logRetentionDaysDescription": "Cuánto tiempo conservar los registros de entrega de webhooks.",
+    "logRetentionDaysDescription": "Cuánto tiempo conservar las entradas del registro de entregas de webhooks.",
     "circuitBreakerThreshold": "Umbral del disyuntor",
     "circuitBreakerThresholdDescription": "Desactiva automáticamente un webhook después de este número de intentos fallados consecutivos. Cada intento cuenta por separado: la primera entrega, cada reintento y el botón de prueba alimentan el mismo contador."
   },

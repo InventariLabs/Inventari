@@ -1,6 +1,6 @@
 {
   "title": "Webhooks",
-  "subtitle": "Ausgehende HTTP-Benachrichtigungen über Ereignisse in Ihrem Arbeitsbereich.",
+  "subtitle": "Ausgehende HTTP-Benachrichtigungen über Ereignisse in Ihrer Organisation.",
   "addWebhook": "Webhook hinzufügen",
   "noWebhooks": "Keine Webhooks konfiguriert",
   "noWebhooksDescription": "Fügen Sie einen Webhook hinzu, um HTTP-Benachrichtigungen bei Ereignissen zu senden.",
@@ -12,12 +12,12 @@
   "failuresSinceSuccess_other": "{{count}} fehlgeschlagene Zustellungen seit der letzten erfolgreichen.",
   "consecutiveFailures": "Aufeinanderfolgende Fehler",
   "test": "Test",
-  "testHint": "Sendet jetzt ein Beispielereignis. Ein fehlgeschlagener Test zählt wie eine echte Zustellung zum Schwellenwert des Sicherungsschalters.",
+  "testHint": "„Test“ sendet sofort ein Beispielereignis. Ein fehlgeschlagener Test zählt wie eine echte Zustellung zum Schwellenwert des Sicherungsschalters.",
   "reactivate": "Reaktivieren",
   "thresholdLink": "Fehlerschwelle einstellen",
   "delete": "Löschen",
   "edit": "Bearbeiten",
-  "logs": "Zustellprotokolle",
+  "logs": "Zustellprotokoll",
   "form": {
     "titleCreate": "Webhook hinzufügen",
     "titleEdit": "Webhook bearbeiten",
@@ -45,7 +45,7 @@
     "eventsSelected_other": "({{count}} ausgewählt)"
   },
   "delivery": {
-    "title": "Zustellprotokolle",
+    "title": "Zustellprotokoll",
     "empty": "Noch keine Zustellungen",
     "error": "Fehler",
     "success": "Erfolg",
@@ -91,12 +91,13 @@
     "rejected": "Test-Ping fehlgeschlagen: Der Empfänger antwortete mit {{status}}. Die vollständige Antwort steht im Zustellprotokoll."
   },
   "confirmDelete": "Webhook \"{{name}}\" löschen?",
-  "confirmDeleteDescription": "Dies löscht den Webhook und alle seine Zustellprotokolle dauerhaft.",
+  "confirmDeleteDescription": "Dies löscht den Webhook und sein Zustellprotokoll dauerhaft.",
   "deleteSuccess": "Webhook gelöscht",
   "reactivateSuccess": "Webhook reaktiviert",
   "createSuccess": "Webhook erstellt",
   "updateSuccess": "Webhook aktualisiert",
-  "never": "Nie",
+  "never": "nie",
+  "lastSent": "Zuletzt gesendet: {{when}}",
   "statusActive": "Aktiv",
   "statusFailing": "Mit Fehlern",
   "unknownError": "Unbekannter Fehler",
@@ -108,7 +109,7 @@
   "eventsWhileOff": "Ereignisse, die eintreten, solange er ausgeschaltet ist, werden weder zugestellt noch eingereiht oder protokolliert, und Reaktivieren spielt sie nicht nach. Zustellungen, die beim Abschalten noch auf einen Wiederholungsversuch warteten, werden ebenso abgebrochen — sie bleiben als fehlgeschlagen im Zustellprotokoll.",
   "settings": {
     "logRetentionDays": "Protokollaufbewahrung (Tage)",
-    "logRetentionDaysDescription": "Wie lange Zustellprotokolle der Webhooks aufbewahrt werden.",
+    "logRetentionDaysDescription": "Wie lange Einträge im Zustellprotokoll der Webhooks aufbewahrt werden.",
     "circuitBreakerThreshold": "Schutzschalter-Schwelle",
     "circuitBreakerThresholdDescription": "Deaktiviert einen Webhook automatisch nach dieser Anzahl aufeinanderfolgender fehlgeschlagener Versuche. Jeder Versuch zählt einzeln — die erste Zustellung, jeder Wiederholungsversuch und die Test-Schaltfläche speisen denselben Zähler."
   },

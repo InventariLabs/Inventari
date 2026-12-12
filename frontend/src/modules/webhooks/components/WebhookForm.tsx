@@ -352,13 +352,13 @@ export default function WebhookForm({
 
         {/* Secret */}
         <div className="space-y-1.5">
-          {isEdit && webhook?.has_secret && !secret && (
-            <p className="text-xs text-on-secondary dark:text-on-muted">
-              {t("form.secretMasked")}
-            </p>
-          )}
           <Input
             label={t("form.secret")}
+            description={
+              isEdit && webhook?.has_secret && !secret
+                ? t("form.secretMasked")
+                : undefined
+            }
             value={secret}
             onChange={(e) => setSecret(e.target.value)}
             placeholder={

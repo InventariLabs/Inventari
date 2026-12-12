@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
@@ -27,6 +28,7 @@ interface Props {
 export function ReceiveLineHeld({ line, canWrite, refused, onUpdate }: Props) {
   const { t } = useTranslation("warehouse");
   const tooMany = typedAmount(line.heldQuantity) > typedAmount(line.quantity);
+  const hintId = useId();
 
   return (
     <div className="flex flex-wrap items-start gap-3">
@@ -35,7 +37,7 @@ export function ReceiveLineHeld({ line, canWrite, refused, onUpdate }: Props) {
         inputMode="decimal"
         label={t("receive.heldQuantity")}
         aria-label={t("receive.heldQuantityLabel", { product: line.name })}
-        description={t("receive.heldHint")}
+        aria-describedby={hintId}
         aria-invalid={tooMany || Boolean(refused.error) || undefined}
         {...refused}
         value={line.heldQuantity}
@@ -43,7 +45,7 @@ export function ReceiveLineHeld({ line, canWrite, refused, onUpdate }: Props) {
         onChange={(event) =>
           onUpdate(line.key, { heldQuantity: event.target.value })
         }
-        wrapperClassName="w-40"
+        wrapperClassName="w-56"
         className="text-right tabular-nums"
         suffix={unitLabel(t, line.uomSymbol)}
       />
@@ -64,6 +66,11 @@ export function ReceiveLineHeld({ line, canWrite, refused, onUpdate }: Props) {
           </option>
         ))}
       </NativeSelect>
+      {/* Under both fields, not under the quantity: in that column it ran to
+          several short lines. */}
+      <p id={hintId} className="w-full text-xs text-on-muted">
+        {t("receive.heldHint")}
+      </p>
     </div>
   );
 }

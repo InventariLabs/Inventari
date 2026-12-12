@@ -179,6 +179,7 @@ def _build_import_response(
                 'barcode': line.barcode,
                 'quantity': str(line.quantity),
                 'product_template_id': _text_or_none(line.product_template_id),
+                'product_name': (line.product_snapshot or {}).get('name'),
                 'item_id': _text_or_none(line.item_id),
                 'uom_id': _text_or_none(line.uom_id),
                 'unit_price': _text_or_none(line.unit_price),

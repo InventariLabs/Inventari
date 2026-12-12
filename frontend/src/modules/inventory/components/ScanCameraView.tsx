@@ -330,11 +330,12 @@ export default function ScanCameraView({
           <div className="flex flex-col items-center gap-4 animate-in fade-in slide-in-from-bottom-2 duration-1000">
             <p
               data-testid="scan-instructions"
-              className="text-white font-medium text-xs tracking-[0.3em] uppercase bg-black/40 backdrop-blur-xl px-8 py-4 rounded-full border border-white/10 shadow-lg"
+              className="text-center text-white font-medium text-xs tracking-[0.3em] uppercase bg-black/40 backdrop-blur-xl px-8 py-4 rounded-full border border-white/10 shadow-lg"
             >
               {tScan("aimAtCode")}
             </p>
-            <div className="flex items-center gap-2 text-white/40 text-[10px] font-medium uppercase tracking-widest">
+            {/* Its own backing: the video behind it can be any brightness. */}
+            <div className="flex items-center gap-2 rounded-full bg-black/60 px-3 py-1.5 text-center text-xs font-medium uppercase tracking-widest text-white">
               <Info size={12} />
               {tScan("supportedFormatsHint")}
             </div>

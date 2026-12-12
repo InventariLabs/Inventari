@@ -1,6 +1,6 @@
 {
   "title": "Webhooks",
-  "subtitle": "Notificações HTTP de saída sobre eventos no seu espaço de trabalho.",
+  "subtitle": "Notificações HTTP de saída sobre eventos na sua organização.",
   "addWebhook": "Adicionar webhook",
   "noWebhooks": "Nenhum webhook configurado",
   "noWebhooksDescription": "Adicione um webhook para enviar notificações HTTP quando eventos ocorrerem.",
@@ -12,12 +12,12 @@
   "failuresSinceSuccess_other": "{{count}} entregas com falha desde a última bem-sucedida.",
   "consecutiveFailures": "Falhas consecutivas",
   "test": "Testar",
-  "testHint": "Envia agora um evento de exemplo. Um teste que falha conta para o limite do disjuntor, tal como uma entrega real.",
+  "testHint": "“Testar” envia agora um evento de exemplo. Um teste que falha conta para o limite do disjuntor, tal como uma entrega real.",
   "reactivate": "Reativar",
   "thresholdLink": "Definir o limite de falhas",
   "delete": "Excluir",
   "edit": "Editar",
-  "logs": "Logs de entrega",
+  "logs": "Log de entrega",
   "form": {
     "titleCreate": "Adicionar webhook",
     "titleEdit": "Editar webhook",
@@ -45,7 +45,7 @@
     "eventsSelected_other": "({{count}} selecionados)"
   },
   "delivery": {
-    "title": "Logs de entrega",
+    "title": "Log de entrega",
     "empty": "Nenhuma entrega ainda",
     "error": "Erro",
     "success": "Sucesso",
@@ -91,12 +91,13 @@
     "rejected": "O ping de teste falhou: o destinatário respondeu {{status}}. A resposta completa está no log de entrega."
   },
   "confirmDelete": "Excluir o webhook \"{{name}}\"?",
-  "confirmDeleteDescription": "Isso excluirá permanentemente o webhook e todos os seus logs de entrega.",
+  "confirmDeleteDescription": "Isso excluirá permanentemente o webhook e o seu log de entrega.",
   "deleteSuccess": "Webhook excluído",
   "reactivateSuccess": "Webhook reativado",
   "createSuccess": "Webhook criado",
   "updateSuccess": "Webhook atualizado",
-  "never": "Nunca",
+  "never": "nunca",
+  "lastSent": "Último envio: {{when}}",
   "statusActive": "Ativo",
   "statusFailing": "Com falhas",
   "unknownError": "Erro desconhecido",
@@ -106,10 +107,10 @@
   "circuitBreakerWarning_one": "Este webhook foi desativado automaticamente após 1 falha consecutiva — a causa da última tentativa está indicada no log de entrega.",
   "circuitBreakerWarning_other": "Este webhook foi desativado automaticamente após {{count}} falhas consecutivas — a causa da última tentativa está indicada no log de entrega.",
   "circuitBreakerWarning_many": "Este webhook foi desativado automaticamente após {{count}} falhas consecutivas — a causa da última tentativa está indicada no log de entrega.",
-  "eventsWhileOff": "Os eventos que ocorrem enquanto está desativado não são entregues, enfileirados nem registrados, e Reativar não os reenvia. As entregas que ainda aguardavam uma nova tentativa quando foi desativado são abandonadas da mesma forma — permanecem no registro de entregas como falhas.",
+  "eventsWhileOff": "Os eventos que ocorrem enquanto está desativado não são entregues, enfileirados nem registrados, e Reativar não os reenvia. As entregas que ainda aguardavam uma nova tentativa quando foi desativado são abandonadas da mesma forma — permanecem no log de entrega como falhas.",
   "settings": {
     "logRetentionDays": "Retenção de logs (dias)",
-    "logRetentionDaysDescription": "Por quanto tempo manter os logs de entrega dos webhooks.",
+    "logRetentionDaysDescription": "Por quanto tempo manter as entradas do log de entrega dos webhooks.",
     "circuitBreakerThreshold": "Limite do disjuntor",
     "circuitBreakerThresholdDescription": "Desativa automaticamente um webhook após este número de tentativas consecutivas com falha. Cada tentativa conta individualmente — a primeira entrega, cada nova tentativa e o botão Testar alimentam a mesma contagem."
   },

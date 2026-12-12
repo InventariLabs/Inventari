@@ -27,8 +27,8 @@ AUTO_DISABLED_CONTENT: dict[str, str] = {
     ),
     'pl': (
         'Po {failures} nieudanych dostarczeniach z rzędu webhook „{name}” '
-        'został wyłączony. Przyczyna ostatniej próby jest zapisana w logach '
-        'dostarczeń.'
+        'został wyłączony. Przyczyna ostatniej próby jest zapisana w '
+        'dzienniku dostaw.'
     ),
     'de': (
         'Nach {failures} fehlgeschlagenen Zustellungen in Folge wurde der '
@@ -38,12 +38,12 @@ AUTO_DISABLED_CONTENT: dict[str, str] = {
     'fr': (
         'Après {failures} livraisons échouées consécutives, le webhook '
         '« {name} » a été désactivé. La cause de la dernière tentative '
-        'figure dans les journaux de livraison.'
+        'figure dans le journal des livraisons.'
     ),
     'es': (
         'Tras {failures} entregas fallidas seguidas, el webhook «{name}» se ha '
-        'desactivado. La causa del último intento consta en los registros de '
-        'entrega.'
+        'desactivado. La causa del último intento consta en el registro de '
+        'entregas.'
     ),
     'pt': (
         'Após {failures} entregas malsucedidas seguidas, o webhook "{name}" foi '

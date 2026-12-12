@@ -1,5 +1,6 @@
-import type { MutableRefObject } from "react";
+import type { MutableRefObject, ReactNode } from "react";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { FIELD_LABEL_CLASS } from "@/module-sdk";
 import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { InlineQueryError } from "@/components/ui/QueryResult";
@@ -12,6 +13,7 @@ import { StoragePartnerField } from "./StoragePartnerField";
 import { StorageQrCodeField } from "./StorageQrCodeField";
 import type { StorageEditFormData } from "@/modules/spaces/hooks/useStorageEditForm";
 import type { StorageLocationSummary, StorageType } from "@/types";
+import { cn } from "@/lib/utils";
 
 interface StorageEditFieldsProps {
   formData: StorageEditFormData;
@@ -35,6 +37,8 @@ interface StorageEditFieldsProps {
   >;
   /** How many locations stand inside this one — its fields reach them all. */
   insideCount: number;
+  /** The record's own actions, on the first section's heading line. */
+  actions?: ReactNode;
   t: (key: string, opts?: Record<string, unknown>) => string;
 }
 
@@ -60,6 +64,7 @@ export function StorageEditFields({
   onQrDownload,
   inherited,
   insideCount,
+  actions,
   t,
 }: StorageEditFieldsProps) {
   const inheritedCustom = inherited?.inherited_field_definitions ?? [];
@@ -67,9 +72,12 @@ export function StorageEditFields({
   return (
     <div className="space-y-6">
       <section className="space-y-4">
-        <h3 className="text-sm font-semibold text-on">
-          {t("locations:settings.basic")}
-        </h3>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-on">
+            {t("locations:settings.basic")}
+          </h3>
+          {actions}
+        </div>
         <Input
           label={t("locations:edit.nameLabel")}
           type="text"
@@ -77,48 +85,38 @@ export function StorageEditFields({
           onChange={(event) =>
             setFormData({ ...formData, name: event.target.value })
           }
-          className="text-base"
         />
 
-        <div>
-          <label
-            htmlFor="edit-storage-type"
-            className="mb-1.5 block text-[10px] font-medium uppercase tracking-widest text-on-muted"
+        {typesError ? (
+          <InlineQueryError error={typesError} onRetry={onRetryTypes} />
+        ) : (
+          <NativeSelect
+            id="edit-storage-type"
+            label={t("locations:onboarding.storageTypeLabel")}
+            value={formData.location_type_id ?? ""}
+            onChange={(event) =>
+              setFormData({
+                ...formData,
+                location_type_id: event.target.value || null,
+              })
+            }
           >
-            {t("locations:onboarding.storageTypeLabel")}
-          </label>
-          {typesError ? (
-            <InlineQueryError error={typesError} onRetry={onRetryTypes} />
-          ) : (
-            <NativeSelect
-              id="edit-storage-type"
-              value={formData.location_type_id ?? ""}
-              onChange={(event) =>
-                setFormData({
-                  ...formData,
-                  location_type_id: event.target.value || null,
-                })
-              }
-              className="w-full"
-            >
-              <option value="">
-                {t("locations:onboarding.storageTypeNone")}
+            <option value="">
+              {t("locations:onboarding.storageTypeNone")}
+            </option>
+            {storageTypes.map((type) => (
+              <option key={type.id} value={type.id}>
+                {type.name}
               </option>
-              {storageTypes.map((type) => (
-                <option key={type.id} value={type.id}>
-                  {type.name}
-                </option>
-              ))}
-            </NativeSelect>
-          )}
-        </div>
+            ))}
+          </NativeSelect>
+        )}
 
         {/* "Lies in" — the move with everything inside, on every level. The
             picker leaves out this location and its whole subtree, because a
             move into itself is not a move. */}
         <LocationTargetPicker
           label={t("locations:settings.liesIn")}
-          labelClassName="mb-1.5 ml-0 block text-[10px] font-medium uppercase tracking-widest text-on-muted"
           excludeSubtreeOf={[locationId]}
           value={formData.parent_id ?? ""}
           onChange={(id) =>
@@ -139,43 +137,29 @@ export function StorageEditFields({
           }
         />
 
-        <div>
-          <label
-            htmlFor="edit-storage-description"
-            className="mb-1.5 block text-[10px] font-medium uppercase tracking-widest text-on-muted"
-          >
-            {t("locations:onboarding.descriptionLabel")}
-          </label>
-          <Input
-            id="edit-storage-description"
-            type="text"
-            value={formData.description}
-            onChange={(event) =>
-              setFormData({ ...formData, description: event.target.value })
-            }
-            placeholder={t("locations:onboarding.descriptionPlaceholder")}
-          />
-        </div>
+        <Input
+          id="edit-storage-description"
+          label={t("locations:onboarding.descriptionLabel")}
+          type="text"
+          value={formData.description}
+          onChange={(event) =>
+            setFormData({ ...formData, description: event.target.value })
+          }
+          placeholder={t("locations:onboarding.descriptionPlaceholder")}
+        />
 
         {/* Named for the storage's own whereabouts: where a product sits
             inside it is the tracked "Shelf / position" field. */}
-        <div>
-          <label
-            htmlFor="edit-storage-location-details"
-            className="mb-1.5 block text-[10px] font-medium uppercase tracking-widest text-on-muted"
-          >
-            {t("locations:form.location")}
-          </label>
-          <Input
-            id="edit-storage-location-details"
-            type="text"
-            value={formData.location_details}
-            onChange={(event) =>
-              setFormData({ ...formData, location_details: event.target.value })
-            }
-            placeholder={t("locations:form.locationPlaceholder")}
-          />
-        </div>
+        <Input
+          id="edit-storage-location-details"
+          label={t("locations:form.location")}
+          type="text"
+          value={formData.location_details}
+          onChange={(event) =>
+            setFormData({ ...formData, location_details: event.target.value })
+          }
+          placeholder={t("locations:form.locationPlaceholder")}
+        />
 
         {/* Walk order is not edited here any more: it belongs to the shelf's
             warehouse settings, set in Warehouse → Location settings
@@ -214,7 +198,7 @@ export function StorageEditFields({
           </p>
         </div>
         <div>
-          <p className="mb-2 block text-[10px] font-medium uppercase tracking-widest text-on-muted">
+          <p className={cn(FIELD_LABEL_CLASS, "mb-2")}>
             {t("locations:edit.trackedFields")}
           </p>
           <StorageTrackingFields
@@ -228,7 +212,7 @@ export function StorageEditFields({
           />
         </div>
         <div>
-          <p className="mb-2 block text-[10px] font-medium uppercase tracking-widest text-on-muted">
+          <p className={cn(FIELD_LABEL_CLASS, "mb-2")}>
             {t("locations:edit.customFields")}
           </p>
           {/* Read-only: a level below adds fields, it cannot drop one that

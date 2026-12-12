@@ -101,6 +101,7 @@ const HEADER_ALIASES: Record<keyof ColumnMapping, string[]> = {
     "designation",
     "nombre",
     "producto",
+    "nome",
   ],
   quantity: [
     "quantity",
@@ -117,6 +118,7 @@ const HEADER_ALIASES: Record<keyof ColumnMapping, string[]> = {
     "quantité",
     "cantidad",
     "cantidad recibida",
+    "quantidade",
   ],
   barcode: [
     "barcode",
@@ -124,6 +126,7 @@ const HEADER_ALIASES: Record<keyof ColumnMapping, string[]> = {
     "kod kreskowy",
     "strichcode",
     "code barre",
+    "code-barres",
     "codigo de barras",
     "código de barras",
   ],

@@ -1,6 +1,6 @@
 {
   "title": "Webhooks",
-  "subtitle": "Outbound HTTP notifications about events in your workspace.",
+  "subtitle": "Outbound HTTP notifications about events in your organization.",
   "addWebhook": "Add webhook",
   "noWebhooks": "No webhooks configured",
   "noWebhooksDescription": "Add a webhook to send HTTP notifications when events occur.",
@@ -12,12 +12,12 @@
   "failuresSinceSuccess_other": "{{count}} failed deliveries since the last successful one.",
   "consecutiveFailures": "Consecutive failures",
   "test": "Test",
-  "testHint": "Sends a sample event now. A failed test counts toward the circuit breaker, like a real delivery.",
+  "testHint": "“Test” sends a sample event now. A failed test counts toward the circuit breaker, like a real delivery.",
   "reactivate": "Reactivate",
   "thresholdLink": "Set the failure threshold",
   "delete": "Delete",
   "edit": "Edit",
-  "logs": "Delivery logs",
+  "logs": "Delivery log",
   "form": {
     "titleCreate": "Add webhook",
     "titleEdit": "Edit webhook",
@@ -45,7 +45,7 @@
     "eventsSelected_other": "({{count}} selected)"
   },
   "delivery": {
-    "title": "Delivery logs",
+    "title": "Delivery log",
     "empty": "No deliveries yet",
     "error": "Error",
     "success": "Success",
@@ -91,12 +91,13 @@
     "rejected": "Test ping failed: the receiver answered {{status}}. The full response is in the delivery log."
   },
   "confirmDelete": "Delete webhook \"{{name}}\"?",
-  "confirmDeleteDescription": "This will permanently delete the webhook and all its delivery logs.",
+  "confirmDeleteDescription": "This will permanently delete the webhook and its delivery log.",
   "deleteSuccess": "Webhook deleted",
   "reactivateSuccess": "Webhook reactivated",
   "createSuccess": "Webhook created",
   "updateSuccess": "Webhook updated",
-  "never": "Never",
+  "never": "never",
+  "lastSent": "Last sent: {{when}}",
   "statusActive": "Active",
   "statusFailing": "Failing",
   "unknownError": "Unknown error",
@@ -108,7 +109,7 @@
   "eventsWhileOff": "Events that happen while it is off are not delivered, queued or logged, and Reactivate does not replay them. Deliveries still waiting for a retry when it went off are abandoned the same way — they stay in the delivery log as failed.",
   "settings": {
     "logRetentionDays": "Log retention (days)",
-    "logRetentionDaysDescription": "How long to keep webhook delivery logs.",
+    "logRetentionDaysDescription": "How long to keep entries in the webhook delivery log.",
     "circuitBreakerThreshold": "Circuit breaker threshold",
     "circuitBreakerThresholdDescription": "Auto-disable a webhook after this many consecutive failed attempts. Every attempt counts on its own — the first delivery, each retry and the Test button all feed the same tally."
   },

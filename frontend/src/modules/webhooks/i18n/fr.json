@@ -1,6 +1,6 @@
 {
   "title": "Webhooks",
-  "subtitle": "Notifications HTTP sortantes sur les événements de votre espace de travail.",
+  "subtitle": "Notifications HTTP sortantes sur les événements de votre organisation.",
   "addWebhook": "Ajouter un webhook",
   "noWebhooks": "Aucun webhook configuré",
   "noWebhooksDescription": "Ajoutez un webhook pour envoyer des notifications HTTP lorsque des événements se produisent.",
@@ -12,12 +12,12 @@
   "failuresSinceSuccess_other": "{{count}} livraisons échouées depuis la dernière réussie.",
   "consecutiveFailures": "Échecs consécutifs",
   "test": "Test",
-  "testHint": "Envoie maintenant un événement d'exemple. Un test échoué compte dans le seuil du disjoncteur, comme une vraie livraison.",
+  "testHint": "« Test » envoie tout de suite un événement d’exemple. Un test échoué compte dans le seuil du disjoncteur, comme une vraie livraison.",
   "reactivate": "Réactiver",
   "thresholdLink": "Régler le seuil d'échecs",
   "delete": "Supprimer",
   "edit": "Modifier",
-  "logs": "Journaux de livraison",
+  "logs": "Journal des livraisons",
   "form": {
     "titleCreate": "Ajouter un webhook",
     "titleEdit": "Modifier le webhook",
@@ -45,7 +45,7 @@
     "eventsSelected_other": "({{count}} sélectionnés)"
   },
   "delivery": {
-    "title": "Journaux de livraison",
+    "title": "Journal des livraisons",
     "empty": "Aucune livraison pour l'instant",
     "error": "Erreur",
     "success": "Succès",
@@ -91,25 +91,26 @@
     "rejected": "Échec du ping de test : le destinataire a répondu {{status}}. La réponse complète figure dans le journal des livraisons."
   },
   "confirmDelete": "Supprimer le webhook \"{{name}}\" ?",
-  "confirmDeleteDescription": "Cela supprimera définitivement le webhook et tous ses journaux de livraison.",
+  "confirmDeleteDescription": "Cela supprimera définitivement le webhook et son journal des livraisons.",
   "deleteSuccess": "Webhook supprimé",
   "reactivateSuccess": "Webhook réactivé",
   "createSuccess": "Webhook créé",
   "updateSuccess": "Webhook mis à jour",
-  "never": "Jamais",
+  "never": "jamais",
+  "lastSent": "Dernier envoi : {{when}}",
   "statusActive": "Actif",
   "statusFailing": "En erreur",
   "unknownError": "Erreur inconnue",
   "navigation": {
     "webhooks": "Webhooks"
   },
-  "circuitBreakerWarning_one": "Ce webhook a été automatiquement désactivé après 1 échec consécutif — la cause de la dernière tentative figure dans les journaux de livraison.",
-  "circuitBreakerWarning_other": "Ce webhook a été automatiquement désactivé après {{count}} échecs consécutifs — la cause de la dernière tentative figure dans les journaux de livraison.",
-  "circuitBreakerWarning_many": "Ce webhook a été automatiquement désactivé après {{count}} échecs consécutifs — la cause de la dernière tentative figure dans les journaux de livraison.",
+  "circuitBreakerWarning_one": "Ce webhook a été automatiquement désactivé après 1 échec consécutif — la cause de la dernière tentative figure dans le journal des livraisons.",
+  "circuitBreakerWarning_other": "Ce webhook a été automatiquement désactivé après {{count}} échecs consécutifs — la cause de la dernière tentative figure dans le journal des livraisons.",
+  "circuitBreakerWarning_many": "Ce webhook a été automatiquement désactivé après {{count}} échecs consécutifs — la cause de la dernière tentative figure dans le journal des livraisons.",
   "eventsWhileOff": "Les événements qui surviennent pendant qu'il est désactivé ne sont ni livrés, ni mis en file, ni consignés, et Réactiver ne les rejoue pas. Les livraisons encore en attente d'une nouvelle tentative au moment de la désactivation sont abandonnées de la même façon — elles restent dans le journal des livraisons comme échouées.",
   "settings": {
     "logRetentionDays": "Conservation des journaux (jours)",
-    "logRetentionDaysDescription": "Durée de conservation des journaux de livraison des webhooks.",
+    "logRetentionDaysDescription": "Durée de conservation des entrées du journal des livraisons des webhooks.",
     "circuitBreakerThreshold": "Seuil du disjoncteur",
     "circuitBreakerThresholdDescription": "Désactive automatiquement un webhook après ce nombre d'échecs consécutifs. Chaque tentative compte séparément — la première livraison, chaque nouvelle tentative et le bouton Test alimentent le même compteur."
   },

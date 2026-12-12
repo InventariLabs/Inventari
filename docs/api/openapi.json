@@ -58492,6 +58492,17 @@
             ],
             "title": "Product Template Id"
           },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
           "item_id": {
             "anyOf": [
               {

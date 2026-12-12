@@ -91,7 +91,7 @@ describe("WebhookCard status", () => {
     // The banner's referral opens the log for this endpoint; the icon button
     // in the actions row carries the endpoint name in its accessible name,
     // so the bare label is the banner's alone.
-    fireEvent.click(screen.getByRole("button", { name: "Delivery logs" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delivery log" }));
     expect(onLogs).toHaveBeenCalledTimes(1);
   });
 
