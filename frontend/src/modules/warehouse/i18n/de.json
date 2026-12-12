@@ -1633,7 +1633,7 @@
     "overReceiptTolerance": "Überlieferungstoleranz (%)",
     "overReceiptToleranceDescription": "Wie weit über die erwartete Menge — oder über den Rest einer Bestellposition — eine Annahme ohne die Berechtigung für Annahmen über der Toleranz gehen darf. 0 heißt keine Toleranz: Jede Mehrmenge braucht die Berechtigung.",
     "overReceiptCeiling": "Obergrenze für Überlieferungen (%)",
-    "overReceiptCeilingDescription": "Wie weit über dieselbe Menge hinaus niemand annehmen darf, auch nicht wer über der Toleranz annehmen darf. 0 heißt keine Obergrenze. Eine gesetzte Obergrenze darf nicht unter der Toleranz liegen.",
+    "overReceiptCeilingDescription": "Wie weit über dieselbe Menge hinaus niemand annehmen darf, auch nicht wer über der Toleranz annehmen darf. 0 bedeutet kein Überschuss: Niemand darf mehr als die erwartete Menge annehmen. Ein leeres Feld bedeutet keine Obergrenze. Eine gesetzte Obergrenze darf nicht unter der Toleranz liegen.",
     "scanSessionIdleMinutes": "Ungenutzte Scan-Sitzung freigeben nach (Minuten)",
     "scanSessionIdleMinutesDescription": "Eine Kommissionier- oder Wareneingangssitzung, in der so lange niemand gescannt hat, blockiert ihr Dokument nicht mehr: Das Gescannte bleibt erhalten, und jeder kann sie fortsetzen oder das Dokument abschließen.",
     "moduleTitle": "Konfiguration",

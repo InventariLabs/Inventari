@@ -1633,7 +1633,7 @@
     "overReceiptTolerance": "Over-receipt tolerance (%)",
     "overReceiptToleranceDescription": "How far past the expected quantity — or past what is left on an order line — a receipt may go without the permission to receive over tolerance. 0 means no tolerance: every surplus needs the permission.",
     "overReceiptCeiling": "Over-receipt ceiling (%)",
-    "overReceiptCeilingDescription": "How far past the same quantity nobody may receive, not even someone who may receive over tolerance. 0 means no ceiling. A set ceiling must not be below the tolerance.",
+    "overReceiptCeilingDescription": "How far past the same quantity nobody may receive, not even someone who may receive over tolerance. 0 means no surplus at all: nobody may receive past the expected quantity. Leave the field empty for no ceiling. A set ceiling must not be below the tolerance.",
     "scanSessionIdleMinutes": "Release an idle scanning session after (minutes)",
     "scanSessionIdleMinutesDescription": "A picking or receiving session nobody has scanned in for this long stops holding its document: what was scanned is kept, and anyone can continue it or complete the document.",
     "moduleTitle": "Configuration",

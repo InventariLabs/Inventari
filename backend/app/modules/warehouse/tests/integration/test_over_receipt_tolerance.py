@@ -302,6 +302,117 @@ class TestTheRampAcceptsASurplus:
         )
         assert at_ceiling.status_code == status.HTTP_200_OK, at_ceiling.text
 
+    def test_a_zero_ceiling_refuses_a_surplus_even_for_the_holder(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        doc_org: Organization,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_partner: Partner,
+        doc_template: ProductTemplate,
+        db_session: Session,
+    ) -> None:
+        """0 is a ceiling like the tolerance's 0: no surplus gets past it."""
+        h.set_module_settings(doc_org, 'warehouse', {'over_receipt_ceiling_percent': 0})
+        receiver = _receiver_headers(
+            h, doc_org, may_exceed=True, email='zero-ceiling@example.com'
+        )
+        doc = _create_in_document(
+            client,
+            doc_auth_headers,
+            target_location_id=doc_target_location.id,
+            partner_id=doc_partner.id,
+            template_id=doc_template.id,
+            quantity='3',
+        )
+        confirm_document(client, doc_auth_headers, doc['id'])
+        session = _start_receiving(client, receiver, doc['id'])
+
+        refused = client.post(
+            f'/api/v1/warehouse/documents/{doc["id"]}/receiving/{session["id"]}/short-receive',
+            headers=receiver,
+            json={'line_id': session['lines'][0]['id'], 'received_quantity': '4'},
+            params={'confirm_surplus': 'true'},
+        )
+        assert refused.status_code == status.HTTP_400_BAD_REQUEST, refused.text
+        assert '0% over-receipt ceiling' in refused.text
+        db_session.expire_all()
+        assert _document_line(db_session, doc['id']).done_quantity == Decimal('0')
+
+    def test_an_unreadable_ceiling_reads_as_the_safe_zero(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        doc_org: Organization,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_partner: Partner,
+        doc_template: ProductTemplate,
+    ) -> None:
+        """A value nobody can read must stop a surplus, not wave it through."""
+        h.set_module_settings(
+            doc_org, 'warehouse', {'over_receipt_ceiling_percent': 'not a number'}
+        )
+        receiver = _receiver_headers(
+            h, doc_org, may_exceed=True, email='unreadable-ceiling@example.com'
+        )
+        doc = _create_in_document(
+            client,
+            doc_auth_headers,
+            target_location_id=doc_target_location.id,
+            partner_id=doc_partner.id,
+            template_id=doc_template.id,
+            quantity='3',
+        )
+        confirm_document(client, doc_auth_headers, doc['id'])
+        session = _start_receiving(client, receiver, doc['id'])
+
+        refused = client.post(
+            f'/api/v1/warehouse/documents/{doc["id"]}/receiving/{session["id"]}/short-receive',
+            headers=receiver,
+            json={'line_id': session['lines'][0]['id'], 'received_quantity': '4'},
+            params={'confirm_surplus': 'true'},
+        )
+        assert refused.status_code == status.HTTP_400_BAD_REQUEST, refused.text
+        assert '0% over-receipt ceiling' in refused.text
+
+    def test_an_empty_ceiling_lets_the_holder_record_a_surplus(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        doc_org: Organization,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_partner: Partner,
+        doc_template: ProductTemplate,
+    ) -> None:
+        h.set_module_settings(
+            doc_org, 'warehouse', {'over_receipt_ceiling_percent': None}
+        )
+        receiver = _receiver_headers(
+            h, doc_org, may_exceed=True, email='no-ceiling@example.com'
+        )
+        doc = _create_in_document(
+            client,
+            doc_auth_headers,
+            target_location_id=doc_target_location.id,
+            partner_id=doc_partner.id,
+            template_id=doc_template.id,
+            quantity='3',
+        )
+        confirm_document(client, doc_auth_headers, doc['id'])
+        session = _start_receiving(client, receiver, doc['id'])
+
+        resp = client.post(
+            f'/api/v1/warehouse/documents/{doc["id"]}/receiving/{session["id"]}/short-receive',
+            headers=receiver,
+            json={'line_id': session['lines'][0]['id'], 'received_quantity': '4'},
+            params={'confirm_surplus': 'true'},
+        )
+        assert resp.status_code == status.HTTP_200_OK, resp.text
+        assert resp.json()['received_quantity'] == pytest.approx(4)
+
 
 @pytest.mark.integration
 class TestCompletionWeighsAnExplicitSurplus:

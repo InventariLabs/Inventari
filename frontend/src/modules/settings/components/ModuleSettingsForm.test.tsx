@@ -482,6 +482,79 @@ describe("ModuleSettingsForm — a number outside its bounds", () => {
   });
 });
 
+describe("ModuleSettingsForm — a nullable number", () => {
+  const ceilingSchema: ModuleSettingsSchema = {
+    type: "object",
+    properties: {
+      over_receipt_ceiling_percent: {
+        type: "number",
+        nullable: true,
+        default: null,
+        minimum: 0,
+        maximum: 1000,
+        title: "Over-receipt ceiling",
+      },
+    },
+  };
+
+  it("shows an unset ceiling as an empty box, not as 0", () => {
+    renderForm(
+      <ModuleSettingsForm
+        moduleName="warehouse"
+        schema={ceilingSchema}
+        initialValues={{}}
+      />,
+    );
+
+    expect(
+      screen.getByTestId("field-over_receipt_ceiling_percent"),
+    ).toHaveValue(null);
+    expect(screen.queryByText(/Enter a number/)).not.toBeInTheDocument();
+  });
+
+  it("saves 0 as the number a person typed", async () => {
+    vi.clearAllMocks();
+    renderForm(
+      <ModuleSettingsForm
+        moduleName="warehouse"
+        schema={ceilingSchema}
+        initialValues={{}}
+      />,
+    );
+    fireEvent.change(screen.getByTestId("field-over_receipt_ceiling_percent"), {
+      target: { value: "0" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+
+    await waitFor(() =>
+      expect(updateSettings).toHaveBeenCalledWith("warehouse", {
+        over_receipt_ceiling_percent: 0,
+      }),
+    );
+  });
+
+  it("saves a cleared box as null, the no-ceiling answer", async () => {
+    vi.clearAllMocks();
+    renderForm(
+      <ModuleSettingsForm
+        moduleName="warehouse"
+        schema={ceilingSchema}
+        initialValues={{ over_receipt_ceiling_percent: 50 }}
+      />,
+    );
+    fireEvent.change(screen.getByTestId("field-over_receipt_ceiling_percent"), {
+      target: { value: "" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+
+    await waitFor(() =>
+      expect(updateSettings).toHaveBeenCalledWith("warehouse", {
+        over_receipt_ceiling_percent: null,
+      }),
+    );
+  });
+});
+
 describe("ModuleSettingsForm — a setting about another module", () => {
   const gated: ModuleSettingsSchema = {
     type: "object",

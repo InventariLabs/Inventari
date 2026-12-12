@@ -1633,7 +1633,7 @@
     "overReceiptTolerance": "Tolerancia de sobre-recepción (%)",
     "overReceiptToleranceDescription": "Cuánto puede superar una recepción la cantidad esperada — o lo que queda de una línea de pedido — sin el permiso de recibir por encima de la tolerancia. 0 significa sin tolerancia: todo excedente necesita el permiso.",
     "overReceiptCeiling": "Límite de sobre-recepción (%)",
-    "overReceiptCeilingDescription": "Cuánto por encima de la misma cantidad nadie puede recibir, ni siquiera quien puede recibir por encima de la tolerancia. 0 significa sin límite. Un límite fijado no puede ser inferior a la tolerancia.",
+    "overReceiptCeilingDescription": "Cuánto por encima de la misma cantidad nadie puede recibir, ni siquiera quien puede recibir por encima de la tolerancia. 0 significa ningún excedente: nadie puede recibir por encima de la cantidad esperada. Dejar el campo vacío significa sin límite. Un límite fijado no puede ser inferior a la tolerancia.",
     "scanSessionIdleMinutes": "Liberar una sesión de escaneo inactiva tras (minutos)",
     "scanSessionIdleMinutesDescription": "Una sesión de preparación o recepción en la que nadie ha escaneado durante este tiempo deja de bloquear su documento: lo escaneado se conserva, y cualquiera puede continuarla o completar el documento.",
     "moduleTitle": "Configuración",

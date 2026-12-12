@@ -34,7 +34,7 @@ def test_the_ceiling_alone_is_judged_against_the_saved_tolerance(
         headers=doc_auth_headers,
         json={
             'over_receipt_tolerance_percent': 30,
-            'over_receipt_ceiling_percent': 0,
+            'over_receipt_ceiling_percent': None,
         },
     )
     assert saved.status_code == status.HTTP_200_OK, saved.text
@@ -54,8 +54,41 @@ def test_no_ceiling_lets_any_tolerance_stand(
         headers=doc_auth_headers,
         json={
             'over_receipt_tolerance_percent': 50,
-            'over_receipt_ceiling_percent': 0,
+            'over_receipt_ceiling_percent': None,
         },
     )
 
     assert resp.status_code == status.HTTP_200_OK, resp.text
+
+
+def test_a_zero_ceiling_admits_no_tolerance(
+    client: TestClient, doc_auth_headers: dict[str, str]
+) -> None:
+    """0 means no surplus, the same 0 the tolerance reads, so it allows no tolerance."""
+    resp = client.put(
+        URL,
+        headers=doc_auth_headers,
+        json={
+            'over_receipt_tolerance_percent': 10,
+            'over_receipt_ceiling_percent': 0,
+        },
+    )
+
+    assert resp.status_code == status.HTTP_400_BAD_REQUEST, resp.text
+    assert 'tolerance (10%) is above the ceiling (0%)' in resp.text
+
+
+def test_an_empty_ceiling_is_saved_as_the_value_it_means(
+    client: TestClient, doc_auth_headers: dict[str, str]
+) -> None:
+    """The screen's blank field round-trips as null, not as 0."""
+    saved = client.put(
+        URL,
+        headers=doc_auth_headers,
+        json={'over_receipt_ceiling_percent': None},
+    )
+    assert saved.status_code == status.HTTP_200_OK, saved.text
+
+    read = client.get(URL, headers=doc_auth_headers)
+    assert read.status_code == status.HTTP_200_OK, read.text
+    assert read.json()['settings']['over_receipt_ceiling_percent'] is None
