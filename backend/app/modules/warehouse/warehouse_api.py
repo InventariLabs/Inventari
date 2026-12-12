@@ -68,12 +68,7 @@ from .document_value_service import (
 from .document_workflow_service import confirm_document, create_document
 from .line_remainder_owners import register_line_remainder_owner
 from .models import Document, DocumentLine, DocumentStatus, PutawayCapacity
-from .partner_settlement import (
-    PartnerSettlementCreate,
-    records_on_places_async,
-    settle_with_partner_async,
-    settled_places_async,
-)
+from .partner_settlement import records_on_places_async, settled_places_async
 from .partner_settlement_bookers import (
     PostDispatch,
     register_partner_settlement_booker,
@@ -382,25 +377,6 @@ class WarehouseAPI:
         """
 
         register_partner_settlement_booker(module, booker)
-
-    async def settle_with_partner_async(
-        self,
-        db: AsyncSession,
-        org_id: UUID,
-        data: PartnerSettlementCreate,
-        user_id: UUID,
-        *,
-        post_key: str | None = None,
-    ) -> Document:
-        """Settle what sold at a partner's place, as the warehouse's own door does.
-
-        ``post_key`` names one press: sent again, it answers the dispatch the
-        first one posted. Flushes; the caller commits.
-        """
-
-        return await settle_with_partner_async(
-            db, org_id, data, user_id, post_key=post_key
-        )
 
     async def records_at_partner_place_async(
         self, db: AsyncSession, org_id: UUID, partner_id: UUID, location_id: UUID

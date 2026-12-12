@@ -132,7 +132,7 @@ function renderWithin(element: React.ReactElement) {
 }
 
 beforeEach(() => {
-  signInWith(["sales:read", "sales:write", "sales:margin"]);
+  signInWith(["sales:read", "sales:margin", "warehouse:write"]);
   withModules("sales", "warehouse", "partners");
 });
 
@@ -224,6 +224,24 @@ describe("the goods at a partner", () => {
       ],
     });
     expect(press).toBeTruthy();
+  });
+
+  it("offers no settling to who may not write in the warehouse", async () => {
+    signInWith(["sales:read", "sales:write"]);
+    server.use(
+      http.get("/api/v1/sales/partners/:id/held", () =>
+        HttpResponse.json(held(null)),
+      ),
+    );
+    renderWithin(<GoodsAtPartner partnerId={PARTNER_ID} />);
+
+    expect(
+      await screen.findByRole("table", { name: "Goods at the partner" }),
+    ).toHaveTextContent("Raspberry syrup");
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Settle what sold" }),
+    ).not.toBeInTheDocument();
   });
 
   it("stands on the partner's Sales tab", async () => {

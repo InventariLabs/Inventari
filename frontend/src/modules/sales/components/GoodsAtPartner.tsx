@@ -115,7 +115,8 @@ function HeldCard({
 }) {
   const { t } = useTranslation("sales");
   const money = useMoney();
-  const canWrite = useCanWrite("sales");
+  // Settling and bringing goods both go through the warehouse's doors.
+  const canWrite = useCanWrite("warehouse");
   const settle = useSettle();
   // One press, one key: a retry of the same press settles once.
   const press = useRef<string | null>(null);

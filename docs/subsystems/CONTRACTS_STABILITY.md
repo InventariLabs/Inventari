@@ -250,7 +250,6 @@ when one is missing.
 | `cancel_document_async` | experimental | cancel a document your module created that is not completed, releasing what it holds |
 | `register_line_remainder_owner` | stable | keep the unshipped rest of your lines on your order instead of a backorder — the claim receives `DocumentLineToPostDTO` |
 | `register_partner_settlement_booker` | experimental | while your module is on for an organization, book what sold at a partner's place yourself: you are given the dispatch as the warehouse would post it and the call that posts it |
-| `settle_with_partner_async` | experimental | settle what sold at a partner's place, as the warehouse's own endpoint does; returns the posted dispatch |
 | `records_at_partner_place_async` | experimental | what the records hold at a partner's place, per product, in a batch that may leave |
 | `create_document_draft_async` | experimental | the same, left as a draft |
 | `set_module_meta_data_async` | experimental | keep your module's own fields on a document or a line, under its name in `meta_data` — see `CROSS_MODULE_EXTENSION.md` Pattern 4 |
