@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Jeden wygląd — ustawienia, ładowanie, błąd, pusta lista, komunikat</title>
+    <link rel="stylesheet" href="kit.css" />
+  </head>
+  <body>
+    <div class="doc">
+      <header>
+        <h1>Ustawienia i stany: ładowanie, błąd, pusto, komunikat</h1>
+        <p>„Dziś” to zrzut prawdziwych ekranów, „cel” to rysunek z komponentów aplikacji.</p>
+        <nav>
+          <a href="index.html">← Spis</a>
+          <a href="#ustawienia">9. Strona ustawień</a>
+          <a href="#stany">10. Ładowanie, błąd, pusto</a>
+          <a href="#komunikat">11. Komunikat</a>
+          <a href="#mapa">12. Zestaw komponentów</a>
+        </nav>
+      </header>
+
+      <!-- ===================== 9. SETTINGS ===================== -->
+      <section class="pat" id="ustawienia">
+        <h2>9. Strona ustawień — <code>SettingsPage</code></h2>
+        <p class="cap">
+          <b>Dziś:</b> sześć ustawień sześciu modułów ma sześć układów i trzy
+          modele zapisu: Magazyn — lista sekcji z lewej i pola zapisujące się
+          same; Zamówienia zakupu — jedna karta z własnym przyciskiem „Zapisz
+          ustawienia”; Sprzęt — trzy karty bez widocznego zapisu; ustawienia
+          ogólne aplikacji — dwa osobne „Zapisz” na jednej stronie (a §11.9
+          zabrania zapisu na fragment); Produkcja — przełącznik zapisujący się
+          od razu z uwagą o tym w opisie; Przepisy — przełączniki w niebieskim
+          kolorze systemowym.
+        </p>
+        <div class="cell">
+          <div class="label now">Dziś — Magazyn, Zamówienia zakupu, Sprzęt, Ogólne, Produkcja, Przepisy</div>
+          <img class="today" src="today/settings.jpg" alt="Sześć stron ustawień" />
+        </div>
+        <p class="cap" style="margin-top: 20px">
+          <b>Cel:</b> sekcje nazwane, jedna na ekranie, lista sekcji z lewej (na
+          telefonie przewijane zakładki). Jeden model zapisu na stronie: tu
+          „Zapisz wszystko” — pasek zapisu pojawia się na dole tylko wtedy, gdy
+          coś zmieniono, z „Odrzuć”. Wiersz ustawienia: nazwa i jedno zdanie
+          wyjaśnienia po lewej, kontrolka po prawej. Linki do innych ekranów
+          to osobny rząd „Powiązane ekrany” na końcu sekcji, nie karta wśród
+          pól. Rzadko zmieniane ustawienia w zamkniętym „Zaawansowane”. Przełącznik
+          to zawsze <code>Checkbox</code>/<code>Switch</code> aplikacji (zielony), nigdy natywny.
+          <i>Pożyczone:</i> Atlassian/Polaris — ustawienia z listą sekcji po lewej
+          i pasek zapisu przy zmianie; Primer — wzorzec „Saving”: jeden model zapisu
+          na stronie.
+        </p>
+        <div class="row">
+          <div class="cell">
+            <div class="label target">Cel — desktop (moduł Produkcja, zmieniono jedno pole)</div>
+            <div class="board desk">
+              <div class="top"><span class="logo">Inventari <small>dla domu</small></span><span class="mod">Produkcja ▾</span><span class="grow"></span><span class="ava">A</span></div>
+              <div class="mbar"><span>Receptury</span><span>Partie</span><span>Plan</span><span class="on">Ustawienia</span></div>
+              <div class="page" style="min-height: 520px">
+                <div class="ph"><div><h1>Ustawienia produkcji</h1><p>Co oznacza wynik i jak produkcja traktuje braki</p></div></div>
+                <div class="set">
+                  <div class="sec"><span class="on">Wynik i koszt</span><span>Braki</span><span>Etykiety</span><span>Zaawansowane</span></div>
+                  <div class="stack">
+                    <div class="card"><div class="cb">
+                      <div class="line"><div>Z czym porównujemy wynik<small>Marża albo oszczędność względem sklepu.</small></div><span class="seg"><span>Oszczędność</span><span class="on">Marża</span></span></div>
+                      <div class="line"><div>Cena godziny własnej pracy<small>Zero oznacza, że praca nic nie kosztuje.</small></div><div class="inp focus" style="width: 160px; justify-content: space-between"><span>42,00</span><span class="unit">USD / godz.</span></div></div>
+                      <div class="line"><div>Policz koszt receptury<small>Pokazuj rozbicie kosztów w widoku receptury.</small></div><span class="sw"></span></div>
+                    </div>
+                    <div class="cb"><div class="rel"><span>Powiązane ekrany:</span><a href="#">Plan produkcji</a><a href="#">Receptury</a></div></div></div>
+                    <div class="savebar"><span>Masz niezapisane zmiany.</span><div class="acts"><button class="btn o">Odrzuć</button><button class="btn p">Zapisz</button></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row" style="margin-top: 16px">
+          <div class="cell">
+            <div class="label target">Cel — telefon</div>
+            <div class="board phone">
+              <div class="top"><span>‹</span><span class="mod">Produkcja ▾</span><span class="grow"></span><span class="ava">A</span></div>
+              <div class="page">
+                <div class="ph"><div><h1>Ustawienia produkcji</h1></div></div>
+                <span class="seg"><span class="on">Wynik i koszt</span><span>Braki</span><span>Etykiety</span></span>
+                <div class="card"><div class="cb">
+                  <div class="line"><div>Z czym porównujemy wynik<small>Marża albo oszczędność.</small></div><span class="seg"><span>Oszcz.</span><span class="on">Marża</span></span></div>
+                  <div class="line"><div>Policz koszt receptury<small>W widoku receptury.</small></div><span class="sw"></span></div>
+                </div></div>
+              </div>
+              <div class="savebar" style="position: absolute; left: 12px; right: 12px; bottom: 68px"><span>Niezapisane zmiany</span><div class="acts"><button class="btn o">Odrzuć</button><button class="btn p">Zapisz</button></div></div>
+              <div class="bnav"><span>Receptury</span><span>Partie</span><span><b>Ustawienia</b></span><span>Więcej</span></div>
+            </div>
+          </div>
+        </div>
+        <p class="cap guide" style="margin-top: 12px">
+          <b>Zgodne z wytycznymi</b> (§11.9, §2.14a): to ich zapis, wreszcie z
+          jednym komponentem. Do §11.9 dochodzi: „strona ustawień jest składana
+          z <code>SettingsPage</code>; moduł podaje sekcje i pola, komponent rysuje
+          listę sekcji, pasek zapisu i rząd powiązanych ekranów”.
+        </p>
+      </section>
+
+      <!-- ===================== 10. STATES ===================== -->
+      <section class="pat" id="stany">
+        <h2>10. Ładowanie, błąd, pusto — <code>QueryResult</code> i <code>EmptyState</code></h2>
+        <p class="cap">
+          <b>Dziś:</b> ładowanie ma trzy twarze: napis „ŁADOWANIE PRODUKTÓW…”
+          wielkimi literami w pustej karcie (Produkty), sam obracający się
+          znaczek (Partnerzy, Wypożyczenia) i znaczek z napisem (Produkcja).
+          Błąd listy to „Wystąpił błąd” (Produkty, Wypożyczenia), „Nie udało
+          się wczytać partii” (Produkcja) albo — gdy padnie odpowiedź o modułach
+          — ekran „Część aplikacji nie załadowała się” zamiast strony.
+          Pusta lista bywa <code>EmptyState</code> z tytułem, opisem i akcją, a bywa
+          samym zdaniem na środku (Szablony dokumentów, Wyniki w modalu zakupów,
+          15 miejsc w 13 plikach ośmiu modułów).
+        </p>
+        <div class="pair">
+          <div class="cell">
+            <div class="label now">Dziś — błąd (Produkty, Produkcja, Wypożyczenia, Partnerzy) i ładowanie (Produkty, Partnerzy, Produkcja) tej samej listy</div>
+            <img class="today" src="today/states.jpg" alt="Błąd i ładowanie list" />
+          </div>
+          <div class="cell">
+            <div class="label now">Dziś — pusta lista: Szablony dokumentów (zdanie bez tytułu), Etykiety, Zarchiwizowane miejsca, Webhooki</div>
+            <img class="today" src="today/empty.jpg" alt="Puste listy" />
+          </div>
+        </div>
+        <p class="cap" style="margin-top: 20px">
+          <b>Cel:</b> trzy stany jednej listy rysuje <code>QueryResult</code> w jednej
+          ramce tej samej wysokości, żeby strona nie skakała. <b>Ładowanie</b> to
+          szkielet kształtu listy (wiersze lub karty), z jednym komunikatem dla
+          czytnika ekranu, bez napisu i bez znaczka; ruch 1,2 s, wyłączony
+          przy „ogranicz ruch”. <b>Błąd</b> pokazuje tytuł nazywający, czego nie
+          udało się wczytać, jedno zdanie, co dalej, i „Spróbuj ponownie”;
+          nie zastępuje strony, tylko jej treść (nagłówek i pasek listy zostają).
+          <b>Pusto</b> ma ikonę, tytuł (nazywa brak), opis (osobne zdanie) i akcję
+          tam, gdzie czytelnik może ją wykonać; pusta lista po filtrze mówi
+          „Nic nie pasuje” i daje „Wyczyść filtry”.
+          <i>Pożyczone:</i> Primer — „zastąp ładującą się treść ogólnym
+          kształtem; jedno ogłoszenie dla całej kolekcji szkieletów”; Carbon — stany
+          puste to ikona, tytuł, opis i jedna akcja.
+        </p>
+        <div class="row">
+          <div class="cell">
+            <div class="label target">Cel — ładowanie (szkielet)</div>
+            <div class="board" style="width: 420px; padding: 16px">
+              <div class="tbl"><table><thead><tr><th><div class="sk" style="width: 80px; height: 10px"></div></th><th><div class="sk" style="width: 60px; height: 10px"></div></th><th></th></tr></thead>
+                <tbody>
+                  <tr><td><div class="sk" style="width: 120px"></div></td><td><div class="sk" style="width: 70px"></div></td><td><div class="sk" style="width: 40px"></div></td></tr>
+                  <tr><td><div class="sk" style="width: 100px"></div></td><td><div class="sk" style="width: 90px"></div></td><td><div class="sk" style="width: 40px"></div></td></tr>
+                  <tr><td><div class="sk" style="width: 140px"></div></td><td><div class="sk" style="width: 60px"></div></td><td><div class="sk" style="width: 40px"></div></td></tr>
+                </tbody></table></div>
+            </div>
+          </div>
+          <div class="cell">
+            <div class="label target">Cel — błąd z ponowieniem</div>
+            <div class="board" style="width: 420px; padding: 16px">
+              <div class="card"><div class="state err"><div class="ico">!</div><h3>Nie udało się wczytać produktów</h3><p>Sprawdź połączenie i spróbuj jeszcze raz. Twoje dane są bezpieczne.</p><button class="btn o">Spróbuj ponownie</button></div></div>
+            </div>
+          </div>
+          <div class="cell">
+            <div class="label target">Cel — pusto z akcją</div>
+            <div class="board" style="width: 420px; padding: 16px">
+              <div class="card"><div class="state"><div class="ico">▦</div><h3>Nie ma jeszcze szablonów</h3><p>Dokumenty PDF drukują się z wbudowanych układów. Skopiuj go, żeby zmienić wygląd, albo dodaj własny.</p><div class="acts"><button class="btn o">Zobacz wbudowane układy</button><button class="btn p">+ Dodaj szablon</button></div></div></div>
+            </div>
+          </div>
+          <div class="cell">
+            <div class="label target">Cel — po filtrze</div>
+            <div class="board" style="width: 420px; padding: 16px">
+              <div class="card"><div class="state"><div class="ico">⌕</div><h3>Nic nie pasuje</h3><p>Zmień szukaną frazę albo zdejmij filtry.</p><button class="btn o">Wyczyść filtry</button></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="row" style="margin-top: 16px">
+          <div class="cell">
+            <div class="label target">Cel — błąd na telefonie (nagłówek i pasek listy zostają)</div>
+            <div class="board phone" style="min-height: 460px">
+              <div class="top"><span>‹</span><span class="mod">Produkcja ▾</span><span class="grow"></span><span class="ava">A</span></div>
+              <div class="page"><div class="ph"><div><h1>Partie</h1></div><div class="acts"><button class="btn p">+ Nowa partia</button></div></div>
+                <div class="lcb"><div class="r1"><div class="inp ph0 search">⌕ Szukaj</div></div></div>
+                <div class="card"><div class="state err"><div class="ico">!</div><h3>Nie udało się wczytać partii</h3><p>Sprawdź połączenie i spróbuj jeszcze raz.</p><button class="btn o">Spróbuj ponownie</button></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="cap guide" style="margin-top: 12px">
+          <b>Zgodne z wytycznymi</b> (§11.7, §13.4); brakuje w nich tylko
+          szkieletu zamiast napisu („Ładowanie…”) i reguły, że błąd nie
+          zastępuje całej strony. Proponuję dopisać obie do §13.4.
+        </p>
+      </section>
+
+      <!-- ===================== 11. TOAST ===================== -->
+      <section class="pat" id="komunikat">
+        <h2>11. Komunikat — jeden <code>AppToaster</code></h2>
+        <p class="cap">
+          <b>Dziś:</b> komunikat rysuje jedna wspólna warstwa; różnią się jego
+          teksty i to, czy jest cofnięcie. 576 wywołań <code>toast.*</code> w 183
+          plikach modułów pisze swoje zdania, a <code>runWithToast</code> (jedno miejsce na
+          tekst sukcesu i błędu) użyły tylko dwa moduły (13 wywołań w 4 plikach).
+        </p>
+        <p class="cap">
+          <b>Cel:</b> sukces — jedno zdanie z rzeczą i czynnością w czasie
+          przeszłym („Zapisano partię”), błąd — to, co się nie udało, i co zrobić,
+          z przyciskiem tylko wtedy, gdy ma sens („Spróbuj ponownie”); cofnięcie
+          dla czynności odwracalnych. Ruch wejścia 200 ms, 5 s widoczności,
+          nie przysłania dolnej nawigacji na telefonie, ogłaszany czytnikom
+          (<code>role="status"</code>; błąd — <code>role="alert"</code>).
+        </p>
+        <div class="row">
+          <div class="cell">
+            <div class="label target">Cel — sukces z cofnięciem i błąd z ponowieniem</div>
+            <div class="board" style="width: 640px; height: 200px">
+              <div class="toast" style="bottom: 96px"><span>Zapisano partię DAMSON-A</span><button class="btn">Cofnij</button></div>
+              <div class="toast" style="bottom: 32px; background: #7f1d1d"><span>Nie udało się zapisać partii</span><button class="btn" style="color: #fecaca">Spróbuj ponownie</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== 12. KIT ===================== -->
+      <section class="pat" id="mapa">
+        <h2>12. Zestaw komponentów (dla nowego modułu)</h2>
+        <p class="cap">
+          Nowy moduł składa ekrany z tych elementów i nie rysuje własnych.
+          Kolumna „istnieje?” mówi, czy komponent jest już w
+          <code>frontend/src/components/ui</code>.
+        </p>
+        <table class="kit">
+          <thead><tr><th>Wzorzec</th><th>Komponent</th><th>Istnieje?</th><th>Właściwości niosące uprawnione różnice</th><th>Sekcja wytycznych</th></tr></thead>
+          <tbody>
+            <tr><td>Nagłówek strony</td><td><code>ModulePage</code> (opakowanie na <code>useModulePageHeader</code> i <code>PageHeader</code>)</td><td>połowicznie</td><td><code>title</code>, <code>subtitle</code>, <code>backTo</code>, <code>status</code>, <code>actions</code> (jedna <code>primary</code>, <code>secondary[]</code>, <code>overflow[]</code>) — wysokość przycisków zablokowana</td><td>§2.6, §11.3–11.4</td></tr>
+            <tr><td>Strona z listą</td><td><code>ListPage</code> (<code>ModulePage</code> + <code>ListControlBar</code> + <code>DataList</code> + stany)</td><td>nie</td><td><code>columns</code>, <code>filters</code>, <code>rowActions</code>, <code>emptyState</code>, <code>pageSize</code>, <code>virtualize</code></td><td>§2.7, §11.1, §11.6–11.7, §14.1 (nowe)</td></tr>
+            <tr><td>Tabela / karty</td><td><code>DataTable</code> + <code>RecordCard</code> (z jednego opisu kolumn)</td><td>nie (jest <code>Table</code>, <code>Th</code>, <code>TableOrCards</code>)</td><td><code>columns[]</code> z <code>kind</code>: <code>text</code>, <code>money</code>, <code>quantity</code>, <code>date</code>, <code>status</code>, <code>actions</code>; <code>stickyFirst</code></td><td>§2.13, §14.1, §14.1a–b</td></tr>
+            <tr><td>Wiersz: akcje</td><td><code>RowActions</code> (najwyżej dwie widoczne, reszta <code>ActionMenu</code>)</td><td>połowicznie (<code>ActionMenu</code>)</td><td><code>primary</code>, <code>items[]</code>, <code>destructive</code></td><td>§2.13a–b</td></tr>
+            <tr><td>Strona rekordu</td><td><code>DetailPage</code> (nagłówek + zakładki + karta główna + panel boczny)</td><td>nie</td><td><code>tabs</code>, <code>aside</code>, <code>sections</code></td><td>§11.8 (zmiana)</td></tr>
+            <tr><td>Okno z formularzem</td><td><code>Sheet</code> + <code>SheetActions</code> (+ miejsce na akcję niszczącą)</td><td>tak</td><td><code>destructive</code> (wymaga decyzji A/B)</td><td>§4.3, §13.3</td></tr>
+            <tr><td>Strona ustawień</td><td><code>SettingsPage</code> (+ <code>SettingsSaveBar</code>, <code>RelatedScreens</code>)</td><td>połowicznie</td><td><code>sections[]</code>, <code>related[]</code>, <code>advanced</code></td><td>§11.9</td></tr>
+            <tr><td>Ładowanie / błąd / pusto</td><td><code>QueryResult</code> + <code>ListSkeleton</code> + <code>EmptyState</code></td><td>tak (brak szkieletu listy)</td><td><code>skeleton</code>, <code>errorTitle</code>, <code>emptyState</code></td><td>§11.7, §13.4</td></tr>
+            <tr><td>Potwierdzenie</td><td><code>ConfirmDialog</code> + <code>useConfirmDialog</code></td><td>tak</td><td><code>consequence</code>, <code>undo</code></td><td>§2.13a</td></tr>
+            <tr><td>Odznaka statusu</td><td><code>StatusBadge</code> / <code>Badge</code> — jedna wielkość</td><td>tak</td><td><code>status</code> → kolor i słowo z jednego miejsca</td><td>§1.2 (zmiana), §2.4, §13.2</td></tr>
+            <tr><td>Kwota, ilość, data</td><td><code>MoneyCell</code>, <code>QuantityCell</code>, <code>DateCell</code></td><td>nie (są funkcje formatujące)</td><td><code>currency</code>, <code>unit</code>, <code>relative</code></td><td>§14 (nowe)</td></tr>
+            <tr><td>Komunikat</td><td><code>runWithToast</code> + <code>AppToaster</code></td><td>tak</td><td><code>undo</code></td><td>§13.1</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+  </body>
+</html>

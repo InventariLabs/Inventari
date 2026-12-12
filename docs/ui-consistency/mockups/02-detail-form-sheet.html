@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Jeden wygląd — strona rekordu, formularz, okno, czynność niszcząca</title>
+    <link rel="stylesheet" href="kit.css" />
+  </head>
+  <body>
+    <div class="doc">
+      <header>
+        <h1>Strona rekordu, formularz, okno i czynność niszcząca</h1>
+        <p>„Dziś” to zrzut prawdziwych ekranów, „cel” to rysunek z komponentów aplikacji.</p>
+        <nav>
+          <a href="index.html">← Spis</a>
+          <a href="#rekord">5. Strona rekordu</a>
+          <a href="#formularz">6. Formularz</a>
+          <a href="#okno">7. Okno z formularzem</a>
+          <a href="#niszczaca">8. Czynność niszcząca</a>
+        </nav>
+      </header>
+
+      <!-- ===================== 5. DETAIL ===================== -->
+      <section class="pat" id="rekord">
+        <h2>5. Strona rekordu — <code>DetailPage</code></h2>
+        <p class="cap">
+          <b>Dziś:</b> dla strony rekordu nie ma wspólnego komponentu, więc
+          dwanaście stron (produkt, zamówienie zakupu, zasób, rezerwacja,
+          przepis w dwóch modułach, partner, dokument, lista zakupów, partia,
+          inwentaryzacja) układa nagłówek po swojemu: raz tytuł z odznaką i
+          podtytułem, raz tytuł „Rezerwacja” i dopiero pod nim nazwisko; akcje
+          to pięć przycisków z tekstem, trzy przyciski z ikoną, albo jeden;
+          „Usuń” czerwonym tekstem na prawo od przycisku głównego albo
+          czerwonym koszem między ikonami; zakładki raz po lewej, raz na
+          środku, raz z ikonami.
+        </p>
+        <div class="cell">
+          <div class="label now">Dziś — Produkt, Zamówienie zakupu, Zasób, Rezerwacja</div>
+          <img class="today" src="today/detail.jpg" alt="Cztery strony rekordu" />
+        </div>
+        <p class="cap" style="margin-top: 20px">
+          <b>Cel:</b> strzałka powrotu (do listy-rodzica), tytuł, odznaka statusu,
+          podtytuł; akcje po prawej — jedna główna na skraju, drugorzędne przed
+          nią, reszta w „⋯” (tam też czynność niszcząca). Pod nagłówkiem jedna
+          odmiana zakładek (pigułki, po lewej). Treść: karta główna z siatką
+          „etykieta → wartość” w dwóch kolumnach i panel boczny 320 px
+          (powiązane, historia), pod nim na telefonie. Akcje, które zmieniają
+          jedną sekcję, zostają w tej sekcji. <i>Pożyczone:</i> Odoo — widok
+          formularza: pasek stanu u góry, akcje pod tytułem, powiązane w
+          zakładkach; Primer — <code>PageHeader</code> z jednym zestawem akcji.
+        </p>
+        <div class="row">
+          <div class="cell">
+            <div class="label target">Cel — desktop</div>
+            <div class="board desk">
+              <div class="top"><span class="logo">Inventari <small>dla domu</small></span><span class="mod">Zamówienia zakupu ▾</span><span class="grow"></span><span class="ava">A</span></div>
+              <div class="mbar"><span class="on">Zamówienia zakupu</span><span>Szablony</span><span>Ceny dostawców</span><span>Reguły uzupełniania</span><span>Ustawienia</span></div>
+              <div class="page">
+                <div class="ph">
+                  <div class="title"><span class="back">←</span><div><div class="title"><h1>PO/2026/001</h1><span class="badge b-mute">Szkic</span></div><p>Northgate IT Distribution</p></div></div>
+                  <div class="acts"><button class="btn o">Edytuj</button><button class="btn ic o" aria-label="Więcej">⋯</button><button class="btn p">Potwierdź</button></div>
+                </div>
+                <span class="tabs"><span class="on">Przegląd</span><span>Pozycje</span><span>Przyjęcia</span><span>Historia</span></span>
+                <div class="cols">
+                  <div class="stack">
+                    <div class="card"><div class="ch"><h2>Szczegóły</h2></div><div class="cb"><div class="dl"><div><span>Dostawca</span><b>Northgate IT Distribution</b></div><div><span>Planowana data</span><b>16.12.2026</b></div><div><span>Wartość brutto</span><b>16 800,00 USD</b></div><div><span>Utworzono</span><b>09.12.2026</b></div></div></div></div>
+                    <div class="card"><div class="ch"><h2>1 pozycja</h2><button class="btn o">+ Dodaj pozycję</button></div>
+                      <div class="tbl" style="border: 0; border-radius: 0"><table><thead><tr><th>Produkt</th><th class="num">Ilość</th><th class="num">Cena netto</th><th class="num">Suma</th></tr></thead><tbody><tr><td><span class="main">Dell Latitude 5540</span></td><td class="num">4<span class="unit">szt.</span></td><td class="num">4 200,00 USD</td><td class="num"><b>16 800,00 USD</b></td></tr></tbody></table></div></div>
+                  </div>
+                  <div class="stack">
+                    <div class="card"><div class="ch"><h2>Postęp</h2></div><div class="cb"><div class="line"><span>Szkic</span><span class="badge b-info">Teraz</span></div><div class="line"><span class="hint">Potwierdzone</span><span class="hint">—</span></div><div class="line"><span class="hint">Zakończone</span><span class="hint">—</span></div></div></div>
+                    <div class="card"><div class="ch"><h2>Powiązane przyjęcia</h2></div><div class="cb hint">Nie ma jeszcze przyjęć.</div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row" style="margin-top: 16px">
+          <div class="cell">
+            <div class="label target">Cel — telefon</div>
+            <div class="board phone">
+              <div class="top"><span>‹</span><span class="mod">Zamówienia zakupu ▾</span><span class="grow"></span><span class="ava">A</span></div>
+              <div class="page">
+                <div class="ph">
+                  <div class="title"><div><div class="title"><h1>PO/2026/001</h1><span class="badge b-mute">Szkic</span></div><p>Northgate IT Distribution</p></div></div>
+                  <div class="acts"><button class="btn ic o" aria-label="Więcej">⋯</button><button class="btn o">Edytuj</button><button class="btn p">Potwierdź</button></div>
+                </div>
+                <span class="tabs" style="max-width: 100%; overflow-x: auto"><span class="on">Przegląd</span><span>Pozycje</span><span>Przyjęcia</span></span>
+                <div class="card"><div class="ch"><h2>Szczegóły</h2></div><div class="cb"><div class="dl"><div><span>Dostawca</span><b>Northgate IT Distribution</b></div><div><span>Planowana data</span><b>16.12.2026</b></div><div><span>Wartość brutto</span><b>16 800,00 USD</b></div></div></div></div>
+                <div class="rc"><div class="l1"><b>Dell Latitude 5540</b><span class="fig">16 800,00 USD</span></div><span class="meta">4 szt. × 4 200,00 USD</span></div>
+              </div>
+              <div class="bnav"><span><b>Zamówienia</b></span><span>Ceny</span><span>Reguły</span><span>Więcej</span></div>
+            </div>
+          </div>
+        </div>
+        <p class="cap guide" style="margin-top: 12px">
+          <b>Wytyczne a cel:</b> §2.6 mówi dziś, że strona rekordu „z własnym układem
+          hero” zachowuje własny nagłówek, a w §11.8 przykład pokazuje nagłówek z
+          powrotem — to dwie wersje reguły. Proponuję usunąć wyjątek z §2.6:
+          nagłówek strony rekordu zawsze składa <code>DetailPage</code> (powrót,
+          tytuł, odznaka, podtytuł, akcje); „hero” to treść pod nagłówkiem.
+        </p>
+      </section>
+
+      <!-- ===================== 6. FORM ===================== -->
+      <section class="pat" id="formularz">
+        <h2>6. Formularz — <code>Input</code>, <code>NativeSelect</code>, <code>DateInput</code>, <code>QuantityInput</code></h2>
+        <p class="cap">
+          <b>Cel</b> (formularz jest już prawie wszędzie jednym komponentem;
+          „dziś” to 16 ręcznych <code>&lt;input type="checkbox"&gt;</code> w
+          siedmiu modułach — w stronie ustawień przepisów rysuje się niebieski
+          znacznik wyboru w zielonej aplikacji): etykieta nad polem, podpowiedź
+          pod nim, błąd pod polem i przy polu (nie w stopce), walidacja po
+          opuszczeniu pola, jedna akcja główna, pole obowiązkowe z gwiazdką,
+          wysokość 40 / 44 px. Wszystkie stany: spoczynek, fokus (obrys 2 px),
+          błąd, wyłączone, ładowanie (przycisk z licznikiem, nie znika).
+        </p>
+        <div class="row">
+          <div class="cell">
+            <div class="label target">Cel — stany pola (desktop)</div>
+            <div class="board" style="width: 640px; padding: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px">
+              <div class="field"><label>Nazwa *</label><div class="inp">Kawiarnia Lipowa</div></div>
+              <div class="field"><label>Typ</label><div class="inp">Klient <span class="grow"></span>▾</div></div>
+              <div class="field"><label>E-mail</label><div class="inp focus">kontakt@lipowa.example</div><span class="hint">Na ten adres wyślemy potwierdzenia.</span></div>
+              <div class="field"><label>NIP</label><div class="inp err">PL123</div><span class="errtxt">NIP ma 10 cyfr — masz 3.</span></div>
+              <div class="field"><label>Ilość</label><div class="inp" style="justify-content: space-between"><span style="font-variant-numeric: tabular-nums">12,5</span><span class="unit">kg</span></div></div>
+              <div class="field"><label>Termin</label><div class="inp ph0">▢ dd.mm.rrrr</div></div>
+              <div class="field"><label>Zablokowane</label><div class="inp ph0" style="background: var(--raised)">Ustawiane automatycznie</div></div>
+              <div style="display: flex; align-items: flex-end; gap: 8px"><button class="btn o">Anuluj</button><button class="btn p">Zapisz</button></div>
+            </div>
+          </div>
+          <div class="cell">
+            <div class="label target">Cel — telefon</div>
+            <div class="board phone" style="min-height: 0">
+              <div class="page" style="padding-bottom: 16px">
+                <div class="field"><label>Nazwa *</label><div class="inp">Kawiarnia Lipowa</div></div>
+                <div class="field"><label>NIP</label><div class="inp err">PL123</div><span class="errtxt">NIP ma 10 cyfr — masz 3.</span></div>
+                <div class="field"><label>Ilość</label><div class="inp" style="justify-content: space-between"><span>12,5</span><span class="unit">kg</span></div></div>
+                <div style="display: flex; gap: 8px"><button class="btn o" style="flex: 1">Anuluj</button><button class="btn p" style="flex: 1">Zapisz</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== 7. SHEET ===================== -->
+      <section class="pat" id="okno">
+        <h2>7. Okno z formularzem — <code>Sheet</code> z <code>SheetActions</code></h2>
+        <p class="cap">
+          <b>Dziś:</b> okna oparte na <code>Sheet</code> mają prawie jednakowy układ, ale
+          przycisk „Anuluj” raz jest obrysowany (Webhook), raz tekstowy (Nowa
+          partia); nagłówek raz ma ikonę i opis (Nowa partia), raz sam tytuł
+          (Webhook); główny przycisk raz z ikoną. Poza <code>Sheet</code> stoi 12 okien
+          na pierwotnym <code>Dialog</code> (dziesięć w sprzęcie, dwa w magazynie),
+          trzykrotnie <code>ModalShell</code> w edycji produktu, i pięć ręcznych
+          nakładek (wybór jednostki, tacka powiadomień, paleta poleceń, tryb
+          gotowania, ekran zakończenia).
+        </p>
+        <div class="cell">
+          <div class="label now">Dziś — telefon: Webhook, Nowa partia, Nowy partner, Nowy zestaw</div>
+          <img class="today" src="today/sheets-phone.jpg" alt="Cztery okna na telefonie" />
+        </div>
+        <p class="cap" style="margin-top: 20px">
+          <b>Cel:</b> nagłówek (tytuł, opcjonalny jednozdaniowy opis, „✕”), treść
+          przewijana, stopka z jednym rzędem akcji. „Anuluj” zawsze obrysowany,
+          akcja główna na skraju po prawej, nazwana czynnością („Zapisz
+          partię”, nie „OK”). Na telefonie oba przyciski dzielą szerokość
+          po równo, 44 px. Czynność niszcząca jest w <b>dwóch wersjach —
+          wybierz jedną</b> (opis obok).
+        </p>
+        <div class="row">
+          <div class="cell">
+            <div class="label target">Cel — wersja A: czynność niszcząca w menu „⋯” nagłówka (tak mówią dziś wytyczne §2.13a)</div>
+            <div class="board desk" style="width: 640px">
+              <div class="veil">
+                <div class="sheet">
+                  <div class="sh"><h2>Edytuj partnera</h2><div class="acts"><button class="btn ic g" aria-label="Więcej">⋯</button><button class="btn ic g" aria-label="Zamknij">✕</button></div></div>
+                  <div class="sb">
+                    <div class="field"><label>Nazwa *</label><div class="inp">Kawiarnia Lipowa</div></div>
+                    <div class="field"><label>E-mail</label><div class="inp">kontakt@lipowa.example</div></div>
+                  </div>
+                  <div class="sf"><div class="right"><button class="btn o">Anuluj</button><button class="btn p">Zapisz</button></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="cell">
+            <div class="label target">Cel — wersja B: czynność niszcząca w stopce po lewej, odgrodzona (tak chcesz widzieć)</div>
+            <div class="board desk" style="width: 640px">
+              <div class="veil">
+                <div class="sheet">
+                  <div class="sh"><h2>Edytuj partnera</h2><button class="btn ic g" aria-label="Zamknij">✕</button></div>
+                  <div class="sb">
+                    <div class="field"><label>Nazwa *</label><div class="inp">Kawiarnia Lipowa</div></div>
+                    <div class="field"><label>E-mail</label><div class="inp">kontakt@lipowa.example</div></div>
+                  </div>
+                  <div class="sf"><button class="btn dg">Dezaktywuj partnera</button><span class="sep"></span><div class="right"><button class="btn o">Anuluj</button><button class="btn p">Zapisz</button></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row" style="margin-top: 16px">
+          <div class="cell">
+            <div class="label target">Cel — telefon (wersja B)</div>
+            <div class="board phone">
+              <div class="veil">
+                <div class="sheet">
+                  <div class="sh"><h2>Nowa partia</h2><button class="btn ic g" aria-label="Zamknij">✕</button></div>
+                  <div class="sb">
+                    <div class="field"><label>Co robisz? *</label><div class="inp ph0">⌕ Szukaj produktu</div></div>
+                    <div class="field"><label>Ile wyszło?</label><div class="inp" style="justify-content: space-between"><span>12</span><span class="unit">kg</span></div><span class="hint">Najpierw wybierz produkt.</span></div>
+                    <div class="field"><label>Ważne do</label><div class="inp ph0">▢ dd.mm.rrrr</div></div>
+                  </div>
+                  <div class="sf"><button class="btn dg">Usuń szkic</button><div class="right"><button class="btn o">Anuluj</button><button class="btn p">Zapisz partię</button></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="cap guide" style="margin-top: 12px">
+          <b>Wytyczne a Twoja zasada:</b> §2.13a: „w oknie czynność niszcząca
+          opuszcza stopkę i trafia do menu nagłówka”. Twoja zasada z
+          wcześniejszego przeglądu: czynność niszcząca stoi po lewej, odgrodzona.
+          Wersja A (menu) chroni przed pomyłką i oszczędza miejsce na telefonie,
+          ale chowa czynność za „⋯” — a na telefonie nie ma hovera, więc łatwo ją
+          przeoczyć. Wersja B jest widoczna i odgrodzona separatorem oraz
+          kolorem, a potwierdzenie (rys. 8) i tak zatrzymuje pomyłkę.
+          <b>Rekomenduję B</b> i zmianę §2.13a/§4.3: „czynność niszcząca w oknie
+          stoi po lewej stopce, odgrodzona, jako przycisk obrysowany na czerwono
+          — nigdy wypełniony”. Zmiana wymaga Twojej decyzji; do tego czasu
+          poprawki obejmują tylko elementy wspólne dla obu wersji.
+        </p>
+      </section>
+
+      <!-- ===================== 8. DESTRUCTIVE ===================== -->
+      <section class="pat" id="niszczaca">
+        <h2>8. Czynność niszcząca — <code>ConfirmDialog</code> i cofnięcie</h2>
+        <p class="cap">
+          <b>Dziś:</b> w wierszu listy produktów kosz jest piątą ikoną z
+          rzędu, na stronie produktu „Usuń” to czerwony tekst obok przycisku
+          głównego, na stronie partnera „Dezaktywuj” to czerwony link na dole
+          karty. Wszystkie wołają <code>ConfirmDialog</code> (z jednym wyjątkiem:
+          „Usuń” domyślnych składników woła okno przeglądarki), ale żadne nie
+          pozwala cofnąć.
+        </p>
+        <div class="cell">
+          <div class="label now">Dziś — kosz w wierszu (Produkty) i „Usuń” przy przycisku głównym (Produkt)</div>
+          <img class="today" src="today/destructive.jpg" alt="Czynność niszcząca w wierszu i w nagłówku" />
+        </div>
+        <p class="cap" style="margin-top: 20px">
+          <b>Cel:</b> czynność niszcząca jest zawsze odgrodzona i czerwona, ale
+          nigdy wypełniona; zawsze pyta (<code>ConfirmDialog</code>): tytuł nazywa
+          rzecz („Usunąć partię DAMSON-A?”), treść mówi, co się stanie, czy da
+          się cofnąć, przycisk potwierdzający powtarza czynność („Usuń
+          partię”, nie „Tak”), a „Anuluj” jest pierwszym ruchem. Tam, gdzie
+          to możliwe, po wykonaniu pojawia się komunikat z „Cofnij” na kilka
+          sekund; tam, gdzie nie — okno mówi to wprost.
+          <i>Pożyczone:</i> Carbon — „Danger” to osobny wariant przycisku, nie
+          kolor; Primer — potwierdzenie nazywa skutek.
+        </p>
+        <div class="row">
+          <div class="cell">
+            <div class="label target">Cel — potwierdzenie (desktop)</div>
+            <div class="board desk" style="width: 640px">
+              <div class="veil">
+                <div class="sheet" style="width: 440px">
+                  <div class="sh" style="border: 0; padding-bottom: 0"><h2>Usunąć partię DAMSON-A?</h2></div>
+                  <div class="sb" style="padding-top: 8px"><span style="color: var(--mute)">Partia zniknie z listy. Przez kilka sekund po usunięciu możesz to cofnąć.</span></div>
+                  <div class="sf" style="border: 0"><div class="right"><button class="btn o">Anuluj</button><button class="btn d">Usuń partię</button></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="cell">
+            <div class="label target">Cel — po wykonaniu, z cofnięciem (telefon)</div>
+            <div class="board phone" style="min-height: 320px">
+              <div class="page"><div class="rc" style="opacity: 0.4"><div class="l1"><b>DAMSON-A</b></div><span class="meta">Plum Butter · 4 kg</span></div></div>
+              <div class="toast"><span>Usunięto partię DAMSON-A</span><button class="btn">Cofnij</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </body>
+</html>
