@@ -1080,6 +1080,16 @@ const dist = join(root, "dist");
  * 385 the line set, and the phone screens stand under theirs (login 307.9 of
  * 310, launcher 399.9 of 405, start 523.0 of 525, receive 471.6 of 475, issue
  * 474.6 of 480, history 493.7 of 500, products 501.0 of 505).
+ *
+ * Re-measured 2026-12-12 with the invoice hand-off of sales orders: the start
+ * screen measures 525.1 KiB gz against its 525, where it stood at 525.0
+ * without it. The addition is the journal's names for an invoice record's
+ * fields in the language chunk every first paint loads, and the calls the
+ * record needs; no import walked in. That phone budget moves a step of five,
+ * to 530, beside a fresh phone measurement (start 5559 ms, 550.8 KiB on the
+ * wire); the others stand under theirs (app first paint 381.0 of 385, login
+ * 308.4 of 310, launcher 400.9 of 405, receive 473.6 of 475, issue 476.4 of
+ * 480, history 495.5 of 500, products 503.0 of 505).
  */
 const BUDGETS = {
   initial: 245,
