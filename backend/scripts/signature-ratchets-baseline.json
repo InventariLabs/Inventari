@@ -669,7 +669,6 @@
   "backend/app/services/onboarding_service.py": 5,
   "backend/app/services/partner_service.py": 7,
   "backend/app/services/profile_module_config_service.py": 2,
-  "backend/app/services/profile_switch_planner.py": 1,
   "backend/app/services/profile_switch_service.py": 3,
   "backend/app/services/reconciliation_job.py": 6,
   "backend/app/services/sku_service.py": 9,

@@ -184,6 +184,16 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- A module's `manifest.json` takes `"not_released": true` for a module that
+  ships in the code but is not part of a release yet. On an instance that does
+  not set `ALLOW_UNRELEASED_MODULES` (the default, and the production compose)
+  such a module is absent from the module list, cannot be switched on by the
+  modules toggle, a product-profile switch, onboarding or focus mode, and its
+  routes answer as for a module that is off; an organization that had it
+  enabled finds it off and keeps its data. The development compose file and
+  the CI workflow turn the setting on. Changes to a module with the mark are
+  listed under *Not yet released* in this file until the module's last step
+  removes the mark. See `MODULES_GUIDE.md`.
 - The frontend module SDK exports `Table` and `Th` for a list's table and its
   sortable headings, `TableOrCards` for the switch to cards on a phone, and
   `useFilteredList` for search, filters and page held in the address.

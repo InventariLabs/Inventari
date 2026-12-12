@@ -41,6 +41,7 @@ from app.core.module_safety import (
     ALWAYS_ON_MODULES,
     VIRTUAL_TOGGLEABLE_MODULES,
     is_always_on,
+    is_withheld,
 )
 from app.core.product_profiles import ProductProfile, get_profile
 from app.models.organization import Organization
@@ -163,7 +164,9 @@ def _validate_focus_target(organization: Organization, focus_module: str) -> Non
             module=focus_module,
         )
 
-    module_instance = module_registry.get(focus_module)
+    module_instance = (
+        None if is_withheld(focus_module) else module_registry.get(focus_module)
+    )
     if module_instance is None and focus_module not in VIRTUAL_TOGGLEABLE_MODULES:
         raise FocusModeError(
             'focus_mode_module_unregistered',

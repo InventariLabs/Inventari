@@ -22,6 +22,7 @@ from app.core.module_registry import (
 from app.core.module_safety import (
     REPO_SHIPPED_MODULES,
     VIRTUAL_TOGGLEABLE_MODULES,
+    is_withheld,
 )
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_error_message
@@ -156,6 +157,11 @@ def get_available_modules_list() -> list[ModuleInfo]:
         if m.metadata.is_reference:
             continue
 
+        # A module that is not released yet is not offered either: it
+        # cannot be switched on, so a card for it could only refuse.
+        if is_withheld(m.metadata.name):
+            continue
+
         # Who stands behind a module is decided by where its CODE comes
         # from, never by the manifest carrying its own claim: an installed
         # package reads as community, and so does a directory discovered
@@ -271,7 +277,9 @@ async def get_my_modules(
         return always_on + [
             m.metadata.name
             for m in module_registry.get_all()
-            if not m.metadata.is_premium and not m.metadata.is_reference
+            if not m.metadata.is_premium
+            and not m.metadata.is_reference
+            and not is_withheld(m.metadata.name)
         ]
 
     key = f'org:{org_id}:modules'
@@ -311,7 +319,9 @@ async def _resolve_modules(current_user: UserContextDTO, db: Any) -> list[str]:
         return always_on + [
             m.metadata.name
             for m in module_registry.get_all()
-            if not m.metadata.is_premium and not m.metadata.is_reference
+            if not m.metadata.is_premium
+            and not m.metadata.is_reference
+            and not is_withheld(m.metadata.name)
         ]
 
     legacy_map = {'statistics': 'stats'}
@@ -321,11 +331,15 @@ async def _resolve_modules(current_user: UserContextDTO, db: Any) -> list[str]:
     for m in organization.enabled_modules:
         name = legacy_map.get(m, m)
         if (
-            is_always_on(name)
-            or name in _ALWAYS_ON_FRONTEND_ONLY
-            or name in registered_names
-            or name in VIRTUAL_TOGGLEABLE_MODULES
-        ) and name not in sanitized:
+            (
+                is_always_on(name)
+                or name in _ALWAYS_ON_FRONTEND_ONLY
+                or name in registered_names
+                or name in VIRTUAL_TOGGLEABLE_MODULES
+            )
+            and not is_withheld(name)
+            and name not in sanitized
+        ):
             sanitized.append(name)
 
     for name in always_on:
@@ -408,7 +422,7 @@ async def get_enable_preview(
         raise ForbiddenException(
             message=get_error_message('module_org_required', get_current_lang()),
         )
-    if (
+    if is_withheld(module_name) or (
         module_registry.get(module_name) is None
         and module_name not in _effective_always_on() + _ALWAYS_ON_FRONTEND_ONLY
         and module_name not in VIRTUAL_TOGGLEABLE_MODULES
@@ -447,7 +461,7 @@ async def toggle_module(
     allowed_list = organization.allowed_modules or []
 
     always_on = _effective_always_on() + _ALWAYS_ON_FRONTEND_ONLY
-    if (
+    if is_withheld(module_toggle.module_name) or (
         module_instance is None
         and module_toggle.module_name not in always_on
         and module_toggle.module_name not in VIRTUAL_TOGGLEABLE_MODULES

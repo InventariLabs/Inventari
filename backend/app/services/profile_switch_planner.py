@@ -33,6 +33,7 @@ from typing import TYPE_CHECKING
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.exceptions import CodedConflictError
+from app.core.module_safety import VIRTUAL_TOGGLEABLE_MODULES, is_withheld
 
 if TYPE_CHECKING:
     from app.core._base_module import BaseModule
@@ -107,14 +108,19 @@ def build_profile_switch_plan(
         ProfileSwitchError: If the target is invalid (unknown module,
             premium not allowed, dependency cycle, missing required dep).
     """
-    current_set = set(current_modules)
+    # A module this instance keeps off takes no part in the plan: a profile
+    # that names it is applied without it, and one an organization already
+    # holds is neither disabled nor reported, only carried into the result.
+    withheld = {m.metadata.name for m in modules if is_withheld(m.metadata.name)}
+    held_over = set(current_modules) & withheld
+    current_set = set(current_modules) - withheld
     always_on_set = set(always_on)
-    registered = {m.metadata.name for m in modules}
+    registered = {m.metadata.name for m in modules} - withheld
     requires_map: dict[str, list[str]] = {
         m.metadata.name: list(m.metadata.requires) for m in modules
     }
 
-    target_base = set(profile.default_modules)
+    target_base = set(profile.default_modules) - withheld
 
     _validate_profile_modules(
         target=target_base,
@@ -149,7 +155,7 @@ def build_profile_switch_plan(
         current_set - target - direct_disable - cascade - always_on_set
     )
 
-    final_enabled = (current_set | enable | always_on_set) - all_disable
+    final_enabled = (current_set | enable | always_on_set) - all_disable | held_over
 
     overwrite = sorted(m for m in profile.module_config if m in final_enabled)
 
@@ -191,8 +197,6 @@ def _validate_profile_modules(
     ``partners``) are permitted — they are legitimate profile members that
     the apply path persists directly on ``Organization.enabled_modules``.
     """
-    from app.core.module_safety import VIRTUAL_TOGGLEABLE_MODULES
-
     unknown = sorted(target - registered - always_on - VIRTUAL_TOGGLEABLE_MODULES)
     if unknown:
         raise ProfileSwitchError(

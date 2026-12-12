@@ -119,6 +119,7 @@ jobs:
       DB_TEST_NAME: inventari_test
       SECRET_KEY: ci-test-secret-key-not-for-production-use-only
       DEBUG: "true"
+      ALLOW_UNRELEASED_MODULES: "true"
       REDIS_URL: redis://localhost:6379
       TESTING: "true"
       FILE_STORAGE_LOCAL_PATH: /tmp/inventari-uploads
@@ -460,6 +461,7 @@ jobs:
       REDIS_URL: redis://localhost:6379
       FILE_STORAGE_LOCAL_PATH: /tmp/inventari-uploads
       DEBUG: "true"
+      ALLOW_UNRELEASED_MODULES: "true"
       FRONTEND_URL: http://localhost:5173
       PYTHONUNBUFFERED: "1"
       TESTING: "true"

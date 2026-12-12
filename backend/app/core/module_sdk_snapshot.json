@@ -1838,6 +1838,11 @@
         },
         {
           "kind": "KEYWORD_ONLY",
+          "name": "not_released",
+          "required": false
+        },
+        {
+          "kind": "KEYWORD_ONLY",
           "name": "categories",
           "required": false
         },

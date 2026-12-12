@@ -5,7 +5,12 @@ Single source of truth for AST safety validation rules shared between
 """
 
 from collections.abc import Collection
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+from app.config import settings
+
+if TYPE_CHECKING:
+    from app.core.modules import BaseModule
 
 TRUSTED_CORE_MODULES = {
     'core',
@@ -100,6 +105,31 @@ ALWAYS_ON_MODULES = {
 ALWAYS_ON_SHIPPED_MODULES = frozenset(ALWAYS_ON_MODULES & REPO_SHIPPED_MODULES)
 
 
+def _registered_module(module_name: str) -> 'BaseModule | None':
+    """The registry's entry for *module_name*, or ``None``.
+
+    The registry imports this file, so it is read at call time.
+    """
+    from app.core.module_registry import module_registry
+
+    return module_registry.get(module_name)
+
+
+def is_withheld(module_name: str) -> bool:
+    """Whether *module_name* is a module this instance keeps off.
+
+    A module whose manifest says ``not_released`` is withheld unless the
+    instance sets ``ALLOW_UNRELEASED_MODULES``. A withheld module is hidden
+    from the module list, refused by every path that switches a module on,
+    and off wherever enablement is read, whatever an organization stored.
+    Its data stays where it is.
+    """
+    if settings.ALLOW_UNRELEASED_MODULES:
+        return False
+    registered = _registered_module(module_name)
+    return registered is not None and registered.metadata.not_released
+
+
 def is_always_on(module_name: str) -> bool:
     """Whether *module_name* is effectively always-on.
 
@@ -113,13 +143,11 @@ def is_always_on(module_name: str) -> bool:
     alone. (A shipped name cannot be impersonated by a drop — the
     repository's own directory already stands on that path.)
     """
-    if module_name not in ALWAYS_ON_MODULES:
+    if module_name not in ALWAYS_ON_MODULES or is_withheld(module_name):
         return False
     if module_name in ALWAYS_ON_SHIPPED_MODULES:
         return True
-    from app.core.module_registry import module_registry
-
-    return module_registry.get(module_name) is None
+    return _registered_module(module_name) is None
 
 
 # Virtual toggleable modules: core features exposed in Settings → Modules and
