@@ -251,7 +251,7 @@
         "rejectConfirm": "{{email}} verschwindet aus der Warteschlange. Die Person kann den Zugang erneut anfragen.",
         "rejected": "Anfrage abgelehnt"
       },
-      "currencyChangeWarning": "Bereits erfasste Beträge behalten ihre Zahlen — es wird nichts umgerechnet. Ein vor der Änderung bepreistes Produkt behält seinen Preis in der bisherigen Währung, bis du es öffnest und den Preis erneut in der neuen Währung eingibst.",
+      "currencyChangeWarning": "Bereits erfasste Beträge behalten ihre Zahlen — es wird nichts umgerechnet. Ein vor der Änderung bepreistes Produkt behält seinen Preis in der bisherigen Währung, bis Sie es öffnen und den Preis erneut in der neuen Währung eingeben.",
       "timezone": "Zeitzone",
       "timezoneHint": "Wann ein Tag für Mindesthaltbarkeitszeiträume, Inventarperioden und Berichte beginnt — die Uhr der Organisation, nicht die des Servers.",
       "loadFailed": "Die Organisation konnte nicht geladen werden",
