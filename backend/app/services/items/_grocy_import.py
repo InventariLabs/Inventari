@@ -36,7 +36,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import UserContextDTO
+from app.core.contracts import StockMoveReferenceType, UserContextDTO
 from app.core.exceptions import ServiceRejectionError
 from app.core.grocy_file import GrocyFile, GrocyProduct, GrocyStockEntry
 from app.core.import_sheet import explained_row
@@ -675,6 +675,7 @@ class _Run:
             ),
             self.user,
             unit_confirmed_over_template=True,
+            move_reference_type=StockMoveReferenceType.IMPORT,
         )
         if template_id is None and item.template_id is not None:
             await self._adopt_async(item.template_id, product)

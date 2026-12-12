@@ -35,6 +35,7 @@ export const MOVE_SOURCE_DESTINATIONS: Record<string, Destination> = {
     module: "warehouse",
   }),
   item: (id) => ({ path: `/inventory/items/${id}` }),
+  import: (id) => ({ path: `/inventory/items/${id}` }),
   adjustment: (id) => ({ path: `/inventory/stock-takes/${id}/report` }),
   maker_production: (id) => ({
     path: `/maker/production/${id}`,

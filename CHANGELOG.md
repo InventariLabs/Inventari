@@ -14,6 +14,15 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Statistics and the overview: the total on Statistics matches Stock on date
+  to the grosz; waste, costs and savings suggestions are in your language; on a
+  phone the reconciliation figures, the health hint, the statistics tabs and
+  the stock-take report lines fit the screen; a failed statistics page keeps
+  its tabs and failed module settings offer to try again; two locations of one
+  name are told apart on the overview, which counts only the locations that
+  hold something; and records brought in from a file are shown as imported
+  rather than added by hand (`reference_type` `import` in the movement
+  ledger).
 - The small Net, Tax and Gross labels on the warehouse register's grouped
   cards are dark enough to read on a phone.
 - Places and put-away: reversing a receipt or a move now says what it does

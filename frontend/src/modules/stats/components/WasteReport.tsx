@@ -116,11 +116,14 @@ export default function WasteReport({ report }: { report: Report }) {
 
       {/* What the totals leave out, said beside them. */}
       <div className="space-y-1 text-xs text-on-muted">
-        {report.unmeasured_count > 0 && (
-          <p>
-            {t("stats:waste.unmeasured", { count: report.unmeasured_count })}
-          </p>
-        )}
+        {/* About the weight and volume tiles only: the value counts an
+            unweighed product, and with neither tile there is no sum. */}
+        {report.unmeasured_count > 0 &&
+          (report.weight_kg !== null || report.volume_l !== null) && (
+            <p>
+              {t("stats:waste.unmeasured", { count: report.unmeasured_count })}
+            </p>
+          )}
         {report.value !== null && report.unpriced_count > 0 && (
           <p>{t("stats:waste.unpriced", { count: report.unpriced_count })}</p>
         )}

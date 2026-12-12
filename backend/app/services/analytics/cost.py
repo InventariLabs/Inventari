@@ -37,6 +37,7 @@ from app.services.analytics._outflow_value import (
 from app.services.storage._queries import list_storage_ids_async
 
 from ._common import (
+    UNCATEGORIZED,
     born_as_a_purchase,
     bought_onto_standing_records,
     get_org_currency_async,
@@ -215,7 +216,7 @@ async def _compute_wasted_by_product_async(
             {
                 'name': name,
                 'category_id': record.category_id,
-                'category': record.category_name or 'Other',
+                'category': record.category_name or UNCATEGORIZED,
                 'category_code': record.category_code,
                 'wasted_amount': Decimal('0'),
             },
@@ -286,7 +287,7 @@ async def _compute_category_costs_async(
     category_costs_result = await db.execute(
         select(
             Category.id.label('category_id'),
-            func.coalesce(Category.name, 'Other').label('category_name'),
+            func.coalesce(Category.name, UNCATEGORIZED).label('category_name'),
             Category.code.label('category_code'),
             func.coalesce(func.sum(bought_value), 0).label('total_spent'),
             func.count(Item.id).label('items_count'),

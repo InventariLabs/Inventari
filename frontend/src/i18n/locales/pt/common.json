@@ -1140,6 +1140,7 @@
       "out": "saída de {{quantity}} · {{from}}",
       "moved": "movido {{quantity}} · {{from}} → {{to}}",
       "inByHand": "adicionado {{quantity}} · {{to}}",
+      "inByImport": "importado {{quantity}} · {{to}}",
       "cookingOut": "usado no preparo {{quantity}} · {{from}}",
       "cookingIn": "devolvido após o preparo {{quantity}} · {{to}}",
       "empty": "Nenhuma movimentação ainda.",

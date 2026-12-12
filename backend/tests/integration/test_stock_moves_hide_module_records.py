@@ -128,8 +128,9 @@ class TestStockMovesHideModuleRecords:
         )
         assert response.status_code == status.HTTP_200_OK
 
+    @pytest.mark.parametrize('source', ['item', 'import'])
     def test_a_move_naming_a_module_record_is_hidden_beside_an_ordinary_one(
-        self, client, auth_headers, db_session, test_household, ledger
+        self, client, auth_headers, db_session, test_household, ledger, source
     ):
         """A mixed product: the move follows the record it names."""
         food = db_session.query(Category).filter_by(code='LEDGER_FOOD').one()
@@ -155,7 +156,7 @@ class TestStockMovesHideModuleRecords:
                     to_location_id=asset.storage_location_id,
                     quantity=Decimal(1),
                     state='done',
-                    reference_type='item',
+                    reference_type=source,
                     reference_id=record.id,
                 )
             )

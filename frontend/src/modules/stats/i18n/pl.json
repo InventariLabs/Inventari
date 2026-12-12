@@ -20,9 +20,13 @@
     "spent": "Wydatki",
     "wasted": "Zmarnowane",
     "waste": "Strata (% wartości)",
-    "savings": "Oszczędności",
+    "savings_one": "Sugestia",
+    "savings_few": "Sugestie",
+    "savings_many": "Sugestii",
+    "savings_other": "Sugestii",
     "topCategories": "Najdroższe kategorie",
     "savingsOpportunities": "Sugestie oszczędności",
+    "savingsHint": "Rozważ mniejsze opakowania albo dokładniej zaplanuj ten zakup.",
     "monthlyTrend": "Trend miesięczny",
     "excludedOtherCurrency_one": "Jeden produkt ma cenę w innej walucie i nie wchodzi do tej sumy.",
     "excludedOtherCurrency_few": "{{count}} produkty mają ceny w innej walucie i nie wchodzą do tej sumy.",
@@ -46,10 +50,10 @@
     "weight": "Waga",
     "volume": "Objętość",
     "value": "Wartość",
-    "unmeasured_one": "{{count}} produkt nie ma znanej wagi ani objętości i nie wchodzi do tych sum.",
-    "unmeasured_few": "{{count}} produkty nie mają znanej wagi ani objętości i nie wchodzą do tych sum.",
-    "unmeasured_many": "{{count}} produktów nie ma znanej wagi ani objętości i nie wchodzi do tych sum.",
-    "unmeasured_other": "{{count}} produktu nie ma znanej wagi ani objętości i nie wchodzi do tych sum.",
+    "unmeasured_one": "{{count}} produkt nie ma znanej wagi ani objętości, więc waga i objętość go nie obejmują.",
+    "unmeasured_few": "{{count}} produkty nie mają znanej wagi ani objętości, więc waga i objętość ich nie obejmują.",
+    "unmeasured_many": "{{count}} produktów nie ma znanej wagi ani objętości, więc waga i objętość ich nie obejmują.",
+    "unmeasured_other": "{{count}} produktu nie ma znanej wagi ani objętości, więc waga i objętość go nie obejmują.",
     "unpriced_one": "{{count}} produkt nie ma ceny lub ma ją tylko częściowo; wartość obejmuje to, co ma cenę.",
     "unpriced_few": "{{count}} produkty nie mają ceny lub mają ją tylko częściowo; wartość obejmuje to, co ma cenę.",
     "unpriced_many": "{{count}} produktów nie ma ceny lub ma ją tylko częściowo; wartość obejmuje to, co ma cenę.",
@@ -189,10 +193,10 @@
   },
   "reconciliation": {
     "title": "Uzgodnienie stanu",
-    "subtitle_one": "Zmierzone przy otwarciu tego ekranu, na {{count}} rekordzie. Liczy się tu każdy rekord, także rekordy modułów, np. wyposażenia; Przegląd liczy tylko rekordy produktów.",
-    "subtitle_few": "Zmierzone przy otwarciu tego ekranu, na {{count}} rekordach. Liczy się tu każdy rekord, także rekordy modułów, np. wyposażenia; Przegląd liczy tylko rekordy produktów.",
-    "subtitle_many": "Zmierzone przy otwarciu tego ekranu, na {{count}} rekordach. Liczy się tu każdy rekord, także rekordy modułów, np. wyposażenia; Przegląd liczy tylko rekordy produktów.",
-    "subtitle_other": "Zmierzone przy otwarciu tego ekranu, na {{count}} rekordach. Liczy się tu każdy rekord, także rekordy modułów, np. wyposażenia; Przegląd liczy tylko rekordy produktów.",
+    "subtitle_one": "Sprawdzono: {{count}} rekord, razem z rekordami modułów, np. wyposażenia. Przegląd liczy tylko rekordy produktów.",
+    "subtitle_few": "Sprawdzono: {{count}} rekordy, razem z rekordami modułów, np. wyposażenia. Przegląd liczy tylko rekordy produktów.",
+    "subtitle_many": "Sprawdzono: {{count}} rekordów, razem z rekordami modułów, np. wyposażenia. Przegląd liczy tylko rekordy produktów.",
+    "subtitle_other": "Sprawdzono: {{count}} rekordu, razem z rekordami modułów, np. wyposażenia. Przegląd liczy tylko rekordy produktów.",
     "tableCaption": "Dwa porównania par i co każde z nich znalazło",
     "expectedGap": "Stała różnica jest tu z założenia; niepokoi ta, która rośnie.",
     "columns": {
@@ -203,17 +207,17 @@
     "pairs": {
       "quantMove": {
         "name": "Półka a rejestr ruchów",
-        "meaning": "To, co sumują ruchy, wobec tego, co trzyma półka."
+        "meaning": "Stan na półkach wobec sumy wszystkiego, co przyszło i wyszło."
       },
       "layerQuant": {
         "name": "Historia kosztu a półka",
-        "meaning": "Jaka część półki nie ma pokrycia w warstwach kosztowych."
+        "meaning": "Ile z tego, co leży na półkach, nie ma zapisanego kosztu."
       }
     },
     "previousLine": "Poprzedni pomiar ({{when}}): {{howMany}} · {{howMuch}}",
     "grown": "urosło",
     "shrunk": "zmalało",
     "standing": "stoi",
-    "noPrevious": "Na razie nie ma z czym porównać tych liczb — zadanie okresowe zapisze pomiar, który pokaże, czy luka rośnie."
+    "noPrevious": "Nie ma jeszcze wcześniejszych liczb do porównania. Zajrzyj później, żeby zobaczyć, czy różnica rośnie."
   }
 }

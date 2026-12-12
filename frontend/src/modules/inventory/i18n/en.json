@@ -54,6 +54,7 @@
       "maker_production": "Production",
       "item_history": "Historical record",
       "opening_balance": "Opening balance",
+      "import": "Import",
       "recipe_picking": "Cooking",
       "location_relocation": "Moved with location"
     },

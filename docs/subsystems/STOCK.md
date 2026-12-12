@@ -317,7 +317,8 @@ No UPDATE/DELETE paths; `CHECK quantity > 0`. Every row lands directly
 at `state='done'` — there is no draft/confirm workflow above the ledger
 and nothing transitions the column. The declared reference types are
 exactly the ones production writes (`StockMoveReferenceType` in
-`app/core/contracts/_stock_dtos.py`): `document`, `item`, `adjustment`,
+`app/core/contracts/_stock_dtos.py`): `document`, `item`, `import` (the
+opening stock of a record brought in from a file), `adjustment`,
 `maker_production`, `recipe_picking`, `item_history` (the one-time backfill),
 `opening_balance` (what a shelf held before the register knew it, posted
 once by the archived `openbal01` migration, and since by every door that adopts a card
@@ -336,6 +337,7 @@ record that answers it rather than at a category:
 |---|---|---|
 | `document` | `/warehouse/documents/{id}` | `warehouse` |
 | `item` | `/inventory/items/{id}` | — |
+| `import` | `/inventory/items/{id}` | — |
 | `adjustment` | `/inventory/stock-takes/{id}/report` | — |
 | `maker_production` | `/maker/production/{id}` | `maker` |
 | `recipe_picking` | nowhere — no screen opens an individual picking session | — |

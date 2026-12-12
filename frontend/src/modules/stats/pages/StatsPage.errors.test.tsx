@@ -66,6 +66,13 @@ describe("the statistics tabs when the numbers do not arrive", () => {
     expect(document.querySelector(".animate-spin")).toBeNull();
   });
 
+  it("keeps the tabs beside the error, so there is a way out of it", async () => {
+    renderAt("/inventory/stats/analytics");
+
+    await screen.findByText("An error occurred");
+    expect(screen.getByRole("link", { name: "Overview" })).toBeInTheDocument();
+  });
+
   it("says the same thing on the overview tab", async () => {
     renderAt("/inventory/stats/overview");
 

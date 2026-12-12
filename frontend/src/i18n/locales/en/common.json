@@ -1142,6 +1142,7 @@
       "out": "issued {{quantity}} · {{from}}",
       "moved": "moved {{quantity}} · {{from}} → {{to}}",
       "inByHand": "added {{quantity}} · {{to}}",
+      "inByImport": "imported {{quantity}} · {{to}}",
       "cookingOut": "used for cooking {{quantity}} · {{from}}",
       "cookingIn": "put back after cooking {{quantity}} · {{to}}",
       "empty": "No moves yet.",

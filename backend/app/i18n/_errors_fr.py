@@ -99,6 +99,10 @@ ERRORS_FR: ErrorMessages = {
         's’ouvrir sur un soir connu, le premier peut donc commencer le '
         '{first_day}.'
     ),
+    'stock_value_come_back': (
+        'Revenez le {first_day} : le premier état pourra alors être ouvert. Le '
+        'journal des mouvements commence le {starts_at}.'
+    ),
     'stock_value_period_reversed': (
         'La période se termine avant de commencer. Choisissez une date de fin qui ne précède pas la date de début.'
     ),

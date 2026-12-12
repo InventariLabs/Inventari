@@ -7,7 +7,7 @@ import type {
   CostAnalysis,
 } from "@/modules/stats/types/analytics";
 import enStats from "@/modules/stats/i18n/en.json";
-import { tFor } from "@/test/mocks/i18n";
+import { tFor, withLanguage } from "@/test/mocks/i18n";
 
 vi.mock("@/hooks/useMoney", () => ({
   useMoney: () => (value: number) => `${value.toFixed(2)} zł`,
@@ -157,7 +157,12 @@ describe("StatsCostAnalysis — savings and the monthly trend", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Fresh milk")).toBeInTheDocument();
     expect(screen.getByText("-12.50 zł")).toBeInTheDocument();
-    expect(screen.getByText("Buy smaller packs")).toBeInTheDocument();
+    // The advice is the screen's own sentence: the one the server sends is
+    // English for every reader.
+    expect(screen.getAllByText(enStats.costAnalysis.savingsHint)).toHaveLength(
+      2,
+    );
+    expect(screen.queryByText("Buy smaller packs")).not.toBeInTheDocument();
     expect(screen.getByText("Bread")).toBeInTheDocument();
     expect(screen.getByText("-3.00 zł")).toBeInTheDocument();
   });
@@ -192,6 +197,27 @@ describe("StatsCostAnalysis — savings and the monthly trend", () => {
     expect(card?.className).not.toMatch(/bg-yellow/);
   });
 
+  it("counts the suggestions in the reader's own plural", async () => {
+    const opportunity = (product_name: string) => ({
+      product_name,
+      category_name: "Dairy",
+      category_code: null,
+      wasted_amount: 3,
+      suggestion: "Buy smaller packs",
+    });
+    await withLanguage("pl", () => {
+      render(
+        <StatsCostAnalysis
+          t={tFor("stats") as never}
+          costAnalysis={analysis([category()], {
+            savings_opportunities: [opportunity("Milk"), opportunity("Bread")],
+          })}
+        />,
+      );
+      expect(screen.getByText("Sugestie")).toBeInTheDocument();
+    });
+  });
+
   it("shows what was spent each month, and the waste only in months that had some", () => {
     render(
       <StatsCostAnalysis
@@ -205,9 +231,9 @@ describe("StatsCostAnalysis — savings and the monthly trend", () => {
       />,
     );
 
-    expect(screen.getByText("2026-08")).toBeInTheDocument();
+    expect(screen.getByText("August 2026")).toBeInTheDocument();
     expect(screen.getByText("100.00 zł")).toBeInTheDocument();
-    expect(screen.getByText("2026-09")).toBeInTheDocument();
+    expect(screen.getByText("September 2026")).toBeInTheDocument();
     expect(screen.getByText("80.00 zł")).toBeInTheDocument();
     expect(screen.getByText("-15.00 zł")).toBeInTheDocument();
     // The clean month prints no "-0.00".

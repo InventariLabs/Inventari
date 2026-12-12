@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { withLanguage } from "@/test/mocks/i18n";
 import { render, screen, within } from "@testing-library/react";
 import StockReconciliationPanel from "./StockReconciliationPanel";
@@ -23,6 +23,10 @@ function renderPanel(data: Partial<Reconciliation> = {}) {
 }
 
 describe("StockReconciliationPanel", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("shows a figure for each of the two pairs", () => {
     renderPanel({
       quant_move_drift_count: 7,
@@ -61,9 +65,32 @@ describe("StockReconciliationPanel", () => {
     });
   });
 
+  it("puts the figures under the text on a phone, not in columns", () => {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) =>
+        ({
+          matches: query === "(max-width: 639px)",
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+    renderPanel({
+      quant_move_drift_count: 7,
+      quant_move_drift_total: "12.000",
+    });
+
+    expect(screen.getAllByRole("columnheader")).toHaveLength(1);
+    const ledger = screen
+      .getAllByRole("row")
+      .find((row) => within(row).queryByText(/movement ledger/));
+    expect(within(ledger!).getAllByRole("cell")).toHaveLength(1);
+    expect(within(ledger!).getByText("12")).toBeInTheDocument();
+  });
+
   it("says how much was read to reach the figures", () => {
     renderPanel({ items_scanned: 11 });
-    expect(screen.getByText(/over 11 records/)).toBeInTheDocument();
+    expect(screen.getByText(/^Checked: 11 records/)).toBeInTheDocument();
   });
 
   it("prints a dash for a pair the server did not measure", () => {
@@ -144,10 +171,10 @@ describe("StockReconciliationPanel", () => {
     renderPanel();
 
     expect(screen.getByTestId("previous-quantMove-none")).toHaveTextContent(
-      /Nothing to compare these figures with yet/,
+      /No earlier figures to compare with yet/,
     );
     expect(screen.getByTestId("previous-layerQuant-none")).toHaveTextContent(
-      /Nothing to compare these figures with yet/,
+      /No earlier figures to compare with yet/,
     );
   });
 
@@ -158,9 +185,7 @@ describe("StockReconciliationPanel", () => {
     // placeholder rather than the agreement it is.
     renderPanel();
 
-    expect(
-      screen.getByText(/Measured on opening this screen/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/^Checked: 11 records/)).toBeInTheDocument();
     expect(
       screen.queryByText(/No previous measurement/),
     ).not.toBeInTheDocument();

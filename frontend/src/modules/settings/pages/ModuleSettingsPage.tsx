@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Settings, ShieldAlert, SearchX } from "lucide-react";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
+import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useModuleLabels } from "@/hooks/useModuleLabels";
@@ -28,7 +29,8 @@ export default function ModuleSettingsPage({
   const name = moduleName ?? params.name;
   const { t } = useTranslation("common");
   const { setHeader } = useModulePageHeader();
-  const { data, isLoading, isError, error } = useModuleSettings(name);
+  const { data, isLoading, isError, error, refetch, isFetching } =
+    useModuleSettings(name);
 
   // the header shows the module's display name from the registry
   // (translated), not the raw module identifier.
@@ -112,7 +114,15 @@ export default function ModuleSettingsPage({
           "Could not load settings",
         )}
         description={t("settings.moduleSettings.loadFailedHint")}
-        primaryAction={storeLink}
+        primaryAction={
+          <Button
+            variant="outline"
+            onClick={() => void refetch()}
+            disabled={isFetching}
+          >
+            {t("actions.retry")}
+          </Button>
+        }
       />
     );
   }

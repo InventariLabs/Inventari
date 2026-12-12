@@ -18,9 +18,12 @@
     "spent": "Dépensé",
     "wasted": "Gaspillé",
     "waste": "Gaspillage (% de la valeur)",
-    "savings": "Économies",
+    "savings_one": "Suggestion",
+    "savings_many": "Suggestions",
+    "savings_other": "Suggestions",
     "topCategories": "Catégories les plus chères",
     "savingsOpportunities": "Suggestions d'économies",
+    "savingsHint": "Envisagez de plus petits conditionnements ou planifiez mieux cet achat.",
     "monthlyTrend": "Tendance mensuelle",
     "excludedOtherCurrency_one": "Un produit est libellé dans une autre devise et n'entre pas dans ce total.",
     "excludedOtherCurrency_other": "{{count}} produits sont libellés dans une autre devise et n'entrent pas dans ce total.",
@@ -39,9 +42,9 @@
     "weight": "Poids",
     "volume": "Volume",
     "value": "Valeur",
-    "unmeasured_one": "{{count}} produit n'a ni poids ni volume connu et ne figure pas dans ces totaux.",
-    "unmeasured_many": "{{count}} produits n'ont ni poids ni volume connu et ne figurent pas dans ces totaux.",
-    "unmeasured_other": "{{count}} produits n'ont ni poids ni volume connu et ne figurent pas dans ces totaux.",
+    "unmeasured_one": "{{count}} produit n'a ni poids ni volume connu : le poids et le volume ne l'incluent pas.",
+    "unmeasured_many": "{{count}} produits n'ont ni poids ni volume connu : le poids et le volume ne les incluent pas.",
+    "unmeasured_other": "{{count}} produits n'ont ni poids ni volume connu : le poids et le volume ne les incluent pas.",
     "unpriced_one": "{{count}} produit n'a pas de prix, ou seulement en partie ; la valeur compte ce qui a un prix.",
     "unpriced_many": "{{count}} produits n'ont pas de prix, ou seulement en partie ; la valeur compte ce qui a un prix.",
     "unpriced_other": "{{count}} produits n'ont pas de prix, ou seulement en partie ; la valeur compte ce qui a un prix.",
@@ -172,8 +175,9 @@
   },
   "reconciliation": {
     "title": "Rapprochement des stocks",
-    "subtitle_one": "Mesuré à l'ouverture de cet écran, sur {{count}} fiche. Chaque fiche compte ici, y compris celles de modules comme l'équipement ; la Vue d'ensemble ne compte que les fiches produit.",
-    "subtitle_other": "Mesuré à l'ouverture de cet écran, sur {{count}} fiches. Chaque fiche compte ici, y compris celles de modules comme l'équipement ; la Vue d'ensemble ne compte que les fiches produit.",
+    "subtitle_one": "Vérifié : {{count}} fiche, y compris celles de modules comme l'équipement. La Vue d'ensemble ne compte que les fiches produit.",
+    "subtitle_many": "Vérifié : {{count}} fiches, y compris celles de modules comme l'équipement. La Vue d'ensemble ne compte que les fiches produit.",
+    "subtitle_other": "Vérifié : {{count}} fiches, y compris celles de modules comme l'équipement. La Vue d'ensemble ne compte que les fiches produit.",
     "tableCaption": "Les deux comparaisons de paires et ce qu’elles ont trouvé",
     "expectedGap": "Un écart permanent est ici voulu ; celui qui inquiète est celui qui grandit.",
     "columns": {
@@ -184,17 +188,17 @@
     "pairs": {
       "quantMove": {
         "name": "Étagère vs journal des mouvements",
-        "meaning": "Ce que totalisent les mouvements face à ce que tient l’étagère."
+        "meaning": "Le stock des étagères face à la somme de toutes les entrées et sorties."
       },
       "layerQuant": {
         "name": "Historique des coûts vs étagère",
-        "meaning": "Quelle part de l’étagère les couches de coût ne couvrent pas."
+        "meaning": "Quelle part du stock des étagères n’a pas de coût enregistré."
       }
     },
     "previousLine": "Mesure précédente ({{when}}) : {{howMany}} · {{howMuch}}",
     "grown": "en hausse",
     "shrunk": "en baisse",
     "standing": "stable",
-    "noPrevious": "Rien encore à quoi comparer ces chiffres — la tâche planifiée enregistre une mesure qui montrera si un écart grandit."
+    "noPrevious": "Pas encore de chiffres antérieurs à comparer. Revenez plus tard pour voir si un écart grandit."
   }
 }

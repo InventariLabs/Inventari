@@ -100,6 +100,10 @@ ERRORS_ES: ErrorMessages = {
         'una tarde conocida con la que abrir, así que el primero puede '
         'empezar el {first_day}.'
     ),
+    'stock_value_come_back': (
+        'Vuelve el {first_day}: entonces podrás abrir el primer estado. El libro '
+        'de movimientos empieza el {starts_at}.'
+    ),
     'stock_value_period_reversed': (
         'El periodo termina antes de empezar. Elige una fecha final que no sea anterior a la fecha inicial.'
     ),

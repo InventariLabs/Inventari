@@ -313,6 +313,76 @@ export function FilterChip({
   );
 }
 
+/**
+ * What shares the first row with the search field. Drawn only with something
+ * in it: an empty box would still take its gap and end the field short of the
+ * cards below.
+ */
+function RowTools({
+  filterButton,
+  primaryTabs,
+  viewToggle,
+  primaryAction,
+}: Pick<
+  ListControlBarProps,
+  "filterButton" | "primaryTabs" | "viewToggle" | "primaryAction"
+>) {
+  if (!filterButton && !primaryTabs && !viewToggle && !primaryAction) {
+    return null;
+  }
+  return (
+    // The tabs' own track may be narrower than its content — that is what
+    // makes an overlong tab list scroll instead of widening the page
+    // (`min-w-0`, no `shrink-0`, no `flex-wrap`: wrapping was what broke the
+    // scroll in the first place). The primary action stands outside the
+    // track, so a scroller can never carry it out of reach — and everything
+    // here but the track wraps, so an action row wider than a phone falls to
+    // a band of its own and folds its buttons there instead of being clipped
+    // unreachable by the root's overflow-x-hidden.
+    <div className="flex flex-wrap items-center gap-2 min-w-0">
+      <ScrollRow className="flex items-center gap-2 min-w-0">
+        {filterButton && <FilterButton button={filterButton} />}
+
+        {primaryTabs?.label && <RowLabel>{primaryTabs.label}</RowLabel>}
+
+        {primaryTabs && (
+          <Tabs
+            value={primaryTabs.value}
+            onValueChange={primaryTabs.onChange}
+            defaultValue={primaryTabs.value}
+            panels={false}
+          >
+            <TabsList aria-label={primaryTabs.label}>
+              {primaryTabs.options.map((opt) => (
+                <TabsTrigger
+                  key={opt.value}
+                  value={opt.value}
+                  icon={opt.icon}
+                  size="sm"
+                  className="flex-none"
+                >
+                  {opt.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        )}
+      </ScrollRow>
+
+      {/* Outside the scroller: behind four tabs on a phone it started past the
+          screen's edge and was clipped by the strip. Here it wraps to a line
+          of its own instead. */}
+      {viewToggle && <ViewToggle toggle={viewToggle} />}
+
+      {primaryAction && (
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {primaryAction}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ListControlBar({
   search,
   primaryTabs,
@@ -355,56 +425,12 @@ export function ListControlBar({
         <div className="flex flex-col sm:flex-row sm:items-center gap-2">
           {search && <SearchField search={search} />}
 
-          {/* The tabs' own track may be narrower than its content — that is
-              what makes an overlong tab list scroll instead of widening the
-              page (`min-w-0`, no `shrink-0`, no `flex-wrap`: wrapping was
-              what broke the scroll in the first place). The primary
-              action stands outside the track, so a scroller can never carry
-              it out of reach — and everything here but the track wraps, so
-              an action row wider than a phone falls to a band of its own
-              and folds its buttons there instead of being clipped
-              unreachable by the root's overflow-x-hidden. */}
-          <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <ScrollRow className="flex items-center gap-2 min-w-0">
-              {filterButton && <FilterButton button={filterButton} />}
-
-              {primaryTabs?.label && <RowLabel>{primaryTabs.label}</RowLabel>}
-
-              {primaryTabs && (
-                <Tabs
-                  value={primaryTabs.value}
-                  onValueChange={primaryTabs.onChange}
-                  defaultValue={primaryTabs.value}
-                  panels={false}
-                >
-                  <TabsList aria-label={primaryTabs.label}>
-                    {primaryTabs.options.map((opt) => (
-                      <TabsTrigger
-                        key={opt.value}
-                        value={opt.value}
-                        icon={opt.icon}
-                        size="sm"
-                        className="flex-none"
-                      >
-                        {opt.label}
-                      </TabsTrigger>
-                    ))}
-                  </TabsList>
-                </Tabs>
-              )}
-            </ScrollRow>
-
-            {/* Outside the scroller: behind four tabs on a phone it started
-                past the screen's edge and was clipped by the strip. Here it
-                wraps to a line of its own instead. */}
-            {viewToggle && <ViewToggle toggle={viewToggle} />}
-
-            {primaryAction && (
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
-                {primaryAction}
-              </div>
-            )}
-          </div>
+          <RowTools
+            filterButton={filterButton}
+            primaryTabs={primaryTabs}
+            viewToggle={viewToggle}
+            primaryAction={primaryAction}
+          />
 
           {countInRow1 && (
             <ResultCount

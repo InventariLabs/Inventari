@@ -41,6 +41,7 @@ from app.models.storage_type import StorageType
 from app.models.user import User
 from app.modules.warehouse.models import Document, DocumentLine
 from app.schemas.item import ItemConsumeRequest, ItemDiscardRequest
+from app.services.analytics._common import stock_value_async
 from app.services.items import consume_item, delete_item, discard_item
 from tests.integration._shelf import put_on_shelf
 
@@ -365,6 +366,84 @@ class TestThePeriodStatement:
         assert Decimal(statement['closing_value']) == Decimal(
             on_the_day.json()['total_value']
         )
+
+    async def test_the_statistics_state_the_same_total_to_the_grosz(
+        self,
+        real_async_client: AsyncClient,
+        real_async_db_session: AsyncSession,
+        books: _Books,
+    ) -> None:
+        """Two products worth half a grosz over round up once each, on the
+        report's rows and in the statistics' total alike."""
+        db = real_async_db_session
+        for name in ('Saffron', 'Vanilla'):
+            spice = ProductTemplate(name=name, organization_id=books.org.id)
+            db.add(spice)
+            await db.flush()
+            await put_on_shelf(
+                db,
+                books.user,
+                spice,
+                books.location.id,
+                1,
+                purchase_price='1.005',
+            )
+        await db.commit()
+
+        report = await real_async_client.get(
+            '/api/v1/stock-as-of',
+            params={'as_of': _today().date().isoformat()},
+            headers=auth_headers_for(books.user),
+        )
+        value, *_ = await stock_value_async(db, books.org.id, [books.location.id])
+
+        assert report.status_code == status.HTTP_200_OK, report.text
+        assert Decimal(str(value)) == Decimal(report.json()['total_value'])
+
+    async def test_on_the_very_first_day_it_says_when_to_come_back(
+        self, real_async_client: AsyncClient, real_async_db_session: AsyncSession
+    ) -> None:
+        """No earlier day can be picked, so the answer is the day to return."""
+        db = real_async_db_session
+        org = Organization(
+            name=f'New {uuid4().hex[:6]}',
+            enabled_modules=['core', 'items', 'locations'],
+        )
+        db.add(org)
+        await db.commit()
+        await db.refresh(org)
+        user = await ModuleTestHelper.create_user_async(
+            db, org, email=f'new_{uuid4().hex[:8]}@test.com'
+        )
+        shelf = StorageType(
+            name='Shelf',
+            type_code=f'SHELF_{uuid4().hex[:6]}',
+            behavior_mode='NONE',
+        )
+        db.add(shelf)
+        await db.flush()
+        location = StorageLocation(
+            name='Aisle 1',
+            organization_id=org.id,
+            storage_type_id=shelf.id,
+            created_by=user.id,
+        )
+        flour = ProductTemplate(name='Rye flour', organization_id=org.id)
+        db.add_all([location, flour])
+        await db.flush()
+        await put_on_shelf(db, user, flour, location.id, 1, purchase_price='2.00')
+        await db.commit()
+
+        response = await real_async_client.get(
+            '/api/v1/stock-value-movement',
+            params={'date_to': _today().date().isoformat(), 'lang': 'en'},
+            headers=auth_headers_for(user),
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST, response.text
+        detail = response.json()['detail']
+        assert detail['code'] == 'STOCK_VALUE_COME_BACK'
+        assert detail['message'].startswith('Come back on ')
 
     async def test_the_opening_is_the_figure_of_the_stock_the_day_before(
         self, real_async_client: AsyncClient, books: _Books

@@ -39,6 +39,7 @@ from app.i18n.service import get_current_lang
 from app.services.analytics._common import (
     VALUE_FROM_LAYERS,
     get_org_currency_async,
+    org_today_async,
     org_uses_valuation_layers_async,
 )
 from app.services.stock_as_of_service import (
@@ -333,16 +334,21 @@ async def _ledger_start_on_calendar(db: AsyncSession, org_id: UUID) -> datetime 
 async def _first_day_refusal(
     db: AsyncSession, org_id: UUID, started_on: datetime
 ) -> ValidationException:
-    """The ledger's first day, and the day after it, when a statement can open."""
+    """The ledger's first day, and the day after it, when a statement can open.
+
+    While that day is still ahead there is no date to pick instead, so the
+    reader is told when to come back.
+    """
     lang = get_current_lang()
     organization = await core_api.organizations.get_async(db, org_id)
     country = organization.country if organization else None
+    first_day = started_on.date() + timedelta(days=1)
     return catalogue_refusal(
-        'stock_value_first_day',
+        'stock_value_come_back'
+        if first_day > await org_today_async(db, org_id)
+        else 'stock_value_first_day',
         starts_at=format_date_for(lang, started_on, country=country),
-        first_day=format_date_for(
-            lang, started_on.date() + timedelta(days=1), country=country
-        ),
+        first_day=format_date_for(lang, first_day, country=country),
     )
 
 

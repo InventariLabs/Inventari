@@ -170,9 +170,12 @@ async def test_the_figures_are_the_ones_the_row_by_row_sum_gave(
     stats = await get_consumption_stats_async(real_async_db_session, window.id)
 
     consumed = [(c.name, c.category, c.quantity, c.value) for c in stats.most_consumed]
-    assert consumed == [('Milk', 'Dairy', 3.75, 6.0), ('Bread', 'Other', 0.0, 0.0)]
+    assert consumed == [
+        ('Milk', 'Dairy', 3.75, 6.0),
+        ('Bread', 'Uncategorized', 0.0, 0.0),
+    ]
     wasted = [(c.name, c.category, c.quantity, c.value) for c in stats.most_wasted]
-    assert wasted == [('Bread', 'Other', 4.0, 2.5)]
+    assert wasted == [('Bread', 'Uncategorized', 4.0, 2.5)]
     # Five uses and two disposals: the rate counts events, not records.
     assert stats.waste_event_rate == pytest.approx(2 / 7)
     assert stats.total_consumed_value == 6.0
@@ -186,7 +189,7 @@ async def test_the_uses_are_summed_per_category(
 
     The field was in the response and in the contract from the start, and
     always an empty list. Disposals are not in it, and a record with no
-    category is under "Other", as on the product lines. Ranked by value: a
+    category is under "Uncategorized", as on the product lines. Ranked by value: a
     quantity summed over a category adds kilograms to pieces, so only the
     value compares one category with another.
     """
@@ -196,7 +199,7 @@ async def test_the_uses_are_summed_per_category(
         (c.category, c.total_quantity, c.total_value)
         for c in stats.consumption_by_category
     ]
-    assert by_category == [('Dairy', 3.75, 6.0), ('Other', 0.0, 0.0)]
+    assert by_category == [('Dairy', 3.75, 6.0), ('Uncategorized', 0.0, 0.0)]
     assert stats.consumption_by_category[1].category_code is None
 
 

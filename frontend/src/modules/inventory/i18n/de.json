@@ -54,6 +54,7 @@
       "maker_production": "Produktion",
       "item_history": "Historischer Eintrag",
       "opening_balance": "Anfangsbestand",
+      "import": "Import",
       "recipe_picking": "Kochen",
       "location_relocation": "Mit Lagerort umgezogen"
     },

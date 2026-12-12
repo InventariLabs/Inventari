@@ -25,7 +25,7 @@ from app.models.product_template import ProductTemplate
 from app.models.uom import Uom, UomCategory
 from app.services.items.weight import line_measure
 
-from ._common import rounded
+from ._common import UNCATEGORIZED, rounded
 
 #: The most products one report names, largest first; the totals cover all.
 MAX_WASTED_PRODUCTS = 200
@@ -100,7 +100,7 @@ async def waste_report_async(
             record.template_id or line.name,
             _Product(
                 name=record.product_name or line.name,
-                category=line.category_name or 'Other',
+                category=line.category_name or UNCATEGORIZED,
                 category_code=line.category_code,
             ),
         )

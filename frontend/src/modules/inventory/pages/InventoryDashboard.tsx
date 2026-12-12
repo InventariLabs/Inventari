@@ -108,11 +108,18 @@ export default function InventoryDashboard() {
       ? t("common:dashboard.recordCountMore", { count: productPage.total })
       : t("common:dashboard.recordCount", { count: productPage.total })
     : null;
+  // "6 records in 5 places" says where the records are, so an empty place is
+  // not one of them; with no record count the sentence is about the places.
+  const holding = storageZones.filter(
+    (zone) => zone.subtree_items_count > 0,
+  ).length;
   const places = !storageTree
     ? null
-    : products
-      ? t("common:dashboard.inPlaces", { count: storageZones.length })
-      : t("common:dashboard.placeCount", { count: storageZones.length });
+    : !products
+      ? t("common:dashboard.placeCount", { count: storageZones.length })
+      : holding > 0
+        ? t("common:dashboard.inPlaces", { count: holding })
+        : null;
   const holdings = [products, places].filter(Boolean).join(" ");
   // Beside "17 records need attention" a bare "592 records" read as part of
   // the same number, so it says it is about everything.

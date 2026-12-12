@@ -35,7 +35,7 @@ from app.services.analytics._outflow_value import (
 )
 from app.services.storage._queries import list_storage_ids_async
 
-from ._common import org_window_start_async, rounded
+from ._common import UNCATEGORIZED, org_window_start_async, rounded
 from .outflows import left_as, outflow_action, outflow_quantity
 from .waste import waste_report_async
 
@@ -222,7 +222,7 @@ async def get_consumption_stats_async(
                 name,
                 {
                     'name': name,
-                    'category': record.category_name or 'Other',
+                    'category': record.category_name or UNCATEGORIZED,
                     'category_code': record.category_code,
                     'quantity': 0.0,
                     'value': Decimal('0'),
