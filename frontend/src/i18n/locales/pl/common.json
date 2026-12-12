@@ -1026,7 +1026,7 @@
       "license_link": "Przeczytaj licencję",
       "source_title": "Kod źródłowy",
       "source_hint": "Każdy, kto korzysta z tej instalacji, może otrzymać kod źródłowy wersji, na której ona działa.",
-      "source_tag_hint": "Odnośnik otwiera stronę główną repozytorium; ta wersja to tam tag v{{version}}.",
+      "source_tag_hint": "Odnośnik otwiera stronę główną repozytorium. Kod tej wersji jest tam oznaczony tagiem v{{version}}.",
       "source_link": "Pobierz kod źródłowy",
       "third_party_title": "Dane zewnętrzne",
       "open_food_facts": "Dane produktów importowane z Open Food Facts są udostępniane na licencji Open Database License (ODbL) 1.0.",

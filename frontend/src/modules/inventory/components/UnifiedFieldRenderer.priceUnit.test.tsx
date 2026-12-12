@@ -11,6 +11,8 @@ import { BrowserRouter } from "react-router-dom";
 import { afterEach, describe, it, expect, vi } from "vitest";
 import i18n from "@/i18n/config";
 import UnifiedFieldRenderer from "./UnifiedFieldRenderer";
+import { http, HttpResponse } from "msw";
+import { server } from "@/test/mocks/server";
 import type { FieldDefinition } from "@/types";
 
 /**
@@ -85,6 +87,17 @@ describe("purchase price says which unit it is per", () => {
         screen.getByText(/not the amount paid for the whole quantity/i),
       ).toBeInTheDocument(),
     );
+  });
+
+  it("names the organization's currency in the box", async () => {
+    server.use(
+      http.get("*/organizations/my", () =>
+        HttpResponse.json({ id: "org-1", name: "Home", currency: "PLN" }),
+      ),
+    );
+    renderPrice({ purchase_price: "45", uom_id: "2" });
+
+    await waitFor(() => expect(screen.getByText(/PLN|zł/)).toBeInTheDocument());
   });
 
   it("stays quiet when no unit has been chosen", async () => {

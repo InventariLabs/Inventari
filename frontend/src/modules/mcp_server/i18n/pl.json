@@ -1,9 +1,10 @@
 {
   "title": "Serwer MCP",
-  "description": "Połącz agenta AI z tą przestrzenią kluczem API, przez Model Context Protocol.",
-  "subtitle": "Gdzie agent AI łączy się z tą przestrzenią, jaki klucz API wysyła i na jakich hostach odpowiada endpoint.",
+  "description": "Połącz agenta AI z Inventari kluczem API, przez Model Context Protocol.",
   "endpoint": {
     "label": "Endpoint",
+    "copy": "Kopiuj adres",
+    "copied": "Skopiowano adres",
     "hint": "Wskaż ten adres w kliencie MCP.",
     "protocol": "Mówi rewizją protokołu 2026-07-28, wysyłaną z każdym żądaniem; klient, który zaczyna od uzgadniania initialize, negocjuje 2025-11-25."
   },

@@ -1,9 +1,10 @@
 {
   "title": "MCP Server",
   "description": "Connect an AI agent to this workspace with an API key, over the Model Context Protocol.",
-  "subtitle": "Where an AI agent connects to this workspace, the API key it sends, and the hosts the endpoint answers on.",
   "endpoint": {
     "label": "Endpoint",
+    "copy": "Copy address",
+    "copied": "Address copied",
     "hint": "Point your MCP client at this address.",
     "protocol": "Speaks protocol revision 2026-07-28, sent with every request; a client that opens with the initialize handshake negotiates 2025-11-25."
   },

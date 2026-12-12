@@ -5,14 +5,14 @@
   "noWebhooks": "Nenhum webhook configurado",
   "noWebhooksDescription": "Adicione um webhook para enviar notificações HTTP quando eventos ocorrerem.",
   "inactive": "Inativo",
-  "inactiveCircuitBreaker": "Inativo (disjuntor)",
+  "inactiveCircuitBreaker": "Desativado após falhas",
   "inactiveModuleDisabled": "Inativo (módulo desativado)",
   "unknownEvents": "Nomes de evento desconhecidos",
   "failuresSinceSuccess_one": "1 entrega com falha desde a última bem-sucedida.",
   "failuresSinceSuccess_other": "{{count}} entregas com falha desde a última bem-sucedida.",
   "consecutiveFailures": "Falhas consecutivas",
   "test": "Testar",
-  "testHint": "Envia agora um evento de exemplo. Um teste que falha conta para o limite do disjuntor, tal como uma entrega real.",
+  "testHint": "Envia agora um evento de exemplo. Um teste que falha aproxima a desativação automática, como uma entrega real.",
   "reactivate": "Reativar",
   "thresholdLink": "Definir o limite de falhas",
   "delete": "Excluir",
@@ -63,7 +63,7 @@
     "abandonedByAppAnswered": "Abandonada pelo Inventari — parou de tentar após a resposta do destino",
     "deliveryId": "ID da entrega",
     "abandon": {
-      "circuitBreaker": "O disjuntor cortou este endpoint após falhas repetidas.",
+      "circuitBreaker": "Este endpoint foi desativado automaticamente após falhas repetidas.",
       "webhookDisabled": "O endpoint foi desligado por um administrador.",
       "webhookDeleted": "O endpoint foi excluído.",
       "moduleDisabled": "O módulo de webhooks está desligado para esta organização."
@@ -85,10 +85,11 @@
     }
   },
   "testResult": {
-    "success": "Ping de teste enviado com sucesso ({{status}})",
-    "successStillOff": "Ping de teste bem-sucedido ({{status}}), mas este webhook continua desativado. Reative-o para retomar as entregas.",
-    "failure": "O ping de teste falhou: {{error}}",
-    "rejected": "O ping de teste falhou: o destinatário respondeu {{status}}. A resposta completa está no log de entrega."
+    "success": "Teste bem-sucedido ({{status}})",
+    "successStillOff": "Teste bem-sucedido ({{status}}), mas este webhook continua desativado. Reative-o para retomar as entregas.",
+    "failure": "O teste falhou: {{error}}",
+    "rejected": "O teste falhou: o destinatário respondeu {{status}}. A resposta completa está no log de entrega.",
+    "serverFailed": "Não foi possível executar o teste: o servidor do Inventari informou um erro. Tente de novo em instantes."
   },
   "confirmDelete": "Excluir o webhook \"{{name}}\"?",
   "confirmDeleteDescription": "Isso excluirá permanentemente o webhook e todos os seus logs de entrega.",
@@ -103,14 +104,14 @@
   "navigation": {
     "webhooks": "Webhooks"
   },
-  "circuitBreakerWarning_one": "Este webhook foi desativado automaticamente após 1 falha consecutiva — a causa da última tentativa está indicada no log de entrega.",
-  "circuitBreakerWarning_other": "Este webhook foi desativado automaticamente após {{count}} falhas consecutivas — a causa da última tentativa está indicada no log de entrega.",
-  "circuitBreakerWarning_many": "Este webhook foi desativado automaticamente após {{count}} falhas consecutivas — a causa da última tentativa está indicada no log de entrega.",
-  "eventsWhileOff": "Os eventos que ocorrem enquanto está desativado não são entregues, enfileirados nem registrados, e Reativar não os reenvia. As entregas que ainda aguardavam uma nova tentativa quando foi desativado são abandonadas da mesma forma — permanecem no registro de entregas como falhas.",
+  "circuitBreakerWarning_one": "Desativado automaticamente após 1 tentativa com falha. A causa está indicada no log de entrega.",
+  "circuitBreakerWarning_other": "Desativado automaticamente após {{count}} tentativas seguidas com falha. A causa da última está indicada no log de entrega.",
+  "circuitBreakerWarning_many": "Desativado automaticamente após {{count}} tentativas seguidas com falha. A causa da última está indicada no log de entrega.",
+  "eventsWhileOff": "Os eventos que ocorrem enquanto está desativado não são entregues, enfileirados nem registrados, e Reativar não os reenvia. As entregas que aguardavam uma nova tentativa quando foi desativado são marcadas como falhas.",
   "settings": {
     "logRetentionDays": "Retenção de logs (dias)",
     "logRetentionDaysDescription": "Por quanto tempo manter os logs de entrega dos webhooks.",
-    "circuitBreakerThreshold": "Limite do disjuntor",
+    "circuitBreakerThreshold": "Falhas antes de desativar",
     "circuitBreakerThresholdDescription": "Desativa automaticamente um webhook após este número de tentativas consecutivas com falha. Cada tentativa conta individualmente — a primeira entrega, cada nova tentativa e o botão Testar alimentam a mesma contagem."
   },
   "pagination": {

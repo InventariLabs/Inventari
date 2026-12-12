@@ -1,5 +1,5 @@
 {
-  "module_version": "0.2.3",
+  "module_version": "0.2.4",
   "resources": [
     {
       "_meta": null,
@@ -1488,6 +1488,18 @@
                 "title": "Location Id",
                 "type": "string"
               },
+              "product_name": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Product Name"
+              },
               "product_template_id": {
                 "format": "uuid",
                 "title": "Product Template Id",
@@ -1504,6 +1516,19 @@
                 ],
                 "description": "Every batch and owner on the shelf, summed.",
                 "title": "Quantity"
+              },
+              "uom_symbol": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The unit the quantity is in.",
+                "title": "Uom Symbol"
               }
             },
             "required": [
@@ -1559,6 +1584,18 @@
                 "default": null,
                 "title": "Owner Id"
               },
+              "product_name": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Product Name"
+              },
               "product_template_id": {
                 "format": "uuid",
                 "title": "Product Template Id",
@@ -1585,6 +1622,19 @@
                   }
                 ],
                 "title": "Reserved Quantity"
+              },
+              "uom_symbol": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The unit the quantities are in.",
+                "title": "Uom Symbol"
               }
             },
             "required": [

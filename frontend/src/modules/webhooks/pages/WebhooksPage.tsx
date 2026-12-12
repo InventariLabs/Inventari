@@ -179,8 +179,12 @@ export default function WebhooksPage() {
                     );
                   }
                 },
+                // The test request itself failed, so nothing was heard
+                // from the receiver.
                 onError: (err: unknown) =>
-                  toast.error(extractApiError(err, t("unknownError"))),
+                  toast.error(
+                    extractApiError(err, t("testResult.serverFailed")),
+                  ),
               })
             }
             onReactivate={() => reactivateWebhook(wh.id)}

@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/Input";
 import { unitLabel } from "@/lib/i18nHelpers";
 import {
+  currencySymbol,
   decimalForInput,
   formatUnitPrice,
   typedDecimal,
@@ -28,6 +29,8 @@ export interface UnitPriceInputProps extends InputProps {
   /** The unit the stored price is per. A product kept in grams is asked per
    *  kilogram; a line already in kilograms is asked as it is. */
   uomId?: string | null;
+  /** The currency the price is in, named beside the unit. */
+  currency?: string | null;
   /** `text` reads and writes the figure with the reader's decimal mark, for
    *  a sheet whose numbers take a comma; the number field is the default. */
   type?: "number" | "text";
@@ -49,17 +52,24 @@ export interface UnitPriceInputProps extends InputProps {
 export function UnitPriceInput({
   value,
   uomId,
+  currency,
   type = "number",
   onChange,
   onBlur,
   onFocus,
   ...props
 }: UnitPriceInputProps) {
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const { data: categories } = useUoms();
   const base = findUom(categories, uomId);
   const shown = defaultPriceUnit(categories, uomId) ?? base;
   const showsAnother = Boolean(base && shown && base.id !== shown.id);
+  const suffix = [
+    currencySymbol(currency, i18n.language),
+    showsAnother && shown ? `/ ${unitLabel(t, shown.symbol)}` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   const toShown = useCallback(
     (stored: string) => {
@@ -99,9 +109,7 @@ export function UnitPriceInput({
       inputMode="decimal"
       min={type === "number" ? 0 : undefined}
       step={type === "number" ? "any" : undefined}
-      suffix={
-        showsAnother && shown ? `/ ${unitLabel(t, shown.symbol)}` : undefined
-      }
+      suffix={suffix || undefined}
       value={text}
       onChange={(e) => {
         setText(e.target.value);

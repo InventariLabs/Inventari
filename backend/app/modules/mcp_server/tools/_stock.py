@@ -67,14 +67,22 @@ def register_stock_tools(server: MCPServer) -> None:
                 totals = await core_api.stock.quantities_by_shelf_async(
                     db, identity.organization_id, [shelf_id]
                 )
-                shelf_totals = [
-                    ShelfTotal(
-                        location_id=shelf_id,
-                        product_template_id=template_id,
-                        quantity=quantity,
+                on_shelf = totals.get(shelf_id, {})
+                products = await core_api.product_templates.names_and_units_async(
+                    db, identity.organization_id, on_shelf
+                )
+                shelf_totals = []
+                for template_id, quantity in on_shelf.items():
+                    name, unit = products.get(template_id, (None, None))
+                    shelf_totals.append(
+                        ShelfTotal(
+                            location_id=shelf_id,
+                            product_template_id=template_id,
+                            product_name=name,
+                            uom_symbol=unit,
+                            quantity=quantity,
+                        )
                     )
-                    for template_id, quantity in totals.get(shelf_id, {}).items()
-                ]
                 return StockLevelsResult(
                     shelf_totals=shelf_totals, total=len(shelf_totals)
                 )
@@ -90,10 +98,19 @@ def register_stock_tools(server: MCPServer) -> None:
             at_partner = await core_api.locations.partner_by_place_async(
                 db, identity.organization_id
             )
+            page = quants[:limit]
+            unknown = (None, None)
+            products = await core_api.product_templates.names_and_units_async(
+                db,
+                identity.organization_id,
+                {quant.product_template_id for quant in page},
+            )
         return StockLevelsResult(
             rows=[
                 StockLevelRow(
                     product_template_id=quant.product_template_id,
+                    product_name=products.get(quant.product_template_id, unknown)[0],
+                    uom_symbol=products.get(quant.product_template_id, unknown)[1],
                     location_id=quant.location_id,
                     lot_id=quant.lot_id,
                     owner_id=quant.owner_id,
@@ -105,7 +122,7 @@ def register_stock_tools(server: MCPServer) -> None:
                         else quant.available_quantity
                     ),
                 )
-                for quant in quants[:limit]
+                for quant in page
             ],
             total=len(quants),
             has_more=len(quants) > limit,

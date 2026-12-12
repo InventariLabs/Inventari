@@ -1,9 +1,10 @@
 {
   "title": "Servidor MCP",
   "description": "Conecte um agente de IA a este espaço de trabalho com uma chave de API, por meio do Model Context Protocol.",
-  "subtitle": "Onde um agente de IA se conecta a este espaço de trabalho, a chave de API que ele envia e os hosts em que o endpoint responde.",
   "endpoint": {
     "label": "Endpoint",
+    "copy": "Copiar endereço",
+    "copied": "Endereço copiado",
     "hint": "Aponte seu cliente MCP para este endereço.",
     "protocol": "Fala a revisão de protocolo 2026-07-28, enviada em cada requisição; um cliente que abre com o handshake initialize negocia a 2025-11-25."
   },

@@ -1024,7 +1024,7 @@
       "license_link": "Lire la licence",
       "source_title": "Code source",
       "source_hint": "Toute personne qui utilise cette installation peut obtenir le code source de la version qu’elle exécute.",
-      "source_tag_hint": "Le lien ouvre la page d’accueil du dépôt ; cette version y porte l’étiquette v{{version}}.",
+      "source_tag_hint": "Le lien ouvre la page d’accueil du dépôt. Le code de cette version y est marqué par l’étiquette v{{version}}.",
       "source_link": "Obtenir le code source",
       "third_party_title": "Données tierces",
       "open_food_facts": "Les données produit importées d’Open Food Facts sont mises à disposition sous l’Open Database License (ODbL) 1.0.",

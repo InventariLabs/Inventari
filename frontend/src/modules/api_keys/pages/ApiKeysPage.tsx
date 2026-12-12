@@ -13,6 +13,7 @@ import { QueryFailure } from "@/components/ui/QueryResult";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { extractApiError } from "@/lib/errors";
 import {
+  useApiKeyCapabilities,
   useApiKeys,
   useCreateApiKey,
   useRevokeApiKey,
@@ -41,6 +42,7 @@ export default function ApiKeysPage() {
   const [modal, setModal] = useState<ModalState>({ type: "none" });
 
   const { data: keys = [], isLoading, isError, error, refetch } = useApiKeys();
+  const capabilities = useApiKeyCapabilities();
   const createMutation = useCreateApiKey();
   const revokeMutation = useRevokeApiKey();
 
@@ -110,13 +112,21 @@ export default function ApiKeysPage() {
   return (
     <div className="space-y-6">
       <ReadOnlyNotice module="api_keys" permission="org:settings:write" />
-      <ApiKeyCapabilitiesCard />
+      {/* With both reads down the list's block speaks for the page, and its
+          retry asks both again: two identical blocks say no more than one. */}
+      {!(isError && capabilities.isError) && <ApiKeyCapabilitiesCard />}
 
       {/* Content */}
       {/* A key that exists and a key that could not be read are not the
           same thing to say to somebody deciding whether to issue another. */}
       {isError ? (
-        <QueryFailure error={error} onRetry={() => refetch()} />
+        <QueryFailure
+          error={error}
+          onRetry={() => {
+            void refetch();
+            if (capabilities.isError) void capabilities.refetch();
+          }}
+        />
       ) : isLoading ? (
         <LoadingSpinner />
       ) : keys.length === 0 ? (

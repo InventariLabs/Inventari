@@ -318,6 +318,9 @@ export default function UnifiedFieldRenderer({
         quantity={fdQuantity}
         uomId={fdUomId}
         uomCategories={uomCategories}
+        // A price saved in a former currency is named by the warning under
+        // the box, not as the organization's own.
+        currency={formerPriceCurrency ? undefined : organizationCurrency}
         error={errors[field.key]}
         onChange={handleChange}
       />

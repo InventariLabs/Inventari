@@ -1706,7 +1706,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'template_import_not_renderable': 'Szablonu nie udało się wyrenderować: {detail}',
         'template_not_saved_syntax': 'Szablon nie został zapisany: wiersz {line}: {detail}',
         'model_not_found': 'Model sprzętu nie został znaleziony',
-        'widget_not_found': 'Widget nie został znaleziony',
+        'widget_not_found': 'Widżet nie został znaleziony',
         'bom_line_not_found': 'Nie znaleziono składnika receptury',
         'bom_line_already_exists': (
             'Ta receptura ma już ten składnik — linia między tymi produktami '

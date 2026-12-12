@@ -17,6 +17,8 @@ interface DefaultInputFieldProps {
   quantity?: unknown;
   uomId?: string;
   uomCategories?: UomCategory[];
+  /** The currency a price field is typed in. */
+  currency?: string;
   error?: string;
   /** Id of a hint the caller renders beside the field that describes it. */
   describedBy?: string;
@@ -41,6 +43,7 @@ function PurchasePriceField({
   value,
   uomId,
   uomCategories,
+  currency,
   describedBy,
   onChange,
 }: DefaultInputFieldProps) {
@@ -55,6 +58,7 @@ function PurchasePriceField({
       id={id}
       value={String(value ?? "")}
       uomId={uomId}
+      currency={currency}
       aria-label={getLabel(field, tDyn)}
       aria-describedby={describedBy}
       placeholder={getPlaceholder(field, unit, tDyn)}

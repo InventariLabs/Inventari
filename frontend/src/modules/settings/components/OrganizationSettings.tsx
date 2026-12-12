@@ -105,7 +105,9 @@ export default function OrganizationSettings() {
           <IssuerCard org={org} onDirtyChange={reportIssuerDirty} />
         </>
       )}
-      <PeopleCard />
+      {/* With the organization unread the card above is the page's one retry:
+          the people lists would fail the same way, each with its own. */}
+      {(org || !failed) && <PeopleCard />}
     </div>
   );
 }

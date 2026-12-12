@@ -56,11 +56,11 @@ export function ItemSheetHeader({
   const { t } = useTranslation(["items", "common"]);
   return (
     <div className="z-10 flex shrink-0 items-center justify-between border-b bg-surface-card p-5 rounded-t-3xl sm:rounded-t-2xl">
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-100 text-primary-600">
+      <div className="flex min-w-0 items-center gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-100 text-primary-600">
           <Package size={24} />
         </div>
-        <div>
+        <div className="min-w-0">
           <h2
             id="edit-modal-title"
             className="text-lg font-semibold leading-tight text-on"
@@ -70,9 +70,7 @@ export function ItemSheetHeader({
           {/* The sheet can open scrolled to one field (an attention row lands
               on the expiry date), where the name field is out of sight; the
               header keeps saying whose record this is. */}
-          <p className="max-w-[16rem] truncate text-sm text-on-secondary sm:max-w-md">
-            {name}
-          </p>
+          <p className="row-name text-sm text-on-secondary">{name}</p>
           {labelCode && (
             <div className="flex items-center gap-1 mt-0.5">
               <span className="text-[10px] font-medium text-primary-600 bg-primary-50 px-1.5 py-0.5 rounded uppercase tracking-tighter border border-primary-100">

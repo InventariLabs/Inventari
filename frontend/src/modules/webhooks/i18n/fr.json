@@ -5,14 +5,14 @@
   "noWebhooks": "Aucun webhook configuré",
   "noWebhooksDescription": "Ajoutez un webhook pour envoyer des notifications HTTP lorsque des événements se produisent.",
   "inactive": "Inactif",
-  "inactiveCircuitBreaker": "Inactif (disjoncteur)",
+  "inactiveCircuitBreaker": "Désactivé après des échecs",
   "inactiveModuleDisabled": "Inactif (module désactivé)",
   "unknownEvents": "Noms d'événements inconnus",
   "failuresSinceSuccess_one": "1 livraison échouée depuis la dernière réussie.",
   "failuresSinceSuccess_other": "{{count}} livraisons échouées depuis la dernière réussie.",
   "consecutiveFailures": "Échecs consécutifs",
   "test": "Test",
-  "testHint": "Envoie maintenant un événement d'exemple. Un test échoué compte dans le seuil du disjoncteur, comme une vraie livraison.",
+  "testHint": "Envoie maintenant un événement d’exemple. Un test échoué rapproche la désactivation automatique, comme une vraie livraison.",
   "reactivate": "Réactiver",
   "thresholdLink": "Régler le seuil d'échecs",
   "delete": "Supprimer",
@@ -63,7 +63,7 @@
     "abandonedByAppAnswered": "Abandonné par Inventari — plus de nouvelle tentative après la réponse de la cible",
     "deliveryId": "Identifiant de livraison",
     "abandon": {
-      "circuitBreaker": "Le disjoncteur a coupé ce endpoint après des échecs répétés.",
+      "circuitBreaker": "Cet endpoint a été désactivé automatiquement après des échecs répétés.",
       "webhookDisabled": "Le endpoint a été désactivé par un administrateur.",
       "webhookDeleted": "Le endpoint a été supprimé.",
       "moduleDisabled": "Le module webhooks est désactivé pour cette organisation."
@@ -85,10 +85,11 @@
     }
   },
   "testResult": {
-    "success": "Test ping envoyé avec succès ({{status}})",
-    "successStillOff": "Test ping réussi ({{status}}), mais ce webhook est toujours désactivé. Réactivez-le pour reprendre les livraisons.",
-    "failure": "Échec du test ping : {{error}}",
-    "rejected": "Échec du ping de test : le destinataire a répondu {{status}}. La réponse complète figure dans le journal des livraisons."
+    "success": "Test réussi ({{status}})",
+    "successStillOff": "Test réussi ({{status}}), mais ce webhook est toujours désactivé. Réactivez-le pour reprendre les livraisons.",
+    "failure": "Échec du test : {{error}}",
+    "rejected": "Échec du test : le destinataire a répondu {{status}}. La réponse complète figure dans le journal des livraisons.",
+    "serverFailed": "Le test n’a pas pu être exécuté : le serveur Inventari a signalé une erreur. Réessayez dans un instant."
   },
   "confirmDelete": "Supprimer le webhook \"{{name}}\" ?",
   "confirmDeleteDescription": "Cela supprimera définitivement le webhook et tous ses journaux de livraison.",
@@ -103,14 +104,14 @@
   "navigation": {
     "webhooks": "Webhooks"
   },
-  "circuitBreakerWarning_one": "Ce webhook a été automatiquement désactivé après 1 échec consécutif — la cause de la dernière tentative figure dans les journaux de livraison.",
-  "circuitBreakerWarning_other": "Ce webhook a été automatiquement désactivé après {{count}} échecs consécutifs — la cause de la dernière tentative figure dans les journaux de livraison.",
-  "circuitBreakerWarning_many": "Ce webhook a été automatiquement désactivé après {{count}} échecs consécutifs — la cause de la dernière tentative figure dans les journaux de livraison.",
-  "eventsWhileOff": "Les événements qui surviennent pendant qu'il est désactivé ne sont ni livrés, ni mis en file, ni consignés, et Réactiver ne les rejoue pas. Les livraisons encore en attente d'une nouvelle tentative au moment de la désactivation sont abandonnées de la même façon — elles restent dans le journal des livraisons comme échouées.",
+  "circuitBreakerWarning_one": "Désactivé automatiquement après 1 tentative échouée. Sa cause figure dans les journaux de livraison.",
+  "circuitBreakerWarning_other": "Désactivé automatiquement après {{count}} tentatives échouées consécutives. La cause de la dernière figure dans les journaux de livraison.",
+  "circuitBreakerWarning_many": "Désactivé automatiquement après {{count}} tentatives échouées consécutives. La cause de la dernière figure dans les journaux de livraison.",
+  "eventsWhileOff": "Les événements qui surviennent pendant qu’il est désactivé ne sont ni livrés, ni mis en file, ni consignés, et Réactiver ne les rejoue pas. Les livraisons qui attendaient une nouvelle tentative au moment de la désactivation sont marquées comme échouées.",
   "settings": {
     "logRetentionDays": "Conservation des journaux (jours)",
     "logRetentionDaysDescription": "Durée de conservation des journaux de livraison des webhooks.",
-    "circuitBreakerThreshold": "Seuil du disjoncteur",
+    "circuitBreakerThreshold": "Échecs avant désactivation",
     "circuitBreakerThresholdDescription": "Désactive automatiquement un webhook après ce nombre d'échecs consécutifs. Chaque tentative compte séparément — la première livraison, chaque nouvelle tentative et le bouton Test alimentent le même compteur."
   },
   "pagination": {

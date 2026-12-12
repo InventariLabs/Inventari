@@ -65,7 +65,7 @@ const SECTION_OF_PART: Record<string, Section> = {
 
 /** The screen when the profile did not load. The receiving tolerance is its
  * own query: the profile failing says nothing about it, so it stays where it
- * was. */
+ * was. If it failed too, the page's one block speaks for both. */
 function ProfileLoadFailed({
   error,
   onRetry,
@@ -76,7 +76,7 @@ function ProfileLoadFailed({
   const { t } = useTranslation("warehouse");
   return (
     <div className="space-y-8">
-      <ReceivingSettingsSection />
+      <ReceivingSettingsSection quietOnFailure />
       <SettingsSaveBar
         guardLabel={t("profile.guardName")}
         successMessage={t("profile.saveSuccess")}
