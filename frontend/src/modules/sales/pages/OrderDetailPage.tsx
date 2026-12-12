@@ -31,7 +31,9 @@ import {
   PriceSource,
   ReserveLabel,
 } from "../components/OrderStateBadge";
+import { LinePromises, PromiseSheet } from "../components/Promises";
 import { SalesTabs } from "../components/SalesTabs";
+import { UrgentBadge } from "../components/Urgent";
 import {
   useConfirmOrder,
   useOrder,
@@ -47,6 +49,7 @@ type Dialog =
   | { kind: "addLines" }
   | { kind: "confirm" }
   | { kind: "line"; line: OrderLine }
+  | { kind: "promise"; line: OrderLine; quantity: number }
   | { kind: "end"; action: "cancel" | "close" | "refuse" };
 
 export default function OrderDetailPage() {
@@ -144,6 +147,14 @@ function OrderBody({ order }: { order: Order }) {
       {dialog?.kind === "confirm" ? (
         <ConfirmSheet order={order} onClose={() => setDialog(null)} />
       ) : null}
+      {dialog?.kind === "promise" ? (
+        <PromiseSheet
+          order={order}
+          line={dialog.line}
+          quantity={dialog.quantity}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
       {dialog?.kind === "line" ? (
         <LineSheet
           order={order}
@@ -237,6 +248,7 @@ function StateCard({ order }: { order: Order }) {
   return (
     <Card className="flex flex-wrap items-center gap-3 p-4">
       <OrderStateBadge state={order.shipping_state} late={order.late} />
+      {order.urgent ? <UrgentBadge /> : null}
       {order.status === "CONFIRMED" || order.status === "CLOSED" ? (
         <PaymentStateBadge state={order.money.payment_state} />
       ) : null}
@@ -368,6 +380,14 @@ function LinesCard({
                 ) : null}
               </span>
             ) : null}
+            <LinePromises
+              order={order}
+              line={line}
+              canWrite={canWrite}
+              onFind={(quantity) =>
+                onDialog({ kind: "promise", line, quantity })
+              }
+            />
           </li>
         ))}
       </ul>

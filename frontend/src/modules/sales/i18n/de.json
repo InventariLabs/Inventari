@@ -88,7 +88,8 @@
     "waiting": "{{who}}: wartet auf Ware",
     "ready": "{{who}}: versandbereit",
     "sent_back": "{{who}}: der Lieferschein kam aus der Genehmigung zurück",
-    "confirm": "{{who}}: ein Auftrag zu bestätigen"
+    "confirm": "{{who}}: ein Auftrag zu bestätigen",
+    "changed": "{{who}}: das Erwartete hat sich geändert"
   },
   "todoBadge": {
     "late": "Verspätet",
@@ -96,7 +97,8 @@
     "waiting": "Wartet",
     "ready": "Bereit",
     "sent_back": "Zurückgegeben",
-    "confirm": "Zu bestätigen"
+    "confirm": "Zu bestätigen",
+    "changed": "Geändert"
   },
   "orders": {
     "title": "Aufträge",
@@ -143,7 +145,8 @@
     "needLine": "Fügen Sie mindestens eine Position mit Menge hinzu.",
     "needCustomer": "Wählen Sie zuerst den Kunden.",
     "saveOffer": "Als Angebot speichern",
-    "saveAndConfirm": "Speichern und bestätigen"
+    "saveAndConfirm": "Speichern und bestätigen",
+    "needRunDay": "Wählen Sie den Tag der geplanten Charge."
   },
   "lines": {
     "product": "Produkt",
@@ -356,7 +359,9 @@
       "shipped": "Was geliefert wurde, lässt sich nicht ändern oder entfernen; Sie können den Auftrag abschließen und den Rest fallen lassen.",
       "approval": "Ein von Genehmigungen gehaltener Lieferschein erscheint als reserviert und wartet auf Genehmigung.",
       "import": "Ein Import antwortet einmal mit dem Angelegten und Abgelehnten; pro Zeile wird nichts gemailt.",
-      "link": "Ein Auftrag vom Kunden wartet auf Sie; bis zur Bestätigung wird nichts für ihn gehalten."
+      "link": "Ein Auftrag vom Kunden wartet auf Sie; bis zur Bestätigung wird nichts für ihn gehalten.",
+      "promise": "Eine fehlende Menge kann aus einer terminierten Produktionscharge oder einer offenen Bestellung zugesagt werden. Der WZ entsteht von selbst, wenn die Ware eintrifft; eine verschobene oder zu kleine Quelle erscheint in der Bestellung und auf Start.",
+      "urgent": "Wer eintreffende Ware bekommt, entscheiden: dringend, dann Liefertermin, dann Bestelldatum. Was ein WZ schon hält, wird nie weggenommen."
     },
     "csvTitle": "Die Tabelle für den Auftragsimport",
     "csvIntro": "Eine einfache CSV oder Tabelle mit Kopfzeile; Sie ordnen die Spalten zu. Eine Zeile ist eine Position eines Auftrags.",
@@ -373,5 +378,49 @@
     "invoiceCsv": "Die CSV eines Auftrags hat eine Zeile je Position und diese Spalten in dieser Reihenfolge: order_number, customer_order_number, currency, customer_name, customer_tax_id, customer_email, customer_address, delivery_address, line, product_code, description, is_service, quantity_ordered, quantity_shipped, unit, unit_price_net, discount_percent, tax_rate_percent, line_net, line_tax, line_gross.",
     "open": "Verkauf öffnen"
   },
-  "guardName": "Das Auftragsformular"
+  "guardName": "Das Auftragsformular",
+  "supply": {
+    "failed": "Der Bestand konnte nicht gelesen werden.",
+    "onShelf": "Frei im Lager: {{available}}; {{quantity}} werden reserviert.",
+    "short": "Frei {{available}}, es fehlen {{missing}}.",
+    "choices": "Woher der Rest von {{name}} kommt",
+    "source": {
+      "run": "Charge {{number}}, {{date}}",
+      "purchase": "Bestellung {{number}}, {{date}}"
+    },
+    "partNow": "{{now}} jetzt, {{rest}} aus: {{from}}",
+    "from": "{{rest}} aus: {{from}}",
+    "leftover": "(weitere {{left}} als Rückstand)",
+    "planRun": "Charge planen",
+    "only": "Nur {{available}}",
+    "backorder": "{{missing}} als Rückstand",
+    "runDay": "Tag der Charge",
+    "onConfirm": "Wirkt mit der Bestätigung der Bestellung; ein Angebot sagt nichts zu."
+  },
+  "urgent": {
+    "label": "Dringend",
+    "hint": "Dringende Bestellungen bekommen eintreffende Ware zuerst, danach zählen Liefertermin und Bestelldatum. Was der Lieferschein (WZ) einer anderen Bestellung schon hält, wird nie weggenommen."
+  },
+  "promise": {
+    "from": {
+      "run": "{{quantity}} aus Charge {{number}}, {{date}}",
+      "purchase": "{{quantity}} aus Bestellung {{number}}, {{date}}"
+    },
+    "option": {
+      "run": "Charge {{number}} · {{date}} · frei {{free}}",
+      "purchase": "Bestellung {{number}} · {{date}} · frei {{free}}"
+    },
+    "moved": "Verschoben: war für {{date}} vorgesehen",
+    "short": "Zu wenig: es kommen {{missing}} weniger als zugesagt",
+    "cancelled": "{{number}} wurde storniert: {{missing}} ohne Quelle",
+    "broughtShort": "{{number}} brachte {{missing}} zu wenig: ohne Quelle",
+    "withdraw": "Zusage zurückziehen",
+    "dismiss": "Ausblenden",
+    "find": "Quelle für {{quantity}} suchen",
+    "sheetTitle": "Quelle für {{name}}",
+    "sourceLabel": "Woher",
+    "newRun": "Neue Charge planen",
+    "none": "Nichts ist unterwegs und keine Charge planbar; die Position bleibt ein Rückstand.",
+    "save": "Zusagen"
+  }
 }

@@ -88,7 +88,8 @@
     "waiting": "{{who}}: czeka na towar",
     "ready": "{{who}}: gotowe do wysłania",
     "sent_back": "{{who}}: WZ wróciło z zatwierdzania",
-    "confirm": "{{who}}: zamówienie do potwierdzenia"
+    "confirm": "{{who}}: zamówienie do potwierdzenia",
+    "changed": "{{who}}: zmieniło się to, na co czeka zamówienie"
   },
   "todoBadge": {
     "late": "Spóźnione",
@@ -96,7 +97,8 @@
     "waiting": "Czeka",
     "ready": "Gotowe",
     "sent_back": "Wróciło",
-    "confirm": "Do potwierdzenia"
+    "confirm": "Do potwierdzenia",
+    "changed": "Zmiana"
   },
   "orders": {
     "title": "Zamówienia",
@@ -143,7 +145,8 @@
     "needLine": "Dodaj przynajmniej jedną pozycję z ilością.",
     "needCustomer": "Najpierw wybierz klienta.",
     "saveOffer": "Zapisz jako ofertę",
-    "saveAndConfirm": "Zapisz i potwierdź"
+    "saveAndConfirm": "Zapisz i potwierdź",
+    "needRunDay": "Wybierz dzień zaplanowanej partii."
   },
   "lines": {
     "product": "Produkt",
@@ -358,7 +361,9 @@
       "shipped": "Tego, co wysłano, nie zmienisz ani nie usuniesz; możesz zamknąć zamówienie i odpuścić resztę.",
       "approval": "WZ wstrzymane przez zatwierdzanie widać jako zarezerwowane i czekające na zatwierdzenie.",
       "import": "Import odpowiada raz: co powstało i co odrzucono; żadna wiadomość nie idzie za każdy wiersz.",
-      "link": "Zamówienie od klienta czeka na ciebie; nic nie jest dla niego trzymane, dopóki nie potwierdzisz."
+      "link": "Zamówienie od klienta czeka na ciebie; nic nie jest dla niego trzymane, dopóki nie potwierdzisz.",
+      "promise": "Brakującą część pozycji można obiecać z partii produkcyjnej z datą albo z otwartego zamówienia zakupu. WZ powstaje sam, gdy towar przyjdzie, a przesunięte lub za małe źródło widać w zamówieniu i na ekranie Start.",
+      "urgent": "O tym, kto dostaje przychodzący towar, decyduje: pilne, potem termin dostawy, potem data zamówienia. Tego, co trzyma już WZ, nic nie zabiera."
     },
     "csvTitle": "Arkusz do importu zamówień",
     "csvIntro": "Zwykły CSV lub arkusz z wierszem nagłówków; sam wskazujesz, która kolumna co znaczy. Jeden wiersz to jedna pozycja zamówienia.",
@@ -375,5 +380,49 @@
     "invoiceCsv": "CSV pobrany z zamówienia ma wiersz na pozycję i te kolumny, w tej kolejności: order_number, customer_order_number, currency, customer_name, customer_tax_id, customer_email, customer_address, delivery_address, line, product_code, description, is_service, quantity_ordered, quantity_shipped, unit, unit_price_net, discount_percent, tax_rate_percent, line_net, line_tax, line_gross.",
     "open": "Otwórz Sprzedaż"
   },
-  "guardName": "Formularz zamówienia"
+  "guardName": "Formularz zamówienia",
+  "supply": {
+    "failed": "Nie udało się odczytać stanu.",
+    "onShelf": "Wolne na stanie: {{available}}, rezerwuję {{quantity}}.",
+    "short": "Wolnych {{available}}, brakuje {{missing}}.",
+    "choices": "Skąd wziąć resztę: {{name}}",
+    "source": {
+      "run": "partia {{number}}, {{date}}",
+      "purchase": "zamówienie zakupu {{number}}, {{date}}"
+    },
+    "partNow": "{{now}} teraz, {{rest}} ze źródła: {{from}}",
+    "from": "{{rest}} ze źródła: {{from}}",
+    "leftover": "(pozostałe {{left}} jako zaległe)",
+    "planRun": "Zaplanuj partię",
+    "only": "Tylko {{available}}",
+    "backorder": "{{missing}} jako zaległe",
+    "runDay": "Dzień partii",
+    "onConfirm": "Zadziała po potwierdzeniu zamówienia; oferta niczego nie obiecuje."
+  },
+  "urgent": {
+    "label": "Pilne",
+    "hint": "Pilne zamówienia dostają przychodzący towar jako pierwsze, potem decyduje termin dostawy i data zamówienia. Nigdy nie zabiera tego, co trzyma już WZ innego zamówienia."
+  },
+  "promise": {
+    "from": {
+      "run": "{{quantity}} z partii {{number}}, {{date}}",
+      "purchase": "{{quantity}} z zamówienia zakupu {{number}}, {{date}}"
+    },
+    "option": {
+      "run": "Partia {{number}} · {{date}} · wolne {{free}}",
+      "purchase": "Zamówienie zakupu {{number}} · {{date}} · wolne {{free}}"
+    },
+    "moved": "Przesunięte: miało być {{date}}",
+    "short": "Za mało: przyjdzie o {{missing}} mniej, niż obiecano",
+    "cancelled": "{{number}} anulowane: {{missing}} bez źródła",
+    "broughtShort": "{{number}} dało o {{missing}} za mało: brak dla nich źródła",
+    "withdraw": "Wycofaj obietnicę",
+    "dismiss": "Usuń informację",
+    "find": "Znajdź źródło dla {{quantity}}",
+    "sheetTitle": "Źródło: {{name}}",
+    "sourceLabel": "Skąd",
+    "newRun": "Zaplanuj nową partię",
+    "none": "Nic nie jest w drodze i nie można zaplanować partii; pozycja zostaje zaległa.",
+    "save": "Obiecaj"
+  }
 }

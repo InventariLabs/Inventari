@@ -22,8 +22,15 @@ import { salesApi, type OrderCreate } from "../api/sales";
 import { OrderLinesEditor } from "../components/OrderLinesEditor";
 import { PartnersOffNotice } from "../components/PartnersOffNotice";
 import { SalesTabs } from "../components/SalesTabs";
+import { UrgentField } from "../components/Urgent";
 import { useCreateOrder, useRate, useTerms } from "../hooks/useSales";
-import { draftsFrom, emptyLine, payloadOf, type LineDraft } from "../lib/lines";
+import {
+  draftsFrom,
+  emptyLine,
+  needsRunDay,
+  payloadOf,
+  type LineDraft,
+} from "../lib/lines";
 
 /** Anything typed on a line counts as work; the sheet's first empty line does not. */
 function lineTouched(line: LineDraft): boolean {
@@ -47,9 +54,11 @@ function draftIsDirty(fields: {
   validUntil: string;
   currency: string;
   rate: string;
+  urgent: boolean;
   lines: LineDraft[];
 }): boolean {
   if (fields.partnerId !== fields.initialPartnerId) return true;
+  if (fields.urgent) return true;
   const typed = [
     fields.promised,
     fields.reference,
@@ -83,6 +92,7 @@ export default function NewOrderPage() {
   const [validUntil, setValidUntil] = useState("");
   const [currency, setCurrency] = useState("");
   const [rate, setRate] = useState("");
+  const [urgent, setUrgent] = useState(false);
   const [lines, setLines] = useState<LineDraft[]>(() => [emptyLine()]);
   const initialPartner = useRef(params.get("partner_id") ?? "");
 
@@ -102,7 +112,8 @@ export default function NewOrderPage() {
     () => lines.map(payloadOf).filter((line) => line !== null),
     [lines],
   );
-  const ready = Boolean(partnerId) && payloads.length > 0;
+  const runDayMissing = needsRunDay(lines);
+  const ready = Boolean(partnerId) && payloads.length > 0 && !runDayMissing;
 
   // The first empty line is the sheet's starting point, not work; a customer
   // or anything typed anywhere in the sheet is.
@@ -117,6 +128,7 @@ export default function NewOrderPage() {
     validUntil,
     currency,
     rate,
+    urgent,
     lines,
   });
   useFormGuard(dirty && !create.isSuccess, t("guardName"));
@@ -125,6 +137,7 @@ export default function NewOrderPage() {
     const body: OrderCreate = {
       partner_id: partnerId,
       as_offer: asOffer,
+      urgent,
       lines: payloads,
       promised_date: promised || undefined,
       customer_reference: reference.trim() || undefined,
@@ -208,6 +221,7 @@ export default function NewOrderPage() {
             onChange={setValidUntil}
           />
         </div>
+        <UrgentField checked={urgent} onChange={setUrgent} />
         <Textarea
           label={t("new.address")}
           value={address}
@@ -253,13 +267,18 @@ export default function NewOrderPage() {
           lines={lines}
           partnerId={partnerId}
           onChange={setLines}
+          supply={{ dispatchLocationId: null }}
         />
       </Card>
 
       <div className="flex flex-wrap items-center justify-end gap-3">
         {!ready ? (
           <p className="m-0 mr-auto text-sm text-on-muted">
-            {partnerId ? t("new.needLine") : t("new.needCustomer")}
+            {!partnerId
+              ? t("new.needCustomer")
+              : runDayMissing
+                ? t("new.needRunDay")
+                : t("new.needLine")}
           </p>
         ) : null}
         <Button

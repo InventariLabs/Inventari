@@ -1,4 +1,4 @@
-import type { LineInput, SalesProductHit } from "../api/sales";
+import type { LineInput, PromiseChoice, SalesProductHit } from "../api/sales";
 
 /** One line of the order being typed: a product from the catalogue, or a fee or service. */
 export interface LineDraft {
@@ -19,6 +19,8 @@ export interface LineDraft {
    * override and the field says so.
    */
   pricePending?: boolean;
+  /** Where the part the shelf lacks comes from; none leaves it a backorder. */
+  promise?: PromiseChoice;
 }
 
 let nextKey = 1;
@@ -61,7 +63,15 @@ export function payloadOf(line: LineDraft): LineInput | null {
     // A product nothing prices for this customer takes a typed price; the
     // server resolves it from the customer's prices when this stays empty.
     ...(price ? { unit_price: price } : {}),
+    ...(line.promise ? { promise: line.promise } : {}),
   };
+}
+
+/** A run chosen for a line still has no day to be planned for. */
+export function needsRunDay(lines: LineDraft[]): boolean {
+  return lines.some(
+    (line) => line.promise?.source_type === "new_run" && !line.promise.day,
+  );
 }
 
 /** Lines of the customer's last order, as drafts to be priced again today. */

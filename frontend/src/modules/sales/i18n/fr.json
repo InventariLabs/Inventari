@@ -88,7 +88,8 @@
     "waiting": "{{who}} : attend de la marchandise",
     "ready": "{{who}} : prête à expédier",
     "sent_back": "{{who}} : le bon de sortie est revenu de l'approbation",
-    "confirm": "{{who}} : une commande à confirmer"
+    "confirm": "{{who}} : une commande à confirmer",
+    "changed": "{{who}} : ce que la commande attend a changé"
   },
   "todoBadge": {
     "late": "En retard",
@@ -96,7 +97,8 @@
     "waiting": "En attente",
     "ready": "Prête",
     "sent_back": "Renvoyée",
-    "confirm": "À confirmer"
+    "confirm": "À confirmer",
+    "changed": "Modifié"
   },
   "orders": {
     "title": "Commandes",
@@ -143,7 +145,8 @@
     "needLine": "Ajoutez au moins une ligne avec une quantité.",
     "needCustomer": "Choisissez d'abord le client.",
     "saveOffer": "Enregistrer comme offre",
-    "saveAndConfirm": "Enregistrer et confirmer"
+    "saveAndConfirm": "Enregistrer et confirmer",
+    "needRunDay": "Choisissez le jour du lot planifié."
   },
   "lines": {
     "product": "Produit",
@@ -356,7 +359,9 @@
       "shipped": "Ce qui est expédié ne se change ni ne se retire ; vous pouvez clôturer la commande et abandonner le reste.",
       "approval": "Un bon de sortie retenu par les approbations apparaît réservé et en attente d'approbation.",
       "import": "Un import répond une fois : ce qui a été créé et refusé ; aucun e-mail par ligne.",
-      "link": "Une commande venue du client vous attend ; rien n'est retenu avant votre confirmation."
+      "link": "Une commande venue du client vous attend ; rien n'est retenu avant votre confirmation.",
+      "promise": "La part manquante d'une ligne peut être promise sur un lot de production daté ou une commande d'achat ouverte. Le WZ est créé tout seul à l'arrivée des marchandises, et une source reportée ou insuffisante apparaît sur la commande et sur Start.",
+      "urgent": "Urgent, puis la date de livraison, puis la date de commande décident qui reçoit les arrivages ; ce qu'un WZ retient déjà n'est jamais repris."
     },
     "csvTitle": "Le tableur pour importer des commandes",
     "csvIntro": "Un CSV ou tableur simple avec une ligne d'en-tête ; vous indiquez quelle colonne est quoi. Une ligne = une ligne de commande.",
@@ -373,5 +378,49 @@
     "invoiceCsv": "Le CSV d'une commande a une ligne par ligne et ces colonnes, dans cet ordre : order_number, customer_order_number, currency, customer_name, customer_tax_id, customer_email, customer_address, delivery_address, line, product_code, description, is_service, quantity_ordered, quantity_shipped, unit, unit_price_net, discount_percent, tax_rate_percent, line_net, line_tax, line_gross.",
     "open": "Ouvrir les Ventes"
   },
-  "guardName": "Le formulaire de commande"
+  "guardName": "Le formulaire de commande",
+  "supply": {
+    "failed": "Le stock n'a pas pu être lu.",
+    "onShelf": "Libre en stock : {{available}} ; {{quantity}} seront réservés.",
+    "short": "Libres : {{available}}, il manque {{missing}}.",
+    "choices": "D'où vient le reste de {{name}}",
+    "source": {
+      "run": "lot {{number}}, {{date}}",
+      "purchase": "commande d'achat {{number}}, {{date}}"
+    },
+    "partNow": "{{now}} maintenant, {{rest}} depuis : {{from}}",
+    "from": "{{rest}} depuis : {{from}}",
+    "leftover": "({{left}} de plus en reliquat)",
+    "planRun": "Planifier un lot",
+    "only": "Seulement {{available}}",
+    "backorder": "{{missing}} en reliquat",
+    "runDay": "Jour du lot",
+    "onConfirm": "Prend effet à la confirmation de la commande ; une offre ne promet rien."
+  },
+  "urgent": {
+    "label": "Urgent",
+    "hint": "Les commandes urgentes sont servies en premier sur les arrivages, puis selon la date de livraison et la date de commande. Rien de ce que le bon de livraison (WZ) d'une autre commande retient déjà n'est repris."
+  },
+  "promise": {
+    "from": {
+      "run": "{{quantity}} du lot {{number}}, {{date}}",
+      "purchase": "{{quantity}} de la commande d'achat {{number}}, {{date}}"
+    },
+    "option": {
+      "run": "Lot {{number}} · {{date}} · libre {{free}}",
+      "purchase": "Commande d'achat {{number}} · {{date}} · libre {{free}}"
+    },
+    "moved": "Reporté : prévu le {{date}}",
+    "short": "Manque : {{missing}} de moins que promis",
+    "cancelled": "{{number}} a été annulé : {{missing}} sans source",
+    "broughtShort": "{{number}} a livré {{missing}} de moins : sans source",
+    "withdraw": "Retirer la promesse",
+    "dismiss": "Masquer",
+    "find": "Trouver une source pour {{quantity}}",
+    "sheetTitle": "Source pour {{name}}",
+    "sourceLabel": "Provenance",
+    "newRun": "Planifier un nouveau lot",
+    "none": "Rien n'est en route et aucun lot ne peut être planifié ; la ligne reste en reliquat.",
+    "save": "Promettre"
+  }
 }

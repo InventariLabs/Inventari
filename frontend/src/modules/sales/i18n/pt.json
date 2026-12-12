@@ -88,7 +88,8 @@
     "waiting": "{{who}}: espera mercadoria",
     "ready": "{{who}}: pronto a enviar",
     "sent_back": "{{who}}: a saída voltou da aprovação",
-    "confirm": "{{who}}: um pedido a confirmar"
+    "confirm": "{{who}}: um pedido a confirmar",
+    "changed": "{{who}}: mudou o que a encomenda espera"
   },
   "todoBadge": {
     "late": "Atrasado",
@@ -96,7 +97,8 @@
     "waiting": "Espera",
     "ready": "Pronto",
     "sent_back": "Devolvido",
-    "confirm": "A confirmar"
+    "confirm": "A confirmar",
+    "changed": "Alterado"
   },
   "orders": {
     "title": "Pedidos",
@@ -143,7 +145,8 @@
     "needLine": "Adicione pelo menos uma linha com quantidade.",
     "needCustomer": "Escolha primeiro o cliente.",
     "saveOffer": "Guardar como oferta",
-    "saveAndConfirm": "Guardar e confirmar"
+    "saveAndConfirm": "Guardar e confirmar",
+    "needRunDay": "Escolha o dia do lote planeado."
   },
   "lines": {
     "product": "Produto",
@@ -356,7 +359,9 @@
       "shipped": "O que foi enviado não se altera nem remove; pode fechar o pedido e deixar o resto.",
       "approval": "Uma saída retida por aprovações aparece reservada e à espera de aprovação.",
       "import": "Uma importação responde uma vez com o criado e o recusado; não se envia e-mail por linha.",
-      "link": "Um pedido do cliente espera por si; nada é retido até confirmar."
+      "link": "Um pedido do cliente espera por si; nada é retido até confirmar.",
+      "promise": "A parte em falta de uma linha pode ser prometida a partir de um lote de produção datado ou de uma ordem de compra aberta. O WZ é criado automaticamente quando a mercadoria chega, e uma origem adiada ou insuficiente aparece na encomenda e em Start.",
+      "urgent": "Quem recebe a mercadoria que chega é decidido por: urgente, depois a data de entrega, depois a da encomenda; o que um WZ já reserva nunca é retirado."
     },
     "csvTitle": "A folha para importar pedidos",
     "csvIntro": "Um CSV ou folha simples com linha de cabeçalho; indica qual coluna é qual. Uma linha é uma linha de pedido.",
@@ -373,5 +378,49 @@
     "invoiceCsv": "O CSV de um pedido tem uma linha por linha e estas colunas, por esta ordem: order_number, customer_order_number, currency, customer_name, customer_tax_id, customer_email, customer_address, delivery_address, line, product_code, description, is_service, quantity_ordered, quantity_shipped, unit, unit_price_net, discount_percent, tax_rate_percent, line_net, line_tax, line_gross.",
     "open": "Abrir Vendas"
   },
-  "guardName": "O formulário do pedido"
+  "guardName": "O formulário do pedido",
+  "supply": {
+    "failed": "Não foi possível ler o stock.",
+    "onShelf": "Livre em stock: {{available}}; serão reservados {{quantity}}.",
+    "short": "Livres {{available}}, faltam {{missing}}.",
+    "choices": "De onde vem o resto de {{name}}",
+    "source": {
+      "run": "lote {{number}}, {{date}}",
+      "purchase": "ordem de compra {{number}}, {{date}}"
+    },
+    "partNow": "{{now}} agora, {{rest}} de: {{from}}",
+    "from": "{{rest}} de: {{from}}",
+    "leftover": "(mais {{left}} em atraso)",
+    "planRun": "Planear um lote",
+    "only": "Apenas {{available}}",
+    "backorder": "{{missing}} em atraso",
+    "runDay": "Dia do lote",
+    "onConfirm": "Aplica-se ao confirmar a encomenda; um orçamento não promete nada."
+  },
+  "urgent": {
+    "label": "Urgente",
+    "hint": "As encomendas urgentes são as primeiras a receber a mercadoria que chega; depois contam a data de entrega e a da encomenda. Nunca retira o que a guia (WZ) de outra encomenda já reserva."
+  },
+  "promise": {
+    "from": {
+      "run": "{{quantity}} do lote {{number}}, {{date}}",
+      "purchase": "{{quantity}} da ordem de compra {{number}}, {{date}}"
+    },
+    "option": {
+      "run": "Lote {{number}} · {{date}} · livre {{free}}",
+      "purchase": "Ordem de compra {{number}} · {{date}} · livre {{free}}"
+    },
+    "moved": "Adiado: estava previsto para {{date}}",
+    "short": "Falta: chegarão menos {{missing}} do que o prometido",
+    "cancelled": "{{number}} foi cancelado: {{missing}} sem origem",
+    "broughtShort": "{{number}} trouxe menos {{missing}}: sem origem",
+    "withdraw": "Retirar a promessa",
+    "dismiss": "Dispensar",
+    "find": "Encontrar origem para {{quantity}}",
+    "sheetTitle": "Origem para {{name}}",
+    "sourceLabel": "De onde",
+    "newRun": "Planear um novo lote",
+    "none": "Nada está a caminho e não é possível planear um lote; a linha fica em atraso.",
+    "save": "Prometer"
+  }
 }

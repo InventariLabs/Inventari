@@ -6,6 +6,7 @@ import { Button, Input, SearchableCombobox } from "@/module-sdk";
 
 import { useProductSearch } from "../hooks/useSales";
 import { emptyLine, type LineDraft } from "../lib/lines";
+import { LineSupply } from "./LineSupply";
 
 const productFieldId = (key: number) => `sales-line-product-${key}`;
 const quantityFieldId = (key: number) => `sales-line-quantity-${key}`;
@@ -30,10 +31,13 @@ export function OrderLinesEditor({
   lines,
   partnerId,
   onChange,
+  supply,
 }: {
   lines: LineDraft[];
   partnerId: string;
   onChange: (lines: LineDraft[]) => void;
+  /** Set where a short line can be promised: the place the order ships from. */
+  supply?: { dispatchLocationId: string | null };
 }) {
   const { t } = useTranslation("sales");
   const [focusKey, setFocusKey] = useState<number | null>(null);
@@ -44,9 +48,20 @@ export function OrderLinesEditor({
     setFocusKey(null);
   }, [focusKey, lines]);
 
+  // What a line was promised from was chosen for one product and quantity.
   const update = (key: number, patch: Partial<LineDraft>) =>
     onChange(
-      lines.map((line) => (line.key === key ? { ...line, ...patch } : line)),
+      lines.map((line) =>
+        line.key === key
+          ? {
+              ...line,
+              ...("product" in patch || "quantity" in patch
+                ? { promise: undefined }
+                : {}),
+              ...patch,
+            }
+          : line,
+      ),
     );
 
   const addLine = (kind: LineDraft["kind"] = "product") => {
@@ -160,6 +175,13 @@ export function OrderLinesEditor({
             >
               <Trash2 className="h-4 w-4" />
             </Button>
+            {supply && line.kind === "product" && line.product ? (
+              <LineSupply
+                line={line}
+                dispatchLocationId={supply.dispatchLocationId}
+                onChange={(patch) => update(line.key, patch)}
+              />
+            ) : null}
           </li>
         ))}
       </ul>

@@ -11,6 +11,7 @@ import {
   type PaymentCreate,
   type PriceList,
   type PriceRowIn,
+  type PromiseRequest,
   type TermsIn,
 } from "../api/sales";
 import { queryKeys } from "../queryKeys";
@@ -129,6 +130,49 @@ export function useRemoveLine() {
       lineId: string;
       version?: number;
     }) => salesApi.removeLine(id, lineId, version),
+    invalidateSales,
+  );
+}
+
+/** The shelf and what is on its way for one product; asked while `enabled`. */
+export function useSupply(
+  productId: string,
+  dispatchLocationId: string | null | undefined,
+  enabled: boolean,
+) {
+  return useModuleQuery(MODULE, {
+    queryKey: queryKeys.sales.supply(productId, dispatchLocationId ?? ""),
+    queryFn: () => salesApi.supply(productId, dispatchLocationId),
+    extraEnabled: enabled && Boolean(productId),
+  });
+}
+
+export function useAddPromise() {
+  return useAppMutation(
+    ({
+      id,
+      lineId,
+      data,
+    }: {
+      id: string;
+      lineId: string;
+      data: PromiseRequest;
+    }) => salesApi.addPromise(id, lineId, data),
+    invalidateSales,
+  );
+}
+
+export function useRemovePromise() {
+  return useAppMutation(
+    ({
+      id,
+      promiseId,
+      version,
+    }: {
+      id: string;
+      promiseId: string;
+      version?: number;
+    }) => salesApi.removePromise(id, promiseId, version),
     invalidateSales,
   );
 }
