@@ -166,6 +166,11 @@ says what the release does rather than what changed since them.
   thirty seconds for as long as it stayed open, because the refusal reached
   the browser as a dropped connection; the tab now reads the refusal, stops
   asking, and reconnects by itself once the session is restored.
+- An archived product that was used up before it was deleted can be restored.
+  It comes back to the place it stood in with quantity zero, as the delete
+  dialog promises, instead of being refused as if its deletion history held
+  no quantity.
+
 #### Accounts and access
 
 - A temporary account lock now starts a fresh allowance when it runs out:
