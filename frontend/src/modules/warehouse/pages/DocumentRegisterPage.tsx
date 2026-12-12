@@ -40,6 +40,7 @@ import { FIELD_LABEL_CLASS } from "@/module-sdk";
 import { Badge } from "@/components/ui/Badge";
 import { InlineQueryError, QueryError } from "@/components/ui/QueryResult";
 import { formatMoney, formatDate, todayIso } from "@/utils/formatters";
+import { OtherCurrencyNote } from "@/modules/warehouse/components/OtherCurrencyNote";
 import type {
   RegisterCurrencyTotal,
   RegisterGroup,
@@ -1072,6 +1073,13 @@ export default function DocumentRegisterPage() {
       )}
 
       {data && <TotalsNotes summary={data.summary} />}
+      {data && (
+        <OtherCurrencyNote
+          currencies={valuedBuckets(data.summary.totals_by_currency).map(
+            (total) => total.currency,
+          )}
+        />
+      )}
 
       {/* Groups */}
       {isLoading && (

@@ -272,6 +272,19 @@ describe("DocumentRegisterPage — totals columns", () => {
     mockRows(buildRowsResponse());
   });
 
+  it("says why the sums are in another money than the organization's", async () => {
+    render(
+      <HeaderHarness>
+        <DocumentRegisterPage />
+      </HeaderHarness>,
+    );
+
+    // The test organization keeps its books in PLN; the documents say USD.
+    expect(
+      await screen.findByText(/Amounts in USD stay in the currency/),
+    ).toBeInTheDocument();
+  });
+
   it("keeps groups collapsed until the reader opens one", () => {
     render(
       <HeaderHarness>

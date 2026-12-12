@@ -858,7 +858,10 @@ describe("WmsReceivingView on a phone", () => {
     const choose = await within(card).findByRole("button", {
       name: "Choose a location",
     });
-    expect(within(card).queryByText(/Main Warehouse/)).not.toBeInTheDocument();
+    // The destination chosen on the document is where the line is booked.
+    expect(
+      within(card).getByText("→ Main Warehouse · destination"),
+    ).toBeInTheDocument();
 
     await user.click(choose);
     const picker = within(card).getByRole("combobox");
@@ -870,9 +873,7 @@ describe("WmsReceivingView on a phone", () => {
       await screen.findByRole("button", { name: /Aisle A, shelf 2/ }),
     ).toBeInTheDocument();
 
-    expect(
-      within(card).queryByText("Follow the plan (rule / document)"),
-    ).not.toBeInTheDocument();
+    expect(within(card).queryByText("Follow the plan")).not.toBeInTheDocument();
   });
 
   it("finishes without the rest with nothing counted: posts nothing and says so", async () => {

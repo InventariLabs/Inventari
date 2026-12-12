@@ -170,7 +170,7 @@ export function ReturnFormModal({ document, onClose }: ReturnFormModalProps) {
       <div className="flex items-center justify-between p-4 sm:p-5 border-b border-border flex-shrink-0">
         <div>
           <h2 className="font-semibold text-on">{t("returns.createTitle")}</h2>
-          <p className="text-xs text-on-secondary mt-0.5 hidden sm:block">
+          <p className="text-xs text-on-secondary mt-0.5">
             {t("returns.createSubtitle", {
               number: documentTitle(t, document),
             })}
@@ -222,8 +222,8 @@ export function ReturnFormModal({ document, onClose }: ReturnFormModalProps) {
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-on-secondary w-24 shrink-0">
+            <div className="flex items-start gap-2">
+              <span className="flex h-11 md:h-10 items-center text-xs text-on-secondary w-24 shrink-0">
                 {t("returns.lineQuantity")}
               </span>
               <LineQuantityStepper
@@ -249,7 +249,7 @@ export function ReturnFormModal({ document, onClose }: ReturnFormModalProps) {
                 }
               />
               {line.return_quantity > 0 && (
-                <span className="text-xs text-on-secondary">
+                <span className="flex h-11 md:h-10 items-center text-xs text-on-secondary">
                   / {formatQuantityValue(line.max_quantity)}
                 </span>
               )}

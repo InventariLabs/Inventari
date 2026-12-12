@@ -75,7 +75,10 @@ export function LineQuantityStepper({
   };
 
   return (
-    <div className="flex items-center gap-1">
+    // Top-aligned, and the sentence under the field takes the field's width:
+    // an error then neither moves the buttons off the field's line nor pushes
+    // them apart.
+    <div className="flex items-start gap-1">
       <Button
         type="button"
         variant="outline"
@@ -96,6 +99,7 @@ export function LineQuantityStepper({
         aria-label={label}
         error={error}
         className={`w-24 text-center ${className ?? ""}`}
+        wrapperClassName="[&>[role=alert]]:w-0 [&>[role=alert]]:min-w-full"
       />
       <Button
         type="button"

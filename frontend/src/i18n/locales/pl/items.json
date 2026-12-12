@@ -299,7 +299,7 @@
     "selectUnit": "Wybierz jednostkę…",
     "unitLabel": "Jednostka",
     "unitLockedByStock": "Jednostka jest zablokowana, dopóki jest stan: inna tylko przemianowałaby tę samą ilość.",
-    "unitEmpty": "Ustaw",
+    "unitEmpty": "Wybierz",
     "templateUnitHint": "{{product}} jest liczony w {{unit}} — ta pozycja przyjmie tę jednostkę, jeśli nie wybierzesz innej.",
     "existingProducts": "Już w Twoich produktach:"
   },
@@ -414,8 +414,8 @@
     "barcode": "Kod produktu",
     "generateCode": "Wygeneruj kod",
     "scanCode": "Zeskanuj kod produktu",
-    "generateCodeHint": "„Wygeneruj kod” nada produktowi kod wewnętrzny zaczynający się od 20, z zakresu, który GS1 zostawia firmom na własne towary, więc nie pokryje się z kodem żadnego producenta. Obowiązuje tylko w organizacji: towar sprzedawany dalej przez kasy innych sklepów wymaga kodu GTIN od GS1.",
-    "internalCodeHint": "Kod zaczynający się od 20 to kod wewnętrzny, z zakresu, który GS1 zostawia firmom na własne towary. Obowiązuje tylko w firmie, która go nadała: towar sprzedawany dalej przez kasy innych sklepów wymaga kodu GTIN od GS1.",
+    "generateCodeHint": "„Wygeneruj kod” nada produktowi kod wewnętrzny zaczynający się od 20, którego nie używa żaden producent. Obowiązuje tylko w organizacji: towar, który dalej sprzedają inne sklepy, wymaga kodu zarejestrowanego do sprzedaży.",
+    "internalCodeHint": "Kod zaczynający się od 20 to kod wewnętrzny. Obowiązuje tylko w firmie, która go nadała: towar, który dalej sprzedają inne sklepy, wymaga kodu zarejestrowanego do sprzedaży.",
     "sku": "SKU",
     "serial_number": "Numer seryjny",
     "purchasePriceUnitHint": "Za 1 {{unit}} — nie kwota zapłacona za całą ilość.",
@@ -485,7 +485,7 @@
     "Centimeter": "Centymetr"
   },
   "stockManagement": "Zarządzanie zapasami",
-  "minStockLevel": "Alert gdy ilość poniżej:",
+  "minStockLevel": "Alert gdy ilość poniżej",
   "minStockHelp": "Ustaw próg, aby widzieć ten produkt na liście „Kończy się”.",
   "minQuantityPlaceholder": "np. 2",
   "configureStorageTitle": "Konfiguruj miejsce",
@@ -685,7 +685,9 @@
     "fifoHelp": "FIFO: najpierw wychodzi to, co najwcześniej przyjęto.",
     "fefoHelp": "FEFO: najpierw wychodzi to, czemu najwcześniej kończy się termin, niezależnie od dnia przyjęcia.",
     "sharedProduct": "Ten produkt pochodzi ze wspólnego katalogu, więc kolejność wydawania jego zapasu należy do katalogu i nie da się jej tu zmienić.",
-    "openFirstHelp": "W obu przypadkach otwarte opakowanie schodzi przed zamkniętym."
+    "openFirstHelp": "W obu przypadkach otwarte opakowanie schodzi przed zamkniętym.",
+    "fifoValue": "Najpierw najwcześniej przyjęte",
+    "fefoValue": "Najpierw z najkrótszym terminem"
   },
   "addStorage": "Dodaj nowe miejsce",
   "restoreItemNamed": "Przywróć {{name}}",

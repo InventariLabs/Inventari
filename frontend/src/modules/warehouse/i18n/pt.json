@@ -113,8 +113,8 @@
     "discardConfirm": "Descartar",
     "discardCancel": "Continuar editando",
     "documentSectionEyebrow": "Configuração do documento",
-    "documentSectionHint": "Defina o fluxo, o parceiro, os locais e o agendamento antes de adicionar linhas.",
-    "linesSectionEyebrow": "Área de linhas",
+    "documentSectionHint": "Preencha os dados do documento e depois adicione as linhas.",
+    "linesSectionEyebrow": "Mercadorias do documento",
     "linesSectionHint": "Adicione, escaneie e ajuste as linhas do documento em um só lugar.",
     "selectPartner": "Selecionar parceiro (opcional)",
     "selectPartnerRequired": "Selecionar parceiro",
@@ -128,7 +128,7 @@
     "noLocationsAllClaimed": "Todos os locais pertencem a um módulo, então nenhum é oferecido aqui. Ative \"Mostrar dados dos módulos\" em Configurações ou adicione um local sem módulo.",
     "noOfferableLocations": "Não há aqui nenhum local que possa guardar estoque — adicione um primeiro.",
     "openModuleDataSettings": "Abrir configurações",
-    "createNewPartner": "+ Criar novo parceiro",
+    "createNewPartner": "Criar novo parceiro",
     "enablePartnersNotice": "Ative o módulo Parceiros para atribuir um fornecedor ou cliente.",
     "enablePartnersLink": "Ativar Parceiros",
     "selectSource": "Selecione o local de origem",
@@ -563,7 +563,7 @@
       "quarantine": "Uma regra correspondente aponta para o local de quarentena ({{rule}}) — não aplicada; a linha vai para {{location}}"
     },
     "lineTargetLabel": "Local da linha",
-    "lineTargetFollowPlan": "Seguir o plano (regra / documento)",
+    "lineTargetFollowPlan": "Seguir o plano",
     "lineTargetCurrent": "atual",
     "lineTargetPlanned": "planejado",
     "ruleMatchKeys": {
@@ -645,7 +645,8 @@
     "totalGross": "Total bruto",
     "scrapCost": "Custo da baixa",
     "byRateTitle": "Imposto por alíquota",
-    "byRateRate": "Alíquota"
+    "byRateRate": "Alíquota",
+    "otherCurrency": "Os valores em {{currencies}} ficam na moeda registrada no documento. Não são convertidos para {{currency}}, a moeda da organização."
   },
   "profile": {
     "guardName": "As configurações do perfil de documento",
@@ -808,7 +809,8 @@
     "createButton": "Criar devolução ({{count}} linhas)",
     "createButton_one": "Criar devolução (1 linha)",
     "createButton_other": "Criar devolução ({{count}} linhas)",
-    "isReturnOf": "Devolução de"
+    "isReturnOf": "Devolução de",
+    "listed": "Devoluções"
   },
   "backorder": {
     "isBackorderOf": "Pedido pendente de",
@@ -1950,6 +1952,10 @@
       "empty": "Nada foi movimentado hoje ainda.",
       "emptyWarehouse": "Nada foi movimentado aqui hoje.",
       "error": "Não foi possível carregar os lançamentos de hoje."
+    },
+    "readOnly": {
+      "title": "Trabalho de hoje",
+      "subtitle": "O que está pendente e o que aconteceu hoje."
     }
   },
   "surplusQuestion": {
@@ -2308,7 +2314,7 @@
     "undoHintReceive": "Desfazer tira as mercadorias do estoque novamente e gera uma correção em {{number}}. Nada desaparece do histórico.",
     "undoHintIssue": "Desfazer devolve as mercadorias ao estoque e gera uma correção em {{number}}. Nada desaparece do histórico.",
     "undoHintMove": "Desfazer move as mercadorias de volta e gera uma devolução em {{number}}. Nada desaparece do histórico.",
-    "undoHeldGoods": "Desfazer não está disponível: parte deste recebimento foi retida em quarentena. Use Corrigir para alterar o que está em estoque e trate à parte as mercadorias retidas."
+    "undoHeldGoods": "Desfazer não está disponível: parte deste recebimento foi retida em quarentena. Para alterar o que está em estoque, use “Nova correção” no documento e trate à parte as mercadorias retidas."
   },
   "board": {
     "title": "Quadro de trabalho",

@@ -113,8 +113,8 @@
     "discardConfirm": "Abandonner",
     "discardCancel": "Continuer la saisie",
     "documentSectionEyebrow": "Configuration du document",
-    "documentSectionHint": "Définissez le workflow, le partenaire, les emplacements et les détails de planification avant d'ajouter des lignes.",
-    "linesSectionEyebrow": "Espace de travail des lignes",
+    "documentSectionHint": "Renseignez le document, puis ajoutez ses lignes.",
+    "linesSectionEyebrow": "Marchandises du document",
     "linesSectionHint": "Ajoutez, scannez et affinez les lignes du document dans un espace de travail unique.",
     "selectPartner": "Sélectionner le partenaire (optionnel)",
     "selectPartnerRequired": "Sélectionner le partenaire",
@@ -128,7 +128,7 @@
     "noLocationsAllClaimed": "Tous les emplacements appartiennent à un module, aucun n'est donc proposé ici. Activez « Afficher les données des modules » dans les paramètres ou ajoutez un emplacement sans module.",
     "noOfferableLocations": "Aucun emplacement ici ne peut contenir du stock — ajoutez-en un d'abord.",
     "openModuleDataSettings": "Ouvrir les réglages",
-    "createNewPartner": "+ Créer un nouveau partenaire",
+    "createNewPartner": "Créer un nouveau partenaire",
     "enablePartnersNotice": "Activez le module Partenaires pour assigner un fournisseur ou un client.",
     "enablePartnersLink": "Activer Partenaires",
     "selectSource": "Sélectionner l'emplacement source",
@@ -563,7 +563,7 @@
       "quarantine": "Une règle correspondante vise l'emplacement de quarantaine ({{rule}}) — non appliquée ; la ligne ira en {{location}}"
     },
     "lineTargetLabel": "Destination de la ligne",
-    "lineTargetFollowPlan": "Selon le plan (règle / document)",
+    "lineTargetFollowPlan": "Selon le plan",
     "lineTargetCurrent": "actuel",
     "lineTargetPlanned": "prévu",
     "ruleMatchKeys": {
@@ -645,7 +645,8 @@
     "totalGross": "Total brut",
     "scrapCost": "Coût de la mise au rebut",
     "byRateTitle": "TVA par taux",
-    "byRateRate": "Taux"
+    "byRateRate": "Taux",
+    "otherCurrency": "Les montants en {{currencies}} restent dans la devise inscrite sur le document. Ils ne sont pas convertis en {{currency}}, la devise de l'organisation."
   },
   "profile": {
     "guardName": "Les paramètres du profil d'entrepôt",
@@ -808,7 +809,8 @@
     "createButton": "Créer retour ({{count}} lignes)",
     "createButton_one": "Créer retour (1 ligne)",
     "createButton_other": "Créer retour ({{count}} lignes)",
-    "isReturnOf": "Retour de"
+    "isReturnOf": "Retour de",
+    "listed": "Retours"
   },
   "backorder": {
     "isBackorderOf": "Reliquat de",
@@ -1950,6 +1952,10 @@
       "empty": "Aucun document n'a encore été comptabilisé aujourd'hui.",
       "emptyWarehouse": "Aucun document n'a été comptabilisé à cet emplacement aujourd'hui.",
       "error": "Les entrées du jour n'ont pas pu être chargées."
+    },
+    "readOnly": {
+      "title": "Travail du jour",
+      "subtitle": "Ce qui attend et ce qui s'est passé aujourd'hui."
     }
   },
   "surplusQuestion": {
@@ -2308,7 +2314,7 @@
     "undoHintReceive": "Annuler retire à nouveau la marchandise du stock et écrit une correction de {{number}}. Rien ne disparaît de l'historique.",
     "undoHintIssue": "Annuler remet la marchandise en stock et écrit une correction de {{number}}. Rien ne disparaît de l'historique.",
     "undoHintMove": "Annuler ramène la marchandise et écrit un retour de {{number}}. Rien ne disparaît de l'historique.",
-    "undoHeldGoods": "Annuler n'est pas possible : une partie de cette réception est retenue en quarantaine. Utilisez Corriger pour modifier ce qui est sur l'étagère, et traitez la marchandise retenue séparément."
+    "undoHeldGoods": "Annuler n'est pas possible : une partie de cette réception est retenue en quarantaine. Pour modifier ce qui est sur l'étagère, utilisez « Nouvelle correction » sur le document, et traitez la marchandise retenue séparément."
   },
   "board": {
     "title": "Tableau de travail",

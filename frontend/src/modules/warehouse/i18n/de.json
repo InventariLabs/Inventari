@@ -113,8 +113,8 @@
     "discardConfirm": "Verwerfen",
     "discardCancel": "Weiter bearbeiten",
     "documentSectionEyebrow": "Dokumenteinrichtung",
-    "documentSectionHint": "Definieren Sie Workflow, Partner, Lagerorte und Planungsdetails, bevor Sie Positionen hinzufügen.",
-    "linesSectionEyebrow": "Positionen-Arbeitsbereich",
+    "documentSectionHint": "Füllen Sie die Belegdaten aus und fügen Sie dann die Positionen hinzu.",
+    "linesSectionEyebrow": "Waren auf dem Beleg",
     "linesSectionHint": "Fügen Sie Positionen hinzu, scannen und verfeinern Sie sie in einem fokussierten Arbeitsbereich.",
     "selectPartner": "Partner auswählen (optional)",
     "selectPartnerRequired": "Partner auswählen",
@@ -128,7 +128,7 @@
     "noLocationsAllClaimed": "Alle Lagerorte gehören zu einem Modul, daher wird keiner angeboten. Aktivieren Sie \"Moduldaten anzeigen\" in den Einstellungen oder legen Sie einen Lagerort ohne Modul an.",
     "noOfferableLocations": "Es gibt hier keinen Lagerort, der Bestand aufnehmen kann — legen Sie zuerst einen an.",
     "openModuleDataSettings": "Einstellungen öffnen",
-    "createNewPartner": "+ Neuen Partner erstellen",
+    "createNewPartner": "Neuen Partner erstellen",
     "enablePartnersNotice": "Aktivieren Sie das Partners-Modul, um einen Lieferanten oder Kunden zuzuweisen.",
     "enablePartnersLink": "Partners aktivieren",
     "selectSource": "Quell-Lagerort auswählen",
@@ -563,7 +563,7 @@
       "quarantine": "Eine passende Regel zeigt auf den Quarantäneort ({{rule}}) — nicht angewendet; die Zeile geht an {{location}}"
     },
     "lineTargetLabel": "Ziellagerort der Position",
-    "lineTargetFollowPlan": "Nach Plan (Regel / Dokument)",
+    "lineTargetFollowPlan": "Nach Plan",
     "lineTargetCurrent": "aktuell",
     "lineTargetPlanned": "geplant",
     "ruleMatchKeys": {
@@ -645,7 +645,8 @@
     "totalGross": "Bruttogesamt",
     "scrapCost": "Kosten der Ausbuchung",
     "byRateTitle": "Steuer nach Steuersätzen",
-    "byRateRate": "Satz"
+    "byRateRate": "Satz",
+    "otherCurrency": "Beträge in {{currencies}} bleiben in der Währung des Belegs. Sie werden nicht in {{currency}}, die Währung der Organisation, umgerechnet."
   },
   "profile": {
     "guardName": "Die Warenwirtschaft-Profil-Einstellungen",
@@ -808,7 +809,8 @@
     "createButton": "Rückgabe erstellen ({{count}} Positionen)",
     "createButton_one": "Rückgabe erstellen (1 Position)",
     "createButton_other": "Rückgabe erstellen ({{count}} Positionen)",
-    "isReturnOf": "Rückgabe von"
+    "isReturnOf": "Rückgabe von",
+    "listed": "Rückgaben"
   },
   "backorder": {
     "isBackorderOf": "Restlieferung von",
@@ -1950,6 +1952,10 @@
       "empty": "Heute wurde noch kein Beleg gebucht.",
       "emptyWarehouse": "An diesem Lagerort wurde heute kein Beleg gebucht.",
       "error": "Die heutigen Einträge konnten nicht geladen werden."
+    },
+    "readOnly": {
+      "title": "Arbeit heute",
+      "subtitle": "Was ansteht und was heute passiert ist."
     }
   },
   "surplusQuestion": {
@@ -2308,7 +2314,7 @@
     "undoHintReceive": "Rückgängig nimmt die Ware wieder aus dem Bestand und schreibt eine Korrektur zu {{number}}. Aus dem Verlauf verschwindet nichts.",
     "undoHintIssue": "Rückgängig bucht die Ware zurück in den Bestand und schreibt eine Korrektur zu {{number}}. Aus dem Verlauf verschwindet nichts.",
     "undoHintMove": "Rückgängig lagert die Ware zurück und schreibt eine Rückgabe zu {{number}}. Aus dem Verlauf verschwindet nichts.",
-    "undoHeldGoods": "Rückgängig ist nicht möglich: Ein Teil dieses Wareneingangs ist in Quarantäne zurückgehalten. Mit „Korrigieren“ ändern Sie, was im Regal liegt; die zurückgehaltene Ware klären Sie getrennt."
+    "undoHeldGoods": "Rückgängig ist nicht möglich: Ein Teil dieses Wareneingangs ist in Quarantäne zurückgehalten. Was im Regal liegt, ändern Sie im Beleg über „Neue Korrektur“; die zurückgehaltene Ware klären Sie getrennt."
   },
   "board": {
     "title": "Arbeitsboard",

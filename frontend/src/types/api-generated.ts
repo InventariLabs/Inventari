@@ -16868,6 +16868,8 @@ export interface components {
             return_of_id?: string | null;
             /** Return Of Number */
             return_of_number?: string | null;
+            /** Returns */
+            returns?: components["schemas"]["ReturnRef"][];
             /** Reversed By Id */
             reversed_by_id?: string | null;
             /** Reversed By Number */
@@ -26123,6 +26125,8 @@ export interface components {
             return_of_id?: string | null;
             /** Return Of Number */
             return_of_number?: string | null;
+            /** Returns */
+            returns?: components["schemas"]["ReturnRef"][];
             /** Reversed By Id */
             reversed_by_id?: string | null;
             /** Reversed By Number */
@@ -28423,6 +28427,20 @@ export interface components {
          * @enum {string}
          */
         ReturnReasonCode: "DAMAGED" | "WRONG_ITEM" | "QUALITY" | "NOT_NEEDED" | "OTHER";
+        /**
+         * ReturnRef
+         * @description A return raised against a document.
+         */
+        ReturnRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            type: components["schemas"]["DocumentType"];
+        };
         /** ReturnRequest */
         ReturnRequest: {
             /** Units */

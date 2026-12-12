@@ -211,6 +211,7 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
 }) => {
   const { t } = useTranslation("common");
   const waiting = Boolean(loading) && visibleOptions.length === 0;
+  const hasIcons = visibleOptions.some((option) => option.icon);
   return (
     <>
       <div className="flex items-center justify-between p-3 border-b border-border shrink-0">
@@ -306,6 +307,11 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
                       : "hover:bg-surface-raised text-on-secondary",
                   )}
                 >
+                  {/* A row without an icon keeps its place, so the names of
+                      one list start on one line. */}
+                  {!option.icon && hasIcons && (
+                    <span aria-hidden="true" className="w-8 shrink-0" />
+                  )}
                   {option.icon && (
                     <div
                       className={cn(

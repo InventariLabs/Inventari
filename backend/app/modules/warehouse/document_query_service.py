@@ -213,6 +213,7 @@ async def get_document(
     if doc is not None:
         await _attach_generated_backorder(db, doc)
         await _attach_return_of(db, doc)
+        await _attach_returns(db, doc)
         await _attach_reversed_by(db, doc)
         # The original's type comes from the relation loaded above; the
         # screen reads it to tell which way a correction's signed delta
@@ -339,6 +340,31 @@ async def _attach_return_of(db: AsyncSession, doc: Document) -> None:
     if row is not None:
         doc.return_of_id = row.id  # type: ignore[attr-defined]
         doc.return_of_number = row.number  # type: ignore[attr-defined]
+
+
+async def _attach_returns(db: AsyncSession, doc: Document) -> None:
+    """Populate the transient ``returns``: what was sent back from *doc*.
+
+    The other end of the ``returns`` relation ``_attach_return_of`` reads. A
+    cancelled return sent nothing back, so it is left out.
+    """
+    result = await db.execute(
+        select(Document.id, Document.number, Document.type)
+        .join(
+            DocumentRelation,
+            DocumentRelation.target_document_id == Document.id,
+        )
+        .where(
+            DocumentRelation.source_document_id == doc.id,
+            DocumentRelation.relation_type == 'returns',
+            Document.organization_id == doc.organization_id,
+            Document.status != DocumentStatus.CANCELLED.value,
+        )
+        .order_by(Document.created_at, Document.id)
+    )
+    doc.returns = [  # type: ignore[attr-defined]
+        {'id': row.id, 'number': row.number, 'type': row.type} for row in result
+    ]
 
 
 async def _attach_reversed_by(db: AsyncSession, doc: Document) -> None:

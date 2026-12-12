@@ -9,6 +9,11 @@ type Props = {
   aggregates: ItemAggregates | undefined;
 };
 
+/** One decimal, and three below a unit: 20 g would otherwise read "0.0 kg". */
+function formatTotal(value: number): string {
+  return formatNumberLocale(value, value < 1 ? 3 : 1);
+}
+
 /**
  * Sums over the whole filtered set — not over the page on screen.
  *
@@ -64,14 +69,14 @@ export default function ItemsTotalsFooter({ aggregates }: Props) {
       {aggregates.total_weight > 0 && (
         <span className="text-sm text-on-secondary tabular-nums">
           {t("totals.weight", {
-            weight: formatNumberLocale(aggregates.total_weight, 1),
+            weight: formatTotal(aggregates.total_weight),
           })}
         </span>
       )}
       {aggregates.total_volume > 0 && (
         <span className="text-sm text-on-secondary tabular-nums">
           {t("totals.volume", {
-            volume: formatNumberLocale(aggregates.total_volume, 1),
+            volume: formatTotal(aggregates.total_volume),
           })}
         </span>
       )}

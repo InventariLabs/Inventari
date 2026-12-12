@@ -82,7 +82,7 @@
     "selectPartner": "Select supplier…",
     "searchPartner": "Search suppliers…",
     "noPartnersFound": "No suppliers found",
-    "createNewPartner": "+ Create new partner",
+    "createNewPartner": "Create new partner",
     "scheduledDate": "Scheduled date",
     "currency": "Currency",
     "currencyPlaceholder": "Select currency",

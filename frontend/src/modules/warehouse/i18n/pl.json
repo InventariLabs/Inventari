@@ -115,8 +115,8 @@
     "discardConfirm": "Odrzuć",
     "discardCancel": "Wróć do edycji",
     "documentSectionEyebrow": "Ustawienia dokumentu",
-    "documentSectionHint": "Ustal typ procesu, partnera, miejsca i terminy przed dodaniem pozycji.",
-    "linesSectionEyebrow": "Przestrzeń pozycji",
+    "documentSectionHint": "Uzupełnij dane dokumentu, potem dodaj pozycje.",
+    "linesSectionEyebrow": "Towary na dokumencie",
     "linesSectionHint": "Dodawaj, skanuj i dopracowuj pozycje dokumentu w jednym miejscu.",
     "selectPartner": "Wybierz partnera (opcjonalnie)",
     "selectPartnerRequired": "Wybierz partnera",
@@ -130,7 +130,7 @@
     "noLocationsAllClaimed": "Wszystkie miejsca należą do modułów, więc żadne nie jest tu oferowane. Włącz „Pokaż dane modułów” w ustawieniach albo dodaj miejsce bez modułu.",
     "noOfferableLocations": "Nie ma tu żadnego miejsca, które może przechowywać towar — dodaj je najpierw.",
     "openModuleDataSettings": "Otwórz ustawienia",
-    "createNewPartner": "+ Utwórz nowego partnera",
+    "createNewPartner": "Utwórz nowego partnera",
     "enablePartnersNotice": "Włącz moduł Partnerzy, aby przypisać dostawcę lub odbiorcę.",
     "enablePartnersLink": "Włącz Partnerów",
     "selectSource": "Wybierz miejsce źródłowe",
@@ -298,7 +298,7 @@
     "undoKeep": "Zostaw dokument"
   },
   "import": {
-    "title": "Importuj linie",
+    "title": "Importuj pozycje",
     "fileTab": "Wczytaj plik",
     "pasteTab": "Wklej ze schowka",
     "dropFile": "Upuść plik CSV lub XLSX tutaj lub kliknij, aby przeglądać",
@@ -315,10 +315,10 @@
     "uom": "Jednostka (symbol)",
     "unitPrice": "Cena jednostkowa",
     "template": "Szablon",
-    "linesImported_one": "{{count}} linia zaimportowana",
-    "linesImported_few": "{{count}} linie zaimportowane",
-    "linesImported_many": "{{count}} linii zaimportowanych",
-    "linesImported_other": "{{count}} linii zaimportowanych",
+    "linesImported_one": "{{count}} pozycja zaimportowana",
+    "linesImported_few": "{{count}} pozycje zaimportowane",
+    "linesImported_many": "{{count}} pozycji zaimportowanych",
+    "linesImported_other": "{{count}} pozycji zaimportowanych",
     "matched_one": "{{count}} dopasowany",
     "matched_few": "{{count}} dopasowane",
     "matched_many": "{{count}} dopasowanych",
@@ -333,16 +333,16 @@
     "analyzeError": "Nie udało się przeanalizować pliku",
     "parseError": "Nie udało się przeanalizować wklejonego tekstu",
     "productColumnRequired": "Wskaż kolumnę nazwy, SKU lub kodu kreskowego",
-    "success": "Zaimportowano {{count}} linii",
-    "error": "Nie udało się zaimportować linii",
+    "success": "Zaimportowano {{count}} pozycji",
+    "error": "Nie udało się zaimportować pozycji",
     "createStubsLabel": "Utwórz produkty tymczasowe dla niedopasowanych kodów kreskowych",
     "createStubsHint": "Wiersze, których kod kreskowy nie pasuje do istniejącego szablonu produktu, automatycznie otrzymają produkt tymczasowy, aby zaimportować je jako dopasowane.",
     "createStubsDenied": "To konto nie może tworzyć nowych produktów, więc wiersze z nieznanym kodem kreskowym pozostaną niedopasowane. Poproś administratora o uprawnienie do dodawania produktów, jeśli tego potrzebujesz.",
     "stubsCreated": "+utworzono {{count}} produktów tymczasowych",
-    "success_one": "Zaimportowano 1 linię",
-    "success_few": "Zaimportowano {{count}} linie",
-    "success_many": "Zaimportowano {{count}} linii",
-    "success_other": "Zaimportowano {{count}} linii",
+    "success_one": "Zaimportowano 1 pozycję",
+    "success_few": "Zaimportowano {{count}} pozycje",
+    "success_many": "Zaimportowano {{count}} pozycji",
+    "success_other": "Zaimportowano {{count}} pozycji",
     "stubsCreated_one": "+utworzono 1 produkt tymczasowy",
     "stubsCreated_few": "+utworzono {{count}} produkty tymczasowe",
     "stubsCreated_many": "+utworzono {{count}} produktów tymczasowych",
@@ -359,12 +359,12 @@
     "errorCount_few": "{{count}} błędy",
     "errorCount_many": "{{count}} błędów",
     "errorCount_other": "{{count}} błędów",
-    "noStockCount_one": "{{count}} linia nie znalazła stanu do pobrania",
-    "noStockCount_few": "{{count}} linie nie znalazły stanu do pobrania",
-    "noStockCount_many": "{{count}} linii nie znalazło stanu do pobrania",
-    "noStockCount_other": "{{count}} linii nie znalazło stanu do pobrania",
-    "noStockHint": "W miejscu źródłowym nie ma wolnego stanu tych produktów. Wybierz dla każdej linii stan ręcznie albo najpierw przyjmij towar — do tego czasu dokumentu nie da się potwierdzić.",
-    "chooseSourceFirst": "Najpierw wybierz miejsce źródłowe — importowane linie pobierają stan właśnie z niego.",
+    "noStockCount_one": "{{count}} pozycja nie znalazła stanu do pobrania",
+    "noStockCount_few": "{{count}} pozycje nie znalazły stanu do pobrania",
+    "noStockCount_many": "{{count}} pozycji nie znalazło stanu do pobrania",
+    "noStockCount_other": "{{count}} pozycji nie znalazło stanu do pobrania",
+    "noStockHint": "W miejscu źródłowym nie ma wolnego stanu tych produktów. Wybierz dla każdej pozycji stan ręcznie albo najpierw przyjmij towar — do tego czasu dokumentu nie da się potwierdzić.",
+    "chooseSourceFirst": "Najpierw wybierz miejsce źródłowe — importowane pozycje pobierają stan właśnie z niego.",
     "columnsHint": "Arkusz potrzebuje kolumny produktu — nazwa, kod kreskowy lub SKU — oraz kolumny ilości. Marka, jednostka, cena jednostkowa, stawka VAT, numer partii i „ważne do” są opcjonalne.",
     "pastedText": "Wklejony tekst",
     "rowsRead": "Odczytane wiersze"
@@ -625,7 +625,7 @@
       "quarantine": "Pasująca reguła wskazuje kwarantannę ({{rule}}) — pominięta; linia trafi do {{location}}"
     },
     "lineTargetLabel": "Miejsce linii",
-    "lineTargetFollowPlan": "Zgodnie z planem (reguła / dokument)",
+    "lineTargetFollowPlan": "Zgodnie z planem",
     "lineTargetCurrent": "bieżące",
     "lineTargetPlanned": "planowane",
     "ruleMatchKeys": {
@@ -719,7 +719,8 @@
     "totalGross": "Razem brutto",
     "scrapCost": "Koszt odpisu",
     "byRateTitle": "VAT według stawek",
-    "byRateRate": "Stawka"
+    "byRateRate": "Stawka",
+    "otherCurrency": "Kwoty w {{currencies}} zostają w walucie zapisanej na dokumencie. Nie są przeliczane na {{currency}}, walutę organizacji."
   },
   "profile": {
     "guardName": "Ustawienia profilu dokumentów",
@@ -892,7 +893,8 @@
     "createButton_few": "Utwórz zwrot ({{count}} pozycje)",
     "createButton_many": "Utwórz zwrot ({{count}} pozycji)",
     "createButton_other": "Utwórz zwrot ({{count}} pozycji)",
-    "isReturnOf": "Zwrot do"
+    "isReturnOf": "Zwrot do",
+    "listed": "Zwroty"
   },
   "backorder": {
     "isBackorderOf": "Dostawa uzupełniająca do",
@@ -1711,7 +1713,7 @@
     "subtitle": "Kwoty zapisane jako odchylenia, z powodem i dniem, do którego należą",
     "navLabel": "Odchylenia kosztów",
     "sectionTitle": "Koszty, które nie trafiły na żaden produkt",
-    "sectionSubtitle": "Koszt, który przychodzi po zaksięgowaniu przyjęcia, nie da się rozdzielić na towar — część mogła już zejść. Zapisz go tutaj: zostanie z powodem na liście i nigdy nie wejdzie do wartości zapasu.",
+    "sectionSubtitle": "Kosztu, który przychodzi po zaksięgowaniu przyjęcia, nie da się już rozdzielić na towar, bo część mogła zejść. Zapisz go tutaj: zostanie na liście razem z powodem i nie wejdzie do wartości zapasu.",
     "reasonLabel": "Powód",
     "dayLabel": "Dzień, którego dotyczy",
     "record": "Zapisz jako odchylenie",
@@ -2086,6 +2088,10 @@
       "empty": "Dziś nie zaksięgowano jeszcze żadnego dokumentu.",
       "emptyWarehouse": "W tym miejscu nie zaksięgowano dziś żadnego dokumentu.",
       "error": "Nie udało się wczytać dzisiejszych wpisów."
+    },
+    "readOnly": {
+      "title": "Praca na dziś",
+      "subtitle": "Co czeka na zrobienie i co się dziś wydarzyło."
     }
   },
   "surplusQuestion": {
@@ -2492,7 +2498,7 @@
     "undoHintReceive": "Cofnięcie zdejmie towar ze stanu i zapisze korektę do {{number}}. Nic nie znika z historii.",
     "undoHintIssue": "Cofnięcie przywróci towar na stan i zapisze korektę do {{number}}. Nic nie znika z historii.",
     "undoHintMove": "Cofnięcie przeniesie towar z powrotem i zapisze zwrot do {{number}}. Nic nie znika z historii.",
-    "undoHeldGoods": "Cofnięcie nie jest dostępne: część tego przyjęcia jest wstrzymana w kwarantannie. Wybierz „Popraw”, aby zmienić to, co leży na półce, a wstrzymany towar załatw osobno."
+    "undoHeldGoods": "Cofnięcie nie jest dostępne: część tego przyjęcia jest wstrzymana w kwarantannie. Aby zmienić to, co leży na półce, wybierz na dokumencie „Nowa korekta”, a wstrzymany towar załatw osobno."
   },
   "board": {
     "title": "Tablica pracy",

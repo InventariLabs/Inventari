@@ -14,6 +14,20 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A document that was partly or fully returned links to its returns.
+- A new document no longer warns about a missing price, or counts a line,
+  before anything is entered on it; a toast no longer lies over a dialog's
+  close button, and a place list keeps its names in one column.
+- A stored price is shown with its currency and its decimal places in the
+  product sheet, a sum under one kilogram or litre keeps its grams, and a
+  long product name or partner name is no longer cut where there is room.
+- The note about a receipt with held goods names the button the document
+  page offers, and receiving on a phone says where a line is booked when no
+  shelf is suggested for it.
+- A read-only account is no longer asked to choose what to do on the
+  warehouse start screen, and a number of phone and desktop layout faults on
+  the document, return, period, category, product and partner screens are
+  fixed.
 - A module that serves a WebSocket endpoint now runs under its own name,
   exactly as its ordinary endpoints do. It can no longer read another
   module's settings or secrets or speak in that module's event namespace; a
@@ -235,6 +249,11 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- Settling with a partner shows the money the priced sales come to before
+  they are booked, and names the currency at each price.
+- The document list, the register and a document say why an amount is in a
+  currency other than the organization's: it stays as written, and nothing
+  converts it.
 - Rentals announce what happens to a booking, so a webhook, a calendar or a
   chat can follow it: `rentals.booking_created`, `rentals.booking_cancelled`,
   `rentals.booking_extended` (with the old and the new end),
@@ -311,6 +330,9 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- The product page says in words which stock leaves first instead of FIFO
+  or FEFO, and the code hint no longer names the standards behind in-house
+  codes.
 - **Breaking** (API clients): a name or an identifier that is already taken
   answers 409, as partners, storage locations and recipes do. Creating or
   renaming a category, a role, a storage type or a rental kit with a taken

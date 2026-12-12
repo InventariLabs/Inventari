@@ -625,6 +625,10 @@ describe("ItemTable — the storage cell is one click target", () => {
     );
 
     expect(screen.getByText("Stoisko · at Lipowa")).toBeVisible();
+    // Room for the partner's name, so it does not stack a word to a line.
+    expect(screen.getByRole("link", { name: /Stoisko/ })).toHaveClass(
+      "min-w-56",
+    );
   });
 
   it("prints the leaf of a long path uncut, whatever the cell's width", () => {
@@ -658,6 +662,15 @@ describe("ItemTable — the storage cell is one click target", () => {
     expect(screen.getByText("Pantry Building › Dry Goods").className).toContain(
       "truncate",
     );
+  });
+
+  it("gives a long product name two lines of whatever room the column has", () => {
+    renderWithStorage();
+
+    const name = screen.getByTestId("item-name");
+    expect(name).toHaveClass("line-clamp-2");
+    expect(name).not.toHaveClass("truncate");
+    expect(name.closest("div.min-w-0")).not.toHaveClass("max-w-xs");
   });
 
   it("reads as a link before anyone hovers it", () => {
