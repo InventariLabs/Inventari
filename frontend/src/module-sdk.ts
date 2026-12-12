@@ -283,6 +283,7 @@ export { DateInput } from "@/components/ui/DateInput";
 // A row of chips or a wide grid that scrolls inside its own box on a phone.
 export { ScrollRow } from "@/components/ui/ScrollRow";
 export { useOrganizationTimezone } from "@/hooks/useOrganizationTimezone";
+export { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 // A category as the reader's language names it, keyed by its catalogue code.
 export { categoryLabel } from "@/lib/i18nHelpers";
 export { formatDateTime, formatDateInZone } from "@/utils/formatters";

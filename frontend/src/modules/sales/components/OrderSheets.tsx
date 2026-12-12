@@ -316,6 +316,7 @@ export function HeaderSheet({
     order.payment_terms_days == null ? "" : String(order.payment_terms_days),
   );
   const [note, setNote] = useState(order.note ?? "");
+  const [invoice, setInvoice] = useState(order.external_invoice_number ?? "");
   return (
     <Sheet open onClose={onClose} maxWidth="lg">
       <SheetHeader title={t("detail.editHeader")} onClose={onClose} />
@@ -344,6 +345,9 @@ export function HeaderSheet({
             data.payment_terms_days = terms === "" ? null : Number(terms);
           }
           if (note !== (order.note ?? "")) data.note = note || null;
+          if (invoice !== (order.external_invoice_number ?? "")) {
+            data.external_invoice_number = invoice.trim() || null;
+          }
           update.mutate({ id: order.id, data }, { onSuccess: onClose });
         }}
       >
@@ -373,6 +377,11 @@ export function HeaderSheet({
             label={t("new.note")}
             value={note}
             onChange={(event) => setNote(event.target.value)}
+          />
+          <Input
+            label={t("invoice.number")}
+            value={invoice}
+            onChange={(event) => setInvoice(event.target.value)}
           />
         </SheetBody>
         <FormSheetFooter

@@ -20,7 +20,7 @@ import type { Start, StartTodo } from "../api/sales";
 import { OrderStateBadge } from "../components/OrderStateBadge";
 import { SalesTabs } from "../components/SalesTabs";
 import { useStart } from "../hooks/useSales";
-import { formatMoney } from "../lib/money";
+import { useMoney } from "../lib/money";
 
 const FILTERS = ["all", "late", "waiting"] as const;
 type Filter = (typeof FILTERS)[number];
@@ -41,7 +41,7 @@ function matches(filter: Filter, todo: StartTodo): boolean {
 }
 
 export default function StartPage() {
-  const { t, i18n } = useTranslation("sales");
+  const { t } = useTranslation("sales");
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("sales");
   const start = useStart();
@@ -77,12 +77,7 @@ export default function StartPage() {
       <ReadOnlyNotice module="sales" />
       <QueryResult query={start}>
         {(data) => (
-          <StartBody
-            data={data}
-            filter={filter}
-            onFilter={setFilter}
-            locale={i18n.language}
-          />
+          <StartBody data={data} filter={filter} onFilter={setFilter} />
         )}
       </QueryResult>
     </div>
@@ -93,14 +88,13 @@ function StartBody({
   data,
   filter,
   onFilter,
-  locale,
 }: {
   data: Start;
   filter: Filter;
   onFilter: (filter: Filter) => void;
-  locale: string;
 }) {
   const { t } = useTranslation("sales");
+  const money = useMoney();
   const todo = data.todo.filter((item) => matches(filter, item));
   const nothingAtAll =
     data.todo.length === 0 &&
@@ -122,7 +116,7 @@ function StartBody({
         />
         <Counter
           label={t("start.owedNow")}
-          value={formatMoney(data.counts.owed_now, null, locale)}
+          value={money(data.counts.owed_now, null)}
           note={t("start.owedCustomers", { orders: data.counts.owed_orders })}
         />
       </div>
@@ -161,7 +155,7 @@ function StartBody({
                     </span>
                   </span>
                   <span className="text-sm">
-                    {formatMoney(row.total_gross, row.currency, locale)}
+                    {money(row.total_gross, row.currency)}
                   </span>
                   <OrderStateBadge state="awaiting" />
                 </Link>
@@ -230,7 +224,7 @@ function StartBody({
                     </span>
                   </span>
                   <span className="text-sm font-semibold tabular-nums">
-                    {formatMoney(row.owed_now, row.currency, locale)}
+                    {money(row.owed_now, row.currency)}
                   </span>
                   <span className="text-sm text-on-secondary">
                     {t("start.recordPayment")}

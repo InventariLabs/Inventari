@@ -34,7 +34,7 @@ import {
   useReserveOrder,
   useSendOrder,
 } from "../hooks/useSales";
-import { formatMoney, formatQty } from "../lib/money";
+import { formatQty, useMoney } from "../lib/money";
 
 type Dialog =
   | { kind: "payment" }
@@ -58,7 +58,7 @@ export default function OrderDetailPage() {
 }
 
 function OrderBody({ order }: { order: Order }) {
-  const { t, i18n } = useTranslation("sales");
+  const { t } = useTranslation("sales");
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("sales");
   const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -67,6 +67,9 @@ function OrderBody({ order }: { order: Order }) {
   const send = useSendOrder();
   const open = order.status === "OFFER" || order.status === "AWAITING";
   const confirmed = order.status === "CONFIRMED";
+  const confirmOrder = confirm.mutate;
+  const confirming = confirm.isPending;
+  const sendOrder = send.mutate;
   const waiting = confirmed && order.lines.some((l) => l.goods_available);
 
   useEffect(() => {
@@ -81,14 +84,23 @@ function OrderBody({ order }: { order: Order }) {
           confirmed={confirmed}
           onDialog={setDialog}
           onConfirm={() =>
-            confirm.mutate({ id: order.id, version: order.version })
+            confirmOrder({ id: order.id, version: order.version })
           }
-          confirming={confirm.isPending}
-          onSend={() => send.mutate(order.id)}
+          confirming={confirming}
+          onSend={() => sendOrder(order.id)}
         />
       ) : undefined,
     });
-  }, [setHeader, order, canWrite, open, confirmed, confirm, send]);
+  }, [
+    setHeader,
+    order,
+    canWrite,
+    open,
+    confirmed,
+    confirmOrder,
+    confirming,
+    sendOrder,
+  ]);
 
   return (
     <>
@@ -107,19 +119,9 @@ function OrderBody({ order }: { order: Order }) {
           </Button>
         </Card>
       ) : null}
-      <LinesCard
-        order={order}
-        canWrite={canWrite}
-        onDialog={setDialog}
-        locale={i18n.language}
-      />
+      <LinesCard order={order} canWrite={canWrite} onDialog={setDialog} />
       {open ? null : (
-        <MoneyCard
-          order={order}
-          canWrite={canWrite}
-          onDialog={setDialog}
-          locale={i18n.language}
-        />
+        <MoneyCard order={order} canWrite={canWrite} onDialog={setDialog} />
       )}
       <DocumentsCard order={order} />
       <HeaderCard order={order} />
@@ -252,14 +254,13 @@ function LinesCard({
   order,
   canWrite,
   onDialog,
-  locale,
 }: {
   order: Order;
   canWrite: boolean;
   onDialog: (dialog: Dialog) => void;
-  locale: string;
 }) {
   const { t } = useTranslation("sales");
+  const money = useMoney();
   const remove = useRemoveLine();
   const editable =
     canWrite && ["OFFER", "AWAITING", "CONFIRMED"].includes(order.status);
@@ -289,7 +290,7 @@ function LinesCard({
               <span className="block text-sm font-semibold">{line.name}</span>
               <span className="block text-sm text-on-muted">
                 {formatQty(line.quantity)} ×{" "}
-                {formatMoney(line.unit_price, order.currency, locale)}
+                {money(line.unit_price, order.currency)}
                 {line.price_source
                   ? ` · ${t(`lines.source.${line.price_source}` as const, { name: line.price_source_name ?? "" })}`
                   : ""}
@@ -311,7 +312,7 @@ function LinesCard({
               </Badge>
             ) : null}
             <span className="w-28 text-right text-sm font-semibold tabular-nums">
-              {formatMoney(line.line_gross, order.currency, locale)}
+              {money(line.line_gross, order.currency)}
             </span>
             {editable ? (
               <span className="flex gap-2">
@@ -344,15 +345,15 @@ function LinesCard({
       <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 border-t border-border px-4 py-3 text-sm">
         <dt className="text-on-muted">{t("detail.net")}</dt>
         <dd className="m-0 text-right tabular-nums">
-          {formatMoney(order.money.total_net, order.currency, locale)}
+          {money(order.money.total_net, order.currency)}
         </dd>
         <dt className="text-on-muted">{t("detail.tax")}</dt>
         <dd className="m-0 text-right tabular-nums">
-          {formatMoney(order.money.total_tax, order.currency, locale)}
+          {money(order.money.total_tax, order.currency)}
         </dd>
         <dt className="font-semibold">{t("detail.gross")}</dt>
         <dd className="m-0 text-right font-semibold tabular-nums">
-          {formatMoney(order.money.total_gross, order.currency, locale)}
+          {money(order.money.total_gross, order.currency)}
         </dd>
       </dl>
     </Card>
@@ -363,27 +364,23 @@ function MoneyCard({
   order,
   canWrite,
   onDialog,
-  locale,
 }: {
   order: Order;
   canWrite: boolean;
   onDialog: (dialog: Dialog) => void;
-  locale: string;
 }) {
   const { t } = useTranslation("sales");
-  const money = order.money;
+  const money = useMoney();
+  const totals = order.money;
   const rows: Array<[string, string]> = [
-    [
-      t("detail.shippedValue"),
-      formatMoney(money.shipped_gross, order.currency, locale),
-    ],
-    [t("detail.paid"), formatMoney(money.paid, order.currency, locale)],
-    [t("detail.owedNow"), formatMoney(money.owed_now, order.currency, locale)],
+    [t("detail.shippedValue"), money(totals.shipped_gross, order.currency)],
+    [t("detail.paid"), money(totals.paid, order.currency)],
+    [t("detail.owedNow"), money(totals.owed_now, order.currency)],
   ];
-  if (Number(money.balance_to_return) > 0) {
+  if (Number(totals.balance_to_return) > 0) {
     rows.push([
       t("detail.balanceToReturn"),
-      formatMoney(money.balance_to_return, order.currency, locale),
+      money(totals.balance_to_return, order.currency),
     ]);
   }
   return (
@@ -409,10 +406,10 @@ function MoneyCard({
             <dd className="m-0 text-right tabular-nums">{value}</dd>
           </div>
         ))}
-        {money.due_on ? (
+        {totals.due_on ? (
           <>
             <dt className="text-on-muted">{t("detail.dueOn")}</dt>
-            <dd className="m-0 text-right">{money.due_on}</dd>
+            <dd className="m-0 text-right">{totals.due_on}</dd>
           </>
         ) : null}
       </dl>
@@ -429,7 +426,7 @@ function MoneyCard({
                 {payment.note ? ` · ${payment.note}` : ""}
               </span>
               <span className="tabular-nums">
-                {formatMoney(payment.amount, order.currency, locale)}
+                {money(payment.amount, order.currency)}
               </span>
             </li>
           ))}

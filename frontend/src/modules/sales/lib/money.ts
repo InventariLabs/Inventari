@@ -1,3 +1,7 @@
+import { useTranslation } from "react-i18next";
+
+import { useOrganizationCurrency } from "@/module-sdk";
+
 /** A string amount from the API, shown with its currency in the reader's locale. */
 export function formatMoney(
   amount: string | null | undefined,
@@ -7,14 +11,32 @@ export function formatMoney(
   if (amount === null || amount === undefined || amount === "") return "—";
   const value = Number(amount);
   if (!Number.isFinite(value)) return amount;
+  // No currency is invented: an amount whose currency is not known yet shows as a bare number.
+  if (!currency) {
+    return new Intl.NumberFormat(locale, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(value);
+  }
   try {
     return new Intl.NumberFormat(locale, {
       style: "currency",
-      currency: currency || "EUR",
+      currency,
     }).format(value);
   } catch {
-    return `${value.toFixed(2)} ${currency ?? ""}`.trim();
+    return `${value.toFixed(2)} ${currency}`;
   }
+}
+
+/**
+ * The formatter a screen uses: the order's own currency, or the
+ * organization's when the order carries none.
+ */
+export function useMoney() {
+  const { i18n } = useTranslation("sales");
+  const organizationCurrency = useOrganizationCurrency();
+  return (amount: string | null | undefined, currency?: string | null) =>
+    formatMoney(amount, currency ?? organizationCurrency, i18n.language);
 }
 
 /** A quantity string without trailing zeros: "30.000" reads "30". */

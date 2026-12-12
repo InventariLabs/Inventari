@@ -169,7 +169,7 @@ function PriceTable({
   const { t } = useTranslation("sales");
   return (
     <Card className="overflow-x-auto p-0">
-      <table className="w-full text-sm">
+      <table className="w-full min-w-[34rem] text-sm">
         <thead>
           <tr className="border-b border-border text-left text-on-muted">
             <th className="px-4 py-2 font-medium">{t("lines.product")}</th>

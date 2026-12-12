@@ -12,13 +12,14 @@ import {
 
 import { OrderStateBadge } from "./OrderStateBadge";
 import { usePartnerSales, useTerms } from "../hooks/useSales";
-import { formatMoney } from "../lib/money";
+import { useMoney } from "../lib/money";
 import { TermsForm } from "./TermsForm";
 import { useState } from "react";
 
 /** A partner's sales: terms, orders, the month's sales and what is owed, with two ways to order. */
 export function PartnerSales({ data }: { data: SlotDataMap["partner_tab"] }) {
-  const { t, i18n } = useTranslation("sales");
+  const { t } = useTranslation("sales");
+  const money = useMoney();
   const { partner } = data;
   const canWrite = useCanWrite("sales");
   const sales = usePartnerSales(partner.id);
@@ -33,11 +34,11 @@ export function PartnerSales({ data }: { data: SlotDataMap["partner_tab"] }) {
             <Card className="flex flex-wrap items-center gap-4 p-4">
               <Figure
                 label={t("partner.monthSales")}
-                value={formatMoney(summary.month_sales, null, i18n.language)}
+                value={money(summary.month_sales, null)}
               />
               <Figure
                 label={t("partner.owed")}
-                value={formatMoney(summary.owed_now, null, i18n.language)}
+                value={money(summary.owed_now, null)}
               />
               {canWrite ? (
                 <span className="ml-auto flex flex-wrap gap-2">
@@ -80,11 +81,7 @@ export function PartnerSales({ data }: { data: SlotDataMap["partner_tab"] }) {
                           late={order.late}
                         />
                         <span className="ml-auto tabular-nums">
-                          {formatMoney(
-                            order.total_gross,
-                            order.currency,
-                            i18n.language,
-                          )}
+                          {money(order.total_gross, order.currency)}
                         </span>
                       </Link>
                     </li>

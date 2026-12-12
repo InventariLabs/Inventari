@@ -23,7 +23,7 @@ import {
 } from "../components/OrderStateBadge";
 import { SalesTabs } from "../components/SalesTabs";
 import { useOrders } from "../hooks/useSales";
-import { formatMoney } from "../lib/money";
+import { useMoney } from "../lib/money";
 
 const PAGE_SIZE = 25;
 const STATUSES = [
@@ -35,7 +35,8 @@ const STATUSES = [
 ] as const;
 
 export default function OrdersPage() {
-  const { t, i18n } = useTranslation("sales");
+  const { t } = useTranslation("sales");
+  const money = useMoney();
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("sales");
   const [search, setSearch] = useState("");
@@ -144,11 +145,7 @@ export default function OrdersPage() {
                       </span>
                     </div>
                     <span className="text-sm font-semibold tabular-nums">
-                      {formatMoney(
-                        order.total_gross,
-                        order.currency,
-                        i18n.language,
-                      )}
+                      {money(order.total_gross, order.currency)}
                     </span>
                     <span className="flex flex-wrap gap-1.5">
                       <OrderStateBadge
