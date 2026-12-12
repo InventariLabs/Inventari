@@ -92,6 +92,24 @@ function buildRegisterResponse(): RegisterResponse {
           total_gross: "73.80",
         },
       ],
+      totals_by_direction: [
+        {
+          direction: "in",
+          document_count: 2,
+          total_net: "60.00",
+          total_tax: "13.80",
+          total_gross: "73.80",
+          currency: "USD",
+          totals_by_currency: [
+            {
+              currency: "USD",
+              total_net: "60.00",
+              total_tax: "13.80",
+              total_gross: "73.80",
+            },
+          ],
+        },
+      ],
     },
   };
 }
@@ -190,6 +208,95 @@ function buildMultiCurrencyResponse(): RegisterResponse {
           total_net: "40.00",
           total_tax: "9.20",
           total_gross: "49.20",
+        },
+      ],
+      totals_by_direction: [
+        {
+          direction: "in",
+          document_count: 2,
+          total_net: null,
+          total_tax: null,
+          total_gross: null,
+          currency: null,
+          totals_by_currency: [
+            {
+              currency: "EUR",
+              total_net: "20.00",
+              total_tax: "4.60",
+              total_gross: "24.60",
+            },
+            {
+              currency: "USD",
+              total_net: "40.00",
+              total_tax: "9.20",
+              total_gross: "49.20",
+            },
+          ],
+        },
+      ],
+    },
+  };
+}
+
+/** A window with both sides of the register and an "other" document. */
+function mixedDirectionsResponse(): RegisterResponse {
+  const base = buildRegisterResponse();
+  return {
+    ...base,
+    summary: {
+      ...base.summary,
+      total_documents: 4,
+      total_net: "100.00",
+      total_tax: "23.00",
+      total_gross: "123.00",
+      totals_by_direction: [
+        {
+          direction: "in",
+          document_count: 2,
+          total_net: "60.00",
+          total_tax: "13.80",
+          total_gross: "73.80",
+          currency: "USD",
+          totals_by_currency: [
+            {
+              currency: "USD",
+              total_net: "60.00",
+              total_tax: "13.80",
+              total_gross: "73.80",
+            },
+          ],
+        },
+        {
+          direction: "out",
+          document_count: 1,
+          total_net: "30.00",
+          total_tax: "6.90",
+          total_gross: "36.90",
+          currency: "USD",
+          totals_by_currency: [
+            {
+              currency: "USD",
+              total_net: "30.00",
+              total_tax: "6.90",
+              total_gross: "36.90",
+            },
+          ],
+        },
+        {
+          direction: "other",
+          document_count: 1,
+          total_net: "10.00",
+          total_tax: "2.30",
+          total_gross: "12.30",
+          currency: "USD",
+          totals_by_currency: [
+            {
+              currency: "USD",
+              total_net: "10.00",
+              total_tax: "2.30",
+              total_gross: "12.30",
+            },
+          ],
         },
       ],
     },
@@ -338,7 +445,12 @@ describe("DocumentRegisterPage — totals columns", () => {
     expect(within(group).getByText("Gross")).toBeInTheDocument();
   });
 
-  it("says the mixed total adds issues and returns when every type is shown", async () => {
+  it("states receipts and issues apart when every type is shown", async () => {
+    vi.mocked(documentsHooks.useDocumentRegister).mockReturnValue({
+      data: mixedDirectionsResponse(),
+      isLoading: false,
+      isError: false,
+    } as unknown as ReturnType<typeof documentsHooks.useDocumentRegister>);
     const user = (await import("@testing-library/user-event")).default.setup();
     render(
       <HeaderHarness>
@@ -346,21 +458,83 @@ describe("DocumentRegisterPage — totals columns", () => {
       </HeaderHarness>,
     );
 
-    // The backend sums each document's unsigned net, so an issue raises the
-    // total rather than lowering it; the note describes that sum.
-    expect(
-      screen.getByText(
-        "Net and gross add every document type in the window: receipts, issues and returns all count towards the total.",
-      ),
-    ).toBeInTheDocument();
+    // Three money cards, each with one line per side of the register — a
+    // receipt and an issue no longer add into one figure that means neither.
+    const receipts = screen.getAllByText("Receipts");
+    const issues = screen.getAllByText("Issues");
+    const other = screen.getAllByText("Other");
+    expect(receipts).toHaveLength(3);
+    expect(issues).toHaveLength(3);
+    expect(other).toHaveLength(3);
+    expect(receipts[0].parentElement).toHaveTextContent("$60.00");
+    expect(issues[0].parentElement).toHaveTextContent("$30.00");
+    expect(other[0].parentElement).toHaveTextContent("$10.00");
 
+    // A chosen type leaves one side, so the card returns to one figure.
     await user.click(screen.getByRole("button", { name: "Receipt" }));
 
-    await waitFor(() =>
-      expect(
-        screen.queryByText(/add every document type in the window/i),
-      ).toBeNull(),
+    await waitFor(() => {
+      expect(screen.queryByText("Receipts")).toBeNull();
+      expect(screen.queryByText("Issues")).toBeNull();
+      expect(screen.queryByText("Other")).toBeNull();
+    });
+  });
+
+  it("names write-offs in the issues line when the money is split", () => {
+    const response = mixedDirectionsResponse();
+    vi.mocked(documentsHooks.useDocumentRegister).mockReturnValue({
+      data: {
+        ...response,
+        summary: { ...response.summary, scrap_documents: 1 },
+      },
+      isLoading: false,
+      isError: false,
+    } as unknown as ReturnType<typeof documentsHooks.useDocumentRegister>);
+    render(
+      <HeaderHarness>
+        <DocumentRegisterPage />
+      </HeaderHarness>,
     );
+
+    expect(screen.getAllByText("Issues, write-offs included")).toHaveLength(3);
+  });
+
+  it("keeps each direction's currencies apart", () => {
+    const response = mixedDirectionsResponse();
+    const receipts = response.summary.totals_by_direction[0];
+    const usd = receipts.totals_by_currency[0];
+    const eur = { ...usd, currency: "EUR" };
+    vi.mocked(documentsHooks.useDocumentRegister).mockReturnValue({
+      data: {
+        ...response,
+        summary: {
+          ...response.summary,
+          totals_by_direction: [
+            {
+              ...receipts,
+              total_net: null,
+              total_tax: null,
+              total_gross: null,
+              currency: null,
+              totals_by_currency: [usd, eur],
+            },
+            response.summary.totals_by_direction[1],
+          ],
+        },
+      },
+      isLoading: false,
+      isError: false,
+    } as unknown as ReturnType<typeof documentsHooks.useDocumentRegister>);
+    render(
+      <HeaderHarness>
+        <DocumentRegisterPage />
+      </HeaderHarness>,
+    );
+
+    const receiptRow = screen.getAllByText("Receipts")[0].parentElement;
+    expect(receiptRow).toHaveTextContent("USD");
+    expect(receiptRow).toHaveTextContent("EUR");
+    expect(receiptRow).toHaveTextContent("$60.00");
   });
 
   it("names the carrier and number on a phone, inside the row's own link", async () => {
@@ -882,21 +1056,57 @@ describe("DocumentRegisterPage — what the totals leave out or fold in", () => 
     mockRows(buildRowsResponse());
   }
 
-  it("prints the Gross total figure in a step dark enough for AA text", () => {
+  function expectOneMoneyColour() {
+    // The summary card comes before the group labels; both say "Gross".
+    for (const name of ["Net", "Tax", "Gross"]) {
+      const figure = screen.getAllByText(name, {
+        exact: true,
+      })[0].nextElementSibling;
+      expect(figure).toHaveClass("text-on");
+      expect(figure).not.toHaveClass("text-accent-700");
+      expect(figure).not.toHaveClass("text-accent-600");
+    }
+  }
+
+  it("prints the three money cards in one colour, valued or empty", () => {
     windowWith({ scrap_documents: 0, documents_without_value: 0 });
+    const { unmount } = render(
+      <HeaderHarness>
+        <DocumentRegisterPage />
+      </HeaderHarness>,
+    );
+    expectOneMoneyColour();
+    unmount();
+
+    // An empty window has no currency, so all three cards show an em dash;
+    // the Gross dash alone used to be green.
+    const response = buildRegisterResponse();
+    vi.mocked(documentsHooks.useDocumentRegister).mockReturnValue({
+      data: {
+        ...response,
+        groups: [],
+        summary: {
+          ...response.summary,
+          total_documents: 0,
+          total_net: null,
+          total_tax: null,
+          total_gross: null,
+          currency: null,
+          totals_by_currency: [],
+          totals_by_direction: [],
+        },
+      },
+      isLoading: false,
+      isError: false,
+    } as unknown as ReturnType<typeof documentsHooks.useDocumentRegister>);
+    mockRows(undefined);
     render(
       <HeaderHarness>
         <DocumentRegisterPage />
       </HeaderHarness>,
     );
-
-    // The summary card comes before the group labels; both say "Gross".
-    const figure = screen.getAllByText("Gross", {
-      exact: true,
-    })[0].nextElementSibling;
-    // accent-600 is 3.77:1 on a white card: below the 4.5:1 floor at this size.
-    expect(figure).toHaveClass("text-accent-700");
-    expect(figure).not.toHaveClass("text-accent-600");
+    expectOneMoneyColour();
+    expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(3);
   });
 
   it("says the month total includes scrap, at what the write-off cost", () => {

@@ -42,6 +42,7 @@ import { InlineQueryError, QueryError } from "@/components/ui/QueryResult";
 import { formatMoney, formatDate, todayIso } from "@/utils/formatters";
 import type {
   RegisterCurrencyTotal,
+  RegisterDirectionTotal,
   RegisterGroup,
   RegisterDocumentRow,
   RegisterParams,
@@ -145,6 +146,195 @@ function soleValuedBucket(
 ): RegisterCurrencyTotal | null {
   const valued = valuedBuckets(totals);
   return valued.length === 1 ? valued[0] : null;
+}
+
+/** The name of one side of the window's money. */
+function directionName(
+  direction: RegisterDirectionTotal["direction"],
+  scrap: number,
+  t: (key: string) => string,
+): string {
+  if (direction === "in") return t("register.directionIn");
+  if (direction === "out") {
+    // A write-off leaves stock, so it sits in this line; say so rather than
+    // let the line read as what was sold.
+    return scrap > 0
+      ? t("register.directionOutWithScrap")
+      : t("register.directionOut");
+  }
+  return t("register.directionOther");
+}
+
+/**
+ * One summary card's money, split by the side the goods moved.
+ *
+ * A window over every type adds receipts and issues into one figure, and
+ * that figure describes neither. Each side gets its own line under the
+ * card's name; a side with no figure is not a line.
+ */
+function SummaryMoney({
+  field,
+  directions,
+  lang,
+  scrap,
+}: {
+  field: "total_net" | "total_tax" | "total_gross";
+  directions: RegisterDirectionTotal[];
+  lang: string;
+  /** Write-offs in the window; they sit in the issues line. */
+  scrap: number;
+}) {
+  const { t } = useTranslation("warehouse");
+  const rows = directions
+    .map((direction) => ({
+      direction: direction.direction,
+      buckets: valuedBuckets(direction.totals_by_currency),
+    }))
+    .filter((row) => row.buckets.length > 0);
+  const manyCurrencies =
+    new Set(rows.flatMap((row) => row.buckets.map((bucket) => bucket.currency)))
+      .size > 1;
+  return (
+    <span className="flex flex-col gap-0.5 text-sm">
+      {rows.map(({ direction, buckets }) => (
+        <span
+          key={direction}
+          className="flex items-baseline justify-center gap-2"
+        >
+          <span className="text-[10px] font-medium uppercase tracking-wide text-on-secondary">
+            {directionName(direction, scrap, t)}
+          </span>
+          <span className="flex flex-col items-end font-semibold tabular-nums">
+            {buckets.map((bucket) => (
+              <span key={bucket.currency ?? "none"}>
+                {manyCurrencies && (
+                  <span className="mr-1 text-[10px] font-normal text-on-secondary">
+                    {bucket.currency ?? "—"}
+                  </span>
+                )}
+                {fmt(bucket[field], bucket.currency ?? undefined, lang)}
+              </span>
+            ))}
+          </span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * The four tiles above the register.
+ *
+ * One size across the row: a fit for a short string is not a rank. The three
+ * money tiles show one line per side of the register when both are present;
+ * a chosen type (or a window with only one side) keeps its single figure.
+ */
+function SummaryCards({
+  summary,
+  summarySole,
+  summaryCurrency,
+  directions,
+  showDirections,
+  lang,
+}: {
+  summary: RegisterResponse["summary"];
+  summarySole: RegisterCurrencyTotal | null;
+  summaryCurrency: string | undefined;
+  directions: RegisterDirectionTotal[];
+  showDirections: boolean;
+  lang: string;
+}) {
+  const { t } = useTranslation("warehouse");
+
+  /** Flat total, or a stacked per-currency list for mixed-currency data.
+   *  Documents with no value form a bucket with a null currency and no
+   *  amounts; printed as a line of its own it was a lone em dash hanging
+   *  over every figure. A bucket that sums to nothing is not a line. */
+  const renderTotal = (
+    flat: string | null,
+    field: "total_net" | "total_tax" | "total_gross",
+  ) => {
+    const buckets = valuedBuckets(summary.totals_by_currency);
+    if (buckets.length > 1) {
+      return (
+        <span className="flex flex-col gap-1 text-sm">
+          {buckets.map((ct) => (
+            <span key={ct.currency ?? "none"}>
+              {fmt(ct[field], ct.currency ?? undefined, lang)}
+            </span>
+          ))}
+        </span>
+      );
+    }
+    // A register over no documents totals zero — it is not an unknown. The
+    // em dash beside a "0" document count read as two answers to the same
+    // question. Without a currency the zero has nothing to be denominated
+    // in, so `fmt` falls back to the em dash instead of a "0.00 ?" marker.
+    return fmt(
+      summarySole ? summarySole[field] : (flat ?? "0"),
+      summaryCurrency,
+      lang,
+    );
+  };
+
+  const money = (
+    field: "total_net" | "total_tax" | "total_gross",
+    flat: string | null,
+  ) =>
+    showDirections ? (
+      <SummaryMoney
+        field={field}
+        directions={directions}
+        lang={lang}
+        scrap={summary.scrap_documents}
+      />
+    ) : (
+      renderTotal(flat, field)
+    );
+
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <Card className="p-4 text-center">
+        <p className="text-xs text-on-secondary mb-1">
+          {t("register.totalDocuments")}
+        </p>
+        <p className="text-xl font-semibold text-on tabular-nums">
+          {summary.total_documents}
+        </p>
+      </Card>
+      <Card className="p-4 text-center">
+        {/* A write-off is in this sum at what it cost (it is a document of
+            the window with a value, and the sum has to equal the rows under
+            it), so the label says so rather than leave "Net" to be read as
+            receipts less what went out. The split line says it in the issues
+            row instead. */}
+        <p className="text-xs text-on-secondary mb-1">
+          {summary.scrap_documents > 0 && !showDirections
+            ? t("register.totalNetWithScrap")
+            : t("register.totalNet")}
+        </p>
+        <p className="text-xl font-semibold text-on tabular-nums">
+          {money("total_net", summary.total_net)}
+        </p>
+      </Card>
+      <Card className="p-4 text-center">
+        <p className="text-xs text-on-secondary mb-1">
+          {t("register.totalTax")}
+        </p>
+        <p className="text-xl font-semibold text-on tabular-nums">
+          {money("total_tax", summary.total_tax)}
+        </p>
+      </Card>
+      <Card className="p-4 text-center">
+        <p className="text-xs text-on-secondary mb-1">
+          {t("register.totalGross")}
+        </p>
+        <p className="text-xl font-semibold text-on tabular-nums">
+          {money("total_gross", summary.total_gross)}
+        </p>
+      </Card>
+    </div>
+  );
 }
 
 /**
@@ -876,37 +1066,12 @@ export default function DocumentRegisterPage() {
   // the summary is signed by the currency of the documents it sums.
   const summaryCurrency =
     summarySole?.currency ?? data?.summary.currency ?? undefined;
-
-  /** Flat total, or a stacked per-currency list for mixed-currency data.
-   *  Documents with no value form a bucket with a null currency and no
-   *  amounts; printed as a line of its own it was a lone em dash hanging
-   *  over every figure. A bucket that sums to nothing is not a line. */
-  const renderTotal = (
-    flat: string | null,
-    field: "total_net" | "total_tax" | "total_gross",
-  ) => {
-    const buckets = valuedBuckets(data?.summary.totals_by_currency);
-    if (buckets.length > 1) {
-      return (
-        <span className="flex flex-col gap-1 text-sm">
-          {buckets.map((ct) => (
-            <span key={ct.currency ?? "none"}>
-              {fmt(ct[field], ct.currency ?? undefined, lang)}
-            </span>
-          ))}
-        </span>
-      );
-    }
-    // A register over no documents totals zero — it is not an unknown. The
-    // em dash beside a "0" document count read as two answers to the same
-    // question. Without a currency the zero has nothing to be denominated
-    // in, so `fmt` falls back to the em dash instead of a "0.00 ?" marker.
-    return fmt(
-      summarySole ? summarySole[field] : (flat ?? "0"),
-      summaryCurrency,
-      lang,
-    );
-  };
+  // What came in and what went out are two different answers; their split
+  // appears only when the window holds both and no type narrows it to one.
+  const summaryDirections = (data?.summary.totals_by_direction ?? []).filter(
+    (direction) => valuedBuckets(direction.totals_by_currency).length > 0,
+  );
+  const showDirections = typeFilter === "ALL" && summaryDirections.length > 1;
 
   const handleCsvExport = useCallback(async () => {
     try {
@@ -1016,59 +1181,15 @@ export default function DocumentRegisterPage() {
         </div>
       </Card>
 
-      {/* Summary cards.
-          One size across the row. The odd one out was 24px on "54" while the
-          three money tiles beside it sat at 20px — a fit for the short string,
-          not a rank, and it read as one tile shouting over its neighbours.
-          `tabular-nums` is the part that does the visible work: without fixed
-          digit widths the four amounts do not line up under each other. */}
       {data && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <Card className="p-4 text-center">
-            <p className="text-xs text-on-secondary mb-1">
-              {t("register.totalDocuments")}
-            </p>
-            <p className="text-xl font-semibold text-on tabular-nums">
-              {data.summary.total_documents}
-            </p>
-          </Card>
-          <Card className="p-4 text-center">
-            {/* A write-off is in this sum at what it cost (it is a document of
-                the window with a value, and the sum has to equal the rows
-                under it), so the label says so rather than leave "Net" to be
-                read as receipts less what went out. */}
-            <p className="text-xs text-on-secondary mb-1">
-              {data.summary.scrap_documents > 0
-                ? t("register.totalNetWithScrap")
-                : t("register.totalNet")}
-            </p>
-            <p className="text-xl font-semibold text-on tabular-nums">
-              {renderTotal(data.summary.total_net, "total_net")}
-            </p>
-          </Card>
-          <Card className="p-4 text-center">
-            <p className="text-xs text-on-secondary mb-1">
-              {t("register.totalTax")}
-            </p>
-            <p className="text-xl font-semibold text-on tabular-nums">
-              {renderTotal(data.summary.total_tax, "total_tax")}
-            </p>
-          </Card>
-          <Card className="p-4 text-center">
-            <p className="text-xs text-on-secondary mb-1">
-              {t("register.totalGross")}
-            </p>
-            <p className="text-xl font-semibold text-accent-700 tabular-nums">
-              {renderTotal(data.summary.total_gross, "total_gross")}
-            </p>
-          </Card>
-        </div>
-      )}
-
-      {data && typeFilter === "ALL" && (
-        <p className="text-xs text-on-secondary">
-          {t("register.summaryMixedTypes")}
-        </p>
+        <SummaryCards
+          summary={data.summary}
+          summarySole={summarySole}
+          summaryCurrency={summaryCurrency}
+          directions={summaryDirections}
+          showDirections={showDirections}
+          lang={lang}
+        />
       )}
 
       {data && <TotalsNotes summary={data.summary} />}

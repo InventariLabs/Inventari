@@ -6,6 +6,7 @@ to core document schemas.
 
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -78,6 +79,29 @@ class RegisterGroup(BaseModel):
     totals_by_currency: list[RegisterCurrencyTotal] = []
 
 
+class RegisterDirectionTotal(BaseModel):
+    """One side of the window's money: what came in, what went out, or other.
+
+    A register over every type adds receipts and issues into one figure, and
+    that figure says nothing about either. The summary keeps the flat totals
+    (they still equal the rows under them) and breaks the same money down by
+    the direction the goods moved. Write-offs left stock, so they count with
+    the issues; a transfer, a correction and an adjustment are neither side
+    and stay ``other``.
+    """
+
+    direction: Literal['in', 'out', 'other']
+    document_count: int
+    total_net: Decimal | None
+    total_tax: Decimal | None
+    total_gross: Decimal | None
+    # flat totals are the sum of a single currency only; when the direction
+    # spans multiple currencies they are None and `totals_by_currency` carries
+    # the per-currency sums instead.
+    currency: str | None = None
+    totals_by_currency: list[RegisterCurrencyTotal] = []
+
+
 class RegisterSummary(BaseModel):
     """Aggregate totals across all groups."""
 
@@ -87,6 +111,10 @@ class RegisterSummary(BaseModel):
     total_gross: Decimal | None
     currency: str | None = None
     totals_by_currency: list[RegisterCurrencyTotal] = []
+    #: The same money split by the side the goods moved, so a window over
+    #: every type states receipts and issues apart. A direction with no
+    #: documents is absent; the flat totals above stay the plain sum of rows.
+    totals_by_direction: list[RegisterDirectionTotal] = []
     #: Whether anything in the window was handed to a carrier. The register
     #: offers its carrier and tracking columns only when something did —
     #: two empty columns over an organization that never ships are noise.

@@ -28991,6 +28991,39 @@ export interface components {
             total_gross: string | null;
         };
         /**
+         * RegisterDirectionTotal
+         * @description One side of the window's money: what came in, what went out, or other.
+         *
+         *     A register over every type adds receipts and issues into one figure, and
+         *     that figure says nothing about either. The summary keeps the flat totals
+         *     (they still equal the rows under them) and breaks the same money down by
+         *     the direction the goods moved. Write-offs left stock, so they count with
+         *     the issues; a transfer, a correction and an adjustment are neither side
+         *     and stay ``other``.
+         */
+        RegisterDirectionTotal: {
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "in" | "out" | "other";
+            /** Document Count */
+            document_count: number;
+            /** Total Net */
+            total_net: string | null;
+            /** Total Tax */
+            total_tax: string | null;
+            /** Total Gross */
+            total_gross: string | null;
+            /** Currency */
+            currency?: string | null;
+            /**
+             * Totals By Currency
+             * @default []
+             */
+            totals_by_currency: components["schemas"]["RegisterCurrencyTotal"][];
+        };
+        /**
          * RegisterDocumentRow
          * @description Single document row in a register group.
          */
@@ -29105,6 +29138,11 @@ export interface components {
              * @default []
              */
             totals_by_currency: components["schemas"]["RegisterCurrencyTotal"][];
+            /**
+             * Totals By Direction
+             * @default []
+             */
+            totals_by_direction: components["schemas"]["RegisterDirectionTotal"][];
             /**
              * Has Shipments
              * @default false

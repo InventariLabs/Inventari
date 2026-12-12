@@ -93542,6 +93542,85 @@
         "title": "RegisterCurrencyTotal",
         "description": "Aggregated totals for one currency \u2014 sums are never mixed across currencies."
       },
+      "RegisterDirectionTotal": {
+        "properties": {
+          "direction": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out",
+              "other"
+            ],
+            "title": "Direction"
+          },
+          "document_count": {
+            "type": "integer",
+            "title": "Document Count"
+          },
+          "total_net": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Net"
+          },
+          "total_tax": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Tax"
+          },
+          "total_gross": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Gross"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "totals_by_currency": {
+            "items": {
+              "$ref": "#/components/schemas/RegisterCurrencyTotal"
+            },
+            "type": "array",
+            "title": "Totals By Currency",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "direction",
+          "document_count",
+          "total_net",
+          "total_tax",
+          "total_gross"
+        ],
+        "title": "RegisterDirectionTotal",
+        "description": "One side of the window's money: what came in, what went out, or other.\n\nA register over every type adds receipts and issues into one figure, and\nthat figure says nothing about either. The summary keeps the flat totals\n(they still equal the rows under them) and breaks the same money down by\nthe direction the goods moved. Write-offs left stock, so they count with\nthe issues; a transfer, a correction and an adjustment are neither side\nand stay ``other``."
+      },
       "RegisterDocumentRow": {
         "properties": {
           "id": {
@@ -93901,6 +93980,14 @@
             },
             "type": "array",
             "title": "Totals By Currency",
+            "default": []
+          },
+          "totals_by_direction": {
+            "items": {
+              "$ref": "#/components/schemas/RegisterDirectionTotal"
+            },
+            "type": "array",
+            "title": "Totals By Direction",
             "default": []
           },
           "has_shipments": {

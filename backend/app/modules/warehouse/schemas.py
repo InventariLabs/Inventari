@@ -41,6 +41,7 @@ from ._schemas_register import (  # noqa: F401
     OpenDocumentInPeriod,
     OpenDocumentsInPeriod,
     RegisterCurrencyTotal,
+    RegisterDirectionTotal,
     RegisterDocumentRow,
     RegisterGroup,
     RegisterResponse,
