@@ -23,10 +23,10 @@ export function TagsPanel({
   // The merge form lives in TagManager, but its toggle belongs next to the
   // panel title — so the open state is owned here.
   const [mergeOpen, setMergeOpen] = useState(false);
-  // Same cached query TagManager reads — merging needs something to merge
-  // away, so the toggle waits for the first tag. A failed load shows no
-  // toggle, and TagManager beside it shows the failure itself.
-  const hasTags = Boolean(useRecipeTags().data?.length);
+  // Same cached query TagManager reads — a merge needs two tags, so the toggle
+  // waits for the second. A failed load shows no toggle, and TagManager beside
+  // it shows the failure itself.
+  const canMerge = (useRecipeTags().data?.length ?? 0) > 1;
 
   if (!isOpen) return null;
 
@@ -38,7 +38,7 @@ export function TagsPanel({
         closeLabel={t("common:a11y.close")}
         className="px-5 py-3.5"
       >
-        {hasTags && (
+        {canMerge && (
           <Button
             variant="ghost"
             size="sm"

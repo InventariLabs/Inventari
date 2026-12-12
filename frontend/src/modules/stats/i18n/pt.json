@@ -172,10 +172,10 @@
   },
   "reconciliation": {
     "title": "Conciliação de estoque",
-    "subtitle_one": "Medido ao abrir esta tela, sobre {{count}} registro. Aqui conta cada registro, inclusive os de módulos como equipamentos; a Visão geral conta só registros de produto.",
-    "subtitle_other": "Medido ao abrir esta tela, sobre {{count}} registros. Aqui conta cada registro, inclusive os de módulos como equipamentos; a Visão geral conta só registros de produto.",
+    "subtitle_one": "Verificado agora há pouco, em {{count}} registro. Equipamentos e outras coisas dos módulos também contam; a Visão geral conta só produtos.",
+    "subtitle_other": "Verificado agora há pouco, em {{count}} registros. Equipamentos e outras coisas dos módulos também contam; a Visão geral conta só produtos.",
     "tableCaption": "As duas comparações em pares e o que cada uma encontrou",
-    "expectedGap": "Uma diferença permanente aqui é intencional; o número a observar é aquele que cresce.",
+    "expectedGap": "Uma diferença que não muda é normal; o que preocupa é a que cresce.",
     "columns": {
       "pair": "Comparado",
       "count": "Divergências",
@@ -184,17 +184,17 @@
     "pairs": {
       "quantMove": {
         "name": "A prateleira x o livro de movimentações",
-        "meaning": "O que as movimentações somam em comparação com o que a prateleira contém."
+        "meaning": "Se tudo o que entrou e saiu soma o que há em estoque."
       },
       "layerQuant": {
         "name": "O histórico de custos x a prateleira",
-        "meaning": "Quanto da prateleira as camadas de custo não cobrem."
+        "meaning": "Quanto do que há em estoque não tem histórico de custo registrado."
       }
     },
     "previousLine": "Medição anterior ({{when}}): {{howMany}} · {{howMuch}}",
     "grown": "aumentou",
     "shrunk": "diminuiu",
     "standing": "estável",
-    "noPrevious": "Ainda não há medição anterior — a tarefa agendada fará a primeira."
+    "noPrevious": "Ainda não há com o que comparar. Os números são verificados de novo automaticamente, e então se verá se uma diferença cresce."
   }
 }

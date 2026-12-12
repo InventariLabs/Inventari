@@ -2,7 +2,7 @@
   "title": "Documentos",
   "launcher": {
     "title": "Almacén",
-    "description": "Con la cámara del teléfono o un escáner: recibe, entrega, mueve y cuenta existencias; los documentos numerados se crean en segundo plano, con reglas de ubicación."
+    "description": "Recibe, entrega, mueve y cuenta existencias escaneando"
   },
   "subtitle": "Recepción, despacho, transferencias y registro",
   "searchPlaceholder": "Buscar por número, referencia, socio…",
@@ -1890,6 +1890,10 @@
       "register": {
         "title": "Registro de documentos",
         "hint": "Un resumen de un periodo con totales, en CSV"
+      },
+      "closedMonths": {
+        "title": "Meses cerrados",
+        "hint": "Los meses cuyas entradas ya nadie cambia"
       },
       "closeMonth": {
         "title": "Cerrar el mes",

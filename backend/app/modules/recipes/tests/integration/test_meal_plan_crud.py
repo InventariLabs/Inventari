@@ -55,6 +55,18 @@ class TestMealPlanCRUD:
         assert data['default_servings'] == 2
         assert data['entries'] == []
 
+    def test_two_unnamed_plans_for_the_same_days_get_different_names(
+        self, client: TestClient, auth_headers: dict[str, str]
+    ) -> None:
+        """A picker lists plans by name and dates, so the default names differ."""
+        payload = _plan_payload(name=None)
+        names = [
+            client.post(PLAN_URL, json=payload, headers=auth_headers).json()['name']
+            for _ in range(3)
+        ]
+
+        assert names == [names[0], f'{names[0]} (2)', f'{names[0]} (3)']
+
     def test_create_plan_exceeds_14_days_returns_400(
         self, client: TestClient, auth_headers: dict[str, str]
     ) -> None:

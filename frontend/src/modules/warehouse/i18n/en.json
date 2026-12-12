@@ -2,7 +2,7 @@
   "title": "Documents",
   "launcher": {
     "title": "Warehouse",
-    "description": "Scan with your phone's camera or a scanner to receive, issue, move and count stock; the numbered documents are written in the background, with putaway rules."
+    "description": "Receive, issue, move and count stock by scanning"
   },
   "subtitle": "Goods receipt, dispatch, transfers & register",
   "searchPlaceholder": "Search by number, reference, partner…",
@@ -1890,6 +1890,10 @@
       "register": {
         "title": "Document register",
         "hint": "A summary for a period, with totals, to CSV"
+      },
+      "closedMonths": {
+        "title": "Closed months",
+        "hint": "The months whose entries can no longer be changed"
       },
       "closeMonth": {
         "title": "Close month",

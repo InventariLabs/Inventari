@@ -1,8 +1,19 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import userEvent from "@testing-library/user-event";
-import { render, screen, within, fireEvent } from "@testing-library/react";
+import {
+  render,
+  screen,
+  within,
+  fireEvent,
+  waitFor,
+} from "@testing-library/react";
+import { toast } from "sonner";
 import { TagsPanel } from "./TagsPanel";
 import type { RecipeTagItem } from "@/modules/recipes/types/nutrition";
+
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn() },
+}));
 
 const tags: RecipeTagItem[] = Array.from({ length: 60 }, (_, i) => ({
   name: `tag-${i + 1}`,
@@ -10,9 +21,12 @@ const tags: RecipeTagItem[] = Array.from({ length: 60 }, (_, i) => ({
   color: null,
 }));
 
+let listed = tags;
+const setColor = vi.fn();
+
 vi.mock("../hooks/useRecipes", () => ({
-  useRecipeTags: () => ({ data: tags, isLoading: false }),
-  useSetTagColor: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useRecipeTags: () => ({ data: listed, isLoading: false }),
+  useSetTagColor: () => ({ mutateAsync: setColor, isPending: false }),
   useMergeTags: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useDeleteTag: () => ({ mutateAsync: deleteTag, isPending: false }),
 }));
@@ -29,6 +43,33 @@ const baseProps = {
 describe("TagsPanel", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    listed = tags;
+  });
+
+  it("does not offer a merge while there is only one tag", () => {
+    listed = tags.slice(0, 1);
+    render(<TagsPanel {...baseProps} />);
+
+    expect(
+      screen.queryByRole("button", { name: /merge/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says that the colour was not changed when the server gives no reason", async () => {
+    const user = userEvent.setup();
+    setColor.mockRejectedValueOnce(new Error());
+    render(<TagsPanel {...baseProps} />);
+
+    await user.click(
+      screen.getByRole("button", { name: "Set color for tag-1" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Set color to red" }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "Could not change the colour of tag-1",
+      ),
+    );
   });
 
   it("puts the tag list on a scroll layer instead of letting it overflow the panel", () => {

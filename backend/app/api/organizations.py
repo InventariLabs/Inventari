@@ -33,6 +33,7 @@ from app.core.exceptions import (
     ConflictException,
     NotFoundException,
     ServiceRejectionError,
+    ValidationException,
     catalogue_refusal,
     catalogue_status_refusal,
 )
@@ -702,7 +703,12 @@ async def upload_organization_logo(
                 'image_too_large', lang, limit=format_size_limit(_MAX_LOGO_BYTES)
             ),
         ) from exc
-    validate_signature(content, image.content_type)
+    try:
+        validate_signature(content, image.content_type)
+    except ValidationException as exc:
+        # A file renamed to pass for a picture is refused like any other one
+        # that is not a picture: by naming what is accepted.
+        raise catalogue_refusal('only_image_files_allowed') from exc
 
     ext = _LOGO_MIME_TO_EXT[image.content_type]
     path = await core_api.file_storage.save_for_org_async(

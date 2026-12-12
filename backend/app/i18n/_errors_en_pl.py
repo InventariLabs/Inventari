@@ -1371,11 +1371,11 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'webhook_url_unresolved': 'Nazwy „{host}” nie udało się rozwiązać, więc adresu nie da się sprawdzić. Podaj nazwę rozwiązywalną publicznie albo poproś osobę, która prowadzi tę instalację, o dopuszczenie adresów lokalnych (ustawienie WEBHOOKS_ALLOW_PRIVATE_NETWORKS).',
         'webhook_url_rebinding': 'Nazwa „{host}” wskazuje na adres, który nie jest publicznie routowalny lub jest zarezerwowany dla infrastruktury protokołów ({resolved}). Podaj adres osiągalny z internetu albo poproś osobę, która prowadzi tę instalację, o dopuszczenie adresów lokalnych (ustawienie WEBHOOKS_ALLOW_PRIVATE_NETWORKS).',
         'reg_request_new_title': 'Nowa prośba o dostęp',
-        'reg_request_new_content': 'Użytkownik {name} prosi o dostęp do systemu.',
+        'reg_request_new_content': '{name} prosi o dostęp do systemu.',
         'reg_request_approved_title': 'Prośba o dostęp zatwierdzona',
         'reg_request_approved_content': 'Dostęp dla {email} został zatwierdzony przez {admin}.',
         'reg_link_undelivered_title': 'Link rejestracyjny nie dotarł',
-        'reg_link_undelivered_content': 'Nie udało się dostarczyć e-maila z linkiem rejestracyjnym do {email}. Przekaż mu ten link samodzielnie: {link}',
+        'reg_link_undelivered_content': 'Nie udało się dostarczyć e-maila z linkiem rejestracyjnym do {email}. Przekaż ten link samodzielnie: {link}',
         'reg_request_rejected_title': 'Prośba o dostęp odrzucona',
         'reg_request_rejected_content': 'Dostęp dla {email} został odrzucony przez {admin}.',
         # See the comment on the English entry: the text names the tabs the

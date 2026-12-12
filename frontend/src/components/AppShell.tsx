@@ -16,6 +16,7 @@ import { useModules } from "@/contexts/ModulesContext";
 import { useAuthStore } from "@/store/authStore";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import ModulesUnavailable from "@/components/ModulesUnavailable";
 import { useProfileTheme } from "@/hooks/useProfileTheme";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { useRoleCheck } from "@/hooks/useHasRole";
@@ -99,8 +100,14 @@ import { cn } from "@/lib/utils";
 
 export default function AppShell() {
   const { t } = useTranslation("common");
-  const { enabledModules, hiddenModules, focusModule, focusStatus } =
-    useModules();
+  const {
+    enabledModules,
+    hiddenModules,
+    focusModule,
+    focusStatus,
+    modulesError,
+    refreshModules,
+  } = useModules();
   const { user, logout } = useAuthStore();
   const location = useLocation();
   const navigate = useNavigate();
@@ -481,10 +488,18 @@ export default function AppShell() {
               : "min-h-[calc(100dvh-3.5rem)]",
           )}
         >
-          {/* A screen on its way keeps the shell around it. */}
-          <Suspense fallback={<LoadingSpinner />}>
-            <Outlet />
-          </Suspense>
+          {/* The list of enabled modules is the map of what this organization
+              can do. Unread, no screen is offered in its place: the list is
+              empty, the outage is named here, and the header stays for the
+              account menu and signing out. */}
+          {modulesError ? (
+            <ModulesUnavailable onRetry={refreshModules} />
+          ) : (
+            // A screen on its way keeps the shell around it.
+            <Suspense fallback={<LoadingSpinner />}>
+              <Outlet />
+            </Suspense>
+          )}
         </div>
       </main>
 
