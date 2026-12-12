@@ -47,6 +47,8 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- An empty approval queue's "Go to documents" opens the documents list instead
+  of the history of movements, so the way out lands where its label says.
 - Opening a product from a recipe line whose last stock has been removed no
   longer claims it still sits somewhere: the sheet says nothing of it is on
   hand, and its link opens the list's used-up records instead of a search that
