@@ -70,6 +70,14 @@ export interface SearchableComboboxProps {
    */
   trigger?: React.ReactElement;
   onClose?: () => void;
+  /**
+   * Where the focus goes once a pick has closed the panel, in place of the
+   * trigger. A caller whose next field follows the choice — an order line
+   * sending it to the quantity — names it here: the panel is gone when this
+   * runs, and the trigger's hand-back is skipped, so the caller's move and
+   * the panel's cannot race. Absent, the trigger takes the focus.
+   */
+  onAfterSelect?: () => void;
   onCreateNew?: (query: string) => void;
   /**
    * Hands the typed query to the caller, who looks it up on the server. The
@@ -431,6 +439,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
   title,
   trigger,
   onClose,
+  onAfterSelect,
   onCreateNew,
   onSearchChange,
   error,
@@ -459,8 +468,11 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
   // closed through "create new" and the layer that door opens has taken
   // focus into its name field, the hand-back took it away again. A door
   // that opens nothing focusable (a handler that only sets a value) leaves
-  // focus nowhere, so the trigger gets it back then.
+  // focus nowhere, so the trigger gets it back then. A pick whose caller
+  // moves the focus itself is the same case: the hand-back would come after
+  // the caller's move and take it away.
   const keepFocusOnClose = React.useRef(false);
+  const afterSelect = React.useRef<(() => void) | null>(null);
   const [searchQuery, setQuery] = React.useState("");
   const setSearchQuery = (next: string) => {
     setQuery(next);
@@ -484,11 +496,33 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
     : NO_OPTIONS;
 
   const handleSelect = (id: string) => {
+    if (onAfterSelect) {
+      afterSelect.current = onAfterSelect;
+      // The caller places the focus when the panel is gone; the hand-back to
+      // the trigger would land after that and take it away.
+      keepFocusOnClose.current = true;
+    }
     onChange(id);
     setOpen(false);
     setSearchQuery("");
     if (onClose) onClose();
   };
+
+  // A close is done before this runs — the phone's sheet has already handed
+  // the focus back to its trigger, which is why the caller's move comes
+  // after it. On a wide screen the popover's own hand-back is a task of its
+  // own; `keepFocusOnClose` stops it from undoing this move.
+  React.useEffect(() => {
+    if (open) {
+      // A hand-back belongs to one close; the next close decides again.
+      keepFocusOnClose.current = false;
+      return;
+    }
+    const move = afterSelect.current;
+    if (!move) return;
+    afterSelect.current = null;
+    move();
+  }, [open]);
 
   const handleCreateNew = onCreateNew
     ? (query: string) => {

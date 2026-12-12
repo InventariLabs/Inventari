@@ -77,12 +77,11 @@ export function OrderLinesEditor({
                       unitPrice: "",
                       pricePending: false,
                     });
-                    // The scanner's next keystrokes are the quantity: the
-                    // product trigger must not keep the focus after a pick.
-                    requestAnimationFrame(() =>
-                      requestAnimationFrame(() => focusQuantity(line.key)),
-                    );
                   }}
+                  // The scanner's next keystrokes are the quantity. The pick
+                  // hands the focus there once the panel is gone, and the
+                  // panel's own hand-back is skipped so nothing takes it back.
+                  onAfterSelect={() => focusQuantity(line.key)}
                 />
               ) : (
                 <Input
@@ -182,10 +181,12 @@ function ProductField({
   line,
   partnerId,
   onPick,
+  onAfterSelect,
 }: {
   line: LineDraft;
   partnerId: string;
   onPick: (product: LineDraft["product"]) => void;
+  onAfterSelect: () => void;
 }) {
   const { t } = useTranslation("sales");
   const [query, setQuery] = useState("");
@@ -211,6 +212,7 @@ function ProductField({
       options={options.length > 0 || query ? options : chosen}
       value={line.product?.id ?? ""}
       onChange={(id) => onPick(known.current.get(id) ?? null)}
+      onAfterSelect={onAfterSelect}
       onSearchChange={setQuery}
       loading={hits.isFetching}
       placeholder={t("lines.chooseProduct")}
