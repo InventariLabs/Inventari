@@ -213,7 +213,7 @@ export function BasicInfoSection({
             <p className="text-xs text-on-muted ml-1">
               {t(
                 "form.hints.labelCode",
-                "Paste a code from a printed QR sticker to link it to this asset.",
+                "Pick the code printed on the QR sticker, or generate a new one, to link it to this asset.",
               )}
             </p>
           </div>

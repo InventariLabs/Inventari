@@ -51239,6 +51239,17 @@
               }
             ],
             "title": "Deadline Day"
+          },
+          "campaign_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campaign Description"
           }
         },
         "type": "object",
@@ -55234,6 +55245,17 @@
               }
             ],
             "title": "Deadline Day"
+          },
+          "campaign_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campaign Description"
           },
           "assets_returned": {
             "type": "boolean",

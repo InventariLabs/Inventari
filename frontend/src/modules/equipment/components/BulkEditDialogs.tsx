@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { LocationCombobox } from "@/module-sdk";
 import { useTranslation } from "react-i18next";
 import { Loader2 } from "lucide-react";
@@ -7,8 +7,9 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
 } from "@/components/ui/Dialog";
+import { Input } from "@/components/ui/Input";
+import { SheetActions } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
 import {
@@ -44,6 +45,9 @@ export function BulkEditDialogs({
   const [selectedPerson, setSelectedPerson] = useState<CheckoutPerson | null>(
     null,
   );
+  // As the single check-out: a pick fills the name, a typed name stands alone.
+  const [name, setName] = useState("");
+  const contentRef = useRef<HTMLDivElement>(null);
 
   const handleSubmit = () => {
     if (action === "change_status") {
@@ -57,7 +61,7 @@ export function BulkEditDialogs({
       // invisible in "My assets" — the email was never stored.
       onConfirm("assign_to", {
         partner_id: selectedPerson?.partner?.id ?? null,
-        assigned_to_name: selectedPerson?.name ?? "",
+        assigned_to_name: name.trim(),
         assigned_to_email: selectedPerson?.email || null,
       });
     }
@@ -83,8 +87,19 @@ export function BulkEditDialogs({
 
   return (
     <Dialog open onOpenChange={() => !isPending && onCancel()}>
-      <DialogContent>
-        <DialogHeader>
+      <DialogContent
+        onOpenAutoFocus={(event) => {
+          // The person field opens its suggestions on focus, over the name
+          // field under it: the dialog takes the focus instead.
+          if (action !== "assign_to") return;
+          event.preventDefault();
+          contentRef.current?.focus();
+        }}
+        ref={contentRef}
+      >
+        {/* Left-aligned at every width, as the module's other dialogs; the
+            padding keeps a long title clear of the close button. */}
+        <DialogHeader className="pr-8 text-left">
           <DialogTitle>{titles[action]}</DialogTitle>
         </DialogHeader>
 
@@ -131,13 +146,32 @@ export function BulkEditDialogs({
                 member picked here has no partner row — the email is what
                 connects the asset to them. */}
             <EmployeeAutocomplete
-              label={t("bulk_edit.assign_to", "Assign to")}
+              label={t("assignments.checkout_modal.employee_label")}
               selected={selectedPerson}
-              onSelect={setSelectedPerson}
-              onClear={() => setSelectedPerson(null)}
+              onSelect={(person) => {
+                setSelectedPerson(person);
+                setName(person.name);
+              }}
+              onClear={() => {
+                setSelectedPerson(null);
+                setName("");
+              }}
               includeAccounts
             />
-            {selectedPerson && !selectedPerson.email?.trim() && (
+            <p className="text-xs text-on-muted">
+              {t("assignments.checkout_modal.employee_hint")}
+            </p>
+            <Input
+              label={t("assignments.checkout_modal.assigned_to_name")}
+              value={name}
+              onChange={(e) => {
+                setSelectedPerson(null);
+                setName(e.target.value);
+              }}
+              placeholder={t("assignments.checkout_modal.placeholders.name")}
+              required
+            />
+            {name.trim() && !selectedPerson?.email?.trim() && (
               // The trap the single checkout warns about, seen from the
               // picker side: "My assets" matches the holder by email, so
               // a person with no address on record never sees what this
@@ -155,7 +189,7 @@ export function BulkEditDialogs({
           </div>
         )}
 
-        <DialogFooter>
+        <SheetActions>
           <Button variant="outline" onClick={onCancel} disabled={isPending}>
             {t("common:actions.cancel", "Cancel")}
           </Button>
@@ -164,13 +198,15 @@ export function BulkEditDialogs({
             disabled={
               isPending ||
               (action === "change_location" && !locationId) ||
-              (action === "assign_to" && !selectedPerson)
+              (action === "assign_to" && !name.trim())
             }
           >
             {isPending && <Loader2 size={14} className="animate-spin mr-1" />}
-            {t("common:actions.apply", "Apply")}
+            {action === "assign_to"
+              ? t("assignments.checkout_modal.submit", "Check Out")
+              : t("common:actions.apply", "Apply")}
           </Button>
-        </DialogFooter>
+        </SheetActions>
       </DialogContent>
     </Dialog>
   );

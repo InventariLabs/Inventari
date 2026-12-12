@@ -154,3 +154,26 @@ class TestAVetoIsOneAsset:
         moved = db_session.get(Item, other_id)
         assert moved is not None
         assert moved.storage_location_id == target_id
+
+    def test_the_core_bulk_edit_keeps_the_veto_code(
+        self,
+        client: TestClient,
+        eq_auth_headers: dict[str, str],
+        eq_item: Item,
+        veto: Any,
+    ) -> None:
+        veto(item_id=eq_item.id)
+
+        response = client.patch(
+            '/api/v1/items/bulk',
+            headers=eq_auth_headers,
+            json={
+                'item_ids': [str(eq_item.id)],
+                'update_data': {'name': 'Renamed by the batch'},
+            },
+        )
+
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT, (
+            response.text
+        )
+        assert response.json()['detail']['code'] == CODE

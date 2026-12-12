@@ -219,6 +219,7 @@
     "bulk_purged_one": "{{count}} actif supprimé définitivement",
     "bulk_purged_other": "{{count}} actifs supprimés définitivement",
     "active_tab": "Actifs",
+    "archived_on": "Archivé le {{date}}",
     "archived_tab": "Archivés",
     "no_archived": "Aucun actif archivé",
     "no_archived_hint": "Les actifs que vous archivez apparaîtront ici. Archiver retire un actif de la liste ; vous pouvez le restaurer.",
@@ -443,7 +444,7 @@
     "type_checkout": "Emprunt",
     "type_checkin": "Retour",
     "type_maintenance": "Maintenance",
-    "checked_in_for": "Rendu pour {{name}} par {{operator}}",
+    "checked_in_for": "Retour de {{name}} enregistré par {{operator}}",
     "checked_in": "Rendu",
     "issued_by": "Remis par",
     "status_changed": "Changement de statut",
@@ -494,7 +495,7 @@
       "notes": "Notes supplémentaires, informations d'affectation…"
     },
     "hints": {
-      "labelCode": "Collez un code d'un autocollant QR imprimé pour le lier à cet actif."
+      "labelCode": "Choisissez le code de l'autocollant QR imprimé ou générez-en un nouveau pour le lier à cet actif."
     },
     "labels": {
       "noLabel": "Aucune étiquette attribuée",
@@ -760,6 +761,7 @@
       "withoutEmail_one": "{{count}} actif est affecté sans adresse e-mail ; son détenteur ne sera pas sollicité.",
       "withoutEmail_other": "{{count}} actifs sont affectés sans adresse e-mail ; leurs détenteurs ne seront pas sollicités."
     },
+    "missingFields": "Pour la créer, renseignez : {{fields}}.",
     "createSubtitle": "Les personnes assignées confirment les actifs qu'elles détiennent.",
     "searchPlaceholder": "Rechercher des attestations…",
     "parametersTitle": "Paramètres de l'attestation",

@@ -5,6 +5,7 @@ from typing import Any
 
 import markupsafe
 
+from app.core.datetimes import format_date_for
 from app.core.public_api import core_api
 
 _EMAIL_LABELS: dict[str, dict[str, str]] = {
@@ -126,6 +127,7 @@ def _build_email_html(
     lang: str = _DEFAULT_LANG,
     item_names: list[str] | None = None,
     deadline_tz: tzinfo | None = None,
+    country: str | None = None,
 ) -> str:
     from datetime import datetime
 
@@ -138,8 +140,9 @@ def _build_email_html(
     # then the day the org picked.
     if isinstance(deadline, datetime) and deadline_tz is not None:
         deadline = deadline.astimezone(deadline_tz)
+    # Written the way the screens of this organization write it in *lang*.
     deadline_str = (
-        deadline.strftime('%Y-%m-%d')
+        format_date_for(lang, deadline.date(), country=country)
         if isinstance(deadline, datetime)
         else str(deadline)
     )

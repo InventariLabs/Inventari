@@ -141,6 +141,8 @@ class AuditResponseSchema(BaseModel):
     organization_name: str | None = None
     organization_country: str | None = None
     deadline_day: date | None = None
+    # What the author wrote for the people being asked; public GET only.
+    campaign_description: str | None = None
 
 
 class CampaignResponseSchema(AuditResponseSchema):

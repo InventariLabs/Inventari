@@ -740,6 +740,7 @@ class TestAttestationPublic:
         assert response is not None
         assert response.token_expires_at == campaign.deadline
         # The email still prints the day, not the time of day.
+        from app.core.datetimes import format_date_for
         from app.modules.equipment._attestation_email import _build_email_html
 
         html = _build_email_html(
@@ -750,7 +751,7 @@ class TestAttestationPublic:
             custom_body=None,
             lang='en',
         )
-        assert day_d.strftime('%Y-%m-%d') in html
+        assert format_date_for('en', day_d.date()) in html
 
 
 # ---------------------------------------------------------------------------

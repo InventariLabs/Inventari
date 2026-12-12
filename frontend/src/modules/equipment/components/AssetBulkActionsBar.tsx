@@ -11,6 +11,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { cn } from "@/lib/utils";
 import { SelectionToolbar, useCanPurge } from "@/module-sdk";
 import { SendToPrinterButton } from "@/modules/shared/components/SendToPrinterButton";
 import type { PrintTarget } from "@/modules/shared/lib/printQueue";
@@ -41,13 +42,17 @@ interface AssetBulkActionsBarProps {
   onBulkChangeLocation: () => void;
   onBulkAssignTo: () => void;
   onClearSelection: () => void;
+  /** False when nothing selected is checked out, so there is no return. */
+  canReturn?: boolean;
 }
 
+/** Icon over label below `sm`, the two side by side from there up. */
+const BULK_ACTION_CLASS =
+  "flex-col gap-0.5 text-[10px] sm:flex-row sm:gap-1.5 sm:px-4 sm:text-xs";
+
 /**
- * One action of the bar. On a phone the bar wrapped eight labelled buttons
- * into rows that covered two fifths of the screen — and the rows being acted
- * on with them — so below `sm` an action is its icon, and the label stays as
- * its accessible name and tooltip.
+ * One action of the bar, named at every width: a row of bare icons left a
+ * phone reader guessing which of them retired and which archived.
  */
 function BulkAction({
   onClick,
@@ -61,13 +66,13 @@ function BulkAction({
   return (
     <Button
       variant="outline"
-      size="sm"
+      size="contentSm"
       onClick={onClick}
-      title={label}
-      className="px-3 sm:px-4"
+      // The height is stated here: a `content` size declares none.
+      className={cn("min-h-11 py-1 sm:min-h-8", BULK_ACTION_CLASS)}
     >
       {icon}
-      <span className="sr-only sm:not-sr-only">{label}</span>
+      {label}
     </Button>
   );
 }
@@ -99,6 +104,7 @@ export function AssetBulkActionsBar({
   onBulkChangeLocation,
   onBulkAssignTo,
   onClearSelection,
+  canReturn = true,
 }: AssetBulkActionsBarProps) {
   const { t } = useTranslation("equipment");
   const canPurge = useCanPurge();
@@ -173,11 +179,13 @@ export function AssetBulkActionsBar({
             icon={<UserPlus size={14} />}
             label={t("bulk_edit.assign_to", "Assign")}
           />
-          <BulkAction
-            onClick={onBulkReturn}
-            icon={<PackageCheck size={14} />}
-            label={t("actions.bulk_return", "Return Selected")}
-          />
+          {canReturn && (
+            <BulkAction
+              onClick={onBulkReturn}
+              icon={<PackageCheck size={14} />}
+              label={t("actions.bulk_return", "Return Selected")}
+            />
+          )}
         </>
       )}
       <BulkAction
@@ -200,7 +208,8 @@ export function AssetBulkActionsBar({
       {!allMatching && (
         <SendToPrinterButton
           target={printTarget}
-          size="sm"
+          size="contentSm"
+          className={cn("min-h-11 py-1 sm:min-h-8", BULK_ACTION_CLASS)}
           onSent={onClearSelection}
         />
       )}

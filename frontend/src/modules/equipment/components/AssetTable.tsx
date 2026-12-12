@@ -167,7 +167,7 @@ export function AssetTable({
     };
     return (
       <span
-        className={`inline-flex items-center px-1.5 py-0.5 rounded-md border text-xs font-medium ${badgeClass}`}
+        className={`inline-flex items-center whitespace-nowrap px-1.5 py-0.5 rounded-md border text-xs font-medium ${badgeClass}`}
         title={raw ? fmt(raw) : undefined}
       >
         {labels[state]}
@@ -247,7 +247,7 @@ export function AssetTable({
                         checked={selectedIds.has(item.id)}
                         onChange={() => onToggleSelect(item.id)}
                         aria-label={t("list.select_item", { name: item.name })}
-                        className="text-primary-600 focus:ring-primary-500"
+                        className="h-6 w-6 text-primary-600 focus:ring-primary-500"
                       />
                     </td>
                   )}
@@ -262,8 +262,7 @@ export function AssetTable({
                       to={`/equipment/${item.id}`}
                       // The focus ring is the app's, not Chrome's default
                       // outline — the same token set `<Button>` uses.
-                      className="block w-full max-w-[240px] truncate text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                      title={item.name}
+                      className="block min-w-48 break-words text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                     >
                       {item.name}
                     </Link>

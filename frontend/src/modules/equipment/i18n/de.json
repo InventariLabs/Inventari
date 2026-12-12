@@ -212,6 +212,7 @@
     "bulk_purged_one": "{{count}} Gerät endgültig gelöscht",
     "bulk_purged_other": "{{count}} Geräte endgültig gelöscht",
     "active_tab": "Aktiv",
+    "archived_on": "Archiviert am {{date}}",
     "archived_tab": "Archiviert",
     "no_archived": "Keine archivierten Geräte",
     "no_archived_hint": "Archivierte Geräte erscheinen hier. Archivieren nimmt ein Gerät aus der Liste; Sie können es wiederherstellen.",
@@ -436,7 +437,7 @@
     "type_checkout": "Ausleihe",
     "type_checkin": "Rückgabe",
     "type_maintenance": "Wartung",
-    "checked_in_for": "Für {{name}} zurückgegeben durch {{operator}}",
+    "checked_in_for": "Zurückgegeben von {{name}} durch {{operator}}",
     "checked_in": "Zurückgegeben",
     "issued_by": "Ausgegeben von",
     "status_changed": "Status geändert",
@@ -487,7 +488,7 @@
       "notes": "Zusätzliche Notizen, Zuweisungsinformationen…"
     },
     "hints": {
-      "labelCode": "Fügen Sie einen Code von einem gedruckten QR-Aufkleber ein, um ihn mit diesem Gerät zu verknüpfen."
+      "labelCode": "Wählen Sie den Code des gedruckten QR-Aufklebers oder erzeugen Sie einen neuen, um ihn mit diesem Gerät zu verknüpfen."
     },
     "labels": {
       "noLabel": "Kein Etikett zugewiesen",
@@ -753,6 +754,7 @@
       "withoutEmail_one": "{{count}} Gerät ist ohne E-Mail-Adresse ausgegeben; sein Inhaber wird nicht gefragt.",
       "withoutEmail_other": "{{count}} Geräte sind ohne E-Mail-Adresse ausgegeben; ihre Inhaber werden nicht gefragt."
     },
+    "missingFields": "Zum Erstellen noch ausfüllen: {{fields}}.",
     "createSubtitle": "Die zugewiesenen Personen bestätigen ihre Geräte.",
     "searchPlaceholder": "Attestierungen suchen…",
     "parametersTitle": "Einstellungen der Attestierung",

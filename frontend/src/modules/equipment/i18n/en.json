@@ -212,6 +212,7 @@
     "bulk_purged_one": "{{count}} asset permanently deleted",
     "bulk_purged_other": "{{count}} assets permanently deleted",
     "active_tab": "Active",
+    "archived_on": "Archived on {{date}}",
     "archived_tab": "Archived",
     "no_archived": "No archived assets",
     "no_archived_hint": "Assets you archive appear here. Archiving takes an asset off the list; you can restore it.",
@@ -436,7 +437,7 @@
     "type_checkout": "Check out",
     "type_checkin": "Return",
     "type_maintenance": "Maintenance",
-    "checked_in_for": "Returned for {{name}} by {{operator}}",
+    "checked_in_for": "Returned from {{name}} by {{operator}}",
     "checked_in": "Returned",
     "issued_by": "Issued by",
     "status_changed": "Status changed",
@@ -487,7 +488,7 @@
       "notes": "Additional notes, assignment info…"
     },
     "hints": {
-      "labelCode": "Paste a code from a printed QR sticker to link it to this asset."
+      "labelCode": "Pick the code printed on the QR sticker, or generate a new one, to link it to this asset."
     },
     "labels": {
       "noLabel": "No label assigned",
@@ -753,6 +754,7 @@
       "withoutEmail_one": "{{count}} asset is checked out without an email address; its holder will not be asked.",
       "withoutEmail_other": "{{count}} assets are checked out without an email address; their holders will not be asked."
     },
+    "missingFields": "To create it, fill in: {{fields}}.",
     "createSubtitle": "Assignees in scope confirm the assets they hold.",
     "searchPlaceholder": "Search attestations…",
     "parametersTitle": "Attestation setup",

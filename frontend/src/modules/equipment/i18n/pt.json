@@ -212,6 +212,7 @@
     "bulk_purged_one": "{{count}} equipamento excluído permanentemente",
     "bulk_purged_other": "{{count}} equipamentos excluídos permanentemente",
     "active_tab": "Ativos",
+    "archived_on": "Arquivado em {{date}}",
     "archived_tab": "Arquivados",
     "no_archived": "Nenhum equipamento arquivado",
     "no_archived_hint": "Os ativos que arquivar aparecem aqui. Arquivar tira um ativo da lista; pode restaurá-lo.",
@@ -487,7 +488,7 @@
       "notes": "Observações adicionais, informações de atribuição…"
     },
     "hints": {
-      "labelCode": "Cole um código de uma etiqueta QR impressa para vinculá-la a este equipamento."
+      "labelCode": "Escolha o código da etiqueta QR impressa ou gere um novo para vinculá-lo a este equipamento."
     },
     "labels": {
       "noLabel": "Nenhuma etiqueta atribuída",
@@ -753,6 +754,7 @@
       "withoutEmail_one": "{{count}} equipamento foi entregue sem endereço de e-mail; o responsável por ele não será consultado.",
       "withoutEmail_other": "{{count}} equipamentos foram entregues sem endereço de e-mail; os responsáveis por eles não serão consultados."
     },
+    "missingFields": "Para criar, preencha: {{fields}}.",
     "createSubtitle": "Os responsáveis confirmam os ativos que têm.",
     "searchPlaceholder": "Pesquisar atestações…",
     "parametersTitle": "Configuração da atestação",
