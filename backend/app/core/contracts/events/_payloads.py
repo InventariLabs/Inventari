@@ -270,6 +270,42 @@ class RecipeMealPlanGeneratedPayload(TenantEventPayload):
     to_buy_count: int
 
 
+# ── Rentals module ───────────────────────────────────────────────────────────
+
+
+class RentalBookingPayload(TenantEventPayload):
+    """Module-owned (rentals) — lives here until the planned move.
+
+    What every rentals event says about its booking: the window, the borrower
+    (never the e-mail) and the lines, each naming an asset or a model.
+    """
+
+    booking_id: str
+    status: str
+    starts_at: str
+    ends_at: str
+    borrower_name: str = ''
+    borrower_partner_id: str | None = None
+    borrower_user_id: str | None = None
+    lines: list[dict[str, Any]] = Field(default_factory=list)
+    user_id: str | None = None
+
+
+class RentalBookingExtendedPayload(RentalBookingPayload):
+    """Module-owned (rentals) — ``ends_at`` is the new end."""
+
+    previous_ends_at: str
+
+
+class RentalUnitsPayload(RentalBookingPayload):
+    """Module-owned (rentals) — the units a hand-out or a return moved.
+
+    Each unit names its ``item_id``; on a return it carries its ``condition``.
+    """
+
+    units: list[dict[str, Any]] = Field(default_factory=list)
+
+
 __all__ = [
     'CategoryCreatedPayload',
     'CategoryDeletedPayload',
@@ -297,6 +333,9 @@ __all__ = [
     'RecipeCreatedPayload',
     'RecipeMealPlanGeneratedPayload',
     'RecipePickingCompletedPayload',
+    'RentalBookingExtendedPayload',
+    'RentalBookingPayload',
+    'RentalUnitsPayload',
     'StorageCreatedPayload',
     'StorageDeletedPayload',
     'StorageUpdatedPayload',

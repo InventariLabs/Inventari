@@ -367,6 +367,51 @@ class TestAModulesEventDescribesItself:
             )
 
 
+@pytest.mark.integration
+class TestRentalsEventsInTheCatalogue:
+    """The rentals events are offered, described and switched with the module."""
+
+    EVENTS = (
+        'rentals.booking_created',
+        'rentals.booking_cancelled',
+        'rentals.booking_extended',
+        'rentals.picked_up',
+        'rentals.returned',
+        'rentals.overdue',
+    )
+
+    def _catalogue(
+        self, client: TestClient, headers: dict[str, str], language: str
+    ) -> dict[str, Any]:
+        response = client.get(
+            '/api/v1/webhooks/events',
+            headers={**headers, 'Accept-Language': language},
+        )
+        assert response.status_code == status.HTTP_200_OK
+        return {event['event_type']: event for event in response.json()}
+
+    @pytest.mark.parametrize('language', ['en', 'pl', 'de', 'es', 'fr', 'pt'])
+    def test_each_is_described_in_every_maintained_language(
+        self, client: TestClient, admin_headers: dict[str, str], language: str
+    ) -> None:
+        events = self._catalogue(client, admin_headers, language)
+        english = self._catalogue(client, admin_headers, 'en')
+
+        for name in self.EVENTS:
+            assert events[name]['description'] != name
+            if language != 'en':
+                assert events[name]['description'] != english[name]['description']
+
+    def test_each_is_unavailable_while_rentals_is_off(
+        self, client: TestClient, admin_headers: dict[str, str]
+    ) -> None:
+        events = self._catalogue(client, admin_headers, 'en')
+
+        for name in self.EVENTS:
+            assert events[name]['source_module'] == 'rentals'
+            assert events[name]['available'] is False
+
+
 # ---------------------------------------------------------------------------
 # Tests: GET/POST /api/v1/webhooks/endpoints
 # ---------------------------------------------------------------------------

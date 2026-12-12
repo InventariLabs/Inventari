@@ -55,6 +55,12 @@ Regenerate: `docker compose exec -T backend python scripts/generate_event_catalo
 | `recipe.created` | `RecipeCreatedPayload` | `recipe_id`: str, `name`: str | yes | module |
 | `recipe.meal_plan_generated` | `RecipeMealPlanGeneratedPayload` | `plan_id`: str, `shopping_list_id`: str, `to_buy_count`: int | yes | module |
 | `recipe.picking_completed` | `RecipePickingCompletedPayload` | `session_id`: str, `recipe_id`: str, `servings`: int, `items_consumed?`: list[dict[str, Any]] | yes | module |
+| `rentals.booking_cancelled` | `RentalBookingPayload` | `booking_id`: str, `status`: str, `starts_at`: str, `ends_at`: str, `borrower_name?`: str, `borrower_partner_id?`: str \| None, `borrower_user_id?`: str \| None, `lines?`: list[dict[str, Any]], `user_id?`: str \| None | yes | module |
+| `rentals.booking_created` | `RentalBookingPayload` | `booking_id`: str, `status`: str, `starts_at`: str, `ends_at`: str, `borrower_name?`: str, `borrower_partner_id?`: str \| None, `borrower_user_id?`: str \| None, `lines?`: list[dict[str, Any]], `user_id?`: str \| None | yes | module |
+| `rentals.booking_extended` | `RentalBookingExtendedPayload` | `booking_id`: str, `status`: str, `starts_at`: str, `ends_at`: str, `borrower_name?`: str, `borrower_partner_id?`: str \| None, `borrower_user_id?`: str \| None, `lines?`: list[dict[str, Any]], `user_id?`: str \| None, `previous_ends_at`: str | yes | module |
+| `rentals.overdue` | `RentalBookingPayload` | `booking_id`: str, `status`: str, `starts_at`: str, `ends_at`: str, `borrower_name?`: str, `borrower_partner_id?`: str \| None, `borrower_user_id?`: str \| None, `lines?`: list[dict[str, Any]], `user_id?`: str \| None | yes | module |
+| `rentals.picked_up` | `RentalUnitsPayload` | `booking_id`: str, `status`: str, `starts_at`: str, `ends_at`: str, `borrower_name?`: str, `borrower_partner_id?`: str \| None, `borrower_user_id?`: str \| None, `lines?`: list[dict[str, Any]], `user_id?`: str \| None, `units?`: list[dict[str, Any]] | yes | module |
+| `rentals.returned` | `RentalUnitsPayload` | `booking_id`: str, `status`: str, `starts_at`: str, `ends_at`: str, `borrower_name?`: str, `borrower_partner_id?`: str \| None, `borrower_user_id?`: str \| None, `lines?`: list[dict[str, Any]], `user_id?`: str \| None, `units?`: list[dict[str, Any]] | yes | module |
 | `user.joined_organization` | `UserJoinedOrgPayload` | `user?`: Any | yes | core |
 | `user.left_organization` | `UserLeftOrgPayload` | `user?`: Any | yes | core |
 | `user.registered` | `TenantEventPayload` | — | yes | core |

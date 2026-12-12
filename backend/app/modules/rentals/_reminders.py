@@ -23,6 +23,7 @@ from app.core.public_api import core_api
 from app.modules.equipment.equipment_api import EquipmentAssetDTO, equipment_api
 
 from ._availability import late_minutes
+from .events import announce_overdue_async
 from .models import RentalBooking
 
 logger = get_logger(__name__)
@@ -422,6 +423,7 @@ async def run_rental_reminder_check_async(db: AsyncSession) -> None:
         ):
             continue
         try:
+            await announce_overdue_async(db, organization.id, now)
             end_sent, late_sent = await check_organization_reminders(
                 db, organization.id, now
             )

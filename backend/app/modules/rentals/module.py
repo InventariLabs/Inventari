@@ -2,6 +2,7 @@ from app.core.module_sdk import ModuleContext, define_module
 from app.core.public_api import core_api
 
 from ._reminders import CHECK_INTERVAL, run_rental_reminder_check_async
+from .events import register_event_payloads
 from .router import router
 
 
@@ -13,11 +14,12 @@ async def _run_reminder_pass(context: ModuleContext) -> None:
 
 
 def _start_reminder_worker(context: ModuleContext) -> None:
-    """Register the reminder pass with a session of the module's own.
+    """Declare the module's events and register its scheduled pass.
 
-    The scheduler is process-wide, so the handler opens its session through
-    the module context and iterates the organizations itself.
+    The scheduler is process-wide, so the pass opens a session of the module's
+    own through the module context and iterates the organizations itself.
     """
+    register_event_payloads()
     core_api.scheduler.register_task(
         'rental_reminders',
         CHECK_INTERVAL,

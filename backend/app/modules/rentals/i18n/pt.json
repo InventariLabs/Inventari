@@ -1,4 +1,10 @@
 {
+  "event.rentals.booking_cancelled": "Uma reserva foi cancelada",
+  "event.rentals.booking_created": "Uma reserva foi criada",
+  "event.rentals.booking_extended": "Uma reserva foi prorrogada para um fim mais tardio",
+  "event.rentals.overdue": "Uma reserva está atrasada: não foi devolvida até ao seu fim",
+  "event.rentals.picked_up": "Uma reserva foi entregue",
+  "event.rentals.returned": "Unidades de uma reserva foram devolvidas",
   "rental_asset_line_quantity": "Uma linha de equipamento leva uma unidade.",
   "rental_asset_not_bookable": "Este equipamento não está no registo reservável.",
   "rental_availability_needs_target": "Escolha um equipamento ou um modelo.",
