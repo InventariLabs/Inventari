@@ -222,6 +222,10 @@ when one is missing.
 | `document_sign_off_async` | experimental | what the document profile says about signing a document off; read by the approvals module's gate |
 | `documents_sign_off_async` | experimental | `document_sign_off_async` for a page of documents in a fixed number of queries; read by the approvals module's list form of the rule |
 | `fill_line_tax_rates_async` | experimental | put the rate a document line would take — the product's, its category's, then the profile's default — on your module's own priced lines that name none; the purchase orders' lines are priced this way |
+| `line_amounts` | experimental | the net, the tax and the gross of one priced line, rounded as the document rounds them, so an order's lines add up to what its WZ is worth; returns `LineAmountsDTO` |
+| `list_document_lines_async` | experimental | where each line of a document stands — its planned and done quantity and the `meta_data` your module wrote on it — as `DocumentLineStateDTO`, to read shipped quantities back from the documents you created |
+| `partner_lacks_required_tax_id_async` | experimental | the partner's name when the document profile demands a tax id the partner has not got, otherwise `None`; ask it before creating a document that would be refused for it |
+| `default_dispatch_location_async` | experimental | the place the warehouse takes goods from for a dispatch when nothing says otherwise, or `None` |
 | `hold_document_async` | experimental | park a confirmed document for your module outside a confirmation |
 | `release_document_async` | experimental | let a document your module holds go on, posting it when the one-step action submitted it |
 | `withdraw_hold_async` | experimental | take a hold back with nothing decided |
@@ -294,6 +298,19 @@ stay in the equipment module. Every public method is listed here.
 stable method takes and returns only Core contracts and plain values, while
 an experimental one hands over the equipment module's own DTOs, whose shape
 follows its screens.
+
+### Module APIs: `sales_api`
+
+`app.modules.sales.sales_api.sales_api` is the sales module's door for other
+modules. A module that takes orders from customers (a link the customer opens,
+a message the seller forwards) puts them in front of the seller through it: the
+order waits "from the customer, to confirm", holds no goods and has no expiry
+until the seller confirms it. Every public method is listed here.
+
+| Method | Class | What it is for |
+|---|---|---|
+| `submit_order_async` | experimental | save an order a customer sent, priced as any order is, waiting for the seller; returns `SubmittedOrderDTO` |
+| `withdraw_order_async` | experimental | the customer takes an order back before the seller confirmed it; the order keeps that the customer ended it |
 
 ## 5. Scope & limits
 
