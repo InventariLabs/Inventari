@@ -306,10 +306,10 @@
     "columns": "Quelle colonne est quoi (lignes dans le fichier : {{rows}})",
     "none": "— aucune —",
     "fields": {
-      "customer": "Nom du client *",
-      "sku": "SKU du produit *",
+      "customer": "Nom du client",
+      "sku": "SKU du produit",
       "barcode": "Code-barres (au lieu du SKU)",
-      "quantity": "Quantité *",
+      "quantity": "Quantité",
       "unit_price": "Prix unitaire net",
       "discount_percent": "Remise %",
       "customer_order_number": "Numéro de commande du client",
@@ -372,5 +372,6 @@
     },
     "invoiceCsv": "Le CSV d'une commande a une ligne par ligne et ces colonnes, dans cet ordre : order_number, customer_order_number, currency, customer_name, customer_tax_id, customer_email, customer_address, delivery_address, line, product_code, description, is_service, quantity_ordered, quantity_shipped, unit, unit_price_net, discount_percent, tax_rate_percent, line_net, line_tax, line_gross.",
     "open": "Ouvrir les Ventes"
-  }
+  },
+  "guardName": "Le formulaire de commande"
 }

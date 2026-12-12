@@ -308,10 +308,10 @@
     "columns": "Która kolumna co oznacza (wierszy w pliku: {{rows}})",
     "none": "— brak —",
     "fields": {
-      "customer": "Nazwa klienta *",
-      "sku": "SKU produktu *",
+      "customer": "Nazwa klienta",
+      "sku": "SKU produktu",
       "barcode": "Kod kreskowy (zamiast SKU)",
-      "quantity": "Ilość *",
+      "quantity": "Ilość",
       "unit_price": "Cena jednostkowa netto",
       "discount_percent": "Rabat %",
       "customer_order_number": "Numer zamówienia klienta",
@@ -374,5 +374,6 @@
     },
     "invoiceCsv": "CSV pobrany z zamówienia ma wiersz na pozycję i te kolumny, w tej kolejności: order_number, customer_order_number, currency, customer_name, customer_tax_id, customer_email, customer_address, delivery_address, line, product_code, description, is_service, quantity_ordered, quantity_shipped, unit, unit_price_net, discount_percent, tax_rate_percent, line_net, line_tax, line_gross.",
     "open": "Otwórz Sprzedaż"
-  }
+  },
+  "guardName": "Formularz zamówienia"
 }

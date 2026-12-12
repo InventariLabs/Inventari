@@ -12,6 +12,7 @@ import {
   SearchableCombobox,
   Textarea,
   useCanWrite,
+  useFormGuard,
   useModulePageHeader,
   useModules,
   usePartnerPicker,
@@ -23,6 +24,45 @@ import { PartnersOffNotice } from "../components/PartnersOffNotice";
 import { SalesTabs } from "../components/SalesTabs";
 import { useCreateOrder, useRate, useTerms } from "../hooks/useSales";
 import { draftsFrom, emptyLine, payloadOf, type LineDraft } from "../lib/lines";
+
+/** Anything typed on a line counts as work; the sheet's first empty line does not. */
+function lineTouched(line: LineDraft): boolean {
+  return (
+    line.product !== null ||
+    line.name.trim() !== "" ||
+    line.unitPrice.trim() !== "" ||
+    line.discount.trim() !== "" ||
+    line.quantity !== "1"
+  );
+}
+
+function draftIsDirty(fields: {
+  partnerId: string;
+  initialPartnerId: string;
+  promised: string;
+  reference: string;
+  address: string;
+  termsDays: string;
+  note: string;
+  validUntil: string;
+  currency: string;
+  rate: string;
+  lines: LineDraft[];
+}): boolean {
+  if (fields.partnerId !== fields.initialPartnerId) return true;
+  const typed = [
+    fields.promised,
+    fields.reference,
+    fields.address,
+    fields.termsDays,
+    fields.note,
+    fields.validUntil,
+    fields.currency,
+    fields.rate,
+  ];
+  if (typed.some((value) => value !== "")) return true;
+  return fields.lines.length > 1 || fields.lines.some(lineTouched);
+}
 
 export default function NewOrderPage() {
   const { t } = useTranslation("sales");
@@ -44,6 +84,7 @@ export default function NewOrderPage() {
   const [currency, setCurrency] = useState("");
   const [rate, setRate] = useState("");
   const [lines, setLines] = useState<LineDraft[]>(() => [emptyLine()]);
+  const initialPartner = useRef(params.get("partner_id") ?? "");
 
   const picker = usePartnerPicker(CUSTOMER_ROLE_TYPES, partnerId || undefined);
   const terms = useTerms(partnerId || undefined);
@@ -62,6 +103,23 @@ export default function NewOrderPage() {
     [lines],
   );
   const ready = Boolean(partnerId) && payloads.length > 0;
+
+  // The first empty line is the sheet's starting point, not work; a customer
+  // or anything typed anywhere in the sheet is.
+  const dirty = draftIsDirty({
+    partnerId,
+    initialPartnerId: initialPartner.current,
+    promised,
+    reference,
+    address,
+    termsDays,
+    note,
+    validUntil,
+    currency,
+    rate,
+    lines,
+  });
+  useFormGuard(dirty && !create.isSuccess, t("guardName"));
 
   const submit = (asOffer: boolean) => {
     const body: OrderCreate = {

@@ -9,6 +9,7 @@ import {
   QueryResult,
   SearchableCombobox,
   formatQuantityLocale,
+  useFormGuard,
 } from "@/module-sdk";
 
 import type { PriceList } from "../api/sales";
@@ -29,6 +30,7 @@ export function PriceLists({ canManage }: { canManage: boolean }) {
   const create = useCreatePriceList();
   const [name, setName] = useState("");
   const [percent, setPercent] = useState("");
+  useFormGuard(name.trim() !== "" || percent.trim() !== "", t("guardName"));
 
   return (
     <Card className="flex flex-col gap-3 p-4">
@@ -178,6 +180,10 @@ function RowForm({ listId }: { listId: string }) {
   const [productId, setProductId] = useState("");
   const [quantity, setQuantity] = useState("1");
   const [price, setPrice] = useState("");
+  useFormGuard(
+    productId !== "" || price.trim() !== "" || quantity !== "1",
+    t("guardName"),
+  );
   const hits = useProductSearch(query);
   const options = (hits.data?.items ?? []).map((hit) => ({
     id: hit.id,

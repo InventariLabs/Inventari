@@ -119,6 +119,15 @@ export default function ImportPage() {
               <NativeSelect
                 key={field}
                 label={t(FIELD_LABELS[field])}
+                // The star is drawn by the field, not typed into the text. A
+                // row needs a product by SKU or by barcode, so whichever of
+                // the two the mapping does not fill is the one asked for.
+                required={
+                  field === "customer" ||
+                  field === "quantity" ||
+                  (field === "sku" && !mapping.barcode) ||
+                  (field === "barcode" && !mapping.sku)
+                }
                 value={mapping[field] ?? ""}
                 onChange={(event) =>
                   setMapping((current) => ({

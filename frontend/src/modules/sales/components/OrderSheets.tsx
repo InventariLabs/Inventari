@@ -9,6 +9,7 @@ import {
   SheetBody,
   SheetHeader,
   Textarea,
+  useFormGuard,
 } from "@/module-sdk";
 
 import type { Order, OrderLine } from "../api/sales";
@@ -58,6 +59,7 @@ export function PaymentSheet({
   const [method, setMethod] = useState("");
   const [note, setNote] = useState("");
   const value = amount.trim().replace(",", ".");
+  useFormGuard(Boolean(amount || paidOn || method || note), t("guardName"));
   const valid =
     value !== "" && Number(value) !== 0 && Number.isFinite(Number(value));
   const save = () => {
@@ -140,6 +142,7 @@ export function EndSheet({
   const { t } = useTranslation("sales");
   const end = useEndOrder();
   const [reason, setReason] = useState("");
+  useFormGuard(reason.trim() !== "", t("guardName"));
   const needReason = action === "refuse";
   const keys = END_KEYS[action];
   const title = t(keys.title);
@@ -198,6 +201,7 @@ export function ConfirmSheet({
   const { t } = useTranslation("sales");
   const confirm = useConfirmOrder();
   const [validUntil, setValidUntil] = useState("");
+  useFormGuard(validUntil !== "", t("guardName"));
   const save = () => {
     if (!validUntil) return;
     confirm.mutate(
@@ -265,6 +269,13 @@ export function LineSheet({
   );
   const [price, setPrice] = useState(storedPrice);
   const [note, setNote] = useState(line.note ?? "");
+  useFormGuard(
+    quantity !== String(Number(line.quantity)) ||
+      discount !== String(Number(line.discount_percent)) ||
+      price !== storedPrice ||
+      note !== (line.note ?? ""),
+    t("guardName"),
+  );
   const save = () => {
     const data: Parameters<typeof update.mutate>[0]["data"] = {
       version: order.version,
@@ -356,6 +367,18 @@ export function AddLinesSheet({
   const add = useAddLine();
   const [lines, setLines] = useState<LineDraft[]>(() => [emptyLine()]);
   const payloads = lines.map(payloadOf).filter((line) => line !== null);
+  useFormGuard(
+    lines.length > 1 ||
+      lines.some(
+        (line) =>
+          line.product !== null ||
+          line.name.trim() !== "" ||
+          line.unitPrice.trim() !== "" ||
+          line.discount.trim() !== "" ||
+          line.quantity !== "1",
+      ),
+    t("guardName"),
+  );
 
   // One line at a time, each on the version the last one left; a refusal is
   // toasted by the mutation and stops the rest.
@@ -425,6 +448,19 @@ export function HeaderSheet({
   const [validUntil, setValidUntil] = useState(order.valid_until ?? "");
   const [note, setNote] = useState(order.note ?? "");
   const [invoice, setInvoice] = useState(order.external_invoice_number ?? "");
+  useFormGuard(
+    promised !== (order.promised_date ?? "") ||
+      reference !== (order.customer_reference ?? "") ||
+      address !== (order.delivery_address ?? "") ||
+      terms !==
+        (order.payment_terms_days == null
+          ? ""
+          : String(order.payment_terms_days)) ||
+      validUntil !== (order.valid_until ?? "") ||
+      note !== (order.note ?? "") ||
+      invoice !== (order.external_invoice_number ?? ""),
+    t("guardName"),
+  );
   const save = () => {
     const data: Parameters<typeof update.mutate>[0]["data"] = {
       version: order.version,
