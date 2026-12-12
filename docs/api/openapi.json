@@ -12244,6 +12244,18 @@
             "description": "Locations one vertical module may call its own: tagged for it, or holding its records. A module screen wants this rather than context_tag, which alone loses the untagged locations its records actually stand in."
           },
           {
+            "name": "include_universal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "With module_scope, also list the untagged (universal) locations: the places every module shares, such as the main warehouse. A module picker needs them where a record must be moved onto a shelf a warehouse document can take from.",
+              "default": false,
+              "title": "Include Universal"
+            },
+            "description": "With module_scope, also list the untagged (universal) locations: the places every module shares, such as the main warehouse. A module picker needs them where a record must be moved onto a shelf a warehouse document can take from."
+          },
+          {
             "name": "q",
             "in": "query",
             "required": false,

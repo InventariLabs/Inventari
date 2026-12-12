@@ -227,6 +227,7 @@ def _listing_conditions(
     module_scope: str | None,
     include_archived: bool,
     type_ids: list[UUID] | None = None,
+    include_universal: bool = False,
 ) -> list[ColumnElement[bool]]:
     conditions = [StorageLocation.organization_id == organization_id]
     # Archived rows stay hidden unless the ask names them: a listing that
@@ -238,7 +239,13 @@ def _listing_conditions(
     if type_ids is not None:
         conditions.append(StorageLocation.storage_type_id.in_(type_ids))
     if module_scope is not None:
-        conditions.append(_belongs_to_module(module_scope, organization_id))
+        scope_clause = _belongs_to_module(module_scope, organization_id)
+        if include_universal:
+            # Untagged places are shared by every module. A module's records
+            # may be moved onto one so a warehouse document can take them
+            # from it; the module's pickers need those places beside its own.
+            scope_clause = or_(scope_clause, StorageLocation.context_tag.is_(None))
+        conditions.append(scope_clause)
     elif context_tag == '__none__':
         conditions.append(StorageLocation.context_tag.is_(None))
     elif context_tag:
@@ -452,6 +459,7 @@ async def list_storages_with_counts_async(
     context_tag: str | None = None,
     claimed_tags: set[str] | None = None,
     module_scope: str | None = None,
+    include_universal: bool = False,
     include_archived: bool = False,
     query: str | None = None,
     ids: list[UUID] | None = None,
@@ -515,6 +523,7 @@ async def list_storages_with_counts_async(
                         context_tag=context_tag,
                         claimed_tags=claimed_tags,
                         module_scope=module_scope,
+                        include_universal=include_universal,
                         include_archived=include_archived,
                         type_ids=type_ids,
                     )

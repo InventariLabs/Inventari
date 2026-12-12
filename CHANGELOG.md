@@ -25,8 +25,9 @@ says what the release does rather than what changed since them.
   the audit log shows an asset's price with its currency, and an attestation
   campaign's entry says what happened to it.
 - A transfer refused because the record stands on an equipment location now
-  gives advice that can be followed: move the record to a warehouse shelf
-  first.
+  gives advice that can be followed: an asset's location picker offers the
+  shared warehouse shelves a warehouse document can take from, and the
+  refusal names the two steps that make the transfer possible.
 - Sample data no longer gives a person's check-out a location, so the handover
   protocol names the person and keeps the receiving signature.
 - The small Net, Tax and Gross labels on the warehouse register's grouped

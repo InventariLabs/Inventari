@@ -107,12 +107,12 @@ export function BulkEditDialogs({
 
         {action === "change_location" && (
           <div className="space-y-3 py-4">
-            {/* The module's own shelves, searched with their path: "Shelf A"
-                standing in two rooms is one option repeated until the path
-                says which room. */}
+            {/* The module's own shelves plus the shared warehouse places,
+                searched with their path: "Shelf A" standing in two rooms is
+                one option repeated until the path says which room. */}
             <LocationCombobox
               label={t("bulk_edit.target_location", "Target Location")}
-              scope={{ moduleScope: "equipment" }}
+              scope={{ moduleScope: "equipment", includeUniversal: true }}
               value={locationId}
               onChange={setLocationId}
               placeholder={t(

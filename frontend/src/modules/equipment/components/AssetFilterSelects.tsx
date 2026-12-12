@@ -32,7 +32,7 @@ export function LocationFilter({
       // The filter bar's controls are 12 px text; the field keeps its own
       // look, the width keeps it from taking the row.
       wrapperClassName="w-56"
-      scope={{ moduleScope: "equipment" }}
+      scope={{ moduleScope: "equipment", includeUniversal: true }}
       value={value}
       onChange={onChange}
       aria-label={t("list.filter_by_location", "Filter by location")}
