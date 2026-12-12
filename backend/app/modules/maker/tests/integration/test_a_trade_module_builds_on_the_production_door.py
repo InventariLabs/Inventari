@@ -36,7 +36,7 @@ from app.models.user import User
 from app.modules.maker.maker_api import maker_api
 from tests.integration._shelf import run_in_async_session
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 _MODULE = 'curing_calculator'
 _API = '/api/v1/maker'
