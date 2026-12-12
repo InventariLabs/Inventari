@@ -24,7 +24,7 @@
     {
       "path": "src/modules/inventory/components/items/useSwipeExit.tsx",
       "sites": 1,
-      "reason": "scheduleUndoableExit arms exactly one timer and hands it back as a cancel() (clears the timeout, dismisses the toast); useSwipeExit releases the previous cancel before re-arming and holds the newest in pendingCancelRef, which its unmount effect runs — a pending booking never fires for a card that is gone."
+      "reason": "scheduleUndoableExit arms exactly one timer and hands it back as a cancel() (clears the timeout, dismisses the toast); useSwipeExit holds the newest cancel in pendingCancelRef and a newer answer releases it before re-arming. The booking deliberately outlives the card it was answered on, so leaving the list inside the window keeps the promise: the timer is bounded at 5 s, Undo clears it, and it never touches the unmounted card's state — only the list's booking callback and the app-level toast."
     },
     {
       "path": "src/components/ui/ConfirmDialog.tsx",

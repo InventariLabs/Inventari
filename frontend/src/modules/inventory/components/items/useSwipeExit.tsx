@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Undo2 } from "lucide-react";
@@ -30,7 +30,10 @@ export type SwipeExit = (
  * back.
  *
  * The toast says what is pending, with Undo, and the booking then happens; no
- * second dialog asks once the reader has moved on.
+ * second dialog asks once the reader has moved on. The window belongs to the
+ * promise, not to the card that made it: the toast lives in the app-level
+ * toaster, so leaving the list keeps both in reach and a confirmed answer is
+ * never dropped in silence.
  */
 function scheduleUndoableExit(
   message: string,
@@ -74,13 +77,17 @@ function scheduleUndoableExit(
 
   timerId = window.setTimeout(() => {
     timerId = null;
-    if (!undone) onConfirmed();
+    if (undone) return;
+    onConfirmed();
+    // The booking has happened, so the toast must not keep offering to take
+    // it back — sonner pauses its own countdown on hover, which would leave
+    // a live Undo over a record that is already booked.
+    toast.dismiss(toastId);
   }, 5000);
 
-  // The card owns this promise: the cancel travels back to whoever scheduled
-  // it, so an unmount inside the window takes the timer (and the toast that
-  // promises the booking) back instead of firing for an audience that has
-  // already left.
+  // Only Undo (or a newer answer on the same card) takes the promise back.
+  // Unmounting the list does not: the cancel is held by whoever scheduled the
+  // booking, not by the life of the row it was answered on.
   return () => {
     if (timerId !== null) {
       clearTimeout(timerId);
@@ -101,15 +108,6 @@ export function useSwipeExit(item: Item, onSwipeExit: SwipeExit | undefined) {
   const { t } = useTranslation(["items", "common"]);
   const [asking, setAsking] = useState(false);
   const pendingCancelRef = useRef<(() => void) | null>(null);
-
-  // A booking nobody can undo anymore must not fire for an audience that has
-  // already left.
-  useEffect(() => {
-    return () => {
-      pendingCancelRef.current?.();
-      pendingCancelRef.current = null;
-    };
-  }, []);
 
   const quantity = toAmount(item.quantity) ?? 0;
 
