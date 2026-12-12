@@ -4,13 +4,13 @@ import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { InlineQueryError } from "@/components/ui/QueryResult";
+import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { cn } from "@/lib/utils";
 import { formatQuantityLocale } from "@/utils/formatters";
 import type { LookupFailure } from "@/modules/warehouse/hooks/useOccupancyLookups";
 import { AverageFill } from "./AverageFill";
 import { FillBar } from "./FillBar";
 import {
-  hitQuantity,
   hitsAt,
   onlyProduct,
   statusTone,
@@ -185,7 +185,7 @@ function ownContents(cell: OccupancyNode["cell"], t: Translate): string {
   if (!cell || cell.products === 0) return "";
   const only = onlyProduct(cell);
   if (only) {
-    return `${formatQuantityLocale(only.quantity)} ${only.product_unit_symbol ?? ""} · ${only.product_template_name ?? ""}`;
+    return `${formatQuantityLocalized(t, only.quantity, only.product_unit_symbol)} · ${only.product_template_name ?? ""}`;
   }
   return t("occupancy.products", { count: cell.products });
 }
@@ -312,7 +312,7 @@ function LocationRow({
               key={hit.productId}
               className="shrink-0 rounded-full bg-yellow-100 px-2 py-0.5 text-xs text-yellow-900"
             >
-              {hitQuantity(hit)}
+              {formatQuantityLocalized(t, hit.quantity, hit.unit)}
             </span>
           ))}
         </div>
@@ -346,7 +346,7 @@ function ProductRow({
   trProps: TrProps;
 }) {
   const { t } = useTranslation("warehouse");
-  const unit = entry.product_unit_symbol ?? "";
+  const unit = unitLabel(t, entry.product_unit_symbol);
   const tone = statusTone(node.cell?.status ?? "ok");
   const indent = { "--indent": `${node.depth * 20 + 20}px` } as CSSProperties;
   return (
@@ -376,7 +376,11 @@ function ProductRow({
         style={indent}
       >
         {entry.max_quantity === null
-          ? `${formatQuantityLocale(entry.quantity)} ${unit}`
+          ? formatQuantityLocalized(
+              t,
+              entry.quantity,
+              entry.product_unit_symbol,
+            )
           : t("occupancy.quantityOfLimit", {
               quantity: formatQuantityLocale(entry.quantity),
               limit: formatQuantityLocale(entry.max_quantity),
