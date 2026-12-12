@@ -31,8 +31,8 @@ def _upload(
 
 SHEET = (
     'customer,customer_order_number,sku,quantity,unit_price,promised_date\n'
-    'Café Aroma,PO-1,SYR-1,"2,5",,15.01.2027\n'
-    '  café   aroma ,PO-1,SYR-1,1,10.00,28.02.2027\n'
+    'Café Aroma,PO-1,SYR-1,"2,5",,15.11.2026\n'
+    '  café   aroma ,PO-1,SYR-1,1,10.00,28.11.2026\n'
     'Café Aroma,PO-2,SYR-1,3,,\n'
     'Nobody Ltd,PO-3,SYR-1,1,,\n'
     'Café Aroma,PO-4,SYR-1,1,,\n'
@@ -81,7 +81,7 @@ class TestASheetOfOrdersIsAnsweredOnce:
         assert [ln['quantity'] for ln in first['lines']] == ['2.500', '1.000']
         assert first['lines'][1]['price_source'] == 'typed'
         assert first['lines'][1]['unit_price'] == '10.00'
-        assert first['promised_date'] == '2027-01-15'
+        assert first['promised_date'] == '2026-11-15'
 
     def test_a_dot_in_a_column_of_decimal_commas_is_thousands_not_a_decimal(
         self,

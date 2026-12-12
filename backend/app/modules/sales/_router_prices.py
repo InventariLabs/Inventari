@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from decimal import Decimal
 from types import SimpleNamespace
-from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
@@ -26,7 +25,7 @@ from . import _prices, _queries
 from ._journal import journal
 from ._pricing import resolve_price
 from ._settings import get_settings, save_settings
-from .models import SalesOrder
+from .models import SalesOrder, SalesPriceList
 from .schemas import (
     BasePriceIn,
     CustomerPriceIn,
@@ -49,7 +48,7 @@ manage = require_permission('sales:manage')
 
 
 async def _list_out(
-    db: AsyncSession, org_id: UUID, row: Any, customers: list[UUID]
+    db: AsyncSession, org_id: UUID, row: SalesPriceList, customers: list[UUID]
 ) -> PriceListOut:
     product_ids = list({r.product_template_id for r in row.rows})
     names = (
@@ -96,7 +95,7 @@ def register_price_routes(router: APIRouter) -> None:
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+    ) -> PaginatedResponse[PriceLine]:
         lines = await _prices.price_table(
             db,
             org_id,
@@ -217,9 +216,7 @@ def _price_list_routes(router: APIRouter) -> None:
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
-        from .models import SalesPriceList
-
+    ) -> PaginatedResponse[PriceListOut]:
         rows = list(
             (
                 await db.scalars(
@@ -376,8 +373,9 @@ def _customer_and_settings_routes(router: APIRouter) -> None:
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
-        return await _prices.get_terms(db, org_id, partner_id)
+    ) -> TermsOut | None:
+        row = await _prices.get_terms(db, org_id, partner_id)
+        return TermsOut.model_validate(row) if row else None
 
     @router.put('/partners/{partner_id}/terms', response_model=TermsOut)
     async def save_terms(
@@ -386,7 +384,7 @@ def _customer_and_settings_routes(router: APIRouter) -> None:
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+    ) -> TermsOut:
         sent = {k: getattr(data, k) for k in data.model_fields_set if k != 'version'}
         row = await _prices.save_terms(db, org_id, partner_id, sent, data.version)
         await journal(
@@ -398,7 +396,7 @@ def _customer_and_settings_routes(router: APIRouter) -> None:
             partner_id,
             fields=','.join(sorted(sent)),
         )
-        return row
+        return TermsOut.model_validate(row)
 
     @router.get('/partners/{partner_id}/sales', response_model=PartnerSalesOut)
     async def partner_sales(
@@ -462,7 +460,7 @@ def _customer_and_settings_routes(router: APIRouter) -> None:
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+    ) -> PaginatedResponse[ProductHit]:
         """A code, a name or a scan, with the price this customer would be given."""
 
         found = await core_api.product_templates.search_ranked_async(

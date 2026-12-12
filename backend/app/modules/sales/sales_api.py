@@ -67,3 +67,5 @@ class SalesApi:
 
 
 sales_api = SalesApi()
+
+__all__ = ['sales_api']

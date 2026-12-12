@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
+from app.modules.warehouse.tests.integration._documents import complete_document
 
 API = '/api/v1/sales'
 DOCUMENTS = '/api/v1/warehouse/documents'
@@ -69,9 +70,8 @@ def ship(
     open_documents = [d for d in order['documents'] if d['state'] == 'reserved']
     assert len(open_documents) == 1, order['documents']
     document_id = open_documents[0]['document_id']
-    if quantity is None:
-        body: dict[str, Any] = {'complete_as_planned': True}
-    else:
+    body: dict[str, Any] | None = None
+    if quantity is not None:
         document = client.get(f'{DOCUMENTS}/{document_id}', headers=headers).json()
         body = {
             'lines': [
@@ -82,7 +82,4 @@ def ship(
                 }
             ]
         }
-    response = client.patch(
-        f'{DOCUMENTS}/{document_id}/complete', headers=headers, json=body
-    )
-    assert response.status_code == 200, response.text
+    complete_document(client, headers, document_id, body)

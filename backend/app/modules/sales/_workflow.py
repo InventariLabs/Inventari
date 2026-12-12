@@ -11,8 +11,13 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.contracts.events import (
+    SalesOrderCancelledPayload,
+    SalesOrderConfirmedPayload,
+)
 from app.core.module_sdk import EntityNotFoundError, ServiceRejectionError
 from app.core.public_api import core_api
 from app.modules.warehouse.schemas import DocumentLineCreate, DocumentLineStateDTO
@@ -31,11 +36,12 @@ from ._orders import (
     refuse_unless,
     touch,
 )
-from ._pricing import apply_money
+from ._pricing import apply_money, discounted_unit_price
 from ._reserve import recompute, release_all, reserve
 from ._state import shipping_state
+from ._status_labels import order_status_label
 from .events import SalesEvent
-from .models import SalesOrder, SalesOrderLine, SalesPayment
+from .models import SalesOrder, SalesOrderDocument, SalesOrderLine, SalesPayment
 from .schemas import LineUpdate, OrderLineInput, PaymentCreate
 
 ZERO = Decimal('0')
@@ -44,11 +50,6 @@ ZERO = Decimal('0')
 async def _emit(
     db: AsyncSession, event: SalesEvent, order: SalesOrder, **extra: str
 ) -> None:
-    from app.core.contracts.events import (
-        SalesOrderCancelledPayload,
-        SalesOrderConfirmedPayload,
-    )
-
     payload = (
         SalesOrderConfirmedPayload(
             organization_id=str(order.organization_id),
@@ -391,8 +392,6 @@ async def _rewrite_price(
         else line.discount_percent
     )
     rate = data.tax_rate if 'tax_rate' in sent else line.tax_rate
-    from ._pricing import discounted_unit_price
-
     if list_price is None:
         raise ServiceRejectionError('sales_price_missing', line=line.name)
     unit_price = discounted_unit_price(list_price, discount)
@@ -469,7 +468,9 @@ async def add_payment(
 
     order = await load_order(db, org_id, order_id, for_update=True)
     if order.status in PLAN_STATUSES:
-        raise ServiceRejectionError('sales_state_forbids', status=order.status)
+        raise ServiceRejectionError(
+            'sales_state_forbids', status=order_status_label(order.status)
+        )
     check_version(order, data.version)
     if data.amount == ZERO:
         raise ServiceRejectionError('sales_payment_amount_zero')
@@ -491,10 +492,6 @@ async def add_payment(
 
 async def on_document_change(db: AsyncSession, org_id: UUID, document_id: UUID) -> bool:
     """Read the order back after one of its WZs completed or was cancelled."""
-
-    from sqlalchemy import select
-
-    from .models import SalesOrderDocument
 
     order_id = await db.scalar(
         select(SalesOrderDocument.order_id)

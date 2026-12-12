@@ -7,9 +7,9 @@ on an older copy is refused with 409 and two changes at once are taken one after
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import date
 from decimal import Decimal
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select
@@ -24,6 +24,7 @@ from app.core.public_api import core_api
 from app.modules.warehouse.warehouse_api import warehouse_api
 
 from ._pricing import ResolvedPrice, apply_money, resolve_price
+from ._status_labels import order_status_label
 from .models import SalesCustomerTerms, SalesOrder, SalesOrderLine
 from .schemas import OrderCreate, OrderLineInput, OrderUpdate
 
@@ -66,7 +67,9 @@ def touch(order: SalesOrder) -> None:
 
 def refuse_unless(order: SalesOrder, *statuses: str) -> None:
     if order.status not in statuses:
-        raise ServiceRejectionError('sales_state_forbids', status=order.status)
+        raise ServiceRejectionError(
+            'sales_state_forbids', status=order_status_label(order.status)
+        )
 
 
 async def next_number(
@@ -92,7 +95,7 @@ async def next_number(
     )
 
 
-def format_address(address: dict[str, Any] | None) -> str | None:
+def format_address(address: Mapping[str, str | None] | None) -> str | None:
     """A partner's structured address as the lines a delivery address is."""
 
     if not address:
@@ -293,7 +296,9 @@ async def update_header(
 
     if 'partner_id' in sent and data.partner_id != order.partner_id:
         if not in_plan:
-            raise ServiceRejectionError('sales_state_forbids', status=order.status)
+            raise ServiceRejectionError(
+                'sales_state_forbids', status=order_status_label(order.status)
+            )
         if data.partner_id is None:
             raise ServiceRejectionError('sales_customer_required')
         partner = await core_api.partners.get_async(db, org_id, data.partner_id)

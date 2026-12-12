@@ -19,6 +19,7 @@ from app.core.public_api import core_api
 
 from ._orders import format_address
 from ._state import order_money
+from ._status_labels import order_status_label
 from .models import SalesOrder
 
 _EN = {
@@ -309,7 +310,9 @@ async def send_order_email(db: AsyncSession, org_id: UUID, order: SalesOrder) ->
     """E-mail the confirmation, or the offer, to the customer, as purchase orders send theirs."""
 
     if order.status not in {'OFFER', 'CONFIRMED', 'CLOSED'}:
-        raise ServiceRejectionError('sales_state_forbids', status=order.status)
+        raise ServiceRejectionError(
+            'sales_state_forbids', status=order_status_label(order.status)
+        )
     partner = (
         await core_api.partners.get_async(db, org_id, order.partner_id)
         if order.partner_id

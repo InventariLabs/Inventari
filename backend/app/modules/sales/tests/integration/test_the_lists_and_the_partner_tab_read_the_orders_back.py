@@ -70,7 +70,7 @@ class TestTheListsAndThePartnerTabReadTheOrdersBack:
             headers,
             customer,
             [
-                stock_line(syrup, '1', promised_date='2027-01-10'),
+                stock_line(syrup, '1', promised_date='2026-11-10'),
                 {
                     'name': 'Delivery',
                     'is_stock': False,
@@ -79,12 +79,12 @@ class TestTheListsAndThePartnerTabReadTheOrdersBack:
                 },
                 stock_line(syrup, '2'),
             ],
-            promised_date='2027-01-15',
+            promised_date='2026-11-15',
         )
         assert [ln['line_number'] for ln in order['lines']] == [1, 2, 3]
         assert [ln['name'] for ln in order['lines']][1] == 'Delivery'
-        assert order['lines'][0]['promised_date'] == '2027-01-10'
-        assert order['promised_date'] == '2027-01-15'
+        assert order['lines'][0]['promised_date'] == '2026-11-10'
+        assert order['promised_date'] == '2026-11-15'
         removed = client.delete(
             f'{API}/orders/{order["id"]}/lines/{order["lines"][1]["id"]}',
             headers=headers,

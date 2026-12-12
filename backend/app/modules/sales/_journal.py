@@ -8,7 +8,6 @@ transaction, so it exists exactly when the change does.
 
 from __future__ import annotations
 
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,7 +18,7 @@ from app.core.public_api import core_api
 from .models import SalesOrder
 
 
-def _plain(value: Any) -> Any:
+def _plain(value: object) -> bool | int | float | str | None:
     if value is None or isinstance(value, bool | int | float | str):
         return value
     return str(value)
@@ -32,7 +31,7 @@ async def journal(
     action: AuditAction,
     target_type: AuditTargetType,
     target_id: UUID,
-    **snapshot: Any,
+    **snapshot: object,
 ) -> None:
     await core_api.audit_log.log_action_async(
         db,
@@ -51,7 +50,7 @@ async def journal_order(
     user_id: UUID | None,
     act: str,
     order: SalesOrder,
-    **extra: Any,
+    **extra: object,
 ) -> None:
     """One entry for an act on an order: what was done and where the order stands."""
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
 from typing import Any
 
 import pytest
@@ -21,7 +21,7 @@ from tests.integration._shelf import run_in_async_session
 
 from ._scene import API, order_of, ship, stock_line
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _yesterday() -> str:
@@ -149,4 +149,3 @@ class TestTheStartScreenSaysWhatWaitsForAPerson:
             items[0].sentence
             == 'Zamówienie jest spóźnione i nic nie jest zarezerwowane'
         )
-        assert datetime.now(UTC)

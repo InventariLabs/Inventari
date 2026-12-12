@@ -14,7 +14,7 @@ from app.models.product_template import ProductTemplate
 
 from ._scene import API, order_of, place, read, stock_line
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 class TestAnOfferReservesNothing:

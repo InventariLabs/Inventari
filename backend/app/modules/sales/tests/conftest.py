@@ -29,12 +29,13 @@ API = '/api/v1/sales'
 def _sales_event_subscription() -> Iterator[None]:
     """Subscribe the module to the warehouse's document events, as startup does."""
     from app.core.context import ModuleContext
+    from app.core.contracts.events import EventPayload
     from app.core.events import event_bus
     from app.modules.sales._events import read_back_document
 
     context = ModuleContext(event_bus=event_bus)
 
-    async def _read(payload: object) -> None:
+    async def _read(payload: EventPayload) -> None:
         await read_back_document(payload, context)
 
     event_bus.subscribe('document.completed', _read)

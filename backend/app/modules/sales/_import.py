@@ -10,6 +10,7 @@ per row.
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
@@ -103,9 +104,9 @@ async def _product(
 
 
 def _read_row(
-    sheet: SheetColumns, row: Any, columns: dict[str, str], number: int
+    sheet: SheetColumns, row: Mapping[str, object], columns: dict[str, str], number: int
 ) -> _Row:
-    def cell(name: str) -> Any:
+    def cell(name: str) -> object:
         return row.get(columns[name]) if columns[name] in row else None
 
     customer = cell_text(cell('customer'))
@@ -173,7 +174,7 @@ def _read_row(
     return out
 
 
-def _decimal(sheet: SheetColumns, raw: Any, column: str, money: bool) -> Decimal:
+def _decimal(sheet: SheetColumns, raw: object, column: str, money: bool) -> Decimal:
     try:
         return sheet.number(raw, column, money=money)
     except ValueError as exc:
@@ -188,7 +189,7 @@ async def import_orders(
     user_id: UUID,
     content: bytes,
     filename: str,
-    mapping: dict[str, Any],
+    mapping: Mapping[str, object],
 ) -> ImportResult:
     """Make an order of each group of rows that reads whole; refuse the rest by row."""
 
@@ -199,12 +200,11 @@ async def import_orders(
 
     groups: dict[tuple[str, str], _Group] = {}
     for position, (_, raw) in enumerate(df.iterrows(), start=1):
-        row = _read_row(sheet, raw, columns, position)
+        cells: dict[str, object] = {str(key): value for key, value in raw.items()}
+        row = _read_row(sheet, cells, columns, position)
         if row.error is None and row.line is not None:
-            sku = cell_text(raw.get(columns['sku']) if columns['sku'] in raw else None)
-            barcode = cell_text(
-                raw.get(columns['barcode']) if columns['barcode'] in raw else None
-            )
+            sku = cell_text(cells.get(columns['sku']))
+            barcode = cell_text(cells.get(columns['barcode']))
             product_id = await _product(db, org_id, sku, barcode)
             if product_id is None:
                 row.error = str(

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 from decimal import Decimal
-from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Form, Query, Response, UploadFile
@@ -13,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.contracts import UserContextDTO
 from app.core.cursor import decode_keyset_cursor, encode_keyset_cursor
 from app.core.db_utils import LIST_COUNT_CAP
+from app.core.file_import import analyze_import_file
 from app.core.module_sdk import (
     KeysetPaginatedResponse,
     get_async_db,
@@ -20,6 +20,7 @@ from app.core.module_sdk import (
     require_org,
 )
 from app.core.public_api import core_api
+from app.core.upload_validation import read_import_file
 
 from . import _queries, _workflow
 from ._documents import order_pdf, send_order_email
@@ -27,6 +28,7 @@ from ._import import import_orders
 from ._invoice import invoice_csv, invoice_data
 from ._journal import journal_order
 from ._orders import create_order, load_order, update_header
+from ._orders import last_rate as last_used_rate
 from ._view import order_out
 from .models import SalesPayment
 from .schemas import (
@@ -60,7 +62,7 @@ def register_order_routes(router: APIRouter) -> None:
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+    ) -> KeysetPaginatedResponse[OrderRow]:
         today = await core_api.organizations.today_async(db, org_id)
         position = decode_keyset_cursor(cursor) if cursor else None
         conditions = _queries.order_filters(
@@ -148,11 +150,8 @@ def register_order_routes(router: APIRouter) -> None:
     async def analyze_import(
         file: UploadFile,
         current_user: UserContextDTO = Depends(get_current_user_context),
-    ) -> dict[str, Any]:
+    ) -> dict[str, object]:
         """The sheet's headers and a few rows, for the person to say which column is which."""
-
-        from app.core.file_import import analyze_import_file
-        from app.core.upload_validation import read_import_file
 
         content = await read_import_file(file)
         return dict(await analyze_import_file(content, file.filename or ''))
@@ -166,8 +165,6 @@ def register_order_routes(router: APIRouter) -> None:
         org_id: UUID = Depends(require_org),
     ) -> ImportResult:
         """Orders from a sheet: each waits for the seller, and the answer comes once."""
-
-        from app.core.upload_validation import read_import_file
 
         content = await read_import_file(file)
         return await import_orders(
@@ -308,7 +305,7 @@ def _line_and_payment_routes(router: APIRouter) -> None:
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+    ) -> KeysetPaginatedResponse[PaymentOut]:
         position = decode_keyset_cursor(cursor) if cursor else None
         rows, total = await _queries.list_payments(
             db,
@@ -396,9 +393,7 @@ def _document_routes(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
     ) -> dict[str, Decimal | None]:
-        from ._orders import last_rate as last
-
-        return {'exchange_rate': await last(db, org_id, currency)}
+        return {'exchange_rate': await last_used_rate(db, org_id, currency)}
 
 
 def _end_route(router: APIRouter, action: str) -> None:

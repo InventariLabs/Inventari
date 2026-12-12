@@ -7,16 +7,20 @@ save names the version it read and is refused with 409 when the record has moved
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from decimal import Decimal
 from types import SimpleNamespace
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.module_sdk import ConflictRejectionError, EntityNotFoundError
+from app.core.module_sdk import (
+    ConflictRejectionError,
+    CoreModelBase,
+    EntityNotFoundError,
+)
 from app.core.public_api import core_api
 from app.modules.warehouse.warehouse_api import warehouse_api
 
@@ -31,7 +35,9 @@ from .models import (
 from .schemas import PriceLine
 
 
-async def insert_first(db: AsyncSession, record: Any, conflict_key: str) -> None:
+async def insert_first(
+    db: AsyncSession, record: CoreModelBase, conflict_key: str
+) -> None:
     """A first save: a plain insert whose unique-key conflict answers 409."""
 
     try:
@@ -42,7 +48,11 @@ async def insert_first(db: AsyncSession, record: Any, conflict_key: str) -> None
         raise ConflictRejectionError(conflict_key) from exc
 
 
-def _bump(record: Any, version: int | None, conflict_key: str) -> None:
+def _bump(
+    record: SalesBasePrice | SalesCustomerPrice | SalesCustomerTerms | SalesPriceList,
+    version: int | None,
+    conflict_key: str,
+) -> None:
     if version is None or version != record.version:
         raise ConflictRejectionError(conflict_key)
     record.version += 1
@@ -181,7 +191,7 @@ async def update_list(
     db: AsyncSession,
     org_id: UUID,
     list_id: UUID,
-    sent: dict[str, Any],
+    sent: Mapping[str, object],
     version: int | None,
 ) -> SalesPriceList:
     row = await get_list(db, org_id, list_id)
@@ -267,15 +277,16 @@ async def save_terms(
     db: AsyncSession,
     org_id: UUID,
     partner_id: UUID,
-    sent: dict[str, Any],
+    sent: Mapping[str, object],
     version: int | None,
 ) -> SalesCustomerTerms:
     """The first save of a customer's terms inserts; a later one names the version it read."""
 
     if await core_api.partners.get_async(db, org_id, partner_id) is None:
         raise EntityNotFoundError('partner')
-    if sent.get('price_list_id') is not None:
-        await get_list(db, org_id, sent['price_list_id'])
+    price_list_id = sent.get('price_list_id')
+    if isinstance(price_list_id, UUID):
+        await get_list(db, org_id, price_list_id)
     row = await db.scalar(
         select(SalesCustomerTerms)
         .where(

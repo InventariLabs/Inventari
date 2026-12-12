@@ -4,12 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
-from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, exists, func, or_, select
+from sqlalchemy import ColumnElement, SQLColumnExpression, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cursor import KeysetCursor
@@ -85,7 +84,9 @@ async def list_orders(
     )
 
     async def read(
-        extra: Sequence[ColumnElement[bool]], order: Sequence[Any], size: int
+        extra: Sequence[ColumnElement[bool]],
+        order: Sequence[SQLColumnExpression[datetime] | SQLColumnExpression[UUID]],
+        size: int,
     ) -> list[SalesOrder]:
         rows = await db.scalars(
             select(SalesOrder).where(*conditions, *extra).order_by(*order).limit(size)
@@ -342,7 +343,9 @@ async def list_payments(
     )
 
     async def read(
-        extra: Sequence[ColumnElement[bool]], order: Sequence[Any], size: int
+        extra: Sequence[ColumnElement[bool]],
+        order: Sequence[SQLColumnExpression[datetime] | SQLColumnExpression[UUID]],
+        size: int,
     ) -> list[SalesPayment]:
         rows = await db.scalars(
             select(SalesPayment).where(*conditions, *extra).order_by(*order).limit(size)

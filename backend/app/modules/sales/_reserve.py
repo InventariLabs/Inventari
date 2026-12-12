@@ -236,7 +236,7 @@ async def _lines_taken_since(
     place: UUID | None,
     planned: dict[UUID, list[tuple[UUID, Decimal]]],
 ) -> list[str]:
-    """The names of the lines whose plan no longer holds."""
+    """The names of the lines whose plan has changed since it was drawn."""
 
     names: list[str] = []
     for line in order.lines:
