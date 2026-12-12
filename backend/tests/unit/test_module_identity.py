@@ -237,6 +237,30 @@ class TestTheMiddleware:
         assert current_module() is None
 
     @pytest.mark.unit
+    def test_a_websocket_path_binds_the_identity_and_resets_it(self, monkeypatch):
+        seen: list[str | None] = []
+
+        async def inner(scope, receive, send):
+            seen.append(current_module())
+
+        monkeypatch.setattr(
+            'app.core.module_identity._module_mounted_at',
+            lambda name: name if name == 'purchase_orders' else None,
+        )
+        middleware = ModuleIdentityMiddleware(inner)
+
+        asyncio.run(
+            middleware(
+                {'type': 'websocket', 'path': '/api/v1/purchase-orders/stream'},
+                None,
+                None,
+            )
+        )
+
+        assert seen == ['purchase_orders']
+        assert current_module() is None
+
+    @pytest.mark.unit
     def test_a_core_path_binds_nothing(self, monkeypatch):
         seen: list[str | None] = []
 

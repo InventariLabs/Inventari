@@ -26,6 +26,14 @@ reflection through non-module objects (a function's ``__globals__``,
 ``inspect.getmodule``, ``gc``, ``sys.modules``): that is beyond a static scan,
 and per ADR-019 there is no runtime guard — certification is the protection.
 
+Routes are outside the scan. A module's ``register_routes`` may return HTTP
+routes and WebSocket routes alike; the loader mounts both under
+``/api/v1/<module>``, and ``ModuleIdentityMiddleware`` binds the module's
+identity to either, so a WebSocket route runs with the same rights — and the
+same refusals — as the module's HTTP routes. What a route serves is not a
+shape an import scan can judge; the identity, bound at the handshake, is what
+limits it.
+
 Note on the failure mode: parsing an unexpected file raises broadly here and is
 reported as a finding rather than propagated. Both entry points catch the same wide set, so an oddity like a bad encoding
 fails that one module, not the whole validation run. A safety gate that

@@ -12,8 +12,8 @@ the failure would leave a trace of who actually ran.
 The identity travels in a :class:`~contextvars.ContextVar` set at the
 boundaries where control enters a module:
 
-* ``ModuleIdentityMiddleware`` — every HTTP request whose path mounts a
-  module's router;
+* ``ModuleIdentityMiddleware`` — every HTTP or WebSocket request whose path
+  mounts a module's router;
 * the lifecycle hooks in ``_lifespan`` / ``module_registry`` /
   ``module_lifecycle_service`` — ``on_install``, ``on_startup``,
   ``on_enable`` and friends;
@@ -127,20 +127,23 @@ def _module_mounted_at(name: str) -> str | None:
 
 
 class ModuleIdentityMiddleware:
-    """Bind an HTTP request to the module whose router serves it.
+    """Bind an HTTP or WebSocket request to the module whose router serves it.
 
     The path decides, and the registry confirms the name is a module this
     installation actually loaded: a core route (``/api/v1/labels``) looks
     the same to a string split, but no module answers to the name, and the
-    core speaks for everyone. The binding is undone with the response, so
-    one request can never leave its identity behind for the next.
+    core speaks for everyone. A WebSocket handshake is a request too — a
+    module's router may serve one — and it runs for as long as the
+    connection lives, so the identity holds for every message. The binding
+    is undone with the response, so one request can never leave its
+    identity behind for the next.
     """
 
     def __init__(self, app: Any) -> None:
         self.app = app
 
     async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
-        if scope.get('type') != 'http':
+        if scope.get('type') not in ('http', 'websocket'):
             await self.app(scope, receive, send)
             return
         segment = module_name_from_api_path(scope.get('path', ''))
