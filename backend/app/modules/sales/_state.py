@@ -1,0 +1,159 @@
+"""What an order's lines and payments say: its states and what is owed.
+
+Nothing here is stored. Shipping progress is read from the lines' shipped quantities,
+payment from the payment records; the two states are kept apart, and a partial shipment
+never closes an order.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import date, timedelta
+from decimal import Decimal
+
+from app.core.money import quantise
+from app.modules.warehouse.warehouse_api import warehouse_api
+
+from .models import SalesOrder, SalesOrderLine
+
+ZERO = Decimal('0')
+
+
+def stock_lines(order: SalesOrder) -> list[SalesOrderLine]:
+    """The lines that go through the warehouse; fees and services do not."""
+
+    return [line for line in order.lines if line.is_stock]
+
+
+def fully_shipped(line: SalesOrderLine) -> bool:
+    return line.quantity_shipped >= line.quantity
+
+
+def shipping_state(order: SalesOrder, today: date) -> str:
+    """``offer``, ``expired``, ``awaiting``, ``confirmed``, ``partly_shipped``,
+    ``shipped``, ``closed_remainder`` or ``cancelled``."""
+
+    if order.status == 'CANCELLED':
+        return 'cancelled'
+    if order.status == 'AWAITING':
+        return 'awaiting'
+    if order.status == 'OFFER':
+        if order.valid_until is not None and order.valid_until < today:
+            return 'expired'
+        return 'offer'
+    stock = stock_lines(order)
+    complete = all(fully_shipped(line) for line in stock)
+    if order.status == 'CLOSED':
+        return 'shipped' if complete else 'closed_remainder'
+    if stock and complete:
+        return 'shipped'
+    if any(line.quantity_shipped > ZERO for line in stock):
+        return 'partly_shipped'
+    return 'confirmed'
+
+
+def reserve_state(line: SalesOrderLine) -> str | None:
+    """``full``, ``partial`` or ``none`` for a stock line; ``None`` for a fee."""
+
+    if not line.is_stock:
+        return None
+    held = line.quantity_reserved + line.quantity_shipped
+    if held >= line.quantity:
+        return 'full'
+    return 'partial' if held > ZERO else 'none'
+
+
+def is_open(order: SalesOrder) -> bool:
+    return order.status in {'CONFIRMED'}
+
+
+def is_late(order: SalesOrder, today: date) -> bool:
+    """Promised before today and not shipped in full."""
+
+    return (
+        order.status == 'CONFIRMED'
+        and order.promised_date is not None
+        and order.promised_date < today
+        and shipping_state(order, today) != 'shipped'
+    )
+
+
+@dataclass(frozen=True)
+class OrderMoney:
+    total_net: Decimal
+    total_tax: Decimal
+    total_gross: Decimal
+    paid: Decimal
+    shipped_gross: Decimal
+    owed_now: Decimal
+    balance_to_return: Decimal
+    payment_state: str
+    due_on: date | None
+
+
+def _sum(values: Iterable[Decimal | None]) -> Decimal:
+    return quantise(sum((v for v in values if v is not None), ZERO))
+
+
+def services_billed(order: SalesOrder) -> bool:
+    """Non-stock lines are billed with the first shipment, or when the order closes."""
+
+    if order.status == 'CLOSED':
+        return True
+    return any(line.quantity_shipped > ZERO for line in stock_lines(order))
+
+
+def shipped_value(order: SalesOrder) -> Decimal:
+    """The gross value shipped, with the services once they are billed.
+
+    Read from the order's own lines at their own prices, never from the WZ, whose
+    total lacks the services.
+    """
+
+    total = ZERO
+    for line in stock_lines(order):
+        if line.quantity_shipped > ZERO and line.unit_price is not None:
+            amounts = warehouse_api.line_amounts(
+                line.quantity_shipped, line.unit_price, line.tax_rate
+            )
+            total += amounts.gross or ZERO
+    if services_billed(order):
+        total += _sum(line.line_gross for line in order.lines if not line.is_stock)
+    return quantise(total)
+
+
+def order_money(order: SalesOrder) -> OrderMoney:
+    """Paid against the whole value, owed now against what shipped.
+
+    An advance before anything shipped is not an overpayment; only an order that is
+    closed or cancelled with more paid than shipped shows a balance to return, and a
+    refund is a negative payment. The payment term counts from the shipment.
+    """
+
+    total_gross = _sum(line.line_gross for line in order.lines)
+    paid = _sum(payment.amount for payment in order.payments)
+    shipped_gross = shipped_value(order)
+    owed = max(ZERO, shipped_gross - paid)
+    over = max(ZERO, paid - shipped_gross)
+    ended = order.status in {'CLOSED', 'CANCELLED'}
+    if paid <= ZERO:
+        payment_state = 'unpaid'
+    elif paid >= total_gross and total_gross > ZERO:
+        payment_state = 'paid'
+    else:
+        payment_state = 'partly_paid'
+    due_on = None
+    if owed > ZERO and order.last_shipped_on is not None:
+        due_on = order.last_shipped_on + timedelta(days=order.payment_terms_days or 0)
+    return OrderMoney(
+        total_net=_sum(line.line_net for line in order.lines),
+        total_tax=_sum(line.line_tax for line in order.lines),
+        total_gross=total_gross,
+        paid=paid,
+        shipped_gross=shipped_gross,
+        owed_now=quantise(owed),
+        balance_to_return=quantise(over) if ended else ZERO,
+        payment_state=payment_state,
+        due_on=due_on,
+    )

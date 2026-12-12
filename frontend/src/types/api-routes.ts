@@ -392,6 +392,8 @@ export const API_ROUTES = [
   "/api/v1/roles/{role_id}",
   "/api/v1/roles/{role_id}/members",
   "/api/v1/roles/{role_id}/permissions",
+  "/api/v1/sales",
+  "/api/v1/sales/{widget_id}",
   "/api/v1/shopping-lists",
   "/api/v1/shopping-lists/suggestions",
   "/api/v1/shopping-lists/{list_id}",

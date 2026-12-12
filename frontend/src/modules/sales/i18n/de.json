@@ -1,0 +1,13 @@
+{
+  "title": "Sales",
+  "description": "Sales-Modul — Beschreibung hier hinzufügen.",
+  "navigation": {
+    "title": "Sales"
+  },
+  "permissions": {
+    "read": "Sales ansehen",
+    "readDesc": "Kann Sales öffnen und seine Einträge lesen",
+    "write": "Sales verwalten",
+    "writeDesc": "Kann Einträge in Sales anlegen, bearbeiten und löschen"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "title": "Sales",
+  "description": "Sales module — add your description here.",
+  "navigation": {
+    "title": "Sales"
+  },
+  "permissions": {
+    "read": "View Sales",
+    "readDesc": "Can open Sales and read its records",
+    "write": "Manage Sales",
+    "writeDesc": "Can create, edit and delete Sales records"
+  }
+}

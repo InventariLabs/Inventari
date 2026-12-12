@@ -1,0 +1,127 @@
+"""An order as the screens read it: derived states, money and its WZs, read when shown."""
+
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.public_api import core_api
+
+from ._reserve import (
+    DocumentRead,
+    available_for,
+    dispatch_location,
+    locked_reason,
+    read_documents,
+)
+from ._state import is_late, order_money, reserve_state, shipping_state
+from .models import SalesOrder
+from .schemas import DocumentOut, LineOut, MoneyOut, OrderOut, OrderRow, PaymentOut
+
+ZERO = Decimal('0')
+
+
+async def partner_names(
+    db: AsyncSession, org_id: UUID, partner_ids: set[UUID | None]
+) -> dict[UUID, str]:
+    names: dict[UUID, str] = {}
+    for partner_id in partner_ids:
+        if partner_id is None:
+            continue
+        partner = await core_api.partners.get_async(db, org_id, partner_id)
+        if partner is not None:
+            names[partner_id] = partner.name
+    return names
+
+
+def order_row(order: SalesOrder, today: date, partner_name: str | None) -> OrderRow:
+    money = order_money(order)
+    return OrderRow(
+        id=order.id,
+        number=order.number,
+        status=order.status,
+        shipping_state=shipping_state(order, today),
+        payment_state=money.payment_state,
+        origin=order.origin,
+        partner_id=order.partner_id,
+        partner_name=partner_name,
+        promised_date=order.promised_date,
+        customer_reference=order.customer_reference,
+        currency=order.currency,
+        total_gross=money.total_gross,
+        owed_now=money.owed_now,
+        late=is_late(order, today),
+        created_at=order.created_at,
+    )
+
+
+def _document_out(read: DocumentRead) -> DocumentOut:
+    return DocumentOut(
+        document_id=read.document_id,
+        number=read.number,
+        status=read.status,
+        held_by=read.held_by,
+        state=read.state,
+    )
+
+
+async def order_out(db: AsyncSession, org_id: UUID, order: SalesOrder) -> OrderOut:
+    """The order with the state of its WZs read now, so a WZ sent back from approval shows."""
+
+    today = await core_api.organizations.today_async(db, org_id)
+    documents = await read_documents(db, org_id, order)
+    names = await partner_names(db, org_id, {order.partner_id})
+    place = (
+        await dispatch_location(db, org_id, order)
+        if order.status == 'CONFIRMED'
+        else None
+    )
+    lines: list[LineOut] = []
+    for line in order.lines:
+        out = LineOut.model_validate(line)
+        out.reserve_state = reserve_state(line) if order.status == 'CONFIRMED' else None
+        if order.status == 'CONFIRMED':
+            out.locked_reason = locked_reason(line, documents)
+            if (
+                line.is_stock
+                and line.quantity_reserved + line.quantity_shipped < line.quantity
+            ):
+                out.goods_available = (
+                    await available_for(db, org_id, line, place) or None
+                )
+        lines.append(out)
+    money = order_money(order)
+    return OrderOut(
+        id=order.id,
+        number=order.number,
+        status=order.status,
+        shipping_state=shipping_state(order, today),
+        origin=order.origin,
+        partner_id=order.partner_id,
+        partner_name=names.get(order.partner_id) if order.partner_id else None,
+        promised_date=order.promised_date,
+        customer_reference=order.customer_reference,
+        delivery_address=order.delivery_address,
+        payment_terms_days=order.payment_terms_days,
+        note=order.note,
+        currency=order.currency,
+        exchange_rate=order.exchange_rate,
+        valid_until=order.valid_until,
+        dispatch_location_id=order.dispatch_location_id,
+        version=order.version,
+        ended_by=order.ended_by,
+        ended_reason=order.ended_reason,
+        ended_at=order.ended_at,
+        last_shipped_on=order.last_shipped_on,
+        external_invoice_number=order.external_invoice_number,
+        confirmed_at=order.confirmed_at,
+        created_at=order.created_at,
+        late=is_late(order, today),
+        money=MoneyOut(**money.__dict__),
+        lines=lines,
+        documents=[_document_out(read) for read in documents],
+        payments=[PaymentOut.model_validate(p) for p in order.payments],
+    )

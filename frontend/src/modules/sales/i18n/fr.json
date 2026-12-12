@@ -1,0 +1,13 @@
+{
+  "title": "Sales",
+  "description": "Module Sales — ajoutez votre description ici.",
+  "navigation": {
+    "title": "Sales"
+  },
+  "permissions": {
+    "read": "Consulter Sales",
+    "readDesc": "Peut ouvrir Sales et lire ses entrées",
+    "write": "Gérer Sales",
+    "writeDesc": "Peut créer, modifier et supprimer les entrées de Sales"
+  }
+}

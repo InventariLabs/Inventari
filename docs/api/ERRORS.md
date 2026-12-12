@@ -791,6 +791,27 @@ apart.
 | `ROLE_NOT_FOUND` | Role not found |
 | `ROLE_NOT_IN_ORGANIZATION` | Role does not belong to this organization |
 | `ROLE_OTHER_ORGANIZATION` | Role belongs to a different organization |
+| `SALES_CURRENCY_RATE_REQUIRED` | Give the exchange rate for {currency} |
+| `SALES_CUSTOMER_REQUIRED` | An order names a customer |
+| `SALES_LINES_REQUIRED` | An order has at least one line |
+| `SALES_LINE_IN_WAREHOUSE` | Document {document} holds these goods and cannot be changed now: {why} |
+| `SALES_LINE_NEEDS_NAME` | A line has a name |
+| `SALES_LINE_SHIPPED` | {line} has already shipped, so its price and its quantity below what shipped cannot change |
+| `SALES_NOTHING_TO_RESERVE` | Nothing on the shelf to reserve right now |
+| `SALES_NO_DISPATCH_LOCATION` | Choose where the goods are dispatched from |
+| `SALES_OFFER_EXPIRED` | This offer was valid until {date} — set a new date to confirm it |
+| `SALES_ORDER_STALE` | Someone else changed this order — reload it and try again |
+| `SALES_PAYMENT_AMOUNT_ZERO` | A payment is not zero |
+| `SALES_PRICE_EXISTS` | This product already has a price here — reload and edit it |
+| `SALES_PRICE_LIST_EXISTS` | A price list with this name already exists |
+| `SALES_PRICE_LIST_STALE` | Someone else changed this price list — reload it and try again |
+| `SALES_PRICE_MISSING` | {line} has no price — enter one or set a base price |
+| `SALES_REFUSAL_NEEDS_REASON` | A refusal says why |
+| `SALES_RESERVATION_REFUSED` | The goods for {line} were taken meanwhile — check the shelf and confirm again |
+| `SALES_STATE_FORBIDS` | An order that is {status} cannot be changed this way |
+| `SALES_STOCK_LINE_NEEDS_PRODUCT` | A stock line names a product |
+| `SALES_TAX_ID_REQUIRED` | Add the tax id of {name} before confirming — the warehouse document needs it |
+| `SALES_TERMS_EXIST` | This customer already has terms — reload and edit them |
 | `SEARCH_QUERY_EMPTY` | Type something to search for |
 | `SERIAL_NAMES_ONE_RECORD` | One serial number cannot name {count} records: {serial_number} |
 | `SERIAL_NUMBER_EXISTS` | Serial number already exists: {serial_number} |

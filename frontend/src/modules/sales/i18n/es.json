@@ -1,0 +1,13 @@
+{
+  "title": "Sales",
+  "description": "Módulo Sales — añada su descripción aquí.",
+  "navigation": {
+    "title": "Sales"
+  },
+  "permissions": {
+    "read": "Ver Sales",
+    "readDesc": "Puede abrir Sales y leer sus registros",
+    "write": "Gestionar Sales",
+    "writeDesc": "Puede crear, editar y eliminar registros de Sales"
+  }
+}
