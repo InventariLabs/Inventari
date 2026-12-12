@@ -8244,6 +8244,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales/orders/draft/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draft From Photo */
+        post: operations["draft_from_photo_api_v1_sales_orders_draft_photo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/orders/draft/text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draft From Text */
+        post: operations["draft_from_text_api_v1_sales_orders_draft_text_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales/orders/import": {
         parameters: {
             query?: never;
@@ -14589,6 +14623,11 @@ export interface components {
             mapping_json: string;
             /** Count As One */
             count_as_one?: boolean;
+        };
+        /** Body_draft_from_photo_api_v1_sales_orders_draft_photo_post */
+        Body_draft_from_photo_api_v1_sales_orders_draft_photo_post: {
+            /** File */
+            file: string;
         };
         /** Body_execute_equipment_import_endpoint_api_v1_equipment_import_execute_post */
         Body_execute_equipment_import_endpoint_api_v1_equipment_import_execute_post: {
@@ -21825,6 +21864,14 @@ export interface components {
             /** Role Id */
             role_id?: string | null;
         };
+        /**
+         * MessageIn
+         * @description An e-mail or a text message, as pasted.
+         */
+        MessageIn: {
+            /** Text */
+            text: string;
+        };
         /** MessageResponse */
         MessageResponse: {
             /** Message */
@@ -22370,8 +22417,48 @@ export interface components {
             dispatch_location_id?: string | null;
             /** As Offer */
             as_offer?: boolean;
+            /** From Message */
+            from_message?: boolean;
             /** Lines */
             lines: components["schemas"]["OrderLineInput-Input"][];
+        };
+        /**
+         * OrderDraft
+         * @description An order read from a message. Nothing of it is saved.
+         */
+        OrderDraft: {
+            /** Partner Id */
+            partner_id: string | null;
+            /** Customer Name */
+            customer_name: string | null;
+            /** Customer Reference */
+            customer_reference: string | null;
+            /** Promised Date */
+            promised_date: string | null;
+            /** Note */
+            note: string | null;
+            /** Lines */
+            lines: components["schemas"]["OrderDraftLine"][];
+        };
+        /**
+         * OrderDraftLine
+         * @description One thing ordered, for the person to check.
+         */
+        OrderDraftLine: {
+            /** Written */
+            written: string;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: string | null;
+            /** Product Template Id */
+            product_template_id?: string | null;
+            /** Product Name */
+            product_name?: string | null;
+            /** Price */
+            price?: string | null;
+            /** Price Source */
+            price_source?: string | null;
         };
         /**
          * OrderImportResult
@@ -50996,6 +51083,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_from_photo_api_v1_sales_orders_draft_photo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_draft_from_photo_api_v1_sales_orders_draft_photo_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDraft"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_from_text_api_v1_sales_orders_draft_text_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDraft"];
                 };
             };
             /** @description Validation Error */

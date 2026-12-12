@@ -76,6 +76,8 @@ class OrderCreate(BaseModel):
     dispatch_location_id: UUID | None = None
     #: An offer reserves nothing; an order is confirmed as it is saved.
     as_offer: bool = False
+    #: The person checked a draft read from a message; the order keeps that origin.
+    from_message: bool = False
     lines: list[OrderLineInput] = Field(min_length=1)
 
 
@@ -487,6 +489,42 @@ class PartnerSalesOut(BaseModel):
 
 class SendRequest(BaseModel):
     pass
+
+
+class MessageIn(BaseModel):
+    """An e-mail or a text message, as pasted."""
+
+    text: str = Field(min_length=1, max_length=20000)
+
+
+class OrderDraftLine(BaseModel):
+    """One thing ordered, for the person to check."""
+
+    #: The line as the message has it.
+    written: str
+    #: The goods as the message calls them.
+    name: str
+    #: Empty when the message gives none: the person types it.
+    quantity: Qty | None
+    #: Empty when no single product answers to the name.
+    product_template_id: UUID | None = None
+    product_name: str | None = None
+    #: Today's price for this customer; saving resolves it again.
+    price: Decimal | None = None
+    price_source: str | None = None
+
+
+class OrderDraft(BaseModel):
+    """An order read from a message. Nothing of it is saved."""
+
+    #: Empty when the message points at no single customer.
+    partner_id: UUID | None
+    #: Who the message says is ordering.
+    customer_name: str | None
+    customer_reference: str | None
+    promised_date: date | None
+    note: str | None
+    lines: list[OrderDraftLine]
 
 
 class OrderImportResult(BaseModel):

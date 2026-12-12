@@ -40,6 +40,7 @@ const RULES = [
   { id: "shipped", key: "guide.rules.shipped" },
   { id: "approval", key: "guide.rules.approval" },
   { id: "import", key: "guide.rules.import" },
+  { id: "message", key: "guide.rules.message" },
   { id: "link", key: "guide.rules.link" },
 ] as const;
 // What is typed into n8n is the same in every language; only what each step

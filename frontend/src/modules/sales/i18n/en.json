@@ -147,7 +147,10 @@
     "needLine": "Add at least one line with a quantity.",
     "needCustomer": "Choose the customer first.",
     "saveOffer": "Save as offer",
-    "saveAndConfirm": "Save and confirm"
+    "saveAndConfirm": "Save and confirm",
+    "fromMessage": "Drafted from a message. Check every line: nothing is saved yet.",
+    "sender": "The message is from “{{name}}” — check the customer.",
+    "fixLines": "Choose a product and a quantity on each marked line, or remove it."
   },
   "lines": {
     "product": "Product",
@@ -176,7 +179,10 @@
     "editNamed": "Edit line {{name}}",
     "searchFailed": "The search failed",
     "needsPrice": "This customer has no price for it — type one",
-    "priceOptional": "Leave empty to take today's price"
+    "priceOptional": "Leave empty to take today's price",
+    "written": "In the message: “{{written}}”",
+    "unmatched": "Not matched to a product",
+    "noQuantity": "No quantity"
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} already shipped: the quantity cannot go below it.",
@@ -378,7 +384,8 @@
       "shipped": "What has shipped cannot be changed or removed; you can still close the order and let the rest go.",
       "approval": "A WZ held by approvals shows as reserved and waiting for approval.",
       "import": "An import answers once with what was made and what was refused; nothing is mailed per row.",
-      "link": "An order that comes from the customer waits for you; nothing is reserved for it until you confirm."
+      "link": "An order that comes from the customer waits for you; nothing is reserved for it until you confirm.",
+      "message": "An order from an e-mail, a text or a photographed list: with an AI connection chosen for it in the AI settings, “From a message” drafts the lines. A line that fits no single product says so, and nothing is saved until you save the order."
     },
     "csvTitle": "The sheet for importing orders",
     "csvIntro": "A plain CSV or spreadsheet with a header row; you say which column is which. One row is one line of an order.",
@@ -407,5 +414,20 @@
       "poll": "No public address for webhooks? Run the flow on a schedule and read GET /api/v1/sales/invoice-records, which lists what still waits."
     }
   },
-  "guardName": "The order form"
+  "guardName": "The order form",
+  "message": {
+    "button": "From a message",
+    "title": "Order from a message",
+    "hint": "The AI connection reads it and drafts the lines for you to check. Nothing is saved until you save the order.",
+    "text": "E-mail or text message",
+    "read": "Read the message",
+    "photo": "Photograph or choose a list",
+    "reading": "Reading the order…"
+  },
+  "ai": {
+    "textPurposeLabel": "Orders from a message",
+    "textPurposeDesc": "Reads a pasted e-mail or text into a draft order.",
+    "photoPurposeLabel": "Orders from a photo of a list",
+    "photoPurposeDesc": "Reads a photographed, also handwritten, list into a draft order."
+  }
 }

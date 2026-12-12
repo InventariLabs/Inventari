@@ -30342,6 +30342,104 @@
         }
       }
     },
+    "/api/v1/sales/orders/draft/photo": {
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Draft From Photo",
+        "operationId": "draft_from_photo_api_v1_sales_orders_draft_photo_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_draft_from_photo_api_v1_sales_orders_draft_photo_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDraft"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sales/orders/draft/text": {
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Draft From Text",
+        "operationId": "draft_from_text_api_v1_sales_orders_draft_text_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDraft"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
     "/api/v1/sales/orders/import": {
       "post": {
         "tags": [
@@ -52525,6 +52623,20 @@
         ],
         "title": "Body_check_import_api_v1_items_import_check_post"
       },
+      "Body_draft_from_photo_api_v1_sales_orders_draft_photo_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_draft_from_photo_api_v1_sales_orders_draft_photo_post"
+      },
       "Body_execute_equipment_import_endpoint_api_v1_equipment_import_execute_post": {
         "properties": {
           "file": {
@@ -73364,6 +73476,22 @@
         "title": "MemberRoleUpdate",
         "description": "A built-in level (``role``) or an org-scoped custom role (``role_id``).\n\nExactly one of the two: a member carries either a level from\n``VALID_MEMBER_ROLES`` or one custom role \u2014 picking the enum clears the\ncustom links, picking a custom role replaces the previous one."
       },
+      "MessageIn": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "MessageIn",
+        "description": "An e-mail or a text message, as pasted."
+      },
       "MessageResponse": {
         "properties": {
           "message": {
@@ -74908,6 +75036,11 @@
             "title": "As Offer",
             "default": false
           },
+          "from_message": {
+            "type": "boolean",
+            "title": "From Message",
+            "default": false
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/OrderLineInput-Input"
@@ -74923,6 +75056,161 @@
           "lines"
         ],
         "title": "OrderCreate"
+      },
+      "OrderDraft": {
+        "properties": {
+          "partner_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Id"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
+          "customer_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Reference"
+          },
+          "promised_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promised Date"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/OrderDraftLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "partner_id",
+          "customer_name",
+          "customer_reference",
+          "promised_date",
+          "note",
+          "lines"
+        ],
+        "title": "OrderDraft",
+        "description": "An order read from a message. Nothing of it is saved."
+      },
+      "OrderDraftLine": {
+        "properties": {
+          "written": {
+            "type": "string",
+            "title": "Written"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "product_template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Template Id"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "price_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "written",
+          "name",
+          "quantity"
+        ],
+        "title": "OrderDraftLine",
+        "description": "One thing ordered, for the person to check."
       },
       "OrderImportResult": {
         "properties": {

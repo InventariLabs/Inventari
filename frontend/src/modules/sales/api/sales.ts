@@ -25,6 +25,8 @@ export type InvoiceRecord = components["schemas"]["InvoiceRecordOut"];
 export type InvoiceOutcome = components["schemas"]["InvoiceOutcomeIn"];
 export type OrderImportResult = components["schemas"]["OrderImportResult"];
 export type SalesSettings = components["schemas"]["SettingsOut"];
+export type OrderDraft = components["schemas"]["OrderDraft"];
+export type OrderDraftLine = components["schemas"]["OrderDraftLine"];
 
 export interface OrderListParams {
   status?: string;
@@ -241,6 +243,15 @@ export const salesApi = {
     await api.put("/sales/settings", {
       dispatch_location_id: dispatchLocationId,
     });
+  },
+
+  draftFromText: async (text: string): Promise<OrderDraft> =>
+    (await api.post<OrderDraft>("/sales/orders/draft/text", { text })).data,
+
+  draftFromPhoto: async (file: File): Promise<OrderDraft> => {
+    const form = new FormData();
+    form.append("file", file);
+    return (await api.post<OrderDraft>("/sales/orders/draft/photo", form)).data;
   },
 
   analyzeImport: async (

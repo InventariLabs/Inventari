@@ -147,7 +147,10 @@
     "needLine": "Dodaj przynajmniej jedną pozycję z ilością.",
     "needCustomer": "Najpierw wybierz klienta.",
     "saveOffer": "Zapisz jako ofertę",
-    "saveAndConfirm": "Zapisz i potwierdź"
+    "saveAndConfirm": "Zapisz i potwierdź",
+    "fromMessage": "Szkic z wiadomości. Sprawdź każdą pozycję: nic jeszcze nie jest zapisane.",
+    "sender": "Wiadomość jest od „{{name}}” — sprawdź klienta.",
+    "fixLines": "W każdej oznaczonej pozycji wybierz towar i ilość albo ją usuń."
   },
   "lines": {
     "product": "Produkt",
@@ -176,7 +179,10 @@
     "editNamed": "Edytuj pozycję {{name}}",
     "searchFailed": "Wyszukiwanie nie powiodło się",
     "needsPrice": "Ten klient nie ma ceny na ten produkt — wpisz ją",
-    "priceOptional": "Zostaw puste, żeby wziąć dzisiejszą cenę"
+    "priceOptional": "Zostaw puste, żeby wziąć dzisiejszą cenę",
+    "written": "W wiadomości: „{{written}}”",
+    "unmatched": "Nie dopasowano towaru",
+    "noQuantity": "Brak ilości"
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} już wysłano: ilość nie może być mniejsza.",
@@ -380,7 +386,8 @@
       "shipped": "Tego, co wysłano, nie zmienisz ani nie usuniesz; możesz zamknąć zamówienie i odpuścić resztę.",
       "approval": "WZ wstrzymane przez zatwierdzanie widać jako zarezerwowane i czekające na zatwierdzenie.",
       "import": "Import odpowiada raz: co powstało i co odrzucono; żadna wiadomość nie idzie za każdy wiersz.",
-      "link": "Zamówienie od klienta czeka na ciebie; nic nie jest dla niego trzymane, dopóki nie potwierdzisz."
+      "link": "Zamówienie od klienta czeka na ciebie; nic nie jest dla niego trzymane, dopóki nie potwierdzisz.",
+      "message": "Zamówienie z e-maila, SMS-a lub sfotografowanej listy: gdy w ustawieniach AI wybrano dla tego połączenie, „Z wiadomości” przygotowuje pozycje. Pozycja, do której nie pasuje dokładnie jeden towar, mówi o tym, a nic się nie zapisuje, dopóki nie zapiszesz zamówienia."
     },
     "csvTitle": "Arkusz do importu zamówień",
     "csvIntro": "Zwykły CSV lub arkusz z wierszem nagłówków; sam wskazujesz, która kolumna co znaczy. Jeden wiersz to jedna pozycja zamówienia.",
@@ -409,5 +416,20 @@
       "poll": "Nie masz publicznego adresu dla webhooków? Uruchamiaj przepływ co jakiś czas i czytaj GET /api/v1/sales/invoice-records, czyli listę tego, co jeszcze czeka."
     }
   },
-  "guardName": "Formularz zamówienia"
+  "guardName": "Formularz zamówienia",
+  "message": {
+    "button": "Z wiadomości",
+    "title": "Zamówienie z wiadomości",
+    "hint": "Połączenie AI przeczyta ją i przygotuje pozycje do sprawdzenia. Nic się nie zapisze, dopóki nie zapiszesz zamówienia.",
+    "text": "E-mail lub SMS",
+    "read": "Odczytaj wiadomość",
+    "photo": "Sfotografuj lub wybierz listę",
+    "reading": "Odczytuję zamówienie…"
+  },
+  "ai": {
+    "textPurposeLabel": "Zamówienia z wiadomości",
+    "textPurposeDesc": "Odczytuje wklejony e-mail lub SMS do szkicu zamówienia.",
+    "photoPurposeLabel": "Zamówienia ze zdjęcia listy",
+    "photoPurposeDesc": "Odczytuje sfotografowaną listę, także odręczną, do szkicu zamówienia."
+  }
 }
