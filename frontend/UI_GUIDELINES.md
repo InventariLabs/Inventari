@@ -973,18 +973,24 @@ The widths are the two tiers of §3.2a — `<PageContainer>` (1536px) and `<Page
 > write `zIndex: "var(--z-sticky)"` there. Tailwind's own `z-10`/`z-50` steps stay legal for
 > stacking inside one component, never for a layer that has to beat another component's.
 
-| Layer                           | Token              | Class                       | Components                                                                                                                                                |
-| ------------------------------- | ------------------ | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Page content                    | —                  | `z-0`                       | Normal content                                                                                                                                            |
-| Sticky headers                  | `--z-sticky`       | `z-[var(--z-sticky)]`       | `sticky` elements within page                                                                                                                             |
-| ModuleShell nav                 | `--z-module-nav`   | `z-[var(--z-module-nav)]`   | Module nav (`sticky`, under the top bar), mobile bottom bar, the AppShell notice strip (demo, notifications slot)                                         |
-| AppShell top bar                | `--z-app-bar`      | `z-[var(--z-app-bar)]`      | Persistent top bar (`AppShell.tsx`)                                                                                                                       |
-| Standard modals                 | `--z-modal`        | `z-[var(--z-modal)]`        | ItemEditModal, ImportModal, StockActionSheet, WebhooksPage                                                                                                |
-| Popovers                        | `--z-popover`      | `z-[var(--z-popover)]`      | EmojiPicker, dropdowns anchored to a trigger                                                                                                              |
-| Nested modals                   | `--z-modal-nested` | `z-[var(--z-modal-nested)]` | BulkEditModal, the mobile SettingsShell nav sheet, every other `<Sheet zIndex="modal-nested">`                                                            |
-| Confirm / high-priority dialogs | `--z-confirm`      | `z-[var(--z-confirm)]`      | ConfirmDialog (ui/), Select, SearchableCombobox (desktop panel; its phone sheet is `modal-nested`), DateInput, AssetStatusMenu, ReplenishSuggestionsModal |
-| Fullscreen wizards              | `--z-fullscreen`   | `z-[var(--z-fullscreen)]`   | StorageWizard (onboarding), CookingMode, FinishedScreen, CommandPalette (portaled to `body`)                                                              |
-| Notifications & loading screen  | `--z-notification` | `z-[var(--z-notification)]` | NotificationTray, LoadingSpinner (full-screen)                                                                                                            |
+| Layer                           | Token              | Class                             | Components                                                                                                                                                          |
+| ------------------------------- | ------------------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Page content                    | —                  | `z-0`                             | Normal content                                                                                                                                                      |
+| Sticky headers                  | `--z-sticky`       | `z-[var(--z-sticky)]`             | `sticky` elements within page                                                                                                                                       |
+| Page that keeps the phone bar   | —                  | `z-[calc(var(--z-module-nav)-1)]` | The inventory scan page, the one page that fills the phone's screen while leaving the bottom bar visible; it sits under the bar so the **More** sheet grows over it |
+| ModuleShell nav                 | `--z-module-nav`   | `z-[var(--z-module-nav)]`         | Module nav (`sticky`, under the top bar), mobile bottom bar, the AppShell notice strip (demo, notifications slot)                                                   |
+| AppShell top bar                | `--z-app-bar`      | `z-[var(--z-app-bar)]`            | Persistent top bar (`AppShell.tsx`)                                                                                                                                 |
+| Standard modals                 | `--z-modal`        | `z-[var(--z-modal)]`              | ItemEditModal, ImportModal, StockActionSheet, WebhooksPage                                                                                                          |
+| Popovers                        | `--z-popover`      | `z-[var(--z-popover)]`            | EmojiPicker, dropdowns anchored to a trigger                                                                                                                        |
+| Nested modals                   | `--z-modal-nested` | `z-[var(--z-modal-nested)]`       | BulkEditModal, the mobile SettingsShell nav sheet, every other `<Sheet zIndex="modal-nested">`                                                                      |
+| Confirm / high-priority dialogs | `--z-confirm`      | `z-[var(--z-confirm)]`            | ConfirmDialog (ui/), Select, SearchableCombobox (desktop panel; its phone sheet is `modal-nested`), DateInput, AssetStatusMenu, ReplenishSuggestionsModal           |
+| Fullscreen wizards              | `--z-fullscreen`   | `z-[var(--z-fullscreen)]`         | StorageWizard (onboarding), CookingMode, FinishedScreen, CommandPalette (portaled to `body`)                                                                        |
+| Notifications & loading screen  | `--z-notification` | `z-[var(--z-notification)]`       | NotificationTray, LoadingSpinner (full-screen)                                                                                                                      |
+
+A page that fills the screen but leaves the phone bar visible (today only the inventory scan page)
+sits one step under `--z-module-nav`. At the bar's layer it paints over the **More** sheet, and a tap
+on More looks like nothing. A page that covers the bar on purpose — a fullscreen wizard or the
+command palette — uses `--z-fullscreen` instead.
 
 A surface that opens over _whatever_ is on screen — the command palette, reachable with Ctrl+K from
 any sheet or wizard — stands on the highest sheet tier and renders at the end of `body`: equal tiers

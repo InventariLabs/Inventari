@@ -44,6 +44,14 @@ export function buildSubmissionPayload(
   if (submission.purchase_price)
     submission.purchase_price = Number(submission.purchase_price);
 
+  // An edit names no currency. The form holds the one the stored price was
+  // written in to say so beside the price, but sending it back would tell the
+  // server the price is still in that currency even when the person typed a
+  // new number into a form that shows the organization's currency. The
+  // server keeps the stored currency when the price is untouched and moves
+  // the record to the organization's when the price is restated.
+  if (mode === "update") delete submission.currency;
+
   Object.keys(submission).forEach((key) => {
     const value = submission[key];
     // `undefined` is the form not having the field at all — nothing was

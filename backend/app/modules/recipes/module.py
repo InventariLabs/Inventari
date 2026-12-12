@@ -39,6 +39,31 @@ core_api.llm.register_purpose(
 )
 
 
+def register_event_payloads() -> None:
+    """Declare this module's event payload contracts, each with its description."""
+    from app.core.contracts.events import (
+        RecipeCreatedPayload,
+        RecipeMealPlanGeneratedPayload,
+        RecipePickingCompletedPayload,
+    )
+
+    # Ownership claims ahead of the planned move of these classes out of
+    # the core table — no-ops while the core table still lists them.
+    core_api.events.register_payload(
+        'recipe.created', RecipeCreatedPayload, 'event.recipe.created'
+    )
+    core_api.events.register_payload(
+        'recipe.picking_completed',
+        RecipePickingCompletedPayload,
+        'event.recipe.picking_completed',
+    )
+    core_api.events.register_payload(
+        'recipe.meal_plan_generated',
+        RecipeMealPlanGeneratedPayload,
+        'event.recipe.meal_plan_generated',
+    )
+
+
 class RecipesModule(BaseModule):
     focus_background_modules = ('shopping_lists',)
 
@@ -90,22 +115,7 @@ class RecipesModule(BaseModule):
 
     async def on_startup_async(self, context: Any = None) -> None:
         """Declare event payload contracts, then seed defaults and conversions."""
-        from app.core.contracts.events import (
-            RecipeCreatedPayload,
-            RecipeMealPlanGeneratedPayload,
-            RecipePickingCompletedPayload,
-        )
-        from app.core.public_api import core_api
-
-        # Ownership claims ahead of the planned move of these classes out of
-        # the core table — no-ops while the core table still lists them.
-        core_api.events.register_payload('recipe.created', RecipeCreatedPayload)
-        core_api.events.register_payload(
-            'recipe.picking_completed', RecipePickingCompletedPayload
-        )
-        core_api.events.register_payload(
-            'recipe.meal_plan_generated', RecipeMealPlanGeneratedPayload
-        )
+        register_event_payloads()
 
         try:
             from app.modules.recipes._defaults_seeding import (

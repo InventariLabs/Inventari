@@ -3089,6 +3089,7 @@ class TestDocumentProfileAPI:
             'INTERNAL_OUT': 'RW',
             'CORRECTION': 'KOR',
             'SCRAP': 'ZL',
+            'SO': 'ZK',
         }
 
     def test_apply_preset_uk_warehouse_no_currency_override(

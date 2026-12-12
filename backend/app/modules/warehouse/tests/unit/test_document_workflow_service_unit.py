@@ -484,7 +484,7 @@ class TestDeleteDocument:
                 new_callable=AsyncMock,
             ),
         ):
-            await delete_document(db, doc.organization_id, doc.id)
+            await delete_document(db, doc.organization_id, doc.id, may_manage=True)
         db.delete.assert_awaited_once_with(doc)
         mock_core.audit_log.log_action_async.assert_awaited_once()
 
@@ -498,7 +498,7 @@ class TestDeleteDocument:
             return_value=doc,
         ):
             with pytest.raises(ValueError, match='Only DRAFT'):
-                await delete_document(db, doc.organization_id, doc.id)
+                await delete_document(db, doc.organization_id, doc.id, may_manage=True)
 
 
 @pytest.mark.unit

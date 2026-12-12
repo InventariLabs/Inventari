@@ -48,6 +48,7 @@ from app.i18n import Language
 from app.i18n.service import get_unit_label, stated_quantity
 
 from . import (
+    batch_events,
     bom_service,
     cost_rollup,
     ingredient_batches,
@@ -1707,6 +1708,7 @@ async def complete_production(
         db, organization_id, order, user, 'DRAFT', actual_qty, total_cost
     )
     await db.flush()
+    await batch_events.finished(db, order, taken.lines)
     logger.info(
         'Production order %s completed (output=%s, planned=%s, actual=%s, cost=%s)',
         order.id,
@@ -1826,6 +1828,7 @@ async def start_production(
         },
     )
     await db.flush()
+    await batch_events.started(db, order, taken.lines)
     return order
 
 
@@ -1934,6 +1937,7 @@ async def record_portion(
     )
     db.add(portion)
     await db.flush()
+    await batch_events.portion_added(db, order, portion)
     return portion
 
 
@@ -2324,6 +2328,7 @@ async def finish_production(
         db, organization_id, order, user, 'IN_PROGRESS', total_actual, total_cost
     )
     await db.flush()
+    await batch_events.finished(db, order, lines)
     return order
 
 

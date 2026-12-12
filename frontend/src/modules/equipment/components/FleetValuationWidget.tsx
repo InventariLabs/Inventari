@@ -4,11 +4,11 @@ import { BarChart3 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { QueryFailure } from "@/components/ui/QueryResult";
+import { StatStrip } from "@/module-sdk";
 import { useFleetValuation } from "@/modules/equipment/hooks/useValuation";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { getCategoryLabel } from "@/modules/equipment/components/assetUtils";
 import { formatMoney } from "@/utils/formatters";
-import { cn } from "@/lib/utils";
 
 export function FleetValuationWidget() {
   const { t, i18n } = useTranslation("equipment");
@@ -73,41 +73,32 @@ export function FleetValuationWidget() {
             )}
           </p>
         )}
-        <div
-          className={cn(
-            "grid gap-4 mb-4",
-            showFinance ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-1",
-          )}
-        >
-          <div className="text-center">
-            <div className="text-lg font-semibold text-on">
-              {formatMoney(val.total_purchase_value, currency, lang)}
-            </div>
-            <div className="text-xs text-on-secondary">
-              {t("valuation.total_purchase", "Purchase Value")}
-            </div>
-          </div>
-          {showFinance && (
-            <>
-              <div className="text-center">
-                <div className="text-lg font-semibold text-on-success">
-                  {formatMoney(val.total_book_value, currency, lang)}
-                </div>
-                <div className="text-xs text-on-secondary">
-                  {t("valuation.total_book", "Book Value")}
-                </div>
-              </div>
-              <div className="text-center">
-                <div className="text-lg font-semibold text-on-warning">
-                  {formatMoney(val.total_depreciation, currency, lang)}
-                </div>
-                <div className="text-xs text-on-secondary">
-                  {t("valuation.total_depreciation", "Depreciation")}
-                </div>
-              </div>
-            </>
-          )}
-        </div>
+        <StatStrip
+          className="mb-4"
+          items={[
+            {
+              key: "purchase",
+              label: t("valuation.total_purchase", "Purchase Value"),
+              value: formatMoney(val.total_purchase_value, currency, lang),
+            },
+            ...(showFinance
+              ? [
+                  {
+                    key: "book",
+                    label: t("valuation.total_book", "Book Value"),
+                    value: formatMoney(val.total_book_value, currency, lang),
+                    tone: "success" as const,
+                  },
+                  {
+                    key: "depreciation",
+                    label: t("valuation.total_depreciation", "Depreciation"),
+                    value: formatMoney(val.total_depreciation, currency, lang),
+                    tone: "warning" as const,
+                  },
+                ]
+              : []),
+          ]}
+        />
 
         {val.by_category.length > 0 && (
           <div className="space-y-2">

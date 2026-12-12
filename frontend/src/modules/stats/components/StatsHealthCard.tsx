@@ -1,12 +1,8 @@
-import { Link } from "react-router-dom";
-import { AlertTriangle, TrendingDown } from "lucide-react";
-import { currencyIcon } from "@/utils/currencyIcon";
 import { Card } from "@/components/ui/Card";
+import { StatStrip } from "@/module-sdk";
 import { Button } from "@/components/ui/Button";
 import { TranslateFn } from "@/types/i18n";
 import { useMoney } from "@/hooks/useMoney";
-import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
-import { cn } from "@/lib/utils";
 
 type Props = {
   t: TranslateFn;
@@ -75,7 +71,6 @@ export function StatsHealthCard({
   showInventoryValue = true,
 }: Props) {
   const money = useMoney();
-  const CurrencyIcon = currencyIcon(useOrganizationCurrency());
 
   // As many tiles as are on screen — the subtitle counts them. The
   // needs-attention tile stopped depending on expiry tracking the moment
@@ -97,109 +92,88 @@ export function StatsHealthCard({
         </p>
       </div>
 
-      <div
-        className={cn(
-          "grid grid-cols-1 gap-3",
-          signalCount === 3 && "sm:grid-cols-3",
-          signalCount === 2 && "sm:grid-cols-2",
-        )}
-      >
-        {/* The number is expired + expiring + running low; the products
-            list's "needs attention" filter is those records, so the tile
-            opens what it counts rather than every record. */}
-        <Link to="/inventory/items?filter=needs-attention" className="block">
-          {/* Tint + text half of the pair (UI_GUIDELINES §1.1): the wash
-              `bg-amber-500/10` with `text-amber-500` measured 1.99:1 —
-              the colour on a 10% wash of itself. */}
-          <div className="h-full rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/20 p-4 hover:border-amber-500/50 transition-colors">
-            <div className="flex items-center gap-2 text-on-warning mb-2">
-              <AlertTriangle size={16} />
-              <p className="text-xs font-medium uppercase tracking-wide">
-                {t("stats:health.needsAttention")}
-              </p>
-            </div>
-            <p className="text-2xl font-semibold text-on-warning leading-none">
-              {needsAttentionCount}
-            </p>
-            <p className="text-xs text-on-warning/90 mt-2">
-              {t("stats:health.needsAttentionHint")}
-            </p>
-          </div>
-        </Link>
-
-        <Link to="/inventory/items?filter=low-stock" className="block">
-          <div className="h-full rounded-xl border border-primary-200 bg-primary-50 dark:bg-primary-500/10 dark:border-primary-500/20 p-4 hover:border-primary-500/50 transition-colors">
-            <div className="flex items-center gap-2 text-primary-700 dark:text-primary-500 mb-2">
-              <TrendingDown size={16} />
-              <p className="text-xs font-medium uppercase tracking-wide">
-                {t("stats:health.runningLow")}
-              </p>
-            </div>
-            <p className="text-2xl font-semibold text-primary-700 dark:text-primary-500 leading-none">
-              {lowStockCount}
-            </p>
-            {/* No opacity de-emphasis on 12px text (UI_GUIDELINES §6):
-                /90 measured 4.32:1 light / 4.35:1 dark — under AA. */}
-            <p className="text-xs text-primary-700 dark:text-primary-500 mt-2">
-              {t("stats:health.runningLowHint")}
-            </p>
-          </div>
-        </Link>
-
-        {/* The value is a business metric read off a cost ledger; the home
-            profile presets the signal off through the module's settings, and
-            an admin can flip it back. */}
-        {showInventoryValue && (
-          <div className="rounded-xl border border-accent-200 bg-accent-50 p-4">
-            <div className="flex items-center gap-2 text-accent-700 mb-2">
-              <CurrencyIcon size={16} />
-              <p className="text-xs font-medium uppercase tracking-wide">
-                {t("stats:health.totalValue")}
-              </p>
-            </div>
-            <p className="text-2xl font-semibold text-accent-700 leading-none">
-              {totalInventoryValue === null
-                ? t("stats:health.valueUnknown")
-                : money(totalInventoryValue)}
-            </p>
-            {/* /80 blended the 12px hint to 3.58:1 light / 4.38:1 dark —
-                under AA (UI_GUIDELINES §6: no opacity on small text). */}
-            <p className="text-xs text-accent-700 mt-2">
-              {totalInventoryValue === null
-                ? t("stats:health.valueUnknownHint")
-                : valueScope === "organization"
-                  ? t("stats:health.totalValueHintLedger")
-                  : t("stats:health.totalValueHint")}
-            </p>
-            {totalInventoryValue !== null && workInProgressValue > 0 && (
-              <p className="text-xs text-accent-700 mt-2">
-                {t("stats:health.workInProgress", {
-                  amount: money(workInProgressValue),
-                })}
-              </p>
-            )}
-            {totalInventoryValue !== null && unpricedItemCount > 0 && (
-              <p className="text-xs text-on-warning mt-2">
-                {t("stats:health.unpricedItems", { total: unpricedItemCount })}
-              </p>
-            )}
-            {excludedOtherCurrencyCount > 0 && (
-              <p className="text-xs text-on-warning mt-2">
-                {t("stats:costAnalysis.excludedOtherCurrency", {
-                  count: excludedOtherCurrencyCount,
-                })}
-              </p>
-            )}
-            {/* A bound on an unknown value says nothing: "Unknown" already
-                says why. */}
-            {totalInventoryValue !== null && unvaluedStockCount > 0 && (
-              <p className="text-xs text-on-warning mt-2">
-                {t("stats:health.unvaluedStock", { total: unvaluedStockCount })}
-              </p>
-            )}
-          </div>
-        )}
-      </div>
+      <StatStrip
+        items={[
+          // The number is expired + expiring + running low; the products
+          // list's "needs attention" filter is those records, so the cell
+          // opens what it counts rather than every record.
+          {
+            key: "attention",
+            label: t("stats:health.needsAttention"),
+            value: needsAttentionCount,
+            tone: "warning",
+            note: <span>{t("stats:health.needsAttentionHint")}</span>,
+            href: "/inventory/items?filter=needs-attention",
+          },
+          {
+            key: "low",
+            label: t("stats:health.runningLow"),
+            value: lowStockCount,
+            tone: "info",
+            note: <span>{t("stats:health.runningLowHint")}</span>,
+            href: "/inventory/items?filter=low-stock",
+          },
+          // The value is a business metric read off a cost ledger; the home
+          // profile presets the signal off through the module's settings, and
+          // an admin can flip it back.
+          ...(showInventoryValue
+            ? [
+                {
+                  key: "value",
+                  label: t("stats:health.totalValue"),
+                  value:
+                    totalInventoryValue === null
+                      ? t("stats:health.valueUnknown")
+                      : money(totalInventoryValue),
+                  note: (
+                    <>
+                      <span>
+                        {totalInventoryValue === null
+                          ? t("stats:health.valueUnknownHint")
+                          : valueScope === "organization"
+                            ? t("stats:health.totalValueHintLedger")
+                            : t("stats:health.totalValueHint")}
+                      </span>
+                      {totalInventoryValue !== null &&
+                        workInProgressValue > 0 && (
+                          <span>
+                            {t("stats:health.workInProgress", {
+                              amount: money(workInProgressValue),
+                            })}
+                          </span>
+                        )}
+                      {totalInventoryValue !== null &&
+                        unpricedItemCount > 0 && (
+                          <span className="text-on-warning">
+                            {t("stats:health.unpricedItems", {
+                              total: unpricedItemCount,
+                            })}
+                          </span>
+                        )}
+                      {excludedOtherCurrencyCount > 0 && (
+                        <span className="text-on-warning">
+                          {t("stats:costAnalysis.excludedOtherCurrency", {
+                            count: excludedOtherCurrencyCount,
+                          })}
+                        </span>
+                      )}
+                      {/* A bound on an unknown value says nothing: "Unknown"
+                          already says why. */}
+                      {totalInventoryValue !== null &&
+                        unvaluedStockCount > 0 && (
+                          <span className="text-on-warning">
+                            {t("stats:health.unvaluedStock", {
+                              total: unvaluedStockCount,
+                            })}
+                          </span>
+                        )}
+                    </>
+                  ),
+                },
+              ]
+            : []),
+        ]}
+      />
 
       <div className="mt-4 flex items-center justify-between gap-3">
         <p className="text-xs text-on-secondary">

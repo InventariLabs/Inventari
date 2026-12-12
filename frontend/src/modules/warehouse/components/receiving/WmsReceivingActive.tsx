@@ -17,6 +17,7 @@ import type {
 } from "@/modules/warehouse/api/documents_receiving";
 import WmsReceiveLineRow from "./WmsReceiveLineRow";
 import { shelfConfirmationState } from "../ShelfConfirmation";
+import { useScanQuantity } from "@/modules/warehouse/hooks/useScanQuantity";
 import { formatQuantityValue } from "@/utils/formatters";
 
 interface Props {
@@ -55,7 +56,6 @@ export default function WmsReceivingActive({
 }: Props) {
   const { t } = useTranslation(["warehouse", "common"]);
   const barcodeRef = useRef<HTMLInputElement>(null);
-  const [quantity, setQuantity] = useState("1");
   const [cameraOpen, setCameraOpen] = useState(false);
   // A code the camera reads takes the same path as one typed and confirmed.
   const camera = useScanCamera({ onCodeScanned: (code) => submitScan(code) });
@@ -74,6 +74,10 @@ export default function WmsReceivingActive({
 
   const nextLine = pendingLines[0];
   const unitSymbol = nextLine?.uom_symbol;
+  const quantity = useScanQuantity(
+    unitSymbol,
+    nextLine ? nextLine.expected_quantity - nextLine.received_quantity : 0,
+  );
 
   const openCamera = () => {
     // Already open and working: the camera is the answer, not another start.
@@ -93,16 +97,15 @@ export default function WmsReceivingActive({
   // typed into the field and confirmed.
   const submitScan = (scanned?: string) => {
     const barcode = (scanned ?? barcodeRef.current?.value)?.trim();
-    const qty = Number(quantity) || 1;
     if (!barcode) {
       // The field is empty: the button opens the camera instead of doing
       // nothing, and the panel itself says why a refused camera refused.
       openCamera();
       return;
     }
-    onScan(barcode, qty);
+    onScan(barcode, quantity.amount);
     if (barcodeRef.current) barcodeRef.current.value = "";
-    setQuantity("1");
+    quantity.reset();
   };
   useScannerInput(submitScan, { enabled: Boolean(nextLine) });
 
@@ -161,8 +164,8 @@ export default function WmsReceivingActive({
               <QuantityInput
                 wrapperClassName="w-24"
                 uomSymbol={unitSymbol}
-                value={quantity}
-                onChange={(e) => setQuantity(e.target.value)}
+                value={quantity.value}
+                onChange={(e) => quantity.set(e.target.value)}
                 className="rounded-xl border border-border bg-surface-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                 aria-label={t("receiving.quantity")}
                 // A scan taken while this field has the focus is still the

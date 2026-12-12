@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Undo2 } from "lucide-react";
@@ -26,18 +26,42 @@ export type SwipeExit = (
 ) => void;
 
 /**
+ * The promise to book a record outlives the card it was answered on: the toast
+ * is app-level, so a person who leaves the list and comes back still has the
+ * same Undo window. The pending cancels therefore belong to the record, not to
+ * a row instance — a rebuilt list must be able to take the earlier promise
+ * back, or two windows would close on one record and book it twice.
+ */
+const pendingExitCancels = new Map<string, () => void>();
+
+/** Takes back the pending booking for a record, if there is one. */
+function cancelPendingExit(itemId: string): void {
+  pendingExitCancels.get(itemId)?.();
+  pendingExitCancels.delete(itemId);
+}
+
+/**
  * Promise to take a record off stock, then keep the promise unless it is taken
  * back.
  *
  * The toast says what is pending, with Undo, and the booking then happens; no
- * second dialog asks once the reader has moved on.
+ * second dialog asks once the reader has moved on. The window belongs to the
+ * promise, not to the card that made it: the toast lives in the app-level
+ * toaster, so leaving the list keeps both in reach and a confirmed answer is
+ * never dropped in silence.
  */
 function scheduleUndoableExit(
   message: string,
   undoLabel: string,
   onConfirmed: () => void,
+  onSettled: () => void,
 ): () => void {
-  let undone = false;
+  let settled = false;
+  const settle = () => {
+    if (settled) return;
+    settled = true;
+    onSettled();
+  };
   let timerId: number | null = null;
   const toastId = toast.success(
     () => (
@@ -48,7 +72,7 @@ function scheduleUndoableExit(
         <span className="font-medium text-sm min-w-0">{message}</span>
         <Button
           onClick={() => {
-            undone = true;
+            settle();
             toast.dismiss(toastId);
           }}
           variant="ghost"
@@ -74,18 +98,24 @@ function scheduleUndoableExit(
 
   timerId = window.setTimeout(() => {
     timerId = null;
-    if (!undone) onConfirmed();
+    if (settled) return;
+    settle();
+    onConfirmed();
+    // The booking has happened, so the toast must not keep offering to take
+    // it back — sonner pauses its own countdown on hover, which would leave
+    // a live Undo over a record that is already booked.
+    toast.dismiss(toastId);
   }, 5000);
 
-  // The card owns this promise: the cancel travels back to whoever scheduled
-  // it, so an unmount inside the window takes the timer (and the toast that
-  // promises the booking) back instead of firing for an audience that has
-  // already left.
+  // Only Undo or a newer answer for the same record takes the promise back.
+  // Unmounting the list does not: the cancel is held by the record's entry in
+  // pendingExitCancels, not by the life of the row it was answered on.
   return () => {
     if (timerId !== null) {
       clearTimeout(timerId);
       timerId = null;
     }
+    settle();
     toast.dismiss(toastId);
   };
 }
@@ -100,32 +130,30 @@ function scheduleUndoableExit(
 export function useSwipeExit(item: Item, onSwipeExit: SwipeExit | undefined) {
   const { t } = useTranslation(["items", "common"]);
   const [asking, setAsking] = useState(false);
-  const pendingCancelRef = useRef<(() => void) | null>(null);
-
-  // A booking nobody can undo anymore must not fire for an audience that has
-  // already left.
-  useEffect(() => {
-    return () => {
-      pendingCancelRef.current?.();
-      pendingCancelRef.current = null;
-    };
-  }, []);
 
   const quantity = toAmount(item.quantity) ?? 0;
 
   const answer = (reason: SwipeExitReason) => {
     setAsking(false);
     if (!onSwipeExit) return;
-    // A second answer inside the window takes the first promise back before it
-    // is overwritten — a cancel nobody holds is a timer nobody owns.
-    pendingCancelRef.current?.();
-    pendingCancelRef.current = scheduleUndoableExit(
+    // A newer answer is the one the reader last chose, even when it lands on a
+    // card rebuilt after leaving the list: take the earlier promise for the
+    // same record back before arming this one, so both windows never close on
+    // it. The entry dies with the promise, whichever way it settles.
+    cancelPendingExit(item.id);
+    const cancel = scheduleUndoableExit(
       reason === STOCK_REASONS.USED
         ? t("items:swipeExit.usedPending", { name: item.name })
         : t("items:swipeExit.thrownPending", { name: item.name }),
       t("common:actions.undo"),
       () => onSwipeExit(item.id, quantity, reason),
+      () => {
+        if (pendingExitCancels.get(item.id) === cancel) {
+          pendingExitCancels.delete(item.id);
+        }
+      },
     );
+    pendingExitCancels.set(item.id, cancel);
   };
 
   const close = () => setAsking(false);

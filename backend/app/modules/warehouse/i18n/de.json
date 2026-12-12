@@ -1,1 +1,6 @@
-{}
+{
+  "event.document.cancelled": "Ein Beleg wurde storniert",
+  "event.document.completed": "Ein Beleg wurde abgeschlossen",
+  "event.document.confirmed": "Ein Beleg wurde bestätigt",
+  "event.document.shipped": "Ein Versand wurde mit Spediteur und Sendungsnummer abgeschlossen"
+}

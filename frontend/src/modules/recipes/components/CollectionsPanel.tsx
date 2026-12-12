@@ -1,11 +1,12 @@
 import { extractApiError } from "@/lib/errors";
-import { useCallback, useState } from "react";
+import { Fragment, useCallback, useState } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { Folder, FolderOpen, Pencil, Plus, Trash2 } from "lucide-react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/Button";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -125,8 +126,8 @@ interface CollectionsChipsProps {
   collections: RecipeCollection[];
   activeCollectionId: string | null;
   onSelect: (id: string | null) => void;
-  onOpenCreate: () => void;
-  /** Whether to offer creating one — a collection is a record like any other. */
+  manager: CollectionManager;
+  /** Whether to offer creating, renaming and deleting — all three are writes. */
   canWrite?: boolean;
   t: TFunction;
 }
@@ -135,12 +136,16 @@ interface CollectionsChipsProps {
  * Mobile-only horizontal collection chips. Rendered ABOVE the page's
  * flex row by the parent — as a flex child next to the content column it
  * collapsed the grid to zero width on phones.
+ *
+ * The selected chip carries a "⋯" menu with the collection's own rename and
+ * delete, the same record actions the desktop sidebar shows on a row: a phone
+ * has no hover to reveal them and no second surface to fall back to.
  */
 export function CollectionsChips({
   collections,
   activeCollectionId,
   onSelect,
-  onOpenCreate,
+  manager,
   canWrite = true,
   t,
 }: CollectionsChipsProps) {
@@ -168,29 +173,53 @@ export function CollectionsChips({
         {t("recipes:collections.all_recipes")}
       </Button>
       {collections.map((collection) => (
-        <Button
-          size="content"
-          key={collection.id}
-          type="button"
-          variant="outline"
-          onClick={() => onSelect(collection.id)}
-          className={cn(
-            "shrink-0 rounded-full px-3 py-1 text-xs w-auto gap-0 bg-transparent",
-            activeCollectionId === collection.id
-              ? "border-primary-500 bg-primary-50 hover:bg-primary-100 active:bg-primary-100 text-on font-medium"
-              : "border-border text-on-secondary",
+        <Fragment key={collection.id}>
+          <Button
+            size="content"
+            type="button"
+            variant="outline"
+            onClick={() => onSelect(collection.id)}
+            className={cn(
+              "shrink-0 rounded-full px-3 py-1 text-xs w-auto gap-0 bg-transparent",
+              activeCollectionId === collection.id
+                ? "border-primary-500 bg-primary-50 hover:bg-primary-100 active:bg-primary-100 text-on font-medium"
+                : "border-border text-on-secondary",
+            )}
+          >
+            {collection.icon && <span className="mr-1">{collection.icon}</span>}
+            {collection.name}
+          </Button>
+          {canWrite && activeCollectionId === collection.id && (
+            <ActionMenu
+              label={t("recipes:collections.actions_for", {
+                name: collection.name,
+              })}
+              triggerClassName="shrink-0 rounded-full border border-border"
+              actions={[
+                {
+                  id: "rename",
+                  label: t("recipes:collections.rename"),
+                  icon: <Pencil size={16} />,
+                  onSelect: () => manager.openRename(collection),
+                },
+                {
+                  id: "delete",
+                  label: t("recipes:collections.delete"),
+                  icon: <Trash2 size={16} />,
+                  destructive: true,
+                  onSelect: () => manager.setDeleteTarget(collection),
+                },
+              ]}
+            />
           )}
-        >
-          {collection.icon && <span className="mr-1">{collection.icon}</span>}
-          {collection.name}
-        </Button>
+        </Fragment>
       ))}
       {canWrite && (
         <Button
           size="content"
           type="button"
           variant="outline"
-          onClick={onOpenCreate}
+          onClick={manager.openCreate}
           className="shrink-0 rounded-full border-dashed px-3 py-1 text-xs w-auto gap-0 bg-transparent text-on-secondary"
         >
           + {t("recipes:collections.new_collection")}

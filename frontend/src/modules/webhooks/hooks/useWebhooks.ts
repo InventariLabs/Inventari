@@ -1,4 +1,5 @@
 import { keepPreviousData } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { useAppMutation } from "@/lib/api/mutationFactory";
 import { webhooksApi } from "@/modules/webhooks/api/webhooks";
 import { invalidation } from "@/lib/api/invalidation";
@@ -20,8 +21,13 @@ export function useWebhooks() {
 }
 
 export function useWebhookAvailableEvents() {
+  // The sentences come from the server in the request's language, so a
+  // language switch must make a new question: the language is in the key, and
+  // `useTranslation` subscribes this component to the change. Without both,
+  // the form kept the previous language's sentences for the whole session.
+  const { i18n } = useTranslation();
   return useModuleQuery<WebhookAvailableEvent[]>("webhooks", {
-    queryKey: queryKeys.webhooks.events,
+    queryKey: queryKeys.webhooks.events(i18n.language),
     queryFn: () => webhooksApi.getAvailableEvents(),
     staleTime: Infinity,
   });

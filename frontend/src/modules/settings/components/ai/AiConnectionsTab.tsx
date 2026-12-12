@@ -92,9 +92,10 @@ export default function AiConnectionsTab() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300 rounded-lg flex items-center justify-center">
+      {/* The button takes a line of its own where the two do not fit one. */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 flex-1 basis-60 items-center gap-3">
+          <div className="w-10 h-10 shrink-0 bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300 rounded-lg flex items-center justify-center">
             <Brain size={20} />
           </div>
           <div>

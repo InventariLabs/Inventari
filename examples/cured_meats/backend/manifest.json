@@ -1,0 +1,37 @@
+{
+  "name": "cured_meats",
+  "version": "0.1.0",
+  "inventari_min_version": "0.14.0",
+  "category": "business",
+  "display_name": "Cured meats",
+  "description": "Curing salt per kilogram of meat within the nitrite limit, a log on the batch and the label statement a cured meat carries.",
+  "icon": "Beef",
+  "module_type": "community",
+  "capabilities": [
+    "database"
+  ],
+  "requires": [
+    "maker"
+  ],
+  "permissions": [
+    {
+      "key": "cured_meats:read",
+      "label_key": "cured_meats:permissions.read",
+      "description_key": "cured_meats:permissions.readDesc",
+      "default_roles": [
+        "manager",
+        "user",
+        "viewer"
+      ]
+    },
+    {
+      "key": "cured_meats:write",
+      "label_key": "cured_meats:permissions.write",
+      "description_key": "cured_meats:permissions.writeDesc",
+      "default_roles": [
+        "manager",
+        "user"
+      ]
+    }
+  ]
+}

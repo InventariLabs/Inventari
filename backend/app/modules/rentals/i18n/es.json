@@ -1,4 +1,10 @@
 {
+  "event.rentals.booking_cancelled": "Se canceló una reserva",
+  "event.rentals.booking_created": "Se creó una reserva",
+  "event.rentals.booking_extended": "Se prorrogó una reserva hasta un final posterior",
+  "event.rentals.overdue": "Una reserva está atrasada: no se devolvió al terminar",
+  "event.rentals.picked_up": "Se entregó una reserva",
+  "event.rentals.returned": "Se devolvieron unidades de una reserva",
   "rental_asset_line_quantity": "Una línea de activo toma una unidad.",
   "rental_asset_not_bookable": "Este activo no está en el registro reservable.",
   "rental_availability_needs_target": "Elige un activo o un modelo.",

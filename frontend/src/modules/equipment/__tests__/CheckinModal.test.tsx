@@ -367,3 +367,48 @@ describe("Equipment modal scrolling", () => {
     );
   });
 });
+
+describe("CheckinModal — leaving with an answer given", () => {
+  it("closes at once while the defaults stand", async () => {
+    const onClose = vi.fn();
+    render(<CheckinModal assignment={mockAssignment} onClose={onClose} />, {
+      wrapper: createWrapper(),
+    });
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("asks before Escape throws away a typed note, and closes on Discard", async () => {
+    const onClose = vi.fn();
+    render(<CheckinModal assignment={mockAssignment} onClose={onClose} />, {
+      wrapper: createWrapper(),
+    });
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "Cracked corner" },
+    });
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("asks before Cancel throws away a chosen condition", async () => {
+    const onClose = vi.fn();
+    render(<CheckinModal assignment={mockAssignment} onClose={onClose} />, {
+      wrapper: createWrapper(),
+    });
+    fireEvent.click(screen.getByRole("radio", { name: /^damaged/i }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});

@@ -265,6 +265,10 @@ async def create_recipe(
         batch_yield_qty=data.batch_yield_qty or Decimal('1'),
         batch_yield_uom_id=data.batch_yield_uom_id,
         yield_stated=data.batch_yield_qty is not None,
+        # The loss arrives with the recipe: a line added below must see it,
+        # or a casing in a curing recipe would ask for a yield the recipe
+        # states. The validation still runs once, after every line is in.
+        expected_loss_pct=data.expected_loss_pct,
         process_steps=_normalise_process_steps(data.process_steps),
         reference_price=data.reference_price,
         is_default=is_default,
@@ -946,7 +950,10 @@ async def delete_bom_line(
     await db.delete(line)
     await db.flush()
     if recipe is not None:
-        await processing_loss.follow_expected_loss(db, organization_id, recipe)
+        # Taking a line away must not be refused by the ones still there.
+        await processing_loss.follow_expected_loss(
+            db, organization_id, recipe, keep_yield=True
+        )
         await log_recipe_change(
             db,
             organization_id,
@@ -968,7 +975,9 @@ async def update_bom_line(
     """Update a BOM line in-place (qty_per_batch / uom_id / yield_loss / notes).
 
     This is the write the journal was missing hardest: the quantity here is
-    what a run takes off the shelf, and the run reads it at completion.
+    what a run takes off the shelf, and the run reads it at completion. The
+    yield follows only an edit to the quantity, unit or yield loss: a class, a
+    freshness flag or a note leaves what the batch weighs where it was.
     """
     line = await _get_line_of_recipe(db, organization_id, recipe_id, line_id)
     before = _line_shape(line, await _uom_symbol(db, line.uom_id, organization_id))
@@ -1007,11 +1016,16 @@ async def update_bom_line(
         line.notes = data.notes
 
     await db.flush()
-    changed = _changed_fields(
-        before, _line_shape(line, await _uom_symbol(db, line.uom_id, organization_id))
-    )
+    after = _line_shape(line, await _uom_symbol(db, line.uom_id, organization_id))
+    changed = _changed_fields(before, after)
     recipe = await get_recipe(db, organization_id, recipe_id)
-    if recipe is not None:
+    # Only these three move what the batch weighs; a class, a freshness flag
+    # or a note leaves the yield alone, and a recipe holding a line nothing
+    # weighs must not be refused for an edit that changes no weight.
+    if recipe is not None and any(
+        before[field] != after[field]
+        for field in ('qty_per_batch', 'uom', 'yield_loss_pct')
+    ):
         await processing_loss.follow_expected_loss(db, organization_id, recipe)
     if changed and recipe is not None:
         await log_recipe_change(

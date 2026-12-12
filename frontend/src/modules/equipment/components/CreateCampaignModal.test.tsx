@@ -1,4 +1,5 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { MemoryRouter } from "react-router-dom";
@@ -54,7 +55,7 @@ vi.mock("@/lib/api/categories", () => ({
   categoriesApi: { getAll: vi.fn().mockResolvedValue([]) },
 }));
 
-function renderModal() {
+function renderModal(onClose = vi.fn()) {
   return render(
     <QueryClientProvider
       client={
@@ -62,7 +63,7 @@ function renderModal() {
       }
     >
       <MemoryRouter>
-        <CreateCampaignModal onClose={vi.fn()} />
+        <CreateCampaignModal onClose={onClose} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -270,5 +271,48 @@ describe("CreateCampaignModal — a narrowed attestation and its options", () =>
       screen.getByRole("button", { name: /Create attestation/i }),
     );
     expect(createMutate).not.toHaveBeenCalled();
+  });
+});
+
+describe("CreateCampaignModal — leaving a filled-in dialog", () => {
+  it("closes at once while nothing was entered", async () => {
+    const onClose = vi.fn();
+    renderModal(onClose);
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("asks before Escape throws away a typed name, and closes on Discard", async () => {
+    const onClose = vi.fn();
+    renderModal(onClose);
+    await userEvent.type(
+      screen.getByRole("textbox", { name: /attestation name/i }),
+      "Q1 audit",
+    );
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Discard" }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("asks before Cancel throws it away", async () => {
+    const onClose = vi.fn();
+    renderModal(onClose);
+    await userEvent.type(
+      screen.getByRole("textbox", { name: /attestation name/i }),
+      "Q1 audit",
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

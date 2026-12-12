@@ -51,7 +51,8 @@ const FIELD =
   /<(Input|Textarea|Select|Checkbox|DateInput|NumberInput|SearchableCombobox|LocationCombobox|RadioGroup|Switch|DynamicFieldRenderer|UnifiedFieldRenderer|MetadataFields|UnitQuantityInput|UnitPriceInput|EditableList|ProductFormContent)\b/g;
 // A call, not a mention: the evidence is read from code with comments
 // stripped, so a comment naming `setDirtyForm` proves nothing.
-const GUARD = /\b(setDirtyForm|useFormGuard|useNavLeaveGuard)\s*\(/;
+const GUARD =
+  /\b(setDirtyForm|useFormGuard|useNavLeaveGuard|useDiscardGuard)\s*\(/;
 const FIELD_BAR = 4;
 // Every directory that can hold a form. No file-name filter: a form named
 // `OrganizationSettings` or `ProbeScreen` is as much a form as `FooPage`.
@@ -169,16 +170,8 @@ const ALLOWED_BARE: Record<string, string> = {
   "src/modules/shared/components/BarcodeLabelSheet.tsx":
     "BARE: print settings for a preview — a size, copies and one switch, each starting at a default; nothing typed outlives the download, and a preset click restores the size. Recorded bare, not exempt — the palette reaches the gate over this sheet.",
   // ── Dialog forms recorded bare (the palette reaches over them) ────────
-  "src/modules/equipment/components/CheckoutModal.tsx":
-    "BARE: fields prefilled from the asset being checked out; a naive compare asks on values nobody typed. Recorded bare, not exempt — the palette reaches the gate over this dialog.",
-  "src/modules/equipment/components/CreateCampaignModal.tsx":
-    "BARE: create form on local state with no dirty tracking; arming needs its comparator. Recorded bare, not exempt — the palette reaches the gate over this dialog.",
   "src/modules/equipment/components/ImportEquipmentModal.tsx":
     "BARE: an import preview over parsed rows; the reader's work is the mapping fields, and its dirty shape is its own decision. Recorded bare, not exempt — the palette reaches the gate over this dialog.",
-  "src/modules/equipment/components/MaintenanceLogModal.tsx":
-    "BARE: log form on local state with no dirty tracking; arming needs its comparator. Recorded bare, not exempt — the palette reaches the gate over this dialog.",
-  "src/modules/equipment/components/ModelEditModal.tsx":
-    "BARE: edit form prefilled from the model; a naive compare asks on values nobody typed. Recorded bare, not exempt — the palette reaches the gate over this dialog.",
   "src/modules/inventory/components/items/BulkEditModal.tsx":
     "BARE: bulk edit over a selection, prefilled from it; a naive compare asks on values nobody typed. Recorded bare, not exempt — the palette reaches the gate over this dialog.",
   "src/modules/partners/components/PartnerFormModal.tsx":

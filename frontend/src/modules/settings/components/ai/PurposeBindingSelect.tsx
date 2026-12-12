@@ -7,7 +7,11 @@ import { NativeSelect } from "@/components/ui/NativeSelect";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { useModuleLabels } from "@/hooks/useModuleLabels";
 import { cn } from "@/lib/utils";
-import { getProviderDescriptor } from "@/modules/settings/components/ai/providers";
+import {
+  getProviderDescriptor,
+  providerName,
+} from "@/modules/settings/components/ai/providers";
+import { makeTDynamic } from "@/lib/i18nHelpers";
 import { useSetAiBinding } from "@/modules/settings/hooks/useAiConnections";
 import type { AiConnection, AiPurpose } from "@/types/ai";
 
@@ -27,8 +31,12 @@ const squash = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
  * joins it only when the name does not already say it, and the model only
  * when it is not just the name written differently.
  */
-function optionLabel(connection: AiConnection): string {
-  const provider = getProviderDescriptor(connection.provider)?.name;
+function optionLabel(
+  connection: AiConnection,
+  t: (key: string) => string,
+): string {
+  const meta = getProviderDescriptor(connection.provider);
+  const provider = meta && providerName(meta, t);
   const name = connection.name;
   const model = connection.model_name ?? "";
 
@@ -123,7 +131,7 @@ export function PurposeBindingSelect({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <p className="flex items-center gap-2 text-xs font-medium text-on-muted uppercase tracking-wide">
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-on-muted uppercase tracking-wide">
         {t(purpose.label_key, { defaultValue: purpose.key })}
         {/* Which module asked for this. The purposes read as one flat list,
             so two of them phrased alike gave no way to tell whose setting
@@ -163,7 +171,7 @@ export function PurposeBindingSelect({
         </option>
         {options.map((connection) => (
           <option key={connection.id} value={connection.id}>
-            {optionLabel(connection)}
+            {optionLabel(connection, makeTDynamic(t))}
           </option>
         ))}
       </NativeSelect>

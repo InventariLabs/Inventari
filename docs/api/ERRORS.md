@@ -505,6 +505,7 @@ apart.
 | `INGREDIENT_DEFAULTS_UNREADABLE_FILE` | The file could not be read. The import expects a .json or .csv file with one row per ingredient. |
 | `INGREDIENT_DEFAULT_NAME_HAS_NO_KEY` | A name made only of invisible characters cannot be saved. |
 | `INGREDIENT_DEFAULT_VALUE_ABOVE_CEILING` | A nutrition value of ingredient '{ingredient}' is past what can be stored — the largest is {ceiling} |
+| `INSUFFICIENT_PERMISSIONS` | You do not have permission to perform this action |
 | `INSUFFICIENT_QUANTITY` | Not enough stock to perform this action |
 | `INTERNAL_ERROR` | An internal error occurred |
 | `INVALID_API_KEY` | Invalid or expired API key |
@@ -793,8 +794,11 @@ apart.
 | `ROLE_OTHER_ORGANIZATION` | Role belongs to a different organization |
 | `SALES_CURRENCY_RATE_REQUIRED` | Give the exchange rate for {currency} |
 | `SALES_CUSTOMER_REQUIRED` | An order names a customer |
+| `SALES_IMPORT_CUSTOMER_NOT_FOUND` | No customer called "{name}" — it is matched by name |
+| `SALES_IMPORT_ORDER_SKIPPED` | This order was not made because row {row} of it cannot be read |
+| `SALES_IMPORT_PRODUCT_NOT_FOUND` | No product with the code "{value}" |
 | `SALES_LINES_REQUIRED` | An order has at least one line |
-| `SALES_LINE_IN_WAREHOUSE` | Document {document} holds these goods and cannot be changed now: {why} |
+| `SALES_LINE_IN_WAREHOUSE` | The warehouse holds these goods and they cannot be changed now: {why} |
 | `SALES_LINE_NEEDS_NAME` | A line has a name |
 | `SALES_LINE_SHIPPED` | {line} has already shipped, so its price and its quantity below what shipped cannot change |
 | `SALES_NOTHING_TO_RESERVE` | Nothing on the shelf to reserve right now |
@@ -810,7 +814,7 @@ apart.
 | `SALES_RESERVATION_REFUSED` | The goods for {line} were taken meanwhile — check the shelf and confirm again |
 | `SALES_STATE_FORBIDS` | An order that is {status} cannot be changed this way |
 | `SALES_STOCK_LINE_NEEDS_PRODUCT` | A stock line names a product |
-| `SALES_TAX_ID_REQUIRED` | Add the tax id of {name} before confirming — the warehouse document needs it |
+| `SALES_TAX_ID_REQUIRED` | Add the tax id of {name} or mark the customer as a private person before confirming — the warehouse document needs one of them |
 | `SALES_TERMS_EXIST` | This customer already has terms — reload and edit them |
 | `SEARCH_QUERY_EMPTY` | Type something to search for |
 | `SERIAL_NAMES_ONE_RECORD` | One serial number cannot name {count} records: {serial_number} |

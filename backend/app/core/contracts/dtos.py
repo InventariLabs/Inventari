@@ -10,6 +10,8 @@ the Core and the modules. Split by domain to keep file sizes manageable:
 - :mod:`._stock_dtos`      — StockQuant (a group's records summed, with
   ``available_quantity``), StockLot, ItemHistory
 - :mod:`._documents_dtos`  — ShoppingList + items, ReceiptLineFromPO
+- :mod:`._production_dtos` — label rules, recipes and batches a trade module
+  hands production
 - :mod:`._auth_dtos`       — UserContextDTO (authenticated user context)
 
 All DTOs are re-exported here for backward compatibility with the previous
@@ -86,6 +88,14 @@ from ._documents_dtos import (
     ShoppingListItemDTO,
     WorkItemDTO,
     WorkItemQueryDTO,
+)
+from ._production_dtos import (
+    BatchBaseDTO,
+    BatchInputDTO,
+    LabelRulesDTO,
+    LabelStatementDTO,
+    RecipeInputDTO,
+    RecipeLineInputDTO,
 )
 from ._stock_dtos import (
     DocumentReservationHoldDTO,
@@ -203,6 +213,12 @@ __all__ = [
     'PartnerUpdateDTO',
     'PickGroupDTO',
     'DocumentFilterDTO',
+    'BatchBaseDTO',
+    'BatchInputDTO',
+    'LabelRulesDTO',
+    'LabelStatementDTO',
+    'RecipeInputDTO',
+    'RecipeLineInputDTO',
     'PickOrderLineDTO',
     'PickOrderLocationDTO',
     'PutawayCandidateDTO',

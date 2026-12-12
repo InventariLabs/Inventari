@@ -233,6 +233,10 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
     pendingPick.current = null;
     if (visibleOptions.length > 0) handleSelect(visibleOptions[0].id);
   }, [loading, searchQuery, visibleOptions, handleSelect]);
+  // One column of names: a row without an icon keeps the icon's room beside
+  // rows that have one, and beside the "none of these" row, which always does.
+  const iconColumn =
+    (clearable && Boolean(value)) || visibleOptions.some((o) => o.icon);
   return (
     <>
       <div className="flex items-center justify-between p-3 border-b border-border shrink-0">
@@ -334,6 +338,9 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
                       : "hover:bg-surface-raised text-on-secondary",
                   )}
                 >
+                  {iconColumn && !option.icon && (
+                    <span aria-hidden="true" className="w-8 shrink-0" />
+                  )}
                   {option.icon && (
                     <div
                       className={cn(

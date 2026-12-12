@@ -294,6 +294,7 @@ def _to_read(
         output_uom_symbol=output_uom_symbol,
         planned_is_estimate=order.batches_put_in is not None,
         cancel_reason=order.cancel_reason,
+        meta_data=order.meta_data,
         produced_item_id=order.produced_item_id,
         produced_item_name=produced_item_name,
         unit_cost=(

@@ -47,10 +47,10 @@ def test_use_and_disposition_say_stock_was_taken_and_what_is_left() -> None:
     The payload carries the quantity taken; the item's own quantity is what
     remains. An automation subscribed to "used up" acted after every spoonful.
     """
-    from app.modules.webhooks.router import _EVENT_DESCRIPTIONS
+    from app.modules.webhooks.router import _describe
 
     for event_type in ('item.used', 'item.disposed'):
-        description = _EVENT_DESCRIPTIONS[event_type].lower()
+        description = _describe(event_type).lower()
         assert 'part or all' in description
         assert 'left' in description
         assert 'used up' not in description

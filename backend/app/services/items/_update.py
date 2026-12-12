@@ -430,7 +430,12 @@ async def _validate_quantity_and_currency(
     confirmed: bool = False,
     quantity_as_named: Decimal | None = None,
 ) -> UUID | None:
-    """Enforce UoM quantity precision and org currency match.
+    """Enforce UoM quantity precision, and settle the price's currency.
+
+    A price restated by this edit belongs to the organization's currency; a
+    price the edit leaves alone keeps the currency it was stored in, which
+    may be one the organization has since left. Naming a third currency is
+    refused.
 
     Returns the matched template's unit when this update names a unit of its
     own, so the caller can record a confirmed choice without reading the
@@ -478,17 +483,39 @@ async def _validate_quantity_and_currency(
             allow_open_remainder=is_open(item),
         )
 
+    # A record priced before the organization changed currency keeps the
+    # currency its price was written in: an edit that leaves the price alone
+    # is not a statement about the money. A price typed again is stated in
+    # the currency the form shows — the organization's — so the record moves
+    # to it, and a request that names neither the stored currency nor the
+    # organization's is still refused.
     new_currency = update_data.get('currency')
-    if new_currency:
-        org_currency = await db.scalar(
-            select(Organization.currency).where(Organization.id == user.organization_id)
+    currency_named = 'currency' in update_data
+    price_restated = (
+        'purchase_price' in update_data
+        and update_data['purchase_price'] != item.purchase_price
+    )
+    # A named null clears the column, the way it clears any other nullable
+    # one; it is not an invitation to infer a currency.
+    if currency_named and new_currency is None:
+        return template_uom_id
+    if new_currency is None and not price_restated:
+        return template_uom_id
+
+    org_currency = await db.scalar(
+        select(Organization.currency).where(Organization.id == user.organization_id)
+    )
+    if not org_currency:
+        return template_uom_id
+    if not currency_named:
+        update_data['currency'] = org_currency
+        return template_uom_id
+    if new_currency != org_currency and new_currency != item.currency:
+        raise ServiceRejectionError(
+            'item_currency_mismatch',
+            item_currency=new_currency,
+            organization_currency=org_currency,
         )
-        if org_currency and new_currency != org_currency:
-            raise ServiceRejectionError(
-                'item_currency_mismatch',
-                item_currency=new_currency,
-                organization_currency=org_currency,
-            )
 
     return template_uom_id
 

@@ -830,4 +830,67 @@ describe("WebhooksPage row actions", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
   });
+
+  describe("leaving the webhook sheet with typed work", () => {
+    async function openForm() {
+      server.use(
+        http.get("/api/v1/webhooks/events", () =>
+          HttpResponse.json([
+            { event_type: "item.created", description: "An item was created" },
+          ]),
+        ),
+      );
+      render(<WebhooksPage />, { wrapper: Wrapper });
+      fireEvent.click(await screen.findByTestId("webhooks-add-btn"));
+      await screen.findByRole("dialog");
+    }
+
+    it("closes at once while nothing was entered", async () => {
+      await openForm();
+
+      fireEvent.keyDown(document, { key: "Escape" });
+
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+    });
+
+    it("asks before Escape or a backdrop tap throws away a typed name", async () => {
+      await openForm();
+      fireEvent.change(screen.getByLabelText(/Name/i), {
+        target: { value: "Home Assistant" },
+      });
+
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+      await waitFor(() =>
+        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+      );
+
+      const backdrop = screen.getByRole("dialog").parentElement as HTMLElement;
+      fireEvent.mouseDown(backdrop);
+      fireEvent.click(backdrop);
+      expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+
+      expect(screen.getByLabelText(/Name/i)).toHaveValue("Home Assistant");
+    });
+
+    it("closes on Discard and drops the draft", async () => {
+      await openForm();
+      fireEvent.change(screen.getByLabelText(/Name/i), {
+        target: { value: "Home Assistant" },
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Discard" }));
+
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+      fireEvent.click(await screen.findByTestId("webhooks-add-btn"));
+      expect(await screen.findByLabelText(/Name/i)).toHaveValue("");
+    });
+  });
 });

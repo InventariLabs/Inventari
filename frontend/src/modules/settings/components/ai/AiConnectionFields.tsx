@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
@@ -14,6 +14,7 @@ import {
   PROVIDER_GROUPS,
   providerDefaults,
   providerDescriptionKey,
+  providerName,
 } from "@/modules/settings/components/ai/providers";
 import { useTestAiConnection } from "@/modules/settings/hooks/useAiConnections";
 import type { AiConnectionDraft, LlmCapability, LlmProvider } from "@/types/ai";
@@ -34,7 +35,7 @@ const LOCAL_PROVIDERS: ReadonlySet<LlmProvider> = new Set([
 ]);
 
 // A refusal can run for paragraphs. Enough of it to recognise what the model
-// said, not so much that the toast becomes the model's essay.
+// said, not so much that the message becomes the model's essay.
 const PREVIEW_CHARS = 160;
 
 const truncate = (text: string) =>
@@ -51,17 +52,23 @@ export function AiConnectionFields({
   const testConn = useTestAiConnection();
 
   /**
-   * What the last test said, kept beside the button that produced it.
+   * Why the last test failed, kept beside the button that produced it —
+   * the one place a failure is said.
    *
-   * The toast is gone in a few seconds and belongs to the whole screen; the
-   * reader who pressed Test is looking at this dialog, and a refusal that
-   * leaves nothing behind is one they press again — which, the test being a
-   * billed call, spends the organization's budget twice. Cleared as soon as
+   * The reader who pressed Test is looking at this dialog, and a refusal
+   * that leaves nothing behind is one they press again — which, the test
+   * being a billed call, spends the organization's budget twice. Cleared as soon as
    * the draft changes: the sentence described what was sent, not what is on
    * screen now.
    */
   const [refusal, setRefusal] = useState<string | null>(null);
   useEffect(() => setRefusal(null), [value]);
+  // The form scrolls inside its sheet, where a sentence under the button can
+  // land below the fold on a phone.
+  const refusalRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    refusalRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [refusal]);
 
   const canTest = LOCAL_PROVIDERS.has(value.provider) || Boolean(value.api_key);
 
@@ -109,9 +116,7 @@ export function AiConnectionFields({
         if (result.verdict === "ok") {
           toast.success(t("config.testReaderOk"));
         } else if (result.verdict === "contract_failed") {
-          const message = t("config.testReaderEmpty");
-          setRefusal(message);
-          toast.error(message);
+          setRefusal(t("config.testReaderEmpty"));
         } else {
           toast.warning(t("config.testReaderFreeTier"));
         }
@@ -129,14 +134,13 @@ export function AiConnectionFields({
       // rolling both into "connection works" is how the failure gets found
       // in the field instead of here.
       if (result.verdict === "contract_failed") {
-        const message = t("config.testContractFailed", {
-          preview: truncate(result.contract.answer_preview ?? ""),
-        });
         // A model that answered off-contract failed the test just as a
-        // refused key did, so it gets the same standing line — not only the
-        // toast that fades.
-        setRefusal(message);
-        toast.error(message);
+        // refused key did, so it gets the same standing line.
+        setRefusal(
+          t("config.testContractFailed", {
+            preview: truncate(result.contract.answer_preview ?? ""),
+          }),
+        );
         return;
       }
       if (result.verdict === "unchecked") {
@@ -174,13 +178,7 @@ export function AiConnectionFields({
       // a 429 carries the numbers the counter measured — and translates
       // them. Swallowing them here made every refusal read "check the key
       // and URL", even when the key was fine.
-      //
-      // It lands in two places on purpose: the toast is how this app reports
-      // a failed action, and the line under the button is the copy that is
-      // still there when the toast has faded.
-      const message = extractApiError(error, t("config.testFailed"));
-      setRefusal(message);
-      toast.error(message);
+      setRefusal(extractApiError(error, t("config.testFailed")));
     }
   };
 
@@ -199,7 +197,7 @@ export function AiConnectionFields({
               <optgroup key={group.id} label={t(group.labelKey)}>
                 {options.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.nameKey ? tDyn(p.nameKey) : p.name}
+                    {providerName(p, tDyn)}
                   </option>
                 ))}
               </optgroup>
@@ -316,7 +314,7 @@ export function AiConnectionFields({
         <div>
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             onClick={onTest}
             disabled={testConn.isPending}
           >
@@ -330,6 +328,7 @@ export function AiConnectionFields({
             form rather than of the screen as a whole. */}
         {refusal && (
           <p
+            ref={refusalRef}
             role="alert"
             className="text-sm text-on-danger bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-900/40 rounded-lg px-3 py-2"
           >

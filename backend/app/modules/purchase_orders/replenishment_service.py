@@ -1,12 +1,13 @@
 """Replenishment alerts and the reserve move they propose.
 
 Reads per-location ``ReorderRule`` rows and emits alerts when available
-stock at that location drops below its threshold. Before anything is
-bought, the alert looks at the reserve shelves of the same warehouse: what
-stands there, unreserved and in an active batch, is proposed as an internal
-move to the pick face, and only the part reserve cannot cover reaches a
-draft purchase order. Reserve is one pool per product and warehouse, shared
-by every alert competing for it, so a unit is counted — and promised — once.
+stock at that location — the place itself and the shelves below it — drops
+below its threshold. Before anything is bought, the alert looks at the
+reserve shelves of the same warehouse: what stands there, unreserved and in
+an active batch, is proposed as an internal move to the pick face, and only
+the part reserve cannot cover reaches a draft purchase order. Reserve is one
+pool per product and warehouse, shared by every alert competing for it, so a
+unit is counted — and promised — once.
 
 Lives in the ``purchase_orders`` module because replenishment is a
 procurement decision — and its last mile lives here too:
@@ -74,6 +75,7 @@ class _Layout:
     """The organisation's location tree, as the reserve search reads it."""
 
     locations: dict[UUID, Any]
+    parents: dict[UUID, UUID | None]
     #: Each location's top-level location: what makes two shelves one warehouse.
     roots: dict[UUID, UUID | None]
     reserve_ids: set[UUID]
@@ -81,6 +83,29 @@ class _Layout:
     def in_same_warehouse(self, first: UUID, second: UUID) -> bool:
         root = self.roots.get(first)
         return root is not None and root == self.roots.get(second)
+
+    def counts_towards(self, place_id: UUID, location_id: UUID | None) -> bool:
+        """Whether the stock on *location_id* stands at *place_id* for the count.
+
+        The place itself and every shelf below it count: a rule on a warehouse
+        covers its shelves, so goods in the building are not bought again. A
+        reserve shelf keeps its own role — its stock is drawn from as a move
+        proposal, not counted as already standing at the place.
+        """
+        if location_id is None:
+            return False
+        if location_id == place_id:
+            return True
+        if location_id in self.reserve_ids:
+            return False
+        current = self.parents.get(location_id)
+        seen: set[UUID] = set()
+        while current is not None and current not in seen:
+            if current == place_id:
+                return True
+            seen.add(current)
+            current = self.parents.get(current)
+        return False
 
 
 async def _layout_async(db: AsyncSession, org_id: UUID) -> _Layout:
@@ -116,6 +141,7 @@ async def _layout_async(db: AsyncSession, org_id: UUID) -> _Layout:
 
     return _Layout(
         locations=locations,
+        parents=parents,
         roots=roots,
         reserve_ids={
             storage_id for storage_id, row in locations.items() if _is_reserve(row)
@@ -176,19 +202,31 @@ def _free(quant: Any) -> Decimal:
 
 
 def _available_at_rule_location(
-    rule: ReorderRule, quants: list[Any], incoming: Decimal
+    rule: ReorderRule,
+    quants: list[Any],
+    incoming: dict[UUID, Decimal],
+    layout: _Layout,
 ) -> Decimal:
-    """Available stock at the rule's own location, in the product's stock unit.
+    """Available stock of the rule's place and its sub-places, in stock units.
 
-    *incoming* is what transfers have already promised into the shelf: the
-    goods are not there yet, but they are on their way and outside the
-    shortage to buy for.
+    *incoming* is what transfers have already promised into each shelf of the
+    place: the goods are not there yet, but they are on their way and outside
+    the shortage to buy for. A reserve shelf keeps its own role — its stock is
+    a move proposal, not stock already standing at the place.
     """
-    return incoming + sum(
+    place_id = rule.storage_location_id
+    return sum(
+        (
+            quantity
+            for location_id, quantity in incoming.items()
+            if layout.counts_towards(place_id, location_id)
+        ),
+        Decimal('0'),
+    ) + sum(
         (
             _free(quant)
             for quant in quants
-            if quant.location_id == rule.storage_location_id
+            if layout.counts_towards(place_id, quant.location_id)
         ),
         Decimal('0'),
     )
@@ -319,6 +357,12 @@ async def _shortages_async(
     # What it promised is outside the shortage: counted in, the
     # same proposal acted on twice would carry the stock twice.
     in_flight = await _in_flight_inbound_async(db, org_id, template_ids)
+    # The promise is keyed per destination shelf, and a rule counts every
+    # shelf of its place: group the entries by product once, then ask the
+    # layout which of them stand at the place.
+    in_flight_by_template: dict[UUID, dict[UUID, Decimal]] = {}
+    for (location_id, template_id), quantity in in_flight.items():
+        in_flight_by_template.setdefault(template_id, {})[location_id] = quantity
     # Whether a batch is past its date is a question about the organization's
     # day (TECHNICAL_DECISIONS §19): on the server's, an organization a day
     # ahead of it was offered a batch that had already gone off where it is.
@@ -343,9 +387,8 @@ async def _shortages_async(
         total_available = _available_at_rule_location(
             rule,
             quants,
-            in_flight.get(
-                (rule.storage_location_id, rule.product_template_id), Decimal('0')
-            ),
+            in_flight_by_template.get(rule.product_template_id, {}),
+            layout,
         )
         # The rule promises stock never falls below the safety stock, and
         # the form says so in every language: the threshold the alert
@@ -550,10 +593,10 @@ async def get_replenishment_alerts(
 
     Each ``ReorderRule`` defines the threshold for one
     (product, location) pair.  An alert is emitted when available
-    stock at that location falls below ``rule.min_quantity`` or below
-    ``rule.safety_stock`` — whichever stands higher, the safety stock
-    being the floor the rule promises — regardless of stock
-    elsewhere.
+    stock at that place — the location and the shelves below it — falls
+    below ``rule.min_quantity`` or below ``rule.safety_stock`` —
+    whichever stands higher, the safety stock being the floor the rule
+    promises — regardless of stock elsewhere.
 
     Returns a list of ``ReplenishmentAlertDTO`` with: reorder_rule_id,
     product_template_id, product_name, sku, storage_location_id,

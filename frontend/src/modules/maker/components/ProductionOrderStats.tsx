@@ -24,21 +24,18 @@ interface ProductionOrderStatsProps {
 }
 
 /**
- * One "label / big value / optional note" tile.
- *
- * Six of these were copy-pasted in this file, differing only in label, value,
- * icon, tone and an optional note. Kept local rather than promoted to
- * `components/ui`: `StatsOverviewCards` looks like the same idea but is a
- * structurally different component (an icon chip beside the value), so a
- * shared one would need a layout variant per caller to say less than the
- * markup does.
+ * One "label / value / optional note" tile, set like a `StatStrip` cell: the
+ * label above in sentence case, the figure below it, both left-aligned. Kept
+ * local rather than folded into `StatStrip`: a tile here carries an icon, a
+ * tone chosen at the call site and a note of its own, and the tiles sit in
+ * grids that show only the ones the run has.
  */
 function StatTile({
   label,
   children,
   icon,
   valueClass = "text-on",
-  valueSize = "text-2xl",
+  valueSize = "text-xl",
   note,
   className,
 }: {
@@ -50,14 +47,11 @@ function StatTile({
   note?: React.ReactNode;
   className?: string;
 }) {
+  const valueClasses = `${valueSize} font-semibold ${valueClass} mt-1 flex items-center gap-2`;
   return (
     <Card className={`p-4${className ? ` ${className}` : ""}`}>
-      <div className="text-xs uppercase tracking-widest text-on-muted font-medium">
-        {label}
-      </div>
-      <div
-        className={`${valueSize} font-semibold ${valueClass} mt-1 flex items-center gap-2`}
-      >
+      <div className="text-xs text-on-muted">{label}</div>
+      <div className={valueClasses}>
         {icon}
         {children}
       </div>

@@ -205,6 +205,8 @@ describe("EquipmentCategoriesPage", () => {
 
     await user.type(await openForm(), "Draft cat");
     await user.click(screen.getByRole("button", { name: "Cancel" }));
+    // A typed name is not dropped without a question.
+    await user.click(await screen.findByRole("button", { name: "Discard" }));
     await formClosed();
 
     const afterCancel = await openForm();

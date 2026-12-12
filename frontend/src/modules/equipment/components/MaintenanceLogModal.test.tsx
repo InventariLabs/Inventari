@@ -210,4 +210,44 @@ describe("MaintenanceLogModal", () => {
       expect(screen.queryByLabelText(TAKE_IN)).toBeNull();
     });
   });
+
+  describe("leaving a filled-in entry", () => {
+    it("closes at once when nothing was entered", async () => {
+      const { onClose, user } = renderModal();
+
+      await user.keyboard("{Escape}");
+
+      expect(onClose).toHaveBeenCalledOnce();
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
+
+    it("asks before Escape throws away a typed title, and closes on Discard", async () => {
+      const { onClose, user } = renderModal();
+      await user.type(screen.getByLabelText(/^Title/), "Fan cleaned");
+
+      await user.keyboard("{Escape}");
+
+      expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+
+      await user.click(screen.getByRole("button", { name: "Discard" }));
+      expect(onClose).toHaveBeenCalledOnce();
+    });
+
+    it("asks before the close button or Cancel discards it", async () => {
+      const { onClose, user } = renderModal();
+      await user.type(screen.getByLabelText(/^Title/), "Fan cleaned");
+
+      await user.click(screen.getByRole("button", { name: "Cancel" }));
+      expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Keep editing" }));
+
+      await user.click(screen.getByRole("button", { name: "Close" }));
+      expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Keep editing" }));
+
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByLabelText(/^Title/)).toHaveValue("Fan cleaned");
+    });
+  });
 });

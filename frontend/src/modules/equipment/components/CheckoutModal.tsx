@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { DateInput } from "@/components/ui/DateInput";
 import { Textarea } from "@/components/ui/Textarea";
+import { DiscardDraftDialog, useDiscardGuard } from "@/module-sdk";
 import {
   Dialog,
   DialogContent,
@@ -334,6 +335,18 @@ export function CheckoutModal({
     setForm((prev) => ({ ...prev, [field]: value }));
   };
 
+  // Whoever was picked or typed, where it goes and the notes are work: Escape,
+  // a click outside, the close button and Cancel all ask before dropping them.
+  const discard = useDiscardGuard(
+    mode !== "person" ||
+      selectedPerson !== null ||
+      Object.values(form).some((value) => value.trim() !== ""),
+    onClose,
+    asking
+      ? t("approvals.request_title")
+      : t("assignments.checkout_modal.title"),
+  );
+
   const address = useAddressMatchesDirectory({
     email: form.assigned_to_email.trim(),
     enabled: mode === "person" && !selectedPerson,
@@ -429,7 +442,7 @@ export function CheckoutModal({
   // retained: form body has min-h-0 flex-1 overflow-y-auto and the action
   // buttons sit in a footer outside it, so they hold their place on small screens.
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
+    <Dialog open onOpenChange={(o) => !o && discard.requestClose()}>
       <DialogContent
         className="w-full max-w-md sm:max-w-lg lg:max-w-xl gap-0 p-0 rounded-t-3xl sm:rounded-2xl max-h-[90vh] flex flex-col overflow-hidden"
         data-testid="checkout-modal-card"
@@ -601,7 +614,7 @@ export function CheckoutModal({
             (mode === "person" && !form.assigned_to_name.trim()) ||
             (mode === "location" && !form.checkout_location_id)
           }
-          onClose={onClose}
+          onClose={discard.requestClose}
         />
 
         {/* QuickAddLocationModal is a separate Radix Dialog; Radix manages
@@ -611,6 +624,7 @@ export function CheckoutModal({
           onClose={() => setShowAddLocation(false)}
           onCreated={(id: string) => set("checkout_location_id", id)}
         />
+        <DiscardDraftDialog {...discard.dialogProps} />
       </DialogContent>
     </Dialog>
   );

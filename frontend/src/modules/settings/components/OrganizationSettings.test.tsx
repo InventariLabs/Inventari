@@ -97,7 +97,7 @@ describe("OrganizationSettings — currency", () => {
     expect(offered).toEqual([...CURRENCY_CODES]);
   });
 
-  it("says that a changed currency does not convert what is already recorded", async () => {
+  it("says that a changed currency does not convert what is already recorded, and what happens to priced products", async () => {
     renderSettings();
 
     const select = await screen.findByDisplayValue(/^PLN/);
@@ -108,6 +108,11 @@ describe("OrganizationSettings — currency", () => {
     await waitFor(() => {
       expect(screen.getByText(/nothing is converted/i)).toBeInTheDocument();
     });
+    expect(
+      screen.getByText(
+        /A product priced before the change keeps its price in the previous currency/i,
+      ),
+    ).toBeInTheDocument();
   });
 });
 

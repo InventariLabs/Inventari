@@ -1,4 +1,10 @@
 {
+  "event.rentals.booking_cancelled": "Anulowano rezerwację",
+  "event.rentals.booking_created": "Utworzono rezerwację",
+  "event.rentals.booking_extended": "Przedłużono rezerwację na późniejszy koniec",
+  "event.rentals.overdue": "Rezerwacja jest spóźniona: sprzęt nie wrócił do jej końca",
+  "event.rentals.picked_up": "Wydano zarezerwowany sprzęt",
+  "event.rentals.returned": "Zwrócono zasoby z rezerwacji",
   "rental_asset_line_quantity": "Pozycja zasobu obejmuje jedną sztukę.",
   "rental_asset_not_bookable": "Ten zasób nie jest w rejestrze do rezerwacji.",
   "rental_availability_needs_target": "Wybierz zasób albo model.",

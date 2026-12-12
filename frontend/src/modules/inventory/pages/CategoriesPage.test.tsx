@@ -779,6 +779,8 @@ describe("CategoriesPage — Add Category opens empty", () => {
     const user = userEvent.setup();
     await user.type(await openForm(user), "Draft cat");
     await user.click(screen.getByRole("button", { name: "Cancel" }));
+    // A typed name is not dropped without a question.
+    await user.click(await screen.findByRole("button", { name: "Discard" }));
     await waitFor(() =>
       expect(screen.queryByText("Add New Category")).not.toBeInTheDocument(),
     );

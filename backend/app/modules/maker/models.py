@@ -67,6 +67,12 @@ class MakerRecipe(Base):
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+
+    #: What other modules keep on this record, one key per module
+    #: (``{'<module>': {...}}``), written through ``maker_api`` only.
+    meta_data: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
+    )
     organization_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey('organizations.id', ondelete='CASCADE'),
         nullable=False,
@@ -217,6 +223,12 @@ class BoMLine(Base):
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+
+    #: What other modules keep on this record, one key per module
+    #: (``{'<module>': {...}}``), written through ``maker_api`` only.
+    meta_data: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
+    )
     organization_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey('organizations.id', ondelete='CASCADE'),
         nullable=False,
@@ -296,6 +308,12 @@ class ProductionOrder(Base):
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+
+    #: What other modules keep on this record, one key per module
+    #: (``{'<module>': {...}}``), written through ``maker_api`` only.
+    meta_data: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
+    )
     organization_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey('organizations.id', ondelete='CASCADE'),
         nullable=False,

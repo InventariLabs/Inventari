@@ -18,7 +18,9 @@ from app.core.deps import (
     get_current_user_context,
     require_org,
 )
+from app.core.events import SystemEvent
 from app.core.exceptions import AppException, refusal_code, refusal_text
+from app.core.module_sdk import get_module_error_message
 from app.core.modules import require_module
 from app.core.public_api import core_api
 from app.modules.webhooks.models import WebhookEndpoint
@@ -88,66 +90,36 @@ router = APIRouter(
     ],
 )
 
-_EVENT_DESCRIPTIONS: dict[str, str] = {
-    'item.created': 'An item was added to inventory',
-    'item.updated': 'An item was modified',
-    'item.deleted': 'An item was removed',
-    'item.moved': 'An item was moved to another location',
-    'category.created': 'A category was created',
-    'category.updated': 'A category was modified',
-    'category.deleted': 'A category was deleted',
-    'location.created': 'A location was created',
-    'location.updated': 'A location was modified',
-    'location.deleted': 'A location was deleted',
-    'organization.created': 'An organization was created',
-    'organization.updated': 'An organization was updated',
-    'user.registered': 'A new user registered',
-    'user.joined_organization': 'A user joined the organization',
-    'user.left_organization': 'A user left the organization',
-    'module.enabled': 'A module was enabled for the organization',
-    'module.disabled': 'A module was disabled for the organization',
-    'label.scanned': 'A label was scanned',
-    # Module-contributed events. They live in the payload registry rather than
-    # `SystemEvent`, and were unreachable until the catalog covered both.
-    'recipe.created': 'A recipe was created',
-    'recipe.meal_plan_generated': 'A meal plan was generated',
-    'recipe.picking_completed': 'Ingredient picking for a recipe finished',
-    'item.used': "Stock was taken from a product, part or all; the record's quantity in the payload is what is left",
-    'item.disposed': "Stock was written off, part or all; the record's quantity in the payload is what is left",
-    'label.assigned': 'A label was assigned to an item',
-    'label.batch_generated': 'A batch of labels was generated',
-    'label.batch_exported': 'A batch of labels was exported for printing',
-    'document.confirmed': 'A document was confirmed',
-    'document.completed': 'A document was completed',
-    'document.cancelled': 'A document was cancelled',
-    'document.shipped': 'A dispatch was completed with its carrier and tracking number',
-    'equipment.checkout': 'A piece of equipment was handed out',
-    'equipment.checkin': 'A piece of equipment was returned',
-    'partner.activated': 'A partner was activated',
-    'partner.deactivated': 'A partner was deactivated',
-    'purchase_order.confirmed': 'A purchase order was confirmed',
-    'purchase_order.completed': 'A purchase order was completed',
-    'purchase_order.cancelled': 'A purchase order was cancelled',
-    'receipt.created_from_po': 'A receipt was created from a purchase order',
-}
-
-#: Which module has to be enabled for an event to ever fire. Events absent from
-#: this map come from the core and always fire. Subscribing ahead of enabling a
-#: module stays possible on purpose — the catalog marks such events rather than
-#: hiding them, so a webhook can be prepared before the module goes on.
-_EVENT_SOURCE_MODULE: dict[str, str] = {
-    'recipe': 'recipes',
-    'equipment': 'equipment',
-    'partner': 'partners',
-    'document': 'warehouse',
-    'purchase_order': 'purchase_orders',
-    'receipt': 'purchase_orders',
-}
-
 
 def _source_module(event_type: str) -> str | None:
-    """The module that emits *event_type*, or ``None`` for a core event."""
-    return _EVENT_SOURCE_MODULE.get(event_type.split('.', 1)[0])
+    """The module that has to be on for *event_type* to fire, or ``None`` for core.
+
+    The module that registered the event says so; subscribing ahead of enabling
+    it stays possible on purpose, so the catalog marks such events rather than
+    hiding them and a webhook can be prepared before the module goes on.
+    """
+    return core_api.events.event_source_module(event_type)
+
+
+_CORE_EVENT_NAMES = frozenset(event.value for event in SystemEvent)
+
+
+def _describe(event_type: str) -> str:
+    """What *event_type* is, in the reader's language.
+
+    A module's event describes itself from the module's own catalog; a core
+    event, which no module registers, from this module's. An event with neither
+    reads as its name.
+    """
+    described = core_api.events.event_description(event_type)
+    if described:
+        return described
+    if event_type in _CORE_EVENT_NAMES:
+        key = f'event.{event_type}'
+        text = get_module_error_message('webhooks', key)
+        if text != key:
+            return text
+    return event_type
 
 
 async def _module_availability_async(db: AsyncSession, org_id: UUID) -> dict[str, bool]:
@@ -157,7 +129,10 @@ async def _module_availability_async(db: AsyncSession, org_id: UUID) -> dict[str
     on — so both read one answer instead of each looping the module set.
     """
     availability: dict[str, bool] = {}
-    for module_name in set(_EVENT_SOURCE_MODULE.values()):
+    source_modules = {
+        module for name in valid_event_types() if (module := _source_module(name))
+    }
+    for module_name in source_modules:
         availability[
             module_name
         ] = await core_api.organizations.is_module_enabled_async(
@@ -253,7 +228,7 @@ async def list_available_events(
     return [
         AvailableEventResponse(
             event_type=name,
-            description=_EVENT_DESCRIPTIONS.get(name, name),
+            description=_describe(name),
             source_module=_source_module(name),
             available=availability.get(_source_module(name) or '', True),
         )

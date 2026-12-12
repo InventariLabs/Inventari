@@ -814,9 +814,14 @@ async def download_document_pdf(
 @router.delete('/documents/{doc_id}', status_code=status.HTTP_204_NO_CONTENT)
 async def delete_document(
     doc_id: UUID,
-    _: None = require_permission('warehouse:manage'),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> None:
-    await services.delete_document(db, org_id, doc_id, current_user.id)
+    await services.delete_document(
+        db,
+        org_id,
+        doc_id,
+        current_user.id,
+        may_manage=current_user.has_permission('warehouse:manage'),
+    )

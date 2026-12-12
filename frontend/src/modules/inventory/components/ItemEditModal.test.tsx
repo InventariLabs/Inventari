@@ -1260,3 +1260,84 @@ describe("ItemEditModal saved over by somebody else", () => {
     await waitFor(() => expect(sent).toEqual(['"3"', '"3"', '"4"']));
   });
 });
+
+describe("ItemEditModal after the organization's currency changed", () => {
+  const pricedInUsd = {
+    id: "1",
+    name: "Test Item",
+    quantity: "10",
+    location_id: "loc-1",
+    purchase_price: "4.310000",
+    currency: "USD",
+    added_date: "2026-01-01",
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+  };
+
+  beforeEach(() => {
+    // The organization reads PLN from the default handler; this record was
+    // priced before the change.
+    server.use(
+      http.get("/api/v1/items/:id", () => HttpResponse.json(pricedInUsd)),
+    );
+  });
+
+  it("says which currency the stored price is in, and how to move it", async () => {
+    render(<ItemEditModal itemId="1" onClose={vi.fn()} />);
+    await screen.findByDisplayValue("Test Item");
+
+    expect(
+      await screen.findByText(
+        /The saved price is in USD\. A price entered here is saved in PLN/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("saves an edit that leaves the price alone without naming the old currency", async () => {
+    let sent: Record<string, unknown> | null = null;
+    server.use(
+      http.put("/api/v1/items/:id", async ({ request }) => {
+        sent = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({ ...pricedInUsd, brand: "Bluewater" });
+      }),
+    );
+    const onClose = vi.fn();
+    render(<ItemEditModal itemId="1" onClose={onClose} />);
+    await screen.findByDisplayValue("Test Item");
+
+    fireEvent.change(screen.getByLabelText("Brand"), {
+      target: { value: "Bluewater" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Save changes/i }));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(sent).toMatchObject({ brand: "Bluewater" });
+    expect(sent).not.toHaveProperty("currency");
+  });
+
+  it("saves a price typed again without the currency of the stored one", async () => {
+    let sent: Record<string, unknown> | null = null;
+    server.use(
+      http.put("/api/v1/items/:id", async ({ request }) => {
+        sent = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({
+          ...pricedInUsd,
+          purchase_price: "19.000000",
+          currency: "PLN",
+        });
+      }),
+    );
+    const onClose = vi.fn();
+    render(<ItemEditModal itemId="1" onClose={onClose} />);
+    await screen.findByDisplayValue("Test Item");
+
+    fireEvent.change(screen.getByLabelText("Purchase price per unit"), {
+      target: { value: "19" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Save changes/i }));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(sent).toMatchObject({ purchase_price: 19 });
+    expect(sent).not.toHaveProperty("currency");
+  });
+});

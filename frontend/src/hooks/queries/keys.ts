@@ -125,7 +125,10 @@ export const queryKeys = {
 
   webhooks: {
     all: ["webhooks"] as const,
-    events: ["webhook-events"] as const,
+    /** The catalogue's sentences come from the server in the request's
+     * language, so the language is part of the key: switching it asks again
+     * instead of showing the previous language from cache. */
+    events: (language: string) => ["webhook-events", language] as const,
     /** Every endpoint's delivery pages, refreshed beside the endpoint list. */
     deliveriesAll: ["webhook-deliveries"] as const,
     deliveries: (webhookId: string, cursor: string | null) =>

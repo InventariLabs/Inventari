@@ -324,6 +324,41 @@ class TestCreateItem:
             is None
         )
 
+    def test_an_unknown_location_is_refused_by_name(
+        self,
+        mcp_tool,
+        db_session: Session,
+        mcp_write_key: str,
+    ) -> None:
+        """An id that names no location answered "Error executing tool"."""
+        result = mcp_tool(
+            mcp_write_key,
+            'create_item',
+            {'name': 'MCP Lost', 'location_id': str(uuid4())},
+        )
+
+        assert _refusal(result).startswith('LOCATION_NOT_FOUND: ')
+        assert (
+            db_session.scalars(select(Item).where(Item.name == 'MCP Lost')).first()
+            is None
+        )
+
+    def test_a_decimal_comma_is_told_to_use_a_point(
+        self,
+        mcp_tool,
+        mcp_write_key: str,
+        shelf: StorageLocation,
+    ) -> None:
+        result = mcp_tool(
+            mcp_write_key,
+            'create_item',
+            {'name': 'MCP Comma', 'quantity': '12,5', 'location_id': str(shelf.id)},
+        )
+
+        refusal = _refusal(result)
+        assert refusal.startswith('ARGUMENT_INVALID: ')
+        assert 'decimal point' in refusal
+
 
 class TestCorrectStock:
     def test_one_adjustment_movement_named_by_the_calls_uuid(

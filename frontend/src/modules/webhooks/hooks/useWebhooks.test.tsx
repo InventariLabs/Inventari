@@ -9,8 +9,10 @@ import {
   useDeleteWebhook,
   useTestWebhook,
   useUpdateWebhook,
+  useWebhookAvailableEvents,
   useWebhookDeliveries,
 } from "./useWebhooks";
+import i18n from "i18next";
 import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
 import * as modulesCtx from "@/contexts/ModulesContext";
@@ -98,6 +100,60 @@ describe("useWebhooks", () => {
       wrapper: createWrapper(),
     });
     await waitFor(() => expect(result.current.isError).toBe(true));
+  });
+});
+
+describe("useWebhookAvailableEvents", () => {
+  it("asks again in the new language when the reader switches it", async () => {
+    // The sentences are composed on the server in the request's language.
+    // The key had no language and the answer stayed fresh for the session,
+    // so switching the header PL→EN and reopening the form within it kept
+    // the Polish sentence beside English labels — the base form translated
+    // per render, and this is the regression that made the catalog's text
+    // stop following the header.
+    const asked: string[] = [];
+    server.use(
+      http.get("/api/v1/webhooks/events", ({ request }) => {
+        const language = request.headers.get("Accept-Language") ?? "en";
+        asked.push(language);
+        return HttpResponse.json([
+          {
+            event_type: "category.created",
+            description: language.startsWith("pl")
+              ? "Kategoria została utworzona"
+              : "A category was created",
+            available: true,
+            source_module: null,
+          },
+        ]);
+      }),
+    );
+
+    const wrapper = createStaleWrapper();
+    const { result } = renderHook(() => useWebhookAvailableEvents(), {
+      wrapper,
+    });
+    await waitFor(() =>
+      expect(result.current.data?.[0].description).toBe(
+        "A category was created",
+      ),
+    );
+
+    await act(async () => {
+      await i18n.changeLanguage("pl");
+    });
+    try {
+      await waitFor(() =>
+        expect(result.current.data?.[0].description).toBe(
+          "Kategoria została utworzona",
+        ),
+      );
+      expect(asked).toHaveLength(2);
+    } finally {
+      await act(async () => {
+        await i18n.changeLanguage("en");
+      });
+    }
   });
 });
 

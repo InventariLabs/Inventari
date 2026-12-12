@@ -104,7 +104,7 @@ function CurrencyTotalRow({
 }) {
   return (
     <div className="flex items-center gap-3 font-mono whitespace-nowrap justify-end">
-      <span className="text-[10px] font-medium uppercase text-on-muted w-8 text-left">
+      <span className="text-[10px] font-medium uppercase text-on-secondary w-8 text-left">
         {total.currency ?? "—"}
       </span>
       <span className="min-w-[5rem] text-right text-on-secondary tabular-nums">
@@ -249,7 +249,7 @@ function GroupMoney({
 }) {
   return (
     <span className={cn("flex flex-col items-end gap-0.5", minWidth)}>
-      <span className="text-[10px] font-sans font-medium uppercase tracking-wide text-on-muted">
+      <span className="text-[10px] font-sans font-medium uppercase tracking-wide text-on-secondary">
         {label}
       </span>
       <span
@@ -770,7 +770,7 @@ function GroupTableBody({
           <tr key={total.currency ?? "none"} className="bg-surface-raised/50">
             <td
               colSpan={leading}
-              className={`${cell} text-[10px] text-on-muted`}
+              className={`${cell} text-[10px] text-on-secondary`}
             >
               {total.currency ?? "—"}
             </td>

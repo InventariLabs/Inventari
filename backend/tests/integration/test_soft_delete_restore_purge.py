@@ -282,6 +282,84 @@ class TestRestoreItem:
             f'Expected {original_qty} after restore, got {data["quantity"]}'
         )
 
+    def test_restore_brings_back_a_used_up_record(
+        self, client, auth_headers, test_storage_location
+    ):
+        """A record deleted after its last unit was used up comes back empty.
+
+        The delete dialog promises the record returns with its quantity, its
+        place and its price. A used-up record's quantity is zero, and the zero
+        its deletion history keeps is a quantity, not a missing one: restore
+        brings the record back where it stood instead of refusing it.
+        """
+        created = client.post(
+            '/api/v1/items',
+            headers=auth_headers,
+            json={
+                'name': 'Rice',
+                'location_id': str(test_storage_location.id),
+                'quantity': 1,
+            },
+        )
+        assert created.status_code == status.HTTP_201_CREATED, created.text
+        item_id = created.json()['id']
+
+        used_up = client.patch(
+            f'/api/v1/items/{item_id}/consume',
+            headers=auth_headers,
+            json={'quantity': 1, 'reason': 'USED'},
+        )
+        assert used_up.status_code == status.HTTP_200_OK, used_up.text
+        assert Decimal(used_up.json()['quantity']) == 0
+        place = used_up.json()['location_id']
+
+        deleted = client.request(
+            'DELETE',
+            f'/api/v1/items/{item_id}',
+            headers=auth_headers,
+            json={'reason': 'TEST_DATA'},
+        )
+        assert deleted.status_code == status.HTTP_204_NO_CONTENT, deleted.text
+
+        response = client.post(f'/api/v1/items/{item_id}/restore', headers=auth_headers)
+
+        assert response.status_code == status.HTTP_200_OK, response.text
+        data = response.json()
+        assert data['is_deleted'] is False
+        assert Decimal(data['quantity']) == 0
+        assert data['location_id'] == place
+
+    def test_restore_refuses_a_history_that_does_not_say_the_quantity(
+        self, client, auth_headers, db_session, test_item
+    ):
+        """A history without a quantity is the one case restore cannot answer.
+
+        A zero is a quantity and comes back; a deletion that never wrote one
+        is refused, and the sentence says the history does not hold it.
+        """
+        client.delete(f'/api/v1/items/{test_item.id}', headers=auth_headers)
+
+        from app.models.item_history import ItemHistory
+
+        db_session.expire_all()
+        entry = db_session.scalars(
+            select(ItemHistory).where(
+                ItemHistory.item_id == test_item.id,
+                ItemHistory.action == 'DELETED',
+            )
+        ).one()
+        entry.changes = {'reason': 'LOST'}
+        db_session.commit()
+
+        response = client.post(
+            f'/api/v1/items/{test_item.id}/restore', headers=auth_headers
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST, response.text
+        detail = response.json()['detail']
+        assert detail['code'] == 'ITEM_RESTORE_QUANTITY_UNKNOWN'
+        assert 'deletion history' in detail['message']
+
     def test_restore_returns_item_to_list(
         self, client, auth_headers, db_session, test_item
     ):

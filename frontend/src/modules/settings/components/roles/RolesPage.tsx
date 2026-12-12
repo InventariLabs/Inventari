@@ -1,6 +1,6 @@
 import { extractApiError } from "@/lib/errors";
 import { TableOrCards } from "@/module-sdk";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, Loader2, Lock, Plus, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
@@ -11,6 +11,7 @@ import { QueryFailure } from "@/components/ui/QueryResult";
 import { Input } from "@/components/ui/Input";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { FormSheetFooter } from "@/components/ui/FormSheetFooter";
+import { DiscardDraftDialog, useDiscardGuard } from "@/module-sdk";
 import { useModuleLabels } from "@/hooks/useModuleLabels";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import {
@@ -74,6 +75,18 @@ export default function RolesPage() {
   const [editing, setEditing] = useState<Role | null>(null);
   const [creating, setCreating] = useState(false);
   const [newRoleName, setNewRoleName] = useState("");
+  // A name typed into the create sheet is work: Escape, the backdrop, the
+  // close button and Cancel ask before dropping it, and a discarded name
+  // does not come back the next time the sheet opens.
+  const closeCreate = useCallback(() => {
+    setCreating(false);
+    setNewRoleName("");
+  }, []);
+  const discardCreate = useDiscardGuard(
+    creating && newRoleName.trim() !== "",
+    closeCreate,
+    t("settings.rbac.createRole"),
+  );
 
   useEffect(() => {
     setHeader({
@@ -340,13 +353,13 @@ export default function RolesPage() {
       {creating && (
         <Sheet
           open
-          onClose={() => setCreating(false)}
+          onClose={discardCreate.requestClose}
           maxWidth="sm"
           aria-label={t("settings.rbac.createRole")}
         >
           <SheetHeader
             title={t("settings.rbac.createRole")}
-            onClose={() => setCreating(false)}
+            onClose={discardCreate.requestClose}
           />
           <SheetBody className="p-5">
             <label
@@ -372,9 +385,10 @@ export default function RolesPage() {
             cancelText={t("actions.cancel")}
             submitText={t("actions.create")}
             submitDisabled={!newRoleName.trim()}
-            onCancel={() => setCreating(false)}
+            onCancel={discardCreate.requestClose}
             onSubmit={(event) => void createRole(event)}
           />
+          <DiscardDraftDialog {...discardCreate.dialogProps} />
         </Sheet>
       )}
     </div>

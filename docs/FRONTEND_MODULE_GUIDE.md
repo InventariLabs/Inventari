@@ -371,6 +371,8 @@ moduleRegistry.register({
 | `storage_item_edit_modal` | Storage detail — item edit modal | `itemId`, `onClose` | Active |
 | `item_detail_extra` | Product detail page — below the movement history | `item` | Active |
 | `recipe_cook_for_stock` | Recipe detail page — the "cook a batch for stock" sheet | `open`, `onClose`, `recipe` | Active |
+| `maker_recipe_extra` | Production recipe page — below the tabs, for a trade add-on's calculator panel; the recipe's `meta_data` holds each module's own fields under its name | `recipe` | Render site only (extension point; `examples/cured_meats` registers one) |
+| `maker_batch_extra` | Production batch page — after the ingredients and stock moves, for a trade add-on's log of the batch; the batch's `meta_data` holds each module's own fields under its name | `order` | Render site only (extension point; `examples/cured_meats` registers one) |
 | `shopping_list_add_item` | Shopping list — add item modal | `listId`, `onClose`, `onSuccess` | Active |
 | `settings_ai_module_config` | Settings → AI tab | `{}` | Render site only (extension point) |
 | `settings_module_card` | App Store page (`/apps`) — standalone card | `{}` | Render site only (extension point) |

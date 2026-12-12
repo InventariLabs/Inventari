@@ -11,6 +11,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { server } from "@/test/mocks/server";
+import { onePage } from "@/test/mocks/page";
 import { withLanguage } from "@/test/mocks/i18n";
 import { toast } from "sonner";
 import {
@@ -442,9 +443,7 @@ describe("WmsPickingView", () => {
     expect(
       screen.getByText("Take the goods to C-03 · Rack C and scan its label"),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Complete picking" }),
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Complete" })).toBeDisabled();
 
     await userEvent.type(field, "SHF-B2{enter}");
     await waitFor(() =>
@@ -2013,5 +2012,61 @@ describe("a scan the dispatch does not take", () => {
       "No product has the code 0000000000000",
     );
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
+// A millilitre line reads "1000 ml"; a field starting at 1 made one tap on
+// "Scan" book a single millilitre.
+describe("WmsPickingView — the quantity a scan stands for", () => {
+  it("starts a measured line at what is still to pick, and sends it", async () => {
+    const session = buildSession();
+    session.lines[0] = {
+      ...session.lines[0],
+      expected_quantity: 1000,
+      picked_quantity: 250,
+      uom_symbol: "ml",
+    };
+    const bodies: unknown[] = [];
+    server.use(
+      http.get("/api/v1/uoms", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              id: "ml",
+              category_id: "volume",
+              name: "Millilitre",
+              symbol: "ml",
+              factor: 1,
+              rounding: 0.001,
+              is_reference: true,
+            },
+          ]),
+        ),
+      ),
+      http.post(START_PATH, () => HttpResponse.json(session)),
+      http.post(
+        `/api/v1/warehouse/documents/${DOCUMENT_ID}/picking/:sessionId/scan`,
+        async ({ request }) => {
+          bodies.push(await request.json());
+          return HttpResponse.json({
+            status: "rejected",
+            session_complete: false,
+          });
+        },
+      ),
+    );
+    render(<WmsPickingView documentId={DOCUMENT_ID} onClose={vi.fn()} />);
+
+    const quantity = await screen.findByRole("spinbutton", {
+      name: "Quantity",
+    });
+    await waitFor(() => expect(quantity).toHaveValue(750));
+    await userEvent.type(
+      screen.getByPlaceholderText("Scan barcode or type…"),
+      "1234567890123{enter}",
+    );
+
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({ quantity: 750 });
   });
 });

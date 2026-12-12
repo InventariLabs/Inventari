@@ -421,3 +421,73 @@ describe("TemplateEditorModal", () => {
     });
   });
 });
+
+describe("TemplateEditorModal — leaving with unsaved edits", () => {
+  const saved = {
+    id: "tpl-1",
+    module: "warehouse",
+    name: "My Template",
+    document_type: "STANDARD",
+    body_html: "<p>Hello</p>",
+    version: 1,
+    is_default: false,
+    created_by: null,
+    created_at: "2024-01-01T00:00:00Z",
+    updated_at: "2024-01-01T00:00:00Z",
+    source_outdated: false,
+    source_modified: false,
+  };
+
+  function open(withTemplate: boolean) {
+    const onClose = vi.fn();
+    server.use(
+      http.get("/api/v1/warehouse/templates/placeholders", () =>
+        HttpResponse.json(mockPlaceholders),
+      ),
+    );
+    render(
+      <TemplateEditorModal
+        module="warehouse"
+        template={withTemplate ? saved : undefined}
+        documentTypes={documentTypes}
+        placeholderDescriptions={[]}
+        onClose={onClose}
+      />,
+      { wrapper: createWrapper() },
+    );
+    return { onClose, user: userEvent.setup() };
+  }
+
+  it("closes at once on a template that was not changed", async () => {
+    const { onClose, user } = open(true);
+    await screen.findByDisplayValue("My Template");
+
+    await user.keyboard("{Escape}");
+
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("asks before Escape throws away an edited body, and closes on Discard", async () => {
+    const { onClose, user } = open(true);
+    await user.type(await screen.findByDisplayValue("<p>Hello</p>"), "x");
+
+    await user.keyboard("{Escape}");
+
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("asks before Cancel throws away a typed name on a new template", async () => {
+    const { onClose, user } = open(false);
+    await user.type(await screen.findByLabelText(/name/i), "Delivery note");
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});

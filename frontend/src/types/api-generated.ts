@@ -14395,6 +14395,10 @@ export interface components {
             make_fresh: boolean;
             /** Group Name */
             group_name?: string | null;
+            /** Meta Data */
+            meta_data?: {
+                [key: string]: unknown;
+            };
             /** Notes */
             notes: string | null;
             /**
@@ -16948,6 +16952,9 @@ export interface components {
             held_quantity: string;
             /** Returnable Quantity */
             returnable_quantity?: string | null;
+            /** Returnable On Shelf */
+            returnable_on_shelf?: string | null;
+            returnable_held_by?: components["schemas"]["LineRestatementSchema"] | null;
             /** Uom Id */
             uom_id: string | null;
             uom: components["schemas"]["UomInfoDTO"] | null;
@@ -20775,6 +20782,23 @@ export interface components {
             goods_available?: string | null;
             /** Locked Reason */
             locked_reason?: string | null;
+        };
+        /**
+         * LineRestatementSchema
+         * @description A document that already restates part of a line and holds its ceiling.
+         */
+        LineRestatementSchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            /** Type */
+            type: string;
+            /** Status */
+            status: string;
         };
         /** LineSchema */
         LineSchema: {
@@ -26507,6 +26531,10 @@ export interface components {
             planned_is_estimate: boolean;
             /** Cancel Reason */
             cancel_reason?: string | null;
+            /** Meta Data */
+            meta_data?: {
+                [key: string]: unknown;
+            };
             /** Produced Item Id */
             produced_item_id?: string | null;
             /** Produced Item Name */
@@ -28122,6 +28150,10 @@ export interface components {
              * @enum {string}
              */
             consumption_rule: "ALLOW" | "WARN" | "BLOCK";
+            /** Meta Data */
+            meta_data?: {
+                [key: string]: unknown;
+            };
             /** Is Default */
             is_default: boolean;
             /** Source Recipe Id */
@@ -28770,6 +28802,10 @@ export interface components {
              * @enum {string}
              */
             consumption_rule: "ALLOW" | "WARN" | "BLOCK";
+            /** Meta Data */
+            meta_data?: {
+                [key: string]: unknown;
+            };
             /** Is Default */
             is_default: boolean;
             /** Source Recipe Id */

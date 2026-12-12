@@ -47,8 +47,6 @@
     "active_assignments": "Empruntés",
     "in_maintenance": "En maintenance",
     "retired": "Retiré",
-    "warrantyAlertsCount_one": "{{count}} garantie bientôt échue",
-    "warrantyAlertsCount_other": "{{count}} garanties bientôt échues",
     "add_asset": "Ajouter un actif",
     "attention": {
       "heading_one": "{{count}} actif demande votre attention",

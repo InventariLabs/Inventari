@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Sheet } from "@/components/ui/Sheet";
+import { DiscardDraftDialog, useDiscardGuard } from "@/module-sdk";
 import {
   useCreateTemplate,
   useUpdateTemplate,
@@ -154,6 +155,25 @@ function HtmlBodyField({
   );
 }
 
+/** Whether the editor holds anything the saved template (or an empty one) does not. */
+function differsFromOpening(
+  draft: {
+    name: string;
+    docType: string;
+    bodyHtml: string;
+    isDefault: boolean;
+  },
+  template: DocumentTemplate | undefined,
+  firstType: string | undefined,
+): boolean {
+  return (
+    draft.name !== (template?.name ?? "") ||
+    draft.docType !== (template?.document_type ?? firstType ?? "DEFAULT") ||
+    draft.bodyHtml !== (template?.body_html ?? "") ||
+    draft.isDefault !== (template?.is_default ?? false)
+  );
+}
+
 export function TemplateEditorModal({
   module,
   template,
@@ -185,6 +205,21 @@ export function TemplateEditorModal({
   const [bodyError, setBodyError] = useState<string | undefined>(undefined);
 
   const isEdit = Boolean(template);
+  // The HTML body is the work: Escape, a click outside, the close button and
+  // Cancel ask before dropping what was typed. An edit opens filled in, so it
+  // counts against the saved template, not against empty.
+  const title = isEdit
+    ? t("common:templates.edit", "Edit template")
+    : t("common:templates.create", "Create template");
+  const discard = useDiscardGuard(
+    differsFromOpening(
+      { name, docType, bodyHtml, isDefault },
+      template,
+      documentTypes[0]?.value,
+    ),
+    onClose,
+    title,
+  );
   const isPending = createMutation.isPending || updateMutation.isPending;
 
   const handleSubmit = () => {
@@ -227,7 +262,7 @@ export function TemplateEditorModal({
   return (
     <Sheet
       open
-      onClose={onClose}
+      onClose={discard.requestClose}
       maxWidth="3xl"
       aria-labelledby="template-editor-title"
     >
@@ -237,14 +272,12 @@ export function TemplateEditorModal({
             id="template-editor-title"
             className="text-lg font-semibold text-on"
           >
-            {isEdit
-              ? t("common:templates.edit", "Edit template")
-              : t("common:templates.create", "Create template")}
+            {title}
           </h2>
           <Button
             variant="ghost"
             size="icon"
-            onClick={onClose}
+            onClick={discard.requestClose}
             aria-label={t("common:actions.close")}
             className="text-on-muted hover:text-on text-xl"
           >
@@ -387,7 +420,11 @@ export function TemplateEditorModal({
         </div>
 
         <div className="flex justify-end gap-2 p-4 border-t border-border">
-          <Button variant="outline" onClick={onClose} disabled={isPending}>
+          <Button
+            variant="outline"
+            onClick={discard.requestClose}
+            disabled={isPending}
+          >
             {t("common:actions.cancel", "Cancel")}
           </Button>
           <Button
@@ -401,6 +438,7 @@ export function TemplateEditorModal({
                 : t("common:templates.create", "Create template")}
           </Button>
         </div>
+        <DiscardDraftDialog {...discard.dialogProps} />
       </>
     </Sheet>
   );

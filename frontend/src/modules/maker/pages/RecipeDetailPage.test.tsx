@@ -7,6 +7,11 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import RecipeDetailPage from "./RecipeDetailPage";
 import type { MakerRecipe } from "@/modules/maker/types/maker";
+import {
+  moduleRegistry,
+  slotComponent,
+  type SlotDataMap,
+} from "@/lib/moduleRegistry";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -49,11 +54,12 @@ vi.mock("@/modules/maker/hooks/useRecipes", () => ({
 
 // Purchasing is off in these tests: the shortage notice's order button is
 // the other flow, covered where that notice is tested.
+const modulesOn = vi.hoisted(() => ({ list: [] as string[] }));
 vi.mock("@/contexts/ModulesContext", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/contexts/ModulesContext")>()),
   useModules: () => ({
     isModuleEnabled: () => false,
-    enabledModules: [],
+    enabledModules: modulesOn.list,
     isLoading: false,
   }),
 }));
@@ -309,5 +315,48 @@ describe("RecipeDetailPage — whether a batch was ever made", () => {
     expect(
       screen.getByRole("button", { name: "Try again" }),
     ).toBeInTheDocument();
+  });
+});
+
+// What fills the slot is a trade add-on's; stood in for here so the file tests
+// the mount point and what it hands over.
+function CuringPanel({ data }: { data: SlotDataMap["maker_recipe_extra"] }) {
+  const own = data.recipe.meta_data?.cured_meats as
+    { nitrite_ppm?: number } | undefined;
+  return (
+    <p data-testid="curing-panel">
+      {data.recipe.name}: {own?.nitrite_ppm} ppm
+    </p>
+  );
+}
+
+moduleRegistry.register({
+  name: "cured_meats",
+  routes: [],
+  slots: [
+    { slot: "maker_recipe_extra", component: slotComponent(CuringPanel) },
+  ],
+});
+
+describe("RecipeDetailPage — a trade add-on's panel", () => {
+  it("draws the add-on's panel with the recipe and the fields it keeps on it", () => {
+    modulesOn.list = ["cured_meats"];
+    currentRecipe = {
+      ...baseRecipe,
+      meta_data: { cured_meats: { nitrite_ppm: 120 } },
+    };
+    renderPage();
+
+    expect(screen.getByTestId("curing-panel")).toHaveTextContent(
+      "Jar of jam: 120 ppm",
+    );
+  });
+
+  it("draws nothing while the add-on is off for the organization", () => {
+    modulesOn.list = [];
+    currentRecipe = { ...baseRecipe };
+    renderPage();
+
+    expect(screen.queryByTestId("curing-panel")).not.toBeInTheDocument();
   });
 });

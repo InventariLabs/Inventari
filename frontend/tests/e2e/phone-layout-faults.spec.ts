@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures/auth";
+import { test, expect } from "./fixtures/camera";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { ApiHelper } from "./helpers/api";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
@@ -44,6 +44,64 @@ function expectInsideViewport(
   expect(box!.x + box!.width, `${label} ends on screen`).toBeLessThanOrEqual(
     width,
   );
+}
+
+/**
+ * The scan screen's More sheet stands over the scanner in every camera state,
+ * and every link in it can be tapped. The scan page fills the phone's screen
+ * but keeps the module bar visible, so it sits one layer under that bar; a
+ * page at the bar's layer, or above it, takes the tap meant for the sheet.
+ * `elementFromPoint` is the proof a class name cannot give: at each link's
+ * centre the topmost element has to be the link, not the scanner's panel.
+ *
+ * The other full-screen surfaces are checked and need no such rule: the
+ * warehouse document scan and the label scan are ordinary pages inside the
+ * shell's scrolling content, CookingMode, FinishedScreen and CommandPalette
+ * cover the bar at `--z-fullscreen`, and every sheet and dialog portals to the
+ * body above both. The scan page is the only page that shares the phone bar.
+ */
+async function expectMoreSheetAboveScanner(page: Page) {
+  const more = page.getByRole("button", { name: "More" });
+  await expect(more).toBeVisible({ timeout: 15000 });
+  await more.click();
+  await expect(more).toHaveAttribute("aria-expanded", "true");
+
+  // Two navigation landmarks share the label: the desktop module band, which
+  // is hidden at this width, and the phone bar. The More button names the one
+  // whose sheet opened.
+  const nav = page
+    .locator('nav[aria-label="Module navigation"]')
+    .filter({ has: more });
+  const sheet = nav.locator(":scope > div").first();
+  const links = sheet.getByRole("link");
+  const count = await links.count();
+  expect(count, "the More sheet lists links").toBeGreaterThan(0);
+
+  for (let i = 0; i < count; i++) {
+    const link = links.nth(i);
+    // The sheet scrolls its own list, so each link is brought into view
+    // before its centre is tested; a covered link still reports "visible".
+    await link.scrollIntoViewIfNeeded();
+    const name = (await link.innerText()).replace(/\s+/g, " ").trim();
+    const label = name || `link ${i + 1}`;
+    expectInsideViewport(await link.boundingBox(), `the More sheet's ${label}`);
+    expect(
+      await link.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        const top = document.elementFromPoint(
+          rect.left + rect.width / 2,
+          rect.top + rect.height / 2,
+        );
+        return top !== null && (top === element || element.contains(top));
+      }),
+      `${label} is the topmost element, not the scanner`,
+    ).toBe(true);
+  }
+
+  const labels = sheet.getByRole("link", { name: "Labels", exact: true });
+  await expect(labels).toBeVisible();
+  await labels.click();
+  await expect(page).toHaveURL(/\/inventory\/labels$/);
 }
 
 /**
@@ -308,25 +366,70 @@ test.describe("Phone layout — six visible faults", () => {
     await page.setViewportSize({ width: WIDTH, height: 844 });
   });
 
-  test("the scan screen's More sheet opens above it and its links are tappable", async ({
+  test("the scan screen's More sheet opens above a running camera", async ({
+    page,
+    authenticatedPage,
+    camera: _camera,
+  }) => {
+    void authenticatedPage;
+    await page.goto("/inventory/scan");
+    await expect(page.locator("#qr-reader video")).toBeVisible({
+      timeout: 15000,
+    });
+    await expectMoreSheetAboveScanner(page);
+  });
+
+  test("the scan screen's More sheet opens above a blocked camera", async ({
     page,
     authenticatedPage,
   }) => {
     void authenticatedPage;
+    // The QA phone meets the sheet in this state: the camera is refused, and
+    // the error panel is the element that takes the sheet's tap when the
+    // scanner paints over it.
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "mediaDevices", {
+        configurable: true,
+        value: {
+          getUserMedia: () =>
+            Promise.reject(
+              new DOMException("Permission denied", "NotAllowedError"),
+            ),
+          enumerateDevices: async () => [
+            {
+              deviceId: "blocked",
+              kind: "videoinput",
+              label: "Blocked camera",
+              groupId: "blocked",
+            },
+          ],
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        },
+      });
+    });
     await page.goto("/inventory/scan");
-    const more = page.getByRole("button", { name: "More" });
-    await expect(more).toBeVisible({ timeout: 15000 });
-    await more.click();
+    await expect(
+      page.getByRole("heading", { name: "Camera error" }),
+    ).toBeVisible({ timeout: 15000 });
+    await expectMoreSheetAboveScanner(page);
+  });
 
-    // A sheet link that lies under the scanner still reports "visible"; only
-    // an action click proves the sheet is on top. Playwright refuses to click
-    // a control whose centre is covered.
-    const labels = page.getByRole("link", { name: "Labels", exact: true });
-    await expect(labels).toBeVisible();
-    const box = await labels.boundingBox();
-    expectInsideViewport(box, "the More sheet's Labels link");
-    await labels.click();
-    await expect(page).toHaveURL(/\/inventory\/labels$/);
+  test("the scan screen's More sheet opens above a camera that is not started", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    void authenticatedPage;
+    // A wide screen waits for the reader to start the camera; narrowing the
+    // window after the page has rendered keeps that state at the phone's
+    // width, where the module bar appears.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/inventory/scan");
+    await expect(
+      page.getByRole("heading", { name: "Desktop Mode" }),
+    ).toBeVisible({ timeout: 15000 });
+    await page.setViewportSize({ width: WIDTH, height: 844 });
+    await expectMoreSheetAboveScanner(page);
   });
 
   test("the label pool shows an in-use and an archived row's actions inside 390 px", async ({

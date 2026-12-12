@@ -10,6 +10,9 @@ Public entry points:
 
 from ._base import EventPayload, EventValidationError, TenantEventPayload
 from ._payloads import (
+    BatchFinishedPayload,
+    BatchPortionAddedPayload,
+    BatchStartedPayload,
     CategoryCreatedPayload,
     CategoryDeletedPayload,
     CategoryUpdatedPayload,
@@ -37,6 +40,9 @@ from ._payloads import (
     RecipeCreatedPayload,
     RecipeMealPlanGeneratedPayload,
     RecipePickingCompletedPayload,
+    RentalBookingExtendedPayload,
+    RentalBookingPayload,
+    RentalUnitsPayload,
     SalesOrderCancelledPayload,
     SalesOrderConfirmedPayload,
     StorageCreatedPayload,
@@ -47,7 +53,9 @@ from ._payloads import (
 )
 from ._registry import (
     EVENT_PAYLOAD_TYPES,
+    event_description_key,
     event_owner,
+    event_source_module,
     get_payload_type,
     is_core_event,
     register_payload,
@@ -57,6 +65,9 @@ from ._registry import (
 
 __all__ = [
     'EVENT_PAYLOAD_TYPES',
+    'BatchFinishedPayload',
+    'BatchPortionAddedPayload',
+    'BatchStartedPayload',
     'CategoryCreatedPayload',
     'CategoryDeletedPayload',
     'CategoryUpdatedPayload',
@@ -91,12 +102,17 @@ __all__ = [
     'TenantEventPayload',
     'UserJoinedOrgPayload',
     'UserLeftOrgPayload',
+    'event_description_key',
     'event_owner',
+    'event_source_module',
     'get_payload_type',
     'is_core_event',
     'RecipeCreatedPayload',
     'RecipeMealPlanGeneratedPayload',
     'RecipePickingCompletedPayload',
+    'RentalBookingExtendedPayload',
+    'RentalBookingPayload',
+    'RentalUnitsPayload',
     'register_payload',
     'registered_payloads',
     'validate_event_payload',

@@ -612,6 +612,28 @@ warehouse", walks it file by file. The test suite installs it the way a
 community module is installed and drives those contributions through the
 warehouse, so the example keeps working as long as those seams do.
 
+Production opens the same kind of door for a trade's own work. With
+`"requires": ["maker"]` a module reaches `app.modules.maker.maker_api` and gets:
+
+- two screen slots, `maker_recipe_extra` on the recipe page and
+  `maker_batch_extra` on the batch page;
+- the events `maker.batch_started`, `maker.portion_added` and
+  `maker.batch_finished`, carrying what went in, what came out and the loss;
+- its own fields on a recipe, a recipe line and a batch, kept under the module's
+  key of `meta_data` (`set_module_data_async`, `get_module_data_async`) and
+  returned by the REST reads;
+- label rules for its products, through `register_label_rules`: the order of the
+  ingredient list, statements added after it, ingredients left out;
+- `create_recipe_async` and `create_batch_async`, which make a recipe with its
+  lines and a batch sized from a base ingredient under the same checks as the
+  screens.
+
+Stock posting, costing and batch numbering stay production's: an add-on never
+posts stock itself. [`examples/cured_meats`](examples/cured_meats/README.md)
+uses all of them: curing salt per kilogram of meat kept on the recipe, a batch
+sized from the meat on the scale, a log on the batch and the statement a cured
+meat's label carries. The test suite installs it like a community module.
+
 ### Contribution Points
 
 Backend contribution points are registered via `contribution_registry.register(point, contribution)` inside `register_contributions()`.

@@ -256,7 +256,7 @@
     "generateCodeLabel": "Gerar código",
     "noCodeWarning": "Nenhum código de local definido — a leitura não funcionará para este local.",
     "archive": "Arquivar",
-    "archiveTitle": "Arquivar local",
+    "archiveTitle": "Arquivar o local “{{name}}”",
     "archiveConfirmEmpty": "Isso oculta o local das listas e dos seletores. Os produtos não são excluídos.",
     "archiveConfirmItems": "Este local contém produtos. Escolha para onde movê-los — ao arquivar, eles são realocados para lá.",
     "archiveConfirmUnknown": "Não foi possível verificar o que este local contém. Se ele contiver algo, escolha para onde movê-lo — caso contrário, o arquivamento será recusado.",

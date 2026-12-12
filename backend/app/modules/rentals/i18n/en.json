@@ -1,4 +1,10 @@
 {
+  "event.rentals.booking_cancelled": "A booking was cancelled",
+  "event.rentals.booking_created": "A booking was made",
+  "event.rentals.booking_extended": "A booking was extended to a later end",
+  "event.rentals.overdue": "A booking became overdue: it was not returned by its end",
+  "event.rentals.picked_up": "A booking was handed out",
+  "event.rentals.returned": "Units of a booking were returned",
   "rental_asset_line_quantity": "A unit line takes one unit.",
   "rental_asset_not_bookable": "This asset is not in the bookable register.",
   "rental_availability_needs_target": "Choose a unit or a model.",

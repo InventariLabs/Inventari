@@ -88,6 +88,7 @@ export function ShelfSelect({
   onChange,
   wrapperClassName,
   placeholder,
+  except,
 }: {
   value: string | null;
   /** The shelf this line's plan sends its goods to, so it can sit at the
@@ -100,6 +101,8 @@ export function ShelfSelect({
    *  phone's card names its shelf itself, and the plan's jargon is no
    *  choice for the person holding the box. */
   placeholder?: string;
+  /** Places this pick leaves out of the offer. */
+  except?: ReadonlyArray<string>;
 }) {
   const { t } = useTranslation("warehouse");
   const [typed, setTyped] = useState("");
@@ -141,7 +144,7 @@ export function ShelfSelect({
   const rows = [
     ...lead,
     ...offered.filter((option) => !leadIds.has(option.id)),
-  ];
+  ].filter((option) => !except?.includes(option.id));
 
   return (
     <>

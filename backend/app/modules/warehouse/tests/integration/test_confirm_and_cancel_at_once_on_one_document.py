@@ -499,7 +499,9 @@ async def test_a_delete_racing_a_confirm_leaves_the_confirmed_document(
 
     async def go_delete(session: AsyncSession) -> None:
         _WHO.set('reader')
-        await crud.delete_document(session, shelf.org_id, doc_id, shelf.user_id)
+        await crud.delete_document(
+            session, shelf.org_id, doc_id, shelf.user_id, may_manage=False
+        )
 
     async def go_confirm(session: AsyncSession) -> Any:
         return await _confirm(session, shelf, doc_id)

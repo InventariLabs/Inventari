@@ -219,8 +219,10 @@ interface CompositionRowProps {
 
 /**
  * One row of a composition card: icon, name, bar, count. Below `sm` the bar
- * takes a line of its own under the name; above it, the bar sits between the
- * name and the count. An empty row keeps its track, so a zero reads as a
+ * takes a line of its own under the name; above it, the bar sits beside the
+ * name and the count follows the bar's own end. The bar stops at a readable
+ * length: stretched across a wide card it put the count a screen away from
+ * the name it belongs to. An empty row keeps its track, so a zero reads as a
  * zero and not as a gap in the card.
  */
 export function CompositionRow({
@@ -234,24 +236,24 @@ export function CompositionRow({
   ariaLabel,
 }: CompositionRowProps) {
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5">
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-raised text-on-secondary">
         <DynamicIcon name={icon} size={16} />
       </span>
-      <div className="min-w-0 flex-1 sm:w-48 sm:flex-none">
+      <div className="min-w-0 flex-1 sm:w-56 sm:flex-none lg:w-80">
         {href ? (
           <Link
             to={href}
-            className="block truncate text-sm font-semibold text-on hover:underline py-3 md:py-1"
+            className="row-name block text-sm font-semibold text-on hover:underline py-3 md:py-1"
           >
             {name}
           </Link>
         ) : (
-          <p className="truncate text-sm font-semibold text-on">{name}</p>
+          <p className="row-name text-sm font-semibold text-on">{name}</p>
         )}
         {meta && <p className="text-xs text-on-muted">{meta}</p>}
       </div>
-      <div className="order-last basis-full sm:order-none sm:basis-0 sm:flex-1">
+      <div className="order-last basis-full sm:order-none sm:max-w-sm sm:basis-0 sm:flex-1">
         {count > 0 ? (
           <CompositionBar
             count={count}
@@ -266,7 +268,7 @@ export function CompositionRow({
           />
         )}
       </div>
-      <span className="min-w-8 shrink-0 text-right text-sm tabular-nums text-on">
+      <span className="min-w-10 shrink-0 text-right text-sm font-medium tabular-nums text-on">
         {count}
       </span>
     </li>

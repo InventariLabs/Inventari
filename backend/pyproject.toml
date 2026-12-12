@@ -798,6 +798,11 @@ ignore_names = [
     # "*/migrations/*" is excluded above (app/core/autogenerate_scope.py).
     "include_object",
     "load_model_metadata",
+    # The production module's creation door for add-ons (maker_api): the
+    # callers are modules outside this tree (examples/cured_meats and trade
+    # add-ons) and the tests, which are excluded above.
+    "create_recipe_async",
+    "create_batch_async",
     # Used from app/models/item.py — models are excluded from the vulture
     # scan, so these look orphaned although production code calls them.
     "quantity_as_weight",
@@ -853,9 +858,12 @@ ignore_names = [
     # exclude above covers, only the assignment sits in a scanned service.
     "reversed_by_id",
     "reversed_by_number",
-    # The same, on a line: what a return can still take, stamped by the
-    # document read and serialized by ``DocumentLineSchema``.
+    # The same, on a line: what a return can still take, what the shelf still
+    # holds and which document already restates it — stamped by the document
+    # read and serialized by ``DocumentLineSchema``.
     "returnable_quantity",
+    "returnable_on_shelf",
+    "returnable_held_by",
     # A production line's own cost basis, written when the line is created
     # and again when a closing correction re-rates it
     # (production_service.py). The ingredients page reads it from the API

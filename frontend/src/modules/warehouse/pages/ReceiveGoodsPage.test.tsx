@@ -2814,6 +2814,8 @@ describe("ReceiveGoodsPage", () => {
         name: "How many arrived: Cane Sugar",
       });
       expect(count).toHaveValue(1);
+      // A number alone does not say a piece from a kilogram.
+      expect(count.parentElement).toHaveTextContent("pcs.");
       // The stepper's buttons step by the unit, which this test does not
       // load; the number typed between them is the same count.
       expect(

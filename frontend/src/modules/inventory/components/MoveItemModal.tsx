@@ -64,7 +64,9 @@ export function MoveItemModal({
             onSuccess();
           },
           onError: (error: unknown) => {
-            toast.error(extractApiError(error, "Failed to move item"));
+            toast.error(
+              extractApiError(error, t("items:quickActions.moveFailed")),
+            );
           },
         },
       ),

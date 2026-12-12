@@ -28,8 +28,8 @@ const SEVERITY_DOT: Record<AttentionSeverity, string> = {
   info: "bg-gray-500",
 };
 
-// The row sits on the amber tint, so its coloured text uses the `text-on-*`
-// half of each pair (UI_GUIDELINES §1.1) and needs no `dark:` override.
+// Coloured row text uses the `text-on-*` half of each pair (UI_GUIDELINES
+// §1.1) and needs no `dark:` override.
 const SEVERITY_TEXT: Record<AttentionSeverity, string> = {
   expired: "text-on-danger",
   expiring: "text-on-warning",
@@ -106,6 +106,13 @@ interface AttentionCardProps {
    * shows the rest here. Without it the rest is the link's to show.
    */
   showAllLabel?: string;
+  /**
+   * How many records the heading counts. A capped list, or a product whose
+   * records fell outside it, can leave the card holding fewer rows than the
+   * heading names; the card then says so instead of leaving the number to
+   * speak for rows that are not under it.
+   */
+  totalCount?: number;
 }
 
 /**
@@ -124,6 +131,7 @@ export function AttentionCard({
   actions,
   maxItems = 5,
   showAllLabel,
+  totalCount,
 }: AttentionCardProps) {
   const { t } = useTranslation("common");
   const [showAll, setShowAll] = useState(false);
@@ -164,7 +172,7 @@ export function AttentionCard({
   }
 
   return (
-    <Card className={cn("p-4 sm:px-5", busy && "border-amber-100 bg-amber-50")}>
+    <Card className="p-4 sm:px-5">
       {busy && (
         <StatusLine
           icon={
@@ -175,7 +183,7 @@ export function AttentionCard({
             />
           }
           heading={unavailable?.partialLabel ?? attentionLabel}
-          headingClassName="text-on-warning"
+          headingClassName="text-on"
           summary={summary}
           link={{ label: linkLabel, href: linkHref }}
           actions={actions}
@@ -205,7 +213,7 @@ export function AttentionCard({
         </div>
       )}
       {busy && (
-        <ul className="mt-2 divide-y divide-amber-100">
+        <ul className="mt-3 divide-y divide-border border-t border-border">
           {rows.map((item) => (
             <AttentionRow key={item.id} item={item} />
           ))}
@@ -220,6 +228,14 @@ export function AttentionCard({
         >
           {showAllLabel}
         </Button>
+      )}
+      {busy && totalCount != null && sorted.length < totalCount && (
+        <p className="mt-1 text-xs text-on-secondary">
+          {t("dashboard.attention.cardShown", {
+            shown: sorted.length,
+            count: totalCount,
+          })}
+        </p>
       )}
     </Card>
   );

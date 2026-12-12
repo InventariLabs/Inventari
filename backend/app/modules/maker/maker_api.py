@@ -14,11 +14,29 @@ from uuid import UUID
 from sqlalchemy import and_
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import UserContextDTO, WorkItemDTO, WorkItemQueryDTO
+from app.core.contracts import (
+    BatchInputDTO,
+    RecipeInputDTO,
+    UserContextDTO,
+    WorkItemDTO,
+    WorkItemQueryDTO,
+)
+from app.core.exceptions import ServiceRejectionError
 from app.core.public_api import core_api
 
-from . import bom_service, cost_breakdown, labelling, production_service
+from . import (
+    bom_service,
+    cost_breakdown,
+    ingredient_run,
+    labelling,
+    module_data,
+    production_service,
+    recipe_service,
+)
 from ._schemas_breakdown import CostBreakdownResponse
+from ._schemas_production import ProductionOrderCreate
+from ._schemas_recipes import BoMLineCreateForRecipe, RecipeCreate
+from .label_rules import LabelRulesProvider, register_label_rules
 from .models import BoMLine, ProductionOrder, ProductionOrderLine
 
 
@@ -272,6 +290,169 @@ class MakerAPI:
         """
         return await production_service.complete_production(
             db, organization_id, order_id, user, actual_qty=actual_qty
+        )
+
+    def register_label_rules(self, module: str, provider: LabelRulesProvider) -> None:
+        """Say how your module's products are labelled.
+
+        *provider* receives the session, the organization and a made
+        product's template id, and answers a ``LabelRulesDTO`` — the order of
+        the ingredient list, the recipe lines left off it, the statements
+        added after it — or None for a product that is not yours. Production
+        composes the label with it everywhere a label is composed: the recipe
+        page, the printed label, ``label_text_async``. The provider is asked
+        only while *module* is enabled for the organization; registering the
+        same name again replaces it.
+        """
+        register_label_rules(module, provider)
+
+    async def create_recipe_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        user: UserContextDTO,
+        recipe: RecipeInputDTO,
+    ) -> UUID:
+        """Create a recipe with its ingredient lines; the id of the recipe.
+
+        The same service the recipe screen uses, so a line is refused on the
+        same grounds (a product that is not the organization's, a unit that
+        does not convert, an ingredient listed twice, a loop) and a refusal
+        leaves no recipe behind. The module's own fields in each
+        ``meta_data`` are kept under its name (:meth:`set_module_data_async`).
+        Flushes; the caller's transaction commits.
+        """
+        created = await recipe_service.create_recipe(
+            db,
+            organization_id,
+            RecipeCreate(
+                output_template_id=recipe.output_template_id,
+                name=recipe.name,
+                batch_yield_qty=recipe.batch_yield_qty,
+                batch_yield_uom_id=recipe.batch_yield_uom_id,
+                expected_loss_pct=recipe.expected_loss_pct,
+                is_default=recipe.is_default,
+                lines=[
+                    BoMLineCreateForRecipe(
+                        **line.model_dump(exclude={'meta_data'}),
+                    )
+                    for line in recipe.lines
+                ],
+            ),
+            user,
+        )
+        for module, values in recipe.meta_data.items():
+            await module_data.set_module_data_async(
+                db, organization_id, 'recipe', created.id, module, values
+            )
+        written = {line.child_template_id: line.id for line in created.lines}
+        for line in recipe.lines:
+            for module, values in line.meta_data.items():
+                await module_data.set_module_data_async(
+                    db,
+                    organization_id,
+                    'recipe_line',
+                    written[line.child_template_id],
+                    module,
+                    values,
+                )
+        return created.id
+
+    async def create_batch_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        user: UserContextDTO,
+        batch: BatchInputDTO,
+    ) -> UUID:
+        """Create a batch (a draft production run); the id of the batch.
+
+        Sized by ``planned_qty`` of the product, or by ``base``: the recipe
+        is scaled so that ingredient is as much as stated and the other lines
+        follow (``ingredient_run.stated_from_base``). Checked as the screen
+        checks a draft, the organization's shortage strategy included: a
+        shortage the strategy warns about is raised as the screen's warning
+        unless ``confirm_shortage`` answers it. Starting and finishing the
+        batch stay production's — a module never posts stock itself.
+        Flushes; the caller's transaction commits.
+        """
+        from_ingredients = None
+        if batch.base is not None:
+            recipe = (
+                await recipe_service.get_recipe(db, organization_id, batch.recipe_id)
+                if batch.recipe_id is not None
+                else await bom_service.find_default_recipe(
+                    db, organization_id, batch.output_template_id
+                )
+            )
+            if recipe is None:
+                raise ServiceRejectionError('production_no_recipe')
+            from_ingredients = await ingredient_run.stated_from_base(
+                db,
+                organization_id,
+                recipe,
+                batch.base.template_id,
+                batch.base.qty,
+                batch.base.uom_id,
+            )
+        created = await production_service.create_order(
+            db,
+            organization_id,
+            ProductionOrderCreate(
+                output_template_id=batch.output_template_id,
+                recipe_id=batch.recipe_id,
+                planned_qty=batch.planned_qty,
+                from_ingredients=from_ingredients,
+                output_location_id=batch.output_location_id,
+                production_date=batch.production_date,
+                notes=batch.notes,
+                output_lot_name=batch.output_lot_name,
+                confirm_shortage=batch.confirm_shortage,
+            ),
+            user,
+        )
+        for module, values in batch.meta_data.items():
+            await module_data.set_module_data_async(
+                db, organization_id, 'batch', created.id, module, values
+            )
+        return created.id
+
+    async def set_module_data_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        kind: module_data.DataKind,
+        record_id: UUID,
+        module: str,
+        values: dict[str, object],
+    ) -> None:
+        """Keep your module's own fields on a recipe, a recipe line or a batch.
+
+        *kind* is ``'recipe'``, ``'recipe_line'`` or ``'batch'``. The fields
+        are stored under *module* in the record's ``meta_data``, replacing
+        what the module kept there before; empty *values* remove the key.
+        Other modules' keys stay as they are, and production gains no table.
+        Flushes; the caller's transaction commits.
+        """
+        await module_data.set_module_data_async(
+            db, organization_id, kind, record_id, module, values
+        )
+
+    async def get_module_data_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        kind: module_data.DataKind,
+        record_id: UUID,
+        module: str,
+    ) -> dict[str, object]:
+        """What your module kept on the record; empty when it kept nothing.
+
+        The recipe, line and batch reads of the REST API carry every module's
+        fields in ``meta_data`` too.
+        """
+        return await module_data.get_module_data_async(
+            db, organization_id, kind, record_id, module
         )
 
     async def label_text_async(

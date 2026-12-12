@@ -177,9 +177,8 @@ async def restore_item(
             user_id=user.id,
         )
 
-    # Read the pre-deletion quantity from the DELETED history entry
-    # instead of hardcoding 1. delete_item stores old_quantity there.
-    restore_qty = Decimal('1')
+    # Read the pre-deletion quantity from the DELETED history entry.
+    # delete_item stores old_quantity there.
     deleted_entry = await db.execute(
         select(ItemHistory.changes)
         .where(
@@ -190,15 +189,17 @@ async def restore_item(
         .limit(1)
     )
     changes_row = deleted_entry.first()
-    if changes_row and changes_row[0]:
-        # A number in rows written before the history kept its digits as
-        # text, a string since; Decimal reads both the same.
-        old_qty = changes_row[0].get('old_quantity')
-        restore_qty = Decimal(str(old_qty)) if old_qty is not None else Decimal('0')
-        if restore_qty <= 0:
-            raise ServiceRejectionError('item_restore_quantity_unknown')
-    else:
+    changes = changes_row[0] if changes_row else None
+
+    # A number in rows written before the history kept its digits as
+    # text, a string since; Decimal reads both the same. Zero is the
+    # quantity a used-up record held when it was archived, and it comes
+    # back as that quantity: only a history that does not name one is
+    # refused.
+    old_qty = changes.get('old_quantity') if changes else None
+    if old_qty is None:
         raise ServiceRejectionError('item_restore_quantity_unknown')
+    restore_qty = Decimal(str(old_qty))
 
     deleted_reason = item.deletion_reason
     item.is_deleted = False

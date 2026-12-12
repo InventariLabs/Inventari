@@ -1,0 +1,31 @@
+{
+  "calculator": {
+    "title": "Pökelsalz",
+    "base": "Fleisch auf der Waage",
+    "saltPerKg": "Pökelsalz pro kg Fleisch (g)",
+    "meatKg": "Fleisch (kg)",
+    "result": "{{salt}} g Pökelsalz für {{kg}} kg Fleisch",
+    "save": "Speichern",
+    "saved": "Im Rezept gespeichert.",
+    "saveFailed": "Die Einstellungen wurden nicht gespeichert. Versuchen Sie es erneut.",
+    "limit": "Höchstens {{limit}} g pro kg hält das zugesetzte Nitrit im EU-Grenzwert."
+  },
+  "log": {
+    "title": "Pökelprotokoll",
+    "empty": "Noch nichts protokolliert.",
+    "temperature": "Temperatur (°C)",
+    "note": "Notiz",
+    "add": "Messwert hinzufügen",
+    "addFailed": "Der Messwert wurde nicht gespeichert. Versuchen Sie es erneut.",
+    "portion_added": "Portion hinzugefügt: {{qty}}",
+    "batch_finished": "Abgeschlossen: {{out}} ergeben",
+    "batch_started": "Gestartet",
+    "reading": "Messwert: {{temperature}} °C"
+  },
+  "permissions": {
+    "read": "Pökeldaten ansehen",
+    "readDesc": "Die Pökeleinstellungen der Rezepte und das Protokoll einer Charge sehen.",
+    "write": "Pökeldaten ändern",
+    "writeDesc": "Das Pökelsalz in einem Rezept festlegen und Messwerte ins Chargenprotokoll schreiben."
+  }
+}

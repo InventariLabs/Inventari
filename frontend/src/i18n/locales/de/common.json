@@ -251,7 +251,7 @@
         "rejectConfirm": "{{email}} verschwindet aus der Warteschlange. Die Person kann den Zugang erneut anfragen.",
         "rejected": "Anfrage abgelehnt"
       },
-      "currencyChangeWarning": "Bereits erfasste Beträge behalten ihre Zahlen — es wird nichts umgerechnet.",
+      "currencyChangeWarning": "Bereits erfasste Beträge behalten ihre Zahlen — es wird nichts umgerechnet. Ein vor der Änderung bepreistes Produkt behält seinen Preis in der bisherigen Währung, bis Sie es öffnen und den Preis erneut in der neuen Währung eingeben.",
       "timezone": "Zeitzone",
       "timezoneHint": "Wann ein Tag für Mindesthaltbarkeitszeiträume, Inventarperioden und Berichte beginnt — die Uhr der Organisation, nicht die des Servers.",
       "loadFailed": "Die Organisation konnte nicht geladen werden",
@@ -1175,8 +1175,11 @@
       "expired": "abgelaufen am {{date}} · {{quantity}}",
       "expiring": "läuft ab am {{date}} · {{quantity}}",
       "low": "niedriger Bestand · {{quantity}} (Minimum {{minimum}})",
+      "lowStock": "niedriger Bestand",
       "out": "nichts mehr da · Minimum {{minimum}}",
       "summaryInAll": "Insgesamt: {{summary}}",
+      "cardShown_one": "{{shown}} von {{count}} Datensatz auf dieser Karte",
+      "cardShown_other": "{{shown}} von {{count}} Datensätzen auf dieser Karte",
       "showAll_one": "Alle {{count}} anzeigen",
       "showAll_other": "Alle {{count}} anzeigen"
     },

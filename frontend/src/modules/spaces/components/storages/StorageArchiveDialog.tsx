@@ -9,16 +9,20 @@
  */
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useEnabledModulesOptional } from "@/contexts/ModulesContext";
 import { getEveryPage } from "@/lib/api/client";
+import { invalidation } from "@/lib/api/invalidation";
 import { storagesApi } from "@/lib/api/storages";
 import { LocationTargetPicker } from "./LocationTargetPicker";
 
 interface Props {
   open: boolean;
   storageId: string;
+  /** Named in the title: the question says which place it is about. */
+  name: string;
   /**
    * How many locations stand directly inside. They are not archived with
    * their parent — they stay in the lists, at the top level — and the confirm
@@ -32,11 +36,13 @@ interface Props {
 export function StorageArchiveDialog({
   open,
   storageId,
+  name,
   subLocations = 0,
   onOpenChange,
   onArchived,
 }: Props) {
   const { t } = useTranslation(["locations", "common"]);
+  const queryClient = useQueryClient();
   // Putaway rules are the warehouse module's catalogue. Without that module
   // there is no catalogue to ask about, and the question went out anyway —
   // a 404 swallowed by the `.catch` below, once per opened dialog.
@@ -130,6 +136,10 @@ export function StorageArchiveDialog({
     setIsPending(true);
     try {
       await storagesApi.archive(storageId, targetId ?? undefined);
+      // The tree is a cache of its own, and the place has just left every
+      // list and picker it feeds. Refreshing only the list the dialog was
+      // opened from left the archived place on the tree until a reload.
+      invalidation.storages(queryClient, storageId);
       toast.success(t("locations:messages.storageArchived"));
       onOpenChange(false);
       onArchived();
@@ -141,7 +151,7 @@ export function StorageArchiveDialog({
   return (
     <ConfirmDialog
       open={open}
-      title={t("locations:edit.archiveTitle")}
+      title={t("locations:edit.archiveTitle", { name })}
       // The second sentence answers the question the first one raises: an
       // operation offered as the alternative to deletion has to say whether
       // it can be taken back, and where from.

@@ -12,6 +12,7 @@ import { EmojiPicker } from "@/components/ui/EmojiPicker";
 import { ColorSwatchPicker } from "@/components/ui/ColorSwatchPicker";
 import { SearchableCombobox } from "@/components/ui/SearchableCombobox";
 import { Sheet } from "@/components/ui/Sheet";
+import { DiscardDraftDialog, useDiscardGuard } from "@/module-sdk";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { categoryGroupLabel } from "@/modules/inventory/utils/categoryGroups";
 import { RemovalStrategyChoice } from "./RemovalStrategyChoice";
@@ -136,6 +137,16 @@ function CategoryForm({
     initialFormData(editingCategory),
   );
 
+  // The name, group, symbol, colour and fields are work: Escape, a tap on the
+  // backdrop, the close button and Cancel ask before dropping them. An edit
+  // opens filled in, so it counts against the saved category.
+  const discard = useDiscardGuard(
+    JSON.stringify(formData) !==
+      JSON.stringify(initialFormData(editingCategory)),
+    onClose,
+    editingCategory ? t("modal.titleEdit") : t("modal.titleAdd"),
+  );
+
   const createCategoryMutation = useCreateCategory();
   const updateCategoryMutation = useUpdateCategory();
 
@@ -181,7 +192,7 @@ function CategoryForm({
   return (
     <Sheet
       open
-      onClose={onClose}
+      onClose={discard.requestClose}
       backdropOpacity={60}
       aria-labelledby={titleId}
     >
@@ -192,7 +203,7 @@ function CategoryForm({
         <Button
           variant="ghost"
           size="icon"
-          onClick={onClose}
+          onClick={discard.requestClose}
           aria-label={t("common:actions.close")}
         >
           <X size={18} />
@@ -355,7 +366,7 @@ function CategoryForm({
       </div>
 
       <div className="flex items-center justify-end gap-2 border-t bg-surface p-5">
-        <Button variant="outline" onClick={onClose}>
+        <Button variant="outline" onClick={discard.requestClose}>
           {t("actions.cancel", { ns: "common" })}
         </Button>
         <Button onClick={handleSave} disabled={!formData.name || isPending}>
@@ -369,6 +380,7 @@ function CategoryForm({
           <span>{t("actions.save", { ns: "common" })}</span>
         </Button>
       </div>
+      <DiscardDraftDialog {...discard.dialogProps} />
     </Sheet>
   );
 }

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -244,6 +244,8 @@ class RecipeRead(BaseModel):
     process_steps: list[ProcessStep] | None
     reference_price: Decimal | None
     consumption_rule: ConsumptionRule = 'WARN'
+    #: What other modules keep on this record, one key per module.
+    meta_data: dict[str, Any] = Field(default_factory=dict)
 
     @field_validator('process_steps', mode='before')
     @classmethod

@@ -97,15 +97,19 @@ describe("mergeAttention", () => {
 });
 
 describe("groupAttention", () => {
-  it("leaves short stock to the products list, which has a row per product", () => {
-    // A threshold belongs to the product, and a product used up has no
-    // shelf record to group: its row comes from the products list.
+  it("gives every counted record a row, a short one included", () => {
+    // A threshold belongs to the product, but the heading counts the
+    // product's records and the card names each of them: a product kept as
+    // two cartons is two counted records, and a record that is dated too is
+    // still one record.
     const groups = groupAttention([
       { item: item("peas-a", "freezer", "peas"), kind: "low" },
       { item: item("peas-b", "basement", "peas"), kind: "low" },
       { item: item("milk", "fridge"), kind: "expired" },
     ]);
     expect(groups.map((g) => [g.kind, g.items.map((i) => i.id)])).toEqual([
+      ["low", ["peas-a"]],
+      ["low", ["peas-b"]],
       ["expired", ["milk"]],
     ]);
   });

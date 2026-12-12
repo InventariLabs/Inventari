@@ -442,6 +442,43 @@ describe("DocumentImportModal", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("keeps the pasted sheet in the box when its analysis fails", async () => {
+    // A refused sheet is still the reader's to correct: the text and the Parse
+    // button stay as they were left, so nothing has to be copied again.
+    renderModal();
+    fireEvent.mouseDown(
+      screen.getByRole("tab", { name: /paste from clipboard/i }),
+    );
+    const text = "nazwa\tilosc\nMąka\t2";
+    fireEvent.change(
+      screen.getByRole("textbox", { name: /paste from clipboard/i }),
+      { target: { value: text } },
+    );
+
+    post.mockRejectedValueOnce(new Error("nope"));
+    fireEvent.click(screen.getByRole("button", { name: "Parse" }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("Failed to parse pasted text"),
+    );
+    expect(
+      screen.getByRole("textbox", { name: /paste from clipboard/i }),
+    ).toHaveValue(text);
+    expect(screen.getByRole("button", { name: "Parse" })).toBeEnabled();
+
+    post.mockResolvedValueOnce({
+      data: {
+        headers: ["nazwa", "ilosc"],
+        preview_rows: [{ nazwa: "Mąka", ilosc: 2 }],
+        total_rows: 1,
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Parse" }));
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+    expect(post.mock.calls[1][0]).toBe("/warehouse/import/parse-paste");
+    expect(post.mock.calls[1][1]).toEqual({ text });
+  });
+
   it("hides the stub offer from an account without items:write", async () => {
     // Founding templates is items:write work; the modal does not offer a
     // checkbox the backend would refuse.

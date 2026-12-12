@@ -36,6 +36,60 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The small Net, Tax and Gross labels on the warehouse register's grouped
+  cards are dark enough to read on a phone.
+- Places and put-away: reversing a receipt or a move now says what it does
+  to the stock; scanning a line counted in millilitres, kilograms or another
+  measure starts at what is still expected instead of 1; put-away no longer
+  offers the receiving area as a destination and says what failed; the phone
+  receiving counter shows its unit; long location names wrap on the overview,
+  in the location tree and in the move window; and the archive question names
+  the location.
+- AI connections: a failed connection test is reported once, beside the
+  button, the custom provider is named in your language, and the screen fits
+  a phone. A failed product move or removal is also reported in your language.
+- MCP tools: a number written with a decimal comma is told to use a point, and
+  `create_item` with an unknown location answers `LOCATION_NOT_FOUND`.
+- A recipe collection can be renamed or deleted from a phone: the chip row
+  above the recipes offers both on the selected collection, with the same
+  confirmation as the desktop sidebar.
+- A module that serves a WebSocket endpoint now runs under its own name,
+  exactly as its ordinary endpoints do. It can no longer read another
+  module's settings or secrets or speak in that module's event namespace; a
+  module the repository ships keeps the access it had.
+- A product swiped off the phone list as used up or thrown away is still
+  booked when you leave the list before the Undo window ends; only Undo takes
+  it back. The toast says what is pending and stays with you on the next
+  screen, and answering the same product again before the window ends replaces
+  the earlier answer instead of booking both, even if you left the list in
+  between.
+- Archiving a location from its dialog takes it out of the location tree at
+  once, and restoring one from the archive puts it back there, instead of
+  leaving the tree on its old state until the page is reloaded.
+- A correction no longer offers to take back more than it can apply: a
+  receipt line's ceiling is what its record still holds less what a draft
+  correction already claims from it, and when a line offers less than it
+  executed the correction window says why, naming the draft correction that
+  already holds part of it. A correction refused when applied can now be
+  deleted by the member who wrote it, instead of keeping the line out of
+  reach until a manager removes the draft.
+- A product priced before the organization changed currency can be edited
+  again. An edit that leaves the price alone keeps the price and the currency
+  it was written in; the product sheet says which currency that is, and a
+  price entered again is saved in the organization's current currency. The
+  currency warning in Settings says what happens to priced products.
+- A form in a sheet or dialog no longer throws away what you typed when you
+  press Escape, tap beside it or press close: it asks first, and an untouched
+  form still closes at once. This covers a role's permissions and the new-role
+  name, an API key, a webhook, an AI connection, and in equipment the
+  maintenance entry, check-out, check-in, bulk return, model edit, new
+  attestation, category and document template forms.
+- On the inventory overview, the attention card now names every record its
+  heading counts — a short product kept as several cartons is a row per
+  record — offers the rows past the fifth on the card (*Show all 7*), and
+  says when the card holds fewer rows than the heading counts, so a number
+  no longer stands over rows that are not under it and a short product is
+  not left out.
 - In Polish and the other languages that write a decimal comma, an
   ingredient's price, a recipe's processing loss, what a batch made and what
   it used now show and take the comma while you type.
@@ -51,8 +105,18 @@ says what the release does rather than what changed since them.
 - A batch refused for missing stock now says "finish", as its button does,
   and why it is refused although "Already made" accepts the same shortage.
 - A new recipe in Production says, while you type what you are making, that
-  the name still has to be picked from the list or added there. On a phone
-  each ingredient's quantity, unit and remove button share one row.
+  the name still has to be picked from the list or added there. Adding an
+  ingredient the recipe already lists says so instead of doing nothing, and
+  on a phone each ingredient's quantity, unit and remove button share one row.
+- A recipe whose yield nobody stated no longer counts a batch out of only the
+  ingredients that can be weighed: when another ingredient's weight is
+  unknown, Production asks how much a batch makes instead of planning a run
+  from a short weight. A recipe that states its yield or its processing loss,
+  or whose output is counted in pieces, still takes a casing or a jar that has
+  no weight; changing a group, a freshness flag or a note on a line leaves the
+  yield where it was instead of asking for it again.
+- The production plan keeps the previous and next period arrows beside the
+  date range on a phone, even for a week that spans two months.
 - Smaller repairs: the unit conversion tables line up column under column;
   "Packaging" in Polish and "Peanuts" in the allergen list are no longer
   broken or cut; the ingredient name field shows the same focus ring as the
@@ -163,6 +227,11 @@ says what the release does rather than what changed since them.
   thirty seconds for as long as it stayed open, because the refusal reached
   the browser as a dropped connection; the tab now reads the refusal, stops
   asking, and reconnects by itself once the session is restored.
+- An archived product that was used up before it was deleted can be restored.
+  It comes back to the place it stood in with quantity zero, as the delete
+  dialog promises, instead of being refused as if its deletion history held
+  no quantity.
+
 #### Accounts and access
 
 - A temporary account lock now starts a fresh allowance when it runs out:
@@ -203,9 +272,32 @@ says what the release does rather than what changed since them.
 - A scan into a dispatch names the stock record the draw would take first: an
   opened pack before a sealed one. The scan sheet's reserved figure follows
   the same order, sitting on the record a draw would take last.
+- A reorder rule set on a warehouse or a zone now counts the stock on the
+  shelves below it, so an alert no longer offers to buy goods that already
+  stand in that building and the quantity it says is available matches what
+  the place holds. A reserve shelf below still fills the place as an internal
+  move first.
+- A pasted sheet whose analysis fails stays in the import box as it was left:
+  a row refused for a mistake can be corrected there and analyzed again,
+  instead of the reader having to copy the whole sheet from its source once
+  more.
+- A partner's turnover and last activity now count only completed documents:
+  a confirmed document or one still waiting for approval adds nothing until
+  its goods actually arrive or leave, so an issued delivery no longer reads
+  together with an order that was never sent. The document count beside them
+  keeps listing every document that has left draft unless it was cancelled.
 
 ### Added
 
+- Rentals announce what happens to a booking, so a webhook, a calendar or a
+  chat can follow it: `rentals.booking_created`, `rentals.booking_cancelled`,
+  `rentals.booking_extended` (with the old and the new end),
+  `rentals.picked_up`, `rentals.returned` (with each unit's condition) and
+  `rentals.overdue`, sent once, when a handed-out booking first runs past its
+  end. Each names the booking, its window, its borrower (never the e-mail) and
+  its lines; a hand-out and a return also name the units. The webhook form
+  offers them in all six languages and marks them unavailable while Rentals is
+  off. `equipment.checkout` and `equipment.checkin` still fire for each unit.
 - A module's `manifest.json` takes `"not_released": true` for a module that
   ships in the code but is not part of a release yet. On an instance that does
   not set `ALLOW_UNRELEASED_MODULES` (the default, and the production compose)
@@ -216,6 +308,26 @@ says what the release does rather than what changed since them.
   the CI workflow turn the setting on. Changes to a module with the mark are
   listed under *Not yet released* in this file until the module's last step
   removes the mark. See `MODULES_GUIDE.md`.
+- A module describes its own events to the webhook catalog.
+  `core_api.events.register_payload` takes an optional third argument, the key
+  of a sentence in the module's own i18n catalog; the catalog and the webhook
+  form show that sentence in the reader's language, and mark the event
+  unavailable, with an endpoint listening only to it shown as silent, while
+  the registering module is off. An event registered without one still shows
+  its name and can still be subscribed to. Existing calls keep working. The
+  scaffold's notes and the module guide say that a module's manifest
+  permissions are what an API key can be given.
+- **For module authors**: Production opens entry points for a trade's own
+  add-ons. A module that lists `maker` under `requires` can draw a panel on the
+  recipe page and a section on the batch page (`maker_recipe_extra`,
+  `maker_batch_extra`); hear `maker.batch_started`, `maker.portion_added` and
+  `maker.batch_finished`, with what went in, what came out and the loss; keep
+  its own fields on a recipe, a recipe line and a batch (the REST reads return
+  them as `meta_data`); supply label rules for its products; and create a
+  recipe with its lines, or a batch sized from a base ingredient, under the
+  same checks as the screens. Stock posting, costing and batch numbering stay
+  with Production. `examples/cured_meats` is a worked example. The upgrade
+  adds a `meta_data` column to three Production tables.
 - The frontend module SDK exports `Table` and `Th` for a list's table and its
   sortable headings, `TableOrCards` for the switch to cards on a phone, and
   `useFilteredList` for search, filters and page held in the address.
@@ -345,6 +457,16 @@ says what the release does rather than what changed since them.
 - A receiving scan that carries another lot or expiry date than its line
   already holds is kept as a further lot of the line. It used to be added to
   the quantity, and the lot and date it carried were dropped.
+- The overview pages of the modules read as one product. The figures at the
+  top of Equipment, Statistics and a stock take's report are one ruled strip
+  with the label above the number and everything aligned left, instead of
+  grey boxes with centred captions, coloured tints and icons. The "needs
+  attention" list on the Inventory and Equipment overviews is a plain card
+  with coloured dots, not a yellow slab, and the Equipment overview no longer
+  repeats its warranty and maintenance counts in two banners under the strip.
+  The bars of "My locations" and "Fleet by category" stop at a readable
+  length with the count right beside them, instead of running across the whole
+  card with the number at the far edge.
 
 ## v0.14.0 - 2026-12-09
 

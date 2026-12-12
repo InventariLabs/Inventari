@@ -4,5 +4,8 @@
   "ingredient.not_in_recipe": "This product is not an ingredient of this recipe",
   "picking.session_not_found": "Picking session not found",
   "picking.already_active": "There is already an active picking session for this recipe",
-  "picking.already_picked": "{name} has already been picked"
+  "picking.already_picked": "{name} has already been picked",
+  "event.recipe.created": "A recipe was created",
+  "event.recipe.meal_plan_generated": "A meal plan was generated",
+  "event.recipe.picking_completed": "Ingredient picking for a recipe finished"
 }

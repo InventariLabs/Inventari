@@ -334,6 +334,15 @@ class DocumentTracking(BaseModel):
     lines: list[DocumentLineTracking] = Field(default_factory=list)
 
 
+class LineRestatementSchema(BaseModel):
+    """A document that already restates part of a line and holds its ceiling."""
+
+    id: UUID
+    number: str
+    type: str
+    status: str
+
+
 class DocumentLineSchema(BaseModel):
     id: UUID
     document_id: UUID
@@ -350,10 +359,20 @@ class DocumentLineSchema(BaseModel):
     #: ``DocumentLine.held_quantity``.
     held_quantity: Decimal
     #: What a return of this line can still take back: ``done_quantity`` less
-    #: what corrections and returns, drafts included, already took. Set only
-    #: when one document is read, and only once it is completed — ``None``
-    #: elsewhere, where nothing can be returned yet.
+    #: what corrections and returns, drafts included, already took, and — on
+    #: a receipt — no more than the line's record holds less what those
+    #: restatements not yet applied still claim. Set only when one document is
+    #: read, and only once it is completed — ``None`` elsewhere, where nothing
+    #: can be returned yet.
     returnable_quantity: Decimal | None = None
+    #: What the line's record holds, in the line's own unit, when the shelf —
+    #: less what the restatements not yet applied still claim — is what caps
+    #: ``returnable_quantity`` below ``done_quantity``.
+    returnable_on_shelf: Decimal | None = None
+    #: The document whose restatement already takes part of this line — a
+    #: draft holds it until it is applied or deleted, so the correction
+    #: window can say why it offers less than the line executed.
+    returnable_held_by: LineRestatementSchema | None = None
     uom_id: UUID | None
     uom: UomInfoDTO | None
     batch_number: str | None

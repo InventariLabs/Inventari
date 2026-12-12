@@ -285,6 +285,26 @@ describe("RecipeNewPage", () => {
     expect(create).not.toHaveBeenCalled();
   });
 
+  it("says an ingredient is already in the recipe instead of dropping the pick", () => {
+    renderPage();
+    pickIn("maker-new-recipe-product-search", "Smoked bacon");
+    pickIn("maker-new-recipe-ingredient-search", "Pork belly");
+    pickIn("maker-new-recipe-ingredient-search", "Pork belly");
+
+    expect(
+      screen.getByTestId("maker-new-recipe-ingredient-duplicate"),
+    ).toHaveTextContent("This recipe already lists that ingredient.");
+    expect(screen.getAllByTestId("maker-new-recipe-ingredient")).toHaveLength(
+      1,
+    );
+
+    // Taking the duplicated row out takes the sentence with it.
+    fireEvent.click(screen.getByRole("button", { name: "Remove Pork belly" }));
+    expect(
+      screen.queryByTestId("maker-new-recipe-ingredient-duplicate"),
+    ).toBeNull();
+  });
+
   it("asks how many a batch makes for a product counted in pieces", () => {
     renderPage();
     pickIn("maker-new-recipe-product-search", "Lavender soap");

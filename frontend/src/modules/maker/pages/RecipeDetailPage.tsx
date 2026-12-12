@@ -11,6 +11,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
+import { TypedSlot } from "@/module-sdk";
 import { extractApiError, isNotFoundError } from "@/lib/errors";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useProductionOrders } from "@/modules/maker/hooks/useProduction";
@@ -289,6 +290,9 @@ export default function RecipeDetailPage() {
           <HistoryTab recipe={recipe} />
         </TabsContent>
       </Tabs>
+
+      {/* A trade add-on's calculator, beside the tabs it extends. */}
+      <TypedSlot name="maker_recipe_extra" data={{ recipe }} />
 
       {making && (
         <ProductionCreateSheet

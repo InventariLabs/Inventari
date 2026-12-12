@@ -9,9 +9,15 @@ import { tFor } from "@/test/mocks/i18n";
 // them rather than naming a role. `warehouse:manage` is what guards cancel and
 // delete on the server; `warehouse:write` is what guards the rest.
 const mockAuthState: {
-  user: { role: string; is_superuser: boolean; permissions: string[] } | null;
+  user: {
+    id?: string;
+    role: string;
+    is_superuser: boolean;
+    permissions: string[];
+  } | null;
 } = {
   user: {
+    id: "user-1",
     role: "user",
     is_superuser: false,
     permissions: ["warehouse:read", "warehouse:write", "warehouse:manage"],
@@ -19,7 +25,12 @@ const mockAuthState: {
 };
 
 function grant(...permissions: string[]) {
-  mockAuthState.user = { role: "user", is_superuser: false, permissions };
+  mockAuthState.user = {
+    id: "user-1",
+    role: "user",
+    is_superuser: false,
+    permissions,
+  };
 }
 
 vi.mock("@/store/authStore", () => ({
@@ -88,6 +99,30 @@ describe("DocumentActionButtons permission gating", () => {
     render(<DocumentActionButtons {...baseProps} docType="CORRECTION" />);
     expect(screen.queryByText("Delete")).not.toBeInTheDocument();
     expect(screen.getByText("Apply correction")).toBeInTheDocument();
+  });
+
+  it("offers a member delete on the draft correction they wrote", () => {
+    grant("warehouse:read", "warehouse:write");
+    render(
+      <DocumentActionButtons
+        {...baseProps}
+        docType="CORRECTION"
+        createdBy="user-1"
+      />,
+    );
+    expect(screen.getByText("Delete")).toBeInTheDocument();
+  });
+
+  it("keeps another member's draft correction a manager's to delete", () => {
+    grant("warehouse:read", "warehouse:write");
+    render(
+      <DocumentActionButtons
+        {...baseProps}
+        docType="CORRECTION"
+        createdBy="another-user"
+      />,
+    );
+    expect(screen.queryByText("Delete")).not.toBeInTheDocument();
   });
 
   it("keeps Apply correction on a CONFIRMED correction for retry", () => {

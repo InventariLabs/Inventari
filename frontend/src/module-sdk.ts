@@ -126,6 +126,10 @@ export { placeListPanel, type ListPanelPlace } from "@/lib/listPanelPlacement";
 export { useActiveProfile } from "@/hooks/useActiveProfile";
 // A form holding typed work asks before a tab or the palette leaves it.
 export { useFormGuard } from "@/hooks/useFormGuard";
+// A sheet or dialog with typed work in it asks before Escape, a tap beside it
+// or its close button throws that away; the dialog renders the question.
+export { useDiscardGuard } from "@/hooks/useDiscardGuard";
+export { DiscardDraftDialog } from "@/components/ui/DiscardDraftDialog";
 // A list read that stays quiet while its module is switched off, or while the
 // organization's module set is still loading.
 export { useModuleQuery } from "@/hooks/queries/useModuleQuery";
@@ -168,6 +172,9 @@ export { StaleEditNotice } from "@/components/ui/StaleEditNotice";
 // The top of a module's overview: what needs doing, most urgent first.
 export { AttentionCard } from "@/components/ui/AttentionCard";
 export type { AttentionItem } from "@/components/ui/AttentionCard";
+// The figures at the top of an overview: one ruled strip, label above number.
+export { StatStrip } from "@/components/ui/StatStrip";
+export type { StatItem, StatTone } from "@/components/ui/StatStrip";
 export { Button, buttonVariants } from "@/components/ui/Button";
 export { Checkbox } from "@/components/ui/Checkbox";
 export { Input } from "@/components/ui/Input";

@@ -47,8 +47,6 @@
     "active_assignments": "Checked Out",
     "in_maintenance": "In Maintenance",
     "retired": "Retired",
-    "warrantyAlertsCount_one": "{{count}} warranty ending soon",
-    "warrantyAlertsCount_other": "{{count}} warranties ending soon",
     "add_asset": "Add Asset",
     "attention": {
       "heading_one": "{{count}} asset needs attention",

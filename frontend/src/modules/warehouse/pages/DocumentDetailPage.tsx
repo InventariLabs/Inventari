@@ -17,6 +17,7 @@ import { DocumentExecutionSection } from "@/modules/warehouse/components/Documen
 import { ApprovalRequiredNotice } from "@/modules/warehouse/components/ApprovalRequiredNotice";
 import { DocumentApprovalCard } from "@/modules/warehouse/components/DocumentApprovalCard";
 import { DocumentDetailLinesCard } from "@/modules/warehouse/components/DocumentDetailLinesCard";
+import { RECEIPT_TYPES } from "@/modules/warehouse/components/LineTargetPicker";
 import { DocumentValueTotals } from "@/modules/warehouse/components/DocumentValueTotals";
 import { DocumentCorrectionsSection } from "@/modules/warehouse/components/DocumentCorrectionsSection";
 import { DocumentDeliveryCosts } from "@/modules/warehouse/components/DocumentDeliveryCosts";
@@ -69,6 +70,7 @@ import {
 } from "@/modules/warehouse/hooks/useDocumentApproval";
 import { DocumentApprovalRejectedBanner } from "@/modules/warehouse/components/DocumentApprovalRejectedBanner";
 import { useDocumentActions } from "@/modules/warehouse/hooks/useDocumentActions";
+import { useCanDeleteDraft } from "@/modules/warehouse/hooks/useCanDeleteDraft";
 import { useDocumentProfile } from "@/modules/warehouse/hooks/useDocumentProfile";
 import { useDocumentDetailHashOpen } from "@/modules/warehouse/hooks/useDocumentDetailHashOpen";
 import type { ConfirmAction } from "@/modules/warehouse/hooks/useDocumentActions";
@@ -267,6 +269,15 @@ interface ConfirmFacts {
   deadEnd?: { reason: string | null; stage: string | null } | null;
 }
 
+/** Reversing takes a receipt's goods off stock, sends a move's goods back
+ *  where they were, and puts an issue's or a write-off's back on. */
+function undoDialogMessage(type: string, t: (key: string) => string): string {
+  if (RECEIPT_TYPES.includes(type))
+    return t("confirmDialog.undoReceiveMessage");
+  if (type === "INT") return t("confirmDialog.undoMoveMessage");
+  return t("confirmDialog.undoMessage");
+}
+
 /** The sentence the confirm dialog asks with, kept here so the page's render
  * stays a render. Each action names the consequence the server's own rules
  * settle, so the message cannot promise an outcome the server overrules.
@@ -326,9 +337,7 @@ export function confirmDialogMessage(
     }
     return t("confirmDialog.postNowMessage");
   }
-  if (confirmAction === "undo") {
-    return t("confirmDialog.undoMessage");
-  }
+  if (confirmAction === "undo") return undoDialogMessage(doc.type, t);
   if (confirmAction === "confirm") {
     if (facts.required) {
       // Confirmation is refused outright while the profile demands an
@@ -516,7 +525,8 @@ function ManagerOnlyNote({ doc }: { doc: WarehouseDocument }) {
   const { t } = useTranslation("warehouse");
   const canWrite = useCanWrite("warehouse");
   const canManage = useCanManage("warehouse");
-  const key = managerOnlyNoteKey(doc.type, doc.status);
+  const canDeleteDraft = useCanDeleteDraft(doc.created_by);
+  const key = managerOnlyNoteKey(doc.type, doc.status, canDeleteDraft);
   if (!canWrite || canManage || !key) return null;
   return <p className="text-sm text-on-muted">{t(key)}</p>;
 }

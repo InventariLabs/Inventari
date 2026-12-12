@@ -4,5 +4,8 @@
   "ingredient.not_in_recipe": "Ten produkt nie jest składnikiem tego przepisu",
   "picking.session_not_found": "Sesja zbierania nie została znaleziona",
   "picking.already_active": "Istnieje już aktywna sesja zbierania dla tego przepisu",
-  "picking.already_picked": "{name} został już zebrany"
+  "picking.already_picked": "{name} został już zebrany",
+  "event.recipe.created": "Przepis został utworzony",
+  "event.recipe.meal_plan_generated": "Wygenerowano jadłospis",
+  "event.recipe.picking_completed": "Kompletacja składników przepisu zakończona"
 }

@@ -154,6 +154,10 @@ class RentalBooking(CoreModelBase):
         DateTime(timezone=True), nullable=True
     )
     late_reminder_sent_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # When ``rentals.overdue`` went out: a booking is announced late once.
+    overdue_announced_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('users.id', ondelete='SET NULL'), nullable=True

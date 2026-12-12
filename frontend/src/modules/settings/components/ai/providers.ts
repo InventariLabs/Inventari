@@ -297,6 +297,13 @@ export const getProviderDescriptor = (
   id: LlmProvider,
 ): ProviderDescriptor | undefined => PROVIDERS.find((p) => p.id === id);
 
+/** A provider as the reader is shown it: a brand's own name, or — for the
+ *  entry named by what it is for — the catalogue's sentence. */
+export const providerName = (
+  provider: ProviderDescriptor,
+  t: (key: string) => string,
+): string => (provider.nameKey ? t(provider.nameKey) : provider.name);
+
 /**
  * Returns the capabilities a connection of this provider should declare by
  * default. The user can widen (e.g. add vision to a custom text-only model)
