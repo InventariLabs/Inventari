@@ -10,6 +10,7 @@
   "call_without_identity": "This tool call has no authenticated workspace.",
   "argument_required": "This tool needs {argument}. {description}",
   "argument_invalid": "The value given for {argument} does not fit its type: {expected}. {description}",
+  "argument_decimal_comma": "Write {argument} with a decimal point, not a comma, for example 12.5. {description}",
   "item_not_found": "No record with id {item_id} exists in this workspace.",
   "location_not_found": "No location with id {location_id} exists in this workspace.",
   "location_required": "A record needs a shelf: pass location_id. Call list_locations to find one.",

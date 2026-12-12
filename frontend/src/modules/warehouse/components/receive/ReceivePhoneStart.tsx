@@ -4,6 +4,7 @@ import { Camera, ScanLine, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import type { ProductSearchResult } from "@/modules/warehouse/api/documents";
+import { unitLabel } from "@/lib/i18nHelpers";
 import { LineQuantityStepper } from "@/modules/warehouse/components/LineQuantityStepper";
 import { ReceiveScanField } from "./ReceiveScanField";
 import {
@@ -140,6 +141,7 @@ function PhoneGoodsEntry({
                 min={0}
                 uomId={line.uomId}
                 label={t("receive.quantityLabel", { product: line.name })}
+                unit={unitLabel(t, line.uomSymbol)}
                 onChange={(next) =>
                   goods.onUpdate(line.key, { quantity: String(next ?? 0) })
                 }

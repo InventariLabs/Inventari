@@ -583,6 +583,7 @@
     "consumedSuccessWithReason": "Vermerkt ({{reason}}): {{removed}} entfernt — noch {{remaining}}",
     "movePrompt": "Neuen Ort für {{name}} wählen:",
     "moveSuccess": "Erfolgreich verschoben",
+    "moveFailed": "Das Produkt konnte nicht verschoben werden. Versuchen Sie es erneut.",
     "addOneFailed": "Hinzufügen fehlgeschlagen",
     "consumedSuccessRemaining": "Entfernt: {{removed}} — {{remaining}} übrig",
     "addedOneSuccess": "1 Einheit hinzugefügt — {{remaining}} auf Lager",

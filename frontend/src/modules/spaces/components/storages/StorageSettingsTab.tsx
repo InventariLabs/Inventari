@@ -225,6 +225,7 @@ export function StorageSettingsTab({
       <StorageArchiveDialog
         open={isArchiveOpen}
         storageId={storage.id}
+        name={storage.name}
         subLocations={summary.direct_children_count}
         onOpenChange={setIsArchiveOpen}
         onArchived={() => {

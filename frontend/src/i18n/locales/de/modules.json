@@ -110,7 +110,7 @@
     "saving": "Speichern…",
     "formDescription": "Konfigurieren Sie einen LLM-Endpunkt. Der Pool wird von allen KI-Funktionen gemeinsam genutzt.",
     "fieldName": "Name",
-    "fieldNamePlaceholder": "z. B. Sensor im Vorratsregal",
+    "fieldNamePlaceholder": "z. B. Hauptmodell",
     "fieldProvider": "Anbieter",
     "fieldApiKey": "API-Schlüssel",
     "fieldApiKeyDocs": "Woher ein {{provider}}-Schlüssel kommt",

@@ -227,7 +227,7 @@
     "generateCodeLabel": "Generate code",
     "noCodeWarning": "No location code set — scanning will not work for this location.",
     "archive": "Archive",
-    "archiveTitle": "Archive location",
+    "archiveTitle": "Archive “{{name}}”",
     "archiveConfirmEmpty": "This will hide the location from lists and pickers. Products are not deleted.",
     "archiveConfirmItems": "This location holds products. Choose where to move them — archiving relocates them there.",
     "archiveConfirmUnknown": "Could not check what this location holds. If it holds anything, choose where to move it — otherwise archiving will be refused.",

@@ -3,6 +3,7 @@ import { screen } from "@testing-library/react";
 
 import { AiConnectionCard } from "@/modules/settings/components/ai/AiConnectionCard";
 import { renderWithProviders } from "@/test/utils";
+import { withLanguage } from "@/test/mocks/i18n";
 import type { AiConnection } from "@/types/ai";
 
 const connection = (over: Partial<AiConnection> = {}): AiConnection => ({
@@ -59,5 +60,20 @@ describe("AiConnectionCard — declared, confirmed, failed", () => {
     expect(
       screen.getByText(/not offered for purposes that need it/i),
     ).toBeInTheDocument();
+  });
+});
+
+describe("AiConnectionCard — the provider that is not a brand", () => {
+  it("names it in the reader's language", async () => {
+    await withLanguage("pl", async () => {
+      render({ provider: "custom" });
+
+      expect(
+        screen.getByText(/Własny \(zgodny z OpenAI\)/),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(/Custom OpenAI-compatible/),
+      ).not.toBeInTheDocument();
+    });
   });
 });

@@ -366,7 +366,7 @@ export default function EquipmentLocationsPage() {
   // says to move them first.
   const handleArchive = async (loc: StorageLocationSummary) => {
     const ok = await confirm({
-      title: t("locations:edit.archiveTitle"),
+      title: t("locations:edit.archiveTitle", { name: loc.name }),
       // Not the core "Products are not deleted": nothing stands here to be
       // asked about. The places inside stay, as the spaces dialog says.
       message: [
@@ -496,7 +496,11 @@ export default function EquipmentLocationsPage() {
             ) : (
               // tighter rows on phones (85 px → ~69 px) so more
               // locations fit the first screen; desktop keeps p-4.
-              <Card key={loc.id} className="p-3 sm:p-4">
+              <Card
+                key={loc.id}
+                data-testid="location-row"
+                className="p-3 sm:p-4"
+              >
                 <CardContent className="p-0">
                   <div className="flex items-center gap-4">
                     <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-primary-50 dark:bg-primary-900/30 flex items-center justify-center">

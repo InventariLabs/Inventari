@@ -278,3 +278,25 @@ describe("lint-i18n-raw", () => {
     ).toHaveLength(0);
   });
 });
+
+describe("lint-i18n-raw: the fallback of extractApiError", () => {
+  it("flags a sentence written out as the fallback", () => {
+    const findings = findViolations(
+      module_(
+        `export const f = (e) => toast.error(extractApiError(e, "Failed to move item"));`,
+      ),
+    );
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toContain("Failed to move item");
+  });
+
+  it("leaves a translated or an empty fallback alone", () => {
+    expect(
+      findViolations(
+        module_(
+          `export const f = (e) => [extractApiError(e, t("items.failed")), extractApiError(e, "")];`,
+        ),
+      ),
+    ).toHaveLength(0);
+  });
+});

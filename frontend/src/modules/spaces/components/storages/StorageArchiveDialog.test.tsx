@@ -88,6 +88,7 @@ const renderDialog = (
       <StorageArchiveDialog
         open
         storageId="zone-1"
+        name="Zone one"
         subLocations={subLocations}
         onOpenChange={onOpenChange}
         onArchived={onArchived}
@@ -221,6 +222,17 @@ describe("StorageArchiveDialog — putaway rules warning", () => {
 });
 
 describe("StorageArchiveDialog", () => {
+  // The dialog can be opened from a list of many, so it says which one it
+  // is about.
+  it("names the location being archived in its title", async () => {
+    mockSummary(0, 0);
+    renderDialog();
+
+    expect(
+      await screen.findByRole("heading", { name: "Archive “Zone one”" }),
+    ).toBeInTheDocument();
+  });
+
   it("shows the target picker when the location itself holds items", async () => {
     mockSummary(3, 3);
     renderDialog();
@@ -423,6 +435,7 @@ describe("StorageArchiveDialog", () => {
         <StorageArchiveDialog
           open
           storageId="zone-1"
+          name="Zone one"
           onOpenChange={vi.fn()}
           onArchived={vi.fn()}
         />

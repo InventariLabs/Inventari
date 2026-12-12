@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -41,6 +42,10 @@ export function NewRecipeIngredients({
 }: NewRecipeIngredientsProps) {
   const { t } = useTranslation("maker");
   const taken = new Set(rows.map((row) => row.product.product_template_id));
+  // A product picked twice is not added a second time; the sentence says why,
+  // and goes when that row does or another ingredient is added.
+  const [duplicateId, setDuplicateId] = useState<string | null>(null);
+  const duplicate = duplicateId !== null && taken.has(duplicateId);
 
   const update = (index: number, patch: Partial<DraftIngredient>) =>
     onChange(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
@@ -63,13 +68,26 @@ export function NewRecipeIngredients({
         testId="maker-new-recipe-ingredient-search"
         excludeTemplateId={outputTemplateId}
         onSelect={(product) => {
-          if (taken.has(product.product_template_id)) return;
+          if (taken.has(product.product_template_id)) {
+            setDuplicateId(product.product_template_id);
+            return;
+          }
+          setDuplicateId(null);
           onChange([
             ...rows,
             { product, qty: "", uomId: product.uom_id ?? "" },
           ]);
         }}
       />
+      {duplicate && (
+        <p
+          role="alert"
+          className="text-xs font-medium text-red-600"
+          data-testid="maker-new-recipe-ingredient-duplicate"
+        >
+          {t("composition.errors.duplicateIngredient")}
+        </p>
+      )}
     </div>
   );
 }

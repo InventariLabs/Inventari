@@ -14,6 +14,7 @@ import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { server } from "@/test/mocks/server";
 import { serveLocations } from "@/test/serveLocations";
+import { onePage } from "@/test/mocks/page";
 import { SAME_NAMED_SHELVES } from "@/test/factories/sameNamedShelves";
 import type { WorkItem } from "@/modules/warehouse/types";
 import { PutawaySheet } from "./PutawaySheet";
@@ -28,6 +29,15 @@ vi.mock("sonner", () => ({
 
 vi.mock("@/hooks/useMediaQuery", () => ({
   useMediaQuery: () => true,
+}));
+
+vi.mock("@/contexts/ModulesContext", () => ({
+  useModules: () => ({
+    enabledModules: ["warehouse"],
+    isModuleEnabled: () => true,
+    isLoading: false,
+    refreshModules: vi.fn(),
+  }),
 }));
 
 // The camera is a live device; the card is what these tests read.
@@ -200,6 +210,63 @@ describe("PutawaySheet", () => {
       body: { location_id: "shelf-a", scanned_code: "A-01-01" },
     });
     await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
+  // Goods are carried from the receiving area, so naming it as the shelf
+  // they go to was always refused.
+  it("does not offer the receiving area as a shelf to carry to", async () => {
+    serveLocations([
+      { id: "shelf-a", name: "Shelf A - Top" },
+      { id: "dock", name: "Receiving area" },
+    ]);
+    server.use(
+      http.get("/api/v1/warehouse/putaway/receiving-modes", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              warehouse_id: "wh-1",
+              two_step: true,
+              free_placement: false,
+              receiving_location_id: "dock",
+            },
+          ]),
+        ),
+      ),
+    );
+    const rice = task({ place: null, place_id: null, place_code: null });
+
+    render(<PutawaySheet item={rice} queue={[rice]} onClose={vi.fn()} />);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /choose|location/i }),
+    );
+    await userEvent.click(screen.getByRole("combobox"));
+
+    // Both places come from one answer, so the dock would be listed by now.
+    expect(await screen.findByText("Shelf A - Top")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText("Receiving area")).not.toBeInTheDocument(),
+    );
+  });
+
+  it("says what failed, and what to do, when the move is not recorded", async () => {
+    server.use(
+      http.post(POST_PATH, () => HttpResponse.json({}, { status: 500 })),
+    );
+    const rice = task({
+      place: "Shelf A - Top",
+      place_id: "shelf-a",
+      place_code: "A-01-01",
+    });
+
+    render(<PutawaySheet item={rice} queue={[rice]} onClose={vi.fn()} />);
+    await userEvent.click(screen.getByRole("button", { name: "Put away" }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "Could not record the put-away. The task stays on the list: try again.",
+      ),
+    );
   });
 
   it("names the shelf on the phone's card by its path", async () => {

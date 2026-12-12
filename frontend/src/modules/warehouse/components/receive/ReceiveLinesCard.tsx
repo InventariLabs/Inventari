@@ -104,14 +104,11 @@ export function ReceiveLinesCard({
       <div className="relative overflow-x-auto">
         <table className="w-full min-w-[64rem] border-collapse">
           <thead>
-            <tr className="text-left text-xs text-on-secondary">
+            <tr className="whitespace-nowrap text-left text-xs text-on-secondary">
               <th scope="col" className="w-full px-4 py-2 font-medium">
                 {t("receive.product")}
               </th>
-              <th
-                scope="col"
-                className="whitespace-nowrap px-2 py-2 font-medium"
-              >
+              <th scope="col" className="px-2 py-2 font-medium">
                 {t("receive.ordered")}
               </th>
               <th scope="col" className="px-2 py-2 font-medium">

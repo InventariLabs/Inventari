@@ -240,16 +240,16 @@ export function CompositionRow({
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-raised text-on-secondary">
         <DynamicIcon name={icon} size={16} />
       </span>
-      <div className="min-w-0 flex-1 sm:w-56 sm:flex-none">
+      <div className="min-w-0 flex-1 sm:w-56 sm:flex-none lg:w-80">
         {href ? (
           <Link
             to={href}
-            className="block truncate text-sm font-semibold text-on hover:underline py-3 md:py-1"
+            className="row-name block text-sm font-semibold text-on hover:underline py-3 md:py-1"
           >
             {name}
           </Link>
         ) : (
-          <p className="truncate text-sm font-semibold text-on">{name}</p>
+          <p className="row-name text-sm font-semibold text-on">{name}</p>
         )}
         {meta && <p className="text-xs text-on-muted">{meta}</p>}
       </div>
