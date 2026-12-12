@@ -2,7 +2,7 @@
 
 This directory measures how far the screens of the app are from the rules in
 [`frontend/UI_GUIDELINES.md`](../../frontend/UI_GUIDELINES.md), draws the target as mockups
-(open [`mockups/index.html`](mockups/index.html) in a browser), and lists the work that closes the
+(open [`docs/ui-consistency/mockups/index.html`](mockups/index.html) in a browser), and lists the work that closes the
 gap ([`FIXES.md`](FIXES.md)). It changes no product code.
 
 The aim is consistency **between modules**, with one place to change it: every pattern is
@@ -143,7 +143,7 @@ more than one rendering or none shared.
 ## 4. The kit
 
 The proposed kit and the guideline section that will carry each part are in
-[`mockups/03-settings-states.html`](mockups/03-settings-states.html#mapa) (figure 12). In short:
+[`docs/ui-consistency/mockups/03-settings-states.html`](mockups/03-settings-states.html#mapa) (figure 12). In short:
 
 | pattern | component | extends / replaces |
 |---|---|---|
