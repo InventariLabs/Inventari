@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, PlainSerializer
@@ -404,6 +404,11 @@ class SendRequest(BaseModel):
 
 
 class ImportResult(BaseModel):
+    """What an import made and what it refused, answered once to the person who ran it."""
+
     created: int
     refused: int
-    refused_rows: list[dict[str, str]]
+    orders: list[str]
+    #: The first refused rows with their reasons; the file has them all.
+    errors: list[dict[str, Any]]
+    refused_file: dict[str, str] | None

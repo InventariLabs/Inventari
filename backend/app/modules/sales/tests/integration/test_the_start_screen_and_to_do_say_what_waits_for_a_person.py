@@ -1,0 +1,152 @@
+"""The start screen counts what waits for a person; To do gets only work that has no WZ yet."""
+
+from __future__ import annotations
+
+from datetime import UTC, date, datetime, timedelta
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
+
+from app.core.contracts import WorkItemDTO, WorkItemQueryDTO
+from app.core.testing import ModuleTestHelper
+from app.models.item import Item
+from app.models.organization import Organization
+from app.models.partner import Partner
+from app.models.product_template import ProductTemplate
+from app.models.user import User
+from app.modules.sales._work_items import list_work_items_async
+from tests.integration._shelf import run_in_async_session
+
+from ._scene import API, order_of, ship, stock_line
+
+pytestmark = pytest.mark.integration
+
+
+def _yesterday() -> str:
+    return (date.today() - timedelta(days=1)).isoformat()
+
+
+def _work_items(
+    engine: AsyncEngine, org: Organization, user: User
+) -> list[WorkItemDTO]:
+    async def _read(session: AsyncSession) -> list[WorkItemDTO]:
+        items, _ = await list_work_items_async(
+            session,
+            org.id,
+            WorkItemQueryDTO(
+                date_to=date.today() + timedelta(days=30), limit=50, user_id=user.id
+            ),
+        )
+        return items
+
+    return run_in_async_session(engine, _read)
+
+
+class TestTheStartScreenSaysWhatWaitsForAPerson:
+    def test_the_counts_follow_the_orders(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        h: ModuleTestHelper,
+        sales_org: Organization,
+        customer: Partner,
+        syrup: ProductTemplate,
+        stocked: Item,
+        trading: dict[str, Any],
+    ) -> None:
+        unstocked = h.create_template(sales_org, name='Not yet in', sku='NEW-1')
+        client.put(
+            f'{API}/prices/base/{unstocked.id}', headers=headers, json={'price': '3'}
+        )
+        order_of(client, headers, customer, [stock_line(syrup, '10')])
+        order_of(
+            client,
+            headers,
+            customer,
+            [stock_line(unstocked, '5')],
+            promised_date=_yesterday(),
+        )
+        shipped = order_of(client, headers, customer, [stock_line(syrup, '10')])
+        ship(client, headers, shipped)
+        start = client.get(f'{API}/start', headers=headers)
+        assert start.status_code == 200, start.text
+        body = start.json()
+        assert body['counts']['ready_to_ship'] == 1
+        assert body['counts']['late'] == 1
+        assert body['counts']['waiting_for_goods'] >= 1
+        assert body['counts']['owed_now'] == '141.45'
+        assert body['counts']['owed_orders'] == 1
+        assert [o['number'] for o in body['owed']] == [shipped['number']]
+        assert {t['kind'] for t in body['todo']} >= {'ready', 'late'}
+
+    def test_to_do_gets_a_late_order_with_nothing_reserved_but_not_one_with_a_wz(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        h: ModuleTestHelper,
+        async_engine_fixture: AsyncEngine,
+        sales_org: Organization,
+        sales_user: User,
+        customer: Partner,
+        syrup: ProductTemplate,
+        stocked: Item,
+        trading: dict[str, Any],
+    ) -> None:
+        unstocked = h.create_template(sales_org, name='Not yet in', sku='NEW-1')
+        client.put(
+            f'{API}/prices/base/{unstocked.id}', headers=headers, json={'price': '3'}
+        )
+        nothing_held = order_of(
+            client,
+            headers,
+            customer,
+            [stock_line(unstocked, '5')],
+            promised_date=_yesterday(),
+        )
+        order_of(
+            client,
+            headers,
+            customer,
+            [stock_line(syrup, '10')],
+            promised_date=_yesterday(),
+        )
+        items = _work_items(async_engine_fixture, sales_org, sales_user)
+        assert [i.number for i in items] == [nothing_held['number']]
+        assert items[0].kind == 'sales_late'
+        assert items[0].action_href == f'/sales/orders/{nothing_held["id"]}'
+        assert items[0].sentence == 'The order is late and nothing is reserved for it'
+
+    def test_the_provider_words_its_sentence_in_the_readers_language(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        h: ModuleTestHelper,
+        db_session: Any,
+        async_engine_fixture: AsyncEngine,
+        sales_org: Organization,
+        sales_user: User,
+        customer: Partner,
+        syrup: ProductTemplate,
+        trading: dict[str, Any],
+    ) -> None:
+        unstocked = h.create_template(sales_org, name='Not yet in', sku='NEW-1')
+        client.put(
+            f'{API}/prices/base/{unstocked.id}', headers=headers, json={'price': '3'}
+        )
+        order_of(
+            client,
+            headers,
+            customer,
+            [stock_line(unstocked, '5')],
+            promised_date=_yesterday(),
+        )
+        sales_user.preferred_language = 'pl'
+        db_session.commit()
+        items = _work_items(async_engine_fixture, sales_org, sales_user)
+        assert (
+            items[0].sentence
+            == 'Zamówienie jest spóźnione i nic nie jest zarezerwowane'
+        )
+        assert datetime.now(UTC)

@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import json
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Form, Query, Response, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import UserContextDTO
@@ -22,6 +23,7 @@ from app.core.public_api import core_api
 
 from . import _queries, _workflow
 from ._documents import order_pdf, send_order_email
+from ._import import import_orders
 from ._invoice import invoice_csv, invoice_data
 from ._journal import journal_order
 from ._orders import create_order, load_order, update_header
@@ -30,6 +32,7 @@ from .models import SalesPayment
 from .schemas import (
     ConfirmRequest,
     EndRequest,
+    ImportResult,
     InvoiceDataOut,
     LineInput,
     LineUpdate,
@@ -140,6 +143,41 @@ def register_order_routes(router: APIRouter) -> None:
             fields=','.join(sorted(data.model_fields_set - {'version', 'keep_terms'})),
         )
         return await order_out(db, org_id, order)
+
+    @router.post('/orders/import/analyze')
+    async def analyze_import(
+        file: UploadFile,
+        current_user: UserContextDTO = Depends(get_current_user_context),
+    ) -> dict[str, Any]:
+        """The sheet's headers and a few rows, for the person to say which column is which."""
+
+        from app.core.file_import import analyze_import_file
+        from app.core.upload_validation import read_import_file
+
+        content = await read_import_file(file)
+        return dict(await analyze_import_file(content, file.filename or ''))
+
+    @router.post('/orders/import', response_model=ImportResult)
+    async def import_sheet(
+        file: UploadFile,
+        mapping: str = Form(default='{}'),
+        current_user: UserContextDTO = Depends(get_current_user_context),
+        db: AsyncSession = Depends(get_async_db, scope='function'),
+        org_id: UUID = Depends(require_org),
+    ) -> ImportResult:
+        """Orders from a sheet: each waits for the seller, and the answer comes once."""
+
+        from app.core.upload_validation import read_import_file
+
+        content = await read_import_file(file)
+        return await import_orders(
+            db,
+            org_id,
+            current_user.id,
+            content,
+            file.filename or '',
+            json.loads(mapping or '{}'),
+        )
 
     @router.post('/orders/{order_id}/confirm', response_model=OrderOut)
     async def confirm(

@@ -58,6 +58,9 @@ class ErrorMessages(TypedDict):
     sales_stock_line_needs_product: str
     sales_line_needs_name: str
     sales_refusal_needs_reason: str
+    sales_import_customer_not_found: str
+    sales_import_product_not_found: str
+    sales_import_order_skipped: str
 
     rental_line_names_one_kind: str
     rental_asset_line_quantity: str
