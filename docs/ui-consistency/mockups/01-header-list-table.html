@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Jeden wygląd — nagłówek, lista, tabela, komórki</title>
+    <link rel="stylesheet" href="kit.css" />
+  </head>
+  <body>
+    <div class="doc">
+      <header>
+        <h1>Nagłówek, lista, tabela i komórki</h1>
+        <p>
+          Każdy wzorzec jest narysowany raz, tak jak ma wyglądać w każdym
+          module. „Dziś” to zrzut najgorszego prawdziwego ekranu, „cel” to
+          rysunek z komponentów aplikacji. Desktop rysowany w szerokości 1280
+          px, telefon 390 px.
+        </p>
+        <nav>
+          <a href="index.html">← Spis</a>
+          <a href="#naglowek">1. Nagłówek strony</a>
+          <a href="#lista">2. Strona z listą</a>
+          <a href="#tabela">3. Tabela i telefon</a>
+          <a href="#komorki">4. Odznaka, kwota, ilość, data</a>
+        </nav>
+      </header>
+
+      <!-- ===================== 1. PAGE HEADER ===================== -->
+      <section class="pat" id="naglowek">
+        <h2>1. Nagłówek strony — <code>ModulePage</code></h2>
+        <p class="cap">
+          <b>Dziś:</b> przyciski w nagłówku mają 40 px na większości ekranów, ale
+          32 px na pięciu (Dokumenty, Szablony dokumentów, Reguły rozmieszczania,
+          Planer posiłków, Zasoby). Na telefonie akcja stoi po prawej na 16
+          ekranach i po lewej na 7; strona Wypożyczenia nie ma podtytułu, a jej
+          wyszukiwarka to dwa opisane pola zamiast paska listy.
+        </p>
+        <div class="pair">
+          <div class="cell">
+            <div class="label now">Dziś — nagłówki na desktopie (Dokumenty 32 px, Produkty 40 px, Zasoby 32 px, Wypożyczenia bez podtytułu)</div>
+            <img class="today" src="today/header-desktop.jpg" alt="Nagłówki czterech ekranów na desktopie" />
+          </div>
+          <div class="cell">
+            <div class="label now">Dziś — nagłówki na telefonie (Produkcja: prawo, Wypożyczenia i Zamówienia: lewo, Etykiety: prawo)</div>
+            <img class="today" src="today/header-phone.jpg" alt="Nagłówki czterech ekranów na telefonie" />
+          </div>
+        </div>
+        <p class="cap" style="margin-top: 20px">
+          <b>Cel:</b> nagłówek składa jeden komponent. Tytuł i podtytuł po lewej;
+          po prawej najwyżej jedna akcja główna (skrajnie po prawej), przed nią
+          akcje drugorzędne w jednym rzędzie, reszta w menu „⋯”. Wszystkie
+          przyciski mają jedną wysokość: 40 px na desktopie, 44 px na telefonie.
+          Na telefonie akcje spadają pod tytuł i trzymają prawą krawędź, zawsze.
+          <i>Pożyczone:</i> Carbon — „każda strona ma jeden przycisk główny”;
+          Odoo — pasek akcji nad listą, a reszta w menu Akcje.
+        </p>
+        <div class="row">
+          <div class="cell">
+            <div class="label target">Cel — desktop</div>
+            <div class="board desk">
+              <div class="top"><span class="logo">Inventari <small>dla domu</small></span><span class="mod">Magazyn ▾</span><span class="grow"></span><span class="ava">A</span></div>
+              <div class="mbar"><span class="on">Start</span><span>Tablica</span><span>Historia</span><span>Kody i etykiety</span><span>Konfiguracja</span></div>
+              <div class="page">
+                <div class="ph">
+                  <div><h1>Dokumenty</h1><p>Przyjęcia, wydania, przesunięcia i rejestr</p></div>
+                  <div class="acts"><button class="btn o">Stan początkowy</button><button class="btn ic o" aria-label="Więcej">⋯</button><button class="btn p">+ Nowy dokument</button></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="cell">
+            <div class="label target">Cel — telefon</div>
+            <div class="board phone" style="min-height: 260px">
+              <div class="top"><span>‹</span><span class="mod">Magazyn ▾</span><span class="grow"></span><span class="ava">A</span></div>
+              <div class="page">
+                <div class="ph">
+                  <div><h1>Dokumenty</h1><p>Przyjęcia, wydania, przesunięcia i rejestr</p></div>
+                  <div class="acts"><button class="btn ic o" aria-label="Więcej">⋯</button><button class="btn p">+ Nowy dokument</button></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="cap guide" style="margin-top: 12px">
+          <b>Zgodne z wytycznymi</b> (§2.6, §11.3, §11.4); to samo, co dziś
+          zapisano, ale dotąd nie wymuszano. Do wytycznych dochodzi jedno
+          zdanie: „na telefonie akcje nagłówka trzymają prawą krawędź”
+          (dziś §2.13b mówi to tylko o wierszach kart).
+        </p>
+      </section>
+
+      <!-- ===================== 2. LIST PAGE ===================== -->
+      <section class="pat" id="lista">
+        <h2>2. Strona z listą — <code>ListPage</code></h2>
+        <p class="cap">
+          <b>Dziś:</b> osiem list z ośmiu modułów ma osiem układów filtrów:
+          trzy rzędy w Dokumentach, pasek z zakładkami w Zamówieniach, w
+          Wypożyczeniach dwa opisane pola zamiast paska (to jedna z 19 stron
+          z listą bez paska listy), a rzędy to karty, tabela, tabela z
+          własnymi przyciskami albo lista bez ramki.
+        </p>
+        <div class="pair">
+          <div class="cell">
+            <div class="label now">Dziś — cztery listy na desktopie (Dokumenty, Zamówienia zakupu, Wypożyczenia, Partnerzy)</div>
+            <img class="today" src="today/lists-desktop.jpg" alt="Cztery listy na desktopie" />
+          </div>
+          <div class="cell">
+            <div class="label now">Dziś — cztery listy na telefonie (cztery różne karty rekordu)</div>
+            <img class="today" src="today/lists-phone.jpg" alt="Cztery listy na telefonie" />
+          </div>
+        </div>
+        <p class="cap" style="margin-top: 20px">
+          <b>Cel:</b> strona z listą to nagłówek, jeden <code>ListControlBar</code>
+          (szukaj → filtr → widok → akcje, w tej kolejności i w tym samym
+          miejscu), jedna lista (tabela na desktopie, karty na telefonie,
+          z tych samych kolumn), stopka z liczbą i stronicowaniem. Trzy stany
+          tej samej strony: z danymi, pusta (z akcją), długa (stronicowanie —
+          dla bardzo długich list wirtualizacja okna). Różnice między modułami
+          to tylko właściwości: kolumny, filtry, akcje.
+          <i>Pożyczone:</i> Odoo — panel sterowania nad listą z szukaj/filtry/grupuj,
+          na telefonie ta sama lista jako karty; Polaris — filtry nad tabelą, nie
+          nad każdą kolumną osobno.
+        </p>
+        <div class="row">
+          <div class="cell">
+            <div class="label target">Cel — z danymi (desktop)</div>
+            <div class="board desk">
+              <div class="top"><span class="logo">Inventari <small>dla domu</small></span><span class="mod">Wypożyczenia ▾</span><span class="grow"></span><span class="ava">A</span></div>
+              <div class="mbar"><span>Dziś</span><span>Kalendarz</span><span class="on">Rezerwacje</span><span>Zestawy</span><span>Blokady serwisowe</span></div>
+              <div class="page">
+                <div class="ph">
+                  <div><h1>Rezerwacje</h1><p>Kto, co i na jak długo ma sprzęt</p></div>
+                  <div class="acts"><button class="btn p">+ Nowa rezerwacja</button></div>
+                </div>
+                <div class="lcb">
+                  <div class="r1">
+                    <div class="inp ph0 search">⌕ Szukaj po nazwisku, sprzęcie, numerze…</div>
+                    <span class="seg"><span class="on">Wszystkie</span><span>Zarezerwowane</span><span>Wydane</span><span>Zwrócone</span><span>Po terminie</span></span>
+                    <button class="btn o">Filtry</button>
+                  </div>
+                  <div class="chips"><span class="chip on">Ten tydzień</span><span class="chip">Tylko po terminie</span><span class="count">5 wyników</span></div>
+                </div>
+                <div class="tbl">
+                  <table>
+                    <thead><tr><th>Wypożyczający</th><th>Sprzęt</th><th>Od</th><th>Do</th><th>Status</th><th></th></tr></thead>
+                    <tbody>
+                      <tr><td><span class="main">James Walker</span></td><td>Cisco Catalyst 9200L</td><td>19.12.2026, 09:00</td><td>21.12.2026, 16:00</td><td><span class="badge b-info">Zarezerwowane</span></td><td><div class="ra"><button class="btn g">Wydaj</button><button class="btn ic g" aria-label="Więcej">⋯</button></div></td></tr>
+                      <tr><td><span class="main">Riverside Primary School</span></td><td>APC Smart-UPS 3000VA</td><td>12.12.2026, 15:00</td><td>15.12.2026, 15:00</td><td><span class="badge b-info">Zarezerwowane</span></td><td><div class="ra"><button class="btn g">Wydaj</button><button class="btn ic g" aria-label="Więcej">⋯</button></div></td></tr>
+                      <tr><td><span class="main">Green Garden Foundation</span></td><td>Cisco Catalyst 9200L</td><td>10.12.2026, 01:39</td><td>12.12.2026, 16:00</td><td><span class="badge b-bad">Po terminie · 8 godz.</span></td><td><div class="ra"><button class="btn g">Zwróć</button><button class="btn ic g" aria-label="Więcej">⋯</button></div></td></tr>
+                      <tr><td><span class="main">Northlight Photo Studio</span></td><td>Cisco Catalyst 9200L</td><td>03.12.2026, 09:00</td><td>06.12.2026, 12:00</td><td><span class="badge b-mute">Zwrócone</span></td><td><div class="ra"><button class="btn ic g" aria-label="Więcej">⋯</button></div></td></tr>
+                    </tbody>
+                  </table>
+                  <div class="foot"><span>Wyświetlane 1–5 z 5</span><span class="pager"><button class="btn o dis">‹</button><span>1 / 1</span><button class="btn o dis">›</button></span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row" style="margin-top: 16px">
+          <div class="cell">
+            <div class="label target">Cel — pusta (telefon, z akcją)</div>
+            <div class="board phone">
+              <div class="top"><span>‹</span><span class="mod">Wypożyczenia ▾</span><span class="grow"></span><span class="ava">A</span></div>
+              <div class="page">
+                <div class="ph"><div><h1>Rezerwacje</h1></div><div class="acts"><button class="btn p">+ Nowa rezerwacja</button></div></div>
+                <div class="lcb"><div class="r1"><div class="inp ph0 search">⌕ Szukaj</div><button class="btn o">Filtry</button></div></div>
+                <div class="card"><div class="state"><div class="ico">▦</div><h3>Nie ma jeszcze rezerwacji</h3><p>Dodaj pierwszą, żeby zobaczyć, co jest wypożyczone i kiedy wraca.</p><button class="btn o">+ Nowa rezerwacja</button></div></div>
+              </div>
+              <div class="bnav"><span><b>Dziś</b></span><span>Kalendarz</span><span>Rezerwacje</span><span>Więcej</span></div>
+            </div>
+          </div>
+          <div class="cell">
+            <div class="label target">Cel — długa lista (telefon, karty rekordu)</div>
+            <div class="board phone">
+              <div class="top"><span>‹</span><span class="mod">Magazyn ▾</span><span class="grow"></span><span class="ava">A</span></div>
+              <div class="page">
+                <div class="ph"><div><h1>Dokumenty</h1></div><div class="acts"><button class="btn ic o" aria-label="Więcej">⋯</button><button class="btn p">+ Nowy dokument</button></div></div>
+                <div class="lcb"><div class="r1"><div class="inp ph0 search">⌕ Szukaj numeru, partnera…</div><button class="btn o">Filtry</button></div><span class="seg"><span class="on">Wszystkie</span><span>Szkic</span><span>Do akceptacji</span><span>Zakończone</span></span><div class="count" style="margin: 0">508 dokumentów</div></div>
+                <div class="rc"><div class="l1"><b>WZ/2026/005</b><span class="badge b-info">Potwierdzone</span></div><span class="meta">Harper Catering · 11.12.2026</span><div class="l3"><span class="meta">2 pozycje · 0 z 12</span><button class="btn ic g" aria-label="Więcej">⋯</button></div></div>
+                <div class="rc"><div class="l1"><b>WZ/2026/004</b><span class="badge b-ok">Zakończone</span></div><span class="meta">Officeworks Services · 11.12.2026</span><div class="l3"><span class="meta">2 pozycje</span><button class="btn ic g" aria-label="Więcej">⋯</button></div></div>
+                <div class="rc"><div class="l1"><b>MM/2026/001</b><span class="badge b-mute">Szkic</span></div><span class="meta">Chłodnia → Magazyn główny · 11.12.2026</span><div class="l3"><span class="meta">1 pozycja</span><button class="btn ic g" aria-label="Więcej">⋯</button></div></div>
+                <div class="tbl"><div class="foot"><span>1–20 z 508</span><span class="pager"><button class="btn o dis">‹</button><button class="btn o">›</button></span></div></div>
+              </div>
+              <div class="bnav"><span><b>Start</b></span><span>Skan</span><span>Historia</span><span>Więcej</span></div>
+            </div>
+          </div>
+        </div>
+        <p class="cap guide" style="margin-top: 12px">
+          <b>Wytyczne a cel:</b> §14.1 mówi „lista rekordów to <code>&lt;table&gt;</code>”, a
+          §11.1 „zaczynaj od <code>ListControlBar</code>” — oba zostają. Dodajemy
+          do §2.7/§14.1: „strona z listą jest składana z <code>ListPage</code>; kolumny
+          opisuje się raz, a komponent rysuje tabelę albo karty”, oraz limit:
+          „listy o ponad kilkuset wierszach na jednej stronie są wirtualizowane”.
+        </p>
+      </section>
+
+      <!-- ===================== 3. TABLE ===================== -->
+      <section class="pat" id="tabela">
+        <h2>3. Tabela na desktopie i na telefonie — <code>DataTable</code> i <code>RecordCard</code></h2>
+        <p class="cap">
+          <b>Dziś:</b> nie ma wspólnej ramki tabeli. W 42 miejscach stoi ręczna
+          <code>&lt;table&gt;</code>, a opakowań z przewijaniem w bok jest ok. 47 i
+          mają co najmniej pięć wariantów obramowania (<code>rounded-lg</code>,
+          <code>rounded-xl</code>, bez ramki, wewnątrz karty, z <code>relative</code>).
+          Na telefonie w bok przewija się tabela składników bez produktu i
+          widżet wyceny sprzętu; wiersz zasobów, pozycje receptury i akcje puli
+          etykiet kończą się za krawędzią.
+        </p>
+        <div class="cell">
+          <div class="label now">Dziś — telefon: Składniki bez produktu (obcięta kolumna „Produkt”), Przegląd sprzętu, Etykiety</div>
+          <img class="today" src="today/table-phone.jpg" alt="Tabele na telefonie" />
+        </div>
+        <p class="cap" style="margin-top: 20px">
+          <b>Cel:</b> jedna ramka (<code>DataTable</code>): obwódka i promień karty,
+          nagłówek na wypełnieniu, wiersz 56 px (z dwiema liniami tekstu), pierwsza
+          kolumna z nazwą, liczby i kwoty do prawej z cyframi tabelarycznymi,
+          status jako odznaka, akcje wiersza przy prawej krawędzi (najwyżej
+          dwie widoczne, reszta w „⋯”, czynność niszcząca tylko w „⋯” i
+          z potwierdzeniem). Gdy kolumn jest za dużo, przewija się sama ramka z
+          wygaszeniem brzegu (<code>ScrollRow</code>), a pierwsza kolumna zostaje.
+          <b>Na telefonie tabela nigdy nie przewija się w bok — staje się kartami rekordu</b>
+          z tego samego opisu kolumn: tytuł + odznaka, dwie linie meta, kluczowa
+          liczba, „⋯” przy prawej krawędzi.
+          <i>Pożyczone:</i> Carbon — nagłówek i wiersz mają tę samą rodzinę
+          wysokości, a pasek narzędzi tabeli ma wysokość wiersza; Odoo — na telefonie
+          widok listy zastępuje karta; Primer — pierwsza kolumna jako nagłówek wiersza.
+        </p>
+        <div class="row">
+          <div class="cell">
+            <div class="label target">Cel — desktop</div>
+            <div class="board desk" style="width: 900px">
+              <div class="page" style="padding: 24px">
+                <div class="tbl fade">
+                  <table>
+                    <thead><tr><th>Składnik</th><th>Receptura</th><th>Produkt</th><th class="num">Ilość</th><th></th></tr></thead>
+                    <tbody>
+                      <tr><td><span class="main">Mleko kokosowe</span></td><td>Curry z kurczaka</td><td><span class="badge b-warn">Jeszcze nie sprawdzono</span></td><td class="num">400<span class="unit">ml</span></td><td><div class="ra"><button class="btn g">Powiąż</button></div></td></tr>
+                      <tr><td><span class="main">Parmezan</span></td><td>Penne z pesto</td><td>Parmezan 200 g</td><td class="num">40<span class="unit">g</span></td><td><div class="ra"><button class="btn ic g" aria-label="Więcej">⋯</button></div></td></tr>
+                      <tr><td><span class="main">Cebula</span></td><td>Szakszuka</td><td>Cebula żółta</td><td class="num">1<span class="unit">szt.</span></td><td><div class="ra"><button class="btn ic g" aria-label="Więcej">⋯</button></div></td></tr>
+                    </tbody>
+                  </table>
+                  <div class="foot"><span>3 z 3</span><span class="pager"><button class="btn o dis">‹</button><span>1 / 1</span><button class="btn o dis">›</button></span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="cell">
+            <div class="label target">Cel — telefon (te same kolumny jako karty)</div>
+            <div class="board phone" style="min-height: 520px">
+              <div class="page">
+                <div class="rc"><div class="l1"><b>Mleko kokosowe</b><span class="badge b-warn">Do powiązania</span></div><span class="meta">Curry z kurczaka</span><div class="l3"><span class="fig">400 <span class="unit">ml</span></span><button class="btn o">Powiąż</button></div></div>
+                <div class="rc"><div class="l1"><b>Parmezan</b><span class="badge b-ok">Powiązany</span></div><span class="meta">Penne z pesto · Parmezan 200 g</span><div class="l3"><span class="fig">40 <span class="unit">g</span></span><button class="btn ic g" aria-label="Więcej">⋯</button></div></div>
+                <div class="rc"><div class="l1"><b>Cebula</b><span class="badge b-ok">Powiązany</span></div><span class="meta">Szakszuka · Cebula żółta</span><div class="l3"><span class="fig">1 <span class="unit">szt.</span></span><button class="btn ic g" aria-label="Więcej">⋯</button></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="cap guide" style="margin-top: 12px">
+          <b>Wytyczne a cel:</b> §14.1b mierzy cel karty w szerokości, a §2.13 mówi
+          o przewijaniu <i>rzędów kontrolek</i>; o tabeli z przewijaniem nie ma
+          nic. Propozycja do §2.13/§14.1: „tabela przewija się wyłącznie wewnątrz
+          <code>DataTable</code> i tylko od <code>md</code> w górę; poniżej tabela jest
+          kartami”. Nowa reguła ma bramkę (patrz raport).
+        </p>
+      </section>
+
+      <!-- ===================== 4. CELLS ===================== -->
+      <section class="pat" id="komorki">
+        <h2>4. Odznaka, kwota, ilość, data — <code>Badge</code>, <code>MoneyCell</code>, <code>QuantityCell</code>, <code>DateCell</code></h2>
+        <p class="cap">
+          <b>Dziś:</b> status jest rysowany pięcioma sposobami: 10 px WIELKIMI
+          literami (Dokumenty, Sprzęt), 10 px zwykłymi (Zamówienia, Wypożyczenia,
+          Produkcja, Partie), wysokość 20 albo 24 px, promień 8 px albo pełny,
+          a typ partnera to szara pigułka 12 px. Wielkie litery daje <code>StatusBadge</code> (6 plików), zwykłe <code>Badge</code> (86 plików): dwa wspólne komponenty rysują ten sam wzorzec. Wytyczne dopuszczają zarówno
+          wielkie litery statusu (§1.2), jak i zwykłe — to one wprost się
+          nie zgadzają ze sobą.
+        </p>
+        <div class="cell">
+          <div class="label now">Dziś — ten sam rodzaj informacji (status) w siedmiu miejscach</div>
+          <img class="today" src="today/cells.jpg" alt="Siedem odznak statusu" />
+        </div>
+        <p class="cap" style="margin-top: 20px">
+          <b>Cel:</b> jedna odznaka: 12 px, 24 px wysokości, zwykłe litery, promień
+          8 px; kolor niesie znaczenie, ale <b>nigdy sam</b> — zawsze słowo (a przy
+          stanach awaryjnych także kropka). Kwota: do prawej, cyfry tabelaryczne,
+          zawsze z walutą, separatory języka. Ilość: liczba do prawej, jednostka
+          obok mniejszą szarą czcionką. Data: <code>dd.MM.rrrr</code> w polskim, względna
+          („wczoraj”) tylko tam, gdzie pomaga. Długi tekst: obcięty wielokropkiem
+          z pełną treścią w podpowiedzi i w czytniku.
+          <i>Pożyczone:</i> Primer — odznaka stanu zawsze ze słowem; Polaris — liczby
+          w kolumnach wyrównane do prawej.
+        </p>
+        <div class="row">
+          <div class="cell">
+            <div class="label target">Cel — odznaki</div>
+            <div class="board" style="padding: 16px; display: flex; gap: 8px; flex-wrap: wrap; width: 560px">
+              <span class="badge b-mute">Szkic</span><span class="badge b-info">Zarezerwowane</span><span class="badge b-warn">Do akceptacji</span>
+              <span class="badge b-ok">Zakończone</span><span class="badge b-bad"><i class="dot"></i>Po terminie</span><span class="badge b-mute">Producent</span>
+            </div>
+          </div>
+          <div class="cell">
+            <div class="label target">Cel — kwota, ilość, data</div>
+            <div class="board" style="width: 560px">
+              <div class="tbl" style="border: 0; border-radius: 0">
+                <table>
+                  <thead><tr><th>Pozycja</th><th class="num">Ilość</th><th class="num">Cena</th><th class="num">Wartość</th><th>Ważne do</th></tr></thead>
+                  <tbody>
+                    <tr><td><span class="main">Dell Latitude 5540</span></td><td class="num">4<span class="unit">szt.</span></td><td class="num">4 200,00 USD</td><td class="num"><b>16 800,00 USD</b></td><td>11.06.2028</td></tr>
+                    <tr><td><span class="main">Mąka pszenna</span></td><td class="num">11,4<span class="unit">kg</span></td><td class="num">7,95 USD</td><td class="num"><b>90,63 USD</b></td><td>—</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="cap guide" style="margin-top: 12px">
+          <b>Wytyczne a cel:</b> §1.2 pozwala na wielkie litery w „statusie”, a
+          większość modułów rysuje status przez <code>Badge</code> zwykłymi literami. Proponuję zmianę §1.2:
+          „wielkie litery to rola etykiety i nagłówka kolumny; status jest
+          zwykłymi literami”, i <code>StatusBadge</code> jako jedyne źródło koloru
+          i słowa statusu.
+        </p>
+      </section>
+    </div>
+  </body>
+</html>
