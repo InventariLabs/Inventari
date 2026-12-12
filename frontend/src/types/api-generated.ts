@@ -17851,26 +17851,6 @@ export interface components {
             total: number;
         };
         /**
-         * DraftLine
-         * @description One thing ordered, for the person to check.
-         */
-        DraftLine: {
-            /** Written */
-            written: string;
-            /** Name */
-            name: string;
-            /** Quantity */
-            quantity: string | null;
-            /** Product Template Id */
-            product_template_id?: string | null;
-            /** Product Name */
-            product_name?: string | null;
-            /** Price */
-            price?: string | null;
-            /** Price Source */
-            price_source?: string | null;
-        };
-        /**
          * EmailDeliveryCoverage
          * @description How much of an installation a mail server can reach.
          *
@@ -22258,7 +22238,27 @@ export interface components {
             /** Note */
             note: string | null;
             /** Lines */
-            lines: components["schemas"]["DraftLine"][];
+            lines: components["schemas"]["OrderDraftLine"][];
+        };
+        /**
+         * OrderDraftLine
+         * @description One thing ordered, for the person to check.
+         */
+        OrderDraftLine: {
+            /** Written */
+            written: string;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: string | null;
+            /** Product Template Id */
+            product_template_id?: string | null;
+            /** Product Name */
+            product_name?: string | null;
+            /** Price */
+            price?: string | null;
+            /** Price Source */
+            price_source?: string | null;
         };
         /**
          * OrderImportResult

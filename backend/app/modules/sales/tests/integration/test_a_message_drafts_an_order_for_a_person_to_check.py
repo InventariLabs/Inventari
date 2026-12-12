@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import json
 from collections.abc import Iterator
+from datetime import date, timedelta
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
@@ -121,6 +122,7 @@ class TestAPastedMessage:
     ) -> None:
         h.create_template(sales_org, name='Honey lime')
         h.create_template(sales_org, name='Honey heather')
+        promised = (date.today() + timedelta(days=30)).isoformat()
         ai.answers(
             _answer(
                 {
@@ -132,7 +134,7 @@ class TestAPastedMessage:
                 {'written': 'and some jam', 'product': 'jam'},
                 customer_name='café aroma',
                 customer_reference='PO-7',
-                promised_date='2027-02-05',
+                promised_date=promised,
                 note='Before noon',
             )
         )
@@ -143,7 +145,7 @@ class TestAPastedMessage:
         draft = response.json()
         assert draft['partner_id'] == str(customer.id)
         assert draft['customer_reference'] == 'PO-7'
-        assert draft['promised_date'] == '2027-02-05'
+        assert draft['promised_date'] == promised
         assert draft['note'] == 'Before noon'
         matched, ambiguous, unknown = draft['lines']
         assert matched['product_template_id'] == str(syrup.id)

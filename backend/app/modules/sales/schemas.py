@@ -413,7 +413,7 @@ class MessageIn(BaseModel):
     text: str = Field(min_length=1, max_length=20000)
 
 
-class DraftLine(BaseModel):
+class OrderDraftLine(BaseModel):
     """One thing ordered, for the person to check."""
 
     #: The line as the message has it.
@@ -440,7 +440,7 @@ class OrderDraft(BaseModel):
     customer_reference: str | None
     promised_date: date | None
     note: str | None
-    lines: list[DraftLine]
+    lines: list[OrderDraftLine]
 
 
 class OrderImportResult(BaseModel):

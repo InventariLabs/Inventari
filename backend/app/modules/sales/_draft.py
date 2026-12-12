@@ -17,7 +17,7 @@ from app.modules.recipes.recipes_api import recipes_api
 
 from ._pricing import resolve_price
 from ._reading import OrderReading
-from .schemas import DraftLine, OrderDraft
+from .schemas import OrderDraft, OrderDraftLine
 
 
 def _name_key(text: str) -> str:
@@ -71,7 +71,7 @@ async def draft_from(
         product = (
             products.get(matched[read.product]) if read.product in matched else None
         )
-        line = DraftLine(
+        line = OrderDraftLine(
             written=read.written, name=read.product, quantity=read.quantity
         )
         if product is not None:

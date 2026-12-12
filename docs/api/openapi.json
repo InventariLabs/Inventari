@@ -62323,82 +62323,6 @@
         "title": "DocumentsTodoSection",
         "description": "One side of the floor's queue: its rows and the server's own count.\n\nThe count describes every matching document, not the rows that fit in the\npage \u2014 the two must agree when the queue is longer than one screen.\n\nNot a pagination envelope on purpose (``docs/subsystems/PAGINATION.md``,\n*Sections of a dashboard*): a section is one capped slice of a screen\nthat holds several of them, answered by one request. It has no page to\nask for, so ``limit``/``offset``/``has_more`` would promise a walk that\ndoes not exist; the screen reads more than the cap from the document list."
       },
-      "DraftLine": {
-        "properties": {
-          "written": {
-            "type": "string",
-            "title": "Written"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "quantity": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Quantity"
-          },
-          "product_template_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Product Template Id"
-          },
-          "product_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Product Name"
-          },
-          "price": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Price"
-          },
-          "price_source": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Price Source"
-          }
-        },
-        "type": "object",
-        "required": [
-          "written",
-          "name",
-          "quantity"
-        ],
-        "title": "DraftLine",
-        "description": "One thing ordered, for the person to check."
-      },
       "EmailDeliveryCoverage": {
         "type": "string",
         "enum": [
@@ -74563,7 +74487,7 @@
           },
           "lines": {
             "items": {
-              "$ref": "#/components/schemas/DraftLine"
+              "$ref": "#/components/schemas/OrderDraftLine"
             },
             "type": "array",
             "title": "Lines"
@@ -74580,6 +74504,82 @@
         ],
         "title": "OrderDraft",
         "description": "An order read from a message. Nothing of it is saved."
+      },
+      "OrderDraftLine": {
+        "properties": {
+          "written": {
+            "type": "string",
+            "title": "Written"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "product_template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Template Id"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "price_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "written",
+          "name",
+          "quantity"
+        ],
+        "title": "OrderDraftLine",
+        "description": "One thing ordered, for the person to check."
       },
       "OrderImportResult": {
         "properties": {

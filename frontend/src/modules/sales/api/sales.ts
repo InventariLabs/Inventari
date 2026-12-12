@@ -25,7 +25,7 @@ export type InvoiceData = components["schemas"]["InvoiceDataOut"];
 export type OrderImportResult = components["schemas"]["OrderImportResult"];
 export type SalesSettings = components["schemas"]["SettingsOut"];
 export type OrderDraft = components["schemas"]["OrderDraft"];
-export type DraftLine = components["schemas"]["DraftLine"];
+export type OrderDraftLine = components["schemas"]["OrderDraftLine"];
 
 export interface OrderListParams {
   status?: string;

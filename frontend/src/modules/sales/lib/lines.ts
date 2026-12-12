@@ -1,4 +1,4 @@
-import type { DraftLine, LineInput, SalesProductHit } from "../api/sales";
+import type { OrderDraftLine, LineInput, SalesProductHit } from "../api/sales";
 
 /** One line of the order being typed: a product from the catalogue, or a fee or service. */
 export interface LineDraft {
@@ -97,7 +97,7 @@ export function needsFixing(line: LineDraft): boolean {
 }
 
 /** The lines read from a message, as drafts for the person to check. */
-export function draftsFromMessage(lines: DraftLine[]): LineDraft[] {
+export function draftsFromMessage(lines: OrderDraftLine[]): LineDraft[] {
   return lines.map((line) => ({
     ...emptyLine(),
     written: line.written,
