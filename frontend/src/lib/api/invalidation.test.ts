@@ -2,6 +2,7 @@ import { describe, it, expect, vi, type Mock } from "vitest";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { invalidation } from "./invalidation";
 import { queryKeys } from "@/hooks/queries/keys";
+import { queryKeys as salesQueryKeys } from "@/modules/sales/queryKeys";
 import { attentionCountsQuery } from "@/modules/shared/hooks/useAttentionCounts";
 
 const makeClient = () => {
@@ -703,6 +704,58 @@ describe("invalidation helpers", () => {
         (c) => (c[0] as { queryKey: unknown }).queryKey,
       );
       expect(keys).toContainEqual(queryKeys.purchaseOrders.detail("po-1"));
+    });
+  });
+
+  describe("sales freshness after goods move", () => {
+    // An order or the Start screen answers from its own cache entry: the
+    // shelf, what is on its way and what a WZ holds. A receipt, a run change
+    // or a purchase-order change moves those figures, and under the global
+    // five-minute staleTime — with no refetch on focus — the entry kept the
+    // figures from before the event until a reload. Each event helper has to
+    // mark the sales entries stale.
+    const salesKeys = () => [
+      salesQueryKeys.sales.start(),
+      salesQueryKeys.sales.orders({ status: "CONFIRMED" }),
+      salesQueryKeys.sales.order("order-1"),
+      salesQueryKeys.sales.supply("product-1", "storage-1"),
+    ];
+
+    it.each([
+      ["documents", (qc: QueryClient) => invalidation.documents(qc, "doc-1")],
+      ["maker", (qc: QueryClient) => invalidation.maker(qc, "run-1")],
+      [
+        "purchaseOrders",
+        (qc: QueryClient) => invalidation.purchaseOrders(qc, "po-1"),
+      ],
+    ])("%s marks an open order and Start stale", (_name, write) => {
+      const qc = new QueryClient({
+        defaultOptions: { queries: { retry: false, staleTime: 300_000 } },
+      });
+      const keys = salesKeys();
+      for (const key of keys) qc.setQueryData(key, {});
+      expect(qc.getQueryState(keys[0])?.isInvalidated).toBe(false);
+
+      write(qc);
+
+      for (const key of keys) {
+        expect(qc.getQueryState(key)?.isInvalidated).toBe(true);
+      }
+    });
+
+    it("sales() reaches the module's root and leaves another module alone", () => {
+      const qc = new QueryClient({
+        defaultOptions: { queries: { retry: false, staleTime: 300_000 } },
+      });
+      const salesKey = salesQueryKeys.sales.order("order-1");
+      const itemKey = queryKeys.items.detail("item-1");
+      qc.setQueryData(salesKey, {});
+      qc.setQueryData(itemKey, {});
+
+      invalidation.sales(qc);
+
+      expect(qc.getQueryState(salesKey)?.isInvalidated).toBe(true);
+      expect(qc.getQueryState(itemKey)?.isInvalidated).toBe(false);
     });
   });
 });
