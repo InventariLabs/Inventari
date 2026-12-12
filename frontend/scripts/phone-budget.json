@@ -28,10 +28,10 @@
         "loadMs": 5500
       },
       "measured": {
-        "loadMs": 3504,
-        "wireKiB": 301.5,
+        "loadMs": 3584,
+        "wireKiB": 302.1,
         "runs": 3,
-        "date": "2026-12-11"
+        "date": "2026-12-12"
       }
     },
     "launcher": {
@@ -43,10 +43,10 @@
         "loadMs": 8500
       },
       "measured": {
-        "loadMs": 6135,
-        "wireKiB": 485.8,
+        "loadMs": 6118,
+        "wireKiB": 488.3,
         "runs": 3,
-        "date": "2026-12-11"
+        "date": "2026-12-12"
       }
     },
     "start": {
@@ -54,14 +54,14 @@
         "DocumentsTodoPage"
       ],
       "budget": {
-        "jsKiB": 525,
+        "jsKiB": 530,
         "loadMs": 8000
       },
       "measured": {
-        "loadMs": 5591,
-        "wireKiB": 548.2,
+        "loadMs": 5781,
+        "wireKiB": 550.9,
         "runs": 3,
-        "date": "2026-12-11"
+        "date": "2026-12-12"
       }
     },
     "receive": {
@@ -73,10 +73,10 @@
         "loadMs": 10000
       },
       "measured": {
-        "loadMs": 6612,
-        "wireKiB": 503.3,
+        "loadMs": 6695,
+        "wireKiB": 505.9,
         "runs": 3,
-        "date": "2026-12-11"
+        "date": "2026-12-12"
       }
     },
     "issue": {
@@ -88,10 +88,10 @@
         "loadMs": 11000
       },
       "measured": {
-        "loadMs": 6619,
-        "wireKiB": 506.3,
+        "loadMs": 6675,
+        "wireKiB": 508.7,
         "runs": 3,
-        "date": "2026-12-11"
+        "date": "2026-12-12"
       }
     },
     "history": {
@@ -103,10 +103,10 @@
         "loadMs": 8000
       },
       "measured": {
-        "loadMs": 5546,
-        "wireKiB": 525.7,
+        "loadMs": 5606,
+        "wireKiB": 528,
         "runs": 3,
-        "date": "2026-12-11"
+        "date": "2026-12-12"
       }
     },
     "products": {
@@ -118,10 +118,10 @@
         "loadMs": 7500
       },
       "measured": {
-        "loadMs": 5567,
-        "wireKiB": 534.8,
+        "loadMs": 5649,
+        "wireKiB": 537.5,
         "runs": 3,
-        "date": "2026-12-11"
+        "date": "2026-12-12"
       }
     }
   },

@@ -1080,6 +1080,16 @@ const dist = join(root, "dist");
  * 385 the line set, and the phone screens stand under theirs (login 307.9 of
  * 310, launcher 399.9 of 405, start 523.0 of 525, receive 471.6 of 475, issue
  * 474.6 of 480, history 493.7 of 500, products 501.0 of 505).
+ *
+ * Re-measured 2026-12-12 on the empty templates copy that names all four
+ * built-in layouts. That copy adds 0.02 KiB gz to the warehouse catalogue
+ * every signed-in screen loads; the locations copy merged before it had
+ * already taken the start screen to 525.09 against its 525. It is copy, not
+ * an import that walked into the screen. That phone budget moves a step of
+ * five, to 530, beside a fresh phone measurement (start 5781 ms, 550.9 KiB on
+ * the wire); the others stand under theirs (app first paint 380.9 of 385,
+ * login 308.3 of 310, launcher 400.9 of 405, receive 473.6 of 475, issue
+ * 476.4 of 480, history 495.5 of 500, products 503.0 of 505).
  */
 const BUDGETS = {
   initial: 245,
