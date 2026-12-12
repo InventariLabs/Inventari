@@ -6,7 +6,7 @@ order still waiting is announced, as a cancellation is.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
@@ -15,17 +15,19 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from app.core.events import event_bus
 from app.core.public_api import core_api
 from app.models.organization import Organization
 from app.modules.purchase_orders.purchase_orders_api import purchase_orders_api
 from app.modules.sales.tests.integration._sources import confirmed_purchase, receive
+from tests._db_hygiene import release_subscriptions, subscriptions
 from tests.integration._shelf import run_in_async_session
 
 pytestmark = pytest.mark.integration
 
 
 @pytest.fixture
-def heard() -> list[tuple[str, Any]]:
+def heard() -> Iterator[list[tuple[str, Any]]]:
     received: list[tuple[str, Any]] = []
 
     def listen(name: str) -> Callable[[Any], None]:
@@ -34,9 +36,12 @@ def heard() -> list[tuple[str, Any]]:
 
         return hear
 
+    before = subscriptions(event_bus)
     for name in ('purchase_order.cancelled', 'purchase_order.received_short'):
         core_api.events.subscribe(name, listen(name))
-    return received
+    added = subscriptions(event_bus) - before
+    yield received
+    release_subscriptions(event_bus, added)
 
 
 def _open(engine: AsyncEngine, org: Organization, template_id: Any) -> list[Any]:

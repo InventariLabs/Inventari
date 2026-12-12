@@ -7,7 +7,7 @@ resized, cancelled or finished short is announced after its change is stored.
 from __future__ import annotations
 
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
@@ -17,10 +17,12 @@ from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlalchemy.orm import Session
 
+from app.core.events import event_bus
 from app.core.public_api import core_api
 from app.models.organization import Organization
 from app.models.storage_location import StorageLocation
 from app.modules.maker.maker_api import maker_api
+from tests._db_hygiene import release_subscriptions, subscriptions
 from tests.integration._shelf import run_in_async_session
 
 from .test_a_run_is_started_filled_in_portions_and_finished import _Winery
@@ -43,7 +45,7 @@ def winery(
 
 
 @pytest.fixture
-def heard() -> list[tuple[str, Any]]:
+def heard() -> Iterator[list[tuple[str, Any]]]:
     received: list[tuple[str, Any]] = []
 
     def listen(name: str) -> Callable[[Any], None]:
@@ -52,9 +54,16 @@ def heard() -> list[tuple[str, Any]]:
 
         return hear
 
-    for name in ('maker.batch_moved', 'maker.batch_cancelled', 'maker.batch_finished'):
+    before = subscriptions(event_bus)
+    for name in (
+        'maker.batch_moved',
+        'maker.batch_cancelled',
+        'maker.batch_finished',
+    ):
         core_api.events.subscribe(name, listen(name))
-    return received
+    added = subscriptions(event_bus) - before
+    yield received
+    release_subscriptions(event_bus, added)
 
 
 def _day(days: int) -> str:
