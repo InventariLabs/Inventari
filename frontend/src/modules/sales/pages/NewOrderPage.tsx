@@ -13,11 +13,13 @@ import {
   Textarea,
   useCanWrite,
   useModulePageHeader,
+  useModules,
   usePartnerPicker,
 } from "@/module-sdk";
 
 import { salesApi, type OrderCreate } from "../api/sales";
 import { OrderLinesEditor } from "../components/OrderLinesEditor";
+import { PartnersOffNotice } from "../components/PartnersOffNotice";
 import { SalesTabs } from "../components/SalesTabs";
 import { useCreateOrder, useRate, useTerms } from "../hooks/useSales";
 import { draftsFrom, emptyLine, payloadOf, type LineDraft } from "../lib/lines";
@@ -26,6 +28,8 @@ export default function NewOrderPage() {
   const { t } = useTranslation("sales");
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("sales");
+  const { isModuleEnabled } = useModules();
+  const partnersEnabled = isModuleEnabled("partners");
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const create = useCreateOrder();
@@ -101,19 +105,23 @@ export default function NewOrderPage() {
       <ReadOnlyNotice module="sales" />
       <Card className="flex flex-col gap-4 p-4">
         <h2 className="m-0 text-base font-semibold">{t("new.customer")}</h2>
-        <SearchableCombobox
-          id="sales-new-customer"
-          label={t("new.customerLabel")}
-          options={picker.options}
-          onSearchChange={picker.setSearch}
-          loading={picker.loading}
-          value={partnerId}
-          onChange={setPartnerId}
-          placeholder={t("new.chooseCustomer")}
-          searchPlaceholder={t("new.searchCustomer")}
-          emptyMessage={t("new.noCustomer")}
-          title={t("new.customerLabel")}
-        />
+        {partnersEnabled ? (
+          <SearchableCombobox
+            id="sales-new-customer"
+            label={t("new.customerLabel")}
+            options={picker.options}
+            onSearchChange={picker.setSearch}
+            loading={picker.loading}
+            value={partnerId}
+            onChange={setPartnerId}
+            placeholder={t("new.chooseCustomer")}
+            searchPlaceholder={t("new.searchCustomer")}
+            emptyMessage={t("new.noCustomer")}
+            title={t("new.customerLabel")}
+          />
+        ) : (
+          <PartnersOffNotice label={t("new.customerLabel")} />
+        )}
         <div className="field-row grid grid-cols-1 gap-3 sm:grid-cols-2">
           <DateInput
             label={t("new.promised")}

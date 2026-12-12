@@ -127,6 +127,8 @@
     "chooseCustomer": "Elegir un cliente",
     "searchCustomer": "Buscar clientes",
     "noCustomer": "Ningún cliente así",
+    "enablePartnersNotice": "El módulo Socios está desactivado, así que no hay clientes que elegir.",
+    "enablePartnersLink": "Activar Socios",
     "promised": "Fecha prometida",
     "reference": "Número de pedido del cliente",
     "terms": "Días para pagar",

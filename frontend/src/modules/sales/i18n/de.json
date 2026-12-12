@@ -127,6 +127,8 @@
     "chooseCustomer": "Kunde wählen",
     "searchCustomer": "Kunden suchen",
     "noCustomer": "Kein solcher Kunde",
+    "enablePartnersNotice": "Das Modul Partner ist ausgeschaltet, daher gibt es keine Kunden zur Auswahl.",
+    "enablePartnersLink": "Partner aktivieren",
     "promised": "Zugesagter Termin",
     "reference": "Bestellnummer des Kunden",
     "terms": "Zahlungsziel in Tagen",

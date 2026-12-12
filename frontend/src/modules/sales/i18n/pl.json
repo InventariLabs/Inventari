@@ -127,6 +127,8 @@
     "chooseCustomer": "Wybierz klienta",
     "searchCustomer": "Szukaj klientów",
     "noCustomer": "Nie ma takiego klienta",
+    "enablePartnersNotice": "Moduł Partnerzy jest wyłączony, więc nie ma klientów do wyboru.",
+    "enablePartnersLink": "Włącz Partnerów",
     "promised": "Obiecany termin",
     "reference": "Numer zamówienia klienta",
     "terms": "Dni na zapłatę",

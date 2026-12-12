@@ -343,6 +343,20 @@ describe("a new order", () => {
     tax_rate: "23",
   };
 
+  it("names the Partners module instead of an empty customer list when it is off", async () => {
+    withModules("sales", "warehouse");
+    renderPage(<NewOrderPage />, "/sales/orders/new", "/sales/orders/new");
+
+    expect(
+      await screen.findByText(/The Partners module is switched off/i),
+    ).toBeInTheDocument();
+    const link = screen.getByRole("link", { name: "Enable Partners" });
+    expect(link).toHaveAttribute("href", "/apps?module=partners");
+    expect(
+      screen.queryByRole("combobox", { name: "Customer" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("saves the customer the sheet shows, not one picked before", async () => {
     let sent: { partner_id?: string; lines?: Array<{ quantity?: string }> } =
       {};
@@ -425,6 +439,22 @@ describe("the prices screen", () => {
     offset: 0,
     limit: 50,
   };
+
+  it("names the Partners module instead of an empty customer list when it is off", async () => {
+    withModules("sales", "warehouse");
+    server.use(
+      http.get("/api/v1/sales/prices", () => HttpResponse.json(prices)),
+    );
+    const user = renderPage(<PricesPage />, "/sales/prices");
+    await user.selectOptions(screen.getByLabelText("Show"), "customer");
+
+    expect(
+      await screen.findByText(/The Partners module is switched off/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("combobox", { name: "Customer" }),
+    ).not.toBeInTheDocument();
+  });
 
   it("shows no cost or margin column without the margin permission", async () => {
     server.use(

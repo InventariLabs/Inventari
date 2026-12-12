@@ -21,10 +21,12 @@ import {
   useDebounce,
   useHasPermission,
   useModulePageHeader,
+  useModules,
   usePartnerPicker,
 } from "@/module-sdk";
 
 import type { PriceLine } from "../api/sales";
+import { PartnersOffNotice } from "../components/PartnersOffNotice";
 import { PriceLists } from "../components/PriceLists";
 import { PriceSource } from "../components/OrderStateBadge";
 import { SalesTabs } from "../components/SalesTabs";
@@ -45,6 +47,8 @@ export default function PricesPage() {
   const canWrite = useCanWrite("sales");
   const canManage = useHasPermission("sales:manage");
   const withMargin = useHasPermission("sales:margin");
+  const { isModuleEnabled } = useModules();
+  const partnersEnabled = isModuleEnabled("partners");
   const [scope, setScope] = useState<Scope>("base");
   const [listId, setListId] = useState("");
   const [partnerId, setPartnerId] = useState("");
@@ -107,19 +111,23 @@ export default function PricesPage() {
           />
         ) : null}
         {scope === "customer" ? (
-          <SearchableCombobox
-            id="sales-prices-customer"
-            label={t("new.customerLabel")}
-            options={picker.options}
-            onSearchChange={picker.setSearch}
-            loading={picker.loading}
-            value={partnerId}
-            onChange={setPartnerId}
-            placeholder={t("new.chooseCustomer")}
-            searchPlaceholder={t("new.searchCustomer")}
-            emptyMessage={t("new.noCustomer")}
-            title={t("new.customerLabel")}
-          />
+          partnersEnabled ? (
+            <SearchableCombobox
+              id="sales-prices-customer"
+              label={t("new.customerLabel")}
+              options={picker.options}
+              onSearchChange={picker.setSearch}
+              loading={picker.loading}
+              value={partnerId}
+              onChange={setPartnerId}
+              placeholder={t("new.chooseCustomer")}
+              searchPlaceholder={t("new.searchCustomer")}
+              emptyMessage={t("new.noCustomer")}
+              title={t("new.customerLabel")}
+            />
+          ) : (
+            <PartnersOffNotice label={t("new.customerLabel")} />
+          )
         ) : null}
         <Input
           label={t("prices.search")}
@@ -155,7 +163,7 @@ export default function PricesPage() {
             )
           }
         </QueryResult>
-      ) : (
+      ) : scope === "customer" && !partnersEnabled ? null : (
         <EmptyState
           title={t(
             scope === "list" ? "prices.chooseList" : "new.chooseCustomer",

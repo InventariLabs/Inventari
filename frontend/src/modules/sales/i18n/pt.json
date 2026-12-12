@@ -127,6 +127,8 @@
     "chooseCustomer": "Escolher um cliente",
     "searchCustomer": "Pesquisar clientes",
     "noCustomer": "Nenhum cliente assim",
+    "enablePartnersNotice": "O módulo Parceiros está desativado, por isso não há clientes para escolher.",
+    "enablePartnersLink": "Ativar Parceiros",
     "promised": "Data prometida",
     "reference": "Número de pedido do cliente",
     "terms": "Dias para pagar",

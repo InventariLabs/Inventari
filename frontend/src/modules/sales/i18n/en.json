@@ -127,6 +127,8 @@
     "chooseCustomer": "Choose a customer",
     "searchCustomer": "Search customers",
     "noCustomer": "No such customer",
+    "enablePartnersNotice": "The Partners module is switched off, so there are no customers to choose.",
+    "enablePartnersLink": "Enable Partners",
     "promised": "Delivery date",
     "reference": "Customer's order number",
     "terms": "Days to pay",
