@@ -194,7 +194,7 @@ describe("StorageWizard", () => {
 
     fireEvent.change(name, { target: { value: "fridge " } });
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "A place with this name already exists at the top level.",
+      "A location with this name already exists at the top level.",
     );
     // A second one inside another place is the reader's to make.
     expect(screen.getByRole("button", { name: "Done" })).toBeEnabled();
