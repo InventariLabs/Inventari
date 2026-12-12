@@ -24,6 +24,9 @@ says what the release does rather than what changed since them.
   screen, and answering the same product again before the window ends replaces
   the earlier answer instead of booking both, even if you left the list in
   between.
+- Archiving a location from its dialog takes it out of the location tree at
+  once, and restoring one from the archive puts it back there, instead of
+  leaving the tree on its old state until the page is reloaded.
 - A form in a sheet or dialog no longer throws away what you typed when you
   press Escape, tap beside it or press close: it asks first, and an untouched
   form still closes at once. This covers a role's permissions and the new-role
