@@ -1,0 +1,31 @@
+{
+  "calculator": {
+    "title": "Sól peklowa",
+    "base": "Mięso na wadze",
+    "saltPerKg": "Sól peklowa na kg mięsa (g)",
+    "meatKg": "Mięso (kg)",
+    "result": "{{salt}} g soli peklowej na {{kg}} kg mięsa",
+    "save": "Zapisz",
+    "saved": "Zapisano w recepturze.",
+    "saveFailed": "Nie zapisano ustawień. Spróbuj ponownie.",
+    "limit": "Do {{limit}} g na kg mieści się w unijnym limicie azotynów."
+  },
+  "log": {
+    "title": "Dziennik peklowania",
+    "empty": "Nic jeszcze nie zapisano.",
+    "temperature": "Temperatura (°C)",
+    "note": "Uwaga",
+    "add": "Dodaj pomiar",
+    "addFailed": "Nie zapisano pomiaru. Spróbuj ponownie.",
+    "portion_added": "Dodano porcję: {{qty}}",
+    "batch_finished": "Zakończono: wyszło {{out}}",
+    "batch_started": "Rozpoczęto",
+    "reading": "Pomiar: {{temperature}} °C"
+  },
+  "permissions": {
+    "read": "Podgląd danych peklowania",
+    "readDesc": "Widzi ustawienia peklowania receptur i dziennik partii.",
+    "write": "Zmiana danych peklowania",
+    "writeDesc": "Ustawia sól peklową w recepturze i wpisuje pomiary do dziennika partii."
+  }
+}

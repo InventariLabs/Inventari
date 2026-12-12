@@ -674,6 +674,54 @@ def required(result: Estimate) -> tuple[Decimal, Decimal]:
     raise ServiceRejectionError('production_estimate_nothing')
 
 
+async def stated_from_base(
+    db: AsyncSession,
+    organization_id: UUID,
+    recipe: MakerRecipe,
+    template_id: UUID,
+    qty: Decimal,
+    uom_id: UUID | None,
+) -> IngredientRunInput:
+    """Every ingredient of *recipe*, scaled so *template_id* is *qty* of it.
+
+    A trade's calculator knows one quantity — the kilograms of meat, the flour
+    in the bowl — and the recipe says the rest. The run that follows is sized
+    by its ingredients (``LIMITING``: the base is the line that sets the size,
+    the others follow it), so it is refused on the same grounds as a run
+    stated by hand.
+    """
+    lines = await _recipe_lines(db, organization_id, recipe)
+    base = next(
+        (each for each in lines if each.line.child_template_id == template_id), None
+    )
+    if base is None:
+        product = await core_api.product_templates.get_async(
+            db, organization_id, template_id
+        )
+        raise ServiceRejectionError(
+            'production_estimate_not_in_recipe',
+            ingredient=product.name if product else str(template_id),
+        )
+    units = await labelling.units_async(db, organization_id)
+    in_line_unit = _Converter(units).convert(
+        qty, uom_id or base.uom_id, base.uom_id, base.template
+    )
+    if in_line_unit is None:
+        raise ServiceRejectionError('production_estimate_unit', ingredient=base.name)
+    factor = in_line_unit / base.batch_qty
+    return IngredientRunInput(
+        method='LIMITING',
+        ingredients=[
+            IngredientInput(
+                template_id=each.line.child_template_id,
+                qty=quantise(each.batch_qty * factor, 4),
+                uom_id=each.uom_id,
+            )
+            for each in lines
+        ],
+    )
+
+
 async def plan_stated(
     db: AsyncSession,
     organization_id: UUID,

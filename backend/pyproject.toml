@@ -798,6 +798,11 @@ ignore_names = [
     # "*/migrations/*" is excluded above (app/core/autogenerate_scope.py).
     "include_object",
     "load_model_metadata",
+    # The production module's creation door for add-ons (maker_api): the
+    # callers are modules outside this tree (examples/cured_meats and trade
+    # add-ons) and the tests, which are excluded above.
+    "create_recipe_async",
+    "create_batch_async",
     # Used from app/models/item.py — models are excluded from the vulture
     # scan, so these look orphaned although production code calls them.
     "quantity_as_weight",

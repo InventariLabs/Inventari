@@ -1,0 +1,5 @@
+{
+  "salt_above_limit": "Receptura może zawierać najwyżej {limit} g soli peklowej na kg mięsa: tyle mieści się w unijnym limicie 150 mg azotynu na kg.",
+  "recipe_not_set_up": "Najpierw ustaw w recepturze składnik bazowy i sól peklową.",
+  "not_a_cured_batch": "Ta partia nie powstała w kalkulatorze peklowania."
+}

@@ -13,6 +13,11 @@ import type { ProductionOrder } from "@/modules/maker/types/maker";
 import { signInWith } from "@/test/auth";
 import { todayIso } from "@/utils/formatters";
 import { keepsUntil } from "@/module-sdk";
+import {
+  moduleRegistry,
+  slotComponent,
+  type SlotDataMap,
+} from "@/lib/moduleRegistry";
 
 const updateMutate = vi.fn();
 const duplicateMutate = vi.fn();
@@ -119,6 +124,17 @@ let currentPlanned: { entries: Array<Record<string, unknown>> } | undefined =
 
 vi.mock("@/modules/maker/hooks/useCostBreakdown", () => ({
   useCostBreakdown: () => ({ data: currentPlanned }),
+}));
+
+// The slots a module fills are drawn for the modules that are switched on.
+const modulesOn = vi.hoisted(() => ({ list: [] as string[] }));
+vi.mock("@/contexts/ModulesContext", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/contexts/ModulesContext")>()),
+  useModules: () => ({
+    isModuleEnabled: () => false,
+    enabledModules: modulesOn.list,
+    isLoading: false,
+  }),
 }));
 
 // A run is acted on by an account that may write; the cases about an account
@@ -1004,5 +1020,46 @@ describe("ProductionDetailPage — a batch under way", () => {
 
     expect(screen.queryByTestId("maker-run-records")).toBeNull();
     expect(screen.getByText("salty")).toBeInTheDocument();
+  });
+});
+
+// What fills the slot is a trade add-on's; stood in for here so the file tests
+// the mount point and what it hands over.
+function SmokingLog({ data }: { data: SlotDataMap["maker_batch_extra"] }) {
+  const own = data.order.meta_data?.cured_meats as
+    { smoked_at_c?: number } | undefined;
+  return (
+    <p data-testid="smoking-log">
+      {data.order.status}: smoked at {own?.smoked_at_c} °C
+    </p>
+  );
+}
+
+moduleRegistry.register({
+  name: "cured_meats",
+  routes: [],
+  slots: [{ slot: "maker_batch_extra", component: slotComponent(SmokingLog) }],
+});
+
+describe("ProductionDetailPage — a trade add-on's log", () => {
+  it("draws the add-on's section with the batch and the fields it keeps on it", () => {
+    modulesOn.list = ["cured_meats"];
+    currentOrder = {
+      ...draftOrder,
+      meta_data: { cured_meats: { smoked_at_c: 68 } },
+    };
+    renderPage();
+
+    expect(screen.getByTestId("smoking-log")).toHaveTextContent(
+      "DRAFT: smoked at 68 °C",
+    );
+  });
+
+  it("draws nothing while the add-on is off for the organization", () => {
+    modulesOn.list = [];
+    currentOrder = draftOrder;
+    renderPage();
+
+    expect(screen.queryByTestId("smoking-log")).not.toBeInTheDocument();
   });
 });

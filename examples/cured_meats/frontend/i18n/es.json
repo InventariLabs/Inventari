@@ -1,0 +1,31 @@
+{
+  "calculator": {
+    "title": "Sal nitrificada",
+    "base": "Carne en la balanza",
+    "saltPerKg": "Sal nitrificada por kg de carne (g)",
+    "meatKg": "Carne (kg)",
+    "result": "{{salt}} g de sal nitrificada para {{kg}} kg de carne",
+    "save": "Guardar",
+    "saved": "Guardado en la receta.",
+    "saveFailed": "No se guardaron los ajustes. Inténtalo de nuevo.",
+    "limit": "Como máximo {{limit}} g por kg mantiene el nitrito añadido dentro del límite europeo."
+  },
+  "log": {
+    "title": "Registro de curado",
+    "empty": "Aún no hay nada anotado.",
+    "temperature": "Temperatura (°C)",
+    "note": "Nota",
+    "add": "Añadir lectura",
+    "addFailed": "No se guardó la lectura. Inténtalo de nuevo.",
+    "portion_added": "Porción añadida: {{qty}}",
+    "batch_finished": "Terminado: salieron {{out}}",
+    "batch_started": "Iniciado",
+    "reading": "Lectura: {{temperature}} °C"
+  },
+  "permissions": {
+    "read": "Ver datos de curado",
+    "readDesc": "Ver los ajustes de curado de las recetas y el registro de un lote.",
+    "write": "Cambiar datos de curado",
+    "writeDesc": "Fijar la sal nitrificada de una receta y anotar lecturas en el registro de un lote."
+  }
+}

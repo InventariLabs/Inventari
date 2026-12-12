@@ -545,6 +545,179 @@
         "WORK_ITEM"
       ]
     },
+    "BatchBaseDTO": {
+      "fields": {
+        "qty": {
+          "required": true,
+          "type": "<class 'decimal.Decimal'>"
+        },
+        "template_id": {
+          "required": true,
+          "type": "<class 'uuid.UUID'>"
+        },
+        "uom_id": {
+          "required": false,
+          "type": "uuid.UUID | None"
+        }
+      },
+      "kind": "model"
+    },
+    "BatchFinishedPayload": {
+      "fields": {
+        "batch_id": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "came_out": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "loss": {
+          "required": false,
+          "type": "dict[str, typing.Any] | None"
+        },
+        "number": {
+          "required": false,
+          "type": "str | None"
+        },
+        "organization_id": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "output_template_id": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "planned_qty": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "recipe_id": {
+          "required": false,
+          "type": "str | None"
+        },
+        "went_in": {
+          "required": false,
+          "type": "list[dict[str, typing.Any]]"
+        }
+      },
+      "kind": "model"
+    },
+    "BatchInputDTO": {
+      "fields": {
+        "base": {
+          "required": false,
+          "type": "app.core.contracts._production_dtos.BatchBaseDTO | None"
+        },
+        "confirm_shortage": {
+          "required": false,
+          "type": "<class 'bool'>"
+        },
+        "meta_data": {
+          "required": false,
+          "type": "dict[str, dict[str, typing.Any]]"
+        },
+        "notes": {
+          "required": false,
+          "type": "str | None"
+        },
+        "output_location_id": {
+          "required": true,
+          "type": "<class 'uuid.UUID'>"
+        },
+        "output_lot_name": {
+          "required": false,
+          "type": "str | None"
+        },
+        "output_template_id": {
+          "required": true,
+          "type": "<class 'uuid.UUID'>"
+        },
+        "planned_qty": {
+          "required": false,
+          "type": "decimal.Decimal | None"
+        },
+        "production_date": {
+          "required": false,
+          "type": "datetime.date | None"
+        },
+        "recipe_id": {
+          "required": false,
+          "type": "uuid.UUID | None"
+        }
+      },
+      "kind": "model"
+    },
+    "BatchPortionAddedPayload": {
+      "fields": {
+        "batch_id": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "lot_name": {
+          "required": false,
+          "type": "str | None"
+        },
+        "made_on": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "number": {
+          "required": false,
+          "type": "str | None"
+        },
+        "organization_id": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "output_template_id": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "portion_id": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "qty": {
+          "required": true,
+          "type": "<class 'str'>"
+        }
+      },
+      "kind": "model"
+    },
+    "BatchStartedPayload": {
+      "fields": {
+        "batch_id": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "number": {
+          "required": false,
+          "type": "str | None"
+        },
+        "organization_id": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "output_template_id": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "planned_qty": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "recipe_id": {
+          "required": false,
+          "type": "str | None"
+        },
+        "went_in": {
+          "required": false,
+          "type": "list[dict[str, typing.Any]]"
+        }
+      },
+      "kind": "model"
+    },
     "CategoryConsumptionDTO": {
       "fields": {
         "category": {
@@ -2142,6 +2315,23 @@
       },
       "kind": "model"
     },
+    "LabelRulesDTO": {
+      "fields": {
+        "exclude_template_ids": {
+          "required": false,
+          "type": "list[uuid.UUID]"
+        },
+        "order": {
+          "required": false,
+          "type": "typing.Literal['weight', 'recipe', 'name'] | None"
+        },
+        "statements": {
+          "required": false,
+          "type": "list[app.core.contracts._production_dtos.LabelStatementDTO]"
+        }
+      },
+      "kind": "model"
+    },
     "LabelScanDTO": {
       "fields": {
         "action": {
@@ -2191,6 +2381,35 @@
         "stock_summary": {
           "required": false,
           "type": "dict[str, typing.Any] | None"
+        }
+      },
+      "kind": "model"
+    },
+    "LabelStatementDTO": {
+      "fields": {
+        "de": {
+          "required": false,
+          "type": "str | None"
+        },
+        "en": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "es": {
+          "required": false,
+          "type": "str | None"
+        },
+        "fr": {
+          "required": false,
+          "type": "str | None"
+        },
+        "pl": {
+          "required": false,
+          "type": "str | None"
+        },
+        "pt": {
+          "required": false,
+          "type": "str | None"
         }
       },
       "kind": "model"
@@ -2818,6 +3037,10 @@
         "value_source": {
           "required": false,
           "type": "<class 'str'>"
+        },
+        "work_in_progress_value": {
+          "required": false,
+          "type": "<class 'float'>"
         }
       },
       "kind": "model"
@@ -3528,6 +3751,84 @@
         "uom_id": {
           "required": false,
           "type": "uuid.UUID | None"
+        }
+      },
+      "kind": "model"
+    },
+    "RecipeInputDTO": {
+      "fields": {
+        "batch_yield_qty": {
+          "required": false,
+          "type": "decimal.Decimal | None"
+        },
+        "batch_yield_uom_id": {
+          "required": false,
+          "type": "uuid.UUID | None"
+        },
+        "expected_loss_pct": {
+          "required": false,
+          "type": "decimal.Decimal | None"
+        },
+        "is_default": {
+          "required": false,
+          "type": "<class 'bool'>"
+        },
+        "lines": {
+          "required": false,
+          "type": "list[app.core.contracts._production_dtos.RecipeLineInputDTO]"
+        },
+        "meta_data": {
+          "required": false,
+          "type": "dict[str, dict[str, typing.Any]]"
+        },
+        "name": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "output_template_id": {
+          "required": true,
+          "type": "<class 'uuid.UUID'>"
+        }
+      },
+      "kind": "model"
+    },
+    "RecipeLineInputDTO": {
+      "fields": {
+        "child_template_id": {
+          "required": true,
+          "type": "<class 'uuid.UUID'>"
+        },
+        "group_name": {
+          "required": false,
+          "type": "str | None"
+        },
+        "make_fresh": {
+          "required": false,
+          "type": "<class 'bool'>"
+        },
+        "meta_data": {
+          "required": false,
+          "type": "dict[str, dict[str, typing.Any]]"
+        },
+        "notes": {
+          "required": false,
+          "type": "str | None"
+        },
+        "qty_per_batch": {
+          "required": true,
+          "type": "<class 'decimal.Decimal'>"
+        },
+        "unit": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "uom_id": {
+          "required": false,
+          "type": "uuid.UUID | None"
+        },
+        "yield_loss_pct": {
+          "required": false,
+          "type": "<class 'decimal.Decimal'>"
         }
       },
       "kind": "model"
@@ -4282,6 +4583,14 @@
           "required": false,
           "type": "str | None"
         },
+        "excluded_currencies": {
+          "required": false,
+          "type": "list[str]"
+        },
+        "excluded_currency_products": {
+          "required": false,
+          "type": "<class 'int'>"
+        },
         "excluded_currency_rows": {
           "required": false,
           "type": "<class 'int'>"
@@ -4857,6 +5166,18 @@
         "disposed": {
           "required": false,
           "type": "decimal.Decimal | None"
+        },
+        "excluded_currencies": {
+          "required": false,
+          "type": "list[str]"
+        },
+        "excluded_currency_issues": {
+          "required": false,
+          "type": "<class 'int'>"
+        },
+        "excluded_currency_products": {
+          "required": false,
+          "type": "<class 'int'>"
         },
         "excluded_currency_receipts": {
           "required": false,

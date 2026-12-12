@@ -13849,6 +13849,10 @@ export interface components {
             make_fresh: boolean;
             /** Group Name */
             group_name?: string | null;
+            /** Meta Data */
+            meta_data?: {
+                [key: string]: unknown;
+            };
             /** Notes */
             notes: string | null;
             /**
@@ -25291,6 +25295,10 @@ export interface components {
             planned_is_estimate: boolean;
             /** Cancel Reason */
             cancel_reason?: string | null;
+            /** Meta Data */
+            meta_data?: {
+                [key: string]: unknown;
+            };
             /** Produced Item Id */
             produced_item_id?: string | null;
             /** Produced Item Name */
@@ -26906,6 +26914,10 @@ export interface components {
              * @enum {string}
              */
             consumption_rule: "ALLOW" | "WARN" | "BLOCK";
+            /** Meta Data */
+            meta_data?: {
+                [key: string]: unknown;
+            };
             /** Is Default */
             is_default: boolean;
             /** Source Recipe Id */
@@ -27554,6 +27566,10 @@ export interface components {
              * @enum {string}
              */
             consumption_rule: "ALLOW" | "WARN" | "BLOCK";
+            /** Meta Data */
+            meta_data?: {
+                [key: string]: unknown;
+            };
             /** Is Default */
             is_default: boolean;
             /** Source Recipe Id */

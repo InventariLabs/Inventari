@@ -903,6 +903,17 @@
                       "optional": false,
                       "type": "string"
                     },
+                    "matchPaths": {
+                      "optional": true,
+                      "type": {
+                        "union": [
+                          "undefined",
+                          {
+                            "array": "string"
+                          }
+                        ]
+                      }
+                    },
                     "mobileBar": {
                       "optional": true,
                       "type": {
@@ -1300,6 +1311,12 @@
                     },
                     {
                       "literal": "items_page_header_extra"
+                    },
+                    {
+                      "literal": "maker_batch_extra"
+                    },
+                    {
+                      "literal": "maker_recipe_extra"
                     },
                     {
                       "literal": "partner_goods_extra"
@@ -1794,6 +1811,12 @@
             },
             {
               "literal": "items_page_header_extra"
+            },
+            {
+              "literal": "maker_batch_extra"
+            },
+            {
+              "literal": "maker_recipe_extra"
             },
             {
               "literal": "partner_goods_extra"
@@ -3462,6 +3485,26 @@
           "never"
         ],
         "ext": "Record"
+      },
+      "maker_batch_extra": {
+        "obj": {
+          "order": {
+            "optional": false,
+            "type": {
+              "schema": "ProductionOrderRead"
+            }
+          }
+        }
+      },
+      "maker_recipe_extra": {
+        "obj": {
+          "recipe": {
+            "optional": false,
+            "type": {
+              "schema": "RecipeRead"
+            }
+          }
+        }
       },
       "partner_goods_extra": {
         "obj": {

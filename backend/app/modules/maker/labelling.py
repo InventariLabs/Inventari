@@ -29,10 +29,10 @@ cannot place it. The result is the producer's to check; every screen says so.
 Where another rule set plugs in: the label name is free text, so a cosmetics
 maker writes an INCI name in it and the order by weight is INCI's own above
 1 %. The allergens are the 14 of the food regulation, and the composing is the
-food regulation's. A module with its own labelling rules (cosmetics, wine)
-has no seam here yet: it would read the same facts and the same recipe tree
-through ``maker_api`` and compose its own text, the way a module that dates
-its output another way opens its own batches.
+food regulation's. A trade module with rules of its own registers them through
+``maker_api.register_label_rules`` (``label_rules``): how the list is ordered,
+which recipe lines are no ingredient of the label, and the statements added
+after it. Production applies them; the module composes nothing.
 """
 
 from __future__ import annotations
@@ -45,15 +45,26 @@ from uuid import UUID
 from sqlalchemy import delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import ProductTemplateDTO, UomDTO
+from app.core.contracts import (
+    LabelRulesDTO,
+    LabelStatementDTO,
+    ProductTemplateDTO,
+    UomDTO,
+)
 from app.core.db_utils import acquire_advisory_lock
 from app.core.exceptions import EntityNotFoundError, ServiceRejectionError
 from app.core.module_sdk import pick_by_lang
 from app.core.public_api import core_api
 from app.modules.recipes.recipes_api import recipes_api
 
-from . import bom_service
-from .models import MakerLabelFacts, MakerRecipe, ProductionOrder, ProductionPortion
+from . import bom_service, label_rules
+from .models import (
+    BoMLine,
+    MakerLabelFacts,
+    MakerRecipe,
+    ProductionOrder,
+    ProductionPortion,
+)
 
 #: The 14 allergens of the food regulation, in the order every list shows.
 ALLERGEN_KEYS: tuple[str, ...] = recipes_api.ALLERGEN_KEYS
@@ -259,6 +270,10 @@ def _order(ingredient: Ingredient) -> tuple[bool, Decimal, str, str]:
     )
 
 
+def _by_name(ingredient: Ingredient) -> tuple[str, str]:
+    return ingredient.name.casefold(), str(ingredient.template_id)
+
+
 @dataclass(frozen=True)
 class _Tree:
     templates: dict[UUID, ProductTemplateDTO]
@@ -268,6 +283,21 @@ class _Tree:
     #: The unit each recipe line is written in, by line id: its own unit, else
     #: the one its free text names (``bom_service.line_unit_id``), as a run reads it.
     line_units: dict[UUID, UUID | None]
+    #: What a trade module says about this product's label (``label_rules``).
+    rules: LabelRulesDTO = field(default_factory=LabelRulesDTO)
+
+    def _lines_of(self, recipe: MakerRecipe) -> list[BoMLine]:
+        """The recipe's lines the label lists, without the rules' exclusions."""
+        left_out = set(self.rules.exclude_template_ids)
+        return [line for line in recipe.lines if line.child_template_id not in left_out]
+
+    def _listed(self, children: list[tuple[BoMLine, Ingredient]]) -> list[Ingredient]:
+        """The ingredients in the order the label lists them."""
+        if self.rules.order == 'recipe':
+            children.sort(key=lambda each: (each[0].created_at, each[0].id))
+            return [ingredient for _line, ingredient in children]
+        by = _by_name if self.rules.order == 'name' else _order
+        return sorted((ingredient for _line, ingredient in children), key=by)
 
     def node(
         self,
@@ -287,7 +317,8 @@ class _Tree:
             weight_g=weight_g,
             facts=facts,
         )
-        if recipe is None or not recipe.lines:
+        lines = self._lines_of(recipe) if recipe is not None else []
+        if recipe is None or not lines:
             return ingredient
         if depth > bom_service._MAX_DEPTH:
             raise ServiceRejectionError(
@@ -298,23 +329,25 @@ class _Tree:
         ingredient.yield_g = self.units.grams(
             recipe.batch_yield_qty, recipe.batch_yield_uom_id, template
         )
-        ingredient.children = sorted(
-            (
-                self.node(
-                    line.child_template_id,
-                    self.units.grams(
-                        line.qty_per_batch
-                        * (Decimal('1') + line.yield_loss_pct / Decimal('100')),
-                        self.line_units.get(line.id, line.uom_id),
-                        self.templates.get(line.child_template_id),
+        ingredient.children = self._listed(
+            [
+                (
+                    line,
+                    self.node(
+                        line.child_template_id,
+                        self.units.grams(
+                            line.qty_per_batch
+                            * (Decimal('1') + line.yield_loss_pct / Decimal('100')),
+                            self.line_units.get(line.id, line.uom_id),
+                            self.templates.get(line.child_template_id),
+                        ),
+                        self.recipes.get(line.child_template_id),
+                        depth + 1,
+                        seen | {template_id},
                     ),
-                    self.recipes.get(line.child_template_id),
-                    depth + 1,
-                    seen | {template_id},
                 )
-                for line in recipe.lines
-            ),
-            key=_order,
+                for line in lines
+            ]
         )
         return ingredient
 
@@ -358,6 +391,8 @@ class Composition:
     #: Ingredients the list cannot weigh, so it cannot place them.
     unweighed: list[Ingredient]
     nutrition: Nutrition | None
+    #: Sentences a trade module adds after the list (``label_rules``).
+    statements: list[LabelStatementDTO] = field(default_factory=list)
 
 
 def _distinct(ingredients: Iterable[Ingredient]) -> list[Ingredient]:
@@ -507,8 +542,16 @@ async def compose_async(
         if each is not None
         for line in each.lines
     }
+    rules = await label_rules.rules_for_async(
+        db, organization_id, recipe.output_template_id
+    )
     tree = _Tree(
-        templates, facts, await units_async(db, organization_id), recipes, line_units
+        templates,
+        facts,
+        await units_async(db, organization_id),
+        recipes,
+        line_units,
+        rules,
     )
     product = tree.node(recipe.output_template_id, None, recipe, 0, frozenset())
     own = product.facts.allergens or ()
@@ -531,6 +574,7 @@ async def compose_async(
         ],
         unweighed=_distinct(each for each in below if each.weight_g is None),
         nutrition=_nutrition(product, templates),
+        statements=rules.statements,
     )
 
 
@@ -784,4 +828,8 @@ def label_text(composition: Composition, lang: str) -> str | None:
             f'{pick_by_lang(lang, **_MAY_CONTAIN_WORD)}: '
             f'{", ".join(allergen_name(e.allergen, lang) for e in composition.may_contain)}.'
         )
+    sentences.extend(
+        pick_by_lang(lang, **statement.model_dump())
+        for statement in composition.statements
+    )
     return ' '.join(sentences)
