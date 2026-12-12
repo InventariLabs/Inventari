@@ -338,8 +338,9 @@ describe("CreateCampaignModal — only what can be used is asked", () => {
     fireEvent.change(screen.getByLabelText(/Attestation name/i), {
       target: { value: "Q3 audit" },
     });
+    const nextMonth = new Date(Date.now() + 30 * 86_400_000);
     fireEvent.change(screen.getByLabelText("Deadline"), {
-      target: { value: "2030-01-01" },
+      target: { value: nextMonth.toISOString().slice(0, 10) },
     });
     expect(screen.queryByText(/fill in:/)).not.toBeInTheDocument();
   });

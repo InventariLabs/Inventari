@@ -484,10 +484,10 @@ class TestDeadlinePrintedInOrganizationDay:
 @pytest.mark.parametrize(
     ('lang', 'country', 'printed'),
     [
-        ('pl', 'PL', '18.12.2026'),
-        ('en', 'GB', '18 Dec 2026'),
-        ('en', 'US', 'Dec 18, 2026'),
-        ('de', 'DE', '18.12.2026'),
+        ('pl', 'PL', '18.12.2025'),
+        ('en', 'GB', '18 Dec 2025'),
+        ('en', 'US', 'Dec 18, 2025'),
+        ('de', 'DE', '18.12.2025'),
     ],
 )
 def test_attestation_email_writes_the_deadline_as_the_screens_do(
@@ -499,11 +499,11 @@ def test_attestation_email_writes_the_deadline_as_the_screens_do(
         assignee_name='Ann',
         item_name='Laptop',
         attestation_url='https://example.test/a',
-        deadline=datetime(2026, 12, 18, 12, 0, tzinfo=UTC),
+        deadline=datetime(2025, 12, 18, 12, 0, tzinfo=UTC),
         custom_body=None,
         lang=lang,
         country=country,
     )
 
     assert printed in html
-    assert '2026-12-18' not in html
+    assert '2025-12-18' not in html
