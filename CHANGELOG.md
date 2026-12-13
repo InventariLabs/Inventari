@@ -686,6 +686,9 @@ says what the release does rather than what changed since them.
 - The warning on a partly started module says that a part did not start and
   that the server log says why. "Recently visited" spells module names as the
   rest of the screen does, and a few Polish texts read correctly.
+- A product's Movements tab and a batch's movement list and trace keep the
+  rows they had when a re-read fails, with a note that they may be out of
+  date, instead of replacing them with a connection error.
 
 ### Added
 

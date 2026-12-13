@@ -29,6 +29,7 @@
   "moves": {
     "title": "Mouvements de stock",
     "subtitle": "Ce qui est entré, ce qui est sorti et ce qui a changé d'emplacement",
+    "staleNotice": "Ces mouvements n’ont pas pu être actualisés. Les données affichées peuvent être obsolètes.",
     "outsideFrom": "de l'extérieur",
     "expires": "À consommer avant le {{date}}",
     "outsideTo": "vers l'extérieur",
@@ -140,6 +141,7 @@
     "trace": {
       "heading": "Traçabilité pour un rappel",
       "caption": "Qui a fourni ce lot et à qui il est parti, avec dates et quantités. Les déplacements entre vos propres emplacements sont omis ; un ordre de production mène au lot qu'il a fabriqué.",
+      "staleNotice": "Cette traçabilité n’a pas pu être actualisée. Les données affichées peuvent être obsolètes.",
       "cameIn": "Entré",
       "wentOut": "Sorti",
       "nothingCameIn": "Rien n'est entré de l'extérieur sous ce lot.",
