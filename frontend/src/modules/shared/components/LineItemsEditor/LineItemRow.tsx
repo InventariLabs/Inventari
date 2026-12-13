@@ -211,6 +211,13 @@ function useLineItemPicker({
   };
 }
 
+/** The unit a picked product holds the line to; none for a typed one. */
+function productUnit(line: LineItem): string | null {
+  return line.item_id || line.product_template_id
+    ? (line.uom_id ?? null)
+    : null;
+}
+
 /** What a line keeps of a product once it is unpicked. */
 const CLEARED_PRODUCT = {
   item_id: null,
@@ -335,7 +342,7 @@ export const LineItemRow = memo(function LineItemRow({
                         {[line.sku, line.barcode].filter(Boolean).join(" / ")}
                       </span>
                     )}
-                    <span className="text-sm font-medium text-on block truncate">
+                    <span className="row-name text-sm font-medium text-on block">
                       {line.name}
                     </span>
                     {line.brand && (
@@ -406,7 +413,7 @@ export const LineItemRow = memo(function LineItemRow({
                     onFocus={picker.handleFocus}
                     onBlur={picker.handleBlur}
                     placeholder={labels.item}
-                    className="h-10 px-2 font-medium"
+                    className="px-2 font-medium"
                     error={error?.name}
                   />
 
@@ -461,7 +468,7 @@ export const LineItemRow = memo(function LineItemRow({
             onQuantityChange={(quantity) => {
               if (quantity !== null) onUpdate({ quantity });
             }}
-            className="h-10 px-2 text-center"
+            className="px-2 text-center"
             wrapperClassName="xl:space-y-0"
             labelClassName="xl:sr-only"
             error={error?.quantity}
@@ -479,8 +486,10 @@ export const LineItemRow = memo(function LineItemRow({
             <span className="block text-xs font-medium uppercase text-on-secondary ml-1 tracking-wide xl:sr-only">
               {labels.unit}
             </span>
-            {renderUomSelect(line.uom_id ?? null, (uomId) =>
-              onUpdate({ uom_id: uomId }),
+            {renderUomSelect(
+              line.uom_id ?? null,
+              (uomId) => onUpdate({ uom_id: uomId }),
+              productUnit(line),
             )}
           </div>
         </div>
