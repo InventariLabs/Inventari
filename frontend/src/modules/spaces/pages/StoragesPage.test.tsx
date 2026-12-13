@@ -1293,6 +1293,55 @@ describe("StoragesPage — one screen", () => {
     expect(reorgs).toHaveLength(0);
   });
 
+  it("opens the archive question from a tree row's menu, on the screen the reader is on", async () => {
+    const archived: string[] = [];
+    server.use(
+      http.get("/api/v1/locations/:id/summary", ({ params }) =>
+        HttpResponse.json({
+          ...summaries.find((entry) => entry.id === params.id),
+          id: params.id,
+        }),
+      ),
+      http.post("/api/v1/locations/:id/archive", ({ params }) => {
+        archived.push(String(params.id));
+        return HttpResponse.json(detailFor(String(params.id)));
+      }),
+    );
+    renderPage("/inventory/locations/zone");
+
+    const treeView = await screen.findByRole("tree", { name: "Locations" });
+    await userEvent.click(
+      within(treeView).getByRole("button", { name: "Actions for Freezer" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Archive or delete…" }),
+    );
+
+    const question = await screen.findByRole("alertdialog", {
+      name: "Archive “Freezer”",
+    });
+    // The row's action opens over the same screen; it does not navigate to a
+    // settings tab where archive and delete sit another menu deep. The
+    // question hides the page behind it from the accessibility tree.
+    expect(
+      screen.getByRole("tab", { name: "Contents", hidden: true }),
+    ).toHaveAttribute("aria-selected", "true");
+    expect(
+      screen.getByRole("heading", { name: "Freezer", hidden: true }),
+    ).toBeInTheDocument();
+    // The question cannot be answered until it knows what the place holds.
+    await waitFor(() =>
+      expect(
+        within(question).getByRole("button", { name: "Archive" }),
+      ).toBeEnabled(),
+    );
+    await userEvent.click(
+      within(question).getByRole("button", { name: "Archive" }),
+    );
+
+    await waitFor(() => expect(archived).toEqual(["freezer"]));
+  });
+
   it("moves a location to the top level from the picker's 'Top level'", async () => {
     const reorgs: unknown[] = [];
     server.use(mockReorg(reorgs));

@@ -68,6 +68,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Locations: choosing *Archive or delete…* in a tree row opens the archive
+  question over the same screen instead of the location's Settings tab, where
+  the action sat behind another menu.
 - Statistics and the overview: the total on Statistics matches Stock on date to
   the grosz, and a category keeps the spend of a record deleted later, so the
   rows add up to it; waste, costs and savings suggestions are in your language;
