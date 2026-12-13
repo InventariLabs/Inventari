@@ -122,6 +122,15 @@ describe("queryKeys factory", () => {
         queryKeys.webhooks.events("pl"),
       );
       expect(queryKeys.webhooks.deliveriesAll).toEqual(["webhook-deliveries"]);
+      // One root over every language: switching a module cannot know which
+      // language the reader last asked in, and the form must ask again in the
+      // one it opens with rather than keep the set from before the switch.
+      expect(queryKeys.webhooks.eventsAll).toEqual(["webhook-events"]);
+      expect(
+        queryKeys.webhooks
+          .events("pl")
+          .slice(0, queryKeys.webhooks.eventsAll.length),
+      ).toEqual(queryKeys.webhooks.eventsAll);
       expect(queryKeys.webhooks.deliveries("w", "cur")).toEqual([
         "webhook-deliveries",
         "w",

@@ -683,6 +683,10 @@ says what the release does rather than what changed since them.
 - The warning on a partly started module says that a part did not start and
   that the server log says why. "Recently visited" spells module names as the
   rest of the screen does, and a few Polish texts read correctly.
+- Webhooks follow the module switches at once: an event whose module was just
+  switched off is marked as needing it in a form opened afterwards, and an
+  endpoint that listens only to such events shows as silent, both without a
+  reload.
 
 ### Added
 

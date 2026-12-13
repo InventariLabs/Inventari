@@ -663,6 +663,21 @@ describe("invalidation helpers", () => {
       expect(keys).toContainEqual(queryKeys.storages.types);
       expect(keys).toContainEqual(queryKeys.modules.focus);
     });
+
+    it("also invalidates the webhook answers composed from the set", () => {
+      // The Add webhook catalogue marks the events of modules that are off,
+      // and each endpoint card says whether everything it listens to is
+      // silent. Both are the server's answer to "who is enabled", so a
+      // switch must refresh them as well, or a form opened afterwards keeps
+      // offering the old set.
+      const qc = makeClient();
+      invalidation.modules(qc);
+      const keys = (qc.invalidateQueries as unknown as Mock).mock.calls.map(
+        (c) => (c[0] as { queryKey: unknown }).queryKey,
+      );
+      expect(keys).toContainEqual(queryKeys.webhooks.all);
+      expect(keys).toContainEqual(queryKeys.webhooks.eventsAll);
+    });
   });
 
   describe("recipeTags()", () => {
