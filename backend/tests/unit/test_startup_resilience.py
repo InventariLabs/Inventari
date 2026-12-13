@@ -12,6 +12,7 @@ Verifies that:
 from __future__ import annotations
 
 import pytest
+from fastapi import APIRouter
 
 from app.core._base_module import BaseModule
 from app.core._module_declarations import ModuleMetadata
@@ -37,7 +38,7 @@ class _OkModule(BaseModule):
         )
 
     def register_routes(self):
-        raise NotImplementedError
+        return APIRouter()
 
     def on_startup(self, context: ModuleContext) -> None:
         pass
@@ -86,6 +87,43 @@ class _BoomContribModule(BaseModule):
 
     def register_contributions(self) -> None:
         raise ValueError('contrib boom!')
+
+
+class _BoomReadyModule(_OkModule):
+    """Module whose startup succeeds and whose ready hook raises."""
+
+    def on_modules_ready(self, context: ModuleContext) -> None:
+        raise ValueError('ready boom!')
+
+
+class _BoomRoutesModule(_OkModule):
+    """Module that raises in register_routes."""
+
+    def register_routes(self):
+        raise ValueError('routes boom!')
+
+
+class _Session:
+    """The session the startup walk opens; it only commits or rolls back."""
+
+    async def __aenter__(self) -> _Session:
+        return self
+
+    async def __aexit__(self, *exc: object) -> None:
+        return None
+
+    async def commit(self) -> None:
+        return None
+
+    async def rollback(self) -> None:
+        return None
+
+
+class _RegistryNamingSteps(ModuleRegistry):
+    """A registry whose version check needs no database."""
+
+    async def check_module_version_async(self, module, db) -> None:
+        return None
 
 
 def _make_registry(*modules: BaseModule) -> ModuleRegistry:
@@ -237,3 +275,65 @@ class TestModuleInfoDegradedField:
             degraded=True,
         )
         assert info.degraded is True
+
+
+@pytest.mark.unit
+class TestTheStartupWalkNamesTheFailedStep:
+    """The lifespan walk records which of a module's steps did not run."""
+
+    async def _walk(self, monkeypatch, *modules: BaseModule):
+        from app import _lifespan
+        from app.core import module_registry as registry_module
+
+        registry = _RegistryNamingSteps()
+        for module in modules:
+            registry._modules[module.metadata.name] = module
+        monkeypatch.setattr(registry_module, 'module_registry', registry)
+        monkeypatch.setattr('app.database.AsyncSessionLocal', _Session)
+
+        failed = await _lifespan._initialize_modules(_lifespan._get_logger(), event_bus)
+        return failed, registry
+
+    async def test_a_failing_startup_hook_names_the_startup_step(self, monkeypatch):
+        failed, registry = await self._walk(
+            monkeypatch, _BoomModule('boom_startup'), _OkModule('survivor')
+        )
+
+        assert failed == ['boom_startup']
+        assert registry.get_degraded_parts('boom_startup') == ['startup']
+        assert registry.get_degraded_parts('survivor') == []
+
+    async def test_a_failing_ready_hook_names_the_ready_step(self, monkeypatch):
+        failed, registry = await self._walk(
+            monkeypatch, _BoomReadyModule('boom_ready'), _OkModule('survivor')
+        )
+
+        assert failed == ['boom_ready']
+        assert registry.get_degraded_parts('boom_ready') == ['ready']
+        assert registry.get_degraded_parts('survivor') == []
+
+
+@pytest.mark.unit
+class TestTheWiringNamesTheFailedStep:
+    """The app-build loops record which of a module's steps did not run."""
+
+    def test_a_contributions_failure_names_the_contributions_step(self):
+        from app.main import _register_module_contributions
+
+        reg = _make_registry(_BoomContribModule('bad'), _OkModule('good'))
+
+        _register_module_contributions(reg)
+
+        assert reg.get_degraded_parts('bad') == ['contributions']
+        assert reg.get_degraded_parts('good') == []
+
+    def test_a_routes_failure_names_the_routes_step(self):
+        from app.main import _register_module_routes
+
+        reg = _make_registry(_BoomRoutesModule('bad'), _OkModule('good'))
+        router = APIRouter()
+
+        _register_module_routes(reg, router)
+
+        assert reg.get_degraded_parts('bad') == ['routes']
+        assert reg.get_degraded_parts('good') == []

@@ -88,7 +88,7 @@ class _StubRegistry:
     async def check_module_version_async(self, module: BaseModule, db: Any) -> None:
         return None
 
-    def mark_degraded(self, name: str) -> None:
+    def mark_degraded(self, name: str, part: str | None = None) -> None:
         self.degraded.append(name)
 
 
