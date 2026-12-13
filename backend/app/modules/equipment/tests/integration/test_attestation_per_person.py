@@ -18,8 +18,10 @@ from starlette.testclient import TestClient
 
 from app.models.category import Category
 from app.models.item import Item
+from app.models.notification import Notification
 from app.models.organization import Organization
 from app.models.storage_location import StorageLocation
+from app.models.user import User
 from app.modules.equipment.models import AuditResponse, AuditResponseItem
 
 
@@ -179,10 +181,12 @@ class TestAttestationPerPerson:
         client: TestClient,
         eq_auth_headers: dict[str, str],
         eq_org: Organization,
+        eq_user: User,
         eq_storage_location: StorageLocation,
         eq_category: Category,
         db_session: Session,
     ) -> None:
+        """The notice to the admins opens the reported asset, not the list."""
         item_a = _create_asset(
             db_session, eq_org.id, eq_storage_location.id, eq_category.id, 'Laptop A'
         )
@@ -221,6 +225,17 @@ class TestAttestationPerPerson:
         assert items['Laptop B'].status == 'DISPUTED'
         assert items['Laptop B'].dispute_reason == 'Screen cracked'
         assert items['Laptop A'].status == 'PENDING'
+
+        notices = list(
+            db_session.scalars(
+                select(Notification).where(
+                    Notification.user_id == eq_user.id,
+                    Notification.meta_data['type'].astext
+                    == 'equipment_attestation_dispute',
+                )
+            )
+        )
+        assert [n.link for n in notices] == [f'/equipment/{item_b.id}']
 
     def test_report_one_asset_then_confirm_the_rest(
         self,
