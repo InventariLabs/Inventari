@@ -466,6 +466,41 @@ describe("useEquipmentForm — a stored price as the input holds it", () => {
       expect.objectContaining({ purchase_price: 0.00799 }),
     );
   });
+
+  /**
+   * The stored currency is what the field must name, but it is not the one a
+   * new number is saved in: the save names no currency, so the server moves a
+   * restated price to the organization's. Sending the stored one back would
+   * pin the amount to the old currency forever.
+   */
+  it("carries the stored currency beside the field but not into the save", async () => {
+    vi.mocked(itemsApi.getById).mockResolvedValueOnce(
+      mockItem({ purchase_price: "4300", currency: "USD" }),
+    );
+    const { Wrapper } = makeWrapper();
+    const { result } = renderHook(() => useEquipmentForm("edit-1", {}), {
+      wrapper: Wrapper,
+    });
+
+    await waitFor(() => expect(result.current.form.currency).toBe("USD"));
+
+    act(() => {
+      result.current.set("purchase_price", "4301");
+    });
+
+    await act(async () => {
+      await result.current.handleSubmit(submitEvent());
+    });
+
+    expect(itemsApi.update).toHaveBeenCalledWith(
+      "edit-1",
+      expect.objectContaining({ purchase_price: 4301 }),
+    );
+    const payload = vi.mocked(itemsApi.update).mock.calls[0][1] as unknown as {
+      currency?: string;
+    };
+    expect(payload).not.toHaveProperty("currency");
+  });
 });
 
 describe("useEquipmentForm — invalidates cache after create + image upload", () => {

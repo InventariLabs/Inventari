@@ -18,7 +18,23 @@ export function PurchaseNotesSection({
   onSet,
 }: PurchaseNotesSectionProps) {
   const { t } = useTranslation("equipment");
-  const currency = useOrganizationCurrency();
+  const organizationCurrency = useOrganizationCurrency();
+
+  // A price written before the organization changed currency holds its amount
+  // in that currency, and this form does not convert it. The field names no
+  // currency then — the note under it says which one the stored amount is in
+  // and which one a price typed here is saved in, the same reading as the
+  // product's edit sheet.
+  const formerPriceCurrency =
+    form.currency &&
+    form.purchase_price !== "" &&
+    organizationCurrency &&
+    form.currency !== organizationCurrency
+      ? form.currency
+      : null;
+  const currencyDescriptionId = formerPriceCurrency
+    ? "purchase-price-currency-hint"
+    : "purchase-price-currency";
 
   return (
     <Card>
@@ -35,28 +51,44 @@ export function PurchaseNotesSection({
               grid row. The currency rides inside the control for the same
               reason — a sibling box next to the input made the pair as tall as
               label plus field, and the row went with it. */}
-          <Input
-            id="purchase-price"
-            label={t("form.fields.purchasePrice", "Purchase Price")}
-            type="number"
-            min="0"
-            step="0.01"
-            value={form.purchase_price}
-            onChange={(e) => onSet("purchase_price", e.target.value)}
-            placeholder={formatNumberLocale(0, 2)}
-            aria-describedby="purchase-price-currency"
-            rightIcon={
-              /* make the currency explicit next to the amount. It is
-                 the unit of the number, so it is described to a screen reader
-                 rather than hidden from it. */
-              <span
-                id="purchase-price-currency"
-                className="text-sm font-semibold text-on-secondary"
+          <div className="space-y-1.5">
+            <Input
+              id="purchase-price"
+              label={t("form.fields.purchasePrice", "Purchase Price")}
+              type="number"
+              min="0"
+              step="0.01"
+              value={form.purchase_price}
+              onChange={(e) => onSet("purchase_price", e.target.value)}
+              placeholder={formatNumberLocale(0, 2)}
+              aria-describedby={currencyDescriptionId}
+              rightIcon={
+                /* make the currency explicit next to the amount. It is
+                   the unit of the number, so it is described to a screen
+                   reader rather than hidden from it. A price kept in a
+                   former currency wears no symbol: the note names both. */
+                formerPriceCurrency ? undefined : (
+                  <span
+                    id="purchase-price-currency"
+                    className="text-sm font-semibold text-on-secondary"
+                  >
+                    {organizationCurrency}
+                  </span>
+                )
+              }
+            />
+            {formerPriceCurrency && (
+              <p
+                id="purchase-price-currency-hint"
+                className="text-xs text-on-warning ml-1"
               >
-                {currency}
-              </span>
-            }
-          />
+                {t("form.fields.purchasePriceCurrencyHint", {
+                  stored: formerPriceCurrency,
+                  current: organizationCurrency,
+                })}
+              </p>
+            )}
+          </div>
           <DateInput
             id="purchase-date"
             label={t("form.fields.purchaseDate", "Purchase Date")}

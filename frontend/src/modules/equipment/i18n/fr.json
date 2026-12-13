@@ -478,6 +478,7 @@
       "model": "Modèle",
       "purchaseDate": "Date d'achat",
       "purchasePrice": "Prix d'achat",
+      "purchasePriceCurrencyHint": "Le prix enregistré est en {{stored}}. Un prix saisi ici est enregistré en {{current}} — les montants ne sont pas convertis.",
       "warrantyUntil": "Garantie jusqu'au",
       "image": "Image",
       "ramGb": "RAM (Go)",

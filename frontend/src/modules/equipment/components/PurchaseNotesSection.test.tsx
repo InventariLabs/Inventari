@@ -13,7 +13,7 @@ const form = {
   notes: "",
 } as EquipmentFormData;
 
-function renderSection() {
+function renderSection(overrides: Partial<EquipmentFormData> = {}) {
   server.use(
     http.get("*/organizations/my", () =>
       HttpResponse.json({
@@ -32,7 +32,7 @@ function renderSection() {
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <PurchaseNotesSection form={form} onSet={vi.fn()} />
+      <PurchaseNotesSection form={{ ...form, ...overrides }} onSet={vi.fn()} />
     </QueryClientProvider>,
   );
 }
@@ -60,6 +60,26 @@ describe("PurchaseNotesSection", () => {
     expect(
       screen.getByLabelText(/purchase price/i),
     ).toHaveAccessibleDescription("PLN");
+  });
+
+  /**
+   * A stored price keeps the currency it was written in; the field must not
+   * call that amount zloty just because the organization uses zloty now. The
+   * note says which currency the saved amount is in and which one a price
+   * typed here will be saved in.
+   */
+  it("names both currencies for a price stored in another one", async () => {
+    renderSection({ currency: "USD", purchase_price: "4300" });
+
+    await screen.findByText(/The saved price is in USD/);
+    const price = screen.getByLabelText(/purchase price/i);
+    expect(price).toHaveAccessibleDescription(
+      "The saved price is in USD. A price entered here is saved in PLN — amounts are not converted.",
+    );
+    // The organization's symbol is gone: it would label the stored 4300 USD
+    // as zloty, the disagreement this note replaces.
+    expect(screen.queryByText("PLN")).not.toBeInTheDocument();
+    expect(screen.getByText(/The saved price is in USD/)).toBeVisible();
   });
 });
 

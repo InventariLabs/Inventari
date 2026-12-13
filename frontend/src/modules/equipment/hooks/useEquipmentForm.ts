@@ -74,6 +74,7 @@ const EMPTY_FORM: EquipmentFormData = {
   barcode: "",
   label_code: "",
   purchase_price: "",
+  currency: "",
   purchase_date: "",
   warranty_until: "",
   notes: "",
@@ -157,6 +158,10 @@ export function useEquipmentForm(
           // A price column keeps six places: cutting a per-gram price to the
           // quantity cap would round 0.007990 to 0.008 on the next save.
           purchase_price: formatDecimalQty(item.purchase_price, 6),
+          // Named beside the field so it never claims a currency the stored
+          // amount is not in; the save itself names no currency, so a price
+          // entered again moves the record to the organization's.
+          currency: item.currency ?? "",
           purchase_date: String(equip.purchase_date ?? ""),
           warranty_until: String(equip.warranty_until ?? ""),
           notes: String(equip.notes ?? ""),
