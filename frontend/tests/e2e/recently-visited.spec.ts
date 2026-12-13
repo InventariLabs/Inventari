@@ -53,15 +53,20 @@ test("the launcher and the command palette list the records visited, newest firs
       page.getByRole("heading", { name: "Recently visited" }),
     ).toHaveCount(0);
 
-    for (const [path, name] of [
-      [`/inventory/items/${product.id}`, productName],
-      [`/equipment/${asset.id}`, assetName],
-      [`/recipes/${recipe.id}`, recipeName],
+    for (const [path, name, detail] of [
+      [`/inventory/items/${product.id}`, productName, storage.name],
+      [`/equipment/${asset.id}`, assetName, null],
+      [`/recipes/${recipe.id}`, recipeName, null],
     ] as const) {
       await page.goto(path);
       await expect(page.getByText(name).first()).toBeVisible({
         timeout: 15000,
       });
+      // The product's own page names the shelf, and a visit carries it only
+      // once that name has loaded — leaving sooner records the name alone.
+      if (detail) {
+        await expect(page.getByText(detail).first()).toBeVisible();
+      }
     }
 
     // The launcher's panel: the last visit on top.
@@ -75,21 +80,24 @@ test("the launcher and the command palette list the records visited, newest firs
       );
     const entries = panel.getByRole("link");
     // Each entry names the record and the module it belongs to, the way the
-    // module's own tile does (the first letter is the entry's icon).
-    const panelEntry = (name: string, module: string) =>
-      new RegExp(`^.${name}${module}$`);
+    // module's own tile does (the first letter is the entry's icon). A record
+    // that needs telling apart from a namesake says what tells them apart
+    // under its name — here the product's shelf.
+    const panelEntry = (name: string, module: string, detail?: string) =>
+      new RegExp(`^.${name}${detail ?? ""}${module}$`);
     await expect(entries).toHaveText([
       panelEntry(recipeName, "Recipes"),
       panelEntry(assetName, "Equipment Tracking"),
-      panelEntry(productName, "Inventory"),
+      panelEntry(productName, "Inventory", storage.name),
     ]);
 
     // A second visit moves the record to the top instead of adding it again.
     await page.goto(`/inventory/items/${product.id}`);
     await expect(page.getByText(productName).first()).toBeVisible();
+    await expect(page.getByText(storage.name).first()).toBeVisible();
     await page.goto("/launcher");
     await expect(entries).toHaveText([
-      panelEntry(productName, "Inventory"),
+      panelEntry(productName, "Inventory", storage.name),
       panelEntry(recipeName, "Recipes"),
       panelEntry(assetName, "Equipment Tracking"),
     ]);
@@ -101,7 +109,7 @@ test("the launcher and the command palette list the records visited, newest firs
       .locator("[cmdk-group]")
       .filter({ hasText: "Recently visited" });
     await expect(group.locator("[cmdk-item]")).toHaveText([
-      new RegExp(`^${productName}Inventory$`),
+      new RegExp(`^${productName}${storage.name}Inventory$`),
       new RegExp(`^${recipeName}Recipes$`),
       new RegExp(`^${assetName}Equipment Tracking$`),
     ]);
