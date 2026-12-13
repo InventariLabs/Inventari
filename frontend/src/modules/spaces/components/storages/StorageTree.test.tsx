@@ -99,7 +99,7 @@ function Harness({ open = [] }: { open?: string[] }) {
       onSelect={setSelected}
       canWrite={false}
       onMoveTo={vi.fn()}
-      onOpenSettings={vi.fn()}
+      onArchive={vi.fn()}
       onDragMove={vi.fn()}
       label="Storage locations"
     />
@@ -216,7 +216,7 @@ describe("StorageTree — branches that have not been read yet", () => {
         onSelect={vi.fn()}
         canWrite={false}
         onMoveTo={vi.fn()}
-        onOpenSettings={vi.fn()}
+        onArchive={vi.fn()}
         onDragMove={vi.fn()}
         label="Storage locations"
       />,
@@ -253,7 +253,7 @@ describe("StorageTree — branches that have not been read yet", () => {
         onSelect={vi.fn()}
         canWrite={false}
         onMoveTo={vi.fn()}
-        onOpenSettings={vi.fn()}
+        onArchive={vi.fn()}
         onDragMove={vi.fn()}
         label="Storage locations"
       />,
@@ -268,7 +268,7 @@ describe("StorageTree — branches that have not been read yet", () => {
 describe("StorageTree — rows a writer can act on", () => {
   const renderWritable = () => {
     const onMoveTo = vi.fn();
-    const onOpenSettings = vi.fn();
+    const onArchive = vi.fn();
     const onDragMove = vi.fn();
     const onSelect = vi.fn();
     render(
@@ -279,12 +279,12 @@ describe("StorageTree — rows a writer can act on", () => {
         onSelect={onSelect}
         canWrite
         onMoveTo={onMoveTo}
-        onOpenSettings={onOpenSettings}
+        onArchive={onArchive}
         onDragMove={onDragMove}
         label="Storage locations"
       />,
     );
-    return { onMoveTo, onOpenSettings, onDragMove, onSelect };
+    return { onMoveTo, onArchive, onDragMove, onSelect };
   };
   const dataTransfer = () => ({
     setData: vi.fn(),
@@ -307,8 +307,8 @@ describe("StorageTree — rows a writer can act on", () => {
     expect(onMoveTo).toHaveBeenCalledWith("freezer");
   });
 
-  it("lets a row's menu reach Archive and Delete, which live on the Settings tab", async () => {
-    const { onOpenSettings, onSelect } = renderWritable();
+  it("opens the archive question for the row whose menu was opened, without opening the row", async () => {
+    const { onArchive, onSelect } = renderWritable();
 
     await userEvent.click(
       screen.getByRole("button", { name: "Actions for Freezer" }),
@@ -318,9 +318,9 @@ describe("StorageTree — rows a writer can act on", () => {
       await screen.findByRole("button", { name: "Archive or delete…" }),
     );
 
-    expect(onOpenSettings).toHaveBeenCalledWith("freezer");
+    expect(onArchive).toHaveBeenCalledWith(nodes[1]);
     // The menu is a portal; its click must not bubble into the row's own
-    // select, which navigates after the item did and drops the Settings tab.
+    // select, which would open the row after the item did.
     expect(onSelect).not.toHaveBeenCalled();
   });
 

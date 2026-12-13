@@ -31,6 +31,7 @@ import type { StorageLocationNode, StorageLocationSummary } from "@/types";
 import StorageWizard from "@/modules/spaces/components/StorageWizard";
 import { StorageTreePanel } from "@/modules/spaces/components/storages/StorageTreePanel";
 import { StorageDetailPane } from "@/modules/spaces/components/storages/StorageDetailPane";
+import { StorageArchiveDialog } from "@/modules/spaces/components/storages/StorageArchiveDialog";
 import { StorageMovePicker } from "@/modules/spaces/components/storages/StorageMovePicker";
 import { LocationMoveQuestion } from "@/modules/spaces/components/LocationMoveQuestion";
 
@@ -82,6 +83,8 @@ export default function StoragesPage() {
   const [wizardParentId, setWizardParentId] = useState<string | undefined>();
   const [isWizardOpen, setIsWizardOpen] = useState(false);
   const [moveIds, setMoveIds] = useState<string[] | null>(null);
+  const [archiveTarget, setArchiveTarget] =
+    useState<StorageLocationNode | null>(null);
   const [moveFocusConsumed, setMoveFocusConsumed] = useState(false);
   const { move, moveQuestion } = useStorageMove();
 
@@ -264,9 +267,7 @@ export default function StoragesPage() {
               onSelect={select}
               canWrite={canWrite}
               onMoveTo={(nodeId) => setMoveIds([nodeId])}
-              onOpenSettings={(nodeId) =>
-                navigate(`/inventory/locations/${nodeId}?configure=true`)
-              }
+              onArchive={setArchiveTarget}
               onDragMove={(nodeId, parentId) =>
                 void move([{ id: nodeId, parent_id: parentId }])
               }
@@ -295,6 +296,27 @@ export default function StoragesPage() {
       />
 
       <LocationMoveQuestion {...moveQuestion} />
+
+      {/* Opened from a tree row's own menu, so the reader who chose archive
+          sees its question instead of landing on the settings tab where the
+          action is one unlabeled menu further away. */}
+      {archiveTarget && (
+        <StorageArchiveDialog
+          open
+          storageId={archiveTarget.id}
+          name={archiveTarget.name}
+          subLocations={archiveTarget.children_count}
+          onOpenChange={(open) => {
+            if (!open) setArchiveTarget(null);
+          }}
+          onArchived={() => {
+            const archivedId = archiveTarget.id;
+            const parentId = archiveTarget.parent_id;
+            setArchiveTarget(null);
+            if (selectedId === archivedId) select(parentId ?? "");
+          }}
+        />
+      )}
 
       {moveIds && (
         <StorageMovePicker

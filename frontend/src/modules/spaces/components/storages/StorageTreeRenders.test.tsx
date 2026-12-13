@@ -52,7 +52,7 @@ function Harness() {
       onSelect={(id) => setSelected(id)}
       canWrite
       onMoveTo={() => undefined}
-      onOpenSettings={() => undefined}
+      onArchive={() => undefined}
       onDragMove={() => undefined}
       label="Storage locations"
     />

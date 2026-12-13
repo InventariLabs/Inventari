@@ -10,7 +10,7 @@ import { useStorageBranches } from "@/modules/spaces/hooks/useStorageBranches";
 import { findNode } from "@/modules/spaces/lib/storageTree";
 import { StorageScanField } from "./StorageScanField";
 import { StorageTree } from "./StorageTree";
-import type { StorageLocationSummary } from "@/types";
+import type { StorageLocationNode, StorageLocationSummary } from "@/types";
 
 interface StorageTreePanelProps {
   /** Whether the organization keeps module-owned places out of the lists. */
@@ -21,7 +21,7 @@ interface StorageTreePanelProps {
   onSelect: (id: string) => void;
   canWrite: boolean;
   onMoveTo: (id: string) => void;
-  onOpenSettings: (id: string) => void;
+  onArchive: (node: StorageLocationNode) => void;
   onDragMove: (id: string, parentId: string) => void;
 }
 
@@ -44,7 +44,7 @@ export function StorageTreePanel({
   onSelect,
   canWrite,
   onMoveTo,
-  onOpenSettings,
+  onArchive,
   onDragMove,
 }: StorageTreePanelProps) {
   const { t } = useTranslation(["locations", "common"]);
@@ -128,7 +128,7 @@ export function StorageTreePanel({
             onSelect={onSelect}
             canWrite={canWrite}
             onMoveTo={onMoveTo}
-            onOpenSettings={onOpenSettings}
+            onArchive={onArchive}
             onDragMove={onDragMove}
             label={t("locations:tree.label")}
           />
