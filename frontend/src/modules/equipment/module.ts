@@ -73,8 +73,10 @@ moduleRegistry.register({
         mobileBar: true,
         // An asset's card and edit form keep module-level addresses — links
         // from approvals, notifications and the palette name them — and the
-        // add form hangs off the same address. They are the assets screen's
-        // work, so the bar underlines Zasoby there, not the overview.
+        // add form hangs off the same address. A single save ends on the new
+        // asset's card and a batch save on the list. The card and both forms
+        // are the assets screen's work, so the bar underlines Zasoby there,
+        // not the overview.
         matchPaths: ["/equipment/add", "/equipment/:id", "/equipment/:id/edit"],
       },
       {
