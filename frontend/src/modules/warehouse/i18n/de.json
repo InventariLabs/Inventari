@@ -1335,7 +1335,7 @@
       "title": "Lieferung von {{partner}}",
       "progress_one": "{{count}} von {{total}}",
       "progress_other": "{{count}} von {{total}}",
-      "scanPrompt": "Nächstes Produkt scannen, in beliebiger Reihenfolge",
+      "scanPrompt": "Produkte in beliebiger Folge scannen",
       "scanLocation": "Etikett des Lagerorts scannen",
       "scanned": "Gescannt",
       "ordered": "Noch offen {{quantity}}",

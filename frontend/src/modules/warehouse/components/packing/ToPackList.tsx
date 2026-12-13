@@ -38,7 +38,7 @@ export function ToPackList({ lines, packed, onTap }: Props) {
         {lines.map((line) => {
           const text = (
             <>
-              <span className="min-w-0 flex-1 truncate text-on">
+              <span className="min-w-0 flex-1 break-words text-on">
                 {line.product_name ?? t("picking.unknown_product")}
               </span>
               <span className="shrink-0 tabular-nums text-on-secondary">
