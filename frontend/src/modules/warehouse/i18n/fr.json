@@ -959,7 +959,7 @@
     "skipped_undo": "Annuler l'omission",
     "skipped_backorder": "Reliquat",
     "skipped_not_sent": "Non expédié",
-    "skipped_note": "Une ligne sautée n'est pas préparée. Annulez l'omission pour la préparer, ou dites ce qu'elle devient à la clôture du document : Reliquat l'enregistre en manque sous le code Manquant et crée un brouillon de reliquat pour elle ; Non expédié l'enregistre sous le code Autre et clôt l'écart.",
+    "skipped_note": "Une ligne ignorée n’est pas préparée. Annulez ou choisissez : Reliquat prépare une livraison en brouillon, Non expédié clôt la ligne.",
     "skipped_decide": "Répondez d'abord à chaque ligne sautée : Annuler l'omission, Reliquat ou Non expédié.",
     "error": {
       "approval_required": "Ce document doit être approuvé avant de pouvoir démarrer la préparation. La demande le renvoie en attente d’approbation, où il reste jusqu’à ce que quelqu’un l’approuve.",
@@ -1470,15 +1470,15 @@
     "skip_confirm_title": "Ignorer cette ligne ?",
     "skip_confirm_message": "{{product}} ne sera pas réceptionné dans cette session. Vous pouvez annuler l'omission depuis la liste.",
     "summary": {
-      "title": "Réception terminée",
+      "title": "Vérifiez et comptabilisez la réception",
       "total": "{{received}} sur {{expected}} {{unit}} reçues",
       "backToDocument": "Terminer et comptabiliser le stock",
       "bookingNote": "« {{action}} » termine le document et comptabilise le stock. Quitter ce récapitulatif autrement laisse le document ouvert, tel que réceptionné.",
       "skippedUndo": "Annuler l'omission",
       "skippedBackorder": "Reliquat",
       "skippedNotComing": "Ne viendra pas",
-      "skippedNote": "Une ligne sautée n'est pas réceptionnée. Annulez l'omission pour la réceptionner, ou dites ce qu'elle devient à la fin du document : Reliquat l'enregistre comme manquante sous Manquant et crée un brouillon de reliquat ; Ne viendra pas l'enregistre sous Autre et clôt l'écart.",
-      "skippedNoteOrder": "Une ligne sautée n'est pas réceptionnée. Annulez l'omission pour la réceptionner. Reliquat l'enregistre comme manquante sous Manquant, Ne viendra pas sous Autre ; aucune des deux ne crée de brouillon de reliquat, et la commande attend toujours la quantité.",
+      "skippedNote": "Une ligne ignorée n’est pas reçue. Annulez ou choisissez : Reliquat prépare une livraison en brouillon, Ne viendra pas clôt la ligne.",
+      "skippedNoteOrder": "Une ligne ignorée n’est pas reçue. Annulez ou indiquez si elle arrivera encore ; la commande l’attend dans les deux cas.",
       "skippedDecide": "Répondez d'abord à chaque ligne sautée : Annuler l'omission, Reliquat ou Ne viendra pas."
     },
     "error": {

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { CheckCircle2 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Sheet } from "@/components/ui/Sheet";
+import { Sheet, SheetBody } from "@/components/ui/Sheet";
 import type { WmsReceiveLine } from "@/modules/warehouse/api/documents_receiving";
 import { formatQuantityValue } from "@/utils/formatters";
 import { unitLabel } from "@/lib/i18nHelpers";
@@ -97,7 +97,9 @@ export default function WmsReceivingSummary({
       maxWidth="md"
       aria-label={t("receiving.summary.title")}
     >
-      <div className="p-6">
+      {/* The sheet scrolls as one: a list with a scroll box of its own cut a
+          skipped line's answers in half on a phone. */}
+      <SheetBody className="p-6">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-2">
             <CheckCircle2 size={22} className="text-success-600" />
@@ -121,27 +123,12 @@ export default function WmsReceivingSummary({
           ))}
         </div>
 
-        <div className="mt-4 max-h-64 space-y-1 overflow-y-auto">
+        <div className="mt-4 space-y-1">
           {lines.map((ln) => (
             <div key={ln.id} className="rounded-lg bg-surface-inset px-3 py-2">
-              <div className="flex items-center justify-between text-sm">
-                <span className="flex min-w-0 items-center gap-2">
-                  <span className="font-medium text-on [overflow-wrap:anywhere]">
-                    {ln.product_name ?? ln.document_line_id}
-                  </span>
-                  {ln.status === "skipped" && (
-                    <Badge variant="warning">
-                      {t("receiving.line.skipped")}
-                    </Badge>
-                  )}
-                  {Number(ln.held_quantity ?? 0) > 0 && (
-                    <Badge variant="warning">
-                      {t("detail.heldQuantitySummary", {
-                        quantity: formatQuantityValue(ln.held_quantity),
-                        unit: unitLabel(t, ln.uom_symbol),
-                      })}
-                    </Badge>
-                  )}
+              <div className="flex items-start justify-between gap-3 text-sm">
+                <span className="min-w-0 font-medium text-on [overflow-wrap:anywhere]">
+                  {ln.product_name ?? ln.document_line_id}
                 </span>
                 <span className="shrink-0 text-on-secondary">
                   {formatQuantityValue(ln.received_quantity)}
@@ -155,6 +142,26 @@ export default function WmsReceivingSummary({
                   {unitLabel(t, ln.uom_symbol)}
                 </span>
               </div>
+              {/* Chips under the name: beside it they were squeezed into three
+                  lines on a phone. */}
+              {(ln.status === "skipped" ||
+                Number(ln.held_quantity ?? 0) > 0) && (
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {ln.status === "skipped" && (
+                    <Badge variant="warning">
+                      {t("receiving.line.skipped")}
+                    </Badge>
+                  )}
+                  {Number(ln.held_quantity ?? 0) > 0 && (
+                    <Badge variant="warning">
+                      {t("detail.heldQuantitySummary", {
+                        quantity: formatQuantityValue(ln.held_quantity),
+                        unit: unitLabel(t, ln.uom_symbol),
+                      })}
+                    </Badge>
+                  )}
+                </div>
+              )}
               {answersSkips && ln.status === "skipped" && (
                 <div className="mt-2 space-y-2">
                   <SkippedLineAnswers
@@ -202,7 +209,7 @@ export default function WmsReceivingSummary({
         <Button onClick={close} className="mt-5 w-full">
           {t("receiving.summary.backToDocument")}
         </Button>
-      </div>
+      </SheetBody>
     </Sheet>
   );
 }

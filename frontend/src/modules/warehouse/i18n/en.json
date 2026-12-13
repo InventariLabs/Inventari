@@ -959,7 +959,7 @@
     "skipped_undo": "Undo skip",
     "skipped_backorder": "Backorder",
     "skipped_not_sent": "Not sent",
-    "skipped_note": "A skipped line is not picked. Undo the skip to pick it, or say what it becomes when the document is completed: Backorder records it short under Shortage and creates a backorder draft for it; Not sent records it under Other and closes the gap.",
+    "skipped_note": "Skipped is not picked. Undo the skip, or choose: Backorder drafts a delivery for it, Not sent closes it.",
     "skipped_decide": "Answer every skipped line first: Undo skip, Backorder or Not sent.",
     "error": {
       "approval_required": "This document requires approval before picking can start. Requesting it moves the document back to awaiting approval, where it stays until someone signs off.",
@@ -1470,15 +1470,15 @@
     "skip_confirm_title": "Skip this line?",
     "skip_confirm_message": "{{product}} will not be received in this session. You can undo the skip from the list.",
     "summary": {
-      "title": "Receiving complete",
+      "title": "Check and post the receipt",
       "total": "{{received}} of {{expected}} {{unit}} received",
       "backToDocument": "Complete and post stock",
       "bookingNote": "“{{action}}” completes the document and books the stock. Leaving this summary any other way keeps the document open, as received.",
       "skippedUndo": "Undo skip",
       "skippedBackorder": "Backorder",
       "skippedNotComing": "Not coming",
-      "skippedNote": "A skipped line is not received. Undo the skip to receive it, or say what it becomes when the document is completed: Backorder records it as missing under Shortage and creates a backorder draft for it; Not coming records it under Other and closes the gap.",
-      "skippedNoteOrder": "A skipped line is not received. Undo the skip to receive it. Backorder records it as missing under Shortage, Not coming under Other; neither creates a backorder draft, and the order still expects the quantity.",
+      "skippedNote": "Skipped is not received. Undo the skip, or choose: Backorder drafts a delivery for it, Not coming closes it.",
+      "skippedNoteOrder": "Skipped is not received. Undo the skip, or say whether it is still to come; the order keeps expecting it either way.",
       "skippedDecide": "Answer every skipped line first: Undo skip, Backorder or Not coming."
     },
     "error": {

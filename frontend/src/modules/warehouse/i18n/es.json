@@ -959,7 +959,7 @@
     "skipped_undo": "Deshacer omisión",
     "skipped_backorder": "Pedido pendiente",
     "skipped_not_sent": "No enviado",
-    "skipped_note": "Una línea omitida no se prepara. Deshaga la omisión para prepararla, o indique en qué se convierte al completar el documento: Pedido pendiente la registra como faltante con el código Faltante y crea un borrador de pedido pendiente para ella; No enviado la registra con el código Otro y cierra la diferencia.",
+    "skipped_note": "Una línea omitida no está preparada. Deshaga o elija: Pedido pendiente crea un borrador de entrega, No enviado la cierra.",
     "skipped_decide": "Responda primero a cada línea omitida: Deshacer omisión, Pedido pendiente o No enviado.",
     "error": {
       "approval_required": "Este documento debe aprobarse antes de iniciar el picking. Solicitarla devuelve el documento a la espera de aprobación, donde permanece hasta que alguien la conceda.",
@@ -1470,15 +1470,15 @@
     "skip_confirm_title": "¿Omitir esta línea?",
     "skip_confirm_message": "{{product}} no se recibirá en esta sesión. Puede deshacer la omisión desde la lista.",
     "summary": {
-      "title": "Recepción completada",
+      "title": "Revise y contabilice la recepción",
       "total": "{{received}} de {{expected}} {{unit}} recibidas",
       "backToDocument": "Completar y registrar el stock",
       "bookingNote": "«{{action}}» completa el documento y contabiliza el stock. Salir de este resumen de otra forma deja el documento abierto, tal como se recibió.",
       "skippedUndo": "Deshacer omisión",
       "skippedBackorder": "Pedido pendiente",
       "skippedNotComing": "No llegará",
-      "skippedNote": "Una línea omitida no está recibida. Deshaga la omisión para recibirla, o diga en qué se convierte al completar el documento: Pedido pendiente la registra como faltante bajo Faltante y crea un borrador de pedido pendiente; No llegará la registra bajo Otro y cierra la diferencia.",
-      "skippedNoteOrder": "Una línea omitida no está recibida. Deshaga la omisión para recibirla. Pedido pendiente la registra como faltante bajo Faltante, No llegará bajo Otro; ninguna de las dos crea un borrador de pedido pendiente, y el pedido sigue esperando la cantidad.",
+      "skippedNote": "Una línea omitida no está recibida. Deshaga o elija: Pedido pendiente crea un borrador de entrega, No llegará la cierra.",
+      "skippedNoteOrder": "Una línea omitida no está recibida. Deshaga la omisión o indique si aún llegará; el pedido la sigue esperando en ambos casos.",
       "skippedDecide": "Responda primero a cada línea omitida: Deshacer omisión, Pedido pendiente o No llegará."
     },
     "error": {

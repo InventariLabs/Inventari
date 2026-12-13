@@ -249,21 +249,19 @@ describe("WmsReceivingSummary — an answer says what completion does", () => {
     renderSkipped([{ ...lines[1], from_order: true }]);
 
     expect(
-      screen.getByText(/neither creates a backorder draft/),
+      screen.getByText(/keeps expecting it either way/),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/order still expects the quantity/),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/closes the gap/)).not.toBeInTheDocument();
+    expect(screen.getByText(/order keeps expecting it/)).toBeInTheDocument();
+    expect(screen.queryByText(/Not coming closes it/)).not.toBeInTheDocument();
   });
 
   it("keeps the draft and closed-gap wording for a line with no order", () => {
     renderSkipped([{ ...lines[1], from_order: false }]);
 
-    expect(screen.getByText(/creates a backorder draft/)).toBeInTheDocument();
-    expect(screen.getByText(/closes the gap/)).toBeInTheDocument();
+    expect(screen.getByText(/Backorder drafts a delivery/)).toBeInTheDocument();
+    expect(screen.getByText(/Not coming closes it/)).toBeInTheDocument();
     expect(
-      screen.queryByText(/order still expects the quantity/),
+      screen.queryByText(/order keeps expecting it/),
     ).not.toBeInTheDocument();
   });
 
@@ -284,10 +282,8 @@ describe("WmsReceivingSummary — an answer says what completion does", () => {
     ]);
 
     expect(
-      screen.getByText(/neither creates a backorder draft/),
+      screen.getByText(/keeps expecting it either way/),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/and creates a backorder draft/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Backorder drafts a delivery/)).toBeInTheDocument();
   });
 });

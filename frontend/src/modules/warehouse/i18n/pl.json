@@ -1051,7 +1051,7 @@
     "skipped_undo": "Cofnij pominięcie",
     "skipped_backorder": "Dostawa uzupełniająca",
     "skipped_not_sent": "Nie wysyłamy",
-    "skipped_note": "Pominięta pozycja nie jest skompletowana. Cofnij pominięcie, aby ją skompletować, albo zdecyduj, czym stanie się przy zakończeniu dokumentu: Dostawa uzupełniająca zapisuje ją z niedoborem pod kodem Brak ilości i tworzy dla niej szkic dostawy uzupełniającej; Nie wysyłamy zapisuje ją pod kodem Inne i zamyka różnicę.",
+    "skipped_note": "Pominięta pozycja nie jest skompletowana. Cofnij pominięcie albo wybierz: Dostawa uzupełniająca tworzy jej szkic, Nie wysyłamy ją zamyka.",
     "skipped_decide": "Najpierw odpowiedz na każdą pominiętą pozycję: Cofnij pominięcie, Dostawa uzupełniająca albo Nie wysyłamy.",
     "error": {
       "approval_required": "Ten dokument wymaga akceptacji, zanim rozpocznie się kompletacja. Prośba cofnie go do stanu oczekiwania na akceptację i zostanie w nim, dopóki ktoś jej nie udzieli.",
@@ -1594,15 +1594,15 @@
     "skip_confirm_title": "Pominąć tę linię?",
     "skip_confirm_message": "Produkt {{product}} nie zostanie przyjęty w tej sesji. Pominięcie można cofnąć z listy.",
     "summary": {
-      "title": "Przyjmowanie zakończone",
+      "title": "Sprawdź i zaksięguj przyjęcie",
       "total": "Przyjęto {{received}} z {{expected}} {{unit}}",
       "backToDocument": "Zakończ i zaksięguj stan",
       "bookingNote": "„{{action}}” kończy dokument i księguje stan. Wyjście z podsumowania w inny sposób zostawia dokument otwarty, z przyjętym towarem.",
       "skippedUndo": "Cofnij pominięcie",
       "skippedBackorder": "Dostawa uzupełniająca",
       "skippedNotComing": "Nie dojdzie",
-      "skippedNote": "Pominięta pozycja nie jest przyjęta. Cofnij pominięcie, aby ją przyjąć, albo zdecyduj, czym stanie się przy zakończeniu dokumentu: Dostawa uzupełniająca zapisuje ją jako brakującą pod kodem Brak ilości i tworzy dla niej szkic dostawy uzupełniającej; Nie dojdzie zapisuje ją pod kodem Inne i zamyka różnicę.",
-      "skippedNoteOrder": "Pominięta pozycja nie jest przyjęta. Cofnij pominięcie, aby ją przyjąć. Dostawa uzupełniająca zapisuje ją jako brakującą pod kodem Brak ilości, Nie dojdzie pod kodem Inne; żadna z tych odpowiedzi nie tworzy szkicu dostawy uzupełniającej, a ilość pozostaje oczekiwana w zamówieniu.",
+      "skippedNote": "Pominięta pozycja nie jest przyjęta. Cofnij pominięcie albo wybierz: Dostawa uzupełniająca tworzy jej szkic, Nie dojdzie ją zamyka.",
+      "skippedNoteOrder": "Pominięta pozycja nie jest przyjęta. Cofnij pominięcie albo zaznacz, czy jeszcze dojdzie; zamówienie i tak nadal na nią czeka.",
       "skippedDecide": "Najpierw odpowiedz na każdą pominiętą pozycję: Cofnij pominięcie, Dostawa uzupełniająca albo Nie dojdzie."
     },
     "error": {

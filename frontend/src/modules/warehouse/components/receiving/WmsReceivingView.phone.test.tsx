@@ -1129,7 +1129,9 @@ describe("WmsReceivingView on a phone", () => {
       expect(answered[i]).toEqual({ line_id: sk.id, code: sk.answer });
       // An answer is a decision about the line, not one to book the stock:
       // the summary stays and nothing is completed by the answer.
-      expect(screen.getByText("Receiving complete")).toBeInTheDocument();
+      expect(
+        screen.getByText("Check and post the receipt"),
+      ).toBeInTheDocument();
       expect(onClose).not.toHaveBeenCalled();
       expect(completions).toBe(0);
     }
@@ -1196,7 +1198,7 @@ describe("WmsReceivingView on a phone", () => {
     ]);
 
     // The answer is behind the worker, and the summary is still the screen.
-    expect(screen.getByText("Receiving complete")).toBeInTheDocument();
+    expect(screen.getByText("Check and post the receipt")).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
     expect(completions).toBe(0);
 
@@ -1218,7 +1220,7 @@ describe("WmsReceivingView on a phone", () => {
     expect(
       screen.queryAllByRole("button", { name: /undo skip/i }),
     ).toHaveLength(0);
-    expect(screen.getByText("Receiving complete")).toBeInTheDocument();
+    expect(screen.getByText("Check and post the receipt")).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
     expect(completions).toBe(0);
 
@@ -1244,7 +1246,9 @@ describe("WmsReceivingView on a phone", () => {
     const onCloseAgain = vi.fn();
     render(<WmsReceivingView documentId={DOC} onClose={onCloseAgain} />);
 
-    expect(await screen.findByText("Receiving complete")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Check and post the receipt"),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /Received 0 lines/ })).toBe(
       null,
     );

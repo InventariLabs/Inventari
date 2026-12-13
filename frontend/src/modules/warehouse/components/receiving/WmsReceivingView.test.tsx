@@ -731,7 +731,9 @@ describe("WmsReceivingView", () => {
     await userEvent.type(barcodeInput, "1234567890123");
     await userEvent.click(screen.getByRole("button", { name: "Scan" }));
 
-    expect(await screen.findByText("Receiving complete")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Check and post the receipt"),
+    ).toBeInTheDocument();
 
     // The refresh happens as the summary appears, not when it is dismissed:
     // the summary said "received" over a document still reading "Done 0".
@@ -777,7 +779,9 @@ describe("WmsReceivingView", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Scan" }));
 
-    expect(await screen.findByText("Receiving complete")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Check and post the receipt"),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(
         "\u201cComplete and post stock\u201d completes the document and books the stock. Leaving this summary any other way keeps the document open, as received.",
@@ -805,7 +809,9 @@ describe("WmsReceivingView", () => {
     const onClose = vi.fn();
 
     render(<WmsReceivingView documentId={DOCUMENT_ID} onClose={onClose} />);
-    expect(await screen.findByText("Receiving complete")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Check and post the receipt"),
+    ).toBeInTheDocument();
 
     await userEvent.keyboard("{Escape}");
 
@@ -854,7 +860,9 @@ describe("WmsReceivingView", () => {
 
     render(<WmsReceivingView documentId={DOCUMENT_ID} onClose={onClose} />);
 
-    expect(await screen.findByText("Receiving complete")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Check and post the receipt"),
+    ).toBeInTheDocument();
     expect(
       screen.queryByPlaceholderText("Scan product barcode…"),
     ).not.toBeInTheDocument();
