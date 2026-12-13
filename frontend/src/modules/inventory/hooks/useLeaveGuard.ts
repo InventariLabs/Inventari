@@ -25,7 +25,8 @@ export function useLeaveGuard(
 
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") requestClose();
+      // A sheet or a list opened over the form marks the press as its own.
+      if (e.key === "Escape" && !e.defaultPrevented) requestClose();
     };
     window.addEventListener("keydown", handleEsc);
     return () => window.removeEventListener("keydown", handleEsc);

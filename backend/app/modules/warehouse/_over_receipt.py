@@ -37,7 +37,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppException, ServiceRejectionError
 from app.core.public_api import core_api
-from app.i18n.service import get_current_lang, get_error_message, stated_quantity
+from app.i18n.service import (
+    get_current_lang,
+    get_error_message,
+    get_unit_label,
+    stated_quantity,
+)
 
 from ._order_side import order_side_async
 
@@ -141,24 +146,48 @@ def asking_the_holder(may_exceed: bool) -> Iterator[None]:
         raise
 
 
+async def _unit_symbol_async(
+    db: AsyncSession,
+    org_id: UUID,
+    *,
+    uom_id: UUID | None,
+    product_template_id: UUID | None,
+) -> str | None:
+    """The symbol of *uom_id*; with none named, of the product's stock unit."""
+    if uom_id is None and product_template_id is not None:
+        template = await core_api.product_templates.get_async(
+            db, org_id, product_template_id
+        )
+        uom_id = template.uom_id if template is not None else None
+    if uom_id is None:
+        return None
+    uom = await core_api.uoms.get_async(db, uom_id, org_id)
+    return uom.symbol if uom is not None else None
+
+
 def surplus_question(
     *,
     product: str | None,
     quantity: Decimal,
     basis: Decimal,
+    unit: str | None = None,
     order_label: tuple[str, int] | None = None,
 ) -> str:
     """The question a holder is asked: the surplus, and the line it lands on.
+
+    Every figure names its *unit* (a unit symbol), so an extra pack is not
+    read as an extra piece.
 
     An order line is named by its order's number and its line number, the
     way the order's own screen lists it (*order_label*).
     """
     lang = get_current_lang()
+    suffix = f' {get_unit_label(unit, lang)}' if unit else ''
     figures = {
         'product': product or '',
-        'quantity': stated_quantity(quantity, lang),
-        'surplus': stated_quantity(quantity - basis, lang),
-        'basis': stated_quantity(basis, lang),
+        'quantity': stated_quantity(quantity, lang) + suffix,
+        'surplus': stated_quantity(quantity - basis, lang) + suffix,
+        'basis': stated_quantity(basis, lang) + suffix,
     }
     if order_label is None:
         return get_error_message('over_receipt_confirm_surplus', lang, **figures)
@@ -242,10 +271,14 @@ async def order_surplus_async(
     may_exceed: bool,
     product: str | None,
     order_label: tuple[str, int] | None,
+    product_template_id: UUID | None = None,
+    uom_id: UUID | None = None,
 ) -> tuple[str, str] | None:
     """The refusal and the holder's question for a surplus on an order line.
 
-    *quantity* is past *remaining*, what is left on the order line. ``None``
+    *quantity* is past *remaining*, what is left on the order line, both in
+    the product's stock unit: the question names that unit, taken from
+    *product_template_id*, or *uom_id* for a product that has none. ``None``
     when the surplus may stand — the caller holds the permission, or it is
     within the organization's tolerance; past the hard ceiling it is refused
     for anyone, with no question to ask. Otherwise the refusal a reader
@@ -265,7 +298,16 @@ async def order_surplus_async(
         tolerance=tolerance,
     )
     question = surplus_question(
-        product=product, quantity=quantity, basis=remaining, order_label=order_label
+        product=product,
+        quantity=quantity,
+        basis=remaining,
+        unit=await _unit_symbol_async(
+            db, org_id, uom_id=None, product_template_id=product_template_id
+        )
+        or await _unit_symbol_async(
+            db, org_id, uom_id=uom_id, product_template_id=None
+        ),
+        order_label=order_label,
     )
     return refusal, question
 
@@ -278,6 +320,8 @@ async def assert_over_receipt_allowed_async(
     basis: Decimal,
     may_exceed: bool,
     product: str | None = None,
+    product_template_id: UUID | None = None,
+    uom_id: UUID | None = None,
     order_line_id: UUID | None = None,
 ) -> None:
     """Refuse *quantity* past *basis* when the caller may not exceed tolerance.
@@ -287,7 +331,8 @@ async def assert_over_receipt_allowed_async(
     quantity, or what is left on the order line when the document line
     names one (*order_line_id*). The permission lifts the tolerance up to
     the organization's hard ceiling, if one is set. *product* and the
-    order line name what a holder is asked about.
+    order line name what a holder is asked about, in the unit *uom_id* —
+    with none, in the stock unit of *product_template_id*.
     """
     if quantity <= basis:
         return
@@ -308,6 +353,9 @@ async def assert_over_receipt_allowed_async(
             product=product,
             quantity=quantity,
             basis=basis,
+            unit=await _unit_symbol_async(
+                db, org_id, uom_id=uom_id, product_template_id=product_template_id
+            ),
             order_label=await _order_label_async(db, org_id, order_line_id),
         ),
     )

@@ -55,7 +55,9 @@
       "item_history": "Historical record",
       "opening_balance": "Opening balance",
       "recipe_picking": "Cooking",
-      "location_relocation": "Moved with location"
+      "location_relocation": "Moved with location",
+      "item_deletion": "Deletion",
+      "item_restore": "Restore"
     },
     "filters": {
       "location": "Location",

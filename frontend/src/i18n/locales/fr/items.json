@@ -554,6 +554,7 @@
     "virtualStorageHint": "{{location}} : le système a déplacé cet enregistrement ici lorsque son stock a été vidé — il ne compte plus dans les stocks. « Déplacer » le ramène sur une étagère, puis « Ajouter » restaure la quantité.",
     "notFound": "Ce produit n'existe plus, ou vous n'y avez pas accès.",
     "inArchive": "Ce produit est dans l'archive.",
+    "inArchiveNamed": "« {{name}} » est dans l'archive.",
     "inArchiveDesc": "Supprimer un produit est réversible — la quantité, l'emplacement et le prix reviennent à la restauration. Seule la suppression définitive est vraiment irréversible.",
     "openArchive": "Ouvrir l'archive",
     "viewDetails": "Détails du produit",
@@ -613,7 +614,7 @@
     "unpriced_other": "{{count}} positions n’ont pas de coût en stock et n’entrent pas dans la valeur.",
     "excludedCurrency_one": "{{count}} position est valorisée en {{currencies}}, pas dans la devise de l’organisation ({{currency}}) ; les montants dans une autre devise ne sont pas ajoutés au total.",
     "excludedCurrency_other": "{{count}} positions sont valorisées en {{currencies}}, pas dans la devise de l’organisation ({{currency}}) ; les montants dans une autre devise ne sont pas ajoutés au total.",
-    "valueUnavailableUnderFilter": "Les couches de coût n’ont pas de valeur pour une sélection filtrée — effacez les filtres pour voir la valeur du stock.",
+    "valueUnavailableUnderFilter": "La valeur du stock ne s’affiche que pour la liste entière — effacez les filtres pour la voir.",
     "volume": "{{volume}} l",
     "weight": "{{weight}} kg"
   },

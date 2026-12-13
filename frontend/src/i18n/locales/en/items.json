@@ -553,6 +553,7 @@
     "virtualStorageHint": "{{location}}: the system filed this record here when its stock was emptied — it no longer counts toward stock. \"Move\" brings it back to a location, then \"Add\" restores the quantity.",
     "notFound": "This product no longer exists, or you have no access to it.",
     "inArchive": "This product is in the archive.",
+    "inArchiveNamed": "“{{name}}” is in the archive.",
     "inArchiveDesc": "Deleting a product is reversible — quantity, location and price come back when it is restored. Permanent deletion is the only irreversible one.",
     "openArchive": "Open the archive",
     "viewDetails": "Product details",
@@ -612,7 +613,7 @@
     "unpriced_other": "{{count}} positions have no cost on hand and are left out of the value.",
     "excludedCurrency_one": "{{count}} position is priced in {{currencies}}, not in the organization's currency ({{currency}}); amounts in another currency are not added to the total.",
     "excludedCurrency_other": "{{count}} positions are priced in {{currencies}}, not in the organization's currency ({{currency}}); amounts in another currency are not added to the total.",
-    "valueUnavailableUnderFilter": "The cost layers hold no value for a filtered slice — clear the filters to see the stock value.",
+    "valueUnavailableUnderFilter": "The stock value is shown for the whole list only — clear the filters to see it.",
     "volume": "{{volume}} l",
     "weight": "{{weight}} kg"
   },

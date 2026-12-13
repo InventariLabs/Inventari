@@ -408,6 +408,39 @@ describe("Launcher recently visited", () => {
   });
 });
 
+describe("Launcher recently visited — records of one name", () => {
+  it("says under the name what tells them apart", async () => {
+    moduleRegistry.getVisibleModules = vi.fn(() => [
+      mod("inventory", "core", "inventory:launcher.title"),
+    ]);
+    for (const [id, detail] of [
+      ["r1", "Shelf A"],
+      ["r2", "Cold Storage"],
+    ]) {
+      addRecentItem(
+        {
+          id,
+          title: "Oat milk",
+          detail,
+          module: "inventory",
+          path: `/inventory/items/${id}`,
+          timestamp: 0,
+        },
+        "user-1",
+        "default",
+      );
+    }
+    renderLauncher();
+
+    expect(
+      await screen.findByRole("link", { name: /Oat milk.*Shelf A/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Oat milk.*Cold Storage/ }),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("Launcher greeting", () => {
   const joined: Organization = { ...org, name: "Acme Pantry" };
   const useJoinedOrg = () =>

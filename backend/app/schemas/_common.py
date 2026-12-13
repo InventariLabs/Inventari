@@ -55,6 +55,10 @@ class SheetAnalysisResponse(BaseModel):
     #: rows and a warning about the data ("not one row carries a code")
     #: must speak about the file, not about the first five rows of it.
     filled_counts: dict[str, int]
+    #: Per header, the preview rows (by position, from 0) whose cell holds
+    #: text that is not a number. A field that takes a number refuses such a
+    #: row, so the mapping step marks the cell before the import runs.
+    preview_not_numbers: dict[str, list[int]]
 
 
 class MessageResponse(BaseModel):

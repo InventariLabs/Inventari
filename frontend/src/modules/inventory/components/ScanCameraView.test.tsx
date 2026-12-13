@@ -56,6 +56,27 @@ describe("ScanCameraView — typing a code by hand", () => {
     expect(onManualCode).toHaveBeenCalledWith("5901234123457");
   });
 
+  it("says a code is missing when Scan is pressed on an empty field", () => {
+    const onManualCode = vi.fn();
+    render(
+      <ScanCameraView
+        {...baseProps}
+        scannerError="Permission denied"
+        onManualCode={onManualCode}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Scan" }));
+
+    const input = screen.getByTestId("manual-barcode-input");
+    expect(screen.getByRole("alert")).toHaveTextContent("Type a code first");
+    expect(input).toHaveFocus();
+    expect(onManualCode).not.toHaveBeenCalled();
+
+    fireEvent.change(input, { target: { value: "5" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("can be typed while the camera is running, for a label that will not scan", () => {
     const onManualCode = vi.fn();
     render(

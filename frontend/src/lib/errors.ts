@@ -41,7 +41,9 @@ export function extractApiError(
     // debug build, shows them the inside of the machine. A business rule speaks
     // through a 4xx (backend/AGENTS.md §3, "Error Handling Rules"), and that
     // detail is a translated sentence meant to be read.
-    if ((error.response?.status ?? 0) >= 500) return fallback;
+    if ((error.response?.status ?? 0) >= 500) {
+      return aiSetupRefusal(error) ?? fallback;
+    }
 
     const detail = error.response?.data?.detail;
     if (typeof detail === "string") return detail;
@@ -69,6 +71,21 @@ export function extractApiError(
     return error.response?.data?.message || fallback;
   }
   return fallback;
+}
+
+/**
+ * The sentence of a 503 about the organization's AI connection — none chosen,
+ * a rejected key, an unreachable model. The server answers these in the
+ * reader's language and names what to fix; a screen's own fallback would
+ * blame the photograph or the text instead.
+ */
+function aiSetupRefusal(error: unknown): string | null {
+  if (!axios.isAxiosError(error) || error.response?.status !== 503) return null;
+  if (!/^(LLM_|VISION_AI_)/.test(extractApiErrorCode(error) ?? "")) {
+    return null;
+  }
+  const detail = error.response.data?.detail as ApiErrorDetail | undefined;
+  return detail?.message || null;
 }
 
 /**

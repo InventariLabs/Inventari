@@ -451,6 +451,15 @@
     "review_template_unmatched": "Sin coincidencia",
     "review_change_template": "Cambiar vínculo de producto",
     "review_template_search": "Buscar productos…",
+    "example": {
+      "name": "Receta de ejemplo",
+      "description": "Un ejemplo que muestra el formato de importación",
+      "instructions": "Mezcla todos los ingredientes y hornea a 180°C.",
+      "tag": "ejemplo",
+      "flour": "Harina",
+      "eggs": "Huevos",
+      "milk": "Leche"
+    },
     "show_example": "Insertar formato de ejemplo",
     "example_replace_title": "¿Reemplazar su texto?",
     "example_replace_message": "El ejemplo reemplazaría el JSON del campo.",

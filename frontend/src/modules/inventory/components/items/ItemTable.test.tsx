@@ -340,6 +340,23 @@ describe("ItemTable — low stock speaks in a word", () => {
     expect(screen.getByText("Low")).toBeInTheDocument();
   });
 
+  it("stands before the figure, which keeps the column's right edge", () => {
+    render(
+      <ItemTable
+        {...baseProps}
+        items={[makeItem("1", { quantity: "1", min_quantity: 2 })]}
+      />,
+    );
+
+    const badge = screen.getByText("Low");
+    const cell = badge.closest("td") as HTMLElement;
+    const figure = within(cell).getByText("1");
+
+    expect(
+      badge.compareDocumentPosition(figure) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("carries no signal when the threshold is set but met", () => {
     const { container } = render(
       <ItemTable

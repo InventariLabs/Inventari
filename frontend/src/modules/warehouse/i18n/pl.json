@@ -2469,6 +2469,8 @@
       "title_other": "Przyjęto {{count}} pozycji",
       "body": "Towar jest na stanie.",
       "bodyWaiting": "Towar czeka w miejscu {{location}}, a zadanie odłożenia na półkę zostało utworzone.",
+      "bodyHeldAll": "Całość trafiła do kwarantanny i nie jest dostępna.",
+      "heldPart": "Część trafiła do kwarantanny i nie jest dostępna.",
       "another": "Przyjmij kolejne",
       "undoneTitle": "Przyjęcie cofnięte"
     },

@@ -47,6 +47,28 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Products: totals under the product list keep their grams and millilitres
+  (5.17 kg, not 5.2 kg); the *Low* badge no longer pushes a quantity out of
+  its column; the archived product's page names it; *Recently visited* says
+  where each of two same-named records stands; and deleting or restoring a
+  product shows in the stock movements as such, no longer as an issue and a
+  hand-made addition (movement sources `item_deletion` and `item_restore`;
+  movements written earlier keep theirs).
+- Scanning and imports: pressing *Scan* with no code says so; the import
+  preview marks a quantity or price that is not a number; and the product
+  export names the unit of its *Weight* column and drops the internal
+  `emptied_from` column.
+- Products, scanning and imports: a purchase price headed in your language
+  (*Cena zakupu*, *Einkaufspreis* and so on) is imported instead of silently
+  left out; a receipt held back for quarantine says so; the question about a
+  surplus delivery names the unit; a read-only account sees the notice on the
+  scan screen and is not offered *Add new product*; and Escape on the
+  nutrition scanner no longer also closes the product sheet beneath it. When
+  no AI connection is set up, a photo scan says that instead of blaming the
+  photo. Smaller fixes reach the archive list on a phone, unit plurals in
+  recipes, the recipe spice box, the Polish JSON example and the import dialog.
+  The scan screen fills the room below its title instead of running past the
+  bottom of a wide window.
 - Opening a product from a recipe line whose last stock has been removed no
   longer claims it still sits somewhere: the sheet says nothing of it is on
   hand, and its link opens the list's used-up records instead of a search that

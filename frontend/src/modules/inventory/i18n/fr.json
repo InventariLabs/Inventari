@@ -55,7 +55,9 @@
       "item_history": "Écriture historique",
       "opening_balance": "Solde d’ouverture",
       "recipe_picking": "Cuisine",
-      "location_relocation": "Déplacé avec l'emplacement"
+      "location_relocation": "Déplacé avec l'emplacement",
+      "item_deletion": "Suppression",
+      "item_restore": "Restauration"
     },
     "filters": {
       "location": "Emplacement",

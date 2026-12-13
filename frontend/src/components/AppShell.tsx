@@ -30,6 +30,7 @@ import {
 } from "@/lib/moduleRegistry";
 import type { ModuleNavItem } from "@/lib/moduleRegistry";
 import { makeTDynamic } from "@/lib/i18nHelpers";
+import { isNopadRoute } from "@/lib/nopadRoutes";
 // How long the shell waits for a caller to toast the session end itself.
 const trimPath = (path: string) => path.replace(/\/+$/, "") || "/";
 
@@ -251,9 +252,7 @@ export default function AppShell() {
     await logout();
   }, [logout]);
 
-  const isNopadRoute = ["/inventory/scan", "/scan"].some((p) =>
-    location.pathname.startsWith(p),
-  );
+  const isNopad = isNopadRoute(location.pathname);
 
   const otherModuleLinks = useMemo(() => {
     return visibleModules
@@ -472,7 +471,15 @@ export default function AppShell() {
         </div>
         <div
           className={cn(
-            !isNopadRoute && "p-3 lg:p-4 2xl:p-6 3xl:p-8",
+            // The scanner fills a phone's screen edge to edge; from `lg:` up it
+            // is a page like any other and starts where they do.
+            isNopad ? "lg:p-4 2xl:p-6 3xl:p-8" : "p-3 lg:p-4 2xl:p-6 3xl:p-8",
+            // A screen that fills the window must count the bars and the page
+            // title above it: a panel sized to the viewport alone pushed its
+            // bottom past the fold and grew a scrollbar the height of the
+            // stack. On the window's height, the panel takes what is left.
+            isNopad &&
+              "lg:h-[calc(100dvh-3.5rem-var(--app-notice-height,0px))] lg:min-h-[calc(100dvh-3.5rem-var(--app-notice-height,0px))] lg:flex lg:flex-col",
             // The screen below the app bar — and above the bottom bar, whose
             // room `main` already pads in: counted twice, every short page
             // on a phone scrolled by the bar's height.

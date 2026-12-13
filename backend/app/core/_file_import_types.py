@@ -11,3 +11,4 @@ class FileAnalysis(TypedDict):
     preview_rows_as_written: list[dict[str, object]]
     total_rows: int
     filled_counts: dict[str, int]
+    preview_not_numbers: dict[str, list[int]]

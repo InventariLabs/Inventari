@@ -451,6 +451,15 @@
     "review_template_unmatched": "Non associé",
     "review_change_template": "Modifier le lien produit",
     "review_template_search": "Rechercher des produits…",
+    "example": {
+      "name": "Recette d’exemple",
+      "description": "Un exemple qui montre le format d’import",
+      "instructions": "Mélangez tous les ingrédients et faites cuire à 180°C.",
+      "tag": "exemple",
+      "flour": "Farine",
+      "eggs": "Œufs",
+      "milk": "Lait"
+    },
     "show_example": "Insérer l'exemple de format",
     "example_replace_title": "Remplacer votre texte ?",
     "example_replace_message": "L'exemple remplacerait le JSON saisi dans le champ.",

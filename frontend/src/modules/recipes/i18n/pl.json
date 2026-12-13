@@ -498,6 +498,15 @@
     "review_template_unmatched": "Bez dopasowania",
     "review_change_template": "Zmień powiązanie produktu",
     "review_template_search": "Szukaj produktów…",
+    "example": {
+      "name": "Przykładowy przepis",
+      "description": "Przykład pokazujący format importu",
+      "instructions": "Wymieszaj wszystkie składniki i piecz w 180°C.",
+      "tag": "przykład",
+      "flour": "Mąka",
+      "eggs": "Jajka",
+      "milk": "Mleko"
+    },
     "show_example": "Wstaw przykład formatu",
     "example_replace_title": "Zastąpić wpisany tekst?",
     "example_replace_message": "Przykład zastąpi JSON, który jest w polu.",

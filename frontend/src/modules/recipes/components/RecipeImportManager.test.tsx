@@ -8,6 +8,7 @@ import type { TFunction } from "i18next";
 import { RecipeImportManager } from "./RecipeImportManager";
 import type { AiPurpose } from "@/types/ai";
 import en from "@/modules/recipes/i18n/en.json";
+import pl from "@/modules/recipes/i18n/pl.json";
 
 const previewMock = vi.fn();
 
@@ -25,6 +26,8 @@ vi.mock("@/modules/settings/hooks/useAiConnections", () => ({
     isError: purposesFailed,
   }),
 }));
+
+let exampleWords: Record<string, string> = en.import_export.example;
 
 /**
  * The manager takes its translator as a prop; the stub resolves the handful
@@ -57,6 +60,13 @@ const t = ((key: string, opts?: Record<string, unknown>) => {
     "recipes:import_export.import_error_ai_not_configured":
       "Import failed: “{{purpose}}” needs an AI connection.",
     "recipes:ai.purposeLabel": "Read a recipe from text",
+    // The example's words, from the catalogue the reader's language loads.
+    ...Object.fromEntries(
+      Object.entries(exampleWords).map(([name, word]) => [
+        `recipes:import_export.example.${name}`,
+        word,
+      ]),
+    ),
     "common:form.cancel": "Cancel",
   };
   let out = strings[key] ?? key;
@@ -293,6 +303,25 @@ describe("RecipeImportManager — the example does not eat what was pasted", () 
     }
     return user;
   }
+
+  it("writes the example in the reader's language", async () => {
+    exampleWords = pl.import_export.example;
+    const user = await openJsonTabWith("");
+    await user.click(
+      screen.getByRole("button", { name: "Insert example format" }),
+    );
+    const example = JSON.parse(
+      (screen.getByPlaceholderText("paste") as HTMLTextAreaElement).value,
+    );
+    exampleWords = en.import_export.example;
+
+    expect(example.name).toBe("Przykładowy przepis");
+    expect(example.ingredients[0]).toEqual({
+      name: "Mąka",
+      quantity: 300,
+      uom: "g",
+    });
+  });
 
   it("fills an empty field at once", async () => {
     const user = await openJsonTabWith("");

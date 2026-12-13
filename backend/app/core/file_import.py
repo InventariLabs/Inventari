@@ -43,6 +43,27 @@ def _filled_counts(df: pd.DataFrame) -> dict[str, int]:
     return counts
 
 
+def _not_numbers(full_df: pd.DataFrame, preview: pd.DataFrame) -> dict[str, list[int]]:
+    """Per column, the preview rows whose filled cell does not read as a number.
+
+    Read as the import reads a price, the reading that accepts the most: a
+    currency beside the digits is not marked.
+    """
+    sheet = SheetColumns(full_df)
+    marked: dict[str, list[int]] = {}
+    for column in full_df.columns:
+        for row, value in enumerate(preview[column]):
+            if cell_text(value) is None:
+                continue
+            try:
+                sheet.number(value, column, money=True)
+            # ``ArithmeticError``: digits and separators that add up to no
+            # number ("1,2.3,4").
+            except (ValueError, ArithmeticError):
+                marked.setdefault(column, []).append(row)
+    return marked
+
+
 def dates_as_stored(full_df: pd.DataFrame, preview: pd.DataFrame) -> pd.DataFrame:
     """The preview with every date column written as the import will store it.
 
@@ -101,6 +122,7 @@ async def analyze_import_file(file_content: bytes, filename: str) -> FileAnalysi
     preview = full_df.head(PREVIEW_ROWS)
     preview = preview.where(pd.notnull(preview), None)
     as_written = preview.fillna('').to_dict(orient='records')
+    not_numbers = _not_numbers(full_df, preview)
     preview = dates_as_stored(full_df, preview)
 
     return {
@@ -109,6 +131,7 @@ async def analyze_import_file(file_content: bytes, filename: str) -> FileAnalysi
         'preview_rows_as_written': as_written,
         'total_rows': len(full_df),
         'filled_counts': _filled_counts(full_df),
+        'preview_not_numbers': not_numbers,
     }
 
 

@@ -55,7 +55,9 @@
       "item_history": "Historischer Eintrag",
       "opening_balance": "Anfangsbestand",
       "recipe_picking": "Kochen",
-      "location_relocation": "Mit Lagerort umgezogen"
+      "location_relocation": "Mit Lagerort umgezogen",
+      "item_deletion": "Löschung",
+      "item_restore": "Wiederherstellung"
     },
     "filters": {
       "location": "Lagerort",

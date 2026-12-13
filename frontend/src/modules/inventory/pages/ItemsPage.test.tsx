@@ -2107,7 +2107,7 @@ describe("ItemsPage — grouping and whole-set totals", () => {
     ).toBeInTheDocument();
   });
 
-  it("the footer says the ledger holds no value for a filtered slice", async () => {
+  it("the footer says the stock value stands for the whole list only", async () => {
     // The layers know products, not shelves, so a filtered view
     // gets no ledger figure — the API sends null and the footer names it
     // instead of printing stock priced at rates other shelves earned.
@@ -2131,9 +2131,7 @@ describe("ItemsPage — grouping and whole-set totals", () => {
 
     await screen.findAllByText(/Test Item/i);
     expect(
-      await screen.findByText(
-        /cost layers hold no value for a filtered slice/i,
-      ),
+      await screen.findByText(/shown for the whole list only/i),
     ).toBeInTheDocument();
     expect(screen.queryByText(/zł/)).toBeNull();
   });

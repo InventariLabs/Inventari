@@ -39,7 +39,7 @@ from app.core.lot_trace import get_lot_trace_source
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.stock_lot import StockLot
-from app.models.stock_move import StockMove
+from app.models.stock_move import StockMove, StockMoveReferenceType
 from app.models.uom import Uom
 from app.services.pdf_utils import format_partner_address
 
@@ -120,10 +120,25 @@ async def _net_by_reference_async(
     Positive is in, negative is out. A source that nets to nothing — a run
     undone, a receipt corrected away under its own reference — is dropped.
     """
+    # A deletion and its restore are the record's own changes: they net with
+    # the rest of what was done to it by hand, so a record deleted and brought
+    # back leaves no line and no customer.
+    kind = case(
+        (
+            StockMove.reference_type.in_(
+                (
+                    StockMoveReferenceType.ITEM_DELETION,
+                    StockMoveReferenceType.ITEM_RESTORE,
+                )
+            ),
+            StockMoveReferenceType.ITEM.value,
+        ),
+        else_=StockMove.reference_type,
+    ).label('kind')
     rows = (
         await db.execute(
             select(
-                StockMove.reference_type,
+                kind,
                 StockMove.reference_id,
                 func.sum(_signed_quantity()),
                 func.max(_moved_at()),
@@ -135,7 +150,7 @@ async def _net_by_reference_async(
                 StockMove.from_location_id.is_(None)
                 | StockMove.to_location_id.is_(None),
             )
-            .group_by(StockMove.reference_type, StockMove.reference_id)
+            .group_by(kind, StockMove.reference_id)
         )
     ).all()
     return {

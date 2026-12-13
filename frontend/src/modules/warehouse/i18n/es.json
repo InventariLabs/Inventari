@@ -2291,6 +2291,8 @@
       "title_other": "{{count}} artículos recibidos",
       "body": "La mercancía está en stock.",
       "bodyWaiting": "La mercancía espera en {{location}} y se creó una tarea de almacenaje para llevarla a su estante.",
+      "bodyHeldAll": "Todo se ha puesto en cuarentena y no está disponible.",
+      "heldPart": "Una parte se ha puesto en cuarentena y no está disponible.",
       "another": "Recibir más",
       "undoneTitle": "Recepción deshecha"
     },

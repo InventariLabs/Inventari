@@ -30303,6 +30303,10 @@ export interface components {
             filled_counts: {
                 [key: string]: number;
             };
+            /** Preview Not Numbers */
+            preview_not_numbers: {
+                [key: string]: number[];
+            };
         };
         /**
          * ShelfClosed

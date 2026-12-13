@@ -191,6 +191,7 @@ async def assert_line_over_receipt_allowed_async(
                 basis=remaining,
                 may_exceed=may_exceed,
                 product=doc_line.name,
+                product_template_id=doc_line.product_template_id,
                 order_line_id=doc_line.source_po_line_id,
             )
             return
@@ -203,6 +204,10 @@ async def assert_line_over_receipt_allowed_async(
         basis=expected,
         may_exceed=may_exceed,
         product=doc_line.name if doc_line is not None else None,
+        product_template_id=(
+            doc_line.product_template_id if doc_line is not None else None
+        ),
+        uom_id=doc_line.uom_id if doc_line is not None else None,
     )
 
 
