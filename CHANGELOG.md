@@ -78,6 +78,9 @@ says what the release does rather than what changed since them.
   which counts only the locations that hold something; and records brought in
   from a file are shown as imported rather than added by hand (`reference_type`
   `import` in the movement ledger).
+- Example widgets: a refused create, quantity change or delete says why in the
+  reader's language instead of leaving the screen as it was, so a press that
+  did not go through no longer looks like one that registered.
 - Products: the add and remove buttons name the unit they move (*Add 1 kg*),
   adding one offers *Undo*, which corrects the quantity rather than counting
   it as used, and changing the unit of a typed quantity says what it became.
