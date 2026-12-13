@@ -25,6 +25,7 @@ from ._stock_executor_helpers import (
     _release_the_quarantine_hold_async,
     _resolve_lot,
     line_source_shelf,
+    stands_on_a_module_place,
 )
 from .models import Document, DocumentLine
 
@@ -154,7 +155,11 @@ async def _refuse_a_record_that_left(
         db, doc.organization_id, source_id
     )
     raise ServiceRejectionError(
-        'document_record_stands_elsewhere',
+        (
+            'document_record_on_a_module_place'
+            if stands_on_a_module_place(record_shelf)
+            else 'document_record_stands_elsewhere'
+        ),
         item_name=item.name,
         record_shelf=record_shelf.name if record_shelf else str(item.location_id),
         document_shelf=document_shelf.name if document_shelf else str(source_id),

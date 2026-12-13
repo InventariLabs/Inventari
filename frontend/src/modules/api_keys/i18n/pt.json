@@ -6,7 +6,6 @@
   "noKeysDescription": "Gere uma chave de API para permitir que scripts, o Home Assistant ou outras automações se conectem.",
   "table": {
     "name": "Nome",
-    "key": "Chave",
     "created": "Criada em",
     "lastUsed": "Último uso",
     "expires": "Expira em",
@@ -38,11 +37,12 @@
     "namePlaceholder": "ex.: Home Assistant, script de backup",
     "expiration": "Validade",
     "expirationOptions": {
-      "never": "Sem validade — funciona até ser revogada",
+      "never": "Sem validade",
       "30days": "30 dias",
       "90days": "90 dias",
       "1year": "1 ano"
     },
+    "expirationNeverHint": "Funciona até ser revogada.",
     "generate": "Gerar chave",
     "scope": "Para que serve a chave",
     "scopeOptions": {
@@ -52,9 +52,9 @@
       "printing": "Uma chave de impressão funciona apenas para o Inventari Print Agent: ela pode registrar o agente, receber trabalhos de impressão, buscar as etiquetas e informar como foram. Não pode ler nem alterar mais nada.",
       "other": "Uma chave de {{scope}} acessa apenas os endpoints protegidos por estas permissões e não pode ler nem alterar mais nada:"
     },
-    "scopesLoadFailed": "Não foi possível carregar o que uma chave pode ter, então nenhuma chave pode ser emitida agora.",
+    "scopesLoadFailed": "Não foi possível carregar as permissões que uma chave pode ter, então nenhuma chave pode ser criada agora.",
     "permissions": "O que a chave pode fazer",
-    "permissionsHint": "Só é possível dar a uma chave o que você mesmo possui.",
+    "permissionsHint": "Uma chave só pode receber as permissões que a sua conta tem.",
     "readOnlyHint": "Uma nova chave começa somente leitura. Marque uma permissão de escrita apenas se a chave precisar alterar dados — ela poderá então alterar tudo o que essa permissão abrange, como adicionar produtos ou mudar níveis de estoque."
   },
   "copyDialog": {
@@ -65,8 +65,8 @@
     "done": "Fechar"
   },
   "capabilities": {
-    "title": "O que uma chave pode ter",
-    "intro": "Cada chave carrega as permissões marcadas na hora da emissão — no máximo o que a pessoa que a emite possui. A lista dela aparece ao lado, abaixo. Uma chave de impressão acessa apenas os endpoints do agente de impressão.",
+    "title": "O que uma chave pode fazer",
+    "intro": "Você escolhe as permissões de uma chave ao criá-la — no máximo as da sua própria conta. A lista de chaves abaixo mostra o que cada uma pode fazer. Uma chave de impressão funciona apenas com o agente de impressão.",
     "withheldTitle": "Nunca em uma chave",
     "adminBlocked": "Tudo o que é administrativo — funções, convites, módulos, outras chaves de API — fica fechado para uma chave. A lista da equipe não: uma chave com \"Ler os detalhes da organização\" pode ler o nome, o e-mail e a função de cada membro.",
     "unknown": "Permissão {{key}}",
@@ -83,12 +83,13 @@
   },
   "usage": {
     "title": "Como enviar",
-    "hint": "A chave viaja no cabeçalho {{header}}. Enviada como Authorization: Bearer, ela continua funcionando até a próxima versão secundária, e toda resposta passa a trazer um cabeçalho Deprecation.",
+    "hint": "Envie a chave no cabeçalho {{header}}. Authorization: Bearer ainda funciona até a próxima versão secundária, e toda resposta a ele traz um cabeçalho Deprecation.",
     "copy": "Copiar o exemplo",
     "copied": "Exemplo copiado"
   },
   "revokedToast": "Chave revogada — registrada no log de auditoria",
   "scopes": {
-    "printing": "Somente impressão"
+    "printing": "Somente impressão",
+    "sales_invoicing": "Faturação"
   }
 }

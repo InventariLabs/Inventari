@@ -41,4 +41,22 @@ describe("AssetStatusMenu", () => {
     await user.click(screen.getByRole("button", { name: "Change status" }));
     expect(screen.getByRole("menu")).toHaveTextContent("Maintenance");
   });
+
+  it("opens a menu placed against the screen, not hung from the button", async () => {
+    // Hung from the button's right edge it started left of a phone's screen.
+    // jsdom has no layout, so this pins what lets the menu move: it is drawn
+    // outside the header, by the popover that keeps it inside the viewport.
+    const user = userEvent.setup();
+    const { container } = render(
+      <AssetStatusMenu currentStatus="AVAILABLE" onChangeStatus={vi.fn()} />,
+    );
+    const trigger = screen.getByRole("button", { name: "Change status" });
+
+    await user.click(trigger);
+    expect(container).not.toContainElement(screen.getByRole("menu"));
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
 });

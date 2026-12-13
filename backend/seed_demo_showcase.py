@@ -537,7 +537,6 @@ def _issue_the_administrator_a_kit(db, org_id, admin) -> int:
             item_id=phone.id,
             assigned_to_name=admin.full_name or admin.email,
             assigned_to_email=admin.email,
-            checkout_location_id=phone.storage_location_id,
             checked_out_at=checked_out_at,
             checked_out_by=admin.id,
             checkout_notes=DEMO_ADMIN_ASSET_NOTES,

@@ -41,6 +41,17 @@ import type { EquipmentAssignment } from "@/modules/equipment/api/equipment";
 
 type Tab = "timeline" | "info" | "assignments" | "maintenance";
 
+/** Two assets of one model share a name; the serial number tells them apart. */
+function useAssetVisit(
+  asset:
+    { id: string; name: string; serial_number?: string | null } | undefined,
+) {
+  useRecordVisit(
+    "equipment",
+    asset && { id: asset.id, name: asset.name, detail: asset.serial_number },
+  );
+}
+
 export default function AssetDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -55,7 +66,7 @@ export default function AssetDetailPage() {
     error,
     refetch,
   } = useEquipmentAsset(id ?? "");
-  useRecordVisit("equipment", item);
+  useAssetVisit(item);
   const retireMutation = useRetireEquipment();
   const archiveMutation = useArchiveEquipment();
   const purgeMutation = usePurgeEquipment();
@@ -380,8 +391,8 @@ export default function AssetDetailPage() {
         open={showRestoreConfirm}
         title={
           item?.name
-            ? t("actions.restoreNamed", { name: item.name })
-            : t("actions.restore")
+            ? t("detail.confirm_restore_named", { name: item.name })
+            : t("detail.confirm_restore")
         }
         message={t("detail.confirm_restore_msg")}
         confirmLabel={t("actions.restore")}

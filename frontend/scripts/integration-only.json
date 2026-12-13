@@ -17,6 +17,16 @@
     "undated one of the other three."
   ],
   "routes": {
+    "/api/v1/sales/invoice-records": {
+      "owner": "maintainers",
+      "verdict": "integration-only",
+      "reason": "Lists what is still to invoice, for an automation tool that polls with an invoicing key. The screens show each order's own records with the order, and failures on the Sales start screen."
+    },
+    "/api/v1/sales/invoice-records/{record_id}": {
+      "owner": "maintainers",
+      "verdict": "integration-only",
+      "reason": "Reads one record, the step an automation takes after the sales.invoice_ready webhook names it. The order screen already holds its records, so no screen fetches a single one."
+    },
     "/api/v1/admin/stats/activity": {
       "owner": "maintainers",
       "verdict": "integration-only",

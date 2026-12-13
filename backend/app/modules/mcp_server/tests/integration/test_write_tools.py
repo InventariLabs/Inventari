@@ -126,6 +126,7 @@ class TestCreateItem:
         assert meta['actor'] == {
             'type': 'api_key',
             'key_prefix': mcp_write_key[:15],
+            'key_name': 'MCP test key',
         }
         assert meta['mcp_request_id'] == changes['mcp_request_id']
 
@@ -414,6 +415,7 @@ class TestCorrectStock:
         assert meta['actor'] == {
             'type': 'api_key',
             'key_prefix': mcp_write_key[:15],
+            'key_name': 'MCP test key',
         }
         assert meta['mcp_request_id'] == str(reference)
 

@@ -73,6 +73,18 @@ function floorPlace(
   };
 }
 
+/** The task as its sentence reads it: naming the shelf the goods are going
+ *  to, which is the worker's pick once it differs from the task's offer. */
+function headingTo(
+  task: WorkItem,
+  chosenId: string,
+  place: FloorShelfPlace | null,
+): WorkItem {
+  return chosenId === (task.place_id ?? "")
+    ? task
+    : { ...task, place: place?.name || null };
+}
+
 /**
  * The phone's step: the shelf card, the scan that confirms the worker stands
  * there when the profile asks for one, and the chooser for carrying the goods
@@ -133,12 +145,12 @@ function PhoneShelfStep({
             except={except}
           />
           <Button variant="ghost" className="w-full" onClick={onCancel}>
-            {t("common:form.cancel")}
+            {t("common:actions.back")}
           </Button>
         </div>
       )}
       {!choosing && place && (
-        <Button variant="ghost" className="w-full" onClick={onChoose}>
+        <Button variant="outline" className="w-full" onClick={onChoose}>
           {t("todo.putawaySheet.elsewhere")}
         </Button>
       )}
@@ -372,7 +384,9 @@ export function PutawaySheet({
             })}
           </p>
         )}
-        <p className="text-sm text-on">{workItemSentence(t, task)}</p>
+        <p className="text-sm text-on">
+          {workItemSentence(t, headingTo(task, chosenId, place))}
+        </p>
 
         {isPhone ? (
           <PhoneShelfStep

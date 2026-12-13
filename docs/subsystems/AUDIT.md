@@ -111,8 +111,11 @@ question a revoked key raises: the key leaves the list of keys, and if the
 journal never named it, nothing left in the installation says what it did.
 
 Every entry written by a request authenticated with a key therefore carries
-`meta_data.actor = {'type': 'api_key', 'key_prefix': 'inv_live_…'}` — the
-prefix the API Keys screen shows, never the key itself. An entry written
+`meta_data.actor = {'type': 'api_key', 'key_prefix': 'inv_live_…',
+'key_name': '…'}` — the prefix the API Keys screen shows, never the key
+itself, and the name the key was given, copied so the entry still says it once
+the key is revoked. An entry without `key_name` recorded the prefix alone. An
+entry written
 before that prefix was cut to six characters keeps the eleven it was written
 with (the journal is immutable), and still begins with what the screen shows
 now. The actor is

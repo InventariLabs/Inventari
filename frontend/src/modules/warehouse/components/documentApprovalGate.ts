@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useModules } from "@/contexts/ModulesContext";
+import { useHasPermission } from "@/hooks/useHasPermission";
 
 /**
  * What the approval state of a document means for the page: whether the
@@ -18,7 +19,13 @@ export interface ApprovalGate {
   approvalRequiredNoRequest: boolean;
   /** ...and no workflow is active, so a request cannot be raised either. */
   approvalWorkflowMissing: boolean;
+  /** The reader may set up the missing workflow themselves. */
+  canConfigureApprovals?: boolean;
 }
+
+/** Where an account that may configure approvals adds the missing workflow. */
+export const NEW_DOCUMENT_WORKFLOW_PATH =
+  "/approvals/workflows?new=1&target=document";
 
 function approvalGate(input: ApprovalGateInput): ApprovalGate {
   const status = input.approval?.status;
@@ -57,9 +64,12 @@ export function executionBlocked(gate: ApprovalGate): boolean {
 export function executionHintKey(gate: ApprovalGate): string | undefined {
   if (gate.hasPendingApproval) return "warehouse:actions.approvalPendingHint";
   if (!gate.approvalRequiredNoRequest) return undefined;
-  return gate.approvalWorkflowMissing
-    ? "warehouse:actions.approvalNoWorkflowHint"
-    : "warehouse:actions.approvalRequiredHint";
+  if (!gate.approvalWorkflowMissing) {
+    return "warehouse:actions.approvalRequiredHint";
+  }
+  return gate.canConfigureApprovals
+    ? "warehouse:actions.approvalNoWorkflowAdminHint"
+    : "warehouse:actions.approvalNoWorkflowHint";
 }
 
 /** The execution form opens only for a document the server would let through. */
@@ -85,8 +95,12 @@ export function useApprovalGate(
 ): ApprovalGate {
   const { isModuleEnabled } = useModules();
   const approvalsEnabled = isModuleEnabled("approvals");
+  const canConfigureApprovals = useHasPermission("approvals:configure");
   return useMemo(
-    () => approvalGate({ docStatus, approvalsEnabled, requirement, approval }),
-    [docStatus, approvalsEnabled, requirement, approval],
+    () => ({
+      ...approvalGate({ docStatus, approvalsEnabled, requirement, approval }),
+      canConfigureApprovals,
+    }),
+    [docStatus, approvalsEnabled, requirement, approval, canConfigureApprovals],
   );
 }

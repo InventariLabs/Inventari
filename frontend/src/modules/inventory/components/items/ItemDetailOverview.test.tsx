@@ -204,6 +204,22 @@ describe("ItemDetailOverview — the weight of a record", () => {
     expect(screen.getByText("Net weight")).toBeInTheDocument();
     expect(screen.getByText("1.5 kg")).toBeInTheDocument();
   });
+
+  it("calls the total of litres a volume, not a weight", () => {
+    renderOverview({
+      item: item({
+        location_id: "loc-1",
+        quantity: "3",
+        uom: { symbol: "pcs", category_name: "Unit" } as Item["uom"],
+        weight: "0.750",
+        weight_unit: "l",
+      }),
+      storages: [shelf],
+    });
+
+    expect(screen.getByText("Net volume")).toBeInTheDocument();
+    expect(screen.queryByText("Net weight")).toBeNull();
+  });
 });
 
 /**
@@ -284,7 +300,7 @@ describe("ItemDetailOverview — the order the product's stock leaves in", () =>
     });
 
     expect(screen.getByText("Issue order")).toBeInTheDocument();
-    expect(screen.getByText("FEFO")).toBeInTheDocument();
+    expect(screen.getByText("Earliest expiry first")).toBeInTheDocument();
   });
 
   it("reads a product with none set as FIFO, as the stock engine does", () => {
@@ -293,7 +309,7 @@ describe("ItemDetailOverview — the order the product's stock leaves in", () =>
       storages: [shelf],
     });
 
-    expect(screen.getByText("FIFO")).toBeInTheDocument();
+    expect(screen.getByText("Oldest received first")).toBeInTheDocument();
   });
 
   it("has no row for a record without a product", () => {

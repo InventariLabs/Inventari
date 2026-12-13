@@ -185,6 +185,22 @@ function PageTitle({
   );
 }
 
+/** What the author wrote to the people asked, while the link takes answers. */
+function CampaignDescription({
+  shown,
+  text,
+}: {
+  shown: boolean;
+  text: string | null | undefined;
+}) {
+  if (!shown || !text) return null;
+  return (
+    <p className="mb-4 whitespace-pre-line break-words text-sm text-on">
+      {text}
+    </p>
+  );
+}
+
 export default function AttestationPublicPage() {
   const { t, i18n } = useTranslation("equipment");
   const { token } = useParams<{ token: string }>();
@@ -312,6 +328,11 @@ export default function AttestationPublicPage() {
         <PageTitle
           organization={displayResponse.organization_name}
           deadlineDay={answering ? displayResponse.deadline_day : null}
+        />
+
+        <CampaignDescription
+          shown={answering}
+          text={displayResponse.campaign_description}
         />
 
         {/* Resolved or closed state */}

@@ -56,7 +56,9 @@
       "opening_balance": "Opening balance",
       "import": "Import",
       "recipe_picking": "Cooking",
-      "location_relocation": "Moved with location"
+      "location_relocation": "Moved with location",
+      "item_deletion": "Deletion",
+      "item_restore": "Restore"
     },
     "filters": {
       "location": "Location",
@@ -199,7 +201,13 @@
     },
     "statusChanged": "Batch marked as {{status}}",
     "reasonDialog": {
-      "title": "Mark {{name}} as {{status}}?",
+      "title": {
+        "active": "Mark {{name}} as active?",
+        "quarantined": "Mark {{name}} as quarantined?",
+        "held": "Mark {{name}} as held?",
+        "expired": "Mark {{name}} as expired?",
+        "recalled": "Mark {{name}} as recalled?"
+      },
       "message": "The reason is kept with the batch and shown beside its status.",
       "label": "Why",
       "placeholder": "Supplier notice 41/26 — glass found in jar 12",

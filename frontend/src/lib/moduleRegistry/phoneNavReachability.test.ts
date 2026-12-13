@@ -28,6 +28,12 @@ const HIDDEN_ON_PURPOSE: Record<string, string> = {
   "/rentals/bookings": "linked from the row of views on /rentals",
   "/rentals/kits": "linked from the row of views on /rentals",
   "/rentals/blocks": "linked from the row of views on /rentals",
+  // The sales pages draw the same row (`SalesTabs`); the phone's one sales
+  // entry opens the first, and the row names the rest.
+  "/sales/orders": "linked from the row of views on /sales",
+  "/sales/prices": "linked from the row of views on /sales",
+  "/sales/report": "linked from the row of views on /sales",
+  "/sales/import": "linked from the row of views on /sales",
 };
 
 function hiddenTabs(): string[] {

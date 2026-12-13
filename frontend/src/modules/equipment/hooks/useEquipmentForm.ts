@@ -6,7 +6,11 @@ import { useTranslation } from "react-i18next";
 import { itemsApi } from "@/lib/api/items";
 import { labelsApi } from "@/lib/api/labels";
 import { invalidation } from "@/lib/api/invalidation";
-import { extractApiError, followUpError } from "@/lib/errors";
+import {
+  extractApiError,
+  extractApiErrorCode,
+  followUpError,
+} from "@/lib/errors";
 import type { EquipmentModel } from "@/modules/equipment/api/equipment";
 import type { FieldDefinition, ItemCreate, ItemUpdate } from "@/types";
 import type { EquipmentFormData } from "@/modules/equipment/pages/AddEquipmentPage";
@@ -37,6 +41,14 @@ export const DEDICATED_KEYS: ReadonlySet<string> = new Set([
  */
 export const SERIAL_KEY = "serial_number";
 const MODEL_KEY = "model_id";
+const STATUS_KEY = "equipment_status";
+
+/** The refusals that are about the status the form was saving. */
+const STATUS_REFUSAL = /^EQUIPMENT_(STATUS_|ASSIGNED$|NOT_ASSIGNED$)/;
+
+type FieldErrors = Partial<
+  Record<"name" | "location_id" | "category_id" | typeof STATUS_KEY, string>
+>;
 
 /** Drop category-declared fields that are owned by dedicated form cards. */
 export function filterDedicatedFields(
@@ -62,6 +74,7 @@ const EMPTY_FORM: EquipmentFormData = {
   barcode: "",
   label_code: "",
   purchase_price: "",
+  currency: "",
   purchase_date: "",
   warranty_until: "",
   notes: "",
@@ -83,9 +96,7 @@ export function useEquipmentForm(
     category_id: state.template?.category_id ?? "",
   }));
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState<
-    Partial<Record<"name" | "location_id" | "category_id", string>>
-  >({});
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [isFetchingItem, setIsFetchingItem] = useState(Boolean(editItemId));
   // A failed read must not leave the form standing and empty, with a live
   // Save button, or the first save would write that emptiness over the record.
@@ -147,6 +158,10 @@ export function useEquipmentForm(
           // A price column keeps six places: cutting a per-gram price to the
           // quantity cap would round 0.007990 to 0.008 on the next save.
           purchase_price: formatDecimalQty(item.purchase_price, 6),
+          // Named beside the field so it never claims a currency the stored
+          // amount is not in; the save itself names no currency, so a price
+          // entered again moves the record to the organization's.
+          currency: item.currency ?? "",
           purchase_date: String(equip.purchase_date ?? ""),
           warranty_until: String(equip.warranty_until ?? ""),
           notes: String(equip.notes ?? ""),
@@ -189,6 +204,9 @@ export function useEquipmentForm(
   };
 
   const setDynamic = (key: string, value: unknown) => {
+    if (key === STATUS_KEY) {
+      setFieldErrors(({ [STATUS_KEY]: _answered, ...rest }) => rest);
+    }
     setForm((prev) => ({
       ...prev,
       dynamic: { ...prev.dynamic, [key]: value },
@@ -244,9 +262,7 @@ export function useEquipmentForm(
   // and named in a toast. Shared by the single and the batch submit; a batch
   // takes its name from "Asset" when blank, so only the single one needs it.
   const validateRequired = ({ name }: { name: boolean }) => {
-    const errors: Partial<
-      Record<"name" | "location_id" | "category_id", string>
-    > = {};
+    const errors: FieldErrors = {};
     if (name && !form.name.trim()) {
       errors.name = t("form.errors.nameRequired", "Name is required");
     }
@@ -417,7 +433,11 @@ export function useEquipmentForm(
       // The `{{msg}}` placeholder is in none of the translations, so a
       // reason interpolated there would be dropped. The server's
       // sentence replaces the generic one instead of decorating it.
-      toast.error(extractApiError(err, t("form.errors.saveFailed")));
+      const message = extractApiError(err, t("form.errors.saveFailed"));
+      if (STATUS_REFUSAL.test(extractApiErrorCode(err) ?? "")) {
+        setFieldErrors({ [STATUS_KEY]: message });
+      }
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }

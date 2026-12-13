@@ -29,8 +29,9 @@ interface ApprovalStageCardProps {
  * The row that holds the fields holds nothing that can grow: the handle, the
  * label, the choice and the bin, all one field tall, so the captions stay on
  * one line and the handle and the bin stay on the inputs. On a phone the
- * choice and the people drop under the label and take the card's full width:
- * the label's column is too narrow there for an answer of three words.
+ * label, the choice and the people each take the card's full width under the
+ * handle and the bin: between those two there is no room for a stage's name,
+ * which was cut mid-word.
  */
 export function ApprovalStageCard({
   stage,
@@ -51,7 +52,7 @@ export function ApprovalStageCard({
               {stage.order}
             </span>
           </div>
-          <div className="col-start-2 row-start-1">
+          <div className="col-[1/4] row-start-2 mt-2 sm:col-[2/3] sm:row-start-1 sm:mt-0">
             <Input
               label={t("workflows.stageLabel", "Stage Label")}
               placeholder={t("workflows.stageLabelPlaceholder")}
@@ -59,7 +60,7 @@ export function ApprovalStageCard({
               onChange={(e) => onChange({ ...stage, label: e.target.value })}
             />
           </div>
-          <div className="col-[1/4] row-start-2 mt-3 sm:col-start-3 sm:row-start-1 sm:mt-0">
+          <div className="col-[1/4] row-start-3 mt-3 sm:col-[3/4] sm:row-start-1 sm:mt-0">
             <Select
               label={t("workflows.deciders")}
               value={stage.open ? "open" : "named"}
@@ -92,7 +93,7 @@ export function ApprovalStageCard({
           <div
             role="group"
             aria-labelledby={approversCaptionId}
-            className="col-[1/4] row-start-3 mt-4 space-y-1.5 sm:col-[2/4] sm:row-start-2"
+            className="col-[1/4] row-start-4 mt-4 space-y-1.5 sm:col-[2/4] sm:row-start-2"
           >
             <p
               id={approversCaptionId}

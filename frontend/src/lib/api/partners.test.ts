@@ -67,6 +67,7 @@ describe("partnersApi", () => {
       preview_rows: [],
       total_rows: 0,
       filled_counts: {},
+      preview_not_numbers: {},
     };
     const post = vi.spyOn(api, "post").mockResolvedValue({ data: analysis });
     const sheet = new File(["a"], "partners.csv", { type: "text/csv" });
@@ -86,6 +87,7 @@ describe("partnersApi", () => {
       preview_rows_as_written: [],
       total_rows: 0,
       filled_counts: {},
+      preview_not_numbers: {},
     });
     expect(post).not.toHaveBeenCalled();
   });

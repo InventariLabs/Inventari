@@ -123,6 +123,10 @@ const PLACEHOLDER_DESCRIPTIONS = [
     descriptionKey: "templates.placeholders.packages",
   },
   {
+    key: "{{is_adjustment}}",
+    descriptionKey: "templates.placeholders.is_adjustment",
+  },
+  {
     key: "{{is_correction}}",
     descriptionKey: "templates.placeholders.is_correction",
   },
@@ -266,6 +270,10 @@ const PLACEHOLDER_DESCRIPTIONS = [
   {
     key: "{{total_done}}",
     descriptionKey: "templates.placeholders.total_done",
+  },
+  {
+    key: "{{total_ordered}}",
+    descriptionKey: "templates.placeholders.total_ordered",
   },
   {
     key: "{{total_expected}}",
@@ -444,7 +452,7 @@ export default function DocumentsTemplatesPage() {
       <ReadOnlyNotice module="warehouse" />
       {/* The built-in layouts feed the preview; without them its entry point
           silently disappears. */}
-      {builtInsFailed && (
+      {builtInsFailed && !isError && (
         <InlineQueryError
           error={builtInsError}
           onRetry={() => void refetchBuiltIns()}
@@ -454,13 +462,18 @@ export default function DocumentsTemplatesPage() {
         <QueryFailure
           error={error}
           message={t("errors.loadTemplatesFailed")}
-          onRetry={() => refetch()}
+          onRetry={() => {
+            void refetch();
+            if (builtInsFailed) void refetchBuiltIns();
+          }}
         />
       ) : isLoading ? (
         <LoadingSpinner />
       ) : !templates || templates.length === 0 ? (
         <TemplatesEmptyState
-          emptyMessage={t("templates.empty")}
+          emptyMessage={t(
+            canWrite ? "templates.empty" : "templates.emptyReadOnly",
+          )}
           onPreview={
             builtIns.length > 0 ? () => setPreviewOpen(true) : undefined
           }

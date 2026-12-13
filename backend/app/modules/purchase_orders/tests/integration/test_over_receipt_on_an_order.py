@@ -369,6 +369,42 @@ class TestTheOneStepDoorAsksTheSameQuestion:
         assert posted.status_code == status.HTTP_201_CREATED, posted.text
         assert _quantity_received(client, po_auth_headers, po_id) == 12
 
+    def test_the_order_question_names_the_stock_unit(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        po_org: Organization,
+        po_auth_headers: dict[str, str],
+        po_partner: Any,
+        po_template_with_uom: Any,
+        po_location: Any,
+    ) -> None:
+        receiver = _receiver_headers(
+            h, po_org, may_exceed=True, email='one-step-unit@example.com'
+        )
+        po_id, po_line_id = _confirmed_po_line(
+            client,
+            po_auth_headers,
+            partner_id=po_partner.id,
+            template_id=po_template_with_uom.id,
+        )
+
+        asked = _post_in_one_step(
+            client,
+            receiver,
+            partner_id=po_partner.id,
+            location_id=po_location.id,
+            template_id=po_template_with_uom.id,
+            po_line_id=po_line_id,
+            quantity='12',
+        )
+
+        assert asked.status_code == status.HTTP_409_CONFLICT, asked.text
+        assert asked.json()['detail']['message'].startswith(
+            f'{po_template_with_uom.name}: receiving 12 kg is 2 kg more than '
+            'the 10 kg left on order '
+        )
+
     def test_past_the_ceiling_even_the_holder_is_refused(
         self,
         client: TestClient,

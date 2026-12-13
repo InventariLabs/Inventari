@@ -1,9 +1,10 @@
 {
   "title": "Serveur MCP",
   "description": "Connectez un agent IA à cet espace de travail par le Model Context Protocol.",
-  "subtitle": "Où un agent IA se connecte à cet espace de travail, la clé API qu'il envoie et les hôtes sur lesquels le point d'accès répond.",
   "endpoint": {
     "label": "Point d'accès",
+    "copy": "Copier l’adresse",
+    "copied": "Adresse copiée",
     "hint": "Indiquez cette adresse à votre client MCP.",
     "protocol": "Parle la révision de protocole 2026-07-28, envoyée avec chaque requête ; un client qui commence par la poignée de main initialize négocie 2025-11-25."
   },
@@ -28,8 +29,8 @@
   "settings": {
     "allowedHosts": "Hôtes autorisés",
     "allowedHostsDesc": "En-têtes Host acceptés par le point d'accès MCP, en plus de localhost. Une valeur par ligne.",
-    "allowedOrigins": "Origines autorisées",
-    "allowedOriginsDesc": "En-têtes Origin acceptés par le point d'accès MCP, en plus de localhost. Une valeur par ligne.",
+    "allowedOrigins": "Adresses web autorisées",
+    "allowedOriginsDesc": "Pages web qui peuvent appeler le point d'accès MCP depuis un navigateur, en plus des pages de cet ordinateur (localhost). Une adresse par ligne, par exemple https://example.com.",
     "open": "Paramètres du serveur MCP"
   }
 }

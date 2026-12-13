@@ -17,6 +17,7 @@ would see.
 
 from __future__ import annotations
 
+import random
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -238,6 +239,27 @@ class TestNoModuleOpensOnItsEmptyState:
             assert response.status_code == 200, response.text
             assert _rows(response.json()), f'supplier {partner_id} has no prices'
 
+    def test_a_persons_check_out_names_no_place(
+        self, db_session: Session, dressed
+    ) -> None:
+        """A check-out goes to a person or to a place, never both: given both,
+        the handover protocol names the place and drops the person and the
+        line for their signature."""
+        from app.modules.equipment.models import EquipmentAssignment
+
+        org_id, _admin_id = dressed
+        held = (
+            db_session.query(EquipmentAssignment)
+            .filter(
+                EquipmentAssignment.organization_id == org_id,
+                EquipmentAssignment.assigned_to_name.isnot(None),
+            )
+            .all()
+        )
+
+        assert held
+        assert [a for a in held if a.checkout_location_id is not None] == []
+
     def test_the_administrator_has_assets_of_their_own(self, client, dressed) -> None:
         _org_id, admin_id = dressed
         response = client.get(
@@ -319,6 +341,51 @@ class TestNoAssetIsIssuedBeforeItExists:
         ).all()
         backwards = [(out, born) for out, born in rows if out < born]
         assert not backwards, f'issued before it existed: {backwards}'
+
+
+class _OneAssetPerTemplate:
+    """The seeder's dice with the per-template equipment count fixed at one.
+
+    The loan desk takes the first five available assets by name, so with one
+    record per template the laptops a delivery opened two days ago are among
+    them; the date rule is exercised on the seed, not only on the draw that
+    happens to hand the case over.
+    """
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(random, name)
+
+    def randint(self, a: int, b: int) -> int:
+        if (a, b) == (1, 5):
+            return 1  # the per-template item count
+        return (a + b) // 2  # any other draw stays inside its range
+
+
+class TestTheLoanDeskLendsWhatItHas:
+    def test_a_loan_is_not_dated_before_the_asset_arrived(
+        self, db_session: Session, demo_world, monkeypatch
+    ) -> None:
+        """Every check-out and return is dated on or after the asset arrived.
+
+        The delivery the shelves took in two days ago is too new for the
+        returned loan that started nine days back, so the loan desk leaves it
+        out of every booking.
+        """
+        import seed_demo_data
+        from app.modules.equipment.models import EquipmentAssignment
+
+        monkeypatch.setattr(seed_demo_data, 'random', _OneAssetPerTemplate())
+        org_id, _admin_id = ids(
+            demo_world('org-60-one-each', seeded_organization(items=60, dress=True))
+        )
+        rows = db_session.execute(
+            select(EquipmentAssignment.checked_out_at, Item.created_at)
+            .join(Item, Item.id == EquipmentAssignment.item_id)
+            .where(EquipmentAssignment.organization_id == org_id)
+        ).all()
+        assert rows, 'the seed issued nothing — nothing was checked'
+        early = [(out, born) for out, born in rows if out.date() < born.date()]
+        assert not early, f'lent out before it arrived: {early}'
 
 
 class TestTheMealPlanCountsWhatItServes:

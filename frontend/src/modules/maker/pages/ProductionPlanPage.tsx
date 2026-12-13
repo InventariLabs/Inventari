@@ -41,8 +41,23 @@ export default function ProductionPlanPage() {
   const period = useMemo(() => planPeriod(view, anchor), [view, anchor]);
 
   useEffect(() => {
-    setHeader({ title: t("planning.title"), subtitle: t("planning.subtitle") });
-  }, [t, setHeader]);
+    setHeader({
+      title: t("planning.title"),
+      subtitle: t("planning.subtitle"),
+      // Here and not only on an empty list: a week that holds a batch takes
+      // the next one from the plan too.
+      actions: canWrite ? (
+        <Button
+          className="ml-auto"
+          leftIcon={<Plus size={16} />}
+          onClick={() => setShowCreate(true)}
+          data-testid="maker-plan-add-production"
+        >
+          {t("productionList.newProduction")}
+        </Button>
+      ) : undefined,
+    });
+  }, [t, setHeader, canWrite]);
 
   const runs = useProductionOrders({
     status: "DRAFT",

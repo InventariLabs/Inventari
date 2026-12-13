@@ -169,10 +169,10 @@
   },
   "reconciliation": {
     "title": "Stock reconciliation",
-    "subtitle_one": "Checked: {{count}} record, those of modules such as equipment included. The Overview counts product records only.",
-    "subtitle_other": "Checked: {{count}} records, those of modules such as equipment included. The Overview counts product records only.",
+    "subtitle_one": "Checked just now, across {{count}} record. Equipment and other things the modules keep count too; the Overview counts products only.",
+    "subtitle_other": "Checked just now, across {{count}} records. Equipment and other things the modules keep count too; the Overview counts products only.",
     "tableCaption": "The two pair comparisons and what each found",
-    "expectedGap": "A standing gap here is by design; the figure to watch is one that grows.",
+    "expectedGap": "A difference that stays the same is normal; worry about one that grows.",
     "columns": {
       "pair": "Compared",
       "count": "Disagreements",
@@ -181,17 +181,17 @@
     "pairs": {
       "quantMove": {
         "name": "The shelf vs the movement ledger",
-        "meaning": "The stock recorded now against the sum of everything that moved in and out."
+        "meaning": "Whether everything added and taken out comes to what is in stock."
       },
       "layerQuant": {
         "name": "The cost history vs the shelf",
-        "meaning": "How much of the stock recorded now has no known cost."
+        "meaning": "How much of what is in stock has no recorded cost history."
       }
     },
     "previousLine": "Previous measurement ({{when}}): {{howMany}} · {{howMuch}}",
     "grown": "grew",
     "shrunk": "shrank",
     "standing": "standing",
-    "noPrevious": "No earlier figures to compare with yet. Come back later to see whether a gap grows."
+    "noPrevious": "Nothing to compare with yet. The figures are checked again automatically, and then you will see whether a difference grows."
   }
 }

@@ -212,6 +212,21 @@ recipes | owner=core | expires=2027-06-30 | recipe valuation and unit conversion
   app.modules.warehouse.warehouse_api
   app.schemas.pagination
 
+sales | owner=core | expires=2027-12-12 | a sheet of orders is read with the core import helpers; an order is held on the shelf through the warehouse's documents, so the module takes that module's public API and schemas; its lists page by keyset, its prices and totals round with the core money helper, and its confirmation prints through the core PDF path, none of which the SDK exports yet. A photographed list is decoded with the core image reader, and the names read from a message are matched by the recipes public API rather than by a second matcher.
+  app.core.cursor
+  app.core.db_utils
+  app.core.file_import
+  app.core.import_sheet
+  app.core.keyset
+  app.core.money
+  app.core.pdf_base_service
+  app.core.print_identity
+  app.core.print_page_size
+  app.core.upload_validation
+  app.modules.recipes.recipes_api
+  app.modules.warehouse.schemas
+  app.modules.warehouse.warehouse_api
+
 shopping_lists | owner=core | expires=2027-06-30 | the list screens read item and storage models, and the core low-stock helper, directly; the module predates the SDK. Its purchase-orders import is that module's public API.
   app.core.db_utils
   app.core.define_module

@@ -53,6 +53,9 @@ class ProductTemplateStockResponse(BaseModel):
     #: Whether the organization ever put the product anywhere. One that has no
     #: records is edited on the product itself.
     has_records: bool
+    #: Whether the products list has an empty record to show in its used-up
+    #: view: a live record with nothing left in it.
+    has_used_up_records: bool
 
 
 class ProductTemplateCountResponse(BaseModel):

@@ -10,6 +10,7 @@ import type { CategoryDTO, FieldDefinition } from "@/types";
 import {
   getCategoryLabel,
   getFieldLabel,
+  isBuiltInCategory,
   type LabelTranslate,
 } from "@/modules/equipment/components/assetUtils";
 import { CONSEQUENCE_STATUSES } from "@/modules/equipment/components/AssetStatusBadge";
@@ -44,6 +45,10 @@ interface DynamicFieldProps {
   field: FieldDefinition;
   value: DynamicValue;
   onChange: (v: DynamicValue) => void;
+  /** Shown by a select; the other field types take no refusal of their own. */
+  error?: string;
+  /** The field belongs to a category the equipment module declares. */
+  builtInCategory?: boolean;
 }
 
 function toStr(raw: unknown): string {
@@ -81,7 +86,13 @@ function asList(raw: unknown): string[] {
   return [];
 }
 
-export function DynamicField({ field, value, onChange }: DynamicFieldProps) {
+export function DynamicField({
+  field,
+  value,
+  onChange,
+  error,
+  builtInCategory = true,
+}: DynamicFieldProps) {
   const { t } = useTranslation("equipment");
   // organization currency fallback for money fields — hoisted
   // because hooks must not sit inside a switch branch.
@@ -90,7 +101,7 @@ export function DynamicField({ field, value, onChange }: DynamicFieldProps) {
   // The persisted label is an English literal — resolve
   // it through i18n when a key exists, keeping the literal as the fallback
   // for org-defined custom fields.
-  const labelText = getFieldLabel(t, field);
+  const labelText = getFieldLabel(t, field, builtInCategory);
   const label = (
     <label
       htmlFor={labelId}
@@ -111,6 +122,7 @@ export function DynamicField({ field, value, onChange }: DynamicFieldProps) {
             value={toStr(value)}
             onChange={(e) => onChange(e.target.value)}
             required={field.required}
+            error={error}
           >
             <option value="">
               {field.placeholder ?? t("form.placeholders.select")}
@@ -269,6 +281,8 @@ interface DynamicFieldsCardProps {
   activeCategory: CategoryDTO | undefined;
   formDynamic: Record<string, DynamicValue>;
   onSetDynamic: (key: string, value: DynamicValue) => void;
+  /** Why the save was refused, under the select it is about. */
+  errors?: Partial<Record<string, string>>;
   t: LabelTranslate;
 }
 
@@ -277,9 +291,13 @@ export function DynamicFieldsCard({
   activeCategory,
   formDynamic,
   onSetDynamic,
+  errors,
   t,
 }: DynamicFieldsCardProps) {
   if (visibleFields.length === 0) return null;
+  const builtInCategory = activeCategory
+    ? isBuiltInCategory(activeCategory)
+    : true;
 
   return (
     <Card>
@@ -297,6 +315,8 @@ export function DynamicFieldsCard({
               key={field.key}
               field={field}
               value={formDynamic[field.key]}
+              error={errors?.[field.key]}
+              builtInCategory={builtInCategory}
               onChange={(v) => onSetDynamic(field.key, v)}
             />
           ))}

@@ -1,3 +1,4 @@
+from urllib.parse import quote
 from uuid import uuid4
 
 import pytest
@@ -523,6 +524,115 @@ class TestLabelsAPI:
         assert [i['id'] for i in rescan.json()['stock_summary']['items']] == [
             response.json()['id']
         ]
+
+    @pytest.mark.parametrize(
+        ('code', 'stored'),
+        [
+            ('BRGX2026123', 'BRGX2026123'),
+            ('UNK-2026', 'UNK-2026'),
+            # Reserved characters live in the path once encoded and come back
+            # whole through the route's catch-all.
+            ('BRG/2026', 'BRG/2026'),
+            ('BRG?2026', 'BRG?2026'),
+            ('BRG#2026', 'BRG#2026'),
+            # An EAN typed in groups is saved as the digits the camera reads;
+            # an internal code keeps its words.
+            ('590 1234 567890', '5901234567890'),
+            ('LOT 2026 A', 'LOT 2026 A'),
+        ],
+    )
+    async def test_a_code_no_label_owns_is_saved_as_the_products_barcode(
+        self,
+        real_async_client,
+        real_async_db_session,
+        lbl_user,
+        lbl_org,
+        lbl_storage_location,
+        code: str,
+        stored: str,
+    ):
+        """A code that matched no label is still a product's code.
+
+        The scanner accepts a SKU or an alphanumeric barcode — even one shaped
+        like a label, holding reserved characters or written in groups — so
+        the form it offers for an unknown one has to be able to save that
+        code. The product wears it, and scanning it again answers with the
+        record just made instead of "nothing matched" a second time.
+        """
+        from sqlalchemy import select
+
+        from app.models.product_template import ProductTemplate
+
+        response = await real_async_client.post(
+            f'/api/v1/labels/scan/{quote(code, safe="")}/assign',
+            headers=auth_headers_for(lbl_user),
+            json={
+                'name': 'Bearing 6204',
+                'location_id': str(lbl_storage_location.id),
+                'quantity': 1,
+            },
+        )
+        assert response.status_code == status.HTTP_200_OK, response.text
+
+        template = (
+            await real_async_db_session.scalars(
+                select(ProductTemplate).where(
+                    ProductTemplate.organization_id == lbl_org.id,
+                    ProductTemplate.barcode == stored,
+                )
+            )
+        ).first()
+        assert template is not None
+
+        rescan = await real_async_client.get(
+            f'/api/v1/labels/scan/{quote(stored, safe="")}',
+            headers=auth_headers_for(lbl_user),
+        )
+        assert rescan.status_code == status.HTTP_200_OK, rescan.text
+        assert rescan.json()['status'] == 'product_stock'
+        assert [i['id'] for i in rescan.json()['stock_summary']['items']] == [
+            response.json()['id']
+        ]
+
+    @pytest.mark.parametrize(
+        'code',
+        [
+            'A' * 51,
+            'not/a/product~code',
+        ],
+    )
+    async def test_a_code_a_product_cannot_carry_is_refused_and_not_offered(
+        self,
+        real_async_client,
+        lbl_user,
+        lbl_storage_location,
+        code: str,
+    ):
+        """The screen must not offer adding a code the save then refuses.
+
+        The scan answers the normalized product code beside its refusal, and
+        null when the barcode column or the scanner's characters rule the code
+        out; the save reads the only class that is left.
+        """
+        scanned = await real_async_client.get(
+            f'/api/v1/labels/scan/{quote(code, safe="")}',
+            headers=auth_headers_for(lbl_user),
+        )
+        assert scanned.status_code == status.HTTP_404_NOT_FOUND
+        assert scanned.json()['detail']['code'] == 'SCAN_UNRECOGNIZED'
+        assert scanned.json()['detail']['product_code'] is None
+
+        response = await real_async_client.post(
+            f'/api/v1/labels/scan/{quote(code, safe="")}/assign',
+            headers=auth_headers_for(lbl_user),
+            json={
+                'name': 'Bearing 6204',
+                'location_id': str(lbl_storage_location.id),
+                'quantity': 1,
+            },
+        )
+        assert response.status_code == status.HTTP_400_BAD_REQUEST, response.text
+        assert response.json()['detail']['code'] == 'SHORT_CODE_INVALID_FORMAT'
 
     async def test_assign_label_with_uom_eager_loaded(
         self,

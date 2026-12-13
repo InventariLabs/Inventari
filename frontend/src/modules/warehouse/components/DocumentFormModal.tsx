@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useRef,
@@ -25,7 +27,6 @@ import {
   FIELD_IDS,
 } from "@/modules/warehouse/components/DocumentFormFields";
 import { DocumentFormHeader } from "@/modules/warehouse/components/DocumentFormHeader";
-import { DocumentImportModal } from "@/modules/warehouse/components/DocumentImportModal";
 import { DocumentLinesEditor } from "@/modules/warehouse/components/DocumentLinesEditor";
 import {
   WorkspaceFormExtra,
@@ -78,6 +79,15 @@ interface Props {
    */
   onCreated?: (created: WarehouseDocument) => void;
 }
+
+// Pasting rows is opened on request: its own chunk keeps the paste panels and
+// the column mapping off the form a phone opens, even where that form is the
+// way into a quarantine decision on the start screen.
+const DocumentImportModal = lazy(() =>
+  import("@/modules/warehouse/components/DocumentImportModal").then(
+    (module) => ({ default: module.DocumentImportModal }),
+  ),
+);
 
 /** Opens the source location list, for a search that found nothing there. */
 function openSourceField() {
@@ -134,6 +144,22 @@ function initialLineSignatures(
   return new Set((initialLines ?? []).map(lineSignature));
 }
 
+/** Whether a line says what it is about; the empty row the form opens with
+ * does not, so it is neither counted nor missed a price on. */
+function namesSomething(line: {
+  item_id?: string | null;
+  product_template_id?: string | null;
+  name: string;
+  barcode?: string;
+}): boolean {
+  return (
+    !!line.item_id ||
+    !!line.product_template_id ||
+    !!line.name.trim() ||
+    !!line.barcode?.trim()
+  );
+}
+
 /** Whether any line on screen is the user's work rather than a handed-in one. */
 function hasUserFilledLine(
   lines: Array<{
@@ -145,11 +171,9 @@ function hasUserFilledLine(
   }>,
   prefilled: ReadonlySet<string>,
 ): boolean {
-  return lines.some((line) => {
-    const filled =
-      !!line.item_id || !!line.name.trim() || !!line.barcode?.trim();
-    return filled && !prefilled.has(lineSignature(line));
-  });
+  return lines.some(
+    (line) => namesSomething(line) && !prefilled.has(lineSignature(line)),
+  );
 }
 
 /**
@@ -231,13 +255,9 @@ function isUnpriced(line: { unit_price?: string | null }): boolean {
  * the document only: what the price sources answered differs from line to
  * line, so that answer stands under the line it is about.
  */
-function MissingValueWarning({
-  lines,
-}: {
-  lines: Array<{ unit_price?: string }>;
-}) {
+function MissingValueWarning({ lines }: { lines: ReceiptDraftLine[] }) {
   const { t } = useTranslation("warehouse");
-  if (!lines.some(isUnpriced)) return null;
+  if (!lines.filter(namesSomething).some(isUnpriced)) return null;
   return (
     <div className="mt-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
       <TriangleAlert size={14} className="mt-0.5 shrink-0" />
@@ -805,8 +825,10 @@ export default function DocumentFormModal({
 
           <FormSheetFooter
             isPending={isLoading}
-            lineCount={lines.length}
-            lineCountText={t("picker.lineCount", { count: lines.length })}
+            lineCount={lines.filter(namesSomething).length}
+            lineCountText={t("picker.lineCount", {
+              count: lines.filter(namesSomething).length,
+            })}
             cancelText={t("common:form.cancel")}
             submitText={submitLabel}
             onCancel={handleSheetClose}
@@ -816,7 +838,9 @@ export default function DocumentFormModal({
       </Sheet>
 
       {lineImport.importOpen && (
-        <DocumentImportModal {...lineImport.modalProps} />
+        <Suspense fallback={null}>
+          <DocumentImportModal {...lineImport.modalProps} />
+        </Suspense>
       )}
 
       <ConfirmDialog

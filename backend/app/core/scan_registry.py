@@ -2,6 +2,7 @@ from typing import Any, Protocol, runtime_checkable
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.barcode import SCAN_CODE_PATTERN
 from app.core.contracts import UserContextDTO
 from app.core.logging import get_logger
 
@@ -35,7 +36,10 @@ class ScanRegistry:
         self._providers.sort(key=lambda x: x[1])
 
     _MAX_CODE_LENGTH = 500
-    _ALLOWED_CODE_PATTERN = __import__('re').compile(r'^[\w\-.:/?=&%#+@]+$')
+    #: Shared with the product save (`app.core.barcode`), so a code one door
+    #: accepts the other reads back — spaces included, as an internal code
+    #: like "LOT 2026 A" carries and a printed EAN is often typed with.
+    _ALLOWED_CODE_PATTERN = SCAN_CODE_PATTERN
 
     async def scan(self, code: str, user: UserContextDTO, db: AsyncSession) -> Any:
         logger = get_logger(__name__)

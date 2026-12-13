@@ -78,6 +78,7 @@ export const partnersApi = {
         preview_rows_as_written: [],
         total_rows: 0,
         filled_counts: {},
+        preview_not_numbers: {},
       };
     const formData = new FormData();
     formData.append("file", file);

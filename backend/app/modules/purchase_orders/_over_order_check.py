@@ -27,7 +27,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import DocumentToPostDTO
+from app.core.contracts import DocumentLineToPostDTO, DocumentToPostDTO
 from app.core.public_api import core_api
 from app.modules.warehouse.warehouse_api import OverReceiptRefusedError, warehouse_api
 
@@ -50,11 +50,11 @@ async def refuse_receipt_past_order_async(
     """
     executed = document.stage == 'post'
     mine: dict[UUID, Decimal] = {}
-    names: dict[UUID, str | None] = {}
+    first: dict[UUID, DocumentLineToPostDTO] = {}
     for line in document.lines:
         if line.source_po_line_id is None:
             continue
-        names.setdefault(line.source_po_line_id, line.name)
+        first.setdefault(line.source_po_line_id, line)
         quantity = await core_api.uoms.to_stock_uom_async(
             db,
             org_id,
@@ -100,7 +100,9 @@ async def refuse_receipt_past_order_async(
             quantity=quantity,
             remaining=remaining,
             may_exceed=document.may_exceed_over_receipt,
-            product=names.get(order_line_id),
+            product=first[order_line_id].name,
+            product_template_id=first[order_line_id].product_template_id,
+            uom_id=first[order_line_id].uom_id,
             order_label=labels.get(order_line_id),
         )
         if verdict is not None:

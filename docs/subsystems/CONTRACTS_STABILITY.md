@@ -222,6 +222,10 @@ when one is missing.
 | `document_sign_off_async` | experimental | what the document profile says about signing a document off; read by the approvals module's gate |
 | `documents_sign_off_async` | experimental | `document_sign_off_async` for a page of documents in a fixed number of queries; read by the approvals module's list form of the rule |
 | `fill_line_tax_rates_async` | experimental | put the rate a document line would take — the product's, its category's, then the profile's default — on your module's own priced lines that name none; the purchase orders' lines are priced this way |
+| `line_amounts` | experimental | the net, the tax and the gross of one priced line, rounded as the document rounds them, so an order's lines add up to what its WZ is worth; returns `LineAmountsDTO` |
+| `list_document_lines_async` | experimental | where each line of a document stands — its planned and done quantity and the `meta_data` your module wrote on it — as `DocumentLineStateDTO`, to read shipped quantities back from the documents you created |
+| `partner_lacks_required_tax_id_async` | experimental | the partner's name when the document profile demands a tax id the partner has not got, otherwise `None`; ask it before creating a document that would be refused for it |
+| `default_dispatch_location_async` | experimental | the place the warehouse takes goods from for a dispatch when nothing says otherwise, or `None` |
 | `hold_document_async` | experimental | park a confirmed document for your module outside a confirmation |
 | `release_document_async` | experimental | let a document your module holds go on, posting it when the one-step action submitted it |
 | `withdraw_hold_async` | experimental | take a hold back with nothing decided |
@@ -245,6 +249,8 @@ when one is missing.
 | `change_document_lines_async` | experimental | change, remove and add the lines of a confirmed document your module created — `CROSS_MODULE_EXTENSION.md` Pattern 9; lowering releases, raising holds more or refuses naming the record, and a refusal (`DocumentChangeRefusedError`, with `reason` and `line_id`) changes nothing |
 | `cancel_document_async` | experimental | cancel a document your module created that is not completed, releasing what it holds |
 | `register_line_remainder_owner` | stable | keep the unshipped rest of your lines on your order instead of a backorder — the claim receives `DocumentLineToPostDTO` |
+| `register_partner_settlement_booker` | experimental | while your module is on for an organization, book what sold at a partner's place yourself: you are given the dispatch as the warehouse would post it and the call that posts it |
+| `records_at_partner_place_async` | experimental | what the records hold at a partner's place, per product, in a batch that may leave |
 | `create_document_draft_async` | experimental | the same, left as a draft |
 | `set_module_meta_data_async` | experimental | keep your module's own fields on a document or a line, under its name in `meta_data` — see `CROSS_MODULE_EXTENSION.md` Pattern 4 |
 | `create_receipt_from_po_async` | experimental | builds a receipt from `ReceiptLineFromPODTO`, returns the document row |
@@ -295,6 +301,19 @@ stable method takes and returns only Core contracts and plain values, while
 an experimental one hands over the equipment module's own DTOs, whose shape
 follows its screens.
 
+### Module APIs: `sales_api`
+
+`app.modules.sales.sales_api.sales_api` is the sales module's door for other
+modules. A module that takes orders from customers (a link the customer opens,
+a message the seller forwards) puts them in front of the seller through it: the
+order waits "from the customer, to confirm", holds no goods and has no expiry
+until the seller confirms it. Every public method is listed here.
+
+| Method | Class | What it is for |
+|---|---|---|
+| `submit_order_async` | experimental | save an order a customer sent, priced as any order is, waiting for the seller; returns `SubmittedOrderDTO` |
+| `withdraw_order_async` | experimental | the customer takes an order back before the seller confirmed it; the order keeps that the customer ended it |
+
 ## 5. Scope & limits
 
 - Covered: the DTO/enum surface of `app/core/contracts` (DTOs and enums), plus two enums that live outside `contracts.__all__` but that an out-of-repo module names: `SystemEvent` (the event names it subscribes to — dropping one silences the subscription without an exception) and `LlmCapability` (declared per LLM purpose).
@@ -327,6 +346,7 @@ Stability classes are the ones above; a vector is listed with the file that owns
 | Work-item providers | adds tasks to To do and the work board | `backend/app/modules/warehouse/work_item_providers.py` (`warehouse_api.register_work_item_provider`); [CROSS_MODULE_EXTENSION.md](CROSS_MODULE_EXTENSION.md) Pattern 5 |
 | Pre-post checks | stops a posting, or parks the document for the module | `backend/app/modules/warehouse/pre_post_checks.py` (`warehouse_api.register_pre_post_check`); [CROSS_MODULE_EXTENSION.md](CROSS_MODULE_EXTENSION.md) Pattern 6 |
 | Line remainder owners | keeps the unshipped rest of a module's lines on its own order when a document completes short, instead of a backorder | `backend/app/modules/warehouse/line_remainder_owners.py` (`warehouse_api.register_line_remainder_owner`); [CROSS_MODULE_EXTENSION.md](CROSS_MODULE_EXTENSION.md) Pattern 9 |
+| Partner settlement bookers | books a settlement with a partner who sells on commission as the module's own record — the sales module writes an order — around the warehouse's dispatch | `backend/app/modules/warehouse/partner_settlement_bookers.py` (`warehouse_api.register_partner_settlement_booker`) |
 | Document filters | narrows the documents list (History) by the module's own line fields, on the server | `backend/app/modules/warehouse/document_filters.py` (`warehouse_api.register_document_filter`); the frontend half is `documentFilterContributors` in `docs/FRONTEND_MODULE_GUIDE.md` |
 | Document metadata | keeps a module's fields on a document or line under its own key | `backend/app/modules/warehouse/warehouse_api.py` (`set_module_meta_data_async`); [CROSS_MODULE_EXTENSION.md](CROSS_MODULE_EXTENSION.md) Pattern 4 |
 | Document columns and actions | adds columns to the documents list or buttons to a document's action row | `documentColumnContributors` and `documentActionContributors` in `frontend/src/lib/moduleRegistry/moduleInterfaces.ts` |

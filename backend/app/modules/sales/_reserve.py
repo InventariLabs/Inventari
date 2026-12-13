@@ -1,0 +1,300 @@
+"""Reserving through the warehouse: the WZ an order holds its goods in, and reading it back.
+
+One mechanism holds stock, the warehouse's. The module asks the core draw planner which stock
+records a line's goods come from in the dispatch place, writes those records on a WZ's lines
+and confirms the WZ, which holds them. A plan is a forecast, not a hold: a record taken in
+between makes the confirmation refuse, and the order names the line.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from decimal import Decimal
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.module_sdk import ServiceRejectionError
+from app.core.public_api import core_api
+from app.modules.warehouse.schemas import DocumentCreate, DocumentLineCreate
+from app.modules.warehouse.warehouse_api import (
+    DocumentChangeRefusedError,
+    warehouse_api,
+)
+
+from ._invoice import write_shipment_records
+from ._orders import MODULE, touch
+from .models import SalesOrder, SalesOrderDocument, SalesOrderLine, SalesSettings
+
+ZERO = Decimal('0')
+#: A WZ in these statuses holds its goods; a completed one has shipped them.
+HOLDING = {'CONFIRMED', 'PENDING_APPROVAL'}
+
+
+@dataclass
+class DocumentRead:
+    document_id: UUID
+    number: str | None
+    status: str | None
+    held_by: str | None
+
+    @property
+    def state(self) -> str:
+        if self.status == 'COMPLETED':
+            return 'shipped'
+        if self.status == 'PENDING_APPROVAL':
+            return 'waiting_approval'
+        if self.status == 'CANCELLED':
+            return 'cancelled'
+        if self.status == 'DRAFT':
+            return 'sent_back'
+        return 'reserved'
+
+
+def line_meta(line: SalesOrderLine) -> dict[str, dict[str, object]]:
+    """What a WZ line carries so the order line it ships can be read back."""
+
+    return {MODULE: {'order_line_id': str(line.id), 'line_number': line.line_number}}
+
+
+async def dispatch_location(
+    db: AsyncSession, org_id: UUID, order: SalesOrder
+) -> UUID | None:
+    """The order's own place, else the module's setting, else the warehouse's default."""
+
+    if order.dispatch_location_id is not None:
+        return order.dispatch_location_id
+    configured = await db.scalar(
+        select(SalesSettings.dispatch_location_id).where(
+            SalesSettings.organization_id == org_id
+        )
+    )
+    return configured or await warehouse_api.default_dispatch_location_async(db, org_id)
+
+
+async def read_documents(
+    db: AsyncSession, org_id: UUID, order: SalesOrder
+) -> list[DocumentRead]:
+    """The order's WZs as the warehouse has them now, read whenever the order is shown."""
+
+    reads: list[DocumentRead] = []
+    for link in order.documents:
+        state = await warehouse_api.get_document_state_async(
+            db, org_id, link.document_id
+        )
+        reads.append(
+            DocumentRead(
+                document_id=link.document_id,
+                number=state.number if state else None,
+                status=state.status if state else None,
+                held_by=state.held_by if state else None,
+            )
+        )
+    return reads
+
+
+async def recompute(db: AsyncSession, org_id: UUID, order: SalesOrder) -> None:
+    """Shipped and reserved quantities from every WZ of the order, from scratch.
+
+    Each completed WZ that has no invoice record yet gets one.
+
+    Called under the order's lock. A completed WZ ships what its lines did; one that
+    still holds reserves what its lines plan; a cancelled or returned-to-draft WZ
+    counts for nothing.
+    """
+
+    document_ids = [link.document_id for link in order.documents]
+    rows = await warehouse_api.list_document_lines_async(db, org_id, document_ids)
+    shipped: dict[UUID, Decimal] = {}
+    reserved: dict[UUID, Decimal] = {}
+    for row in rows:
+        mine = row.meta_data.get(MODULE) or {}
+        key = mine.get('order_line_id')
+        if not key:
+            continue
+        line_id = UUID(str(key))
+        if row.document_status == 'COMPLETED':
+            shipped[line_id] = shipped.get(line_id, ZERO) + row.done_quantity
+        elif row.document_status in HOLDING:
+            reserved[line_id] = reserved.get(line_id, ZERO) + row.expected_quantity
+    for line in order.lines:
+        line.quantity_shipped = shipped.get(line.id, ZERO)
+        line.quantity_reserved = reserved.get(line.id, ZERO)
+    completed = [
+        row.document_completed_at
+        for row in rows
+        if row.document_completed_at is not None
+    ]
+    if completed:
+        zone = await core_api.organizations.timezone_async(db, org_id)
+        order.last_shipped_on = max(completed).astimezone(zone).date()
+    await db.flush()
+    await write_shipment_records(db, order, rows)
+
+
+async def available_for(
+    db: AsyncSession, org_id: UUID, line: SalesOrderLine, place: UUID | None
+) -> Decimal:
+    """What the planner finds on the shelf for the line's unreserved rest, now."""
+
+    wanted = line.quantity - line.quantity_shipped - line.quantity_reserved
+    if not line.is_stock or line.product_template_id is None or wanted <= ZERO:
+        return ZERO
+    plan = await core_api.stock.plan_draw_async(
+        db,
+        org_id,
+        line.product_template_id,
+        place,
+        wanted,
+        by_record=True,
+        any_owner=False,
+    )
+    return sum((part.consumed for part in plan), ZERO)
+
+
+async def reserve(
+    db: AsyncSession,
+    org_id: UUID,
+    order: SalesOrder,
+    user_id: UUID,
+    *,
+    only: set[UUID] | None = None,
+) -> int:
+    """Hold what is on the shelf for the order's unreserved lines, in one new WZ.
+
+    Returns the count of lines that got goods. Lines with nothing on the shelf wait.
+    Raises ``sales_reservation_refused`` naming the line when a record the plan named is
+    taken before the WZ confirms.
+    """
+
+    place = await dispatch_location(db, org_id, order)
+    if place is None:
+        raise ServiceRejectionError('sales_no_dispatch_location')
+    document_lines: list[DocumentLineCreate] = []
+    planned: dict[UUID, list[tuple[UUID, Decimal]]] = {}
+    for line in order.lines:
+        if only is not None and line.id not in only:
+            continue
+        wanted = line.quantity - line.quantity_shipped - line.quantity_reserved
+        if not line.is_stock or line.product_template_id is None or wanted <= ZERO:
+            continue
+        plan = await core_api.stock.plan_draw_async(
+            db,
+            org_id,
+            line.product_template_id,
+            place,
+            wanted,
+            by_record=True,
+        )
+        for part in plan:
+            if part.record_id is None or part.consumed <= ZERO:
+                continue
+            planned.setdefault(line.id, []).append((part.record_id, part.consumed))
+            document_lines.append(
+                DocumentLineCreate(
+                    item_id=part.record_id,
+                    product_template_id=line.product_template_id,
+                    name=line.name,
+                    expected_quantity=part.consumed,
+                    uom_id=line.uom_id,
+                    unit_price=line.unit_price,
+                    tax_rate=line.tax_rate,
+                    meta_data=line_meta(line),
+                )
+            )
+    if not document_lines:
+        return 0
+    data = DocumentCreate(
+        type='OUT',
+        partner_id=order.partner_id,
+        source_location_id=place,
+        scheduled_date=order.promised_date,
+        external_reference=order.number[:100],
+        notes=order.note,
+        lines=document_lines,
+        meta_data={MODULE: {'order_id': str(order.id), 'number': order.number}},
+    )
+    try:
+        async with db.begin_nested():
+            document = await warehouse_api.create_and_confirm_document_async(
+                db, org_id, data, user_id, currency=order.currency, module=MODULE
+            )
+    except ServiceRejectionError as exc:
+        if exc.key in {'document_partner_tax_id_required'}:
+            raise
+        taken = await _lines_taken_since(db, org_id, order, place, planned)
+        raise ServiceRejectionError(
+            'sales_reservation_refused', line=', '.join(taken) or order.number
+        ) from exc
+    order.documents.append(SalesOrderDocument(document_id=document.id))
+    touch(order)
+    await db.flush()
+    await recompute(db, org_id, order)
+    return len(planned)
+
+
+async def _lines_taken_since(
+    db: AsyncSession,
+    org_id: UUID,
+    order: SalesOrder,
+    place: UUID | None,
+    planned: dict[UUID, list[tuple[UUID, Decimal]]],
+) -> list[str]:
+    """The names of the lines whose plan has changed since it was drawn."""
+
+    names: list[str] = []
+    for line in order.lines:
+        before = planned.get(line.id)
+        if not before or line.product_template_id is None:
+            continue
+        now = await core_api.stock.plan_draw_async(
+            db,
+            org_id,
+            line.product_template_id,
+            place,
+            sum((q for _, q in before), ZERO),
+            by_record=True,
+        )
+        if [(p.record_id, p.consumed) for p in now] != before:
+            names.append(line.name)
+    return names or [line.name for line in order.lines if line.id in planned]
+
+
+async def release_all(
+    db: AsyncSession, org_id: UUID, order: SalesOrder, user_id: UUID
+) -> None:
+    """Cancel every WZ of the order that has not shipped; what shipped stays shipped.
+
+    A WZ being picked or packed is not changed under the warehouse: the refusal names the
+    reason and the order stays as it was.
+    """
+
+    for link in order.documents:
+        state = await warehouse_api.get_document_state_async(
+            db, org_id, link.document_id
+        )
+        if state is None or state.status in {'COMPLETED', 'CANCELLED'}:
+            continue
+        try:
+            await warehouse_api.cancel_document_async(
+                db, org_id, link.document_id, MODULE, user_id
+            )
+        except DocumentChangeRefusedError as exc:
+            raise ServiceRejectionError(
+                'sales_line_in_warehouse', why=exc.reason
+            ) from exc
+    await recompute(db, org_id, order)
+
+
+def locked_reason(line: SalesOrderLine, documents: list[DocumentRead]) -> str | None:
+    """Why a confirmed order's line cannot change now, when it cannot."""
+
+    if line.quantity_shipped > ZERO:
+        return 'shipped'
+    if (
+        any(doc.status == 'PENDING_APPROVAL' for doc in documents)
+        and line.quantity_reserved > ZERO
+    ):
+        return 'approval'
+    return None

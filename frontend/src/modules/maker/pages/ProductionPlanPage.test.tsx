@@ -24,11 +24,19 @@ vi.mock("@/modules/maker/api/planning", () => ({
   },
 }));
 
+/** The header the page hands the shell. */
+let header: PageHeaderData = {};
+
 function renderPlan() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <PageHeaderContext.Provider
-      value={{ data: {}, setHeader: (_data: PageHeaderData) => undefined }}
+      value={{
+        data: {},
+        setHeader: (data: PageHeaderData) => {
+          header = data;
+        },
+      }}
     >
       <QueryClientProvider client={qc}>
         <MemoryRouter>
@@ -63,6 +71,21 @@ describe("ProductionPlanPage", () => {
     expect(params.planned_to).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(params.date_from).toBeUndefined();
     expect(params.date_to).toBeUndefined();
+  });
+
+  // The empty list's button goes with the first batch; this one stays.
+  it("offers the next batch from the header, whatever the week holds", () => {
+    renderPlan();
+
+    render(<>{header.actions}</>);
+    expect(screen.getByTestId("maker-plan-add-production")).toBeInTheDocument();
+  });
+
+  it("offers no new batch to a reader", () => {
+    signInWith(["maker:read"]);
+    renderPlan();
+
+    expect(header.actions).toBeUndefined();
   });
 
   // A calendar drawn without the batches under way would read as free days.

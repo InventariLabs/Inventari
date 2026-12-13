@@ -175,6 +175,19 @@ export const MODULE_PATHS: Readonly<Record<string, ModulePaths>> = {
       "/rentals/guide",
     ],
   },
+  sales: {
+    basePath: "/sales",
+    paths: [
+      "/sales",
+      "/sales/orders",
+      "/sales/orders/new",
+      "/sales/orders/:id",
+      "/sales/prices",
+      "/sales/report",
+      "/sales/import",
+      "/sales/guide",
+    ],
+  },
   shopping_lists: {
     basePath: "/shopping-lists",
     paths: ["/shopping-lists", "/shopping-lists/:id"],

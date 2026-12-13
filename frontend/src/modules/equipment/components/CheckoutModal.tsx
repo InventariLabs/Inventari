@@ -587,7 +587,7 @@ export function CheckoutModal({
               error={returnDateError}
             />
             {!form.expected_return_at && !returnDateError && (
-              <p className="mt-1 ml-1 text-xs text-on-muted">
+              <p className="mt-1 text-xs text-on-muted">
                 {t("assignments.checkout_modal.return_date_consequence")}
               </p>
             )}

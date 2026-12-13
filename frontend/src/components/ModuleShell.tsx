@@ -8,8 +8,11 @@ import {
   type ModuleNavItem,
 } from "@/lib/moduleRegistry";
 import { useModules } from "@/contexts/ModulesContext";
+import { holdsPermission } from "@/hooks/useHasPermission";
 import { useRoleCheck } from "@/hooks/useHasRole";
+import { useAuthStore } from "@/store/authStore";
 import { makeTDynamic } from "@/lib/i18nHelpers";
+import { isNopadRoute } from "@/lib/nopadRoutes";
 import { cn } from "@/lib/utils";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { FocusBackgroundFeatures } from "@/components/shell/FocusBackgroundFeatures";
@@ -33,6 +36,7 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
   const [headerData, setHeaderData] = useState<PageHeaderData>({});
   const { enabledModules, focusModule } = useModules();
   const canSee = useRoleCheck();
+  const user = useAuthStore((s) => s.user);
   // A form holding unsaved work asks before the module tabs throw it away.
   // The back arrow is guarded inside PageHeader.
   const { guardClick, confirmDialogProps } = useNavLeaveGuard();
@@ -95,12 +99,15 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
     return applyNavOverrides(items, navOverrides)
       .filter((item) => canSee(item.roles))
       .filter(
+        (item) => !item.permission || holdsPermission(user, item.permission),
+      )
+      .filter(
         (item) =>
           !item.requiresModules ||
           item.requiresModules.some((name) => enabledModules.includes(name)),
       )
       .sort((a, b) => (a.order ?? 100) - (b.order ?? 100));
-  }, [moduleNav, mod, focusModule, navOverrides, canSee, enabledModules]);
+  }, [moduleNav, mod, focusModule, navOverrides, canSee, user, enabledModules]);
 
   const desktopItems = useMemo(
     () => sortedItems.filter((item) => item.showOnDesktop !== false),
@@ -111,9 +118,21 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
 
   const activeItem = useMemo(
     () =>
-      findActiveNavItem(location.pathname, sortedItems, moduleNav?.basePath),
-    [sortedItems, location.pathname, moduleNav?.basePath],
+      findActiveNavItem(
+        location.pathname,
+        // Every declared tab, gated or not: the page of one the reader is not
+        // shown would otherwise light the base tab instead.
+        mod
+          ? moduleRegistry.getShellNavItems(mod, focusModule)
+          : (moduleNav?.items ?? []),
+        moduleNav?.basePath,
+      ),
+    [mod, focusModule, moduleNav, location.pathname],
   );
+
+  // Below the page title, the screen fills what the shell left instead of
+  // adding its own viewport-sized height to the stack above it.
+  const fillsHeight = isNopadRoute(location.pathname);
 
   const isActive = useCallback(
     (path: string) => activeItem?.path === path,
@@ -220,7 +239,13 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
         className="md:px-4 lg:px-6 pt-4 md:pt-6 pb-2 max-w-[1920px] mx-auto w-full"
       />
 
-      <div className="md:px-4 lg:px-6 max-w-[1920px] mx-auto pb-8">
+      <div
+        className={cn(
+          "md:px-4 lg:px-6 max-w-[1920px] mx-auto pb-8",
+          fillsHeight &&
+            "lg:flex lg:flex-col lg:flex-1 lg:min-h-0 lg:w-full lg:pb-0",
+        )}
+      >
         <Suspense fallback={<LoadingSpinner />}>
           <Outlet />
         </Suspense>

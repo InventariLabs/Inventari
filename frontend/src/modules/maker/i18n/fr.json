@@ -79,7 +79,7 @@
     "title": "Nouveau lot",
     "subtitle": "Enregistrez un lot déjà fait, ou planifiez-en un. Ce qu’il consomme, ce qui manque et ce qu’il coûte s’affichent à côté du formulaire avant l’enregistrement.",
     "productLabel": "Que fabriquez-vous ?",
-    "searchPlaceholder": "Rechercher par nom, SKU ou code-barres…",
+    "searchPlaceholder": "Nom, SKU ou code-barres…",
     "change": "Modifier",
     "qtyLabel": "Combien fabriquer ?",
     "storageLabel": "Emplacement cible",
@@ -121,7 +121,6 @@
     "submitPlanned": "Planifier le lot",
     "successMade": "Production enregistrée",
     "needs": {
-      "pick": "Choisissez un produit, une quantité et un emplacement pour voir ce que le lot demande.",
       "loading": "Vérification du stock…",
       "headingMade": "Sortira du stock",
       "headingPlanned": "Sera nécessaire",
@@ -234,6 +233,7 @@
       "qty": "Quantité consommée",
       "unitCost": "Prix",
       "lineCost": "Coût",
+      "otherCosts": "Main-d’œuvre et coûts fixes",
       "unknownLocation": "Emplacement inconnu",
       "qtyLabel": "Qté par lot",
       "yieldLabel": "Perte de rendement %",
@@ -241,7 +241,7 @@
       "saveFailed": "Échec de la mise à jour de la ligne",
       "shortLabel": "manque",
       "unmeasurableShort": "manquant — non comparable avec l'unité de stock",
-      "shortfall": "{{quantity}} hors du stock enregistré — à compter",
+      "shortfall": "{{quantity}} utilisés de plus que le stock n'en avait — à compter pour corriger le stock",
       "estimated": "prévu {{amount}}",
       "priceEffect": "via le prix {{amount}}",
       "qtyEffect": "via la quantité {{amount}}"
@@ -290,6 +290,12 @@
       "editReferencePrice": "Modifier le prix de vente",
       "referencePriceSaved": "Prix de vente enregistré",
       "referencePriceSaveFailed": "Impossible d'enregistrer le prix de vente",
+      "shopPrice": "Prix en magasin",
+      "editShopPrice": "Modifier le prix en magasin",
+      "shopPriceSaved": "Prix en magasin enregistré",
+      "shopPriceSaveFailed": "Impossible d'enregistrer le prix en magasin",
+      "salePriceHint": "Le prix auquel vous vendez 1 {{unit}} — la marge en est déduite.",
+      "shopPriceHint": "Le prix de 1 {{unit}} en magasin. L'économie en est déduite.",
       "kind": {
         "LABOR": "Main-d'œuvre",
         "PACKAGING": "Emballage",
@@ -372,7 +378,7 @@
     "adding": "Ajout…",
     "childPlaceholder": "Rechercher un ingrédient…",
     "treeToggle": "Formules dans les formules",
-    "treeHint": "Montre une formule imbriquée dans une autre et permet de déplacer un ingrédient sous un autre. Utile seulement quand un ingrédient a sa propre formule.",
+    "treeHint": "Une formule peut être imbriquée dans une autre. Cette vue montre ce qui entre dans les ingrédients préparés avec leur propre formule, et faire glisser un ingrédient sur un autre le déplace dans la formule de cet ingrédient. Utile seulement quand un ingrédient a sa propre formule.",
     "childClear": "Effacer",
     "unitMustBeConvertible": "Avec {{unit}} ne vont que les unités proposées."
   },
@@ -522,7 +528,9 @@
     "estimateCostIncomplete_other": "{{count}} ingrédients de cette estimation n'ont pas de prix d'achat enregistré.",
     "unitCostOverproduced": "Le dernier lot a donné plus que prévu ; ce coût est réparti sur une quantité que les ingrédients n’ont pas fait croître.",
     "unitCostMissingPrices_one": "Pas de prix pour 1 ingrédient",
-    "unitCostMissingPrices_other": "Pas de prix pour {{count}} ingrédients"
+    "unitCostMissingPrices_other": "Pas de prix pour {{count}} ingrédients",
+    "unitCostMissingStockPrices_one": "Stock utilisé sans prix pour 1 ingrédient",
+    "unitCostMissingStockPrices_other": "Stock utilisé sans prix pour {{count}} ingrédients"
   },
   "settings": {
     "title": "Paramètres de production",
@@ -680,7 +688,8 @@
       "description": "Ce qui reste à sortir du lot est mis en stock maintenant, et le lot se clôt à son coût."
     },
     "finishQty": "Quantité obtenue par tout le lot",
-    "finishQtyHint": "Pesez ou comptez ce que tout le lot a donné.",
+    "finishQtyHint": "Pesez ou comptez ce que tout le lot a donné ; le plan prévoyait {{planned}}.",
+    "finishQtyEstimated": "Pesez ou comptez ce que tout le lot a donné ; l’estimation était de {{planned}}.",
     "finishDay": "Jour de fin",
     "finishSuccess": "Lot terminé",
     "finishFailed": "Impossible de terminer le lot",
@@ -776,7 +785,6 @@
     "costs": "Coûts",
     "materialCost": "Ingrédients",
     "totalCost": "Total",
-    "estimatedCost": "Estimation de la formule",
     "unitCost": "Par unité",
     "whoAndWhen": "Qui et quand",
     "plannedBy": "Prévu",

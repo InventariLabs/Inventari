@@ -1,0 +1,301 @@
+/**
+ * The sales and margin report, and the goods at a partner with "settle what sold".
+ */
+import React from "react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { http, HttpResponse } from "msw";
+
+import { server } from "@/test/mocks/server";
+import { signInWith, signOut } from "@/test/auth";
+import { withModules } from "@/test/moduleList";
+import { ModulesProvider } from "@/contexts/ModulesContext";
+import type { SlotDataMap } from "@/module-sdk";
+import {
+  PageHeaderContext,
+  type PageHeaderData,
+} from "@/hooks/useModulePageHeader";
+
+import { GoodsAtPartner } from "../components/GoodsAtPartner";
+import { PartnerSales } from "../components/PartnerSales";
+import ReportPage from "../pages/ReportPage";
+
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
+}));
+
+const PARTNER_ID = "44444444-4444-4444-8444-444444444444";
+const PRODUCT_ID = "11111111-1111-4111-8111-111111111111";
+const PLACE_ID = "77777777-7777-4777-8777-777777777777";
+
+const report = {
+  date_from: "2026-11-01",
+  date_to: "2026-11-30",
+  currency: "EUR",
+  totals: {
+    sales: "232.50",
+    services: "15.00",
+    without_cost: "97.50",
+    cost: "80.00",
+    margin: "40.00",
+    margin_percent: "33.3",
+    owed_now: "61.50",
+    owing_customers: 2,
+  },
+  products: [
+    {
+      product_template_id: PRODUCT_ID,
+      name: "Raspberry syrup",
+      is_service: false,
+      quantity: "5.000",
+      unit: "pcs",
+      sales: "57.50",
+      sales_without_cost: "57.50",
+      cost: null,
+      margin: null,
+      margin_percent: null,
+    },
+    {
+      product_template_id: null,
+      name: "Delivery",
+      is_service: true,
+      quantity: "1.000",
+      unit: null,
+      sales: "15.00",
+      sales_without_cost: "0.00",
+      cost: null,
+      margin: null,
+      margin_percent: null,
+    },
+  ],
+  customers: [
+    {
+      partner_id: PARTNER_ID,
+      name: "Cafe Rose",
+      orders: 1,
+      sales: "232.50",
+      sales_without_cost: "97.50",
+      margin: "40.00",
+      margin_percent: "33.3",
+    },
+  ],
+};
+
+function held(left: string | null) {
+  const sold = left === null ? null : (10 - Number(left)).toFixed(3);
+  return {
+    places: [{ id: PLACE_ID, name: "Cafe shelf" }],
+    location_id: PLACE_ID,
+    last_settled_on: null,
+    price_list_name: "Cafes",
+    lines: [
+      {
+        product_template_id: PRODUCT_ID,
+        name: "Raspberry syrup",
+        unit: "pcs",
+        on_record: "10.000",
+        sold,
+        unit_price: sold === null ? null : "11.500000",
+        value: sold === null ? null : "46.00",
+      },
+    ],
+    total_net: sold === null ? "0.00" : "46.00",
+  };
+}
+
+function renderWithin(element: React.ReactElement) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  function HeaderHost({ children }: { children: React.ReactNode }) {
+    const [data, setData] = React.useState<PageHeaderData>({});
+    return (
+      <PageHeaderContext.Provider value={{ data, setHeader: setData }}>
+        {data.actions}
+        {children}
+      </PageHeaderContext.Provider>
+    );
+  }
+  render(
+    <QueryClientProvider client={queryClient}>
+      <ModulesProvider>
+        <MemoryRouter>
+          <HeaderHost>{element}</HeaderHost>
+        </MemoryRouter>
+      </ModulesProvider>
+    </QueryClientProvider>,
+  );
+  return userEvent.setup();
+}
+
+beforeEach(() => {
+  signInWith(["sales:read", "sales:margin", "warehouse:write"]);
+  withModules("sales", "warehouse", "partners");
+});
+
+afterEach(() => {
+  signOut();
+});
+
+describe("the sales and margin report", () => {
+  beforeEach(() => {
+    server.use(
+      http.get("/api/v1/sales/report", () => HttpResponse.json(report)),
+    );
+  });
+
+  it("says what has no known cost and never gives it a margin", async () => {
+    renderWithin(<ReportPage />);
+
+    expect(
+      await screen.findByText(/of which .*97\.50 without a known cost/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/15\.00 services/)).toBeInTheDocument();
+    const products = screen.getByRole("table", { name: "By product" });
+    const syrup = within(products).getByRole("row", { name: /Raspberry/ });
+    expect(within(syrup).getByText("no cost")).toBeInTheDocument();
+    const delivery = within(products).getByRole("row", { name: /Delivery/ });
+    expect(within(delivery).getByText("service")).toBeInTheDocument();
+    const customers = screen.getByRole("table", { name: "By customer" });
+    expect(
+      within(customers).getByRole("row", { name: /Cafe Rose/ }),
+    ).toHaveTextContent("33.3%");
+    expect(
+      screen.getByRole("button", { name: "Download CSV" }),
+    ).toBeInTheDocument();
+  });
+
+  it("is refused in words to a reader without the margin permission", async () => {
+    signInWith(["sales:read"]);
+    renderWithin(<ReportPage />);
+
+    expect(
+      await screen.findByText("You don't have access to margin"),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+});
+
+describe("the goods at a partner", () => {
+  it("shows what sold from what is left and settles it with one press", async () => {
+    let sent: unknown;
+    let press: string | null = null;
+    server.use(
+      http.get("/api/v1/sales/partners/:id/held", ({ request }) => {
+        const left = new URL(request.url).searchParams.get("left");
+        return HttpResponse.json(held(left ? left.split(":")[1] : null));
+      }),
+      http.post(
+        "/api/v1/warehouse/partner-settlements",
+        async ({ request }) => {
+          sent = await request.json();
+          press = request.headers.get("Idempotency-Key");
+          return HttpResponse.json({}, { status: 201 });
+        },
+      ),
+    );
+    const user = renderWithin(<GoodsAtPartner partnerId={PARTNER_ID} />);
+    const settle = await screen.findByRole("button", {
+      name: "Settle what sold",
+    });
+    expect(settle).toBeDisabled();
+
+    await user.type(
+      screen.getByRole("textbox", { name: "Remaining: Raspberry syrup" }),
+      "6",
+    );
+    expect(await screen.findByText(/4 × .*11\.50/)).toBeInTheDocument();
+    await waitFor(() => expect(settle).toBeEnabled());
+    await user.click(settle);
+
+    await waitFor(() => expect(sent).toBeDefined());
+    expect(sent).toEqual({
+      partner_id: PARTNER_ID,
+      location_id: PLACE_ID,
+      lines: [
+        {
+          product_template_id: PRODUCT_ID,
+          left_quantity: "6",
+          unit_price: null,
+        },
+      ],
+    });
+    expect(press).toBeTruthy();
+  });
+
+  it("offers no settling to who may not write in the warehouse", async () => {
+    signInWith(["sales:read", "sales:write"]);
+    server.use(
+      http.get("/api/v1/sales/partners/:id/held", () =>
+        HttpResponse.json(held(null)),
+      ),
+    );
+    renderWithin(<GoodsAtPartner partnerId={PARTNER_ID} />);
+
+    expect(
+      await screen.findByRole("table", { name: "Goods at the partner" }),
+    ).toHaveTextContent("Raspberry syrup");
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Settle what sold" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("stands on the partner's Sales tab", async () => {
+    server.use(
+      http.get("/api/v1/sales/partners/:id/held", () =>
+        HttpResponse.json(held(null)),
+      ),
+      http.get("/api/v1/sales/partners/:id/sales", () =>
+        HttpResponse.json({
+          month_sales: "0.00",
+          owed_now: "0.00",
+          last_order_id: null,
+          orders: [],
+        }),
+      ),
+      http.get("/api/v1/sales/partners/:id/terms", () =>
+        HttpResponse.json(null),
+      ),
+    );
+    renderWithin(
+      <PartnerSales
+        data={{ partner: { id: PARTNER_ID } } as SlotDataMap["partner_tab"]}
+      />,
+    );
+
+    expect(
+      await screen.findByRole("table", { name: "Goods at the partner" }),
+    ).toHaveTextContent("Raspberry syrup");
+    expect(screen.getByRole("link", { name: "Bring goods" })).toHaveAttribute(
+      "href",
+      "/warehouse/move",
+    );
+  });
+
+  it("draws no card for a partner with no place of their own", async () => {
+    let asked = false;
+    server.use(
+      http.get("/api/v1/sales/partners/:id/held", () => {
+        asked = true;
+        return HttpResponse.json({
+          places: [],
+          location_id: null,
+          lines: [],
+          total_net: "0.00",
+        });
+      }),
+    );
+    renderWithin(<GoodsAtPartner partnerId={PARTNER_ID} />);
+
+    await waitFor(() => expect(asked).toBe(true));
+    await waitFor(() =>
+      expect(
+        screen.queryByText("Goods at the partner"),
+      ).not.toBeInTheDocument(),
+    );
+  });
+});

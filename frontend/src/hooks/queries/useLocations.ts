@@ -27,6 +27,10 @@ export interface LocationScope {
   purpose?: LocationPickerPurpose;
   /** One vertical module's own places (tagged for it, or holding its records). */
   moduleScope?: string;
+  /** With `moduleScope`, also the untagged places every module shares: a
+   *  module's record may be moved onto a warehouse shelf a document can take
+   *  it from. */
+  includeUniversal?: boolean;
   /** Places tagged for one module (`__none__`: the untagged ones). */
   contextTag?: string;
   /** `all` reaches the virtual counterparts; the default is internal places. */
@@ -54,6 +58,9 @@ export function locationScopeParams(
   if (scope.usage) params.usage = scope.usage;
   if (scope.includeArchived) params.include_archived = true;
   if (scope.excludeHeldBack) params.exclude_held_back = true;
+  if (scope.moduleScope && scope.includeUniversal) {
+    params.include_universal = true;
+  }
   return params;
 }
 

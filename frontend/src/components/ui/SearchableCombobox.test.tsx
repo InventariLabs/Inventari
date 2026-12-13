@@ -1,6 +1,8 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, type Mock } from "vitest";
 import { SearchableCombobox } from "@/components/ui/SearchableCombobox";
+import { turns } from "@/test/time";
+import { mockWideViewport } from "@/test/viewport";
 
 const OPTIONS = [
   { id: "1", name: "Apple", icon: "Apple" },
@@ -46,6 +48,14 @@ describe("SearchableCombobox", () => {
     // The title prop still renders as the popover header, not the trigger.
     expect(
       screen.getByRole("heading", { name: "Select Role" }),
+    ).toBeInTheDocument();
+  });
+
+  it("titles the open list after the field when no title is given", () => {
+    render(<SearchableCombobox {...baseProps} label="Location" />);
+    fireEvent.click(screen.getByRole("combobox", { name: "Location" }));
+    expect(
+      screen.getByRole("heading", { name: "Location" }),
     ).toBeInTheDocument();
   });
 
@@ -163,6 +173,25 @@ describe("SearchableCombobox", () => {
     fireEvent.click(screen.getByRole("combobox"));
     fireEvent.click(screen.getByText("Banana"));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("skips the trigger's hand-back when the caller places the focus after a pick", async () => {
+    const realMatchMedia = vi.mocked(window.matchMedia).getMockImplementation();
+    mockWideViewport();
+    try {
+      render(
+        <SearchableCombobox {...baseProps} onAfterSelect={() => undefined} />,
+      );
+      fireEvent.click(screen.getByRole("combobox"));
+      fireEvent.click(screen.getByText("Banana"));
+      const trigger = screen.getByRole("combobox");
+      // The popover hands focus back in a task of its own, after the panel is
+      // gone; the caller's move must not be undone by it.
+      await turns();
+      expect(trigger).not.toHaveFocus();
+    } finally {
+      vi.mocked(window.matchMedia).mockImplementation(realMatchMedia!);
+    }
   });
 
   it("closes modal on Escape key", () => {
@@ -594,5 +623,60 @@ describe("SearchableCombobox panel placement", () => {
 
       expect(onChange).not.toHaveBeenCalled();
     });
+
+    it("picks the first row once the answer to the Entered query arrives", () => {
+      // A scanner sends the code and Enter together: the pick has to be the
+      // first row of that code's answer, not of the previous list.
+      const onChange = vi.fn();
+      const onSearchChange = vi.fn();
+      const { rerender } = render(
+        <SearchableCombobox
+          {...baseProps}
+          onChange={onChange}
+          onSearchChange={onSearchChange}
+          loading
+        />,
+      );
+      fireEvent.click(screen.getByRole("combobox"));
+      fireEvent.change(screen.getByRole("textbox"), {
+        target: { value: "app" },
+      });
+      fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
+      expect(onChange).not.toHaveBeenCalled();
+
+      rerender(
+        <SearchableCombobox
+          {...baseProps}
+          options={[{ id: "apple", name: "Apple" }]}
+          onChange={onChange}
+          onSearchChange={onSearchChange}
+        />,
+      );
+
+      expect(onChange).toHaveBeenCalledWith("apple");
+    });
+  });
+
+  it("keeps the icon's place on a row without one, so the names line up", () => {
+    render(<SearchableCombobox {...baseProps} />);
+    fireEvent.click(screen.getByRole("combobox"));
+
+    const row = screen.getByRole("button", { name: "Banana" });
+    const placeholder = row.firstElementChild;
+    expect(placeholder).toHaveAttribute("aria-hidden", "true");
+    expect(placeholder).toHaveClass("w-8", "shrink-0");
+  });
+
+  it("keeps no empty place in a list without icons", () => {
+    render(
+      <SearchableCombobox
+        {...baseProps}
+        options={[{ id: "2", name: "Banana" }]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("combobox"));
+
+    const row = screen.getByRole("button", { name: "Banana" });
+    expect(row.querySelector('[aria-hidden="true"]')).toBeNull();
   });
 });

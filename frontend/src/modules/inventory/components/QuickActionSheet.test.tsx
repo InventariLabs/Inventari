@@ -126,11 +126,10 @@ describe("QuickActionSheet", () => {
   });
 
   /**
-   * A product without a brand fell back to the hard-coded English "No brand"
-   * on the sheet of every language. The fallback is a catalogue entry now,
-   * so the sheet says it in the reader's words.
+   * A missing brand is not a value: the sheet prints no line for it, in any
+   * language.
    */
-  it("names a missing brand in the reader's language", async () => {
+  it("prints no line for a brand the product has none of", async () => {
     await withLanguage("pl", () => {
       render(
         <QuickActionSheet
@@ -139,8 +138,8 @@ describe("QuickActionSheet", () => {
         />,
       );
 
-      expect(screen.getByText("Brak marki")).toBeInTheDocument();
-      expect(screen.queryByText("No brand")).toBeNull();
+      expect(screen.getByText(mockItem.name)).toBeInTheDocument();
+      expect(screen.queryByText(/marki|brand/i)).toBeNull();
     });
   });
 

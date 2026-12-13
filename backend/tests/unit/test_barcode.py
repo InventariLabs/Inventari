@@ -6,6 +6,7 @@ from app.core.barcode import (
     gtin_check_digit,
     is_restricted_circulation,
     normalize_barcode,
+    normalize_product_code,
     validate_checksum,
 )
 
@@ -47,6 +48,17 @@ class TestNormalizeBarcode:
 
     def test_strips_whitespace_upc(self):
         assert normalize_barcode(' 049000042511 ') == '0049000042511'
+
+    def test_folds_spaces_between_the_groups_of_a_printed_ean(self):
+        # "590 1234 567890" is how the number is printed; the camera reads
+        # 5901234567890, so both must name the same row.
+        assert normalize_barcode('590 1234 567890') == '5901234567890'
+        assert normalize_barcode('590 1234 567 890') == '5901234567890'
+
+    def test_keeps_spaces_inside_an_internal_code(self):
+        # A worded internal code is not a GTIN: its spaces are part of it.
+        assert normalize_barcode('LOT 2026 A') == 'LOT 2026 A'
+        assert normalize_barcode('12 34') == '12 34'
 
     def test_non_numeric_passthrough(self):
         # Internal codes like STM-XXXX should not be modified
@@ -229,3 +241,25 @@ class TestGtinCheckDigit:
     def test_a_completed_code_passes_validation(self):
         body = '200000000042'
         assert validate_checksum(body + gtin_check_digit(body))
+
+
+class TestNormalizeProductCode:
+    """The code a product can wear, as the scan offer and the save read it."""
+
+    def test_accepts_a_barcode_alphanumeric_code_and_a_label_shaped_one(self):
+        assert normalize_product_code('5901234567890') == '5901234567890'
+        assert normalize_product_code('UNK-2026') == 'UNK-2026'
+        assert normalize_product_code('LOT 2026 A') == 'LOT 2026 A'
+
+    def test_returns_the_normalized_barcode(self):
+        assert normalize_product_code('590 1234 567890') == '5901234567890'
+        assert normalize_product_code('049000042511') == '0049000042511'
+
+    def test_refuses_a_code_longer_than_the_barcode_column(self):
+        assert normalize_product_code('A' * 50) == 'A' * 50
+        assert normalize_product_code('A' * 51) is None
+
+    def test_refuses_a_character_the_scanner_does_not_read(self):
+        assert normalize_product_code('not/a/product~code') is None
+        assert normalize_product_code('') is None
+        assert normalize_product_code(None) is None

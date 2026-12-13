@@ -94,10 +94,7 @@ describe("ImportReviewModal — the spice mark reaches the save payload", () => 
         isSaving={false}
       />,
     );
-    expect(screen.getAllByRole("button", { name: "Spice" })[0]).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.getAllByRole("checkbox", { name: "Spice" })[0]).toBeChecked();
     fireEvent.change(screen.getByDisplayValue("Bay leaf"), {
       target: { value: "Imported bay leaf" },
     });
@@ -132,7 +129,7 @@ describe("ImportReviewModal — the spice mark reaches the save payload", () => 
         isSaving={false}
       />,
     );
-    fireEvent.click(screen.getAllByRole("button", { name: "Spice" })[0]);
+    fireEvent.click(screen.getAllByRole("checkbox", { name: "Spice" })[0]);
     fireEvent.click(screen.getByRole("button", { name: "Save recipe" }));
     expect(onSave.mock.calls[0][0].ingredients?.[0]).toMatchObject({
       is_spice: false,
@@ -151,11 +148,11 @@ describe("ImportReviewModal — the spice mark reaches the save payload", () => 
       />,
     );
 
-    const chips = screen.getAllByRole("button", { name: "Spice" });
-    // One bay leaf is not a spice by amount; the press is the only mark it has.
-    expect(chips[0]).toHaveAttribute("aria-pressed", "false");
-    fireEvent.click(chips[0]);
-    expect(chips[0]).toHaveAttribute("aria-pressed", "true");
+    const boxes = screen.getAllByRole("checkbox", { name: "Spice" });
+    // One bay leaf is not a spice by amount; the tick is the only mark it has.
+    expect(boxes[0]).not.toBeChecked();
+    fireEvent.click(boxes[0]);
+    expect(boxes[0]).toBeChecked();
 
     fireEvent.click(screen.getByRole("button", { name: "Save recipe" }));
 

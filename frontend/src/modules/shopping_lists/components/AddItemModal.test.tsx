@@ -276,6 +276,8 @@ describe("AddItemModal", () => {
       target: { value: "0.001" },
     });
 
+    chooseUnit();
+
     expect(screen.getByRole("button", { name: /Add/i })).toBeEnabled();
     expect(screen.queryByText(/must be at least/i)).not.toBeInTheDocument();
   });
@@ -378,32 +380,26 @@ describe("AddItemModal", () => {
     });
   });
 
-  it("refuses an entry with a quantity and no unit, and sends the unit once chosen", async () => {
+  it("keeps Add off until a unit is chosen, and sends the unit then", async () => {
     // "QA Milk 1" with the unit left at "Select unit…" was stored and
     // listed as "1 —": one piece, one pack or one kilogram, nobody knew.
+    // Offering Add and only then asking for the unit was a second trap.
     (
       shoppingListsApi.addItem as MockedFunction<
         typeof shoppingListsApi.addItem
       >
     ).mockResolvedValue({} as never);
-    const onSuccess = vi.fn();
     render(
-      <AddItemModal listId="1" onClose={() => {}} onSuccess={onSuccess} />,
+      <AddItemModal listId="1" onClose={() => {}} onSuccess={() => {}} />,
       { wrapper },
     );
     fireEvent.change(
       screen.getByPlaceholderText(/e.g. Milk, Bread, Ice cream…/i),
       { target: { value: "QA Milk" } },
     );
-    // Not while the name is being typed — only once Add is pressed.
-    expect(screen.queryByText("Choose a unit")).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /Add/i }));
-    expect(screen.getByText("Choose a unit")).toBeInTheDocument();
-    expect(shoppingListsApi.addItem).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: /Add/i })).toBeDisabled();
 
     chooseUnit();
-    expect(screen.queryByText("Choose a unit")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Add/i }));
     await waitFor(() => {
       expect(shoppingListsApi.addItem).toHaveBeenCalledWith(

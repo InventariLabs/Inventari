@@ -5,10 +5,11 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import { QueryError } from "@/components/ui/QueryResult";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { extractApiErrorCode, isNotFoundError } from "@/lib/errors";
-import { useRecordVisit } from "@/module-sdk";
+import { useLocationsById, useRecordVisit } from "@/module-sdk";
 import { useEffect } from "react";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
-import { useItem } from "@/modules/inventory/hooks/useItems";
+import { formatDate } from "@/utils/helpers";
+import { useArchivedItem, useItem } from "@/modules/inventory/hooks/useItems";
 import ItemDetailContent from "@/modules/inventory/components/items/ItemDetailContent";
 
 /**
@@ -26,12 +27,30 @@ import ItemDetailContent from "@/modules/inventory/components/items/ItemDetailCo
  */
 export default function ItemDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { t } = useTranslation(["items"]);
+  const { t } = useTranslation(["items", "common"]);
 
   const { data: item, isLoading, isError, error, refetch } = useItem(id ?? "");
-  useRecordVisit("inventory", item);
+  // Two records of one product share a name: where each stands and its date
+  // or serial number are what tell them apart in "Recently visited".
+  const { byId: places } = useLocationsById([item?.location_id]);
+  useRecordVisit(
+    "inventory",
+    item && {
+      id: item.id,
+      name: item.name,
+      detail: [
+        places.get(item.location_id)?.name,
+        item.expiry_date && formatDate(item.expiry_date, t),
+        item.serial_number,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    },
+  );
   const { setHeader } = useModulePageHeader();
   const requestFailed = isError && !isNotFoundError(error);
+  const isArchived = isError && extractApiErrorCode(error) === "ITEM_ARCHIVED";
+  const { data: archived } = useArchivedItem(id ?? "", isArchived);
 
   // A failed request keeps the page's frame — its name and the way back —
   // so the reader is not left on a bare error with nowhere to go.
@@ -57,11 +76,15 @@ export default function ItemDetailPage() {
     // sitting in the archive one click away, Restore under it.
     // The archive-404 carries its own code; the real absence keeps the old
     // sentence.
-    if (isError && extractApiErrorCode(error) === "ITEM_ARCHIVED") {
+    if (isArchived) {
       return (
         <RecordNotFound
           icon={Archive}
-          title={t("items:detail.inArchive")}
+          title={
+            archived
+              ? t("items:detail.inArchiveNamed", { name: archived.name })
+              : t("items:detail.inArchive")
+          }
           description={t("items:detail.inArchiveDesc")}
           backTo="/inventory/items/archived"
           backLabel={t("items:detail.openArchive")}

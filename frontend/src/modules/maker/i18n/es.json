@@ -79,7 +79,7 @@
     "title": "Nuevo lote",
     "subtitle": "Registre un lote ya hecho o planifique uno. Lo que consume, lo que falta y lo que cuesta aparece junto al formulario antes de guardar.",
     "productLabel": "¿Qué va a hacer?",
-    "searchPlaceholder": "Buscar por nombre, SKU o código de barras…",
+    "searchPlaceholder": "Nombre, SKU o código de barras…",
     "change": "Cambiar",
     "qtyLabel": "¿Cuánto fabricar?",
     "storageLabel": "Ubicación destino",
@@ -121,7 +121,6 @@
     "submitPlanned": "Planificar el lote",
     "successMade": "Producción registrada",
     "needs": {
-      "pick": "Elija un producto, la cantidad y el lugar para ver lo que necesita el lote.",
       "loading": "Comprobando existencias…",
       "headingMade": "Saldrá de las existencias",
       "headingPlanned": "Hará falta",
@@ -234,6 +233,7 @@
       "qty": "Cantidad consumida",
       "unitCost": "Precio",
       "lineCost": "Coste",
+      "otherCosts": "Mano de obra y costes fijos",
       "unknownLocation": "Ubicación desconocida",
       "qtyLabel": "Cantidad por lote",
       "yieldLabel": "Pérdida de rendimiento %",
@@ -241,7 +241,7 @@
       "saveFailed": "No se pudo actualizar la línea",
       "shortLabel": "faltan",
       "unmeasurableShort": "faltan — no comparable con la unidad de existencias",
-      "shortfall": "{{quantity}} fuera de las existencias registradas — por contar",
+      "shortfall": "Se usó {{quantity}} más de lo que había en existencias — cuéntalo para corregirlas",
       "estimated": "previsto {{amount}}",
       "priceEffect": "por precio {{amount}}",
       "qtyEffect": "por cantidad {{amount}}"
@@ -290,6 +290,12 @@
       "editReferencePrice": "Editar precio de venta",
       "referencePriceSaved": "Precio de venta guardado",
       "referencePriceSaveFailed": "No se pudo guardar el precio de venta",
+      "shopPrice": "Precio en tienda",
+      "editShopPrice": "Editar el precio en tienda",
+      "shopPriceSaved": "Precio en tienda guardado",
+      "shopPriceSaveFailed": "No se pudo guardar el precio en tienda",
+      "salePriceHint": "El precio al que vendes 1 {{unit}} — con él se calcula el margen.",
+      "shopPriceHint": "Cuánto cuesta 1 {{unit}} en la tienda. Con este precio se calcula el ahorro.",
       "kind": {
         "LABOR": "Mano de obra",
         "PACKAGING": "Envasado",
@@ -372,7 +378,7 @@
     "adding": "Añadiendo…",
     "childPlaceholder": "Buscar ingrediente…",
     "treeToggle": "Fórmulas dentro de fórmulas",
-    "treeHint": "Muestra una fórmula dentro de otra y permite mover un ingrediente debajo de otro. Solo es útil cuando un ingrediente tiene su propia fórmula.",
+    "treeHint": "Una fórmula puede estar dentro de otra. Esta vista muestra qué llevan los ingredientes elaborados con su propia fórmula, y arrastrar un ingrediente sobre otro lo mueve a la fórmula de ese ingrediente. Solo es útil cuando un ingrediente tiene su propia fórmula.",
     "childClear": "Limpiar",
     "unitMustBeConvertible": "Con {{unit}} solo van las unidades que se ofrecen."
   },
@@ -522,7 +528,9 @@
     "estimateCostIncomplete_other": "{{count}} ingredientes de esta estimación no tienen precio de compra registrado.",
     "unitCostOverproduced": "El último lote dio más de lo previsto; este coste se reparte sobre una cantidad a la que los ingredientes no crecieron.",
     "unitCostMissingPrices_one": "Sin precio para 1 ingrediente",
-    "unitCostMissingPrices_other": "Sin precio para {{count}} ingredientes"
+    "unitCostMissingPrices_other": "Sin precio para {{count}} ingredientes",
+    "unitCostMissingStockPrices_one": "El stock usado no tiene precio en 1 ingrediente",
+    "unitCostMissingStockPrices_other": "El stock usado no tiene precio en {{count}} ingredientes"
   },
   "settings": {
     "title": "Ajustes de producción",
@@ -680,7 +688,8 @@
       "description": "Lo que aún falta por salir del lote se pone ahora en el almacén, y el lote se cierra a su coste."
     },
     "finishQty": "Cuánto dio todo el lote",
-    "finishQtyHint": "Pese o cuente lo que dio todo el lote.",
+    "finishQtyHint": "Pese o cuente lo que dio todo el lote; el plan era {{planned}}.",
+    "finishQtyEstimated": "Pese o cuente lo que dio todo el lote; la estimación era {{planned}}.",
     "finishDay": "Día de fin",
     "finishSuccess": "Lote terminado",
     "finishFailed": "No se pudo terminar el lote",
@@ -776,7 +785,6 @@
     "costs": "Costes",
     "materialCost": "Ingredientes",
     "totalCost": "Total",
-    "estimatedCost": "Estimación de la fórmula",
     "unitCost": "Por unidad",
     "whoAndWhen": "Quién y cuándo",
     "plannedBy": "Previsto",

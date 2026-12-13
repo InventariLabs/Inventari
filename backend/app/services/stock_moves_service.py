@@ -260,7 +260,12 @@ def _not_a_module_record(organization_id: UUID) -> ColumnElement[bool]:
         Item.id == StockMove.reference_id,
     )
     names_a_record = StockMove.reference_type.in_(
-        (StockMoveReferenceType.ITEM, StockMoveReferenceType.IMPORT)
+        (
+            StockMoveReferenceType.ITEM,
+            StockMoveReferenceType.IMPORT,
+            StockMoveReferenceType.ITEM_DELETION,
+            StockMoveReferenceType.ITEM_RESTORE,
+        )
     ) & exists().where(*of_the_record)
     record_is_ordinary = exists().where(
         *of_the_record, unclaimed_by_a_module(claimed_tags)

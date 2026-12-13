@@ -318,6 +318,7 @@ class TestTheAuditActor:
         assert seen['actor'] == {
             'type': 'api_key',
             'key_prefix': mcp_key[:15],
+            'key_name': 'MCP test key',
         }
 
 

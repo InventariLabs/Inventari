@@ -47,6 +47,7 @@ REPO_SHIPPED_MODULES = {
     'approvals',
     'mcp_server',
     'rentals',
+    'sales',
     'warehouse',
     'equipment',
     'example_widgets',

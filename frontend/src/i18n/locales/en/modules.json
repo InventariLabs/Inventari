@@ -43,6 +43,10 @@
       "name": "Rentals",
       "description": "Reserve equipment for a window, hand it out and take it back."
     },
+    "sales": {
+      "name": "Sales",
+      "description": "Offers and orders that hold the goods through a WZ, customer prices, partial shipping and payments."
+    },
     "example_widgets": {
       "name": "Example Widgets",
       "description": "Reference module demonstrating Inventari module patterns: manage simple widgets with a name, color, and quantity."
@@ -97,7 +101,7 @@
     }
   },
   "config": {
-    "connectionsDescription": "Pool of LLM connections shared across modules. Bind one to each purpose below.",
+    "connectionsDescription": "AI connections that every module can use. Bind one to each purpose below.",
     "addConnection": "Add connection",
     "editConnection": "Edit connection",
     "editConnectionNamed": "Edit connection {{name}}",
@@ -108,7 +112,7 @@
     "cancel": "Cancel",
     "save": "Save",
     "saving": "Saving…",
-    "formDescription": "Configure an LLM endpoint. The pool is shared across all AI features.",
+    "formDescription": "Say where the AI model runs and how to reach it. Every AI feature can use this connection.",
     "fieldName": "Name",
     "fieldNamePlaceholder": "e.g. Main model",
     "fieldProvider": "Provider",

@@ -169,10 +169,10 @@
   },
   "reconciliation": {
     "title": "Bestandsabgleich",
-    "subtitle_one": "Geprüft: {{count}} Datensatz, auch die von Modulen wie Ausrüstung. Die Übersicht zählt nur Produktdatensätze.",
-    "subtitle_other": "Geprüft: {{count}} Datensätze, auch die von Modulen wie Ausrüstung. Die Übersicht zählt nur Produktdatensätze.",
+    "subtitle_one": "Gerade eben geprüft, über {{count}} Eintrag. Auch Ausrüstung und anderes aus den Modulen zählt mit; die Übersicht zählt nur Produkte.",
+    "subtitle_other": "Gerade eben geprüft, über {{count}} Einträge. Auch Ausrüstung und anderes aus den Modulen zählt mit; die Übersicht zählt nur Produkte.",
     "tableCaption": "Die zwei Paarvergleiche und was sie ergeben haben",
-    "expectedGap": "Eine dauerhafte Lücke ist hier beabsichtigt; auffällig ist eine, die wächst.",
+    "expectedGap": "Ein Unterschied, der gleich bleibt, ist normal; auffällig ist einer, der wächst.",
     "columns": {
       "pair": "Verglichen",
       "count": "Abweichungen",
@@ -181,17 +181,17 @@
     "pairs": {
       "quantMove": {
         "name": "Regal vs. Bewegungsjournal",
-        "meaning": "Der Bestand in den Regalen gegen die Summe aller Zu- und Abgänge."
+        "meaning": "Ob alle Zu- und Abgänge zusammen den Bestand ergeben."
       },
       "layerQuant": {
         "name": "Kostenhistorie vs. Regal",
-        "meaning": "Wie viel vom Bestand in den Regalen keine erfassten Kosten hat."
+        "meaning": "Für wie viel vom Bestand keine Kostenhistorie gespeichert ist."
       }
     },
     "previousLine": "Vorherige Messung ({{when}}): {{howMany}} · {{howMuch}}",
     "grown": "gestiegen",
     "shrunk": "gesunken",
     "standing": "stabil",
-    "noPrevious": "Noch keine früheren Zahlen zum Vergleich. Schauen Sie später wieder vorbei, um zu sehen, ob eine Lücke wächst."
+    "noPrevious": "Noch nichts zum Vergleichen. Die Zahlen werden automatisch erneut geprüft, dann sieht man, ob ein Unterschied wächst."
   }
 }

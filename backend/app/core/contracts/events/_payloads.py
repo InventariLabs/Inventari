@@ -400,3 +400,22 @@ __all__ = [
     'UserJoinedOrgPayload',
     'UserLeftOrgPayload',
 ]
+
+
+# ── Sales module ─────────────────────────────────────────────────────────────
+
+
+class SalesOrderConfirmedPayload(TenantEventPayload):
+    """Module-owned (sales) — lives here until the planned move."""
+
+    order_id: str
+    order_number: str
+
+
+class SalesOrderCancelledPayload(TenantEventPayload):
+    """Module-owned (sales) — lives here until the planned move."""
+
+    order_id: str
+    order_number: str
+    #: ``seller`` or ``customer``.
+    ended_by: str

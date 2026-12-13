@@ -110,6 +110,7 @@
     "countedPass": "Comptage {{sequence}} : {{quantity}} ({{name}})",
     "someone": "quelqu’un",
     "noteFor": "Note sur {{name}}",
+    "documentReason": "Motif de l’écart : {{reason}}",
     "decreaseCountInUnit": "Un {{unit}} de moins : {{name}}",
     "increaseCountInUnit": "Un {{unit}} de plus : {{name}}",
     "lot": "Lot {{lot}}",
@@ -139,6 +140,7 @@
     "overCap": {
       "title": "Quantité comptée bien supérieure au système",
       "row": "{{name}} — compté {{counted}}, système {{system}}",
+      "more": "et {{total}} de plus",
       "confirmLabel": "Enregistrer les quantités comptées",
       "message_one": "Une quantité comptée dépasse largement le stock du système : {{rows}}. Enregistrer quand même le nombre compté ?",
       "message_other": "{{count}} quantités comptées dépassent largement le stock du système : {{rows}}. Enregistrer quand même les nombres comptés ?"

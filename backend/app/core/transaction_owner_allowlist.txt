@@ -75,3 +75,7 @@ purchase_orders/module.py::PurchaseOrdersModule._notify_recalc_failure
 # The request's own session is never committed here.
 api_keys/module.py::_resolve_api_key
 rentals/module.py::_run_reminder_pass
+# The read-back of an order after one of its WZs completes or is cancelled runs
+# in a session of its own, opened for the tenant the event names; nothing
+# shared with it is committed here.
+sales/_events.py::read_back_document

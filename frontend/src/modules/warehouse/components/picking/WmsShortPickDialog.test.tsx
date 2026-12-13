@@ -122,6 +122,24 @@ describe("WmsShortPickDialog", () => {
     );
   });
 
+  it("opens with no reason chosen and asks for one", async () => {
+    const onConfirm = await confirmPick("2");
+
+    expect(screen.getByRole("combobox", { name: "Discrepancy" })).toHaveValue(
+      "",
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Choose why the line is short",
+    );
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it("names the unit beside the quantity box", () => {
+    renderDialog();
+
+    expect(screen.getByText("pcs.")).toBeVisible();
+  });
+
   it("offers only reasons that can explain a short pick", async () => {
     const user = userEvent.setup();
     renderDialog({ onConfirm: vi.fn() });
@@ -136,7 +154,13 @@ describe("WmsShortPickDialog", () => {
     )
       .getAllByRole("option")
       .map((option) => option.textContent);
-    expect(options).toEqual(["Shortage", "Damage", "Quality hold", "Other"]);
+    expect(options).toEqual([
+      "Choose a reason…",
+      "Shortage",
+      "Damage",
+      "Quality hold",
+      "Other",
+    ]);
   });
 
   it("refuses a total below the scans until the count says it replaces them", async () => {
@@ -160,6 +184,10 @@ describe("WmsShortPickDialog", () => {
       screen.getByRole("checkbox", {
         name: "This count replaces the scanned quantity",
       }),
+    );
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Discrepancy" }),
+      "SHORTAGE",
     );
     await user.click(screen.getByRole("button", { name: "Confirm" }));
 

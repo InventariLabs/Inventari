@@ -50,7 +50,9 @@ export function PartnerDetailSheet({
           <Building2 size={20} className="text-primary-600" />
         </div>
         <div className="flex-1 min-w-0">
-          <h2 className="text-lg font-semibold text-on truncate">{p.name}</h2>
+          <h2 className="text-lg font-semibold text-on break-words">
+            {p.name}
+          </h2>
           <div className="mt-0.5">
             <PartnerBadges partner={p} />
           </div>

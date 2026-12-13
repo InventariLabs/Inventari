@@ -24,10 +24,13 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.public_api import core_api
 from app.models.product_template import ProductTemplate
 
 from ._allergens import ALLERGEN_KEYS, infer_allergens
+from ._ingredient_matching import match_templates, narrowing_fragment
 from .models.recipe import Recipe, RecipeIngredient
+from .template_matcher import match_identical_names_async
 
 
 @dataclass(frozen=True)
@@ -66,6 +69,32 @@ class RecipesAPI:
     #: The 14 allergens of EU Regulation 1169/2011, Annex II, by the stable
     #: keys every screen and export of this module uses.
     ALLERGEN_KEYS: tuple[str, ...] = ALLERGEN_KEYS
+
+    async def match_product_names_async(
+        self, db: AsyncSession, org_id: UUID, names: list[str]
+    ) -> dict[str, UUID]:
+        """The product each name means, for a caller that turns free text into lines.
+
+        A product of exactly that name, else the only product the name fits. A
+        name that fits several products, or none, is absent: the caller asks its
+        reader. It reads the Core catalogue alone, so it answers the same
+        whether this module is on.
+        """
+        same = await match_identical_names_async(db, org_id, names)
+        found = {name: product.id for name, product in same.items()}
+        rest = {
+            name: fragment
+            for name in names
+            if name not in found and (fragment := narrowing_fragment(name))
+        }
+        candidates = await core_api.product_templates.search_fuzzy_many_async(
+            db, org_id, list(rest.values())
+        )
+        for name, fragment in rest.items():
+            fitting = match_templates(name, candidates.get(fragment.strip(), []))
+            if len(fitting) == 1:
+                found[name] = fitting[0].template_id
+        return found
 
     @staticmethod
     def infer_allergens(name: str) -> list[str]:

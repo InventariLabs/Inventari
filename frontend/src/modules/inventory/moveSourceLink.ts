@@ -14,7 +14,7 @@
  * ItemHistory backfill, which nothing renders; that badge stays a badge
  * rather than becoming a link to a wall. The map below is exhaustive over
  * `StockMoveReferenceType` and `moveSourceVocabulary.test.ts` holds it to
- * that, so a sixth kind cannot quietly fall through as "leads nowhere".
+ * that, so a new kind cannot quietly fall through as "leads nowhere".
  */
 
 import { useModules } from "@/contexts/ModulesContext";
@@ -36,6 +36,10 @@ export const MOVE_SOURCE_DESTINATIONS: Record<string, Destination> = {
   }),
   item: (id) => ({ path: `/inventory/items/${id}` }),
   import: (id) => ({ path: `/inventory/items/${id}` }),
+  // The record the deletion or the restore was made on; a deleted one says it
+  // is in the archive.
+  item_deletion: (id) => ({ path: `/inventory/items/${id}` }),
+  item_restore: (id) => ({ path: `/inventory/items/${id}` }),
   adjustment: (id) => ({ path: `/inventory/stock-takes/${id}/report` }),
   maker_production: (id) => ({
     path: `/maker/production/${id}`,

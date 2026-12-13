@@ -172,3 +172,32 @@ class TestAClosedLinkSaysSoBeforeTheClick:
 
         assert body['status'] == 'CONFIRMED'
         assert body['closed_reason'] == 'campaign_closed'
+
+
+@pytest.mark.integration
+def test_the_link_carries_what_the_author_wrote(
+    client: TestClient,
+    eq_auth_headers: dict[str, str],
+    eq_item: Item,
+    db_session: Session,
+) -> None:
+    _checkout(client, eq_auth_headers, eq_item.id)
+    created = client.post(
+        '/api/v1/equipment/campaigns',
+        headers=eq_auth_headers,
+        json={
+            'name': 'Spring attestation',
+            'deadline': _make_deadline(14),
+            'description': 'Check the charger too.',
+        },
+    )
+    created.raise_for_status()
+    client.post(
+        f'/api/v1/equipment/campaigns/{created.json()["id"]}/launch',
+        headers=eq_auth_headers,
+    ).raise_for_status()
+    token = db_session.scalars(select(AuditResponse.token)).one()
+
+    body = _public_link(client, str(token))
+
+    assert body['campaign_description'] == 'Check the charger too.'

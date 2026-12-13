@@ -102,7 +102,11 @@ class TestATraceOfTheKey:
         item = await _create_item(real_async_client, bearer(raw_key), shelf, 'Beeswax')
 
         actor = await _note_actor(real_async_client, admin, UUID(item['id']))
-        assert actor == {'type': 'api_key', 'key_prefix': prefix}
+        assert actor == {
+            'type': 'api_key',
+            'key_prefix': prefix,
+            'key_name': 'Home Assistant',
+        }
 
     async def test_the_key_is_named_by_six_of_its_characters_and_no_more(
         self, real_async_client, admin, shelf, api_key
@@ -141,10 +145,11 @@ class TestATraceOfTheKey:
         assert await _note_actor(real_async_client, admin, UUID(by_key['id'])) == {
             'type': 'api_key',
             'key_prefix': prefix,
+            'key_name': 'Home Assistant',
         }
         assert await _note_actor(real_async_client, admin, UUID(by_hand['id'])) is None
 
-    async def test_the_prefix_still_names_a_key_the_list_no_longer_holds(
+    async def test_the_entry_still_names_a_key_the_list_no_longer_holds(
         self, real_async_client, admin, shelf, api_key
     ):
         """The point of revoking a key is asking afterwards what it did."""
@@ -170,6 +175,7 @@ class TestATraceOfTheKey:
         # wrote still says which key it was.
         actor = await _note_actor(real_async_client, admin, UUID(item['id']))
         assert actor['key_prefix'] == prefix
+        assert actor['key_name'] == 'Home Assistant'
 
 
 @pytest.mark.asyncio
@@ -253,6 +259,7 @@ class TestTheKeyIsNotRemembered:
         assert await _note_actor(real_async_client, admin, UUID(by_key['id'])) == {
             'type': 'api_key',
             'key_prefix': prefix,
+            'key_name': 'Home Assistant',
         }
         assert await _note_actor(real_async_client, admin, UUID(by_hand['id'])) is None
 

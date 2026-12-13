@@ -123,6 +123,7 @@ export default function ModuleSettingsPage({
             {t("actions.retry")}
           </Button>
         }
+        secondaryAction={storeLink}
       />
     );
   }

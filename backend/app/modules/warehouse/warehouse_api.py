@@ -21,7 +21,9 @@ from app.core.contracts import (
     ReceiptLineFromPODTO,
     ReplenishmentProposalDTO,
 )
+from app.core.db_utils import in_ids
 from app.core.logging import get_logger
+from app.core.money import quantise
 from app.core.public_api import core_api
 
 from . import document_types as dt
@@ -53,21 +55,42 @@ from .document_numbering_service import (
     highest_sequence,
     number_for_date_async,
 )
-from .document_profile_service import get_or_create_profile
+from .document_profile_service import (
+    get_or_create_profile,
+    resolve_partner_tax_id_required,
+)
 from .document_query_service import number_matches
+from .document_type_config_service import get_type_config
+from .document_value_service import (
+    compute_line_gross,
+    compute_line_tax,
+)
 from .document_workflow_service import confirm_document, create_document
 from .line_remainder_owners import register_line_remainder_owner
 from .models import Document, DocumentLine, DocumentStatus, PutawayCapacity
+from .partner_settlement import records_on_places_async, settled_places_async
+from .partner_settlement_bookers import (
+    PostDispatch,
+    PostedDocument,
+    register_partner_settlement_booker,
+)
 from .pick_order_strategies import register_pick_order_strategy
 from .pre_post_checks import register_pre_post_check
 from .putaway_criteria import register_putaway_criterion
-from .schemas import DocumentCreate, DocumentLineCreate, DocumentTargetSummaryDTO
+from .schemas import (
+    DocumentCreate,
+    DocumentLineCreate,
+    DocumentLineStateDTO,
+    DocumentTargetSummaryDTO,
+    LineAmountsDTO,
+)
 from .work_item_providers import register_work_item_provider
 
 if TYPE_CHECKING:
     from .document_filters import DocumentFilterProvider
     from .document_numbering_service import HighestInUse
     from .line_remainder_owners import LineClaim
+    from .partner_settlement_bookers import SettlementBooker
     from .pick_order_strategies import PickOrderStrategy
     from .pre_post_checks import PrePostCheck, WithdrawalListener
     from .putaway_criteria import PutawayCriterion
@@ -339,6 +362,35 @@ class WarehouseAPI:
 
         register_line_remainder_owner(module, claims)
 
+    @staticmethod
+    def register_partner_settlement_booker(
+        module: str, booker: SettlementBooker
+    ) -> None:
+        """Book settlements with partners as your own records, around their dispatch.
+
+        Called at your module's import time. While your module is enabled for
+        the organization, every settlement — from the warehouse's screen and
+        from yours — calls ``booker(db, org_id, user_id, dispatch, post)``:
+        *dispatch* is the ``DocumentCreate`` the warehouse would post, and
+        ``await post(dispatch, your_module)`` posts it, with your lines'
+        prices and ``meta_data`` if you replace them. Answer the document
+        ``post`` gave; the caller commits both.
+        """
+
+        register_partner_settlement_booker(module, booker)
+
+    async def records_at_partner_place_async(
+        self, db: AsyncSession, org_id: UUID, partner_id: UUID, location_id: UUID
+    ) -> dict[UUID, Decimal]:
+        """What the records hold at a partner's place, per product, as a settlement counts it.
+
+        The place and those below it at the same partner, leaving out batches
+        that may not leave. Refused when the place is not at the partner.
+        """
+
+        places = await settled_places_async(db, org_id, partner_id, location_id)
+        return await records_on_places_async(db, org_id, places)
+
     async def create_document_draft_async(
         self,
         db: AsyncSession,
@@ -555,6 +607,8 @@ class WarehouseAPI:
         may_exceed: bool,
         product: str | None,
         order_label: tuple[str, int] | None,
+        product_template_id: UUID | None = None,
+        uom_id: UUID | None = None,
     ) -> tuple[str, str] | None:
         """Whether *quantity*, past *remaining* on an order line, may stand.
 
@@ -574,6 +628,8 @@ class WarehouseAPI:
             may_exceed=may_exceed,
             product=product,
             order_label=order_label,
+            product_template_id=product_template_id,
+            uom_id=uom_id,
         )
 
     @staticmethod
@@ -750,6 +806,86 @@ class WarehouseAPI:
             )
             for doc in documents
         }
+
+    @staticmethod
+    def line_amounts(
+        quantity: Decimal, unit_price: Decimal | None, tax_rate: Decimal | None
+    ) -> LineAmountsDTO:
+        """A line's net, tax and gross by the rule a document line follows.
+
+        The net is the quantity times the unit price, rounded to money; the tax
+        is the rate on that rounded net, rounded again; the gross is their sum.
+        An order priced here and the document it ships on agree to the cent.
+        A line with no price has no amounts (``None``, not zero); a missing rate
+        means no tax is charged, and the gross is the net.
+        """
+
+        if unit_price is None:
+            return LineAmountsDTO()
+        net = quantise(quantity * unit_price)
+        tax = compute_line_tax(net, tax_rate)
+        return LineAmountsDTO(net=net, tax=tax, gross=compute_line_gross(net, tax))
+
+    async def list_document_lines_async(
+        self, db: AsyncSession, org_id: UUID, document_ids: Sequence[UUID]
+    ) -> list[DocumentLineStateDTO]:
+        """The lines of these documents with their documents' status.
+
+        Read-only, scoped to the organization; a document that is not found is
+        simply absent from the answer. Ordered by document, then line number.
+        """
+
+        if not document_ids:
+            return []
+        rows = await db.execute(
+            select(Document.id, Document.status, Document.completed_at, DocumentLine)
+            .join(DocumentLine, DocumentLine.document_id == Document.id)
+            .where(
+                Document.organization_id == org_id, in_ids(Document.id, document_ids)
+            )
+            .order_by(Document.id, DocumentLine.line_number)
+        )
+        return [
+            DocumentLineStateDTO(
+                document_id=doc_id,
+                document_status=str(status),
+                document_completed_at=completed_at,
+                id=line.id,
+                line_number=line.line_number,
+                item_id=line.item_id,
+                product_template_id=line.product_template_id,
+                expected_quantity=line.expected_quantity,
+                done_quantity=line.done_quantity,
+                meta_data=dict(line.meta_data or {}),
+            )
+            for doc_id, status, completed_at, line in rows.all()
+        ]
+
+    async def partner_lacks_required_tax_id_async(
+        self, db: AsyncSession, org_id: UUID, partner_id: UUID
+    ) -> str | None:
+        """The partner's name when confirming a dispatch to it would be refused for its tax id.
+
+        The organization's document profile (else its country's rule) decides
+        whether a tax id is demanded; a private person is never asked for one.
+        ``None`` when the confirmation would not be refused for this reason.
+        """
+
+        profile = await get_or_create_profile(db, org_id)
+        if not await resolve_partner_tax_id_required(db, org_id, profile):
+            return None
+        partner = await core_api.partners.get_async(db, org_id, partner_id)
+        if partner is not None and not partner.tax_id and not partner.is_consumer:
+            return str(partner.name)
+        return None
+
+    async def default_dispatch_location_async(
+        self, db: AsyncSession, org_id: UUID
+    ) -> UUID | None:
+        """The place a dispatch takes its goods from when nothing names one."""
+
+        config = await get_type_config(db, org_id, dt.OUT)
+        return config.default_source_location_id if config else None
 
     async def fill_line_tax_rates_async(
         self, db: AsyncSession, org_id: UUID, lines: Iterable[Any]
@@ -1282,6 +1418,8 @@ warehouse_api = WarehouseAPI()
 __all__ = [
     'DocumentChangeRefusedError',
     'OverReceiptRefusedError',
+    'PostDispatch',
+    'PostedDocument',
     'WarehouseAPI',
     'warehouse_api',
 ]

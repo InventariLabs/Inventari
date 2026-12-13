@@ -114,6 +114,23 @@ describe("authStore — the person's own profile", () => {
     expect(useAuthStore.getState().signOutReason).toBe("passwordChanged");
   });
 
+  it("says a session the server ended was ended", async () => {
+    await act(() => useAuthStore.getState().logout("sessionEnded"));
+
+    expect(useAuthStore.getState().signOutReason).toBe("sessionEnded");
+  });
+
+  it("keeps the password change as the reason when a refusal follows it", async () => {
+    answerPatchWith(200, SIGNED_IN);
+    await act(() =>
+      useAuthStore.getState().changePassword("OldPass123", "NewPass456"),
+    );
+
+    await act(() => useAuthStore.getState().logout("sessionEnded"));
+
+    expect(useAuthStore.getState().signOutReason).toBe("passwordChanged");
+  });
+
   it("forgets the reason once the person signs in again", async () => {
     answerPatchWith(200, SIGNED_IN);
     await act(() =>

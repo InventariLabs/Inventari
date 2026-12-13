@@ -175,11 +175,10 @@
   },
   "reconciliation": {
     "title": "Conciliación de existencias",
-    "subtitle_one": "Comprobado: {{count}} registro, incluidos los de módulos como el equipamiento. El Resumen solo cuenta registros de producto.",
-    "subtitle_many": "Comprobados: {{count}} registros, incluidos los de módulos como el equipamiento. El Resumen solo cuenta registros de producto.",
-    "subtitle_other": "Comprobados: {{count}} registros, incluidos los de módulos como el equipamiento. El Resumen solo cuenta registros de producto.",
+    "subtitle_one": "Comprobado ahora mismo, sobre {{count}} registro. También cuentan el equipamiento y lo demás que guardan los módulos; el Resumen solo cuenta productos.",
+    "subtitle_other": "Comprobado ahora mismo, sobre {{count}} registros. También cuentan el equipamiento y lo demás que guardan los módulos; el Resumen solo cuenta productos.",
     "tableCaption": "Las dos comparaciones de pares y lo que encontró cada una",
-    "expectedGap": "Una diferencia estable aquí es por diseño; la que preocupa es la que crece.",
+    "expectedGap": "Una diferencia que no cambia es normal; la que preocupa es la que crece.",
     "columns": {
       "pair": "Comparación",
       "count": "Discrepancias",
@@ -188,17 +187,17 @@
     "pairs": {
       "quantMove": {
         "name": "Estante vs libro de movimientos",
-        "meaning": "Las existencias de los estantes frente a la suma de todas las entradas y salidas."
+        "meaning": "Si todo lo que ha entrado y salido suma lo que hay en existencias."
       },
       "layerQuant": {
         "name": "Historial de coste vs estante",
-        "meaning": "Qué parte de las existencias de los estantes no tiene coste registrado."
+        "meaning": "Qué parte de las existencias no tiene historial de coste registrado."
       }
     },
     "previousLine": "Medición anterior ({{when}}): {{howMany}} · {{howMuch}}",
     "grown": "creció",
     "shrunk": "bajó",
     "standing": "se mantiene",
-    "noPrevious": "Aún no hay cifras anteriores con las que comparar. Vuelve más tarde para ver si una diferencia crece."
+    "noPrevious": "Todavía no hay con qué comparar. Las cifras se vuelven a comprobar automáticamente y entonces se verá si una diferencia crece."
   }
 }

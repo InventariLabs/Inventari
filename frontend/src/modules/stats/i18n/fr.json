@@ -175,11 +175,10 @@
   },
   "reconciliation": {
     "title": "Rapprochement des stocks",
-    "subtitle_one": "Vérifié : {{count}} fiche, y compris celles de modules comme l'équipement. La Vue d'ensemble ne compte que les fiches produit.",
-    "subtitle_many": "Vérifié : {{count}} fiches, y compris celles de modules comme l'équipement. La Vue d'ensemble ne compte que les fiches produit.",
-    "subtitle_other": "Vérifié : {{count}} fiches, y compris celles de modules comme l'équipement. La Vue d'ensemble ne compte que les fiches produit.",
+    "subtitle_one": "Vérifié à l'instant, sur {{count}} fiche. L'équipement et les autres objets gérés par les modules comptent aussi ; la Vue d'ensemble ne compte que les produits.",
+    "subtitle_other": "Vérifié à l'instant, sur {{count}} fiches. L'équipement et les autres objets gérés par les modules comptent aussi ; la Vue d'ensemble ne compte que les produits.",
     "tableCaption": "Les deux comparaisons de paires et ce qu’elles ont trouvé",
-    "expectedGap": "Un écart permanent est ici voulu ; celui qui inquiète est celui qui grandit.",
+    "expectedGap": "Un écart qui reste le même est normal ; celui qui inquiète est celui qui grandit.",
     "columns": {
       "pair": "Comparaison",
       "count": "Divergences",
@@ -188,17 +187,17 @@
     "pairs": {
       "quantMove": {
         "name": "Étagère vs journal des mouvements",
-        "meaning": "Le stock des étagères face à la somme de toutes les entrées et sorties."
+        "meaning": "Si tout ce qui est entré et sorti donne bien ce qui est en stock."
       },
       "layerQuant": {
         "name": "Historique des coûts vs étagère",
-        "meaning": "Quelle part du stock des étagères n’a pas de coût enregistré."
+        "meaning": "Quelle part du stock n'a pas d'historique de coût enregistré."
       }
     },
     "previousLine": "Mesure précédente ({{when}}) : {{howMany}} · {{howMuch}}",
     "grown": "en hausse",
     "shrunk": "en baisse",
     "standing": "stable",
-    "noPrevious": "Pas encore de chiffres antérieurs à comparer. Revenez plus tard pour voir si un écart grandit."
+    "noPrevious": "Rien encore à comparer. Les chiffres sont revérifiés automatiquement, et l'on verra alors si un écart grandit."
   }
 }

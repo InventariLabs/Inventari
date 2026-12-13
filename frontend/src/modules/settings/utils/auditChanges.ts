@@ -3,6 +3,7 @@ import {
   formatDate,
   formatDateTime,
   formatQuantityLocale,
+  formatUnitPrice,
 } from "@/utils/formatters";
 import type { TranslateFn } from "@/types/i18n";
 
@@ -211,6 +212,78 @@ function referenceNameOf(
     return unitLabel(t, recorded);
   }
   return recorded;
+}
+
+/**
+ * A price as money, when the entry carries its currency beside it. An entry
+ * written without one keeps the bare number: a currency guessed now may not
+ * be the one the price was typed in.
+ */
+function priceOf(
+  container: Record<string, unknown>,
+  key: string,
+): string | null {
+  if (key !== "purchase_price") return null;
+  const { purchase_price: amount, currency } = container;
+  if (typeof currency !== "string" || currency === "") return null;
+  if (typeof amount !== "string" && typeof amount !== "number") return null;
+  return formatUnitPrice(amount, currency);
+}
+
+/** What a figure is in, written beside it: read with it, never on its own. */
+const MEASURE_KEYS: ReadonlySet<string> = new Set([
+  "quantity_unit",
+  "price_unit",
+  "price_currency",
+]);
+
+const QUANTITY_FIELDS: ReadonlySet<string> = new Set([
+  "quantity",
+  "planned_qty",
+  "qty_per_batch",
+]);
+
+const TYPED_PRICE_FIELDS: ReadonlySet<string> = new Set([
+  "typed_unit_price_before",
+  "typed_unit_price_after",
+]);
+
+/**
+ * A quantity with its unit and a typed price as money per unit, where the
+ * entry says what they are in. One written without keeps the bare number.
+ */
+function measured(
+  changes: AuditChange[],
+  snapshot: Record<string, unknown>,
+  t?: TranslateFn,
+): AuditChange[] {
+  if (!t) return changes;
+  const text = (key: string) => {
+    const value = snapshot[key];
+    return typeof value === "string" ? value : "";
+  };
+  const unit = text("quantity_unit");
+  const priceUnit = text("price_unit");
+  const currency = text("price_currency");
+  return changes.map((change) => {
+    if (unit && QUANTITY_FIELDS.has(change.path)) {
+      const withUnit = (side: string) =>
+        isEmptyValue(side) ? side : `${side} ${unitLabel(t, unit)}`;
+      return {
+        ...change,
+        from: change.from === null ? null : withUnit(change.from),
+        to: withUnit(change.to),
+      };
+    }
+    if (currency && TYPED_PRICE_FIELDS.has(change.path)) {
+      const price = formatUnitPrice(text(change.path), currency);
+      return {
+        ...change,
+        to: priceUnit ? `${price} / ${unitLabel(t, priceUnit)}` : price,
+      };
+    }
+    return change;
+  });
 }
 
 /** True when `key` is a label written for a reference id beside it. */
@@ -841,8 +914,8 @@ function walk(
         depth + 1,
         out,
         resolveId,
-        referenceNameOf(beforeFields, key, t),
-        referenceNameOf(afterFields, key, t),
+        referenceNameOf(beforeFields, key, t) ?? priceOf(beforeFields, key),
+        referenceNameOf(afterFields, key, t) ?? priceOf(afterFields, key),
         t,
       );
     }
@@ -879,6 +952,15 @@ export function auditChanges(
   t?: TranslateFn,
 ): AuditChange[] {
   if (!isPlainObject(snapshot)) return [];
+  return measured(snapshotChanges(snapshot, resolveId, t), snapshot, t);
+}
+
+/** The lines of an entry, every value as it was recorded. */
+function snapshotChanges(
+  snapshot: Record<string, unknown>,
+  resolveId?: IdResolver,
+  t?: TranslateFn,
+): AuditChange[] {
   const before = snapshot.before;
   const after = snapshot.after;
   if (isPlainObject(before) && isPlainObject(after)) {
@@ -980,6 +1062,7 @@ function flatFields(
           WORKFLOW_ACTIONS.has(value)
         ) &&
         key !== OWNER_MODULE_KEY &&
+        !MEASURE_KEYS.has(key) &&
         // The purpose's own word, written beside its key: it is how
         // `purpose` reads, not a field of the record.
         key !== PURPOSE_LABEL_KEY &&

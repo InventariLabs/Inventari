@@ -6,7 +6,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Input } from "@/components/ui/Input";
-import { tFor } from "@/test/mocks/i18n";
+import { tFor, withLanguage } from "@/test/mocks/i18n";
 import enLabels from "@/i18n/locales/en/labels.json";
 import type { LabelPool } from "@/types";
 import { LabelSettingsSidebar } from "./LabelSettingsSidebar";
@@ -361,5 +361,55 @@ describe("what the sidebar writes back", () => {
         copiesPerLabel: 200,
       });
     });
+  });
+});
+
+describe("copies to match the product's quantity", () => {
+  const renderFor = (quantity: number, setPrintSettings = vi.fn()) =>
+    render(
+      <LabelSettingsSidebar
+        selectedLabels={[
+          {
+            id: "l-1",
+            short_code: "STM-0001",
+            assigned_item_quantity: quantity,
+            assigned_item_unit: "pcs",
+          } as LabelPool,
+        ]}
+        printSettings={settings}
+        setPrintSettings={setPrintSettings}
+        t={t}
+      />,
+    );
+
+  it("writes the unit in the reader's words, not its code", async () => {
+    await withLanguage("pl", () => {
+      renderFor(3);
+
+      expect(
+        screen.getByRole("button", { name: /: 3 szt\./ }),
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("asks for no more copies than the field takes", () => {
+    const setPrintSettings = vi.fn();
+    renderFor(500, setPrintSettings);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /set to product qty/i }),
+    );
+
+    expect(setPrintSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ copiesPerLabel: 200 }),
+    );
+  });
+
+  it("is not offered for a quantity that is not a count of things", () => {
+    renderFor(1.2);
+
+    expect(
+      screen.queryByRole("button", { name: /set to product qty/i }),
+    ).toBeNull();
   });
 });

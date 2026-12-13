@@ -29,6 +29,17 @@ class StockQuantDTO(BaseModel):
         return self.quantity - self.reserved_quantity
 
 
+class DocumentLineCostDTO(BaseModel):
+    """What the goods one document line dispatched had cost, from its cost layers."""
+
+    #: ``None`` when nobody knows the cost: never read it as zero.
+    value: Decimal | None
+    #: The currency of ``value``; ``None`` is the organization's own.
+    currency: str | None
+    #: The layers' own basis (``CostBasis``); ``unknown`` when any of them is.
+    cost_basis: str
+
+
 class ShelfContentsDTO(BaseModel):
     """What stands on one shelf, told the way a map of a whole floor needs it.
 
@@ -234,6 +245,9 @@ class StockMoveReferenceType(StrEnum):
       - ``document``        — document execution (receipt/delivery lines)
       - ``item``            — direct ``Item.quantity`` edit via
         ``_post_the_change_async``
+      - ``item_deletion``   — what a record held, leaving as it is deleted
+      - ``item_restore``    — the same stock coming back as it is restored
+        (for both, ``reference_id`` is the record)
       - ``adjustment``      — stock-take correction
       - ``maker_production``— maker production consumption and output
       - ``recipe_picking``  — ingredients taken for cooking, and put back when
@@ -273,6 +287,8 @@ class StockMoveReferenceType(StrEnum):
     OPENING_BALANCE = 'opening_balance'
     IMPORT = 'import'
     LOCATION_RELOCATION = 'location_relocation'
+    ITEM_DELETION = 'item_deletion'
+    ITEM_RESTORE = 'item_restore'
 
 
 class StockMoveDTO(BaseModel):

@@ -227,11 +227,14 @@ describe("DocumentApprovalsPage — paging, failure and empty queues", () => {
   });
 
   it("leads back to the documents from an empty queue", async () => {
+    // The label names the documents list, so the way out opens that list.
+    // /warehouse is the module's landing and redirects to History, a feed of
+    // movements rather than the list the label promises.
     queue([]);
     const user = userEvent.setup();
     renderPage();
     await user.click(screen.getByRole("button", { name: "Go to documents" }));
-    expect(m.navigate).toHaveBeenCalledWith("/warehouse");
+    expect(m.navigate).toHaveBeenCalledWith("/warehouse/all");
   });
 
   it("leads back to the documents when the account cannot decide", async () => {
@@ -243,6 +246,6 @@ describe("DocumentApprovalsPage — paging, failure and empty queues", () => {
       screen.getByText("Approving is not something your account can do"),
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Go to documents" }));
-    expect(m.navigate).toHaveBeenCalledWith("/warehouse");
+    expect(m.navigate).toHaveBeenCalledWith("/warehouse/all");
   });
 });

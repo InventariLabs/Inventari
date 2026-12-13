@@ -497,6 +497,21 @@ describe("ApprovalDecisionButtons", () => {
     expect(approve?.parentElement).toHaveClass("flex-wrap");
   });
 
+  it("gives the reason field its own width, so its buttons fit beside it", async () => {
+    // A column sized by its content is otherwise narrower than the field and
+    // the buttons together, and they wrap on a desktop. jsdom has no layout,
+    // so the classes are what is checkable here.
+    render(<ApprovalDecisionButtons approval={baseRequest} />, {
+      wrapper: createWrapper(),
+    });
+    fireEvent.click(screen.getByText("Reject"));
+    const input = await screen.findByPlaceholderText("Rejection reason");
+    const field = input.parentElement?.parentElement;
+
+    expect(field).toHaveClass("sm:w-64");
+    expect(field?.parentElement).toHaveClass("items-start");
+  });
+
   it("offers the decision to a delegated approver holding only read", async () => {
     // Naming someone on a stage hands them the decision — the server
     // says so in viewer_can_decide, and the buttons follow the verdict even

@@ -1,9 +1,9 @@
-import type { ReactNode } from "react";
+import { act, type ReactNode } from "react";
 import "@/modules/shopping_lists/module";
 import "@/modules/nutrition/module";
 import "@/modules/announcements/module";
 import { screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, it, expect } from "vitest";
+import { beforeAll, beforeEach, describe, it, expect } from "vitest";
 import { render } from "@/test/utils";
 import { withLanguage } from "@/test/mocks/i18n";
 import { DocumentDetailLinesCard } from "./DocumentDetailLinesCard";
@@ -15,6 +15,8 @@ import type {
 } from "@/modules/warehouse/types";
 import { documentLine, warehouseDocument } from "@/test/factories/documents";
 import * as modulesCtx from "@/contexts/ModulesContext";
+import "@/modules/stock_takes/module";
+import { formatDate } from "@/utils/formatters";
 import { moduleRegistry, slotComponent } from "@/lib/moduleRegistry";
 import type { SlotDataMap } from "@/lib/moduleRegistry";
 import { api } from "@/lib/api/client";
@@ -166,6 +168,19 @@ function renderCard(
     />,
   );
 }
+
+// The counting module puts a lazily loaded slot on every line. Left to finish
+// on its own it lands inside whichever test happens to run next, and the
+// console gate fails that one with "a suspended resource finished loading
+// inside a test" — so which test failed depended on how fast the machine
+// was. Render one card here, outside act, and wait for the import to settle.
+beforeAll(async () => {
+  const { unmount } = renderCard([line({})]);
+  await act(async () => {
+    await vi.dynamicImportSettled();
+  });
+  unmount();
+});
 
 describe("DocumentDetailLinesCard — a correction's line", () => {
   it("reads in stock terms, like the summary above it", () => {
@@ -964,5 +979,58 @@ describe("DocumentDetailLinesCard — what another module says about a line", ()
       { number: "C-9" },
     );
     put.mockRestore();
+  });
+});
+
+describe("DocumentDetailLinesCard — an adjustment's lines", () => {
+  beforeEach(() => {
+    serveLocations([{ id: "cold", name: "Cold room" }]);
+  });
+
+  it("tells each line's shelf and expiry date apart", async () => {
+    renderCard(
+      [
+        line({
+          target_location_id: "cold",
+          expiry_date: "2026-12-12",
+          quantity: "-1",
+          expected_quantity: "-1",
+        }),
+      ],
+      { type: "ADJUSTMENT", status: "COMPLETED" },
+    );
+
+    // Once in the table and once in the card.
+    expect(await screen.findAllByText("Location: Cold room")).toHaveLength(2);
+    expect(
+      screen.getAllByText(new RegExp(formatDate("2026-12-12"))),
+    ).toHaveLength(2);
+    expect(screen.queryByText(/2026-12-12/)).not.toBeInTheDocument();
+  });
+
+  it("names the reason picked at the count, from the stock take module", async () => {
+    vi.spyOn(modulesCtx, "useModules").mockReturnValue({
+      enabledModules: ["warehouse", "stock_takes"],
+      isModuleEnabled: () => true,
+      isLoading: false,
+      refreshModules: vi.fn(),
+      focusModule: null,
+      hiddenModules: [],
+    });
+
+    renderCard(
+      [
+        line({
+          meta_data: {
+            stock_takes: { discrepancy_reason_code: "DAMAGE" },
+          },
+        }),
+      ],
+      { type: "ADJUSTMENT", status: "COMPLETED" },
+    );
+
+    expect(
+      await screen.findAllByText("Reason for the difference: Damaged"),
+    ).toHaveLength(2);
   });
 });

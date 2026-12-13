@@ -11,7 +11,7 @@ import {
   PackageCheck,
   X,
 } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonVariants } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { QueryError } from "@/components/ui/QueryResult";
@@ -88,14 +88,31 @@ function pickedWithoutCarrier(rows: WorkItem[], ids: string[]): boolean {
   );
 }
 
-/** The start screen's heading: a greeting on a phone, the question on a desktop. */
+/**
+ * The start screen's heading: a greeting on a phone, the question on a desktop.
+ * An account with no tile to press is asked nothing and is told what the
+ * screen holds instead.
+ */
 function startHeading(
   t: TranslateFn,
   phone: boolean,
   firstName: string | undefined,
-): string {
-  if (!phone || !firstName) return t("start.title");
-  return t("start.phone.greeting", { name: firstName });
+  offersActions: boolean,
+): { title: string; subtitle: string } {
+  const question = offersActions
+    ? { title: t("start.title"), subtitle: t("start.subtitle") }
+    : {
+        title: t("start.readOnly.title"),
+        subtitle: t("start.readOnly.subtitle"),
+      };
+  if (!phone || !firstName) return question;
+  return { ...question, title: t("start.phone.greeting", { name: firstName }) };
+}
+
+/** Whether there is an action tile to press: the same two keys the tiles ask. */
+function useOffersStartActions(canWrite: boolean): boolean {
+  const canCount = useCanWrite("stock_takes");
+  return canWrite || canCount;
 }
 
 /** What a phone calls the list it is showing; the desktop names the queue once. */
@@ -367,6 +384,7 @@ export default function DocumentsTodoPage() {
   // A batch is released through the stock register, whose write key is the
   // items module's — not the documents grant this page answers to.
   const canWriteItems = useCanWrite("items");
+  const offersActions = useOffersStartActions(canWrite);
   const { isModuleEnabled } = useModules();
   const navigate = useNavigate();
   // A phone is one person's day rather than the whole floor's queue: a
@@ -419,7 +437,8 @@ export default function DocumentsTodoPage() {
     const approvals = approvalsEnabled ? (
       <Link
         to="/warehouse/approvals"
-        className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface-card px-3 py-1.5 text-sm font-medium text-on-secondary hover:bg-surface-raised"
+        // The height of the warehouse select beside it.
+        className={buttonVariants({ variant: "outline" })}
       >
         <Inbox size={16} aria-hidden="true" />
         {t("navigation.approvalsQueue")}
@@ -448,11 +467,10 @@ export default function DocumentsTodoPage() {
 
   useEffect(() => {
     setHeader({
-      title: startHeading(t, isPhone, firstName),
-      subtitle: t("start.subtitle"),
+      ...startHeading(t, isPhone, firstName, offersActions),
       actions: headerActions,
     });
-  }, [setHeader, t, headerActions, isPhone, firstName]);
+  }, [setHeader, t, headerActions, isPhone, firstName, offersActions]);
 
   // The server has narrowed the list to the filter already.
   const tasks = useMemo(() => data?.work_items.items ?? [], [data]);

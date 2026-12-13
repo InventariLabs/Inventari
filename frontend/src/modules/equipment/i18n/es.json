@@ -219,6 +219,7 @@
     "bulk_purged_one": "{{count}} activo eliminado permanentemente",
     "bulk_purged_other": "{{count}} activos eliminados permanentemente",
     "active_tab": "Activos",
+    "archived_on": "Archivado el {{date}}",
     "archived_tab": "Archivados",
     "no_archived": "Sin activos archivados",
     "no_archived_hint": "Los activos que archive aparecerán aquí. Archivar quita un activo de la lista; puede restaurarlo.",
@@ -346,6 +347,8 @@
     "restored": "Activo restaurado",
     "status_changed": "Estado cambiado a {{status}}",
     "status_change_failed": "Error al cambiar el estado",
+    "confirm_restore": "¿Restaurar este activo?",
+    "confirm_restore_named": "¿Restaurar {{name}}?",
     "confirm_restore_msg": "El activo volverá a su lista de activos.",
     "confirm_archive": "¿Archivar este activo?",
     "confirm_archive_msg": "El activo se moverá al archivo y se ocultará de la lista. Podrás restaurarlo más tarde.",
@@ -353,6 +356,7 @@
     "home_location": "Vuelve a {{name}}"
   },
   "models": {
+    "modelNumberLine": "Número de modelo: {{number}}",
     "title": "Modelos de equipo",
     "subtitle": "Plantillas de activos predefinidas para registrar activos rápidamente.",
     "select_model": "Seleccionar modelo (opcional)",
@@ -476,6 +480,7 @@
       "model": "Modelo",
       "purchaseDate": "Fecha de compra",
       "purchasePrice": "Precio de compra",
+      "purchasePriceCurrencyHint": "El precio guardado está en {{stored}}. Un precio introducido aquí se guarda en {{current}}: los importes no se convierten.",
       "warrantyUntil": "Garantía hasta",
       "image": "Imagen",
       "ramGb": "RAM (GB)",
@@ -493,10 +498,10 @@
       "notes": "Notas adicionales, información de asignación…"
     },
     "hints": {
-      "labelCode": "Pegue un código de una etiqueta QR impresa para vincularlo a este activo."
+      "labelCode": "Elija el código de la etiqueta QR impresa o genere uno nuevo para vincularlo a este activo."
     },
     "labels": {
-      "noLabel": "Sin etiqueta asignada",
+      "noLabel": "Elegir una etiqueta libre",
       "generateNew": "Generar nueva etiqueta",
       "searchPool": "Buscar etiquetas…",
       "emptyPool": "Sin etiquetas libres en el grupo",
@@ -539,12 +544,12 @@
       "item_name": "Nombre del activo",
       "item_barcode": "Código de barras del activo",
       "category_name": "Nombre de la categoría",
-      "serial_number": "Número de serie (de meta_data.equipment)",
-      "asset_tag": "Etiqueta de inventario (de meta_data.equipment)",
-      "manufacturer": "Fabricante (de meta_data.equipment)",
-      "model": "Modelo (de meta_data.equipment)",
+      "serial_number": "Número de serie",
+      "asset_tag": "Etiqueta de inventario",
+      "manufacturer": "Fabricante",
+      "model": "Modelo",
       "manufacturer_model": "Fabricante y modelo como un solo valor, para la fila que los une; la mitad que nadie anotó se omite en lugar de imprimirse como un guion",
-      "custom_field": "Un campo personalizado de la categoría del activo, por su clave, leído de meta_data.equipment — las claves que esta organización puede usar aparecen en la lista de marcadores",
+      "custom_field": "Un campo personalizado de la categoría del activo, por su clave — las claves que su organización puede usar aparecen en esta lista",
       "checkout_location_name": "Ubicación a la que se entregó el activo; vacía cuando la entrega fue a una persona",
       "assigned_to_name": "Persona que recibe el activo",
       "assigned_to_email": "Correo de la persona que recibe el activo",
@@ -584,7 +589,7 @@
     "holding_other": "{{count}} registros aquí",
     "cannotDeleteHolding_one": "No se puede eliminar: hay 1 registro aquí. Muévelo primero.",
     "cannotDeleteHolding_other": "No se puede eliminar: hay {{count}} registros aquí. Muévelos primero.",
-    "holdingHereAndBelow": "{{here}} aquí · {{below}} más abajo",
+    "holdingHereAndBelow": "{{here}} aquí · {{below}} con las ubicaciones de dentro",
     "holdingTotal_one": "1 registro aquí en total",
     "holdingTotal_other": "{{count}} registros aquí en total",
     "view_assets": "Ver los activos guardados en esta ubicación"
@@ -596,8 +601,8 @@
     "confirmDelete": "¿Eliminar categoría \"{{name}}\"?",
     "confirmDeleteFields_one": "Esto elimina de forma permanente su {{count}} definición de campo.",
     "confirmDeleteFields_other": "Esto elimina de forma permanente sus {{count}} definiciones de campo.",
-    "confirmDeleteBlocked_one": "{{count}} activo está archivado en ella, así que no se puede eliminar hasta moverlo a otra categoría.",
-    "confirmDeleteBlocked_other": "{{count}} activos están archivados en ella, así que no se puede eliminar hasta moverlos a otra categoría.",
+    "confirmDeleteBlocked_one": "{{count}} activo está archivado en \"{{name}}\", así que la categoría no se puede eliminar hasta moverlo a otra.",
+    "confirmDeleteBlocked_other": "{{count}} activos están archivados en \"{{name}}\", así que la categoría no se puede eliminar hasta moverlos a otra.",
     "add": "Añadir categoría",
     "empty": "Aún no hay categorías de equipos",
     "emptyDescription": "Cree la primera categoría para agrupar los equipos por tipo.",
@@ -759,6 +764,7 @@
       "withoutEmail_one": "{{count}} activo está asignado sin dirección de correo; su titular no será consultado.",
       "withoutEmail_other": "{{count}} activos están asignados sin dirección de correo; sus titulares no serán consultados."
     },
+    "missingFields": "Para crearla, complete: {{fields}}.",
     "createSubtitle": "Los asignados confirman los activos que tienen.",
     "searchPlaceholder": "Buscar atestaciones…",
     "parametersTitle": "Ajustes de la atestación",
@@ -844,6 +850,7 @@
     "downloadFailed": "Error al descargar la etiqueta QR"
   },
   "bulk": {
+    "needsSerials": "Añade al menos un número de serie para crear activos.",
     "title": "Números de serie",
     "pasteTab": "Pegar lista",
     "generateTab": "Generar",

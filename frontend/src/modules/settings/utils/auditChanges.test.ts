@@ -1949,3 +1949,97 @@ describe("the journal reads coded values in words", () => {
     expect(change.to).toBe(plCommon.settings.audit.fieldDefinitions.reordered);
   });
 });
+
+describe("a price in the journal", () => {
+  it("is written with the currency the entry carries", () => {
+    const [price, ...rest] = auditChanges(
+      {
+        before: { purchase_price: "1200.000000", currency: "EUR" },
+        after: { purchase_price: "950.500000", currency: "EUR" },
+      },
+      "UPDATE",
+    );
+
+    expect(price.from).toContain("€");
+    expect(price.from).toContain("1,200.00");
+    expect(price.to).toContain("950.50");
+    // The currency did not move, so it is not a line of its own.
+    expect(rest).toEqual([]);
+  });
+
+  it("stays a bare number in an entry written without a currency", () => {
+    const [price] = auditChanges(
+      {
+        before: { purchase_price: "10.500000" },
+        after: { purchase_price: "12.500000" },
+      },
+      "UPDATE",
+    );
+
+    expect(price.to).not.toMatch(/[€$£]/);
+  });
+});
+
+describe("a quantity and a typed price in the journal", () => {
+  it("carries the unit the entry names, on both sides of a change", () => {
+    const [quantity, ...rest] = auditChanges(
+      {
+        before: { quantity: "1.000" },
+        after: { quantity: "0.600" },
+        quantity_unit: "kg",
+      },
+      "QUANTITY_CHANGE",
+      undefined,
+      t,
+    );
+
+    expect(quantity.from).toBe("1 kg");
+    expect(quantity.to).toBe("0.6 kg");
+    // The unit is read with the figure, not as a line of its own.
+    expect(rest).toEqual([]);
+  });
+
+  it("carries the unit of a run's planned quantity", () => {
+    const changes = auditChanges(
+      { status: "DRAFT", planned_qty: "2.000", quantity_unit: "kg" },
+      "CREATE",
+      undefined,
+      t,
+    );
+
+    expect(changes.map((change) => change.to)).toEqual(["DRAFT", "2 kg"]);
+  });
+
+  it("carries the unit of an ingredient's quantity per batch", () => {
+    const changes = auditChanges(
+      {
+        before: { qty_per_batch: "0.2000" },
+        after: { qty_per_batch: "99.0000" },
+        quantity_unit: "kg",
+      },
+      "UPDATE",
+      undefined,
+      t,
+    );
+
+    expect([changes[0].from, changes[0].to]).toEqual(["0.2 kg", "99 kg"]);
+  });
+
+  it("writes a typed price as money per unit", () => {
+    const changes = auditChanges(
+      {
+        typed_unit_price_before: null,
+        typed_unit_price_after: "0.026700",
+        price_currency: "EUR",
+        price_unit: "g",
+      },
+      "UPDATE",
+      undefined,
+      t,
+    );
+
+    expect(changes).toEqual([
+      { path: "typed_unit_price_after", from: null, to: "€0.0267 / g" },
+    ]);
+  });
+});

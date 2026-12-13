@@ -167,16 +167,28 @@ export function RecipeImportManager({
     setImportJson(
       JSON.stringify(
         {
-          name: "Example Recipe",
-          description: "A sample recipe showing the import format",
-          instructions: "Mix all ingredients and bake at 180°C.",
+          name: t("recipes:import_export.example.name"),
+          description: t("recipes:import_export.example.description"),
+          instructions: t("recipes:import_export.example.instructions"),
           servings: 4,
           prep_time_minutes: 30,
-          tags: ["example"],
+          tags: [t("recipes:import_export.example.tag")],
           ingredients: [
-            { name: "Flour", quantity: 300, uom: "g" },
-            { name: "Eggs", quantity: 2, uom: "pcs" },
-            { name: "Milk", quantity: 0.5, uom: "l" },
+            {
+              name: t("recipes:import_export.example.flour"),
+              quantity: 300,
+              uom: "g",
+            },
+            {
+              name: t("recipes:import_export.example.eggs"),
+              quantity: 2,
+              uom: "pcs",
+            },
+            {
+              name: t("recipes:import_export.example.milk"),
+              quantity: 0.5,
+              uom: "l",
+            },
           ],
         },
         null,

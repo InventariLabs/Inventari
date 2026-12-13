@@ -72,7 +72,7 @@ function ListProgress({
       >
         {list.name}
       </Link>
-      <div className="order-last basis-full sm:order-none sm:basis-0 sm:flex-1">
+      <div className="order-last basis-full sm:order-none sm:max-w-sm sm:basis-0 sm:flex-1">
         <CompositionBar
           count={bought}
           maxCount={total}

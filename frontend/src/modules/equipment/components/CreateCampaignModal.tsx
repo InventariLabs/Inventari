@@ -1,6 +1,8 @@
-import { useState, useMemo } from "react";
+import { useId, useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { Link } from "react-router-dom";
+import { CheckCheck } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -32,10 +34,31 @@ import type {
 import { useOrganizationTimezone } from "@/hooks/useOrganizationTimezone";
 import { instantInsideDay, todayInZone } from "@/utils/zonedDay";
 
+/** What still stands between the form and its button, by the fields' labels. */
+function missingFields(
+  t: TFunction<"equipment">,
+  form: {
+    name: string;
+    deadline: string;
+    scopeType: ScopeType;
+    scopeFilterId: string;
+  },
+) {
+  const unpicked = (scope: ScopeType) =>
+    form.scopeType === scope && !form.scopeFilterId;
+  return [
+    !form.name.trim() && t("attestation.name"),
+    unpicked("STORAGE") && t("attestation.scope.storagePlaceholder"),
+    unpicked("CATEGORY") && t("attestation.scope.categoryPlaceholder"),
+    !form.deadline && t("attestation.deadline"),
+  ].filter(Boolean);
+}
+
 // Campaign creation with a recipient scope picker, on ui/Dialog.
 export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation("equipment");
   const createMutation = useCreateCampaign();
+  const missingId = useId();
   // An attestation is a request that travels by mail. The invitations screen
   // reads `can_send_email` and says when there is none; this dialog offers
   // subject lines and reminders, so it owes the reader the same sentence
@@ -121,26 +144,35 @@ export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
     return [];
   }, [scopeType, categories, t]);
 
+  const missing = missingFields(t, {
+    name,
+    deadline,
+    scopeType,
+    scopeFilterId,
+  });
+
   // ui/Dialog rather than a fixed z-[100] overlay.
   return (
     <Dialog open onOpenChange={(open) => !open && discard.requestClose()}>
-      <DialogContent className="w-full max-w-md sm:max-w-lg lg:max-w-xl gap-0 p-0 rounded-T-3xl sm:rounded-2xl max-h-[90vh] flex flex-col overflow-hidden">
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 space-y-4 pt-3">
-          <DialogHeader>
-            <DialogTitle>
-              {t("attestation.createTitle", "New attestation")}
-            </DialogTitle>
-            {/* What happens, not how it travels: true with mail and without.
-                It does not promise "Send an attestation request" above the
-                warning that nothing is sent; the warning below says
-                how the links reach people when there is no mail. */}
-            <DialogDescription>
-              {t(
-                "attestation.createSubtitle",
-                "Assignees in scope confirm the assets they hold.",
-              )}
-            </DialogDescription>
-          </DialogHeader>
+      <DialogContent className="w-full max-w-md sm:max-w-lg lg:max-w-xl gap-0 p-0 rounded-t-3xl sm:rounded-2xl max-h-[90vh] flex flex-col overflow-hidden">
+        <DialogHeader className="flex flex-row items-center gap-3 border-b border-border py-4 pl-5 pr-12 text-left">
+          <CheckCheck size={18} className="shrink-0 text-primary-500" />
+          <DialogTitle className="font-semibold text-on">
+            {t("attestation.createTitle", "New attestation")}
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 space-y-4 pt-4">
+          {/* What happens, not how it travels: true with mail and without.
+              It does not promise "Send an attestation request" above the
+              warning that nothing is sent; the warning below says
+              how the links reach people when there is no mail. */}
+          <DialogDescription>
+            {t(
+              "attestation.createSubtitle",
+              "Assignees in scope confirm the assets they hold.",
+            )}
+          </DialogDescription>
 
           {/* Every field is labelled by its own control (§2.10), never by a
               `<label>` hand-rolled beside it: one form keeps one label style
@@ -251,27 +283,32 @@ export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
               presets={["plus1Week", "plus1Month"]}
             />
 
-            <Input
-              label={t(
-                "attestation.reminderDays",
-                "Reminder (days before deadline)",
-              )}
-              type="number"
-              min={0}
-              max={30}
-              value={reminderDays}
-              onChange={(e) => setReminderDays(e.target.value)}
-            />
+            {/* Both shape a message: with no mail there is none to shape. */}
+            {canSendEmail && (
+              <>
+                <Input
+                  label={t(
+                    "attestation.reminderDays",
+                    "Reminder (days before deadline)",
+                  )}
+                  type="number"
+                  min={0}
+                  max={30}
+                  value={reminderDays}
+                  onChange={(e) => setReminderDays(e.target.value)}
+                />
 
-            <Input
-              label={t("attestation.emailSubject", "Custom Email Subject")}
-              value={emailSubject}
-              onChange={(e) => setEmailSubject(e.target.value)}
-              placeholder={t(
-                "attestation.emailSubjectPlaceholder",
-                "Asset attestation required",
-              )}
-            />
+                <Input
+                  label={t("attestation.emailSubject", "Custom Email Subject")}
+                  value={emailSubject}
+                  onChange={(e) => setEmailSubject(e.target.value)}
+                  placeholder={t(
+                    "attestation.emailSubjectPlaceholder",
+                    "Asset attestation required",
+                  )}
+                />
+              </>
+            )}
 
             {!canSendEmail && (
               <p className="text-xs text-on-muted">
@@ -286,18 +323,20 @@ export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
             )}
           </div>
 
+          {missing.length > 0 && (
+            <p id={missingId} className="text-xs text-on-secondary">
+              {t("attestation.missingFields", { fields: missing.join(", ") })}
+            </p>
+          )}
+
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="outline" onClick={discard.requestClose}>
               {t("common.cancel", "Cancel")}
             </Button>
             <Button
               onClick={handleSubmit}
-              disabled={
-                !name.trim() ||
-                !deadline ||
-                (scopeType !== "ALL" && !scopeFilterId) ||
-                createMutation.isPending
-              }
+              aria-describedby={missing.length > 0 ? missingId : undefined}
+              disabled={missing.length > 0 || createMutation.isPending}
             >
               {createMutation.isPending
                 ? t("common.saving", "Saving...")

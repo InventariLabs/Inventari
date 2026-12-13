@@ -59,6 +59,7 @@ _UNDO_STOCK_KEYS: frozenset[str] = frozenset(
         'document_correction_would_go_negative',
         'document_insufficient_stock',
         'document_insufficient_stock_record_elsewhere',
+        'document_insufficient_stock_record_on_a_module_place',
         'document_return_quantity_exceeds_left',
         'transfer_more_than_the_record_holds',
     }
@@ -646,7 +647,9 @@ async def record_count_differences(
                 done_quantity=difference.quantity_delta,
                 uom_id=difference.uom_id,
                 batch_number=difference.batch_number,
+                expiry_date=difference.expiry_date,
                 notes=difference.notes,
+                meta_data=difference.meta_data,
                 line_number=number,
                 target_location_id=difference.location_id or location_id,
             )

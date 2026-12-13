@@ -113,4 +113,26 @@ describe("SettingsGeneralSection", () => {
     expect(await screen.findByTestId("module-data-toggle")).toBeInTheDocument();
     expect(scrollSpy).not.toHaveBeenCalled();
   });
+
+  it("offers one retry, not one per card, when the organization cannot be read", async () => {
+    const down = () => new HttpResponse(null, { status: 500 });
+    server.use(
+      http.get("*/organizations/my", down),
+      http.get("*/organizations/my/members", down),
+      http.get("*/auth/registration-requests", down),
+      http.get("*/organizations/my/invitations", down),
+    );
+
+    renderSection("/settings");
+
+    expect(
+      await screen.findByText("Could not load the organization"),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("module-data-toggle")).toBeNull();
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole("button", { name: /try again|retry/i }),
+      ).toHaveLength(1),
+    );
+  });
 });

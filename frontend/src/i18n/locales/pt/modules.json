@@ -43,6 +43,10 @@
       "name": "Aluguéis",
       "description": "Reserve equipamentos para um período, entregue e receba de volta."
     },
+    "sales": {
+      "name": "Vendas",
+      "description": "Ofertas e pedidos que reservam a mercadoria por uma saída, preços de clientes, envios parciais e pagamentos."
+    },
     "example_widgets": {
       "name": "Widgets de exemplo",
       "description": "Módulo de referência que demonstra os padrões de módulos do Inventari: gerencie widgets simples com nome, cor e quantidade."
@@ -97,7 +101,7 @@
     }
   },
   "config": {
-    "connectionsDescription": "Conjunto de conexões de LLM compartilhado entre os módulos. Vincule uma a cada finalidade abaixo.",
+    "connectionsDescription": "Conexões de IA que todos os módulos podem usar. Vincule uma a cada finalidade abaixo.",
     "addConnection": "Adicionar conexão",
     "editConnection": "Editar conexão",
     "editConnectionNamed": "Editar conexão {{name}}",
@@ -108,7 +112,7 @@
     "cancel": "Cancelar",
     "save": "Salvar",
     "saving": "Salvando…",
-    "formDescription": "Configure um endpoint de LLM. O conjunto é compartilhado por todos os recursos de IA.",
+    "formDescription": "Informe onde o modelo de IA roda e como acessá-lo. Todos os recursos de IA podem usar esta conexão.",
     "fieldName": "Nome",
     "fieldNamePlaceholder": "ex.: Modelo principal",
     "fieldProvider": "Provedor",

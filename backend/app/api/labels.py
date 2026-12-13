@@ -7,6 +7,7 @@ from fastapi.responses import Response, StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
+from app.core.barcode import normalize_product_code
 from app.core.contracts import (
     LabelPoolCreateDTO,
     LabelScanDTO,
@@ -33,7 +34,7 @@ from app.core.exceptions import (
 )
 from app.core.limiter import limiter
 from app.core.public_api import core_api
-from app.core.scan_registry import scan_registry
+from app.core.scan_registry import extract_scan_code, scan_registry
 from app.i18n.service import get_current_lang, get_error_message
 from app.schemas._common import LabelUnassignResponse
 from app.schemas.item import Item as ItemSchema
@@ -258,10 +259,15 @@ async def scan_label(
     # Nothing resolved the code. The product provider tries every code as a
     # barcode or SKU, so even a label-shaped miss is "nothing matched" rather
     # than "a label that does not exist" — and the screens offer the search.
+    # `product_code` answers what a product would save this as, or null when
+    # no product can carry it (a long web address, a character the scanner
+    # refuses): the add offer reads it, so it is never made for a save that
+    # would then refuse the code.
     raise AppException(
         status_code=404,
         code='SCAN_UNRECOGNIZED',
         message=get_error_message('scan_unrecognized', get_current_lang()),
+        extra={'product_code': normalize_product_code(extract_scan_code(input_code))},
     )
 
 
@@ -320,7 +326,7 @@ async def assign_label_to_existing_item(
     return assigned
 
 
-@router.post('/scan/{short_code}/assign', response_model=ItemSchema)
+@router.post('/scan/{short_code:path}/assign', response_model=ItemSchema)
 @map_service_errors
 async def assign_label_to_item(
     short_code: str,

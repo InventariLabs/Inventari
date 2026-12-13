@@ -188,6 +188,29 @@ describe("DocumentProfileSettingsPage — a profile that failed", () => {
     expect(await screen.findByText("Over-receipt tolerance (%)")).toBeVisible();
     expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
   });
+
+  it("speaks once when the receiving options cannot be read either", async () => {
+    let settingsReads = 0;
+    const down = () => new HttpResponse(null, { status: 500 });
+    server.use(
+      http.get("*/warehouse/profile", down),
+      http.get("*/modules/warehouse/settings", () => {
+        settingsReads += 1;
+        return down();
+      }),
+    );
+    renderPage();
+
+    expect(
+      await screen.findByText("Failed to load document format settings"),
+    ).toBeVisible();
+    await waitFor(() => expect(settingsReads).toBeGreaterThan(0));
+    await waitFor(() =>
+      expect(screen.getAllByRole("button", { name: "Try again" })).toHaveLength(
+        1,
+      ),
+    );
+  });
 });
 
 describe("DocumentProfileSettingsPage — one Settings screen", () => {
@@ -942,14 +965,12 @@ describe("DocumentProfileSettingsPage — after the one-Save rework", () => {
     ).not.toHaveTextContent(/not saved/i);
   });
 
-  it("brings the tab a ?section= link opens on into view", async () => {
-    const scrollIntoView = vi.fn();
-    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+  it("shows every section's tab at once on a phone", async () => {
     renderPage(vi.fn(), "/?section=numbering");
     await screen.findByDisplayValue(profile.numbering_format);
 
-    await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
-    const target = scrollIntoView.mock.instances.at(-1) as HTMLElement;
-    expect(target).toHaveTextContent("Numbering and prices");
+    // jsdom lays nothing out: the class is what breaks the row onto lines
+    // instead of letting it run off the screen.
+    expect(screen.getByRole("tablist")).toHaveClass("flex-wrap");
   });
 });

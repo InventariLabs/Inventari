@@ -340,6 +340,23 @@ describe("ItemTable — low stock speaks in a word", () => {
     expect(screen.getByText("Low")).toBeInTheDocument();
   });
 
+  it("stands before the figure, which keeps the column's right edge", () => {
+    render(
+      <ItemTable
+        {...baseProps}
+        items={[makeItem("1", { quantity: "1", min_quantity: 2 })]}
+      />,
+    );
+
+    const badge = screen.getByText("Low");
+    const cell = badge.closest("td") as HTMLElement;
+    const figure = within(cell).getByText("1");
+
+    expect(
+      badge.compareDocumentPosition(figure) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("carries no signal when the threshold is set but met", () => {
     const { container } = render(
       <ItemTable
@@ -625,6 +642,39 @@ describe("ItemTable — the storage cell is one click target", () => {
     );
 
     expect(screen.getByText("Stoisko · at Lipowa")).toBeVisible();
+    // Room for the partner's name, so it does not stack a word to a line.
+    expect(screen.getByRole("link", { name: /Stoisko/ })).toHaveClass(
+      "min-w-56",
+    );
+  });
+
+  it("keeps a long partner name to two lines, and the whole name in the title", () => {
+    // QA: "Stoisko · u partnera <long name>" wrapped to five lines at 1920 px
+    // and seven at 1440 px, pushing the row apart. The tooltip still names the
+    // partner in full.
+    const partner = "Jogurt naturalny QA Sp. z o.o. oddział w Białymstoku";
+    render(
+      <ItemTable
+        {...baseProps}
+        storages={[
+          makeStorageSummary({ id: "site", name: "Magazyn" }),
+          makeStorageSummary({
+            id: "stall",
+            name: "Stoisko",
+            parent_id: "site",
+            at_partner_name: partner,
+          }),
+        ]}
+        items={[makeItem("1", { location_id: "stall" })]}
+      />,
+    );
+
+    const leaf = screen.getByText(`Stoisko · at ${partner}`);
+    expect(leaf).toHaveClass("line-clamp-2");
+    expect(screen.getByRole("link", { name: /Stoisko/ })).toHaveAttribute(
+      "title",
+      `Magazyn › Stoisko · at ${partner}`,
+    );
   });
 
   it("prints the leaf of a long path uncut, whatever the cell's width", () => {
@@ -658,6 +708,15 @@ describe("ItemTable — the storage cell is one click target", () => {
     expect(screen.getByText("Pantry Building › Dry Goods").className).toContain(
       "truncate",
     );
+  });
+
+  it("gives a long product name two lines of whatever room the column has", () => {
+    renderWithStorage();
+
+    const name = screen.getByTestId("item-name");
+    expect(name).toHaveClass("line-clamp-2");
+    expect(name).not.toHaveClass("truncate");
+    expect(name.closest("div.min-w-0")).not.toHaveClass("max-w-xs");
   });
 
   it("reads as a link before anyone hovers it", () => {
@@ -987,6 +1046,20 @@ describe("ItemTable — row actions carry their words", () => {
 });
 
 describe("ItemTable — an account that cannot write", () => {
+  it("offers no rows to select, as nothing could be done with them", () => {
+    render(
+      <ItemTable {...baseProps} canWrite={false} items={[makeItem("1")]} />,
+    );
+
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(document.querySelectorAll("colgroup col")).toHaveLength(
+      document.querySelectorAll("thead th").length,
+    );
+    expect(document.querySelectorAll("tbody td")).toHaveLength(
+      document.querySelectorAll("thead th").length,
+    );
+  });
+
   it("shows the quantity but offers no stock alert", () => {
     render(
       <ItemTable

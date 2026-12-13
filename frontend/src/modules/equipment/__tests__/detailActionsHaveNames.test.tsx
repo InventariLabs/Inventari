@@ -50,6 +50,20 @@ describe("icon controls on the asset detail header", () => {
     expect(screen.getByRole("button", { name: "Archive" })).toBeInTheDocument();
   });
 
+  it("writes each action's word on a phone, where no tooltip opens", () => {
+    renderActions();
+
+    const controls = [
+      [screen.getByRole("button", { name: "Change status" }), "Change status"],
+      [screen.getByRole("link", { name: "Edit asset" }), "Edit"],
+      [screen.getByRole("button", { name: "Retire" }), "Retire"],
+      [screen.getByRole("button", { name: "Archive" }), "Archive"],
+    ] as const;
+    for (const [control, word] of controls) {
+      expect(control).toHaveTextContent(word);
+    }
+  });
+
   it("says why retiring is unavailable, on the screen and in the name", () => {
     renderActions({
       status: "DEPLOYED",

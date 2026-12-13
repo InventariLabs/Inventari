@@ -63,7 +63,7 @@ const EQUIPMENT = {
   usage: "internal",
 };
 
-/** An untagged place equipment already stands in — the union's second half. */
+/** A shared warehouse place: untagged, and holding no equipment record yet. */
 const UNTAGGED = {
   id: "plain-warehouse",
   name: "Main Warehouse",
@@ -86,16 +86,20 @@ const FOOD = {
 function storagesHandler() {
   return http.get("/api/v1/locations", ({ request }) => {
     const params = new URL(request.url).searchParams;
-    // The module's own shelves, the union the API resolves for a module
-    // screen. Everything else (a naming list, or the bare call this test
-    // exists to catch) is answered with the whole organization.
-    return HttpResponse.json(
-      onePage(
-        params.get("module_scope") === "equipment"
-          ? [EQUIPMENT, UNTAGGED]
-          : [FOOD, EQUIPMENT, UNTAGGED],
-      ),
-    );
+    // What the endpoint resolves for a module screen: its own shelves, plus
+    // the untagged places when the picker asks for them. Everything else (a
+    // naming list, or the bare call this test exists to catch) is answered
+    // with the whole organization.
+    if (params.get("module_scope") === "equipment") {
+      return HttpResponse.json(
+        onePage(
+          params.get("include_universal") === "true"
+            ? [EQUIPMENT, UNTAGGED]
+            : [EQUIPMENT],
+        ),
+      );
+    }
+    return HttpResponse.json(onePage([FOOD, EQUIPMENT, UNTAGGED]));
   });
 }
 
@@ -188,6 +192,21 @@ describe("Bulk edit — the location picker offers the module's own shelves", ()
 
     expect(await screen.findByText("Server Rack A")).toBeInTheDocument();
     // The whole point: a food location is not a place equipment may be sent.
+    expect(screen.queryByText("Chest Freezer")).not.toBeInTheDocument();
+  });
+
+  it("offers a shared warehouse place, which holds no asset yet", async () => {
+    // A refused document says to move its record to a warehouse shelf first.
+    // The picker has to offer that shelf before any asset stands there, or
+    // the advice is a dead end.
+    const user = userEvent.setup();
+    renderList();
+    await selectAll();
+    const dialog = await openBulkDialog(/^location$/i);
+
+    await user.click(within(dialog).getByRole("combobox"));
+
+    expect(await screen.findByText("Main Warehouse")).toBeInTheDocument();
     expect(screen.queryByText("Chest Freezer")).not.toBeInTheDocument();
   });
 

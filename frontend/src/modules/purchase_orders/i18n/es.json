@@ -10,7 +10,10 @@
     "templates": "Plantillas",
     "settings": "Configuración",
     "pricelist": "Precios de proveedores",
-    "reorderRules": "Reglas de reposición"
+    "reorderRules": "Reglas de reposición",
+    "purchaseOrdersShort": "Órdenes",
+    "pricelistShort": "Precios",
+    "reorderRulesShort": "Reposición"
   },
   "createOrder": "Crear pedido",
   "guardName": "El formulario de pedido",
@@ -82,7 +85,7 @@
     "selectPartner": "Seleccionar proveedor…",
     "searchPartner": "Buscar proveedores…",
     "noPartnersFound": "No se encontraron proveedores",
-    "createNewPartner": "+ Crear nuevo socio",
+    "createNewPartner": "Crear nuevo socio",
     "scheduledDate": "Fecha programada",
     "currency": "Moneda",
     "currencyPlaceholder": "Seleccionar moneda",

@@ -73,6 +73,24 @@ describe("LineQuantityStepper", () => {
     );
   });
 
+  it("keeps the buttons on the field's line when it has an error to show", () => {
+    render(
+      <LineQuantityStepper
+        value={9}
+        onChange={() => {}}
+        label="Quantity"
+        error="Only 5 can be returned"
+      />,
+    );
+
+    // jsdom lays nothing out, so the classes that hold the line are pinned:
+    // the row aligns to the field, and the sentence takes the field's width
+    // instead of widening it.
+    const alert = screen.getByRole("alert");
+    expect(alert.parentElement?.parentElement).toHaveClass("items-start");
+    expect(alert.parentElement?.className).toContain("[&>[role=alert]]:w-0");
+  });
+
   it("names the field and both buttons", () => {
     render(
       <LineQuantityStepper value={0} onChange={vi.fn()} label="Quantity" />,

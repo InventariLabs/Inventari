@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import type { PartnerOption } from "@/hooks/usePartnerPicker";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 import { useDocumentReference } from "@/modules/warehouse/lib/documentReference";
+import { documentTitle } from "@/modules/warehouse/lib/documentTitle";
 import {
   documentApprover,
   documentConfirmation,
@@ -102,6 +103,16 @@ function offersPartnerPicker(doc: WarehouseDocument, isDraft: boolean) {
   );
 }
 
+/** An adjustment moves nothing to its place: it corrects what stands there. */
+function targetLabel(
+  doc: WarehouseDocument,
+  t: (key: string, options?: Record<string, unknown>) => string,
+): string {
+  return doc.type === "ADJUSTMENT"
+    ? t("warehouse:fields.location")
+    : t("warehouse:fields.targetLocation");
+}
+
 /** Who wrote the document down, falling back to the id for a record that
  * carries no name (the account was deleted, or predates the name lookup). */
 function creatorName(doc: WarehouseDocument): string {
@@ -134,6 +145,38 @@ function ReturnOfReference({
         {doc.return_of_number ?? doc.return_of_id}
         <ArrowUpRight size={13} />
       </Link>
+    </div>
+  );
+}
+
+/** The returns raised against this document, each a link to it. A draft
+ * return is listed too, under the name a draft goes by. */
+function ReturnsReference({
+  doc,
+  t,
+}: {
+  doc: WarehouseDocument;
+  t: (key: string, options?: Record<string, unknown>) => string;
+}) {
+  const returns = doc.returns ?? [];
+  if (returns.length === 0) return null;
+  return (
+    <div>
+      <p className="text-xs text-on-muted mb-0.5">
+        {t("warehouse:returns.listed")}
+      </p>
+      <div className="flex flex-wrap gap-x-3">
+        {returns.map((returned) => (
+          <Link
+            key={returned.id}
+            to={`/warehouse/documents/${returned.id}`}
+            className="inline-flex min-h-6 items-center gap-1 text-sm text-on-primary hover:underline"
+          >
+            {documentTitle(t, returned)}
+            <ArrowUpRight size={13} />
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }
@@ -345,7 +388,7 @@ export function DocumentMetadataGrid({
         {doc.target_location_name && (
           <div>
             <p className="text-xs text-on-muted mb-0.5">
-              {t("warehouse:fields.targetLocation")}
+              {targetLabel(doc, t)}
             </p>
             <p className="text-on break-words">{doc.target_location_name}</p>
           </div>
@@ -404,7 +447,10 @@ export function DocumentMetadataGrid({
           <div>
             <p className="text-xs text-on-muted mb-0.5">
               {t("warehouse:backorder.createdBanner", {
-                number: doc.generated_backorder_number ?? "",
+                number: documentTitle(t, {
+                  number: doc.generated_backorder_number ?? "",
+                  type: doc.type,
+                }),
               })}
             </p>
             <Link
@@ -417,6 +463,7 @@ export function DocumentMetadataGrid({
           </div>
         )}
         <ReturnOfReference doc={doc} t={t} />
+        <ReturnsReference doc={doc} t={t} />
         <ReversedByReference doc={doc} t={t} />
         {reason && (
           <div>

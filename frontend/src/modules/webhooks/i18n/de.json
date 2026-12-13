@@ -1,23 +1,23 @@
 {
   "title": "Webhooks",
-  "subtitle": "Ausgehende HTTP-Benachrichtigungen über Ereignisse in Ihrem Arbeitsbereich.",
+  "subtitle": "Ausgehende HTTP-Benachrichtigungen über Ereignisse in Ihrer Organisation.",
   "addWebhook": "Webhook hinzufügen",
   "noWebhooks": "Keine Webhooks konfiguriert",
   "noWebhooksDescription": "Fügen Sie einen Webhook hinzu, um HTTP-Benachrichtigungen bei Ereignissen zu senden.",
   "inactive": "Inaktiv",
-  "inactiveCircuitBreaker": "Inaktiv (Sicherung)",
+  "inactiveCircuitBreaker": "Nach Fehlern abgeschaltet",
   "inactiveModuleDisabled": "Inaktiv (Modul deaktiviert)",
   "unknownEvents": "Unbekannte Ereignisnamen",
   "failuresSinceSuccess_one": "1 fehlgeschlagene Zustellung seit der letzten erfolgreichen.",
   "failuresSinceSuccess_other": "{{count}} fehlgeschlagene Zustellungen seit der letzten erfolgreichen.",
   "consecutiveFailures": "Aufeinanderfolgende Fehler",
   "test": "Test",
-  "testHint": "Sendet jetzt ein Beispielereignis. Ein fehlgeschlagener Test zählt wie eine echte Zustellung zum Schwellenwert des Sicherungsschalters.",
+  "testHint": "„Test“ sendet jetzt ein Beispielereignis. Ein fehlgeschlagener Test zählt wie eine echte Zustellung für das automatische Abschalten.",
   "reactivate": "Reaktivieren",
   "thresholdLink": "Fehlerschwelle einstellen",
   "delete": "Löschen",
   "edit": "Bearbeiten",
-  "logs": "Zustellprotokolle",
+  "logs": "Zustellprotokoll",
   "form": {
     "titleCreate": "Webhook hinzufügen",
     "titleEdit": "Webhook bearbeiten",
@@ -27,6 +27,10 @@
     "secret": "Secret (HMAC-SHA256)",
     "secretPlaceholder": "Leer lassen für keine Signierung",
     "secretMasked": "Secret ist gesetzt (leer lassen zum Beibehalten oder neuen Wert eingeben)",
+    "generateSecret": "Geheimnis erzeugen",
+    "copySecret": "Geheimnis kopieren",
+    "secretCopied": "Geheimnis kopiert",
+    "secretGenerated": "Jetzt beim Empfänger eintragen: Nach dem Speichern wird es nicht mehr angezeigt.",
     "httpMethod": "HTTP-Methode",
     "eventTypes": "Ereignistypen",
     "eventTypesPlaceholder": "Ereignisse zum Abonnieren auswählen",
@@ -45,7 +49,7 @@
     "eventsSelected_other": "({{count}} ausgewählt)"
   },
   "delivery": {
-    "title": "Zustellprotokolle",
+    "title": "Zustellprotokoll",
     "empty": "Noch keine Zustellungen",
     "error": "Fehler",
     "success": "Erfolg",
@@ -63,7 +67,7 @@
     "abandonedByAppAnswered": "Von Inventari abgebrochen — nach der Antwort des Ziels wurde nicht mehr wiederholt",
     "deliveryId": "Zustellungs-ID",
     "abandon": {
-      "circuitBreaker": "Der Schutzschalter hat diesen Endpunkt nach wiederholten Fehlern abgeschaltet.",
+      "circuitBreaker": "Dieser Endpunkt wurde nach wiederholten Fehlern automatisch abgeschaltet.",
       "webhookDisabled": "Der Endpunkt wurde von einem Administrator deaktiviert.",
       "webhookDeleted": "Der Endpunkt wurde gelöscht.",
       "moduleDisabled": "Das Webhooks-Modul ist für diese Organisation deaktiviert."
@@ -85,31 +89,33 @@
     }
   },
   "testResult": {
-    "success": "Test-Ping erfolgreich gesendet ({{status}})",
-    "successStillOff": "Test-Ping erfolgreich ({{status}}), aber dieser Webhook ist weiterhin ausgeschaltet. Reaktivieren Sie ihn, um die Zustellungen fortzusetzen.",
-    "failure": "Test-Ping fehlgeschlagen: {{error}}",
-    "rejected": "Test-Ping fehlgeschlagen: Der Empfänger antwortete mit {{status}}. Die vollständige Antwort steht im Zustellprotokoll."
+    "success": "Test erfolgreich ({{status}})",
+    "successStillOff": "Test erfolgreich ({{status}}), aber dieser Webhook ist weiterhin ausgeschaltet. Reaktivieren Sie ihn, um die Zustellungen fortzusetzen.",
+    "failure": "Test fehlgeschlagen: {{error}}",
+    "rejected": "Test fehlgeschlagen: Der Empfänger antwortete mit {{status}}. Die vollständige Antwort steht im Zustellprotokoll.",
+    "serverFailed": "Der Test konnte nicht ausgeführt werden: Der Inventari-Server hat einen Fehler gemeldet. Versuchen Sie es gleich noch einmal."
   },
   "confirmDelete": "Webhook \"{{name}}\" löschen?",
-  "confirmDeleteDescription": "Dies löscht den Webhook und alle seine Zustellprotokolle dauerhaft.",
+  "confirmDeleteDescription": "Dies löscht den Webhook und sein Zustellprotokoll dauerhaft.",
   "deleteSuccess": "Webhook gelöscht",
   "reactivateSuccess": "Webhook reaktiviert",
   "createSuccess": "Webhook erstellt",
   "updateSuccess": "Webhook aktualisiert",
-  "never": "Nie",
+  "never": "nie",
+  "lastSent": "Zuletzt gesendet: {{when}}",
   "statusActive": "Aktiv",
   "statusFailing": "Mit Fehlern",
   "unknownError": "Unbekannter Fehler",
   "navigation": {
     "webhooks": "Webhooks"
   },
-  "circuitBreakerWarning_one": "Dieser Webhook wurde nach 1 aufeinanderfolgendem Fehler automatisch deaktiviert — die Ursache des letzten Versuchs steht im Zustellprotokoll.",
-  "circuitBreakerWarning_other": "Dieser Webhook wurde nach {{count}} aufeinanderfolgenden Fehlern automatisch deaktiviert — die Ursache des letzten Versuchs steht im Zustellprotokoll.",
-  "eventsWhileOff": "Ereignisse, die eintreten, solange er ausgeschaltet ist, werden weder zugestellt noch eingereiht oder protokolliert, und Reaktivieren spielt sie nicht nach. Zustellungen, die beim Abschalten noch auf einen Wiederholungsversuch warteten, werden ebenso abgebrochen — sie bleiben als fehlgeschlagen im Zustellprotokoll.",
+  "circuitBreakerWarning_one": "Nach 1 Fehlversuch automatisch abgeschaltet. Die Ursache steht im Zustellprotokoll.",
+  "circuitBreakerWarning_other": "Nach {{count}} Fehlversuchen in Folge automatisch abgeschaltet. Die Ursache des letzten steht im Zustellprotokoll.",
+  "eventsWhileOff": "Ereignisse, die eintreten, solange er ausgeschaltet ist, werden weder zugestellt noch eingereiht oder protokolliert, und Reaktivieren spielt sie nicht nach. Zustellungen, die beim Abschalten noch auf eine Wiederholung warteten, gelten als fehlgeschlagen.",
   "settings": {
     "logRetentionDays": "Protokollaufbewahrung (Tage)",
-    "logRetentionDaysDescription": "Wie lange Zustellprotokolle der Webhooks aufbewahrt werden.",
-    "circuitBreakerThreshold": "Schutzschalter-Schwelle",
+    "logRetentionDaysDescription": "Wie lange Einträge im Zustellprotokoll der Webhooks aufbewahrt werden.",
+    "circuitBreakerThreshold": "Fehlerschwelle",
     "circuitBreakerThresholdDescription": "Deaktiviert einen Webhook automatisch nach dieser Anzahl aufeinanderfolgender fehlgeschlagener Versuche. Jeder Versuch zählt einzeln — die erste Zustellung, jeder Wiederholungsversuch und die Test-Schaltfläche speisen denselben Zähler."
   },
   "pagination": {

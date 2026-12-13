@@ -12,7 +12,7 @@
  * `/settings/api-keys` already uses.
  */
 import type { TFunction } from "i18next";
-import { Copy } from "lucide-react";
+import { Copy, KeyRound } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -141,6 +141,13 @@ export function apiKeyActor(row: AuditLogEntry): string | null {
     : null;
 }
 
+/** What the key was called, on the entries that recorded it. */
+function apiKeyName(row: AuditLogEntry): string | null {
+  const actor = row.meta_data?.actor as Record<string, unknown> | undefined;
+  const name = actor?.key_name;
+  return typeof name === "string" && name !== "" ? name : null;
+}
+
 /**
  * The explanation a count's correction carries in its meta_data — the code
  * for what the counter found (damaged, lost, …). The entry's own `reason`
@@ -186,13 +193,12 @@ function targetKindOf(row: AuditLogEntry): string {
   return isAsset ? "equipment_asset" : row.target_type;
 }
 
-export function targetTypeLabel(
-  targetType: string,
-  t: (key: string) => string,
-): string {
+export function targetTypeLabel(targetType: string, t: TranslateFn): string {
   const translated = t(`settings.audit.targetTypes.${targetType}`);
+  // A module that journals its records under its own name has no entry here:
+  // the module catalogue already calls it something, switched on or not.
   return translated === `settings.audit.targetTypes.${targetType}`
-    ? targetType
+    ? auditModuleName(t, targetType)
     : translated;
 }
 
@@ -296,14 +302,15 @@ export function AuditTarget({
  *
  * The reader sorting a leak from a habit needs both halves on the row — the
  * person who owns the credential and which credential it was — and the key's
- * prefix is the half that still answers after the key has been revoked and
- * left the list of keys. A cut-off by the circuit breaker is the third actor:
+ * name and prefix on the entry still answer after the key has been revoked
+ * and left the list of keys. A cut-off by the circuit breaker is the third actor:
  * nobody's account to name, and "Unknown user" read like the act of someone
  * whose account was since deleted — the breaker itself is the actor, and the
  * row says so.
  */
 export function AuditActor({ row, t }: { row: AuditLogEntry; t: TFunction }) {
   const prefix = apiKeyActor(row);
+  const name = apiKeyName(row);
   const system = systemActor(row);
   const holder = holderActor(row);
   return (
@@ -316,8 +323,22 @@ export function AuditActor({ row, t }: { row: AuditLogEntry; t: TFunction }) {
             : t("common:settings.audit.unknownUser"))}
       </div>
       {prefix && (
-        <div className="text-on-muted flex items-center gap-1">
-          <span>{t("common:settings.audit.actor.key")}</span>
+        <div className="text-on-muted flex items-center gap-1 whitespace-nowrap">
+          {name ? (
+            <>
+              {/* The icon stands for the word, to leave the line to the
+                  name. */}
+              <KeyRound size={11} className="shrink-0" aria-hidden="true" />
+              <span className="sr-only">
+                {t("common:settings.audit.actor.key")}
+              </span>
+              <span className="min-w-0 max-w-[10rem] truncate" title={name}>
+                {name}
+              </span>
+            </>
+          ) : (
+            <span>{t("common:settings.audit.actor.key")}</span>
+          )}
           <span>·</span>
           <span className="font-mono">{prefix}</span>
         </div>

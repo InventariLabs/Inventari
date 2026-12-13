@@ -1,0 +1,349 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+
+import {
+  Button,
+  CUSTOMER_ROLE_TYPES,
+  Card,
+  DateInput,
+  Input,
+  ReadOnlyNotice,
+  SearchableCombobox,
+  Textarea,
+  useCanWrite,
+  useFormGuard,
+  useModulePageHeader,
+  useModules,
+  usePartnerPicker,
+} from "@/module-sdk";
+
+import { salesApi, type OrderCreate, type OrderDraft } from "../api/sales";
+import { MessageEntry } from "../components/MessageEntry";
+import { OrderLinesEditor } from "../components/OrderLinesEditor";
+import { PartnersOffNotice } from "../components/PartnersOffNotice";
+import { SalesTabs } from "../components/SalesTabs";
+import { useCreateOrder, useRate, useTerms } from "../hooks/useSales";
+import {
+  draftsFrom,
+  draftsFromMessage,
+  emptyLine,
+  needsFixing,
+  payloadOf,
+  type LineDraft,
+} from "../lib/lines";
+
+/** Anything typed on a line counts as work; the sheet's first empty line does not. */
+function lineTouched(line: LineDraft): boolean {
+  return (
+    line.written !== undefined ||
+    line.product !== null ||
+    line.name.trim() !== "" ||
+    line.unitPrice.trim() !== "" ||
+    line.discount.trim() !== "" ||
+    line.quantity !== "1"
+  );
+}
+
+function draftIsDirty(fields: {
+  partnerId: string;
+  initialPartnerId: string;
+  promised: string;
+  reference: string;
+  address: string;
+  termsDays: string;
+  note: string;
+  validUntil: string;
+  currency: string;
+  rate: string;
+  lines: LineDraft[];
+}): boolean {
+  if (fields.partnerId !== fields.initialPartnerId) return true;
+  const typed = [
+    fields.promised,
+    fields.reference,
+    fields.address,
+    fields.termsDays,
+    fields.note,
+    fields.validUntil,
+    fields.currency,
+    fields.rate,
+  ];
+  if (typed.some((value) => value !== "")) return true;
+  return fields.lines.length > 1 || fields.lines.some(lineTouched);
+}
+
+/** What the sheet says, with everything left empty kept out of the request. */
+function orderBody(
+  asOffer: boolean,
+  lines: OrderCreate["lines"],
+  typed: {
+    partnerId: string;
+    promised: string;
+    reference: string;
+    address: string;
+    termsDays: string;
+    note: string;
+    validUntil: string;
+    currency: string;
+    rate: string;
+    fromMessage: boolean;
+  },
+): OrderCreate {
+  const currency = typed.currency.trim().toUpperCase();
+  return {
+    partner_id: typed.partnerId,
+    as_offer: asOffer,
+    from_message: typed.fromMessage || undefined,
+    lines,
+    promised_date: typed.promised || undefined,
+    customer_reference: typed.reference.trim() || undefined,
+    delivery_address: typed.address.trim() || undefined,
+    payment_terms_days:
+      typed.termsDays === "" ? undefined : Number(typed.termsDays),
+    note: typed.note.trim() || undefined,
+    valid_until: asOffer && typed.validUntil ? typed.validUntil : undefined,
+    currency: currency || undefined,
+    exchange_rate: currency && typed.rate ? typed.rate : undefined,
+  };
+}
+
+export default function NewOrderPage() {
+  const { t } = useTranslation("sales");
+  const { setHeader } = useModulePageHeader();
+  const canWrite = useCanWrite("sales");
+  const { isModuleEnabled } = useModules();
+  const partnersEnabled = isModuleEnabled("partners");
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const create = useCreateOrder();
+
+  const [partnerId, setPartnerId] = useState(params.get("partner_id") ?? "");
+  const [promised, setPromised] = useState("");
+  const [reference, setReference] = useState("");
+  const [address, setAddress] = useState("");
+  const [termsDays, setTermsDays] = useState("");
+  const [note, setNote] = useState("");
+  const [validUntil, setValidUntil] = useState("");
+  const [currency, setCurrency] = useState("");
+  const [rate, setRate] = useState("");
+  const [lines, setLines] = useState<LineDraft[]>(() => [emptyLine()]);
+  const initialPartner = useRef(params.get("partner_id") ?? "");
+
+  const picker = usePartnerPicker(CUSTOMER_ROLE_TYPES, partnerId || undefined);
+  const terms = useTerms(partnerId || undefined);
+  const lastRate = useRate(currency.trim().toUpperCase());
+
+  useEffect(() => {
+    setHeader({ title: t("new.title"), backTo: "/sales/orders" });
+  }, [setHeader, t]);
+
+  // The rate last used for this currency is the one the person starts from.
+  const suggestedRate = lastRate.data?.exchange_rate ?? "";
+  const shownRate = rate || suggestedRate;
+
+  const payloads = useMemo(
+    () => lines.map(payloadOf).filter((line) => line !== null),
+    [lines],
+  );
+  const unfinished = lines.some(needsFixing);
+  const ready = Boolean(partnerId) && payloads.length > 0 && !unfinished;
+
+  // The first empty line is the sheet's starting point, not work; a customer
+  // or anything typed anywhere in the sheet is.
+  const dirty = draftIsDirty({
+    partnerId,
+    initialPartnerId: initialPartner.current,
+    promised,
+    reference,
+    address,
+    termsDays,
+    note,
+    validUntil,
+    currency,
+    rate,
+    lines,
+  });
+  useFormGuard(dirty && !create.isSuccess, t("guardName"));
+
+  const submit = (asOffer: boolean) => {
+    const body = orderBody(asOffer, payloads, {
+      partnerId,
+      promised,
+      reference,
+      address,
+      termsDays,
+      note,
+      validUntil,
+      currency,
+      rate: shownRate,
+      fromMessage: lines.some((line) => line.written !== undefined),
+    });
+    create.mutate(body, {
+      onSuccess: (order) => navigate(`/sales/orders/${order.id}`),
+    });
+  };
+
+  // A draft fills what is still empty and adds its lines after the typed ones:
+  // nothing the person entered is replaced.
+  const applyDraft = (draft: OrderDraft) => {
+    if (draft.partner_id && partnersEnabled)
+      setPartnerId((current) => current || (draft.partner_id as string));
+    setPromised((current) => current || (draft.promised_date ?? ""));
+    setReference((current) => current || (draft.customer_reference ?? ""));
+    setNote((current) => [current, draft.note].filter(Boolean).join("\n"));
+    setLines((current) => [
+      ...current.filter(lineTouched),
+      ...draftsFromMessage(draft.lines),
+    ]);
+  };
+
+  const loadLastTime = async () => {
+    const last = await salesApi.asLastTime(partnerId);
+    if (last.lines.length > 0) setLines(draftsFrom(last.lines));
+  };
+
+  // A link from the partner's page ("as last time") arrives with the lines already in.
+  const wantsLastTime = params.get("as_last_time") === "1";
+  const lastTimeFor = useRef("");
+  useEffect(() => {
+    if (!wantsLastTime || !partnerId || lastTimeFor.current === partnerId)
+      return;
+    lastTimeFor.current = partnerId;
+    void salesApi.asLastTime(partnerId).then((last) => {
+      if (last.lines.length > 0) setLines(draftsFrom(last.lines));
+    });
+  }, [wantsLastTime, partnerId]);
+
+  return (
+    <div className="flex flex-col gap-5">
+      <SalesTabs />
+      <ReadOnlyNotice module="sales" />
+      {lines.some((line) => line.written !== undefined) ? (
+        <p role="status" className="m-0 text-sm text-on-secondary">
+          {t("new.fromMessage")}
+        </p>
+      ) : null}
+      <Card className="flex flex-col gap-4 p-4">
+        <MessageEntry partnerId={partnerId} onDraft={applyDraft} />
+        {partnersEnabled ? (
+          <SearchableCombobox
+            id="sales-new-customer"
+            label={t("new.customerLabel")}
+            options={picker.options}
+            onSearchChange={picker.setSearch}
+            loading={picker.loading}
+            value={partnerId}
+            onChange={setPartnerId}
+            placeholder={t("new.chooseCustomer")}
+            searchPlaceholder={t("new.searchCustomer")}
+            emptyMessage={t("new.noCustomer")}
+            title={t("new.customerLabel")}
+          />
+        ) : (
+          <PartnersOffNotice label={t("new.customerLabel")} />
+        )}
+        <div className="field-row grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <DateInput
+            label={t("new.promised")}
+            value={promised}
+            onChange={setPromised}
+          />
+          <Input
+            label={t("new.reference")}
+            value={reference}
+            onChange={(event) => setReference(event.target.value)}
+          />
+          <Input
+            label={t("new.terms")}
+            inputMode="numeric"
+            value={termsDays}
+            placeholder={
+              terms.data?.payment_terms_days != null
+                ? String(terms.data.payment_terms_days)
+                : undefined
+            }
+            onChange={(event) => setTermsDays(event.target.value)}
+          />
+          <DateInput
+            label={t("new.validUntil")}
+            value={validUntil}
+            onChange={setValidUntil}
+          />
+        </div>
+        <Textarea
+          label={t("new.address")}
+          value={address}
+          placeholder={terms.data?.delivery_address ?? undefined}
+          onChange={(event) => setAddress(event.target.value)}
+        />
+        <Textarea
+          label={t("new.note")}
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+        />
+        <div className="field-row grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Input
+            label={t("new.currency")}
+            value={currency}
+            maxLength={3}
+            placeholder={t("new.currencyHint")}
+            onChange={(event) => setCurrency(event.target.value)}
+          />
+          {currency.trim().length === 3 ? (
+            <Input
+              label={t("new.rate")}
+              inputMode="decimal"
+              value={shownRate}
+              onChange={(event) => setRate(event.target.value)}
+            />
+          ) : null}
+        </div>
+      </Card>
+
+      <Card className="flex flex-col gap-4 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="m-0 text-base font-semibold">{t("new.lines")}</h2>
+          <Button
+            variant="outline"
+            disabled={!partnerId}
+            onClick={() => void loadLastTime()}
+          >
+            {t("new.asLastTime")}
+          </Button>
+        </div>
+        <OrderLinesEditor
+          lines={lines}
+          partnerId={partnerId}
+          onChange={setLines}
+        />
+      </Card>
+
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        {!ready ? (
+          <p className="m-0 mr-auto text-sm text-on-muted">
+            {!partnerId
+              ? t("new.needCustomer")
+              : unfinished
+                ? t("new.fixLines")
+                : t("new.needLine")}
+          </p>
+        ) : null}
+        <Button
+          variant="outline"
+          disabled={!canWrite || !ready || create.isPending}
+          onClick={() => submit(true)}
+        >
+          {t("new.saveOffer")}
+        </Button>
+        <Button
+          variant="primary"
+          disabled={!canWrite || !ready || create.isPending}
+          onClick={() => submit(false)}
+        >
+          {t("new.saveAndConfirm")}
+        </Button>
+      </div>
+    </div>
+  );
+}

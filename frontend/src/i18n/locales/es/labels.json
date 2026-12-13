@@ -33,6 +33,7 @@
     "noLabels": "Aún no hay etiquetas",
     "scans": "Escaneos de etiquetas",
     "noLabelsSubtitle": "Genera etiquetas para empezar a marcar tus productos, equipos y ubicaciones.",
+    "noLabelsReadOnlySubtitle": "Las etiquetas marcan productos, equipos y ubicaciones.",
     "generateFirst": "Generar las primeras etiquetas",
     "itemInUse": "Producto en uso",
     "purposeInUse": "{{purpose}} en uso",
@@ -179,9 +180,9 @@
     "title": "Etiquetas de producto",
     "details": "Lote y fecha de caducidad",
     "noDetails": "Los productos elegidos no tienen lote ni fecha de caducidad, así que no hay nada que añadir.",
-    "withoutCode_one": "{{count}} de los productos elegidos no tiene código y se omite. Genere uno en su formulario.",
-    "withoutCode_many": "{{count}} de los productos elegidos no tienen código y se omiten. Genere uno en su formulario.",
-    "withoutCode_other": "{{count}} de los productos elegidos no tienen código y se omiten. Genere uno en su formulario.",
+    "withoutCode_one": "{{count}} de los productos elegidos no tiene código y se omite: {{names}}. Genere uno en su formulario.",
+    "withoutCode_many": "{{count}} de los productos elegidos no tienen código y se omiten: {{names}}. Genere uno en su formulario.",
+    "withoutCode_other": "{{count}} de los productos elegidos no tienen código y se omiten: {{names}}. Genere uno en su formulario.",
     "previewAlt": "Vista previa de las etiquetas de producto"
   },
   "batchLabel": {
@@ -204,6 +205,7 @@
   "openScanActions": "Abrir acciones de escaneo",
   "scanNotFound": "Etiqueta no encontrada",
   "scanNotFoundDesc": "Ninguna etiqueta coincide con este código. Pruebe otro código o cree una etiqueta nueva.",
+  "scanNotFoundReadOnlyDesc": "Ninguna etiqueta coincide con este código. Pruebe otro código.",
   "statusAssigned": "Asignada",
   "statusUnassigned": "Sin asignar",
   "viewPool": "Ver grupo de etiquetas",

@@ -1,6 +1,6 @@
 import { lazy } from "react";
 import { ClipboardCheck } from "lucide-react";
-import { moduleRegistry } from "@/lib/moduleRegistry";
+import { moduleRegistry, slotComponent } from "@/lib/moduleRegistry";
 
 const StockTakesPage = lazy(() => import("./pages/StockTakesPage"));
 const CountLocationPage = lazy(() => import("./pages/CountLocationPage"));
@@ -8,6 +8,7 @@ const StockTakeCountingPage = lazy(
   () => import("./pages/StockTakeCountingPage"),
 );
 const StockTakeReportPage = lazy(() => import("./pages/StockTakeReportPage"));
+const CountReasonOnLine = lazy(() => import("./components/CountReasonOnLine"));
 
 moduleRegistry.register({
   name: "stock_takes",
@@ -24,6 +25,12 @@ moduleRegistry.register({
     linkTo: "/inventory/stock-takes",
   },
   moduleNav: { basePath: "/stock-takes", items: [] },
+  slots: [
+    {
+      slot: "document_detail_line_extra",
+      component: slotComponent(CountReasonOnLine),
+    },
+  ],
   routes: [
     {
       path: "/inventory/stock-takes",

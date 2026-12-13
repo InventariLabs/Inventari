@@ -161,10 +161,14 @@ const ALLOWED_BARE: Record<string, string> = {
     "FIELDS: fields of the storage edit dialog; the dialog is the arming site.",
   "src/modules/webhooks/components/WebhookForm.tsx":
     "FIELDS: form inside the webhook sheet on WebhooksPage; the sheet is the arming site.",
+  "src/modules/recipes/components/ImportIngredientRow.tsx":
+    "FIELDS: one parsed ingredient inside ImportReviewModal's review; a controlled view holding no draft of its own. The modal owns the state and is recorded bare below.",
   "src/modules/equipment/components/DynamicFieldsCard.tsx":
     "FIELDS: a controlled view — values and onChange come from the asset form, whose page arms the guard (AddEquipmentPage); this file holds no state of its own.",
   "src/modules/equipment/components/PurchaseNotesSection.tsx":
     "FIELDS: a controlled view — the purchase fields are props of the asset form (`form`, `onSet`), whose page arms the guard (AddEquipmentPage).",
+  "src/modules/sales/components/OrderLinesEditor.tsx":
+    "FIELDS: a controlled view — the lines and onChange come from the order sheet, whose composition roots (NewOrderPage and AddLinesSheet) arm the guard for the lines they hold.",
   "src/modules/inventory/components/labels/LabelSettingsSidebar.tsx":
     "FIELDS: a controlled view of print settings inside LabelPreviewModal; nothing is typed that outlives the preview, and the settings state belongs to the modal.",
   "src/modules/shared/components/BarcodeLabelSheet.tsx":

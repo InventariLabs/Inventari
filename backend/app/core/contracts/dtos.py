@@ -98,6 +98,7 @@ from ._production_dtos import (
     RecipeLineInputDTO,
 )
 from ._stock_dtos import (
+    DocumentLineCostDTO,
     DocumentReservationHoldDTO,
     ItemHistoryDTO,
     LotLocationDTO,
@@ -233,6 +234,7 @@ __all__ = [
     'ReservationResultDTO',
     'ReservedSliceDTO',
     'ShelfContentsDTO',
+    'DocumentLineCostDTO',
     'PurchaseOrderCreateInput',
     'PurchaseOrderDTO',
     'CountDifferenceDTO',

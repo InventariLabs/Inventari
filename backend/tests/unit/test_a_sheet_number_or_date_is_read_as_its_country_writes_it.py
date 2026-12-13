@@ -416,6 +416,21 @@ class TestThePreviewShowsTheDateAsItWillBeStored:
 
         assert report['preview_rows'][0]['expiry'] == '5 lis 2026'
 
+    async def test_a_preview_cell_that_is_no_number_is_named_by_its_row(self) -> None:
+        """The mapping step marks the quantity the import would refuse."""
+        from app.core.file_import import analyze_import_file
+
+        report = await analyze_import_file(
+            b'quantity;price;note\n2;12,50 z\xc5\x82;\ndwa;1,2.3,4;x\n;3;\n',
+            'sheet.csv',
+        )
+
+        assert report['preview_not_numbers'] == {
+            'quantity': [1],
+            'price': [1],
+            'note': [1],
+        }
+
     async def test_the_cells_as_written_ride_along_for_a_text_field(self) -> None:
         """A date-shaped column is a batch number as often as an expiry.
 

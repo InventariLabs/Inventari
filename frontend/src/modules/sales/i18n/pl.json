@@ -1,0 +1,497 @@
+{
+  "title": "Sprzedaż",
+  "description": "Oferty i zamówienia, które trzymają towar przez WZ, ceny klientów, wysyłki częściowe i płatności.",
+  "navigation": {
+    "title": "Sprzedaż"
+  },
+  "permissions": {
+    "read": "Podgląd sprzedaży",
+    "readDesc": "Może otwierać Sprzedaż i czytać zamówienia, oferty i ceny",
+    "write": "Przyjmowanie zamówień",
+    "writeDesc": "Może pisać oferty i zamówienia, potwierdzać je i zapisywać płatności",
+    "manage": "Zarządzanie cenami",
+    "manageDesc": "Może zmieniać ceny bazowe, cenniki i miejsce wydania",
+    "margin": "Widok kosztu i marży",
+    "marginDesc": "Widzi, ile kosztuje towar i ile zarabia sprzedaż",
+    "invoicing": "Przekazywanie danych do faktur",
+    "invoicingDesc": "Może odczytać, co czeka na fakturę, i zgłosić wystawioną fakturę"
+  },
+  "common": {
+    "cancel": "Anuluj",
+    "edit": "Edytuj",
+    "remove": "Usuń",
+    "save": "Zapisz",
+    "search": "Szukaj",
+    "noResults": "Nic nie znaleziono"
+  },
+  "tabs": {
+    "label": "Widoki sprzedaży",
+    "start": "Start",
+    "orders": "Zamówienia",
+    "prices": "Ceny",
+    "import": "Import",
+    "report": "Sprzedaż i marża"
+  },
+  "state": {
+    "late": "Spóźnione",
+    "offer": "Oferta",
+    "expired": "Oferta wygasła",
+    "awaiting": "Od klienta, do potwierdzenia",
+    "confirmed": "Potwierdzone",
+    "partly_shipped": "Częściowo wysłane",
+    "shipped": "Wysłane",
+    "closed_remainder": "Zamknięte, reszty nie wysłano",
+    "cancelled": "Anulowane"
+  },
+  "payment": {
+    "unpaid": "Nieopłacone",
+    "advance": "Zaliczka",
+    "partly_paid": "Częściowo opłacone",
+    "paid": "Opłacone",
+    "record": "Zapisz płatność",
+    "sheetTitle": "Płatność",
+    "amount": "Kwota",
+    "amountHint": "Zwrot to kwota ujemna.",
+    "paidOn": "Data płatności",
+    "method": "Sposób",
+    "note": "Notatka",
+    "save": "Zapisz płatność"
+  },
+  "start": {
+    "guide": "Jak to działa",
+    "import": "Importuj zamówienia",
+    "newOrder": "Nowe zamówienie",
+    "late": "Spóźnione",
+    "ready": "Gotowe do wysłania",
+    "waiting": "Czekają na towar",
+    "goodsArrived": "Towar przyszedł: {{arrived}}",
+    "owedNow": "Do zapłaty teraz",
+    "owedCustomers": "Zamówień: {{orders}}",
+    "nothingYet": "Nie ma jeszcze zamówień",
+    "nothingYetHint": "Wpisz pierwsze zamówienie lub ofertę albo wczytaj zamówienia z arkusza.",
+    "awaiting": "Od klientów, do potwierdzenia",
+    "awaitingHint": "Czekają na ciebie; nic jeszcze nie jest dla nich zarezerwowane.",
+    "todo": "Do zrobienia",
+    "todoHint": "To, co czeka na człowieka, najpilniejsze pierwsze.",
+    "filter": "Pokaż",
+    "filters": {
+      "all": "Wszystko",
+      "late": "Spóźnione",
+      "waiting": "Czekają na towar"
+    },
+    "owedTitle": "Do zapłaty teraz",
+    "owedHint": "Wartość wysłana minus płatności, według klienta.",
+    "dueOn": "termin {{date}}",
+    "recordPayment": "Zapisz płatność",
+    "promised": "obiecane na {{date}}"
+  },
+  "todo": {
+    "late": "{{who}}: minął obiecany termin",
+    "arrived": "{{who}}: towar przyszedł, zarezerwuj to, co jest",
+    "waiting": "{{who}}: czeka na towar",
+    "ready": "{{who}}: gotowe do wysłania",
+    "sent_back": "{{who}}: WZ wróciło z zatwierdzania",
+    "confirm": "{{who}}: zamówienie do potwierdzenia",
+    "invoice_failed": "{{who}}: faktura nie powstała"
+  },
+  "todoBadge": {
+    "late": "Spóźnione",
+    "arrived": "Towar przyszedł",
+    "waiting": "Czeka",
+    "ready": "Gotowe",
+    "sent_back": "Wróciło",
+    "confirm": "Do potwierdzenia",
+    "invoice_failed": "Błąd faktury"
+  },
+  "orders": {
+    "title": "Zamówienia",
+    "search": "Szukaj po numerze, kliencie lub numerze klienta",
+    "status": "Status",
+    "all": "Wszystkie statusy",
+    "statuses": {
+      "OFFER": "Oferta",
+      "AWAITING": "Od klienta",
+      "CONFIRMED": "Potwierdzone",
+      "CLOSED": "Zamknięte",
+      "CANCELLED": "Anulowane"
+    },
+    "empty": "Żadne zamówienie nie pasuje",
+    "emptyHint": "Zmień szukanie lub status.",
+    "nothingYet": "Nie ma jeszcze zamówień",
+    "nothingYetHint": "Zamówienie zaczyna się tutaj, na stronie partnera albo z arkusza.",
+    "origin": {
+      "imported": "Zaimportowane",
+      "message": "Z wiadomości",
+      "link": "Z linku klienta"
+    }
+  },
+  "new": {
+    "title": "Nowe zamówienie",
+    "customer": "Klient",
+    "customerLabel": "Klient",
+    "chooseCustomer": "Wybierz klienta",
+    "searchCustomer": "Szukaj klientów",
+    "noCustomer": "Nie ma takiego klienta",
+    "enablePartnersNotice": "Moduł Partnerzy jest wyłączony, więc nie ma klientów do wyboru.",
+    "enablePartnersLink": "Włącz Partnerów",
+    "promised": "Obiecany termin",
+    "reference": "Numer zamówienia klienta",
+    "terms": "Dni na zapłatę",
+    "validUntil": "Oferta ważna do",
+    "address": "Adres dostawy",
+    "note": "Notatka",
+    "currency": "Waluta",
+    "currencyHint": "Zostaw puste dla waluty organizacji.",
+    "rate": "Kurs",
+    "lines": "Pozycje",
+    "asLastTime": "Jak ostatnio",
+    "needLine": "Dodaj przynajmniej jedną pozycję z ilością.",
+    "needCustomer": "Najpierw wybierz klienta.",
+    "saveOffer": "Zapisz jako ofertę",
+    "saveAndConfirm": "Zapisz i potwierdź",
+    "fromMessage": "Szkic z wiadomości. Sprawdź każdą pozycję: nic jeszcze nie jest zapisane.",
+    "sender": "Wiadomość jest od „{{name}}” — sprawdź klienta.",
+    "fixLines": "W każdej oznaczonej pozycji wybierz towar i ilość albo ją usuń."
+  },
+  "lines": {
+    "product": "Produkt",
+    "chooseProduct": "Wybierz produkt",
+    "searchProduct": "Nazwa, SKU lub kod kreskowy",
+    "noProduct": "Nie ma takiego produktu",
+    "serviceName": "Usługa lub opłata",
+    "netPrice": "Cena netto",
+    "quantity": "Ilość",
+    "discount": "Rabat %",
+    "addProduct": "Dodaj produkt",
+    "addService": "Dodaj usługę",
+    "reserve": {
+      "full": "Zarezerwowane",
+      "partial": "Częściowo zarezerwowane",
+      "none": "Czeka na towar"
+    },
+    "source": {
+      "customer": "cena klienta",
+      "list_row": "cennik: {{name}}",
+      "list_rule": "cennik: {{name}}",
+      "base": "cena bazowa",
+      "typed": "wpisana ręcznie"
+    },
+    "removeNamed": "Usuń pozycję {{name}}",
+    "editNamed": "Edytuj pozycję {{name}}",
+    "searchFailed": "Wyszukiwanie nie powiodło się",
+    "needsPrice": "Ten klient nie ma ceny na ten produkt — wpisz ją",
+    "priceOptional": "Zostaw puste, żeby wziąć dzisiejszą cenę",
+    "written": "W wiadomości: „{{written}}”",
+    "unmatched": "Nie dopasowano towaru",
+    "noQuantity": "Brak ilości"
+  },
+  "lineSheet": {
+    "shippedHint": "{{shipped}} już wysłano: ilość nie może być mniejsza.",
+    "priceBeforeDiscount": "Cena netto przed rabatem",
+    "priceHint": "Rabat poniżej odnosi się do tej ceny.",
+    "note": "Notatka do pozycji"
+  },
+  "end": {
+    "cancelTitle": "Anuluj zamówienie",
+    "cancelHint": "Zarezerwowany towar wraca na półkę. Co wysłano, zostaje wysłane.",
+    "cancelSubmit": "Anuluj zamówienie",
+    "closeTitle": "Zamknij zamówienie",
+    "closeHint": "To, co nie zostało wysłane, zostaje odpuszczone.",
+    "closeSubmit": "Zamknij zamówienie",
+    "refuseTitle": "Odrzuć zamówienie",
+    "refuseHint": "Powód zostaje przy zamówieniu.",
+    "refuseSubmit": "Odrzuć zamówienie",
+    "reason": "Powód"
+  },
+  "confirmSheet": {
+    "title": "Potwierdź ofertę",
+    "expiredHint": "Ta oferta obowiązywała do {{date}}. Ustaw nowy termin, żeby ją potwierdzić."
+  },
+  "detail": {
+    "addLines": "Dodaj pozycje",
+    "editHeader": "Edytuj dane",
+    "confirm": "Potwierdź",
+    "send": "Wyślij e-mailem",
+    "goodsArrived": "Towar jest na półce dla pozycji, które czekały.",
+    "reserveNow": "Zarezerwuj to, co jest teraz",
+    "validUntil": "ważna do {{date}}",
+    "endedBy": {
+      "seller": "Zakończone przez sprzedawcę, {{date}}",
+      "customer": "Wycofane przez klienta, {{date}}"
+    },
+    "lines": "Pozycje",
+    "progress": "wysłano {{shipped}}, zarezerwowano {{reserved}}",
+    "net": "Netto",
+    "tax": "Podatek",
+    "gross": "Brutto",
+    "payments": "Płatności",
+    "paymentsHint": "Do zapłaty teraz to wartość wysłana minus wpłaty.",
+    "shippedValue": "Wartość wysłana",
+    "paid": "Wpłacono",
+    "owedNow": "Do zapłaty teraz",
+    "balanceToReturn": "Do zwrotu",
+    "dueOn": "Termin płatności",
+    "documents": "Dokumenty wydania (WZ)",
+    "details": "Dane",
+    "currency": "Waluta",
+    "termsDays_one": "{{count}} dzień",
+    "termsDays_few": "{{count}} dni",
+    "termsDays_many": "{{count}} dni",
+    "termsDays_other": "{{count}} dnia"
+  },
+  "documents": {
+    "reserved": "Zarezerwowane",
+    "waiting_approval": "Zarezerwowane, czeka na zatwierdzenie",
+    "sent_back": "Wróciło z zatwierdzania",
+    "shipped": "Wydane",
+    "cancelled": "Anulowane"
+  },
+  "invoice": {
+    "title": "Faktura",
+    "hint": "Fakturę wystawiasz w swoim programie. Każda wysyłka zostawia jeden zapis ze wszystkim, czego trzeba.",
+    "number": "Numer faktury",
+    "copy": "Kopiuj dane do faktury",
+    "copied": "Skopiowano",
+    "csv": "Pobierz CSV",
+    "pdf": "Pobierz potwierdzenie (PDF)",
+    "json": "Pobierz JSON",
+    "enterNumber": "Wpisz numer faktury",
+    "numberHint": "Dla faktury wystawionej samodzielnie.",
+    "reopen": "Otwórz ponownie",
+    "reopenTitle": "Otworzyć ten zapis ponownie?",
+    "reopenHint": "Zapisany numer faktury zostanie usunięty, a zapis znów będzie gotowy. Automatyzacja dostanie o nim nową wiadomość, więc upewnij się, że nie powstanie druga faktura.",
+    "services": "Usługi",
+    "notYet": "Zapis pojawi się po wysłaniu towaru albo po zamknięciu zamówienia na same usługi.",
+    "nothing": "Nic nie wysłano, więc nie ma czego fakturować.",
+    "retryMayHelp": "Automatyzacja może spróbować jeszcze raz.",
+    "needsYou": "Usuń przyczynę i otwórz zapis ponownie albo wystaw fakturę samodzielnie i wpisz jej numer.",
+    "state": {
+      "ready": "Gotowe do faktury",
+      "sent": "Przekazane",
+      "invoiced": "Zafakturowane",
+      "failed": "Nieudane",
+      "settled": "Rozliczone ręcznie"
+    }
+  },
+  "prices": {
+    "title": "Ceny",
+    "print": "Drukuj",
+    "scope": "Pokaż",
+    "scopes": {
+      "base": "Ceny bazowe",
+      "list": "Cennik",
+      "customer": "Ceny klienta"
+    },
+    "list": "Cennik",
+    "chooseList": "Wybierz cennik",
+    "chooseHint": "Ceny pojawią się tu po wyborze.",
+    "search": "Szukaj produktów",
+    "empty": "Brak produktów",
+    "emptyHint": "Najpierw dodaj produkty do katalogu.",
+    "net": "Cena netto",
+    "source": "Skąd",
+    "vat": "VAT",
+    "cost": "Koszt",
+    "margin": "Marża",
+    "noCost": "brak kosztu",
+    "priceOf": "Cena: {{name}}",
+    "lists": {
+      "title": "Cenniki",
+      "hint": "Cennik daje własne ceny, także niższe od pewnej ilości, albo procent od ceny bazowej.",
+      "name": "Nazwa",
+      "rule": "Procent od bazowej (−10 = 10% taniej)",
+      "ruleShown": "{{percent}}% od bazowej",
+      "add": "Dodaj cennik",
+      "customers": "Klientów: {{customers}}",
+      "from": "od {{quantity}}",
+      "minQuantity": "Od ilości",
+      "addRow": "Dodaj cenę",
+      "removeTitle": "Usunąć cennik {{name}}?",
+      "removeHint": "Zamówienia zachowują ceny, które już wzięły.",
+      "removeNamed": "Usuń cennik {{name}}",
+      "removeRowNamed": "Usuń wiersz dla {{name}}"
+    }
+  },
+  "settings": {
+    "title": "Skąd wydawane są zamówienia",
+    "hint": "Miejsce, z którego WZ bierze towar po potwierdzeniu zamówienia.",
+    "dispatch": "Miejsce wydania",
+    "default": "Domyślne magazynu"
+  },
+  "partner": {
+    "monthSales": "Sprzedaż w tym miesiącu",
+    "owed": "Do zapłaty teraz",
+    "asLastTime": "Zamów jak ostatnio",
+    "newOrder": "Nowe zamówienie",
+    "orders": "Zamówienia",
+    "noOrders": "Ten partner nie ma jeszcze zamówień.",
+    "terms": "Warunki",
+    "noTerms": "Brak stałych warunków.",
+    "noList": "Bez cennika"
+  },
+  "import": {
+    "title": "Import zamówień",
+    "heading": "Zamówienia z arkusza",
+    "hint": "Zamówienie każdego klienta staje się jednym zamówieniem czekającym na twoje potwierdzenie. Wiersze z tym samym klientem i numerem zamówienia trafiają do jednego zamówienia.",
+    "file": "Plik arkusza",
+    "columns": "Która kolumna co oznacza (wierszy w pliku: {{rows}})",
+    "none": "— brak —",
+    "fields": {
+      "customer": "Nazwa klienta",
+      "sku": "SKU produktu",
+      "barcode": "Kod kreskowy (zamiast SKU)",
+      "quantity": "Ilość",
+      "unit_price": "Cena jednostkowa netto",
+      "discount_percent": "Rabat %",
+      "customer_order_number": "Numer zamówienia klienta",
+      "promised_date": "Obiecany termin"
+    },
+    "run": "Importuj",
+    "done": "Utworzono zamówień: {{created}}; odrzucono wierszy: {{refused}}",
+    "seeOrders": "Zobacz zamówienia czekające na ciebie",
+    "rowRefused": "Wiersz {{row}}: {{reason}}"
+  },
+  "guide": {
+    "heading": "Jak tu działa sprzedaż",
+    "intro": "Zamówienie trzyma towar przez dokument wydania (WZ), więc to, co obiecane, nie sprzeda się drugi raz. Ceny są netto; listy pokazują brutto.",
+    "steps": {
+      "prices": {
+        "title": "Ustal ceny",
+        "body": "Ustal produktom cenę bazową, zrób cenniki dla grup klientów i wpisz cenę klienta tam, gdzie jest umówiona."
+      },
+      "offer": {
+        "title": "Napisz ofertę lub zamówienie",
+        "body": "Wybierz klienta i wpisz pozycje; cena jest brana raz i zapamiętana razem ze źródłem. Oferta niczego nie rezerwuje."
+      },
+      "confirm": {
+        "title": "Potwierdź",
+        "body": "Potwierdzenie rezerwuje towar przez WZ. Pozycja bez towaru na półce czeka, a to, co jest, zarezerwujesz później."
+      },
+      "ship": {
+        "title": "Wysyłaj, w razie potrzeby częściami",
+        "body": "Zrealizuj WZ w magazynie. Co wysłano, zostaje; zamówienie pokazuje resztę do wysłania."
+      },
+      "pay": {
+        "title": "Zapisuj płatności",
+        "body": "Płatność to zapis. Do zapłaty teraz to wartość wysłana minus wpłaty, nigdy poniżej zera; zaliczka nie jest nadpłatą, a zwrot to płatność ujemna."
+      },
+      "invoice": {
+        "title": "Zafakturuj w swoim programie",
+        "body": "Każda wysyłka zostawia jeden zapis. Skopiuj go albo pobierz CSV lub JSON i wpisz numer faktury, albo niech zrobi to automatyzacja."
+      },
+      "report": {
+        "title": "Sprawdź sprzedaż i marżę",
+        "body": "Sprzedaż i marża pokazuje wybrany okres według produktów i klientów, z eksportem CSV. Wymaga uprawnienia do kosztu i marży."
+      },
+      "consignment": {
+        "title": "Rozlicz partnera sprzedającego w komisie",
+        "body": "W karcie partnera, na zakładce Sprzedaż, wpisz, ile towaru u niego zostało, i naciśnij „Rozlicz sprzedane”. Powstanie zamówienie i jego WZ w cenach partnera."
+      }
+    },
+    "rulesTitle": "Warto wiedzieć",
+    "rules": {
+      "net": "Cena po rabacie jest najpierw zaokrąglana do grosza: 30 × 11,50 z rabatem 7% to 321,00.",
+      "waits": "Pozycja bez towaru czeka; ekran startowy powie, gdy towar przyjdzie.",
+      "shipped": "Tego, co wysłano, nie zmienisz ani nie usuniesz; możesz zamknąć zamówienie i odpuścić resztę.",
+      "approval": "WZ wstrzymane przez zatwierdzanie widać jako zarezerwowane i czekające na zatwierdzenie.",
+      "import": "Import odpowiada raz: co powstało i co odrzucono; żadna wiadomość nie idzie za każdy wiersz.",
+      "link": "Zamówienie od klienta czeka na ciebie; nic nie jest dla niego trzymane, dopóki nie potwierdzisz.",
+      "message": "Zamówienie z e-maila, SMS-a lub sfotografowanej listy: gdy w ustawieniach AI wybrano dla tego połączenie, „Z wiadomości” przygotowuje pozycje. Pozycja, do której nie pasuje dokładnie jeden towar, mówi o tym, a nic się nie zapisuje, dopóki nie zapiszesz zamówienia.",
+      "cost": "Wydanie, którego koszt jest nieznany albo w innej walucie, liczy się do sprzedaży, ale nie do marży. Usługi i opłaty nigdy nie podnoszą marży."
+    },
+    "csvTitle": "Arkusz do importu zamówień",
+    "csvIntro": "Zwykły CSV lub arkusz z wierszem nagłówków; sam wskazujesz, która kolumna co znaczy. Jeden wiersz to jedna pozycja zamówienia.",
+    "csvColumns": {
+      "customer": "nazwa klienta, jak w Partnerach (wymagane)",
+      "sku": "SKU produktu (to lub kod kreskowy jest wymagane)",
+      "barcode": "kod kreskowy produktu, zamiast SKU",
+      "quantity": "ilość, liczba większa od zera (wymagane)",
+      "unit_price": "cena netto sztuki; puste bierze cenę klienta",
+      "discount_percent": "rabat w procentach, od 0 do 100",
+      "customer_order_number": "numer zamówienia klienta; wiersze z tym samym numerem i klientem tworzą jedno zamówienie",
+      "promised_date": "obiecany termin, np. 2026-12-24 lub 24.12.2026"
+    },
+    "invoiceCsv": "CSV pobrany z zapisu ma jeden wiersz na pozycję i te kolumny, w tej kolejności: order_number, customer_order_number, shipment, shipment_date, payment_terms_days, currency, exchange_rate, customer_name, customer_tax_id, customer_email, customer_street, customer_postal_code, customer_city, customer_country, customer_private_person, delivery_address, line, product_code, description, is_service, quantity, unit, unit_price_net, tax_rate_percent, tax_zero_reason, line_net, line_tax, line_gross.",
+    "open": "Otwórz Sprzedaż",
+    "automation": {
+      "title": "Faktury przez n8n",
+      "intro": "Narzędzie do automatyzacji może za Ciebie utworzyć szkic faktury. Utwórz klucz API do fakturowania w sekcji Klucze API i dodaj w sekcji Webhooki webhook na zdarzenie sales.invoice_ready, z sekretem podpisu.",
+      "steps": {
+        "event": "Zacznij przepływ węzłem Webhook i podaj jego adres w webhooku Inventari. Sprawdź podpis z nagłówka X-Inventari-Signature-256 swoim sekretem.",
+        "read": "Odczytaj zapis wskazany w zdarzeniu węzłem HTTP Request. Idź dalej tylko, gdy jego stan to ready: to samo zdarzenie może przyjść dwa razy.",
+        "create": "Utwórz na podstawie zapisu szkic faktury w swoim programie.",
+        "report": "Odeślij numer. Zamówienie go pokaże, razem z linkiem do faktury.",
+        "failure": "Gdy program odmówi, zgłoś przyczynę. Jeśli ponowienie nie pomoże, zamówienie poprosi człowieka o sprawdzenie."
+      },
+      "poll": "Nie masz publicznego adresu dla webhooków? Uruchamiaj przepływ co jakiś czas i czytaj GET /api/v1/sales/invoice-records, czyli listę tego, co jeszcze czeka."
+    },
+    "reportCsv": "Kolumny CSV raportu: date, order_number, customer_name, description, is_service, quantity, unit, sales_net, cost_of_goods, margin, currency. Koszt i marża są puste, gdy koszt nie jest znany."
+  },
+  "guardName": "Formularz zamówienia",
+  "message": {
+    "button": "Z wiadomości",
+    "title": "Zamówienie z wiadomości",
+    "hint": "Połączenie AI przeczyta ją i przygotuje pozycje do sprawdzenia. Nic się nie zapisze, dopóki nie zapiszesz zamówienia.",
+    "text": "E-mail lub SMS",
+    "read": "Odczytaj wiadomość",
+    "photo": "Sfotografuj lub wybierz listę",
+    "reading": "Odczytuję zamówienie…"
+  },
+  "ai": {
+    "textPurposeLabel": "Zamówienia z wiadomości",
+    "textPurposeDesc": "Odczytuje wklejony e-mail lub SMS do szkicu zamówienia.",
+    "photoPurposeLabel": "Zamówienia ze zdjęcia listy",
+    "photoPurposeDesc": "Odczytuje sfotografowaną listę, także odręczną, do szkicu zamówienia."
+  },
+  "report": {
+    "title": "Sprzedaż i marża",
+    "subtitle": "Kwoty netto. Liczy się to, co wyszło z magazynu w wybranym okresie.",
+    "period": "Okres",
+    "lastTwelve": "Ostatnie 12 miesięcy",
+    "csv": "Pobierz CSV",
+    "sales": "Sprzedaż",
+    "ofWithoutCost": "w tym {{amount}} bez znanego kosztu",
+    "ofServices": "w tym {{amount}} usług",
+    "costOfGoods": "Koszt sprzedanego",
+    "cost": "Koszt",
+    "costNote": "z partii, które wyszły na WZ",
+    "margin": "Marża",
+    "marginNote": "z towarów o znanym koszcie, bez usług",
+    "owedNow": "Do zapłaty teraz",
+    "customers_one": "{{count}} klient",
+    "customers_few": "{{count}} klientów",
+    "customers_many": "{{count}} klientów",
+    "customers_other": "{{count}} klienta",
+    "byProduct": "Według produktu",
+    "byCustomer": "Według klienta",
+    "customer": "Klient",
+    "service": "usługa",
+    "noCost": "brak kosztu",
+    "orders_one": "{{count}} zamówienie",
+    "orders_few": "{{count}} zamówienia",
+    "orders_many": "{{count}} zamówień",
+    "orders_other": "{{count}} zamówienia",
+    "footnote": "Marża klienta liczy się z towarów o znanym koszcie; usługi jej nie podnoszą.",
+    "empty": "W tym okresie nic nie wyszło",
+    "emptyHint": "Sprzedaż pojawi się tu po zatwierdzeniu WZ z zamówienia.",
+    "noAccess": "Nie masz dostępu do marży",
+    "noAccessHint": "Ten raport wymaga uprawnienia do kosztu i marży."
+  },
+  "held": {
+    "title": "Towar u partnera",
+    "place": "Miejsce",
+    "lastSettled": "ostatnie rozliczenie {{date}}",
+    "bring": "Dowieź towar",
+    "onRecord": "Wg nas",
+    "left": "Zostało",
+    "leftOf": "Zostało: {{name}}",
+    "sold": "Sprzedane",
+    "priceOf": "Cena: {{name}}",
+    "empty": "Według zapisów w tym miejscu nic nie ma.",
+    "total": "Razem netto",
+    "totalFromList": "Razem netto, cennik „{{name}}”",
+    "explain": "Towar na półce partnera jest Twój i liczy się do stanu. Rozliczenie zapisze zamówienie i wyda sprzedane z półki dokumentem WZ; reszta zostaje.",
+    "settle": "Rozlicz sprzedane",
+    "settled": "Sprzedane rozliczone"
+  }
+}

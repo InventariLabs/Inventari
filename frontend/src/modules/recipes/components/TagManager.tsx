@@ -69,7 +69,12 @@ function TagRow({
       setShowPicker(false);
     } catch (error) {
       // Nothing above this catch reports it: the picker stays open.
-      toast.error(extractApiError(error, t("common:errors.actionFailed")));
+      toast.error(
+        extractApiError(
+          error,
+          t("tags_manager.color_failed", { name: tag.name }),
+        ),
+      );
     }
   };
 
@@ -96,7 +101,9 @@ function TagRow({
               aria-hidden="true"
               className={cn(
                 "w-4 h-4 rounded-full border transition hover:scale-110",
-                tag.color ? "border-border" : "border-dashed border-on-muted",
+                tag.color
+                  ? "border-border"
+                  : "border-dashed border-current text-on-muted",
               )}
               style={tag.color ? { backgroundColor: tag.color } : undefined}
             />
@@ -247,11 +254,10 @@ export default function TagManager({
 
   return (
     <div>
-      {/* Merge form — the toggle sits in the panel header. It needs a tag to
-          merge away, so it stays out of the way until there is one: the tool
-          whose job is to clean up free text is not offered over an empty list,
-          where it would answer with "tag not found". */}
-      {mergeOpen && tags.length > 0 && (
+      {/* Merge form — the toggle sits in the panel header. It needs two tags,
+          so it stays out of the way until there are two: a single one is
+          renamed from its row. */}
+      {mergeOpen && tags.length > 1 && (
         <div className="py-3 border-b border-border space-y-2">
           <div className="flex gap-2">
             <NativeSelect

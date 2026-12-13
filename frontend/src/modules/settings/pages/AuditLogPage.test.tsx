@@ -247,12 +247,44 @@ describe("AuditLogPage", () => {
     server.use(
       http.get("/api/v1/audit-log", () => HttpResponse.json(EMPTY_PAGE)),
       http.get("/api/v1/audit-log/target-types", () => HttpResponse.json([])),
-      // Read only when a key's row is on the page; an empty catalogue leaves
+      // Read only when a row lists permissions; an empty catalogue leaves
       // the permissions to the key module's own wording.
       http.get("/api/v1/roles/permission-catalog", () =>
         HttpResponse.json({ system: [], modules: [] }),
       ),
     );
+  });
+
+  it("names the key of an entry by what it was called, beside its prefix", async () => {
+    const entry = (id: string, actor: Record<string, string>) => ({
+      ...MAKER_RECIPE_ENTRY,
+      id,
+      meta_data: { actor: { type: "api_key", ...actor } },
+    });
+    server.use(
+      http.get("/api/v1/audit-log", () =>
+        HttpResponse.json({
+          ...EMPTY_PAGE,
+          total: 2,
+          items: [
+            entry("e-named", {
+              key_prefix: "inv_live_aaaaaa",
+              key_name: "Home Assistant",
+            }),
+            // An entry that recorded no name keeps the word and the prefix.
+            entry("e-bare", { key_prefix: "inv_live_bbbbbb" }),
+          ],
+        }),
+      ),
+    );
+    renderPage();
+
+    const named = (await screen.findAllByText("Home Assistant"))[0];
+    expect(named.parentElement).toHaveTextContent("inv_live_aaaaaa");
+    expect(named.parentElement).toHaveTextContent("API key");
+    expect(
+      screen.getAllByText("inv_live_bbbbbb")[0].parentElement,
+    ).toHaveTextContent("API key·inv_live_bbbbbb");
   });
 
   it("says what the journal is instead of listing every action type", async () => {
@@ -326,6 +358,22 @@ describe("AuditLogPage", () => {
     expect(
       screen.queryByRole("option", { name: "Purchase order" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("names a module's own records as the module catalogue does", async () => {
+    // A module journals under its own name, which printed as the key of the
+    // code. The log outlives the switch, so the module may well be off.
+    server.use(
+      http.get("/api/v1/audit-log/target-types", () =>
+        HttpResponse.json(["example_widgets"]),
+      ),
+    );
+
+    renderPage();
+
+    expect(
+      await screen.findByRole("option", { name: "Example Widgets" }),
+    ).toBeInTheDocument();
   });
 
   it("asks the API for both ends of the range", async () => {
@@ -861,6 +909,58 @@ describe("AuditLogPage", () => {
               snapshot: {
                 name: "Print agent",
                 key_prefix: "inv_live_b3be",
+                permissions: ["printing:agent"],
+              },
+              reason: null,
+              meta_data: null,
+              created_at: "2026-08-20T10:05:00Z",
+            },
+          ],
+        }),
+      ),
+    );
+
+    renderPage();
+
+    expect(await screen.findByText(/Act as a print agent/)).toBeInTheDocument();
+    expect(screen.queryByText(/printing:agent/)).not.toBeInTheDocument();
+  });
+
+  it("names a role's permissions on a page with no key on it", async () => {
+    server.use(
+      http.get("/api/v1/roles/permission-catalog", () =>
+        HttpResponse.json({
+          system: [],
+          modules: [
+            {
+              module: "printing",
+              permissions: [
+                {
+                  key: "printing:agent",
+                  label_key: "printing:permissions.agent",
+                  description_key: "printing:permissions.agent",
+                  default_roles: [],
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+      http.get("/api/v1/audit-log", () =>
+        HttpResponse.json({
+          ...EMPTY_PAGE,
+          total: 1,
+          items: [
+            {
+              id: "r1",
+              organization_id: "o1",
+              user_id: "u1",
+              user_email: "admin@example.com",
+              action: "CREATE",
+              target_type: "role",
+              target_id: "7d6f4bf7-1111-2222-3333-444455556666",
+              snapshot: {
+                name: "Counter",
                 permissions: ["printing:agent"],
               },
               reason: null,
@@ -1980,7 +2080,7 @@ describe("AuditLogPage — the breaker's rows name their actor", () => {
     renderPage();
 
     const reason = await screen.findAllByText(
-      "Disabled by the circuit breaker after repeated delivery failures",
+      "Switched off automatically after repeated delivery failures",
     );
     expect(reason.length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText("circuit_breaker")).not.toBeInTheDocument();
@@ -2024,7 +2124,7 @@ describe("AuditLogPage — the breaker's rows name their actor", () => {
       renderPage();
 
       const sentence = await screen.findAllByText(
-        "Wznowione po odcięciu przez bezpiecznik",
+        "Włączony ponownie po automatycznym wyłączeniu",
       );
       expect(sentence.length).toBeGreaterThanOrEqual(1);
     });

@@ -142,6 +142,10 @@ export interface EquipmentFormData {
   barcode: string;
   label_code: string;
   purchase_price: string;
+  /** The currency the stored price was written in, as the record carries it.
+   *  It is not an input: a price entered in the form is saved in the
+   *  organization's currency, and the note beside the field names both. */
+  currency?: string;
   purchase_date: string;
   warranty_until: string;
   notes: string;
@@ -535,6 +539,7 @@ export default function AddEquipmentPage() {
           activeCategory={activeCategory}
           formDynamic={form.dynamic}
           onSetDynamic={setDynamic}
+          errors={fieldErrors}
           t={t}
         />
 

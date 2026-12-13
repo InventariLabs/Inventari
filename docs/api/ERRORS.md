@@ -187,7 +187,7 @@ from the table below:
 {
   "updated": 1,
   "errors": [
-    {"item_id": "…", "error": "The asset is still checked out to someone. Return it on the asset's page first.", "code": "EQUIPMENT_STILL_ASSIGNED"}
+    {"item_id": "…", "error": "The asset is still checked out. Return it on the asset's page first.", "code": "EQUIPMENT_STILL_ASSIGNED"}
   ]
 }
 ```
@@ -389,6 +389,7 @@ apart.
 | `DOCUMENT_HELD_QUANTITY_NEGATIVE` | The held quantity cannot be negative: {quantity}. |
 | `DOCUMENT_INSUFFICIENT_STOCK` | Insufficient stock to confirm: {available} of {needed} available, {missing} missing |
 | `DOCUMENT_INSUFFICIENT_STOCK_RECORD_ELSEWHERE` | Insufficient stock to confirm: {available} of {needed} available on "{document_shelf}", {missing} missing; the record "{item_name}" stands on "{record_shelf}" — point the document at that shelf, or move the record first |
+| `DOCUMENT_INSUFFICIENT_STOCK_RECORD_ON_A_MODULE_PLACE` | Insufficient stock to confirm: {available} of {needed} available on "{document_shelf}", {missing} missing; the record "{item_name}" stands on "{record_shelf}", which a warehouse document cannot take from — choose a warehouse shelf for the document and move the record onto it first |
 | `DOCUMENT_LINES_NEED_STOCK_ROW` | A document of type {type} takes goods off a shelf, so every line has to name the stock it takes them from — lines {lines} name only a product |
 | `DOCUMENT_LINES_QUANTITY_NOT_POSITIVE` | Lines {lines} have a quantity of zero or less. Correct them before confirming. |
 | `DOCUMENT_LINE_NEEDS_IDENTITY` | The document line must name a record, a product or a name. |
@@ -405,6 +406,7 @@ apart.
 | `DOCUMENT_PRESET_UNKNOWN` | There is no preset named {name}. Available: {available} |
 | `DOCUMENT_REASON_SCRAP_ONLY` | Only a scrap document can carry a scrapping reason |
 | `DOCUMENT_RECEIPT_LINES_NEED_PRODUCT` | Lines {lines} name no product from your list, and a receipt puts only products into stock — pick each one from the list or add it as a new product |
+| `DOCUMENT_RECORD_ON_A_MODULE_PLACE` | The record "{item_name}" stands on "{record_shelf}", but the document takes from "{document_shelf}". A warehouse document cannot take from "{record_shelf}" — choose a warehouse shelf for the document and move the record onto it first |
 | `DOCUMENT_RECORD_STANDS_ELSEWHERE` | The record "{item_name}" stands on "{record_shelf}", but the document takes from "{document_shelf}" — point the document at the shelf the record stands on, or move the record first |
 | `DOCUMENT_RETURN_NO_LINES` | A return needs at least one line |
 | `DOCUMENT_RETURN_POSTS_NOTHING` | This document only records goods another step already took — it moved no stock, so it cannot be returned. |
@@ -445,7 +447,7 @@ apart.
 | `EQUIPMENT_STATUS_INVALID` | Invalid status: {status} |
 | `EQUIPMENT_STATUS_TRANSITION_DENIED` | Cannot change status from {old} to {new} |
 | `EQUIPMENT_STATUS_TRANSITION_FROM_RETIRED` | Cannot change status from {old} to {new}. Retired assets must be explicitly unretired first. |
-| `EQUIPMENT_STILL_ASSIGNED` | The asset is still checked out to someone. Return it on the asset's page first. |
+| `EQUIPMENT_STILL_ASSIGNED` | The asset is still checked out. Return it on the asset's page first. |
 | `EXTRA_COST_CURRENCY_MISMATCH` | The extra cost is in a different currency than the document. Enter it in the document's currency — converting at a rate nobody recorded would put a number in the stock value with no history behind it. |
 | `EXTRA_COST_DOCUMENT_POSTED` | This receipt is already posted, so an extra cost cannot be added to it: the goods may have left the shelf and there is nothing left to charge. Issue a correction to the receipt while its period is open, or record the amount as a cost variance: it is listed with its reason and is never part of the stock value. |
 | `EXTRA_COST_NOT_A_RECEIPT` | Extra costs belong on a receipt: only goods coming in can carry the cost of getting them here. |
@@ -543,7 +545,6 @@ apart.
 | `ITEM_UNIT_NOT_CONVERTIBLE_TO_CARD` | {product} is kept in {template_unit}, and a quantity in {chosen_unit} cannot be converted into it. Enter the quantity in {template_unit} — or, for pieces, record on the product how much one piece weighs or holds. |
 | `LABEL_ALREADY_ASSIGNED` | Label already assigned |
 | `LABEL_IN_USE_BY_PRODUCT` | Cannot delete a label assigned to an active product. Free the label first — the product stays — and then delete it. |
-| `LABEL_NOT_FOUND` | Label not found |
 | `LABEL_SIZE_INVALID` | A label height and width must be > 0. |
 | `LEFTOVERS_AMOUNT_REQUIRED` | {product} is not counted in pieces, so say how much of it you are putting away |
 | `LEFTOVERS_LOCATION_HELD_BACK` | Goods only wait or are held back in that location. Choose the location the leftovers will be kept in |
@@ -792,6 +793,35 @@ apart.
 | `ROLE_NOT_FOUND` | Role not found |
 | `ROLE_NOT_IN_ORGANIZATION` | Role does not belong to this organization |
 | `ROLE_OTHER_ORGANIZATION` | Role belongs to a different organization |
+| `SALES_CURRENCY_RATE_REQUIRED` | Give the exchange rate for {currency} |
+| `SALES_CUSTOMER_REQUIRED` | An order names a customer |
+| `SALES_IMPORT_CUSTOMER_NOT_FOUND` | No customer called "{name}" — it is matched by name |
+| `SALES_IMPORT_ORDER_SKIPPED` | This order was not made because row {row} of it cannot be read |
+| `SALES_IMPORT_PRODUCT_NOT_FOUND` | No product with the code "{value}" |
+| `SALES_INVOICE_ALREADY_INVOICED` | This shipment is already invoiced as {number} — reopen it before reporting anything else |
+| `SALES_INVOICE_NUMBER_REQUIRED` | Give the invoice number |
+| `SALES_INVOICE_REASON_REQUIRED` | A failure says why |
+| `SALES_LINES_REQUIRED` | An order has at least one line |
+| `SALES_LINE_IN_WAREHOUSE` | The warehouse holds these goods and they cannot be changed now: {why} |
+| `SALES_LINE_NEEDS_NAME` | A line has a name |
+| `SALES_LINE_SHIPPED` | {line} has already shipped, so its price and its quantity below what shipped cannot change |
+| `SALES_MESSAGE_NOT_UNDERSTOOD` | The AI connection could not read an order from this — try again, or type the order in |
+| `SALES_MESSAGE_NO_LINES` | No ordered goods were found in this message |
+| `SALES_NOTHING_TO_RESERVE` | Nothing on the shelf to reserve right now |
+| `SALES_NO_DISPATCH_LOCATION` | Choose where the goods are dispatched from |
+| `SALES_OFFER_EXPIRED` | This offer was valid until {date} — set a new date to confirm it |
+| `SALES_ORDER_STALE` | Someone else changed this order — reload it and try again |
+| `SALES_PAYMENT_AMOUNT_ZERO` | A payment is not zero |
+| `SALES_PRICE_EXISTS` | This product already has a price here — reload and edit it |
+| `SALES_PRICE_LIST_EXISTS` | A price list with this name already exists |
+| `SALES_PRICE_LIST_STALE` | Someone else changed this price list — reload it and try again |
+| `SALES_PRICE_MISSING` | {line} has no price — enter one or set a base price |
+| `SALES_REFUSAL_NEEDS_REASON` | A refusal says why |
+| `SALES_RESERVATION_REFUSED` | The goods for {line} were taken meanwhile — check the shelf and confirm again |
+| `SALES_STATE_FORBIDS` | An order that is {status} cannot be changed this way |
+| `SALES_STOCK_LINE_NEEDS_PRODUCT` | A stock line names a product |
+| `SALES_TAX_ID_REQUIRED` | Add the tax id of {name} or mark the customer as a private person before confirming — the warehouse document needs one of them |
+| `SALES_TERMS_EXIST` | This customer already has terms — reload and edit them |
 | `SEARCH_QUERY_EMPTY` | Type something to search for |
 | `SERIAL_NAMES_ONE_RECORD` | One serial number cannot name {count} records: {serial_number} |
 | `SERIAL_NUMBER_EXISTS` | Serial number already exists: {serial_number} |

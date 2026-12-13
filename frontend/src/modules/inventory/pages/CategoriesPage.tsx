@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { categoryLabel } from "@/lib/i18nHelpers";
+import { cn } from "@/lib/utils";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Plus,
@@ -350,11 +351,15 @@ export default function CategoriesPage() {
               return (
                 <article
                   key={category.id}
-                  className={`group relative flex flex-col items-center gap-2 overflow-hidden rounded-2xl border border-border p-4 text-center shadow-sm transition-all hover:shadow-md active:scale-95 ${
+                  className={cn(
+                    "group relative flex flex-col items-center gap-2 overflow-hidden rounded-2xl border border-border p-4 text-center shadow-sm transition-all hover:shadow-md active:scale-95",
                     category.is_active === false
                       ? "bg-surface-raised opacity-60 grayscale"
-                      : "bg-surface-card"
-                  }`}
+                      : "bg-surface-card",
+                    // Below lg the two buttons stand at rest, 44px tall, over
+                    // the top of the card: the icon starts under them.
+                    canWrite && "pt-12 lg:pt-4",
+                  )}
                 >
                   <div className="text-2xl transition-transform group-hover:scale-110">
                     <CategoryAvatar

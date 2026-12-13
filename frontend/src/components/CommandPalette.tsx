@@ -13,6 +13,7 @@ import type { TFunction } from "i18next";
 import { Search, ArrowRight, Package, Clock, Loader2 } from "lucide-react";
 import { useModules } from "@/contexts/ModulesContext";
 import { useModuleLabels } from "@/hooks/useModuleLabels";
+import { useCanWrite } from "@/hooks/useCanWrite";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 import { resolveModuleTarget } from "@/lib/moduleRegistry/resolveModuleTarget";
 import { getRecentItems, RECENT_ITEMS_SCOPE } from "@/lib/recentItems";
@@ -92,10 +93,13 @@ function quickActionsFor(
   enabledModules: string[],
   query: string,
   t: TFunction,
+  canAddItems: boolean,
 ): QuickAction[] {
-  const actions: (QuickAction & { module: string })[] = [
+  const actions: (QuickAction & { module: string; hidden?: boolean })[] = [
     {
       module: "inventory",
+      // The form answers a read-only account with a notice and nothing else.
+      hidden: !canAddItems,
       value: "add-item add new item inventory",
       path: "/inventory/items/add",
       label: t("commandPalette.addItem", "Add new item"),
@@ -117,7 +121,10 @@ function quickActionsFor(
     },
   ];
   return actions.filter(
-    (a) => enabledModules.includes(a.module) && matchesQuery(a.value, query),
+    (a) =>
+      !a.hidden &&
+      enabledModules.includes(a.module) &&
+      matchesQuery(a.value, query),
   );
 }
 
@@ -164,6 +171,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   );
   const moduleLabels = useModuleLabels();
   const { user } = useAuthStore();
+  const canAddItems = useCanWrite("items");
   const [searchValue, setSearchValue] = useState("");
   const deferredSearch = useDeferredValue(searchValue);
   const {
@@ -287,7 +295,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
       !hitIds.has(item.id) &&
       matchesQuery(`${item.title} ${item.module}`, query),
   );
-  const quickActions = quickActionsFor(enabledModules, query, t);
+  const quickActions = quickActionsFor(enabledModules, query, t, canAddItems);
 
   const showEmpty =
     query.length >= 2 &&
@@ -469,7 +477,14 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                           className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-on cursor-pointer aria-selected:bg-primary-50 aria-selected:text-primary-700 transition-colors"
                         >
                           <Clock size={15} className="text-on-muted shrink-0" />
-                          <span className="flex-1 truncate">{item.title}</span>
+                          <span className="flex-1 min-w-0">
+                            <span className="block truncate">{item.title}</span>
+                            {item.detail && (
+                              <span className="block truncate text-xs text-on-muted">
+                                {item.detail}
+                              </span>
+                            )}
+                          </span>
                           <span className="text-[10px] text-on-muted">
                             {moduleName(item.module)}
                           </span>

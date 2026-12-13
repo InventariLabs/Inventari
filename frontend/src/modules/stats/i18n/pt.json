@@ -175,11 +175,10 @@
   },
   "reconciliation": {
     "title": "Conciliação de estoque",
-    "subtitle_one": "Verificado: {{count}} registro, inclusive os de módulos como equipamentos. A Visão geral conta só registros de produto.",
-    "subtitle_many": "Verificados: {{count}} registros, inclusive os de módulos como equipamentos. A Visão geral conta só registros de produto.",
-    "subtitle_other": "Verificados: {{count}} registros, inclusive os de módulos como equipamentos. A Visão geral conta só registros de produto.",
+    "subtitle_one": "Verificado agora há pouco, em {{count}} registro. Equipamentos e outras coisas dos módulos também contam; a Visão geral conta só produtos.",
+    "subtitle_other": "Verificado agora há pouco, em {{count}} registros. Equipamentos e outras coisas dos módulos também contam; a Visão geral conta só produtos.",
     "tableCaption": "As duas comparações em pares e o que cada uma encontrou",
-    "expectedGap": "Uma diferença permanente aqui é intencional; o número a observar é aquele que cresce.",
+    "expectedGap": "Uma diferença que não muda é normal; o que preocupa é a que cresce.",
     "columns": {
       "pair": "Comparado",
       "count": "Divergências",
@@ -188,17 +187,17 @@
     "pairs": {
       "quantMove": {
         "name": "A prateleira x o livro de movimentações",
-        "meaning": "O estoque nas prateleiras comparado com a soma de todas as entradas e saídas."
+        "meaning": "Se tudo o que entrou e saiu soma o que há em estoque."
       },
       "layerQuant": {
         "name": "O histórico de custos x a prateleira",
-        "meaning": "Quanto do estoque nas prateleiras não tem custo registrado."
+        "meaning": "Quanto do que há em estoque não tem histórico de custo registrado."
       }
     },
     "previousLine": "Medição anterior ({{when}}): {{howMany}} · {{howMuch}}",
     "grown": "aumentou",
     "shrunk": "diminuiu",
     "standing": "estável",
-    "noPrevious": "Ainda não há números anteriores para comparar. Volte mais tarde para ver se uma diferença cresce."
+    "noPrevious": "Ainda não há com o que comparar. Os números são verificados de novo automaticamente, e então se verá se uma diferença cresce."
   }
 }
