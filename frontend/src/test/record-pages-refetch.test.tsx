@@ -278,6 +278,9 @@ const CASES: Case[] = [
         status_history: [],
         locations: [],
       },
+      // The batch's trace panel keeps what it read through a failed re-read,
+      // so it has to have read a trace, not the fallback's empty page.
+      [`stock-lots/${ID}/trace`]: { lot_id: ID, lots: [], truncated: false },
     },
     shows: "Glass found in jar 12",
   },
