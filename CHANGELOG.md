@@ -40,6 +40,11 @@ says what the release does rather than what changed since them.
   CSV; goods whose cost is not known and services never raise the margin. The
   module needs the warehouse, is switched off on its own and ships in the six
   maintained languages with demo data and a guide page.
+- Sales: a price list's form asks before leaving as the price list, not as the
+  order; an order in another currency with no price for a product asks for the
+  price to be typed instead of refusing the save; a long order number stays
+  inside its row on a phone; and the new-order sheet cannot change while its
+  save is in flight, so it keeps showing the customer it is saving.
 - Sales promises what is short. A line can take part now and the rest from a
   dated production run or an open purchase order, or plan a run for it on the
   spot; when the run or the delivery comes in, the WZ for the promised

@@ -277,6 +277,7 @@
     }
   },
   "prices": {
+    "guardName": "Das Preislistenformular",
     "title": "Preise",
     "print": "Drucken",
     "scope": "Anzeigen",

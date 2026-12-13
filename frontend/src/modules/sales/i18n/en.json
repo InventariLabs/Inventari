@@ -277,6 +277,7 @@
     }
   },
   "prices": {
+    "guardName": "The price list form",
     "title": "Prices",
     "print": "Print",
     "scope": "Show",

@@ -277,6 +277,7 @@
     }
   },
   "prices": {
+    "guardName": "El formulario de la lista de precios",
     "title": "Precios",
     "print": "Imprimir",
     "scope": "Mostrar",

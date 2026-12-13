@@ -181,7 +181,7 @@ function StartBody({
                     <span className="block text-sm font-semibold">
                       {row.partner_name ?? "—"}
                     </span>
-                    <span className="block text-sm text-on-muted">
+                    <span className="block text-sm text-on-muted break-words">
                       {row.number}
                       {" · "}
                       {formatDateTime(row.created_at)}
@@ -252,7 +252,7 @@ function StartBody({
                     <span className="block text-sm font-semibold">
                       {row.partner_name ?? "—"}
                     </span>
-                    <span className="block text-sm text-on-muted">
+                    <span className="block text-sm text-on-muted break-words">
                       {row.number}
                       {row.due_on
                         ? ` · ${t("start.dueOn", { date: row.due_on })}`
@@ -308,7 +308,7 @@ function TodoRow({ item }: { item: StartTodo }) {
       >
         <span className="min-w-0 flex-[1_1_240px]">
           <span className="block text-sm font-semibold">{title}</span>
-          <span className="block text-sm text-on-muted">
+          <span className="block text-sm text-on-muted break-words">
             {item.number}
             {item.document_number ? ` · ${item.document_number}` : ""}
             {item.promised_date

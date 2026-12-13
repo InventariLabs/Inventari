@@ -188,3 +188,41 @@ class TestALineTakesThePriceTheCustomerIsOwed:
         )
         again = client.get(f'{API}/orders/{order["id"]}', headers=headers).json()
         assert _line_of(again)['list_price'] == '11.500000'
+
+    def test_a_search_in_another_currency_leaves_the_base_price_out(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        customer: Partner,
+        syrup: ProductTemplate,
+        stocked: Item,
+        trading: dict[str, Any],
+    ) -> None:
+        client.put(
+            f'{API}/prices/base/{syrup.id}',
+            headers=headers,
+            json={'price': '8.90', 'version': 1},
+        )
+        params = {'q': 'Raspberry', 'partner_id': str(customer.id)}
+        here = client.get(f'{API}/products/search', headers=headers, params=params)
+        assert here.json()['items'][0]['price'] == '8.900000'
+
+        # A base price is in the organization's currency: an order in another
+        # one gets no price from it and takes the one typed on the line.
+        elsewhere = client.get(
+            f'{API}/products/search',
+            headers=headers,
+            params={**params, 'currency': 'USD'},
+        ).json()
+        assert elsewhere['items'][0]['price'] is None
+        order = order_of(
+            client,
+            headers,
+            customer,
+            [stock_line(syrup, '2', unit_price='5.00')],
+            currency='USD',
+            exchange_rate='4.25',
+        )
+        assert order['currency'] == 'USD'
+        assert order['exchange_rate'] == '4.25000000'
+        assert order['lines'][0]['unit_price'] == '5.00'

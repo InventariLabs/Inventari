@@ -9,10 +9,16 @@ import type {
 export interface LineDraft {
   key: number;
   kind: "product" | "service";
-  product: Pick<
-    SalesProductHit,
-    "id" | "name" | "price" | "price_source"
-  > | null;
+  product:
+    | (Pick<SalesProductHit, "id" | "name" | "price" | "price_source"> & {
+        /**
+         * The order currency the picker resolved `price` in, "" for the
+         * organization's own. Absent on a draft, whose price the server
+         * resolves again when the order is saved.
+         */
+        priceCurrency?: string;
+      })
+    | null;
   /** A service line's own name and net price. */
   name: string;
   unitPrice: string;
@@ -47,8 +53,30 @@ export function emptyLine(kind: LineDraft["kind"] = "product"): LineDraft {
   };
 }
 
+/**
+ * Whether the price a picker found belongs to this order's currency.
+ *
+ * A base price and a customer's own price are in the organization's currency,
+ * so they do not price an order in another one; the picker looks the product
+ * up for the order's currency and the line then asks for a price to be typed.
+ */
+export function priceInCurrency(
+  product: NonNullable<LineDraft["product"]>,
+  currency: string | undefined,
+): boolean {
+  if (product.price === null) return false;
+  // A draft carries no currency: it is the organization's price, and the
+  // server resolves it again when the order is saved.
+  return product.priceCurrency === undefined
+    ? !currency
+    : product.priceCurrency === (currency ?? "");
+}
+
 /** A line ready to send, or null while nothing is chosen on it. */
-export function payloadOf(line: LineDraft): LineInput | null {
+export function payloadOf(
+  line: LineDraft,
+  currency?: string,
+): LineInput | null {
   const quantity = line.quantity.trim().replace(",", ".");
   if (!quantity || Number(quantity) <= 0) return null;
   const discount = line.discount.trim().replace(",", ".") || "0";
@@ -64,8 +92,11 @@ export function payloadOf(line: LineDraft): LineInput | null {
     };
   }
   if (!line.product) return null;
-  const price =
-    line.product.price === null ? line.unitPrice.trim().replace(",", ".") : "";
+  // A price found for another currency does not price this order: the field
+  // takes a typed price, and leaving it empty asks the server to resolve again.
+  const price = priceInCurrency(line.product, currency)
+    ? ""
+    : line.unitPrice.trim().replace(",", ".");
   return {
     product_template_id: line.product.id,
     quantity,

@@ -6,7 +6,8 @@ import { signInWith, signOut } from "@/test/auth";
 import { withModules } from "@/test/moduleList";
 import { onePage } from "@/test/mocks/page";
 import { server } from "@/test/mocks/server";
-import { render, screen } from "@/test/utils";
+import { render, screen, waitFor } from "@/test/utils";
+import { useFormGuardStore } from "@/store/formGuardStore";
 
 import { PriceLists } from "../components/PriceLists";
 
@@ -23,10 +24,14 @@ const LIST = {
 beforeEach(() => {
   signInWith(["sales:read", "sales:write", "sales:manage"]);
   withModules("sales");
+  server.use(
+    http.get("/api/v1/sales/price-lists", () => HttpResponse.json(onePage([]))),
+  );
 });
 
 afterEach(() => {
   signOut();
+  useFormGuardStore.getState().setDirtyForm(null);
 });
 
 describe("the price lists panel", () => {
@@ -50,5 +55,34 @@ describe("the price lists panel", () => {
         name: "Remove the list Hurt -20%",
       }),
     ).toBeInTheDocument();
+  });
+
+  it("names the price list, not the order, in the add-a-list leave question", async () => {
+    const user = userEvent.setup();
+    render(<PriceLists canManage />);
+
+    await user.type(await screen.findByLabelText("Name"), "Hurt");
+    await waitFor(() =>
+      expect(useFormGuardStore.getState().dirtyForm).toBe(
+        "The price list form",
+      ),
+    );
+  });
+
+  it("names the price list, not the order, in the add-a-row leave question", async () => {
+    server.use(
+      http.get("/api/v1/sales/price-lists", () =>
+        HttpResponse.json(onePage([LIST])),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<PriceLists canManage />);
+
+    await user.type(await screen.findByLabelText("Net price"), "12.50");
+    await waitFor(() =>
+      expect(useFormGuardStore.getState().dirtyForm).toBe(
+        "The price list form",
+      ),
+    );
   });
 });
