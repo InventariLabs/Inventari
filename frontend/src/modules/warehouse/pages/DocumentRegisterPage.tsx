@@ -39,7 +39,13 @@ import { DateInput } from "@/components/ui/DateInput";
 import { FIELD_LABEL_CLASS } from "@/module-sdk";
 import { Badge } from "@/components/ui/Badge";
 import { InlineQueryError, QueryError } from "@/components/ui/QueryResult";
-import { formatMoney, formatDate, todayIso } from "@/utils/formatters";
+import {
+  formatMoney,
+  formatNumberLocale,
+  currencyPlaces,
+  formatDate,
+  todayIso,
+} from "@/utils/formatters";
 import { OtherCurrencyNote } from "@/modules/warehouse/components/OtherCurrencyNote";
 import type {
   RegisterCurrencyTotal,
@@ -96,6 +102,30 @@ function fmt(
   return formatMoney(val, currency, locale);
 }
 
+/**
+ * An amount whose currency is printed once beside it, not inside it.
+ *
+ * `fmt` writes the currency the way the language writes money, which in
+ * English is the code itself for PLN ("PLN 1,500,000.00"). A mixed-currency
+ * line that prefixes that code printed it twice, so the line names the
+ * currency once and this writes the figure alone. The currency's own decimal
+ * places stay: yen keeps none.
+ */
+function fmtAmount(
+  val: string | null | undefined,
+  currency: string | null | undefined,
+  locale?: string,
+): string {
+  if (val == null || !currency) return "—";
+  try {
+    return formatNumberLocale(val, currencyPlaces(currency, locale), locale);
+  } catch {
+    // A code the runtime does not know still has to print a figure; two
+    // places are the ordinary money shape and never hide the amount.
+    return formatNumberLocale(val, 2, locale);
+  }
+}
+
 /** One currency line in a mixed-currency total. */
 function CurrencyTotalRow({
   total,
@@ -110,13 +140,13 @@ function CurrencyTotalRow({
         {total.currency ?? "—"}
       </span>
       <span className="min-w-[5rem] text-right text-on-secondary tabular-nums">
-        {fmt(total.total_net, total.currency ?? undefined, lang)}
+        {fmtAmount(total.total_net, total.currency, lang)}
       </span>
       <span className="min-w-[4rem] text-right text-on-secondary tabular-nums">
-        {fmt(total.total_tax, total.currency ?? undefined, lang)}
+        {fmtAmount(total.total_tax, total.currency, lang)}
       </span>
       <span className="min-w-[6rem] text-right font-semibold text-accent-700 tabular-nums">
-        {fmt(total.total_gross, total.currency ?? undefined, lang)}
+        {fmtAmount(total.total_gross, total.currency, lang)}
       </span>
     </div>
   );
@@ -149,6 +179,13 @@ function soleValuedBucket(
   return valued.length === 1 ? valued[0] : null;
 }
 
+/** The sides of a group that carry a figure; one side needs no split. */
+function groupDirections(group: RegisterGroup): RegisterDirectionTotal[] {
+  return (group.totals_by_direction ?? []).filter(
+    (direction) => valuedBuckets(direction.totals_by_currency).length > 0,
+  );
+}
+
 /** The name of one side of the window's money. */
 function directionName(
   direction: RegisterDirectionTotal["direction"],
@@ -178,12 +215,18 @@ function SummaryMoney({
   directions,
   lang,
   scrap,
+  align = "center",
+  compact = false,
 }: {
   field: "total_net" | "total_tax" | "total_gross";
   directions: RegisterDirectionTotal[];
   lang: string;
   /** Write-offs in the window; they sit in the issues line. */
   scrap: number;
+  /** A card centres its lines; a table column lines them up to the right. */
+  align?: "center" | "end";
+  /** A group header is smaller than a summary card. */
+  compact?: boolean;
 }) {
   const { t } = useTranslation("warehouse");
   const rows = directions
@@ -196,11 +239,16 @@ function SummaryMoney({
     new Set(rows.flatMap((row) => row.buckets.map((bucket) => bucket.currency)))
       .size > 1;
   return (
-    <span className="flex flex-col gap-0.5 text-sm">
+    <span
+      className={cn("flex flex-col gap-0.5", compact ? "text-xs" : "text-sm")}
+    >
       {rows.map(({ direction, buckets }) => (
         <span
           key={direction}
-          className="flex flex-wrap items-baseline justify-center gap-2"
+          className={cn(
+            "flex flex-wrap items-baseline gap-2",
+            align === "end" ? "justify-end" : "justify-center",
+          )}
         >
           <span className="text-[10px] font-medium uppercase tracking-wide text-on-secondary">
             {directionName(direction, scrap, t)}
@@ -208,12 +256,16 @@ function SummaryMoney({
           <span className="flex flex-col items-end font-semibold tabular-nums">
             {buckets.map((bucket) => (
               <span key={bucket.currency ?? "none"}>
-                {manyCurrencies && (
-                  <span className="mr-1 text-[10px] font-normal text-on-secondary">
-                    {bucket.currency ?? "—"}
-                  </span>
+                {manyCurrencies && bucket.currency ? (
+                  <>
+                    <span className="text-[10px] font-normal text-on-secondary">
+                      {bucket.currency}
+                    </span>{" "}
+                    {fmtAmount(bucket[field], bucket.currency, lang)}
+                  </>
+                ) : (
+                  fmt(bucket[field], bucket.currency ?? undefined, lang)
                 )}
-                {fmt(bucket[field], bucket.currency ?? undefined, lang)}
               </span>
             ))}
           </span>
@@ -221,6 +273,37 @@ function SummaryMoney({
       ))}
     </span>
   );
+}
+
+/**
+ * One group's money in one column: its single figure, or one line per side
+ * when both sides are present.
+ */
+function GroupMoneyValue({
+  group,
+  field,
+  lang,
+}: {
+  group: RegisterGroup;
+  field: "total_net" | "total_tax" | "total_gross";
+  lang: string;
+}) {
+  const directions = groupDirections(group);
+  if (directions.length > 1) {
+    return (
+      <SummaryMoney
+        field={field}
+        directions={directions}
+        lang={lang}
+        scrap={0}
+        align="end"
+        compact
+      />
+    );
+  }
+  const sole = soleValuedBucket(group.totals_by_currency);
+  const currency = sole?.currency ?? group.currency ?? undefined;
+  return <>{fmt(sole ? sole[field] : group[field], currency, lang)}</>;
 }
 
 /**
@@ -432,7 +515,7 @@ function GroupMoney({
   strong = false,
 }: {
   label: string;
-  value: string;
+  value: ReactNode;
   /** Keeps the three columns lined up between the group header and footer,
    *  as the fixed column widths do on the desktop table. */
   minWidth: string;
@@ -472,10 +555,6 @@ function GroupRow({
   // they sum — never the organization currency.
   const groupBuckets = valuedBuckets(group.totals_by_currency);
   const multiCurrency = groupBuckets.length > 1;
-  const groupSole = soleValuedBucket(group.totals_by_currency);
-  const groupCurrency = groupSole?.currency ?? group.currency ?? undefined;
-  const groupAmount = (field: "total_net" | "total_tax" | "total_gross") =>
-    groupSole ? groupSole[field] : group[field];
   const {
     data: rowsPage,
     isError: rowsFailed,
@@ -535,21 +614,35 @@ function GroupRow({
         <div className="flex items-center gap-3 text-xs text-on-secondary sm:pr-1 font-mono whitespace-nowrap w-full justify-end sm:w-auto">
           <GroupMoney
             label={t("register.totalNet")}
-            value={fmt(groupAmount("total_net"), groupCurrency, i18n.language)}
+            value={
+              <GroupMoneyValue
+                group={group}
+                field="total_net"
+                lang={i18n.language}
+              />
+            }
             minWidth="min-w-[5rem]"
           />
           <GroupMoney
             label={t("register.totalTax")}
-            value={fmt(groupAmount("total_tax"), groupCurrency, i18n.language)}
+            value={
+              <GroupMoneyValue
+                group={group}
+                field="total_tax"
+                lang={i18n.language}
+              />
+            }
             minWidth="min-w-[4rem]"
           />
           <GroupMoney
             label={t("register.totalGross")}
-            value={fmt(
-              groupAmount("total_gross"),
-              groupCurrency,
-              i18n.language,
-            )}
+            value={
+              <GroupMoneyValue
+                group={group}
+                field="total_gross"
+                lang={i18n.language}
+              />
+            }
             minWidth="min-w-[6rem]"
             strong
           />
@@ -667,29 +760,35 @@ function GroupRow({
             <div className="ml-auto flex items-center gap-3 font-mono whitespace-nowrap basis-full justify-end sm:basis-auto">
               <GroupMoney
                 label={t("register.totalNet")}
-                value={fmt(
-                  groupAmount("total_net"),
-                  groupCurrency,
-                  i18n.language,
-                )}
+                value={
+                  <GroupMoneyValue
+                    group={group}
+                    field="total_net"
+                    lang={i18n.language}
+                  />
+                }
                 minWidth="min-w-[5rem]"
               />
               <GroupMoney
                 label={t("register.totalTax")}
-                value={fmt(
-                  groupAmount("total_tax"),
-                  groupCurrency,
-                  i18n.language,
-                )}
+                value={
+                  <GroupMoneyValue
+                    group={group}
+                    field="total_tax"
+                    lang={i18n.language}
+                  />
+                }
                 minWidth="min-w-[4rem]"
               />
               <GroupMoney
                 label={t("register.totalGross")}
-                value={fmt(
-                  groupAmount("total_gross"),
-                  groupCurrency,
-                  i18n.language,
-                )}
+                value={
+                  <GroupMoneyValue
+                    group={group}
+                    field="total_gross"
+                    lang={i18n.language}
+                  />
+                }
                 minWidth="min-w-[6rem]"
                 strong
               />
@@ -755,10 +854,6 @@ function GroupTableBody({
 
   const groupBuckets = valuedBuckets(group.totals_by_currency);
   const multiCurrency = groupBuckets.length > 1;
-  const groupSole = soleValuedBucket(group.totals_by_currency);
-  const groupCurrency = groupSole?.currency ?? group.currency ?? undefined;
-  const groupAmount = (field: "total_net" | "total_tax" | "total_gross") =>
-    groupSole ? groupSole[field] : group[field];
 
   const {
     data: rowsPage,
@@ -821,15 +916,27 @@ function GroupTableBody({
           </button>
         </th>
         <td className={`${MONEY_COL.net} px-4 py-2 text-xs text-on-secondary`}>
-          {fmt(groupAmount("total_net"), groupCurrency, i18n.language)}
+          <GroupMoneyValue
+            group={group}
+            field="total_net"
+            lang={i18n.language}
+          />
         </td>
         <td className={`${MONEY_COL.tax} px-4 py-2 text-xs text-on-secondary`}>
-          {fmt(groupAmount("total_tax"), groupCurrency, i18n.language)}
+          <GroupMoneyValue
+            group={group}
+            field="total_tax"
+            lang={i18n.language}
+          />
         </td>
         <td
           className={`${MONEY_COL.gross} px-4 py-2 text-xs font-medium text-on`}
         >
-          {fmt(groupAmount("total_gross"), groupCurrency, i18n.language)}
+          <GroupMoneyValue
+            group={group}
+            field="total_gross"
+            lang={i18n.language}
+          />
         </td>
       </tr>
 
@@ -942,15 +1049,27 @@ function GroupTableBody({
             {t("register.groupSum")} · {group.document_count}
           </td>
           <td className={`${cell} ${MONEY_COL.net} text-xs text-on-secondary`}>
-            {fmt(groupAmount("total_net"), groupCurrency, i18n.language)}
+            <GroupMoneyValue
+              group={group}
+              field="total_net"
+              lang={i18n.language}
+            />
           </td>
           <td className={`${cell} ${MONEY_COL.tax} text-xs text-on-secondary`}>
-            {fmt(groupAmount("total_tax"), groupCurrency, i18n.language)}
+            <GroupMoneyValue
+              group={group}
+              field="total_tax"
+              lang={i18n.language}
+            />
           </td>
           <td
             className={`${cell} ${MONEY_COL.gross} text-xs font-medium text-accent-700`}
           >
-            {fmt(groupAmount("total_gross"), groupCurrency, i18n.language)}
+            <GroupMoneyValue
+              group={group}
+              field="total_gross"
+              lang={i18n.language}
+            />
           </td>
         </tr>
       )}
@@ -968,21 +1087,17 @@ function GroupTableBody({
             <td
               className={`${cell} ${MONEY_COL.net} text-xs text-on-secondary`}
             >
-              {fmt(total.total_net, total.currency ?? undefined, i18n.language)}
+              {fmtAmount(total.total_net, total.currency, i18n.language)}
             </td>
             <td
               className={`${cell} ${MONEY_COL.tax} text-xs text-on-secondary`}
             >
-              {fmt(total.total_tax, total.currency ?? undefined, i18n.language)}
+              {fmtAmount(total.total_tax, total.currency, i18n.language)}
             </td>
             <td
               className={`${cell} ${MONEY_COL.gross} text-xs font-medium text-accent-700`}
             >
-              {fmt(
-                total.total_gross,
-                total.currency ?? undefined,
-                i18n.language,
-              )}
+              {fmtAmount(total.total_gross, total.currency, i18n.language)}
             </td>
           </tr>
         ))}
@@ -1221,7 +1336,7 @@ export default function DocumentRegisterPage() {
           {/* A ledger of nothing left the reader on a dead end: no way to the
               documents it would have listed. */}
           <Link
-            to="/warehouse/history"
+            to="/warehouse/all"
             className="text-sm font-medium text-on-primary hover:underline"
           >
             {t("register.emptyGoToDocuments")}

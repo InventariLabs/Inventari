@@ -95578,7 +95578,7 @@
           "total_gross"
         ],
         "title": "RegisterDirectionTotal",
-        "description": "One side of the window's money: what came in, what went out, or other.\n\nA register over every type adds receipts and issues into one figure, and\nthat figure says nothing about either. The summary keeps the flat totals\n(they still equal the rows under them) and breaks the same money down by\nthe direction the goods moved. Write-offs left stock, so they count with\nthe issues; a transfer, a correction and an adjustment are neither side\nand stay ``other``."
+        "description": "One side of the window's money: what came in, what went out, or other.\n\nA register over every type adds receipts and issues into one figure, and\nthat figure says nothing about either. The summary and each group keep\nthe flat totals (they still equal the rows under them) and break the same\nmoney down by the direction the goods moved. Write-offs left stock, so\nthey count with the issues; a transfer, a correction and an adjustment\nare neither side and stay ``other``."
       },
       "RegisterDocumentRow": {
         "properties": {
@@ -95830,6 +95830,14 @@
             },
             "type": "array",
             "title": "Totals By Currency",
+            "default": []
+          },
+          "totals_by_direction": {
+            "items": {
+              "$ref": "#/components/schemas/RegisterDirectionTotal"
+            },
+            "type": "array",
+            "title": "Totals By Direction",
             "default": []
           }
         },

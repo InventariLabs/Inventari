@@ -73,6 +73,24 @@ function buildRegisterResponse(): RegisterResponse {
             total_gross: "73.80",
           },
         ],
+        totals_by_direction: [
+          {
+            direction: "in",
+            document_count: 2,
+            total_net: "60.00",
+            total_tax: "13.80",
+            total_gross: "73.80",
+            currency: "USD",
+            totals_by_currency: [
+              {
+                currency: "USD",
+                total_net: "60.00",
+                total_tax: "13.80",
+                total_gross: "73.80",
+              },
+            ],
+          },
+        ],
       },
     ],
     summary: {
@@ -303,6 +321,35 @@ function mixedDirectionsResponse(): RegisterResponse {
   };
 }
 
+/** A window whose one month group holds both sides of the register. */
+function mixedGroupResponse(): RegisterResponse {
+  const base = mixedDirectionsResponse();
+  return {
+    ...base,
+    group_by: "month",
+    groups: [
+      {
+        ...base.groups[0],
+        key: "2026-04",
+        label: "2026-04",
+        document_count: 4,
+        total_net: "100.00",
+        total_tax: "23.00",
+        total_gross: "123.00",
+        totals_by_currency: [
+          {
+            currency: "USD",
+            total_net: "100.00",
+            total_tax: "23.00",
+            total_gross: "123.00",
+          },
+        ],
+        totals_by_direction: base.summary.totals_by_direction,
+      },
+    ],
+  };
+}
+
 /** A window in which the first receipt row was handed to a carrier. */
 function shippedWindow() {
   const response = buildRegisterResponse();
@@ -412,6 +459,34 @@ describe("DocumentRegisterPage — totals columns", () => {
     // of a busy warehouse does not arrive as every row at once.
     expect(screen.getAllByText("$60.00").length).toBeGreaterThan(0);
     expect(screen.queryByText("IN/2026/001")).not.toBeInTheDocument();
+  });
+
+  it("offers the document list from an empty register", () => {
+    const response = buildRegisterResponse();
+    mockRegister({
+      ...response,
+      groups: [],
+      summary: {
+        ...response.summary,
+        total_documents: 0,
+        total_net: null,
+        total_tax: null,
+        total_gross: null,
+        currency: null,
+        totals_by_currency: [],
+        totals_by_direction: [],
+      },
+    });
+    mockRows(undefined);
+    render(
+      <HeaderHarness>
+        <DocumentRegisterPage />
+      </HeaderHarness>,
+    );
+
+    expect(
+      screen.getByRole("link", { name: "Go to documents" }),
+    ).toHaveAttribute("href", "/warehouse/all");
   });
 
   it("says the rows could not be loaded instead of calling the group empty", async () => {
@@ -544,7 +619,70 @@ describe("DocumentRegisterPage — totals columns", () => {
     const receiptRow = screen.getAllByText("Receipts")[0].parentElement;
     expect(receiptRow).toHaveTextContent("USD");
     expect(receiptRow).toHaveTextContent("EUR");
-    expect(receiptRow).toHaveTextContent("$60.00");
+    expect(receiptRow).toHaveTextContent("60.00");
+  });
+
+  it("names a currency once in a mixed-currency total", () => {
+    // In English, PLN's symbol is its code, so a prefix beside an amount
+    // that already carries the code printed "PLN PLN 1,500,000.00".
+    const response = mixedDirectionsResponse();
+    const receipts = response.summary.totals_by_direction[0];
+    mockRegister({
+      ...response,
+      summary: {
+        ...response.summary,
+        totals_by_direction: [
+          {
+            ...receipts,
+            total_net: null,
+            total_tax: null,
+            total_gross: null,
+            currency: null,
+            totals_by_currency: [
+              {
+                currency: "PLN",
+                total_net: "1500000.00",
+                total_tax: "0.00",
+                total_gross: "1500000.00",
+              },
+            ],
+          },
+          response.summary.totals_by_direction[1],
+        ],
+      },
+    });
+    render(
+      <HeaderHarness>
+        <DocumentRegisterPage />
+      </HeaderHarness>,
+    );
+
+    const line = screen.getAllByText("Receipts")[0].parentElement;
+    expect(line?.textContent?.match(/PLN/g) ?? []).toHaveLength(1);
+    expect(line).toHaveTextContent("1,500,000.00");
+  });
+
+  it("states a group's receipts and issues apart, not one added figure", async () => {
+    mockRegister(mixedGroupResponse());
+    const user = (await import("@testing-library/user-event")).default.setup();
+    render(
+      <HeaderHarness>
+        <DocumentRegisterPage />
+      </HeaderHarness>,
+    );
+
+    const group = screen.getByTestId("register-group-2026-04");
+    expect(within(group).getAllByText("Receipts").length).toBeGreaterThan(0);
+    expect(within(group).getAllByText("Issues").length).toBeGreaterThan(0);
+    expect(within(group).getAllByText("Other").length).toBeGreaterThan(0);
+    // The figure that added both sides is not the group's total.
+    expect(screen.queryByText("$123.00")).not.toBeInTheDocument();
+
+    await user.click(group);
+
+    expect(await screen.findByText("IN/2026/001")).toBeInTheDocument();
+    // The footer repeats the split; the added figure is never printed.
+    expect(screen.queryByText("$123.00")).not.toBeInTheDocument();
   });
 
   it("names the carrier and number on a phone, inside the row's own link", async () => {
@@ -979,6 +1117,22 @@ describe("DocumentRegisterPage — the desktop branch is a table", () => {
     const table = container.querySelector("table");
     expect(table).not.toBeNull();
     expect(table?.querySelectorAll("tbody").length).toBeGreaterThan(0);
+  });
+
+  it("states a group's receipts and issues apart in the table", () => {
+    mockRegister(mixedGroupResponse());
+    const { container } = render(
+      <HeaderHarness>
+        <DocumentRegisterPage />
+      </HeaderHarness>,
+    );
+
+    const body = container.querySelector("tbody");
+    expect(body).not.toBeNull();
+    expect(within(body as HTMLElement).getAllByText("Receipts").length).toBe(3);
+    expect(within(body as HTMLElement).getAllByText("Issues").length).toBe(3);
+    // The cards above are split too; neither they nor the group add the sides.
+    expect(screen.queryByText("$123.00")).not.toBeInTheDocument();
   });
 
   it("leaves carrier and tracking out of a window nothing was shipped in", () => {

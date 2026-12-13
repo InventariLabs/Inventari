@@ -82,6 +82,14 @@ function registerResponse(documentCount = 120): RegisterResponse {
         document_count: documentCount,
         ...totals,
         totals_by_currency: [totals],
+        totals_by_direction: [
+          {
+            direction: "in",
+            document_count: documentCount,
+            ...totals,
+            totals_by_currency: [totals],
+          },
+        ],
       },
     ],
     summary: {

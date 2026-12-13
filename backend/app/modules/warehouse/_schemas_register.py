@@ -54,6 +54,29 @@ class RegisterCurrencyTotal(BaseModel):
     total_gross: Decimal | None
 
 
+class RegisterDirectionTotal(BaseModel):
+    """One side of the window's money: what came in, what went out, or other.
+
+    A register over every type adds receipts and issues into one figure, and
+    that figure says nothing about either. The summary and each group keep
+    the flat totals (they still equal the rows under them) and break the same
+    money down by the direction the goods moved. Write-offs left stock, so
+    they count with the issues; a transfer, a correction and an adjustment
+    are neither side and stay ``other``.
+    """
+
+    direction: Literal['in', 'out', 'other']
+    document_count: int
+    total_net: Decimal | None
+    total_tax: Decimal | None
+    total_gross: Decimal | None
+    # flat totals are the sum of a single currency only; when the direction
+    # spans multiple currencies they are None and `totals_by_currency` carries
+    # the per-currency sums instead.
+    currency: str | None = None
+    totals_by_currency: list[RegisterCurrencyTotal] = []
+
+
 class RegisterGroup(BaseModel):
     """One group in the register summary (grouped by type/partner/location/month).
 
@@ -77,29 +100,11 @@ class RegisterGroup(BaseModel):
     # the per-currency sums instead.
     currency: str | None = None
     totals_by_currency: list[RegisterCurrencyTotal] = []
-
-
-class RegisterDirectionTotal(BaseModel):
-    """One side of the window's money: what came in, what went out, or other.
-
-    A register over every type adds receipts and issues into one figure, and
-    that figure says nothing about either. The summary keeps the flat totals
-    (they still equal the rows under them) and breaks the same money down by
-    the direction the goods moved. Write-offs left stock, so they count with
-    the issues; a transfer, a correction and an adjustment are neither side
-    and stay ``other``.
-    """
-
-    direction: Literal['in', 'out', 'other']
-    document_count: int
-    total_net: Decimal | None
-    total_tax: Decimal | None
-    total_gross: Decimal | None
-    # flat totals are the sum of a single currency only; when the direction
-    # spans multiple currencies they are None and `totals_by_currency` carries
-    # the per-currency sums instead.
-    currency: str | None = None
-    totals_by_currency: list[RegisterCurrencyTotal] = []
+    #: The group's money split by the side the goods moved, so a month or a
+    #: partner that both received and issued states each side apart instead
+    #: of one figure that describes neither. A group of one type holds one
+    #: side.
+    totals_by_direction: list[RegisterDirectionTotal] = []
 
 
 class RegisterSummary(BaseModel):

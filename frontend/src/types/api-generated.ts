@@ -29578,11 +29578,11 @@ export interface components {
          * @description One side of the window's money: what came in, what went out, or other.
          *
          *     A register over every type adds receipts and issues into one figure, and
-         *     that figure says nothing about either. The summary keeps the flat totals
-         *     (they still equal the rows under them) and breaks the same money down by
-         *     the direction the goods moved. Write-offs left stock, so they count with
-         *     the issues; a transfer, a correction and an adjustment are neither side
-         *     and stay ``other``.
+         *     that figure says nothing about either. The summary and each group keep
+         *     the flat totals (they still equal the rows under them) and break the same
+         *     money down by the direction the goods moved. Write-offs left stock, so
+         *     they count with the issues; a transfer, a correction and an adjustment
+         *     are neither side and stay ``other``.
          */
         RegisterDirectionTotal: {
             /**
@@ -29679,6 +29679,11 @@ export interface components {
              * @default []
              */
             totals_by_currency: components["schemas"]["RegisterCurrencyTotal"][];
+            /**
+             * Totals By Direction
+             * @default []
+             */
+            totals_by_direction: components["schemas"]["RegisterDirectionTotal"][];
         };
         /**
          * RegisterResponse
