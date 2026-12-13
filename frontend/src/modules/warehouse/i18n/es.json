@@ -387,7 +387,8 @@
     "postNowFailed": "Error al registrar el documento",
     "postConnectionLost": "Se cortó la conexión antes de que el servidor respondiera. Su lista se conserva: vuelva a pulsar el botón. Si la primera pulsación sí llegó, no se registrará dos veces.",
     "lineNeedsProduct": "Elija un producto de la lista o añada este nombre como producto nuevo",
-    "undoFailed": "No se pudo deshacer el documento"
+    "undoFailed": "No se pudo deshacer el documento",
+    "lineShort": "No hay suficiente en stock"
   },
   "toast": {
     "created": "Documento creado",

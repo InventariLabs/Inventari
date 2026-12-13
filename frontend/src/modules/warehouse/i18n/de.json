@@ -387,7 +387,8 @@
     "postNowFailed": "Beleg konnte nicht gebucht werden",
     "postConnectionLost": "Die Verbindung wurde unterbrochen, bevor der Server geantwortet hat. Ihre Liste bleibt erhalten: Drücken Sie die Schaltfläche erneut. Ist der erste Versuch durchgegangen, wird nicht doppelt gebucht.",
     "lineNeedsProduct": "Wählen Sie ein Produkt aus der Liste oder legen Sie diesen Namen als neues Produkt an",
-    "undoFailed": "Der Beleg konnte nicht rückgängig gemacht werden"
+    "undoFailed": "Der Beleg konnte nicht rückgängig gemacht werden",
+    "lineShort": "Zu wenig auf Lager"
   },
   "toast": {
     "created": "Dokument erstellt",

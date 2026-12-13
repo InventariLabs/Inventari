@@ -387,7 +387,8 @@
     "postNowFailed": "Failed to post the document",
     "postConnectionLost": "The connection dropped before the server answered. Your list is kept: press the button again. If the first press did go through, it will not be posted twice.",
     "lineNeedsProduct": "Pick a product from the list, or add this name as a new product",
-    "undoFailed": "Failed to undo the document"
+    "undoFailed": "Failed to undo the document",
+    "lineShort": "Not enough in stock"
   },
   "toast": {
     "created": "Document created",

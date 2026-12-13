@@ -435,7 +435,8 @@
     "postNowFailed": "Nie udało się zaksięgować dokumentu",
     "postConnectionLost": "Połączenie zerwało się, zanim serwer odpowiedział. Twoja lista została: naciśnij przycisk jeszcze raz. Jeśli pierwsze naciśnięcie jednak przeszło, dokument nie zaksięguje się drugi raz.",
     "lineNeedsProduct": "Wybierz produkt z listy albo dodaj tę nazwę jako nowy produkt",
-    "undoFailed": "Nie udało się cofnąć dokumentu"
+    "undoFailed": "Nie udało się cofnąć dokumentu",
+    "lineShort": "Za mało na stanie"
   },
   "toast": {
     "created": "Dokument utworzony",

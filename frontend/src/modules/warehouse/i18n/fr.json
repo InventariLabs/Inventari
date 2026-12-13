@@ -387,7 +387,8 @@
     "postNowFailed": "Échec de la comptabilisation du document",
     "postConnectionLost": "La connexion a été coupée avant la réponse du serveur. Votre liste est conservée : appuyez de nouveau sur le bouton. Si le premier appui a abouti, rien ne sera comptabilisé deux fois.",
     "lineNeedsProduct": "Choisissez un produit dans la liste ou ajoutez ce nom comme nouveau produit",
-    "undoFailed": "Impossible d’annuler le document"
+    "undoFailed": "Impossible d’annuler le document",
+    "lineShort": "Stock insuffisant"
   },
   "toast": {
     "created": "Document créé",

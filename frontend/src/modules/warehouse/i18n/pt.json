@@ -387,7 +387,8 @@
     "postNowFailed": "Falha ao lançar o documento",
     "postConnectionLost": "A conexão caiu antes de o servidor responder. Sua lista foi mantida: toque no botão novamente. Se o primeiro toque chegou a funcionar, o lançamento não será feito duas vezes.",
     "lineNeedsProduct": "Escolha um produto da lista ou adicione este nome como um novo produto",
-    "undoFailed": "Falha ao desfazer o documento"
+    "undoFailed": "Falha ao desfazer o documento",
+    "lineShort": "Estoque insuficiente"
   },
   "toast": {
     "created": "Documento criado",

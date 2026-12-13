@@ -813,7 +813,7 @@ ERRORS_DE: ErrorMessages = {
         'empfangen. Stornieren Sie zuerst die zugehörigen Wareneingangsbelege.'
     ),
     'po_import_not_draft': 'Zeilen können nur in eine Bestellung im Entwurfsstatus importiert werden',
-    'document_insufficient_stock': 'Nicht genügend Bestand zum Bestätigen: {available} von {needed} verfügbar, {missing} fehlen',
+    'document_insufficient_stock': '„{product}“: nicht genügend Bestand zum Bestätigen: {available} von {needed} verfügbar, {missing} fehlen',
     'document_zone_split_needs_stock_unit': 'Die Position für "{item_name}" ist in einer anderen Einheit als der Lagerbestandseinheit des Produkts geschrieben und lässt sich nicht auf mehrere Regalplätze verteilen; schreiben Sie sie in der Lagerbestandseinheit oder entnehmen Sie sie aus einem einzigen Regalplatz',
     'document_record_stands_elsewhere': 'Der Datensatz „{item_name}“ liegt auf „{record_shelf}“, aber das Dokument nimmt von „{document_shelf}“ — richten Sie das Dokument auf „{record_shelf}“ aus oder verschieben Sie zuerst den Datensatz',
     'document_record_on_a_module_place': 'Der Datensatz „{item_name}“ liegt auf „{record_shelf}“, aber das Dokument nimmt von „{document_shelf}“. Von „{record_shelf}“ kann ein Lagerdokument nicht entnehmen — wählen Sie für das Dokument einen Lagerplatz und verschieben Sie den Datensatz zuerst dorthin',

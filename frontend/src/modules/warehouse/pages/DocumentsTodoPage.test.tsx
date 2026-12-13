@@ -44,7 +44,7 @@ vi.mock("sonner", async (importOriginal) => ({
 
 const headerStub = vi.hoisted(() => ({ setHeader: vi.fn() }));
 const deepLink = vi.hoisted(() => ({
-  open: (_item: unknown): void => undefined,
+  open: (_item: WorkItem): void => undefined,
 }));
 
 vi.mock("@/modules/warehouse/components/todo/ReplenishSheet", () => ({
