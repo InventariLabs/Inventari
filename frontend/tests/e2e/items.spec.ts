@@ -218,10 +218,14 @@ test.describe("Items — CRUD flow", () => {
     await expect(
       page.getByRole("heading", { name: "Edit product" }),
     ).toHaveCount(0);
-    for (const action of ["Remove 1 unit", "Add 1 unit", "Move", "Delete"]) {
-      await expect(
-        page.getByRole("button", { name: action, exact: true }),
-      ).toBeVisible();
+    // The add and remove buttons name the record's unit after the figure.
+    for (const action of [
+      /^Remove 1 \S+$/,
+      /^Add 1 \S+$/,
+      /^Move$/,
+      /^Delete$/,
+    ]) {
+      await expect(page.getByRole("button", { name: action })).toBeVisible();
     }
 
     await page.getByRole("button", { name: "Edit", exact: true }).click();
@@ -282,9 +286,9 @@ test.describe("Items — CRUD flow", () => {
     const row = page.getByTestId("item-row").filter({ hasText: lowStockName });
     await expect(row).toBeVisible({ timeout: 10000 });
 
-    // The row's "Remove 1 unit" asks how much and why before it takes
+    // The row's "Remove 1" button asks how much and why before it takes
     // stock off the shelf.
-    await row.getByRole("button", { name: "Remove 1 unit" }).click();
+    await row.getByRole("button", { name: "Remove 1" }).click();
     const dialog = page.getByRole("alertdialog", {
       name: "Remove from stock",
     });

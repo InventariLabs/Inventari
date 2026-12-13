@@ -1115,6 +1115,19 @@ const dist = join(root, "dist");
  * paint 382.2 of 385, login 309.2 of 310, launcher 402.1 of 405, start 515.6
  * of 530, issue 477.9 of 480, history 486.1 of 500, products 504.6 of 505,
  * initial 199.0 of 245).
+ *
+ * Re-measured 2026-12-13 on the merge of the development line with the branch
+ * that closes the catalogue, unit, import and scan findings: its copy — the
+ * batch and opened labels, the amount on add and remove, the converted
+ * quantity, the import's quoted name and the asset and write-off notes — rides
+ * the core, equipment and warehouse catalogs every signed-in screen loads. It
+ * is copy, not an import, and it takes the products screen, which had half a
+ * KiB left, from 504.5 to 505.2 against its 505. That one phone budget moves a
+ * step of five, to 510, beside a fresh measurement (products 5549 ms, 539.5
+ * KiB on the wire); the others stand under theirs (app first paint 382.6 of
+ * 385, login 309.5 of 310, launcher 402.5 of 405, start 516.2 of 530, receive
+ * 476.2 of 480, issue 478.4 of 480, history 486.6 of 500, initial 199.3 of
+ * 245).
  */
 const BUDGETS = {
   initial: 245,

@@ -55,6 +55,18 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Products: the add and remove buttons name the unit they move (*Add 1 kg*),
+  adding one offers *Undo*, which corrects the quantity rather than counting
+  it as used, and changing the unit of a typed quantity says what it became.
+  Opened packages are marked in the product list, a sheet's *Notes* column is
+  read in any of the six languages, a freeze date is offered only where
+  something tracks one, a long choice in a drop-down stays on one line, and
+  the phone's *More actions* sheet has a title and a close button.
+- Warehouse: the correction form shows units and speaks of writing off when it
+  corrects a write-off; a failed undo offers a correction only when the
+  reversal was refused; Polish history sentences leave product names as they
+  are catalogued; and phone packing and receiving no longer cut names or the
+  scan prompt.
 - A list opened from a field, such as the one for moving a product, is titled
   after the field instead of a bare "Select…".
 - Closing a stock take over its tolerance or cap says how many of the listed
@@ -543,6 +555,23 @@ says what the release does rather than what changed since them.
   keeps listing every document that has left draft unless it was cancelled.
 - The demo's loan desk lends only equipment that had already arrived, so an
   asset's page dates its check-out and return on or after its arrival.
+- Products: the list names each record's batch, so two batches of one product
+  can be told apart, and the weight hint on the product form shows a total
+  only once a unit is picked.
+- Imports: the warning about a category that cannot be imported from a file
+  puts the category's name in quotation marks.
+- Equipment: a bulk return uses the words of a single return, its condition
+  choices stack on a phone, the *Assignments* tab draws its buttons with the
+  icons of the asset's header, the fleet valuation says how much purchase
+  value is outside book value and depreciation and fits its category table on
+  a phone, and *Fleet by category* says how many categories it leaves out.
+- Warehouse: the phone's issue and move lines name their unit, an approval
+  card names the products of the request and in Polish and German counts its
+  lines in the words of the document screens, the move and issue screens no
+  longer promise to keep a line they would refuse, and the document
+  register's clear button stays beside the count on a phone.
+- Production: a quantity and its unit stay on one line in the finish dialog,
+  and the quantity box names the unit once.
 - "Add to meal plan" offers only plans that have not ended, starts on the one
   running today and writes the chosen plan's name in full; two unnamed plans
   for the same days are numbered apart. The merge action for recipe tags

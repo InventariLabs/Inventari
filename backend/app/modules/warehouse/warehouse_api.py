@@ -1358,6 +1358,32 @@ class WarehouseAPI:
             ).all():
                 weighed[doc.id] = await weighed_value_async(db, doc)
 
+        # The first few lines' names, one query for every document asked about.
+        numbered = (
+            select(
+                DocumentLine.document_id,
+                DocumentLine.name,
+                func.row_number()
+                .over(
+                    partition_by=DocumentLine.document_id,
+                    order_by=(DocumentLine.line_number, DocumentLine.id),
+                )
+                .label('place'),
+            )
+            .where(
+                DocumentLine.document_id.in_([row.id for row in rows_list]),
+                DocumentLine.name.is_not(None),
+            )
+            .subquery()
+        )
+        line_names: dict[UUID, list[str]] = {}
+        for document_id, name in await db.execute(
+            select(numbered.c.document_id, numbered.c.name)
+            .where(numbered.c.place <= 3)
+            .order_by(numbered.c.document_id, numbered.c.place)
+        ):
+            line_names.setdefault(document_id, []).append(name)
+
         # Resolve location names via core_api (Core entity, no direct
         # DB access). Per-location get_async — N is bounded (max 2 per
         # doc, typically < 20 docs on the approvals dashboard → < 40
@@ -1405,6 +1431,7 @@ class WarehouseAPI:
                 ),
                 currency=row.currency,
                 lines_count=int(row.lines_count or 0),
+                line_names=line_names.get(row.id, []),
                 source_location_name=src_name,
                 target_location_name=tgt_name,
                 posts_on_approval=bool(row.complete_on_approval),

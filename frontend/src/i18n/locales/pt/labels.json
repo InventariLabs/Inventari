@@ -116,7 +116,6 @@
     "noLocations": "Nenhum local",
     "noLocationsHint": "Antes de adicionar um produto, crie pelo menos um local.",
     "configureStorages": "Configurar locais",
-    "successTotal": "Produto adicionado — {{total}} no total",
     "scannedCode": "Código escaneado",
     "visionHelpNoAi": "Nenhuma conexão de IA foi configurada ainda, então nada é preenchido automaticamente — configure uma e o nome, a marca e a validade poderão ser lidos da sua foto.",
     "visionSettingsLink": "Configurar nas Configurações",

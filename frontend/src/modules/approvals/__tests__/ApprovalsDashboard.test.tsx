@@ -636,7 +636,8 @@ describe("ApprovalsDashboard", () => {
                 partner_name: "ACME",
                 total_value: "100.00",
                 currency: "USD",
-                lines_count: 1,
+                lines_count: 2,
+                line_names: ["Cane sugar"],
               },
               decisions: [
                 {
@@ -662,6 +663,8 @@ describe("ApprovalsDashboard", () => {
     expect(screen.getByText("IN/2026/9001")).toBeInTheDocument();
     // Partner visible
     expect(screen.getByText("ACME")).toBeInTheDocument();
+    // The card says what the lines are, and that there are more.
+    expect(screen.getByText(/^Cane sugar/)).toHaveTextContent("Cane sugar, …");
     // Decision info: approved by (label + name may be in adjacent nodes)
     const decisionMatches = screen.getAllByText((_, el) =>
       Boolean(

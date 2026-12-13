@@ -377,6 +377,15 @@ class PurchaseOrdersAPI:
                 total_value=po_net_total(po),
                 currency=po.currency,
                 lines_count=len(po.lines),
+                # A line made from a product alone stores no name of its own.
+                line_names=[
+                    name
+                    for line in po.lines[:3]
+                    if (
+                        name := line.name
+                        or (line.product_template and line.product_template.name)
+                    )
+                ],
             )
         return summaries
 

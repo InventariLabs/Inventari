@@ -8,7 +8,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { DateInput } from "@/components/ui/DateInput";
 import { PastDayNote } from "@/modules/maker/components/PastDayNote";
 import { Input } from "@/components/ui/Input";
-import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
+import { unitLabel } from "@/lib/i18nHelpers";
 import { Checkbox, keepsUntil, useFormGuard } from "@/module-sdk";
 import { Disclosure } from "@/modules/shared/components/Disclosure";
 import {
@@ -34,6 +34,7 @@ import {
 } from "@/modules/maker/components/UsedIngredientsFields";
 import { rowsFromLines } from "@/modules/maker/lib/usedIngredients";
 import { closingLoss } from "@/modules/maker/lib/closingLoss";
+import { quantityText } from "@/modules/maker/lib/quantityText";
 import { weight } from "@/modules/maker/lib/weight";
 import type { ProductionOrder, RunBatch } from "@/modules/maker/types/maker";
 
@@ -84,7 +85,7 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
     (sum, portion) => sum + Number(portion.qty),
     0,
   );
-  const portionsSum = formatQuantityLocalized(
+  const portionsSum = quantityText(
     t,
     String(portionsMade),
     order.output_uom_symbol,
@@ -134,11 +135,7 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
 
   // With nothing on the shelf yet the plan is all there is to hold the
   // figure against; a run from ingredients has an estimate instead.
-  const planned = formatQuantityLocalized(
-    t,
-    order.planned_qty,
-    order.output_uom_symbol,
-  );
+  const planned = quantityText(t, order.planned_qty, order.output_uom_symbol);
   let qtyHint = order.from_ingredients
     ? t("progress.finishQtyEstimated", { planned })
     : t("progress.finishQtyHint", { planned });
@@ -217,7 +214,12 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
               inputMode="decimal"
               value={qtyText}
               onChange={(e) => setQty(e.target.value)}
-              placeholder={portions.length > 0 ? portionsSum : undefined}
+              // The suffix names the unit; the figure stands alone beside it.
+              placeholder={
+                portions.length > 0
+                  ? formatQuantityValue(String(portionsMade))
+                  : undefined
+              }
               data-testid="maker-finish-actual-qty-input"
             />
             <p className="text-xs text-on-muted">{qtyHint}</p>

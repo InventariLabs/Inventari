@@ -63210,6 +63210,17 @@
             ],
             "title": "Effective Expiry Date"
           },
+          "lot_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Name"
+          },
           "is_deleted": {
             "type": "boolean",
             "title": "Is Deleted",
@@ -68149,6 +68160,17 @@
               }
             ],
             "title": "Effective Expiry Date"
+          },
+          "lot_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Name"
           },
           "is_deleted": {
             "type": "boolean",

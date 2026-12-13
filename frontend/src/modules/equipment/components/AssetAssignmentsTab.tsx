@@ -1,7 +1,7 @@
 import { useHoldsAssignment } from "@/modules/equipment/hooks/useHoldsAssignment";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { User, RotateCcw, FileText, MapPin } from "lucide-react";
+import { User, FileText, MapPin, LogIn, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -97,7 +97,7 @@ export function AssignmentsTab({
           (offerCheckout && !active ? (
             <Button
               size="sm"
-              leftIcon={<User size={16} />}
+              leftIcon={<LogOut size={16} />}
               onClick={onCheckout}
             >
               {t("assignments.checkout")}
@@ -106,7 +106,7 @@ export function AssignmentsTab({
             <Button
               size="sm"
               variant="outline"
-              leftIcon={<RotateCcw size={16} />}
+              leftIcon={<LogIn size={16} />}
               onClick={() => onCheckin(active)}
             >
               {holdsIt

@@ -548,6 +548,9 @@ class Item(ItemBase):
     #: read off the record, never sent in.
     use_by_date: date | None = None
     effective_expiry_date: date | None = None
+    #: The name of the batch the record holds, which tells two records of one
+    #: product apart. Read by the items list; null elsewhere.
+    lot_name: str | None = None
 
     # SOFT DELETE fields (for archived items)
     is_deleted: bool = False
@@ -594,6 +597,9 @@ class Item(ItemBase):
             if _food.get('freeze_date') is not None:
                 data_dict['freeze_date'] = _food['freeze_date']
             data_dict['metadata'] = data_dict.pop('meta_data')
+            # Only where the query loaded it: reading it here would query.
+            lot = data_dict.get('lot')
+            data_dict['lot_name'] = lot.name if lot is not None else None
             # Populate uom from the relationship if available
             if hasattr(data, 'uom') and data.uom is not None:
                 data_dict['uom'] = UomInfo.from_orm_with_category(data.uom)

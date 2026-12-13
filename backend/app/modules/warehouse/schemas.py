@@ -873,6 +873,9 @@ class DocumentTargetSummaryDTO(BaseModel):
     total_value: Decimal | None = None
     currency: str | None = None
     lines_count: int = 0
+    #: What the first lines carry, in document order, so a card can say what
+    #: it is about.
+    line_names: list[str] = Field(default_factory=list)
     source_location_name: str | None = None
     target_location_name: str | None = None
     #: True when the document was submitted through the one-step action, whose

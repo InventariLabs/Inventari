@@ -277,6 +277,43 @@ describe("CorrectionFormModal", () => {
     ).toBeInTheDocument();
   });
 
+  it("writes the line's unit beside its quantities", () => {
+    const base = makeDocument();
+    const document = makeDocument({
+      lines: [
+        {
+          ...base.lines[0],
+          uom: { ...base.lines[0].uom, symbol: "kg" } as NonNullable<
+            (typeof base.lines)[0]["uom"]
+          >,
+          returnable_quantity: "2",
+          returnable_on_shelf: "2",
+        },
+      ],
+    });
+    render(<CorrectionFormModal document={document} onClose={vi.fn()} />);
+
+    expect(screen.getByText("Executed: 3 kg")).toBeInTheDocument();
+    expect(screen.getByText("You can remove up to 2 kg")).toBeInTheDocument();
+    expect(screen.getByText("On hand: 2 kg")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Change" }), {
+      target: { value: "-1" },
+    });
+    expect(screen.getByText("-1 kg")).toBeInTheDocument();
+  });
+
+  it("speaks of writing off, not issuing, when it corrects a write-off", () => {
+    render(
+      <CorrectionFormModal
+        document={makeDocument({ type: "SCRAP" })}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(/more was written off/)).toBeInTheDocument();
+    expect(screen.queryByText(/issued/)).not.toBeInTheDocument();
+  });
+
   it("does not clamp a positive delta", async () => {
     render(<CorrectionFormModal document={makeDocument()} onClose={vi.fn()} />);
 

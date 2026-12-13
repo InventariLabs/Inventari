@@ -786,6 +786,7 @@
     "warning": "This will create a new correction document. Stock levels will be adjusted when completed.",
     "directionReceipt": "A positive change adds goods to stock; a negative one removes them.",
     "directionDispatch": "A positive change means more was issued and removes goods from stock; a negative one means less was issued and puts them back.",
+    "directionWriteOff": "A positive change means more was written off and removes goods from stock; a negative one means less was written off and puts them back.",
     "executed": "Executed",
     "delta": "Change",
     "minDelta": "You can remove up to {{max}}",

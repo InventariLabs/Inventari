@@ -212,7 +212,7 @@ describe("closing a draft with what each ingredient really used", () => {
 
     const section = screen.getByTestId("maker-used-ingredients");
     expect(screen.queryByTestId("maker-used-tomatoes")).toBeNull();
-    expect(section.textContent).toContain("Tomatoes: 5 kg");
+    expect(section.textContent).toContain("Tomatoes: 5\u00a0kg");
   });
 
   it("holds the button while a field is empty", () => {

@@ -18099,6 +18099,8 @@ export interface components {
             use_by_date?: string | null;
             /** Effective Expiry Date */
             effective_expiry_date?: string | null;
+            /** Lot Name */
+            lot_name?: string | null;
             /**
              * Is Deleted
              * @default false
@@ -19919,6 +19921,8 @@ export interface components {
             use_by_date?: string | null;
             /** Effective Expiry Date */
             effective_expiry_date?: string | null;
+            /** Lot Name */
+            lot_name?: string | null;
             /**
              * Is Deleted
              * @default false
