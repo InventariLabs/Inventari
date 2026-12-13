@@ -318,6 +318,7 @@ export default function RecipeIngredientRow({
           <UomSelect
             compact
             inline
+            amount={ing.quantity}
             value={ing.uom_id ?? null}
             onChange={(id, uom) => {
               onUpdate(ing._key, "uom_id", id);

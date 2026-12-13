@@ -198,6 +198,8 @@ class TestStockAndLots:
         totals = _structured(result)['shelf_totals']
         assert len(totals) == 1
         assert Decimal(str(totals[0]['quantity'])) == Decimal('5')
+        assert totals[0]['product_name'] == 'Olive Oil'
+        assert totals[0]['uom_symbol'] == item.uom_symbol
 
     def test_get_stock_levels_answers_quant_rows(
         self, client: TestClient, mcp_key: str, item: Item
@@ -212,6 +214,8 @@ class TestStockAndLots:
         rows = _structured(result)['rows']
         assert len(rows) == 1
         assert Decimal(str(rows[0]['available_quantity'])) == Decimal('5')
+        assert rows[0]['product_name'] == 'Olive Oil'
+        assert rows[0]['uom_symbol'] == item.uom_symbol
 
     def test_get_stock_levels_offers_nothing_at_a_partners_place(
         self,

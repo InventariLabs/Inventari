@@ -184,7 +184,7 @@ export { Button, buttonVariants } from "@/components/ui/Button";
 export { Checkbox } from "@/components/ui/Checkbox";
 export { Input } from "@/components/ui/Input";
 // The one look a field label has, for a control that places its own label.
-export { FIELD_LABEL_CLASS } from "@/components/ui/fieldLabel";
+export { FIELD_LABEL_CLASS, RequiredStar } from "@/components/ui/fieldLabel";
 export { NativeSelect } from "@/components/ui/NativeSelect";
 // A record chosen from a page looked up as the reader types, with the last
 // row opening the form for one that does not exist yet; its chosen name wraps

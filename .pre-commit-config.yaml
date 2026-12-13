@@ -4,6 +4,11 @@
 default_install_hook_types: [pre-commit, commit-msg]
 default_stages: [pre-commit]
 
+# Every file check goes through scripts/pre-commit-stack.sh, which stands the check down
+# while a merge is being committed: a merge is often made where no development stack runs,
+# and its merged tree is judged by the pre-push gate instead. The commit-msg hook below
+# still runs, so the message is checked as on any other commit.
+
 repos:
   # Backend: ruff format + lint (runs inside Docker to match CI environment)
   # All hooks are CHECK-ONLY — they never modify files.
@@ -12,14 +17,14 @@ repos:
     hooks:
       - id: ruff-format
         name: ruff format (backend)
-        entry: docker compose exec -T backend uv run ruff format --check .
+        entry: scripts/pre-commit-stack.sh docker compose exec -T backend uv run ruff format --check .
         language: system
         types: [python]
         pass_filenames: false
 
       - id: ruff-lint
         name: ruff lint (backend)
-        entry: docker compose exec -T backend uv run ruff check .
+        entry: scripts/pre-commit-stack.sh docker compose exec -T backend uv run ruff check .
         language: system
         types: [python]
         pass_filenames: false
@@ -56,7 +61,7 @@ repos:
         name: architecture boundaries
         # verbose: a passing run prints too, so an exception whose date has
         # passed reaches the committer as a warning instead of refusing them.
-        entry: docker compose exec -T backend uv run python manage.py arch lint --quiet
+        entry: scripts/pre-commit-stack.sh docker compose exec -T backend uv run python manage.py arch lint --quiet
         language: system
         files: (\.py$|/app/core/[^/]*(baseline|deferrals|allowlist)[^/]*\.txt$)
         pass_filenames: false
@@ -64,7 +69,7 @@ repos:
 
       - id: mypy
         name: mypy baseline (backend)
-        entry: docker compose exec -T backend uv run python scripts/check_mypy_baseline.py
+        entry: scripts/pre-commit-stack.sh docker compose exec -T backend uv run python scripts/check_mypy_baseline.py
         language: system
         types: [python]
         pass_filenames: false
@@ -74,14 +79,14 @@ repos:
     hooks:
       - id: prettier
         name: prettier (frontend)
-        entry: docker compose exec -T frontend npm run format:check
+        entry: scripts/pre-commit-stack.sh docker compose exec -T frontend npm run format:check
         language: system
         types_or: [ts, tsx, javascript, jsx, css]
         pass_filenames: false
 
       - id: eslint
         name: eslint (frontend)
-        entry: docker compose exec -T frontend npm run lint
+        entry: scripts/pre-commit-stack.sh docker compose exec -T frontend npm run lint
         language: system
         types_or: [ts, tsx, javascript, jsx]
         pass_filenames: false
@@ -92,7 +97,7 @@ repos:
       # is where it can still be answered while its author is present.
       - id: module-boundaries
         name: module boundaries (frontend)
-        entry: docker compose exec -T frontend npm run check:boundaries
+        entry: scripts/pre-commit-stack.sh docker compose exec -T frontend npm run check:boundaries
         language: system
         files: '^(frontend/src/modules/.*\.(ts|tsx)|frontend/scripts/check-module-boundaries\.mjs|frontend/scripts/module-boundaries-baseline\.json)$'
         pass_filenames: false
@@ -103,7 +108,7 @@ repos:
       # label in a listed file would pass until `make check-frontend`.
       - id: a11y-baseline
         name: accessibility baseline (frontend)
-        entry: docker compose exec -T frontend npm run check:a11y-baseline
+        entry: scripts/pre-commit-stack.sh docker compose exec -T frontend npm run check:a11y-baseline
         language: system
         files: '^(frontend/src/.*\.tsx|frontend/scripts/check-a11y-baseline\.mjs|frontend/scripts/a11y-baseline\.json|frontend/eslint\.config\.js)$'
         pass_filenames: false
@@ -117,14 +122,14 @@ repos:
     hooks:
       - id: module-settings-snapshot
         name: module settings snapshot matches the manifests
-        entry: node frontend/scripts/check-module-settings.mjs
+        entry: scripts/pre-commit-stack.sh node frontend/scripts/check-module-settings.mjs
         language: system
         files: '^(backend/app/modules/[^/]+/manifest\.json|frontend/scripts/module-settings\.json)$'
         pass_filenames: false
 
       - id: module-catalog-snapshot
         name: module catalog snapshot matches the backend
-        entry: node frontend/scripts/check-module-catalog.mjs
+        entry: scripts/pre-commit-stack.sh node frontend/scripts/check-module-catalog.mjs
         language: system
         files: '^(backend/app/modules/[^/]+/manifest\.json|backend/app/api/modules\.py|frontend/scripts/module-catalog\.json)$'
         pass_filenames: false
@@ -135,7 +140,7 @@ repos:
       # what can leave that table quoting a tree nobody installs any more.
       - id: licences-fresh
         name: licence report matches the locks, the runtime and the bundled assets
-        entry: python3 backend/scripts/check_licences_fresh.py
+        entry: scripts/pre-commit-stack.sh python3 backend/scripts/check_licences_fresh.py
         language: system
         files: '^(backend/pyproject\.toml|backend/uv\.lock|THIRD_PARTY_LICENSES\.md|frontend/package\.json|frontend/package-lock\.json|frontend/public/.*)$'
         pass_filenames: false

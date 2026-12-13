@@ -49,7 +49,8 @@
   "aiSuggestion": "AI suggests",
   "flashlightNotSupported": "Flashlight not supported",
   "historyHelp": "Matched from your previous products",
-  "manualInputHint": "A barcode from the packaging, or a label code such as STM-0001.",
+  "manualInputHint": "A barcode from the packaging, or a label code such as STM‑0001.",
+  "manualInputEmpty": "Type a code first, then tap Scan.",
   "result": {
     "labelReady": "Label ready for assignment",
     "previously": "Previously: {{product}}",

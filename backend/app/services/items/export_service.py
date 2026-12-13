@@ -20,6 +20,7 @@ from app.models.item import Item
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.uom import Uom, UomCategory
+from app.services.items._consumed_place import EMPTIED_FROM
 from app.services.items.weight import CONTINUOUS_UOM_CATEGORIES
 
 #: What a tracked field names on the product, where the two vocabularies do
@@ -255,7 +256,9 @@ def _meta_entries(
         elif k == 'equipment' and isinstance(v, dict):
             for eq_k, eq_v in v.items():
                 yield 'equipment', eq_k, eq_v
-        elif k not in ['off_enriched', 'nutrition_source', 'food']:
+        # The shelf a used-up record left is an internal id the application
+        # keeps to bring it back, not something a reader wrote.
+        elif k not in ['off_enriched', 'nutrition_source', 'food', EMPTIED_FROM]:
             yield 'custom', k, v
 
 
@@ -298,6 +301,9 @@ _SYSTEM_COLS = [
     'Serial Number',
     'Label Code',
 ]
+
+#: The column naming what the weight column counts in: ``kg`` or ``l``.
+_WEIGHT_UNIT = 'Weight Unit'
 
 #: Headers the import wizard maps back onto a product, with the field each
 #: one feeds. Everything else in the sheet is written for the reader and
@@ -550,7 +556,13 @@ def _sheet(
     columns = list(_SYSTEM_COLS)
     for column in (
         'Brand',
-        *exported_keys.values(),
+        *(
+            name
+            for key, label in exported_keys.items()
+            # The weight column holds litres for a drink, so its unit
+            # stands beside it.
+            for name in ((label, _WEIGHT_UNIT) if key == 'weight' else (label,))
+        ),
         *(['Currency'] if scan.include_currency else []),
         *dict.fromkeys(c for cells in (enrichment or {}).values() for c in cells),
         *(_meta_header(kind, key, field_labels) for kind, key in scan.meta_specs),
@@ -577,6 +589,8 @@ def _sheet(
 
             for key, label in exported_keys.items():
                 row[label] = _format_cell(_cell_value(item, key))
+            if 'weight' in exported_keys:
+                row[_WEIGHT_UNIT] = item.total_weight_unit
 
             if scan.include_currency:
                 row['Currency'] = item.currency or org_currency

@@ -2,7 +2,7 @@
   "title": "Documents",
   "launcher": {
     "title": "Entrepôt",
-    "description": "Avec la caméra du téléphone ou un scanner : réceptionnez, sortez, déplacez et comptez le stock ; les documents numérotés se créent en arrière-plan — avec des règles de rangement."
+    "description": "Avec la caméra du téléphone, réceptionnez, sortez, déplacez et comptez le stock"
   },
   "subtitle": "Réception, expédition, transferts & registre",
   "searchPlaceholder": "Rechercher par numéro, référence, partenaire…",
@@ -75,7 +75,8 @@
     "lines": "Lignes",
     "linesCount_one": "{{count}} ligne",
     "linesCount_other": "{{count}} lignes",
-    "reversedBy": "Annulé par"
+    "reversedBy": "Annulé par",
+    "location": "Emplacement"
   },
   "lines": {
     "item": "Article",
@@ -274,7 +275,7 @@
     "fileTab": "Télécharger un fichier",
     "pasteTab": "Coller depuis le presse-papiers",
     "dropFile": "Déposez un fichier CSV ou XLSX ici, ou cliquez pour parcourir",
-    "pastePlaceholder": "nom\tquantité\tcode\nArticle A\t10\t123456789\nArticle B\t5\t987654321",
+    "pastePlaceholder": "nom\tquantité\tcode-barres\nArticle A\t10\t123456789\nArticle B\t5\t987654321",
     "pasteHint": "Collez des cellules directement depuis Excel ou Google Sheets. Le délimiteur (tabulation, virgule, point-virgule) est détecté automatiquement.",
     "parse": "Analyser",
     "parsing": "Analyse…",
@@ -289,6 +290,8 @@
     "template": "Modèle",
     "linesImported_one": "{{count}} ligne importée",
     "linesImported_other": "{{count}} lignes importées",
+    "moreMatched_one": "et {{count}} autre",
+    "moreMatched_other": "et {{count}} autres",
     "matched_one": "{{count}} correspondante",
     "matched_other": "{{count}} correspondantes",
     "unmatched_one": "{{count}} non correspondante",
@@ -550,6 +553,7 @@
     "heldQuantitySummary": "En quarantaine : {{quantity}} {{unit}}",
     "landedElsewhere": "Rangé à {{location}}",
     "takenFrom": "Prélevé dans {{location}}",
+    "lineLocation": "Emplacement : {{location}}",
     "plannedByRule": "→ {{location}} · règle : {{rule}}",
     "plannedBySerial": "→ {{location}} · numéro de série",
     "plannedByLine": "→ {{location}} · indiqué sur la ligne",
@@ -750,7 +754,7 @@
     "confirmClose": "Clôturer cette période ?",
     "confirmCloseMessage": "Les documents datés de {{month}} {{year}} ne pourront plus être créés ni modifiés. La période pourra être rouverte plus tard.",
     "confirmReopen": "Rouvrir cette période ?",
-    "confirmReopenMessage": "{{month}} {{year}} acceptera de nouveau des documents.",
+    "confirmReopenMessage": "La période {{month}} {{year}} acceptera de nouveau des documents.",
     "closeAction": "Clôturer la période",
     "openDocuments_one": "{{count}} document daté de {{month}} {{year}} n'est pas terminé (brouillon, en attente d'approbation ou confirmé mais non finalisé). Une fois la période clôturée, il ne pourra plus être confirmé, finalisé ni modifié.",
     "openDocuments_other": "{{count}} documents datés de {{month}} {{year}} ne sont pas terminés (brouillons, en attente d'approbation ou confirmés mais non finalisés). Une fois la période clôturée, ils ne pourront plus être confirmés, finalisés ni modifiés.",
@@ -839,7 +843,10 @@
     "totalDocuments": "Documents",
     "totalNet": "Net",
     "totalNetWithScrap": "Net, y compris les mises au rebut",
-    "summaryMixedTypes": "Le net et le brut additionnent tous les types de documents de la période : réceptions, livraisons et retours comptent tous dans le total.",
+    "directionIn": "Réceptions",
+    "directionOut": "Livraisons",
+    "directionOutWithScrap": "Livraisons, mises au rebut comprises",
+    "directionOther": "Autres",
     "totalTax": "TVA",
     "totalGross": "Brut",
     "groupSum": "Total du groupe",
@@ -890,6 +897,8 @@
     "discrepancy": "Écart",
     "discrepancy_note": "Que s'est-il passé",
     "discrepancy_note_placeholder": "Décrivez l'écart constaté",
+    "discrepancy_choose": "Choisir un motif…",
+    "discrepancy_required": "Indiquez pourquoi il manque de la marchandise",
     "discrepancy_note_required": "Décrivez ce qui s'est passé ou choisissez un autre motif",
     "qty_required": "Indiquez la quantité réellement prélevée",
     "qty_over_expected": "La quantité prélevée ne peut pas dépasser la quantité attendue",
@@ -1441,7 +1450,7 @@
     },
     "lotExpiry": {
       "title": "Lot et date de péremption",
-      "hint": "Ce produit sort du rayon selon la péremption la plus proche. Relevez les deux sur l’emballage.",
+      "hint": "Ce produit sort du rayon selon la péremption la plus proche. Relevez sur l’emballage la date de péremption, et le numéro de lot s’il y figure.",
       "lot": "Lot",
       "lotPlaceholder": "Numéro de lot (facultatif)",
       "scanLot": "Scanner le numéro de lot",
@@ -1634,7 +1643,7 @@
     "overReceiptTolerance": "Tolérance de sur-réception (%)",
     "overReceiptToleranceDescription": "Jusqu'où une réception peut dépasser la quantité attendue — ou le reste d'une ligne de commande — sans la permission de recevoir au-delà de la tolérance. 0 signifie aucune tolérance : chaque surplus exige la permission.",
     "overReceiptCeiling": "Plafond de sur-réception (%)",
-    "overReceiptCeilingDescription": "Jusqu'où, au-delà de la même quantité, personne ne peut recevoir, pas même qui peut recevoir au-delà de la tolérance. 0 signifie aucun plafond. Un plafond défini ne peut pas être inférieur à la tolérance.",
+    "overReceiptCeilingDescription": "Jusqu'où, au-delà de la même quantité, personne ne peut recevoir, pas même qui peut recevoir au-delà de la tolérance. 0 signifie aucun excédent : personne ne peut recevoir au-delà de la quantité attendue. Un champ vide signifie aucun plafond. Un plafond défini ne peut pas être inférieur à la tolérance.",
     "scanSessionIdleMinutes": "Libérer une session de scan inactive après (minutes)",
     "scanSessionIdleMinutesDescription": "Une session de préparation ou de réception dans laquelle personne n'a scanné depuis ce délai ne bloque plus son document : ce qui a été scanné est conservé, et n'importe qui peut la poursuivre ou terminer le document.",
     "moduleTitle": "Configuration",
@@ -1891,6 +1900,10 @@
       "register": {
         "title": "Registre des documents",
         "hint": "Un récapitulatif sur une période, avec les totaux, en CSV"
+      },
+      "closedMonths": {
+        "title": "Mois clôturés",
+        "hint": "Les mois dont les entrées ne changent plus"
       },
       "closeMonth": {
         "title": "Clôturer le mois",
@@ -2292,6 +2305,8 @@
       "title_other": "{{count}} articles reçus",
       "body": "La marchandise est en stock.",
       "bodyWaiting": "La marchandise attend dans {{location}} ; une tâche de rangement a été créée pour la mettre en place.",
+      "bodyHeldAll": "Tout a été mis en quarantaine et n’est pas disponible.",
+      "heldPart": "Une partie a été mise en quarantaine et n’est pas disponible.",
       "another": "Recevoir encore",
       "undoneTitle": "Réception annulée"
     },

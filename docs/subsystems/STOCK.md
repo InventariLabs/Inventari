@@ -326,7 +326,9 @@ exactly the ones production writes (`StockMoveReferenceType` in
 `maker_production`, `recipe_picking`, `item_history` (the one-time backfill),
 `opening_balance` (what a shelf held before the register knew it, posted
 once by the archived `openbal01` migration, and since by every door that adopts a card
-for a record that predates one) and `location_relocation`. The ledger's
+for a record that predates one), `location_relocation`, `item_deletion` and
+`item_restore` (what a record held, leaving as it is deleted and coming back as
+it is restored). The ledger's
 sort order is `coalesce(completed_at, created_at) DESC, id` — the
 **business date** of the movement, served by a dedicated index.
 
@@ -341,6 +343,7 @@ record that answers it rather than at a category:
 |---|---|---|
 | `document` | `/warehouse/documents/{id}` | `warehouse` |
 | `item` | `/inventory/items/{id}` | — |
+| `item_deletion`, `item_restore` | `/inventory/items/{id}` | — |
 | `adjustment` | `/inventory/stock-takes/{id}/report` | — |
 | `maker_production` | `/maker/production/{id}` | `maker` |
 | `recipe_picking` | nowhere — no screen opens an individual picking session | — |

@@ -7,7 +7,10 @@ import { makeTDynamic } from "@/lib/i18nHelpers";
 import { cn } from "@/lib/utils";
 
 /** Letters a word may have before the phone label steps down a size: 12px fits about this many in a tile. */
-const LONG_LABEL_WORD = 12;
+const LONG_LABEL_WORD = 11;
+
+/** A module that names no colour: a white tile read as switched off beside the coloured ones. */
+const DEFAULT_TILE_COLOR = "bg-primary-600";
 
 interface StatusBadge {
   count: number;
@@ -70,8 +73,7 @@ export function ModuleTile({
   const hasLongWord = displayName
     .split(/\s+/)
     .some((word) => word.length > LONG_LABEL_WORD);
-  const iconBg = cfg.color ?? "bg-surface-inset";
-  const hasColor = !!cfg.color;
+  const iconBg = cfg.color ?? DEFAULT_TILE_COLOR;
 
   // Shared focus / grab styles
   const baseLinkClasses = cn(
@@ -98,14 +100,10 @@ export function ModuleTile({
           <div
             className={cn(
               "w-14 h-14 rounded-[18px] flex items-center justify-center shadow-sm",
-              hasColor ? iconBg : "bg-surface-card border border-border",
+              iconBg,
             )}
           >
-            <Icon
-              size={26}
-              strokeWidth={1.75}
-              className={hasColor ? "text-white" : "text-on-muted"}
-            />
+            <Icon size={26} strokeWidth={1.75} className="text-white" />
           </div>
           {hasStatusBadge && (
             <span
@@ -118,13 +116,12 @@ export function ModuleTile({
         </div>
         <span
           className={cn(
-            "font-medium text-center leading-tight line-clamp-2 w-full hyphens-auto break-words",
+            "font-medium text-on text-center leading-tight line-clamp-2 w-full hyphens-auto break-words",
             // A word wider than the label box has no hyphenation dictionary
             // on every browser, and the break-words fallback then leaves
             // "Zatwierdzeni" over a lone "a": a long word steps down to the
             // micro size so it stays whole.
             hasLongWord ? "text-[10px]" : "text-xs",
-            hasColor ? "text-on" : "text-on-muted",
           )}
         >
           {displayName}
@@ -155,14 +152,10 @@ export function ModuleTile({
           <div
             className={cn(
               "w-14 h-14 rounded-2xl flex items-center justify-center shrink-0",
-              hasColor ? iconBg : "bg-surface-raised",
+              iconBg,
             )}
           >
-            <Icon
-              size={28}
-              strokeWidth={1.75}
-              className={hasColor ? "text-white" : "text-on-muted"}
-            />
+            <Icon size={28} strokeWidth={1.75} className="text-white" />
           </div>
           <span className="text-sm font-semibold text-on leading-tight mt-1 line-clamp-2">
             {displayName}

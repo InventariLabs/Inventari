@@ -128,7 +128,7 @@ describe("SettingsEmailTab — a field reported wrong", () => {
 });
 
 describe("SettingsEmailTab — saving", () => {
-  it("says the settings were saved", async () => {
+  it("says which settings were saved", async () => {
     mockSmtp({ host: "relay.internal", port: 25, user: "", password: "" });
     server.use(
       http.put("*/organizations/my", () => HttpResponse.json(baseOrg)),
@@ -139,7 +139,9 @@ describe("SettingsEmailTab — saving", () => {
       await screen.findByRole("button", { name: /Save Email Settings/ }),
     );
 
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Saved"));
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("Mail server settings saved"),
+    );
   });
 });
 

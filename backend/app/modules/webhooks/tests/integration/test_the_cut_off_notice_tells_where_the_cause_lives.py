@@ -42,10 +42,10 @@ _THE_ADDRESS_INSTRUCTION: dict[str, str] = {
 #: place with the same words, so the two channels cannot drift apart again.
 _THE_JOURNAL_NAMED: dict[str, str] = {
     'en': 'delivery log',
-    'pl': 'logach dostarczeń',
+    'pl': 'dzienniku dostaw',
     'de': 'Zustellprotokoll',
-    'fr': 'journaux de livraison',
-    'es': 'registros de entrega',
+    'fr': 'journal des livraisons',
+    'es': 'registro de entregas',
     'pt': 'log de entrega',
 }
 

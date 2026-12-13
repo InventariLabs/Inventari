@@ -389,7 +389,14 @@ export default function Launcher() {
                             {moduleName[0]}
                           </span>
                         </span>
-                        <span className="flex-1 truncate">{item.title}</span>
+                        <span className="flex-1 min-w-0">
+                          <span className="block truncate">{item.title}</span>
+                          {item.detail && (
+                            <span className="block truncate text-xs text-on-muted">
+                              {item.detail}
+                            </span>
+                          )}
+                        </span>
                         <span className="text-[10px] text-on-muted capitalize shrink-0">
                           {moduleName}
                         </span>

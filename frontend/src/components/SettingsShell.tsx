@@ -237,12 +237,13 @@ export default function SettingsShell() {
 
   return (
     <div className="flex flex-col md:flex-row min-h-[calc(100dvh-3.5rem)]">
-      {/* Desktop sidebar */}
+      {/* Desktop sidebar: the column and its background run as long as the
+          page does, while the menu inside it stays on screen. */}
       <aside
-        className="hidden md:flex flex-col w-52 shrink-0 border-r border-border bg-surface-card sticky top-[calc(3.5rem+var(--app-notice-height,0px))] h-[calc(100dvh-3.5rem-var(--app-notice-height,0px))] overflow-y-auto"
+        className="hidden md:block w-52 shrink-0 border-r border-border bg-surface-card"
         onClickCapture={guardClick}
       >
-        <div className="p-3 space-y-4">
+        <div className="sticky top-[calc(3.5rem+var(--app-notice-height,0px))] max-h-[calc(100dvh-3.5rem-var(--app-notice-height,0px))] overflow-y-auto p-3 space-y-4">
           {/* Back + title */}
           <div className="flex items-center gap-1.5 px-1 pt-1">
             <Button

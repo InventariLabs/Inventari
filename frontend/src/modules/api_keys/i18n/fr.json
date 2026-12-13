@@ -6,7 +6,6 @@
   "noKeysDescription": "Générez une clé API pour permettre aux scripts, Home Assistant ou autres automatisations de se connecter.",
   "table": {
     "name": "Nom",
-    "key": "Clé",
     "created": "Créée",
     "lastUsed": "Dernière utilisation",
     "expires": "Expire",
@@ -38,11 +37,12 @@
     "namePlaceholder": "ex. Home Assistant, Script de sauvegarde",
     "expiration": "Expiration",
     "expirationOptions": {
-      "never": "Sans expiration — valable jusqu'à révocation",
+      "never": "Sans expiration",
       "30days": "30 jours",
       "90days": "90 jours",
       "1year": "1 an"
     },
+    "expirationNeverHint": "Elle reste valable jusqu’à sa révocation.",
     "generate": "Générer la clé",
     "scope": "À quoi sert la clé",
     "scopeOptions": {
@@ -52,9 +52,9 @@
       "printing": "Une clé d'impression ne fonctionne que pour Inventari Print Agent : elle enregistre l'agent, prend les tâches d'impression, récupère leurs étiquettes et signale leur résultat. Elle ne peut rien lire ni modifier d'autre.",
       "other": "Une clé de portée {{scope}} n'atteint que les points d'accès qui vérifient ces permissions, et ne peut rien lire ni modifier d'autre :"
     },
-    "scopesLoadFailed": "Ce qu'une clé peut porter n'a pas pu être chargé ; aucune clé ne peut donc être émise pour l'instant.",
+    "scopesLoadFailed": "Les permissions qu'une clé peut avoir n'ont pas pu être chargées ; aucune clé ne peut donc être créée pour l'instant.",
     "permissions": "Ce que la clé peut faire",
-    "permissionsHint": "Une clé ne peut recevoir que ce que vous détenez vous-même.",
+    "permissionsHint": "Une clé ne peut recevoir que les permissions de votre compte.",
     "readOnlyHint": "Une nouvelle clé commence en lecture seule. Ne cochez une permission d'écriture que si la clé doit modifier des données : elle pourra alors modifier tout ce que cette permission couvre, par exemple ajouter des produits ou changer les niveaux de stock."
   },
   "copyDialog": {
@@ -65,8 +65,8 @@
     "done": "Fermer"
   },
   "capabilities": {
-    "title": "Ce qu'une clé peut porter",
-    "intro": "Chaque clé porte les permissions cochées à son émission — au plus celles de la personne qui l'émet. Sa liste figure à côté d'elle ci-dessous. Une clé d'impression n'atteint que les points d'accès de l'agent d'impression.",
+    "title": "Ce qu'une clé peut faire",
+    "intro": "Vous choisissez les permissions d'une clé à sa création — au plus celles de votre propre compte. La liste des clés ci-dessous montre ce que chacune peut faire. Une clé d'impression ne fonctionne qu'avec l'agent d'impression.",
     "withheldTitle": "Jamais sur une clé",
     "adminBlocked": "Tout ce qui est administratif — rôles, invitations, modules, autres clés d'API — reste fermé à une clé. La liste de l'équipe ne l'est pas : une clé qui a « Lire les informations de l'organisation » peut lire le nom, l'adresse électronique et le rôle de chaque membre.",
     "unknown": "Droit {{key}}",
@@ -83,7 +83,7 @@
   },
   "usage": {
     "title": "Comment l'envoyer",
-    "hint": "La clé voyage dans l'en-tête {{header}}. Envoyée en Authorization: Bearer, elle fonctionne encore jusqu'à la prochaine version, et chaque réponse porte alors un en-tête Deprecation.",
+    "hint": "Envoyez la clé dans l'en-tête {{header}}. Authorization: Bearer fonctionne encore jusqu'à la prochaine version, et chaque réponse porte alors un en-tête Deprecation.",
     "copy": "Copier l'exemple",
     "copied": "Exemple copié"
   },

@@ -270,6 +270,29 @@ describe("FinishRunAction", () => {
     ).toBeDisabled();
   });
 
+  it.each([
+    ["planned by its output", null, "the plan was 10 L."],
+    [
+      "planned from its ingredients",
+      { method: "WEIGHT", batches: "1" },
+      "the estimate was 10 L.",
+    ],
+  ])(
+    "says what was expected while nothing is on the shelf (%s)",
+    (_, fromIngredients, expected) => {
+      render(
+        <FinishRunAction
+          order={
+            { ...order, from_ingredients: fromIngredients } as ProductionOrder
+          }
+        />,
+      );
+      fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+
+      expect(screen.getByRole("alertdialog")).toHaveTextContent(expected);
+    },
+  );
+
   it("leaves the quantity out after portions, saying it is what they add up to", async () => {
     render(
       <FinishRunAction
@@ -337,6 +360,10 @@ describe("FinishRunAction", () => {
       { name: "Finish batch" },
     ) as HTMLButtonElement;
     expect(finishButton).toBeDisabled();
+
+    // Outside the fields' scroll layer, so never out of view while the
+    // button beside it is disabled.
+    expect(notice.closest(".overflow-y-auto")).toBeNull();
 
     fireEvent.change(screen.getByTestId("maker-finish-batch"), {
       target: { value: "Słoiki 400 g — nowa" },
@@ -637,6 +664,9 @@ describe("FinishRunAction", () => {
       "−1",
     );
     expect(finishButton.disabled).toBe(true);
+    expect(
+      screen.getByTestId("maker-used-confirm").closest(".overflow-y-auto"),
+    ).toBeNull();
     fireEvent.click(screen.getByTestId("maker-used-confirm"));
     await act(async () => {
       fireEvent.click(finishButton);

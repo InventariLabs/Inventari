@@ -29,12 +29,15 @@ function inboundPhrase(
 ): string {
   if (move.reference_type === "item")
     return t("common:dashboard.journal.inByHand", { quantity, to });
+  if (move.reference_type === "item_restore")
+    return t("common:dashboard.journal.restored", { quantity, to });
   if (move.reference_type === "recipe_picking")
     return t("common:dashboard.journal.cookingIn", { quantity, to });
   return t("common:dashboard.journal.in", { quantity, to });
 }
 
-/** The phrase for goods that left: cooking says so rather than "issued". */
+/** The phrase for goods that left: cooking and a deleted record say so
+ *  rather than "issued". */
 function outboundPhrase(
   move: StockMoveRow,
   t: TFunction,
@@ -43,6 +46,8 @@ function outboundPhrase(
 ): string {
   if (move.reference_type === "recipe_picking")
     return t("common:dashboard.journal.cookingOut", { quantity, from });
+  if (move.reference_type === "item_deletion")
+    return t("common:dashboard.journal.deleted", { quantity, from });
   return t("common:dashboard.journal.out", { quantity, from });
 }
 

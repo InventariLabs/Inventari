@@ -1817,6 +1817,40 @@ describe("ReceiveGoodsPage", () => {
     expect(screen.getByLabelText("From")).toHaveFocus();
     expect(state.postNew).not.toHaveBeenCalled();
   });
+
+  it("flags every missing field and the missing lines on one press", async () => {
+    // Two places, so neither is chosen for the reader: the sheet opens with
+    // both header fields empty, as it does with more than one warehouse.
+    state.locationRequests = serveLocations([
+      { id: "loc-1", name: "Main Warehouse" },
+      { id: "loc-2", name: "Annex" },
+    ]);
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(
+      screen.getByRole("button", { name: "Receive into stock" }),
+    );
+
+    // Both required fields and the empty list are named at once, as Issue
+    // and Move name all of theirs, instead of one per press.
+    expect(await screen.findByText("Choose the supplier.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Choose the location the goods go to."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Add at least one line.")).toBeInTheDocument();
+    expect(screen.getByLabelText("From")).toBeInvalid();
+    expect(screen.getByLabelText("To location")).toBeInvalid();
+    expect(state.postNew).not.toHaveBeenCalled();
+
+    // Answering one refusal takes only that one away; the rest stay named.
+    await user.selectOptions(screen.getByLabelText("From"), "partner-1");
+    expect(screen.getByLabelText("From")).toBeValid();
+    expect(screen.queryByText("Choose the supplier.")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("To location")).toBeInvalid();
+    expect(
+      screen.getByText("Choose the location the goods go to."),
+    ).toBeInTheDocument();
+  });
   it("opens on the order a link names, with its lines, and posts it in one press", async () => {
     const user = userEvent.setup();
     renderAt("/warehouse/receive?order=po-1");

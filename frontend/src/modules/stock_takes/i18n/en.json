@@ -110,6 +110,7 @@
     "countedPass": "Count {{sequence}}: {{quantity}} ({{name}})",
     "someone": "someone",
     "noteFor": "Note about {{name}}",
+    "documentReason": "Reason for the difference: {{reason}}",
     "decreaseCountInUnit": "One fewer {{unit}} of {{name}}",
     "increaseCountInUnit": "One more {{unit}} of {{name}}",
     "lot": "Batch {{lot}}",

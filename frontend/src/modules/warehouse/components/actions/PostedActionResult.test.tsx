@@ -6,6 +6,7 @@ import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
+import { documentLine } from "@/test/factories/documents";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 import { PostedActionResult } from "./PostedActionResult";
 
@@ -103,6 +104,28 @@ describe("PostedActionResult", () => {
     ).not.toBeInTheDocument();
     expect(screen.getByText(/set aside in quarantine/)).toBeInTheDocument();
   });
+
+  it.each([
+    ["2", "All of them are in quarantine", /The goods are in stock/],
+    ["1", "Part of the delivery is in quarantine", null],
+  ])(
+    "says where a receipt's goods went when %s of 2 were held",
+    (held, sentence, absent) => {
+      renderResult(
+        posted({
+          type: "IN",
+          number: "IN/2026/018",
+          lines: [documentLine({ done_quantity: "2", held_quantity: held })],
+        }),
+        1,
+        undefined,
+        "receive",
+      );
+
+      expect(screen.getByText(new RegExp(sentence))).toBeInTheDocument();
+      if (absent) expect(screen.queryByText(absent)).not.toBeInTheDocument();
+    },
+  );
 
   it("undoes the posting and names the reversal instead of offering undo again", async () => {
     const user = userEvent.setup();

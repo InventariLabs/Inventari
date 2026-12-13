@@ -2,7 +2,7 @@
   "title": "Dokumente",
   "launcher": {
     "title": "Lager",
-    "description": "Per Handykamera oder Scanner Ware annehmen, ausgeben, umlagern und zählen; die nummerierten Belege entstehen im Hintergrund — mit Einlagerungsregeln."
+    "description": "Mit der Handykamera Ware annehmen, ausgeben, umlagern und zählen"
   },
   "subtitle": "Wareneingang, Versand, Umlagerungen & Register",
   "searchPlaceholder": "Suche nach Nummer, Referenz, Partner…",
@@ -75,7 +75,8 @@
     "lines": "Positionen",
     "linesCount_one": "{{count}} Position",
     "linesCount_other": "{{count}} Positionen",
-    "reversedBy": "Storniert durch"
+    "reversedBy": "Storniert durch",
+    "location": "Lagerort"
   },
   "lines": {
     "item": "Artikel",
@@ -289,6 +290,8 @@
     "template": "Vorlage",
     "linesImported_one": "{{count}} Zeile importiert",
     "linesImported_other": "{{count}} Zeilen importiert",
+    "moreMatched_one": "und {{count}} weiteres",
+    "moreMatched_other": "und {{count}} weitere",
     "matched_one": "{{count}} zugeordnet",
     "matched_other": "{{count}} zugeordnet",
     "unmatched_one": "{{count}} nicht zugeordnet",
@@ -550,6 +553,7 @@
     "heldQuantitySummary": "In Quarantäne: {{quantity}} {{unit}}",
     "landedElsewhere": "Eingelagert in {{location}}",
     "takenFrom": "Entnahme aus {{location}}",
+    "lineLocation": "Lagerort: {{location}}",
     "plannedByRule": "→ {{location}} · Regel: {{rule}}",
     "plannedBySerial": "→ {{location}} · Seriennummer",
     "plannedByLine": "→ {{location}} · auf der Position angegeben",
@@ -839,7 +843,10 @@
     "totalDocuments": "Dokumente",
     "totalNet": "Netto",
     "totalNetWithScrap": "Netto, inkl. Abschreibungen",
-    "summaryMixedTypes": "Netto und Brutto addieren alle Dokumenttypen im Zeitraum: Eingänge, Ausgänge und Rücksendungen zählen alle zur Summe.",
+    "directionIn": "Eingänge",
+    "directionOut": "Ausgänge",
+    "directionOutWithScrap": "Ausgänge, inkl. Abschreibungen",
+    "directionOther": "Sonstige",
     "totalTax": "MwSt.",
     "totalGross": "Brutto",
     "groupSum": "Gruppensumme",
@@ -890,6 +897,8 @@
     "discrepancy": "Abweichung",
     "discrepancy_note": "Was ist passiert",
     "discrepancy_note_placeholder": "Beschreiben Sie die Abweichung",
+    "discrepancy_choose": "Grund wählen …",
+    "discrepancy_required": "Bitte wählen Sie, warum Ware fehlt",
     "discrepancy_note_required": "Beschreiben Sie, was passiert ist, oder wählen Sie einen anderen Grund",
     "qty_required": "Geben Sie an, wie viel tatsächlich entnommen wurde",
     "qty_over_expected": "Die entnommene Menge darf die erwartete Menge nicht überschreiten",
@@ -1441,7 +1450,7 @@
     },
     "lotExpiry": {
       "title": "Charge und Verfallsdatum",
-      "hint": "Dieses Produkt wird nach dem frühesten Verfall entnommen. Lesen Sie beides von der Verpackung ab.",
+      "hint": "Dieses Produkt wird nach dem frühesten Verfall entnommen. Lesen Sie das Verfallsdatum von der Verpackung ab, und die Chargennummer, falls eine draufsteht.",
       "lot": "Charge",
       "lotPlaceholder": "Chargennummer (optional)",
       "scanLot": "Chargennummer scannen",
@@ -1634,7 +1643,7 @@
     "overReceiptTolerance": "Überlieferungstoleranz (%)",
     "overReceiptToleranceDescription": "Wie weit über die erwartete Menge — oder über den Rest einer Bestellposition — eine Annahme ohne die Berechtigung für Annahmen über der Toleranz gehen darf. 0 heißt keine Toleranz: Jede Mehrmenge braucht die Berechtigung.",
     "overReceiptCeiling": "Obergrenze für Überlieferungen (%)",
-    "overReceiptCeilingDescription": "Wie weit über dieselbe Menge hinaus niemand annehmen darf, auch nicht wer über der Toleranz annehmen darf. 0 heißt keine Obergrenze. Eine gesetzte Obergrenze darf nicht unter der Toleranz liegen.",
+    "overReceiptCeilingDescription": "Wie weit über dieselbe Menge hinaus niemand annehmen darf, auch nicht wer über der Toleranz annehmen darf. 0 bedeutet kein Überschuss: Niemand darf mehr als die erwartete Menge annehmen. Ein leeres Feld bedeutet keine Obergrenze. Eine gesetzte Obergrenze darf nicht unter der Toleranz liegen.",
     "scanSessionIdleMinutes": "Ungenutzte Scan-Sitzung freigeben nach (Minuten)",
     "scanSessionIdleMinutesDescription": "Eine Kommissionier- oder Wareneingangssitzung, in der so lange niemand gescannt hat, blockiert ihr Dokument nicht mehr: Das Gescannte bleibt erhalten, und jeder kann sie fortsetzen oder das Dokument abschließen.",
     "moduleTitle": "Konfiguration",
@@ -1891,6 +1900,10 @@
       "register": {
         "title": "Dokumentenregister",
         "hint": "Eine Zusammenstellung für einen Zeitraum mit Summen, als CSV"
+      },
+      "closedMonths": {
+        "title": "Abgeschlossene Monate",
+        "hint": "Monate, deren Einträge niemand mehr ändert"
       },
       "closeMonth": {
         "title": "Monat abschließen",
@@ -2292,6 +2305,8 @@
       "title_other": "{{count}} Positionen eingegangen",
       "body": "Die Ware ist im Bestand.",
       "bodyWaiting": "Die Ware wartet in {{location}}; eine Einlagerungsaufgabe wurde angelegt, um sie ins Regal zu bringen.",
+      "bodyHeldAll": "Alles wurde in Quarantäne genommen und ist nicht verfügbar.",
+      "heldPart": "Ein Teil wurde in Quarantäne genommen und ist nicht verfügbar.",
       "another": "Weitere annehmen",
       "undoneTitle": "Wareneingang rückgängig gemacht"
     },

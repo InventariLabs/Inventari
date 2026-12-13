@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import ImportIngredientRow from "./ImportIngredientRow";
 import { ImportModal } from "./ImportModal";
@@ -76,7 +77,7 @@ describe("ImportIngredientRow — unit warning", () => {
   });
 });
 
-describe("ImportIngredientRow — the spice chip announces its state", () => {
+describe("ImportIngredientRow — the spice box announces its state", () => {
   const noop = vi.fn();
 
   function renderRow(ing: IngredientDraft) {
@@ -91,28 +92,27 @@ describe("ImportIngredientRow — the spice chip announces its state", () => {
         t={t}
       />,
     );
-    return screen.getByRole("button", {
+    return screen.getByRole("checkbox", {
       name: /recipes:import_export\.review_spice_label/,
     });
   }
 
   /**
-   * The state is carried by `aria-pressed`, not by the background colour alone:
-   * a screen reader hears whether the ingredient is a spice, and so does anyone
-   * who does not separate amber from grey.
+   * The mark is a checkbox, like "Optional" beside it: a chip with a flame read
+   * as a status of the line rather than as something to set.
    */
-  it("is pressed when the ingredient counts as a spice", () => {
+  it("is ticked when the ingredient counts as a spice", () => {
     // 5 g is under the 10 g/ml threshold the import derives from.
     expect(
       renderRow({ ...baseDraft, quantity: "5", metric_quantity: "5" }),
-    ).toHaveAttribute("aria-pressed", "true");
+    ).toBeChecked();
   });
 
-  it("is not pressed for a plain ingredient", () => {
-    expect(renderRow(baseDraft)).toHaveAttribute("aria-pressed", "false");
+  it("is not ticked for a plain ingredient", () => {
+    expect(renderRow(baseDraft)).not.toBeChecked();
   });
 
-  it("cannot be switched off on an amount-derived spice", () => {
+  it("cannot be switched off on an amount-derived spice", async () => {
     // The recipe screens treat a small amount as a spice whatever the stored
     // mark says, so a press that appeared to clear it would be a lie.
     const onUpdate = vi.fn();
@@ -127,11 +127,11 @@ describe("ImportIngredientRow — the spice chip announces its state", () => {
         t={t}
       />,
     );
-    const chip = screen.getByRole("button", {
+    const box = screen.getByRole("checkbox", {
       name: /recipes:import_export\.review_spice_label/,
     });
-    expect(chip).toBeDisabled();
-    fireEvent.click(chip);
+    expect(box).toBeDisabled();
+    await userEvent.click(box);
     expect(onUpdate).not.toHaveBeenCalled();
   });
 

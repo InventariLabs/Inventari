@@ -86,7 +86,7 @@ export default function StockTakeCountingPage() {
     notes,
     setNotes,
     reasons,
-    setReasons,
+    handleReasonChange,
     triedToSave,
     countMutation,
     completeMutation,
@@ -305,6 +305,7 @@ export default function StockTakeCountingPage() {
         onSearchChange={setSearchQuery}
         searchHere={searchHere}
         searchElsewhere={searchElsewhere}
+        lines={stockTake.items ?? []}
         searchNote={searchNote}
         onSubmitCode={(code) => void scanCounting.countByCode(code)}
         isAddingNewItem={isAddingNewItem}
@@ -370,9 +371,7 @@ export default function StockTakeCountingPage() {
         onNoteChange={(itemId, value) =>
           setNotes((prev) => ({ ...prev, [itemId]: value }))
         }
-        onReasonChange={(itemId, reason) =>
-          setReasons((prev) => ({ ...prev, [itemId]: reason }))
-        }
+        onReasonChange={handleReasonChange}
         onQuantityChange={handleQuantityChange}
         onQuantityStep={handleQuantityStep}
         onSave={handleSaveItem}

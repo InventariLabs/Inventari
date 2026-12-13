@@ -183,6 +183,8 @@ describe("ItemDetailPage", () => {
         title: "Rack 42U Open Frame",
         module: "inventory",
         path: "/inventory/items/item-1",
+        // Another record of the same product shares the name, not this.
+        detail: expect.stringContaining("SN-483699"),
       }),
     ]);
   });
@@ -314,6 +316,31 @@ describe("ItemDetailPage", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/no longer exists/i)).not.toBeInTheDocument();
   });
+  it("says which product the archive holds", async () => {
+    server.use(
+      http.get("*/items/item-1", ({ request }) =>
+        new URL(request.url).searchParams.get("include_archived") === "true"
+          ? HttpResponse.json(item)
+          : HttpResponse.json(
+              {
+                detail: { code: "ITEM_ARCHIVED", message: "Item is archived" },
+              },
+              { status: 404 },
+            ),
+      ),
+    );
+
+    render(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+        <ItemDetailPage />
+      </PageHeaderContext.Provider>,
+    );
+
+    expect(
+      await screen.findByText("“Rack 42U Open Frame” is in the archive."),
+    ).toBeInTheDocument();
+  });
+
   it("carries the fields the edit form asks about", async () => {
     // The page showed six values while the edit modal of the same record
     // offered more than fifteen — a reader who wanted to know the threshold

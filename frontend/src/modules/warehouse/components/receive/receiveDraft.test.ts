@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import i18n from "@/i18n/config";
 import {
-  draftProblem,
+  draftProblems,
   draftTotals,
   isHeld,
   lineFromOrderLine,
@@ -381,16 +381,21 @@ describe("receiveDraft", () => {
     short.quantity = "26";
     expect(shortDelivery([short], [orderLine]).count).toBe(1);
 
-    expect(draftProblem([], "loc-1")).toEqual({ problem: "noLines" });
-    expect(draftProblem([line()], "")).toEqual({ problem: "noWarehouse" });
+    // A press names everything the sheet still lacks, so the reader can fix
+    // the place and the lines together instead of one press at a time.
+    expect(draftProblems([], "")).toEqual([
+      { problem: "noWarehouse" },
+      { problem: "noLines" },
+    ]);
+    expect(draftProblems([], "loc-1")).toEqual([{ problem: "noLines" }]);
+    expect(draftProblems([line()], "")).toEqual([{ problem: "noWarehouse" }]);
     expect(
-      draftProblem([line({ productTemplateId: null, itemId: null })], "loc-1"),
-    ).toEqual({ problem: "noProduct" });
-    expect(draftProblem([line({ quantity: "0" })], "loc-1")).toEqual({
-      problem: "noQuantity",
-      lineKey: expect.any(String),
-    });
-    expect(draftProblem([line()], "loc-1")).toBeNull();
+      draftProblems([line({ productTemplateId: null, itemId: null })], "loc-1"),
+    ).toEqual([{ problem: "noProduct" }]);
+    expect(draftProblems([line({ quantity: "0" })], "loc-1")).toEqual([
+      { problem: "noQuantity", lineKey: expect.any(String) },
+    ]);
+    expect(draftProblems([line()], "loc-1")).toEqual([]);
   });
 
   it("counts a short order line once across the delivery rows that name it", () => {
@@ -479,11 +484,11 @@ describe("receiveDraft", () => {
 
   it("refuses more held than arrived", () => {
     expect(
-      draftProblem([line({ quantity: "5", heldQuantity: "6" })], "loc-1"),
-    ).toEqual({ problem: "heldAboveReceived", lineKey: expect.any(String) });
+      draftProblems([line({ quantity: "5", heldQuantity: "6" })], "loc-1"),
+    ).toEqual([{ problem: "heldAboveReceived", lineKey: expect.any(String) }]);
     expect(
-      draftProblem([line({ quantity: "5", heldQuantity: "5" })], "loc-1"),
-    ).toBeNull();
+      draftProblems([line({ quantity: "5", heldQuantity: "5" })], "loc-1"),
+    ).toEqual([]);
   });
 });
 
@@ -510,7 +515,7 @@ describe("numbers typed on the sheet", () => {
       heldQuantity: "0,5",
     });
 
-    expect(draftProblem([typed], "loc-1")).toBeNull();
+    expect(draftProblems([typed], "loc-1")).toEqual([]);
     expect(isHeld(typed)).toBe(true);
     expect(draftTotals([typed]).quantity).toBe("40.5");
     expect(shortDelivery([typed], [orderLine]).count).toBe(0);
@@ -526,8 +531,8 @@ describe("numbers typed on the sheet", () => {
     // In English "1,250" is a thousand and more: read as 1.25 it would post a
     // wrong price without a word, so it goes as typed and the server refuses.
     expect(sent(line({ unitPrice: "1,250" })).unit_price).toBe("1,250");
-    expect(draftProblem([line({ quantity: "1,250" })], "loc-1")).toEqual(
+    expect(draftProblems([line({ quantity: "1,250" })], "loc-1")).toEqual([
       expect.objectContaining({ problem: "noQuantity" }),
-    );
+    ]);
   });
 });

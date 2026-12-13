@@ -2,7 +2,7 @@
   "title": "Documentos",
   "launcher": {
     "title": "Armazém",
-    "description": "Com a câmera do celular ou um leitor, receba, expeça, mova e conte o estoque; os documentos numerados são gerados em segundo plano, com regras de armazenagem."
+    "description": "Com a câmera do celular, receba, expeça, mova e conte o estoque"
   },
   "subtitle": "Recebimento, expedição, transferências e registro",
   "searchPlaceholder": "Buscar por número, referência, parceiro…",
@@ -75,7 +75,8 @@
     "lines": "Linhas",
     "linesCount_one": "{{count}} linha",
     "linesCount_other": "{{count}} linhas",
-    "reversedBy": "Estornado por"
+    "reversedBy": "Estornado por",
+    "location": "Local"
   },
   "lines": {
     "item": "Item",
@@ -289,6 +290,8 @@
     "template": "Modelo",
     "linesImported_one": "{{count}} linha importada",
     "linesImported_other": "{{count}} linhas importadas",
+    "moreMatched_one": "e mais {{count}}",
+    "moreMatched_other": "e mais {{count}}",
     "matched_one": "{{count}} correspondente",
     "matched_other": "{{count}} correspondentes",
     "unmatched_one": "{{count}} sem correspondência",
@@ -550,6 +553,7 @@
     "heldQuantitySummary": "Em quarentena: {{quantity}} {{unit}}",
     "landedElsewhere": "Guardado em {{location}}",
     "takenFrom": "Retirado de {{location}}",
+    "lineLocation": "Local: {{location}}",
     "plannedByRule": "→ {{location}} · regra: {{rule}}",
     "plannedBySerial": "→ {{location}} · número de série",
     "plannedByLine": "→ {{location}} · indicado na linha",
@@ -750,7 +754,7 @@
     "confirmClose": "Fechar este período?",
     "confirmCloseMessage": "Documentos com data em {{month}} de {{year}} não poderão mais ser criados nem editados. Você pode reabrir o período depois.",
     "confirmReopen": "Reabrir este período?",
-    "confirmReopenMessage": "{{month}} de {{year}} voltará a aceitar documentos.",
+    "confirmReopenMessage": "O período de {{month}} de {{year}} voltará a aceitar documentos.",
     "closeAction": "Fechar período",
     "openDocuments_one": "{{count}} documento com data em {{month}} {{year}} não está concluído (rascunho, aguardando aprovação ou confirmado mas não concluído). Depois de encerrado o período, ele já não pode ser confirmado, concluído nem alterado.",
     "openDocuments_other": "{{count}} documentos com data em {{month}} {{year}} não estão concluídos (rascunhos, aguardando aprovação ou confirmados mas não concluídos). Depois de encerrado o período, já não podem ser confirmados, concluídos nem alterados.",
@@ -839,7 +843,10 @@
     "totalDocuments": "Documentos",
     "totalNet": "Líquido",
     "totalNetWithScrap": "Líquido, com as baixas",
-    "summaryMixedTypes": "O líquido e o bruto somam todos os tipos de documento do período: recebimentos, entregas e devoluções contam todos no total.",
+    "directionIn": "Recebimentos",
+    "directionOut": "Entregas",
+    "directionOutWithScrap": "Entregas, com as baixas",
+    "directionOther": "Outros",
     "totalTax": "Imposto",
     "totalGross": "Bruto",
     "groupSum": "Total do grupo",
@@ -890,6 +897,8 @@
     "discrepancy": "Divergência",
     "discrepancy_note": "O que aconteceu",
     "discrepancy_note_placeholder": "Diga qual foi a divergência",
+    "discrepancy_choose": "Escolha um motivo…",
+    "discrepancy_required": "Escolha por que falta mercadoria",
     "discrepancy_note_required": "Diga o que aconteceu ou escolha outro motivo",
     "qty_required": "Informe quanto foi realmente separado",
     "qty_over_expected": "A quantidade separada não pode exceder a quantidade esperada",
@@ -1441,7 +1450,7 @@
     },
     "lotExpiry": {
       "title": "Lote e validade",
-      "hint": "Este produto sai pela validade mais próxima. Leia os dois na embalagem.",
+      "hint": "Este produto sai pela validade mais próxima. Leia na embalagem a data de validade e, se houver, o número do lote.",
       "lot": "Lote",
       "lotPlaceholder": "Número do lote (opcional)",
       "scanLot": "Escanear o número do lote",
@@ -1634,7 +1643,7 @@
     "overReceiptTolerance": "Tolerância de recebimento excedente (%)",
     "overReceiptToleranceDescription": "Quanto um recebimento pode passar da quantidade esperada — ou do que resta numa linha do pedido — sem a permissão de receber acima da tolerância. 0 significa sem tolerância: todo excedente exige a permissão.",
     "overReceiptCeiling": "Teto de recebimento excedente (%)",
-    "overReceiptCeilingDescription": "Quanto acima da mesma quantidade ninguém pode receber, nem quem pode receber acima da tolerância. 0 significa sem limite. Um limite definido não pode ser inferior à tolerância.",
+    "overReceiptCeilingDescription": "Quanto acima da mesma quantidade ninguém pode receber, nem quem pode receber acima da tolerância. 0 significa nenhum excedente: ninguém pode receber acima da quantidade esperada. Deixar o campo vazio significa sem limite. Um limite definido não pode ser inferior à tolerância.",
     "scanSessionIdleMinutes": "Liberar uma sessão de escaneamento parada após (minutos)",
     "scanSessionIdleMinutesDescription": "Uma sessão de separação ou recebimento em que ninguém escaneia há esse tempo deixa de reter o documento: o que foi escaneado é mantido, e qualquer pessoa pode continuar ou concluir o documento.",
     "moduleTitle": "Configuração",
@@ -1891,6 +1900,10 @@
       "register": {
         "title": "Registro de documentos",
         "hint": "Um resumo de um período, com totais, em CSV"
+      },
+      "closedMonths": {
+        "title": "Meses fechados",
+        "hint": "Os meses cujos lançamentos ninguém mais altera"
       },
       "closeMonth": {
         "title": "Fechar mês",
@@ -2292,6 +2305,8 @@
       "title_other": "{{count}} linhas recebidas",
       "body": "As mercadorias estão em estoque.",
       "bodyWaiting": "A mercadoria aguarda em {{location}} e foi criada uma tarefa de armazenagem para levá-la à prateleira.",
+      "bodyHeldAll": "Tudo foi colocado em quarentena e não está disponível.",
+      "heldPart": "Uma parte foi colocada em quarentena e não está disponível.",
       "another": "Receber mais",
       "undoneTitle": "Recebimento desfeito"
     },

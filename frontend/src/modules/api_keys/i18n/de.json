@@ -6,7 +6,6 @@
   "noKeysDescription": "Generieren Sie einen API-Schlüssel, um Skripten, Home Assistant oder anderen Automatisierungen die Verbindung zu ermöglichen.",
   "table": {
     "name": "Name",
-    "key": "Schlüssel",
     "created": "Erstellt",
     "lastUsed": "Zuletzt verwendet",
     "expires": "Läuft ab",
@@ -38,11 +37,12 @@
     "namePlaceholder": "z.B. Home Assistant, Backup-Skript",
     "expiration": "Ablauf",
     "expirationOptions": {
-      "never": "Kein Ablauf — gilt, bis er widerrufen wird",
+      "never": "Kein Ablauf",
       "30days": "30 Tage",
       "90days": "90 Tage",
       "1year": "1 Jahr"
     },
+    "expirationNeverHint": "Er gilt, bis er widerrufen wird.",
     "generate": "Schlüssel generieren",
     "scope": "Wofür der Schlüssel ist",
     "scopeOptions": {
@@ -52,9 +52,9 @@
       "printing": "Ein Druckschlüssel funktioniert nur für den Inventari Print Agent: Er registriert den Agenten, übernimmt Druckaufträge, holt ihre Etiketten und meldet, wie es lief. Er kann nichts anderes lesen oder ändern.",
       "other": "Ein Schlüssel mit dem Bereich {{scope}} erreicht nur die Endpunkte, die diese Berechtigungen prüfen, und kann nichts anderes lesen oder ändern:"
     },
-    "scopesLoadFailed": "Was ein Schlüssel tragen kann, konnte nicht geladen werden; darum kann gerade kein Schlüssel ausgestellt werden.",
+    "scopesLoadFailed": "Die möglichen Berechtigungen eines Schlüssels konnten nicht geladen werden; darum kann gerade keiner erstellt werden.",
     "permissions": "Was der Schlüssel darf",
-    "permissionsHint": "Einem Schlüssel kann nur gegeben werden, was Sie selbst haben.",
+    "permissionsHint": "Ein Schlüssel kann nur Berechtigungen erhalten, die Ihr Konto hat.",
     "readOnlyHint": "Ein neuer Schlüssel beginnt nur mit Leserechten. Haken Sie eine Schreibberechtigung nur an, wenn der Schlüssel Daten ändern soll – er kann dann alles ändern, was diese Berechtigung abdeckt, etwa Produkte anlegen oder Bestände ändern."
   },
   "copyDialog": {
@@ -65,8 +65,8 @@
     "done": "Schließen"
   },
   "capabilities": {
-    "title": "Was ein Schlüssel tragen kann",
-    "intro": "Jeder Schlüssel trägt die beim Ausstellen angehakten Berechtigungen — höchstens die der ausstellenden Person. Seine Liste steht unten neben ihm. Ein Druckschlüssel erreicht nur die Endpunkte des Druckagenten.",
+    "title": "Was ein Schlüssel darf",
+    "intro": "Die Berechtigungen eines Schlüssels wählen Sie beim Erstellen — höchstens die Ihres eigenen Kontos. Die Liste der Schlüssel unten zeigt, was jeder darf. Ein Druckschlüssel funktioniert nur mit dem Druckagenten.",
     "withheldTitle": "Nie auf einem Schlüssel",
     "adminBlocked": "Alles Administrative — Rollen, Einladungen, Module, andere API-Schlüssel — bleibt einem Schlüssel verschlossen. Die Teamliste nicht: ein Schlüssel mit „Organisationsdaten lesen“ kann Name, E-Mail und Rolle jedes Mitglieds lesen.",
     "unknown": "Recht {{key}}",
@@ -83,7 +83,7 @@
   },
   "usage": {
     "title": "Wie er gesendet wird",
-    "hint": "Der Schlüssel reist im Header {{header}}. Als Authorization: Bearer gesendet funktioniert er bis zur nächsten Version noch, und jede Antwort trägt dann einen Deprecation-Header.",
+    "hint": "Senden Sie den Schlüssel im Header {{header}}. Authorization: Bearer funktioniert noch bis zur nächsten Version, und jede Antwort darauf trägt einen Deprecation-Header.",
     "copy": "Beispiel kopieren",
     "copied": "Beispiel kopiert"
   },

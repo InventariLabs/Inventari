@@ -2,17 +2,12 @@ import { useTranslation } from "react-i18next";
 import { useMoney } from "@/hooks/useMoney";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { useShowInventoryValue } from "@/modules/shared/hooks/useShowInventoryValue";
-import { formatNumberLocale } from "@/utils/formatters";
+import { formatQuantityLocale } from "@/utils/formatters";
 import type { ItemAggregates } from "@/types";
 
 type Props = {
   aggregates: ItemAggregates | undefined;
 };
-
-/** One decimal, and three below a unit: 20 g would otherwise read "0.0 kg". */
-function formatTotal(value: number): string {
-  return formatNumberLocale(value, value < 1 ? 3 : 1);
-}
 
 /**
  * Sums over the whole filtered set — not over the page on screen.
@@ -40,9 +35,9 @@ function formatTotal(value: number): string {
  * "worth 0.00" about stock nobody had valued.
  *
  * Where the profile does not show stock value (`show_inventory_value`),
- * even that explanation goes: a home organization keeps no prices, and
- * "cost layers" and "filtered slice" are the first accounting words on a
- * shopping list. The count and the weight still describe the slice.
+ * even that explanation goes: a home organization keeps no prices, and a
+ * word about the stock value answers nothing on a shopping list. The count
+ * and the weight still describe the slice.
  */
 export default function ItemsTotalsFooter({ aggregates }: Props) {
   const { t } = useTranslation("items");
@@ -69,14 +64,14 @@ export default function ItemsTotalsFooter({ aggregates }: Props) {
       {aggregates.total_weight > 0 && (
         <span className="text-sm text-on-secondary tabular-nums">
           {t("totals.weight", {
-            weight: formatTotal(aggregates.total_weight),
+            weight: formatQuantityLocale(aggregates.total_weight),
           })}
         </span>
       )}
       {aggregates.total_volume > 0 && (
         <span className="text-sm text-on-secondary tabular-nums">
           {t("totals.volume", {
-            volume: formatTotal(aggregates.total_volume),
+            volume: formatQuantityLocale(aggregates.total_volume),
           })}
         </span>
       )}

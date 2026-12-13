@@ -81,8 +81,7 @@
     "validation": {
       "nameRequired": "Ingrese el nombre del producto",
       "quantityPositive": "La cantidad debe ser mayor que 0",
-      "quantityMax": "Una cantidad superior a {{max}} no se puede guardar",
-      "unitRequired": "Elige una unidad"
+      "quantityMax": "Una cantidad superior a {{max}} no se puede guardar"
     }
   },
   "addFromRecipes": {

@@ -2,7 +2,7 @@
   "title": "Dokumenty",
   "launcher": {
     "title": "Magazyn",
-    "description": "Aparatem telefonu lub skanerem przyjmuj, wydawaj, przenoś i licz towar; numerowane dokumenty powstają w tle — z regułami rozmieszczania."
+    "description": "Aparatem telefonu przyjmuj, wydawaj, przenoś i licz towar"
   },
   "subtitle": "Przyjęcia, wydania, przesunięcia i rejestr",
   "searchPlaceholder": "Szukaj po numerze, referencji, kontrahencie…",
@@ -77,7 +77,8 @@
     "linesCount_few": "{{count}} pozycje",
     "linesCount_many": "{{count}} pozycji",
     "linesCount_other": "{{count}} pozycji",
-    "reversedBy": "Cofnięte przez"
+    "reversedBy": "Cofnięte przez",
+    "location": "Miejsce"
   },
   "lines": {
     "item": "Pozycja",
@@ -304,7 +305,7 @@
     "fileTab": "Wczytaj plik",
     "pasteTab": "Wklej ze schowka",
     "dropFile": "Upuść plik CSV lub XLSX tutaj lub kliknij, aby przeglądać",
-    "pastePlaceholder": "nazwa\tilość\tkod\nProdukt A\t10\t123456789\nProdukt B\t5\t987654321",
+    "pastePlaceholder": "nazwa\tilość\tkod kreskowy\nProdukt A\t10\t123456789\nProdukt B\t5\t987654321",
     "pasteHint": "Wklej komórki bezpośrednio z Excela lub Google Sheets. Separator (tab, przecinek, średnik) jest wykrywany automatycznie.",
     "parse": "Analizuj",
     "parsing": "Analizowanie…",
@@ -321,6 +322,10 @@
     "linesImported_few": "{{count}} pozycje zaimportowane",
     "linesImported_many": "{{count}} pozycji zaimportowanych",
     "linesImported_other": "{{count}} pozycji zaimportowanych",
+    "moreMatched_one": "i jeszcze {{count}}",
+    "moreMatched_few": "i jeszcze {{count}}",
+    "moreMatched_many": "i jeszcze {{count}}",
+    "moreMatched_other": "i jeszcze {{count}}",
     "matched_one": "{{count}} dopasowany",
     "matched_few": "{{count}} dopasowane",
     "matched_many": "{{count}} dopasowanych",
@@ -612,6 +617,7 @@
     "heldQuantitySummary": "W kwarantannie: {{quantity}} {{unit}}",
     "landedElsewhere": "Odłożono w: {{location}}",
     "takenFrom": "Pobranie z: {{location}}",
+    "lineLocation": "Miejsce: {{location}}",
     "plannedByRule": "→ {{location}} · reguła: {{rule}}",
     "plannedBySerial": "→ {{location}} · numer seryjny",
     "plannedByLine": "→ {{location}} · wskazane na linii",
@@ -824,9 +830,9 @@
     "reopened": "Okres otwarty ponownie",
     "reopenFailed": "Nie udało się otworzyć okresu",
     "confirmClose": "Zamknąć ten okres?",
-    "confirmCloseMessage": "Dokumentów z datą {{month}} {{year}} nie będzie można tworzyć ani edytować. Okres można później otworzyć ponownie.",
+    "confirmCloseMessage": "Dokumentów z okresu {{month}} {{year}} nie będzie można tworzyć ani edytować. Okres można później otworzyć ponownie.",
     "confirmReopen": "Otworzyć ten okres ponownie?",
-    "confirmReopenMessage": "{{month}} {{year}} znów przyjmie dokumenty.",
+    "confirmReopenMessage": "Okres {{month}} {{year}} znów przyjmie dokumenty.",
     "closeAction": "Zamknij okres",
     "openDocuments_one": "{{count}} dokument z okresu {{month}} {{year}} nie jest zakończony (szkic, czeka na akceptację albo potwierdzony i niezrealizowany). Po zamknięciu okresu nie da się go już potwierdzić, zrealizować ani zmienić.",
     "openDocuments_few": "{{count}} dokumenty z okresu {{month}} {{year}} nie są zakończone (szkice, czekają na akceptację albo potwierdzone i niezrealizowane). Po zamknięciu okresu nie da się ich już potwierdzić, zrealizować ani zmienić.",
@@ -923,7 +929,10 @@
     "totalDocuments": "Dokumenty",
     "totalNet": "Netto",
     "totalNetWithScrap": "Netto, z odpisami",
-    "summaryMixedTypes": "Netto i Brutto sumują wszystkie typy dokumentów w zakresie: przyjęcia, wydania i zwroty dodają się do sumy.",
+    "directionIn": "Przyjęcia",
+    "directionOut": "Wydania",
+    "directionOutWithScrap": "Wydania, z odpisami",
+    "directionOther": "Inne",
     "totalTax": "VAT",
     "totalGross": "Brutto",
     "groupSum": "Suma grupy",
@@ -974,6 +983,8 @@
     "discrepancy": "Rozbieżność",
     "discrepancy_note": "Co się stało",
     "discrepancy_note_placeholder": "Opisz, na czym polegała rozbieżność",
+    "discrepancy_choose": "Wybierz powód…",
+    "discrepancy_required": "Wybierz, dlaczego brakuje towaru",
     "discrepancy_note_required": "Napisz, co się stało, albo wybierz inny powód",
     "qty_required": "Podaj, ile faktycznie zebrano",
     "qty_over_expected": "Ilość zebrana nie może przekroczyć ilości oczekiwanej",
@@ -1452,7 +1463,7 @@
       },
       "back": "Wróć",
       "savesAsYouGo": "Zapisuje się na bieżąco",
-      "title": "Dostawa od {{partner}}",
+      "title": "Dostawa: {{partner}}",
       "progress_one": "{{count}} z {{total}}",
       "progress_few": "{{count}} z {{total}}",
       "progress_many": "{{count}} z {{total}}",
@@ -1563,7 +1574,7 @@
     },
     "lotExpiry": {
       "title": "Partia i „ważne do”",
-      "hint": "Ten produkt schodzi z półki według najwcześniejszego terminu. Odczytaj oba z opakowania.",
+      "hint": "Ten produkt schodzi z półki według najwcześniejszego terminu. Przepisz z opakowania termin, a numer partii, jeśli na nim jest.",
       "lot": "Partia",
       "lotPlaceholder": "Numer partii (opcjonalnie)",
       "scanLot": "Zeskanuj numer partii",
@@ -1760,7 +1771,7 @@
     "overReceiptTolerance": "Tolerancja nadwyżki przy przyjęciu (%)",
     "overReceiptToleranceDescription": "O ile ponad oczekiwaną ilość — lub ponad to, co zostało na pozycji zamówienia — można przyjąć bez uprawnienia do przyjęć ponad tolerancję. 0 oznacza brak tolerancji: każda nadwyżka wymaga uprawnienia.",
     "overReceiptCeiling": "Górny limit nadwyżki przy przyjęciu (%)",
-    "overReceiptCeilingDescription": "O ile ponad tę samą ilość nikt nie może przyjąć, nawet osoba z uprawnieniem do przyjęć ponad tolerancję. 0 oznacza brak limitu. Ustawiony limit nie może być niższy niż tolerancja.",
+    "overReceiptCeilingDescription": "O ile ponad tę samą ilość nikt nie może przyjąć, nawet osoba z uprawnieniem do przyjęć ponad tolerancję. 0 oznacza brak nadwyżki: nikt nie może przyjąć ponad oczekiwaną ilość. Puste pole oznacza brak limitu. Ustawiony limit nie może być niższy niż tolerancja.",
     "scanSessionIdleMinutes": "Zwolnij nieużywaną sesję skanowania po (minutach)",
     "scanSessionIdleMinutesDescription": "Sesja kompletacji lub przyjęcia, w której nikt nie skanował przez ten czas, przestaje blokować dokument: zeskanowane ilości zostają, a każdy może ją kontynuować albo zakończyć dokument.",
     "moduleTitle": "Konfiguracja",
@@ -2027,6 +2038,10 @@
       "register": {
         "title": "Rejestr dokumentów",
         "hint": "Zestawienie za okres z sumami, do CSV"
+      },
+      "closedMonths": {
+        "title": "Zamknięte miesiące",
+        "hint": "Miesiące, których wpisów nikt już nie zmieni"
       },
       "closeMonth": {
         "title": "Zamknij miesiąc",
@@ -2470,6 +2485,8 @@
       "title_other": "Przyjęto {{count}} pozycji",
       "body": "Towar jest na stanie.",
       "bodyWaiting": "Towar czeka w miejscu {{location}}, a zadanie odłożenia na półkę zostało utworzone.",
+      "bodyHeldAll": "Całość trafiła do kwarantanny i nie jest dostępna.",
+      "heldPart": "Część trafiła do kwarantanny i nie jest dostępna.",
       "another": "Przyjmij kolejne",
       "undoneTitle": "Przyjęcie cofnięte"
     },

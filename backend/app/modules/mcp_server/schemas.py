@@ -185,6 +185,8 @@ class StockLevelRow(BaseModel):
     """One quant: a product in a batch, on a shelf, for one owner."""
 
     product_template_id: UUID
+    product_name: str | None = None
+    uom_symbol: str | None = Field(None, description='The unit the quantities are in.')
     location_id: UUID
     lot_id: UUID | None = None
     owner_id: UUID | None = None
@@ -196,6 +198,8 @@ class StockLevelRow(BaseModel):
 class ShelfTotal(BaseModel):
     location_id: UUID
     product_template_id: UUID
+    product_name: str | None = None
+    uom_symbol: str | None = Field(None, description='The unit the quantity is in.')
     quantity: Decimal = Field(description='Every batch and owner on the shelf, summed.')
 
 

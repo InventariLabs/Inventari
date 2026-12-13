@@ -11,6 +11,7 @@ app/core/define_module.py::on_startup_async
 app/core/_base_module.py::on_install_async
 app/core/define_module.py::on_install_async
 app/core/_base_module.py::on_upgrade_async
+app/core/define_module.py::on_upgrade_async
 #
 # Legitimate sync-implementation + async-wrapper patterns.
 #

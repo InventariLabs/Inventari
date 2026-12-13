@@ -123,6 +123,12 @@ function expectedFigure(
     : t("receiving.phone.expected", { quantity });
 }
 
+/** A product name whose "200 g" does not end one line with the number and
+ * start the next with the unit. */
+function keepUnitsWithNumbers(name: string | null | undefined) {
+  return name?.replace(/(\d) (?=\p{L}{1,3}(?!\p{L}))/gu, "$1\u00a0");
+}
+
 /** The line under the product's name: its figure, and what was counted. */
 function lineFigures(
   t: (key: string, options?: Record<string, unknown>) => string,
@@ -212,46 +218,47 @@ function CountStepper({
     );
 
   return (
-    <div className="flex items-center justify-center gap-3">
-      <Button
-        variant="outline"
-        size="lg"
-        aria-label={t("common:actions.decrease")}
-        title={t("common:actions.decrease")}
-        disabled={quantity <= 0}
-        onClick={() => onChange(by(-1))}
-      >
-        <Minus size={20} aria-hidden="true" />
-      </Button>
-      <div className="flex flex-col items-center gap-1">
+    <div className="space-y-1">
+      {/* The buttons and the box share one top edge and one height; the
+          caption and any error sit under the box and move neither. */}
+      <div className="flex items-start justify-center gap-3">
+        <Button
+          variant="outline"
+          size="lg"
+          aria-label={t("common:actions.decrease")}
+          title={t("common:actions.decrease")}
+          disabled={quantity <= 0}
+          onClick={() => onChange(by(-1))}
+        >
+          <Minus size={20} aria-hidden="true" />
+        </Button>
         <QuantityInput
           uomSymbol={line.uom_symbol}
           // Zero is an answer: nothing of this line arrived.
           min={0}
-          label={t("receiving.phone.howMany", {
+          aria-label={t("receiving.phone.howMany", {
             name: line.product_name ?? "",
           })}
-          labelClassName="sr-only"
           value={quantity}
           onQuantityChange={(next) => onChange(next ?? 0)}
-          className="text-center text-lg font-semibold"
+          className="h-12 text-center text-lg font-semibold"
           wrapperClassName="w-28"
         />
-        <span className="text-sm text-on-secondary">
-          {t("receiving.phone.arrived", {
-            unit: unitLabel(t, line.uom_symbol),
-          })}
-        </span>
+        <Button
+          variant="outline"
+          size="lg"
+          aria-label={t("common:actions.increase")}
+          title={t("common:actions.increase")}
+          onClick={() => onChange(by(1))}
+        >
+          <Plus size={20} aria-hidden="true" />
+        </Button>
       </div>
-      <Button
-        variant="outline"
-        size="lg"
-        aria-label={t("common:actions.increase")}
-        title={t("common:actions.increase")}
-        onClick={() => onChange(by(1))}
-      >
-        <Plus size={20} aria-hidden="true" />
-      </Button>
+      <p className="text-center text-sm text-on-secondary">
+        {t("receiving.phone.arrived", {
+          unit: unitLabel(t, line.uom_symbol),
+        })}
+      </p>
     </div>
   );
 }
@@ -646,7 +653,7 @@ export default function WmsReceivingPhone({
                   </p>
                 )}
                 <h3 className="text-xl font-semibold text-on [overflow-wrap:anywhere]">
-                  {line.product_name}
+                  {keepUnitsWithNumbers(line.product_name)}
                 </h3>
                 {lineFigures(t, line) && (
                   <p className="text-sm text-on-secondary">

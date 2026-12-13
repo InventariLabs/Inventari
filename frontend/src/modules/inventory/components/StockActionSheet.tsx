@@ -459,8 +459,8 @@ export default function StockActionSheet({
               navigate(`/inventory/items?search=${data.label_code}`);
               onClose();
             }}
-            variant="ghost"
-            className="w-full py-2 text-xs font-medium uppercase tracking-widest text-on-muted"
+            variant="link"
+            className="w-full"
           >
             {t("stockActions.viewDetails")}
           </Button>

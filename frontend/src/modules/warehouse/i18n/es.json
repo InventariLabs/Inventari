@@ -2,7 +2,7 @@
   "title": "Documentos",
   "launcher": {
     "title": "Almacén",
-    "description": "Con la cámara del teléfono o un escáner: recibe, entrega, mueve y cuenta existencias; los documentos numerados se crean en segundo plano, con reglas de ubicación."
+    "description": "Con la cámara del teléfono recibe, entrega, mueve y cuenta existencias"
   },
   "subtitle": "Recepción, despacho, transferencias y registro",
   "searchPlaceholder": "Buscar por número, referencia, socio…",
@@ -75,7 +75,8 @@
     "lines": "Líneas",
     "linesCount_one": "{{count}} línea",
     "linesCount_other": "{{count}} líneas",
-    "reversedBy": "Revertido por"
+    "reversedBy": "Revertido por",
+    "location": "Ubicación"
   },
   "lines": {
     "item": "Artículo",
@@ -274,7 +275,7 @@
     "fileTab": "Subir archivo",
     "pasteTab": "Pegar del portapapeles",
     "dropFile": "Suelte un archivo CSV o XLSX aquí, o haga clic para explorar",
-    "pastePlaceholder": "nombre\tcantidad\tcódigo\nArtículo A\t10\t123456789\nArtículo B\t5\t987654321",
+    "pastePlaceholder": "nombre\tcantidad\tcódigo de barras\nArtículo A\t10\t123456789\nArtículo B\t5\t987654321",
     "pasteHint": "Pegue celdas directamente desde Excel o Google Sheets. El delimitador (tabulación, coma, punto y coma) se detecta automáticamente.",
     "parse": "Analizar",
     "parsing": "Analizando…",
@@ -289,6 +290,8 @@
     "template": "Plantilla",
     "linesImported_one": "{{count}} línea importada",
     "linesImported_other": "{{count}} líneas importadas",
+    "moreMatched_one": "y {{count}} más",
+    "moreMatched_other": "y {{count}} más",
     "matched_one": "{{count}} coincidente",
     "matched_other": "{{count}} coincidentes",
     "unmatched_one": "{{count}} no coincidente",
@@ -550,6 +553,7 @@
     "heldQuantitySummary": "En cuarentena: {{quantity}} {{unit}}",
     "landedElsewhere": "Ubicado en {{location}}",
     "takenFrom": "Se retira de {{location}}",
+    "lineLocation": "Ubicación: {{location}}",
     "plannedByRule": "→ {{location}} · regla: {{rule}}",
     "plannedBySerial": "→ {{location}} · número de serie",
     "plannedByLine": "→ {{location}} · indicado en la línea",
@@ -750,7 +754,7 @@
     "confirmClose": "¿Cerrar este periodo?",
     "confirmCloseMessage": "Los documentos con fecha de {{month}} {{year}} ya no se podrán crear ni editar. El periodo se puede reabrir más adelante.",
     "confirmReopen": "¿Reabrir este periodo?",
-    "confirmReopenMessage": "{{month}} {{year}} volverá a aceptar documentos.",
+    "confirmReopenMessage": "El periodo de {{month}} {{year}} volverá a aceptar documentos.",
     "closeAction": "Cerrar período",
     "openDocuments_one": "{{count}} documento con fecha de {{month}} {{year}} no está terminado (borrador, pendiente de aprobación o confirmado pero sin completar). Una vez cerrado el período, ya no se podrá confirmar, completar ni modificar.",
     "openDocuments_other": "{{count}} documentos con fecha de {{month}} {{year}} no están terminados (borradores, pendientes de aprobación o confirmados pero sin completar). Una vez cerrado el período, ya no se podrán confirmar, completar ni modificar.",
@@ -839,7 +843,10 @@
     "totalDocuments": "Documentos",
     "totalNet": "Neto",
     "totalNetWithScrap": "Neto, con las bajas",
-    "summaryMixedTypes": "El neto y el bruto suman todos los tipos de documento del periodo: recepciones, entregas y devoluciones cuentan todas en el total.",
+    "directionIn": "Recepciones",
+    "directionOut": "Entregas",
+    "directionOutWithScrap": "Entregas, con las bajas",
+    "directionOther": "Otros",
     "totalTax": "Impuesto",
     "totalGross": "Bruto",
     "groupSum": "Total del grupo",
@@ -890,6 +897,8 @@
     "discrepancy": "Discrepancia",
     "discrepancy_note": "Qué ocurrió",
     "discrepancy_note_placeholder": "Describe en qué consistió la discrepancia",
+    "discrepancy_choose": "Elige un motivo…",
+    "discrepancy_required": "Elige por qué falta mercancía",
     "discrepancy_note_required": "Describe qué ocurrió o elige otro motivo",
     "qty_required": "Indica cuánto se ha recogido realmente",
     "qty_over_expected": "La cantidad recogida no puede superar la cantidad esperada",
@@ -1441,7 +1450,7 @@
     },
     "lotExpiry": {
       "title": "Lote y caducidad",
-      "hint": "Este producto sale del estante por la caducidad más próxima. Lee ambos datos del envase.",
+      "hint": "Este producto sale del estante por la caducidad más próxima. Lee del envase la fecha de caducidad y, si lo lleva, el número de lote.",
       "lot": "Lote",
       "lotPlaceholder": "Número de lote (opcional)",
       "scanLot": "Escanear el número de lote",
@@ -1634,7 +1643,7 @@
     "overReceiptTolerance": "Tolerancia de sobre-recepción (%)",
     "overReceiptToleranceDescription": "Cuánto puede superar una recepción la cantidad esperada — o lo que queda de una línea de pedido — sin el permiso de recibir por encima de la tolerancia. 0 significa sin tolerancia: todo excedente necesita el permiso.",
     "overReceiptCeiling": "Límite de sobre-recepción (%)",
-    "overReceiptCeilingDescription": "Cuánto por encima de la misma cantidad nadie puede recibir, ni siquiera quien puede recibir por encima de la tolerancia. 0 significa sin límite. Un límite fijado no puede ser inferior a la tolerancia.",
+    "overReceiptCeilingDescription": "Cuánto por encima de la misma cantidad nadie puede recibir, ni siquiera quien puede recibir por encima de la tolerancia. 0 significa ningún excedente: nadie puede recibir por encima de la cantidad esperada. Dejar el campo vacío significa sin límite. Un límite fijado no puede ser inferior a la tolerancia.",
     "scanSessionIdleMinutes": "Liberar una sesión de escaneo inactiva tras (minutos)",
     "scanSessionIdleMinutesDescription": "Una sesión de preparación o recepción en la que nadie ha escaneado durante este tiempo deja de bloquear su documento: lo escaneado se conserva, y cualquiera puede continuarla o completar el documento.",
     "moduleTitle": "Configuración",
@@ -1891,6 +1900,10 @@
       "register": {
         "title": "Registro de documentos",
         "hint": "Un resumen de un periodo con totales, en CSV"
+      },
+      "closedMonths": {
+        "title": "Meses cerrados",
+        "hint": "Los meses cuyas entradas ya nadie cambia"
       },
       "closeMonth": {
         "title": "Cerrar el mes",
@@ -2292,6 +2305,8 @@
       "title_other": "{{count}} artículos recibidos",
       "body": "La mercancía está en stock.",
       "bodyWaiting": "La mercancía espera en {{location}} y se creó una tarea de almacenaje para llevarla a su estante.",
+      "bodyHeldAll": "Todo se ha puesto en cuarentena y no está disponible.",
+      "heldPart": "Una parte se ha puesto en cuarentena y no está disponible.",
       "another": "Recibir más",
       "undoneTitle": "Recepción deshecha"
     },

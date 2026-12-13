@@ -2,7 +2,7 @@
   "title": "Documents",
   "launcher": {
     "title": "Warehouse",
-    "description": "Scan with your phone's camera or a scanner to receive, issue, move and count stock; the numbered documents are written in the background, with putaway rules."
+    "description": "Scan with your phone's camera to receive, issue, move and count stock"
   },
   "subtitle": "Goods receipt, dispatch, transfers & register",
   "searchPlaceholder": "Search by number, reference, partner…",
@@ -75,7 +75,8 @@
     "lines": "Lines",
     "linesCount_one": "{{count}} line",
     "linesCount_other": "{{count}} lines",
-    "reversedBy": "Reversed by"
+    "reversedBy": "Reversed by",
+    "location": "Location"
   },
   "lines": {
     "item": "Item",
@@ -289,6 +290,8 @@
     "template": "Template",
     "linesImported_one": "{{count}} line imported",
     "linesImported_other": "{{count}} lines imported",
+    "moreMatched_one": "and {{count}} more",
+    "moreMatched_other": "and {{count}} more",
     "matched_one": "{{count}} matched",
     "matched_other": "{{count}} matched",
     "unmatched_one": "{{count}} unmatched",
@@ -550,6 +553,7 @@
     "heldQuantitySummary": "Quarantined: {{quantity}} {{unit}}",
     "landedElsewhere": "Put away at {{location}}",
     "takenFrom": "Taken from {{location}}",
+    "lineLocation": "Location: {{location}}",
     "plannedByRule": "→ {{location}} · rule: {{rule}}",
     "plannedBySerial": "→ {{location}} · serial number",
     "plannedByLine": "→ {{location}} · named on the line",
@@ -839,7 +843,10 @@
     "totalDocuments": "Documents",
     "totalNet": "Net",
     "totalNetWithScrap": "Net, write-offs included",
-    "summaryMixedTypes": "Net and gross add every document type in the window: receipts, issues and returns all count towards the total.",
+    "directionIn": "Receipts",
+    "directionOut": "Issues",
+    "directionOutWithScrap": "Issues, write-offs included",
+    "directionOther": "Other",
     "totalTax": "Tax",
     "totalGross": "Gross",
     "groupSum": "Group total",
@@ -890,6 +897,8 @@
     "discrepancy": "Discrepancy",
     "discrepancy_note": "What happened",
     "discrepancy_note_placeholder": "Say what the discrepancy was",
+    "discrepancy_choose": "Choose a reason…",
+    "discrepancy_required": "Choose why the line is short",
     "discrepancy_note_required": "Say what happened, or pick a different reason",
     "qty_required": "Enter how much was actually picked",
     "qty_over_expected": "Picked quantity cannot exceed expected quantity",
@@ -1441,7 +1450,7 @@
     },
     "lotExpiry": {
       "title": "Lot and expiry",
-      "hint": "This product is taken by earliest expiry. Read both off the pack.",
+      "hint": "This product is taken by earliest expiry. Read the expiry date off the pack, and the lot number if it has one.",
       "lot": "Lot",
       "lotPlaceholder": "Lot number (optional)",
       "scanLot": "Scan lot code",
@@ -1634,7 +1643,7 @@
     "overReceiptTolerance": "Over-receipt tolerance (%)",
     "overReceiptToleranceDescription": "How far past the expected quantity — or past what is left on an order line — a receipt may go without the permission to receive over tolerance. 0 means no tolerance: every surplus needs the permission.",
     "overReceiptCeiling": "Over-receipt ceiling (%)",
-    "overReceiptCeilingDescription": "How far past the same quantity nobody may receive, not even someone who may receive over tolerance. 0 means no ceiling. A set ceiling must not be below the tolerance.",
+    "overReceiptCeilingDescription": "How far past the same quantity nobody may receive, not even someone who may receive over tolerance. 0 means no surplus at all: nobody may receive past the expected quantity. Leave the field empty for no ceiling. A set ceiling must not be below the tolerance.",
     "scanSessionIdleMinutes": "Release an idle scanning session after (minutes)",
     "scanSessionIdleMinutesDescription": "A picking or receiving session nobody has scanned in for this long stops holding its document: what was scanned is kept, and anyone can continue it or complete the document.",
     "moduleTitle": "Configuration",
@@ -1891,6 +1900,10 @@
       "register": {
         "title": "Document register",
         "hint": "A summary for a period, with totals, to CSV"
+      },
+      "closedMonths": {
+        "title": "Closed months",
+        "hint": "The months whose entries can no longer be changed"
       },
       "closeMonth": {
         "title": "Close month",
@@ -2292,6 +2305,8 @@
       "title_other": "Received {{count}} lines",
       "body": "The goods are in stock.",
       "bodyWaiting": "The goods wait in {{location}}, and a putaway task was created to move them on.",
+      "bodyHeldAll": "All of them are in quarantine and are not available to use.",
+      "heldPart": "Part of the delivery is in quarantine and is not available to use.",
       "another": "Receive more",
       "undoneTitle": "Receipt undone"
     },

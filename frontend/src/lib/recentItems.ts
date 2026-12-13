@@ -18,6 +18,8 @@ export interface RecentItem {
   id: string;
   /** Display name (item name, asset name, recipe title, etc.). */
   title: string;
+  /** What tells this record from another of the same name. Optional. */
+  detail?: string;
   /** Source module, e.g. 'inventory' | 'equipment' | 'recipes'. */
   module: string;
   /** Full route to navigate to, e.g. '/inventory/items/abc-123'. */

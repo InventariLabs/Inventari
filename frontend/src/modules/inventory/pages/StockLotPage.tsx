@@ -105,25 +105,9 @@ export default function StockLotPage() {
       title: lot.name,
       subtitle: lot.product_name ?? undefined,
       backTo: "/inventory/lots",
-      // The decision belongs on the card: the reader has just seen where the
-      // batch still lies and what happened to it, so the action is here, not
-      // only in the list row, and a recall needs no trip back to find it.
-      actions: canWrite ? (
-        <ActionMenu
-          label={t("inventory:lots.actionsFor", { name: lot.name })}
-          actions={STATUSES.filter((value) => value !== lot.status).map(
-            (value) => ({
-              id: value,
-              label: t(`inventory:lots.setTo.${value}`),
-              onSelect: () =>
-                setPending({ lotId: lot.id, lotName: lot.name, status: value }),
-            }),
-          )}
-        />
-      ) : undefined,
     });
     return () => setHeader({});
-  }, [lot, setHeader, t, canWrite]);
+  }, [lot, setHeader, t]);
 
   // Returns the promise: the dialog waits on it, and a refusal keeps the
   // dialog open with the reason still typed rather than losing both.
@@ -198,6 +182,29 @@ export default function StockLotPage() {
               {quantity(lot.on_hand)}
             </span>
           </span>
+          {/* The decision belongs on the card: the reader has just seen the
+              batch's state, so changing it starts here and not only in the
+              list row. Beside that state, where the "⋯" says what it acts
+              on; in the header it floated on a line of its own on a phone. */}
+          {canWrite && (
+            <div className="ml-auto">
+              <ActionMenu
+                label={t("inventory:lots.actionsFor", { name: lot.name })}
+                actions={STATUSES.filter((value) => value !== lot.status).map(
+                  (value) => ({
+                    id: value,
+                    label: t(`inventory:lots.setTo.${value}`),
+                    onSelect: () =>
+                      setPending({
+                        lotId: lot.id,
+                        lotName: lot.name,
+                        status: value,
+                      }),
+                  }),
+                )}
+              />
+            </div>
+          )}
         </div>
 
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-10">

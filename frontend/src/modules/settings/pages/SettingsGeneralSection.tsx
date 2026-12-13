@@ -6,6 +6,7 @@ import ModuleDataVisibilitySettings from "../components/ModuleDataVisibilitySett
 import OrganizationSettings from "../components/OrganizationSettings";
 import PermanentDeleteSettings from "../components/PermanentDeleteSettings";
 import SettingsDataTab from "../components/SettingsDataTab";
+import { useOrganization } from "../hooks/useOrganization";
 
 /**
  * General settings section rendered at /settings (index).
@@ -17,6 +18,10 @@ export default function SettingsGeneralSection() {
   const { t } = useTranslation("common");
   const { setHeader } = useModulePageHeader();
   const { hash, key } = useLocation();
+  const { data: org, errorUpdateCount } = useOrganization();
+  // With the organization unread, the card below says so once and offers the
+  // retry; the switches would only repeat it.
+  const unread = !org && errorUpdateCount > 0;
 
   // The screens that keep module-owned data out of their lists deep-link
   // here: "/settings#module-data" must land on the switch, not on the top of
@@ -46,8 +51,12 @@ export default function SettingsGeneralSection() {
   return (
     <div className="space-y-6 pb-32 animate-in fade-in slide-in-from-bottom-2 duration-300">
       <OrganizationSettings />
-      <ModuleDataVisibilitySettings />
-      <PermanentDeleteSettings />
+      {!unread && (
+        <>
+          <ModuleDataVisibilitySettings />
+          <PermanentDeleteSettings />
+        </>
+      )}
       <SettingsDataTab />
     </div>
   );

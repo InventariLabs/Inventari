@@ -279,9 +279,10 @@ describe("StockLotPage — the decision", () => {
 
   it("carries the status actions the list row has", async () => {
     const user = userEvent.setup();
+    // On the card beside the state it changes, not alone in the header, where
+    // on a phone the "⋯" floated on a line of its own.
     const actions = renderWithHeader();
-    expect(actions).toBeTruthy();
-    renderWithProviders(<>{actions}</>);
+    expect(actions).toBeUndefined();
 
     await user.click(
       screen.getByRole("button", { name: /Actions for batch L-2026-04/ }),
@@ -296,8 +297,7 @@ describe("StockLotPage — the decision", () => {
 
   it("asks why before releasing, and sends the answer from the card", async () => {
     const user = userEvent.setup();
-    const actions = renderWithHeader();
-    renderWithProviders(<>{actions}</>);
+    renderWithHeader();
 
     await user.click(
       screen.getByRole("button", { name: /Actions for batch L-2026-04/ }),

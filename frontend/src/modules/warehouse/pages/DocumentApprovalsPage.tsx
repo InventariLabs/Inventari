@@ -164,11 +164,14 @@ export default function DocumentApprovalsPage() {
           icon={LockIcon}
           title={t("approvalsQueue.emptyNoDecide")}
           description={t("approvalsQueue.emptyNoDecideHint")}
+          // The label names the documents list, so the way out opens that
+          // list: /warehouse is the module's landing and redirects to History,
+          // a feed of movements rather than the list the label promises.
           secondaryAction={
             <Button
               variant="outline"
               size="sm"
-              onClick={() => navigate("/warehouse")}
+              onClick={() => navigate("/warehouse/all")}
             >
               {t("approvalsQueue.emptyGoToDocuments")}
             </Button>
@@ -201,12 +204,13 @@ export default function DocumentApprovalsPage() {
           }
           // When the approvals module is disabled the primary action above is
           // nothing, which left this screen a dead end. The documents list is
-          // always reachable, so it is the permanent way out of the queue.
+          // always reachable, so it is the permanent way out of the queue —
+          // and it is the list the label names, not History under /warehouse.
           secondaryAction={
             <Button
               variant="outline"
               size="sm"
-              onClick={() => navigate("/warehouse")}
+              onClick={() => navigate("/warehouse/all")}
             >
               {t("approvalsQueue.emptyGoToDocuments")}
             </Button>
@@ -389,7 +393,12 @@ function ApprovalRequestCard({
                   {t("approvalsQueue.requester")}
                 </span>
                 <span className="text-xs font-normal text-on-muted">
-                  · {formatRecentMoment(approval.created_at)}
+                  {/* A phone wraps this row, and the dot would open the
+                      line with nothing to separate. */}
+                  <span aria-hidden="true" className="hidden sm:inline">
+                    ·{" "}
+                  </span>
+                  {formatRecentMoment(approval.created_at)}
                 </span>
               </p>
             )}

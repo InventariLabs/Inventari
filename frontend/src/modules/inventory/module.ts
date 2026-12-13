@@ -93,6 +93,8 @@ moduleRegistry.register({
         labelKey: "inventory:nav.stock",
         titleKey: "inventory:stock.title",
         subtitleKey: "inventory:stock.subtitle",
+        // A batch belongs to the stock screens, though its address does not.
+        matchPaths: ["/inventory/lots", "/inventory/lots/:id"],
         order: 32,
         requiresModules: [...MOVEMENT_RECORDING_MODULES],
       },

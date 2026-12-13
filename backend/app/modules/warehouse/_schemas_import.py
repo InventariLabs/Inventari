@@ -110,6 +110,9 @@ class DocumentImportLineResponse(BaseModel):
     barcode: str | None = None
     quantity: str
     product_template_id: str | None = None
+    #: The catalogue's name of the product the row was matched to (or made
+    #: into); ``name`` above keeps what the sheet wrote.
+    product_name: str | None = None
     item_id: str | None = None
     uom_id: str | None = None
     unit_price: str | None = None

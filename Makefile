@@ -537,7 +537,7 @@ setup-hooks: ## Install pre-commit hooks (run once after clone)
 		exit 1; \
 	}
 	@pre-commit install
-	@echo "$(GREEN)[OK]$(NC) Pre-commit hooks installed: the file checks and the commit-message check run on every git commit."
+	@echo "$(GREEN)[OK]$(NC) Pre-commit hooks installed: the file checks and the commit-message check run on every git commit; a merge commit leaves the file checks to the pre-push gate on its merged tree."
 
 # Backward-compatible alias
 setup: setup-hooks
