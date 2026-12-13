@@ -179,6 +179,29 @@ class TestProductLabelPng:
             'Śruby, luzem'
         ]
 
+    def test_a_long_name_left_out_is_marked_as_cut(
+        self, client: TestClient, headers: dict[str, str], shelf: StorageLocation
+    ) -> None:
+        coded = _product(
+            client,
+            headers,
+            shelf,
+            'Plum butter',
+            barcode=_generated_code(client, headers),
+        )
+        bare = _product(client, headers, shelf, 'Garden extension lead ' * 4)
+
+        resp = client.post(
+            f'{_BASE}/product-labels/png',
+            json={'item_ids': [coded, bare]},
+            headers=headers,
+        )
+
+        assert resp.status_code == status.HTTP_200_OK, resp.text
+        [name] = json.loads(resp.headers['X-Labels-Without-Code-Names'])
+        assert len(name) == 60
+        assert name.endswith('…')
+
     def test_no_product_with_a_code_is_refused(
         self, client: TestClient, headers: dict[str, str], shelf: StorageLocation
     ) -> None:

@@ -80,15 +80,20 @@ def _target_reads(payload: schemas.PrintJobCreate) -> tuple[str, ...]:
     return _POOL_READS
 
 
-#: A response header holds only so much: the first names, each cut short. The
-#: count beside them says how many there are in all.
+#: A response header holds only so much: the first names, each cut short and
+#: marked as cut. The count beside them says how many there are in all.
 _NAMED_AT_MOST = 5
 _NAME_LENGTH = 60
 
 
 def _header_names(names: list[str]) -> str:
     """*names* as a header value: a JSON array, escaped down to ASCII."""
-    return json.dumps([name[:_NAME_LENGTH] for name in names[:_NAMED_AT_MOST]])
+    return json.dumps(
+        [
+            name if len(name) <= _NAME_LENGTH else f'{name[: _NAME_LENGTH - 1]}…'
+            for name in names[:_NAMED_AT_MOST]
+        ]
+    )
 
 
 def _require_read(user: UserContextDTO, permissions: Iterable[str]) -> None:
