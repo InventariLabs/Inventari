@@ -59,6 +59,7 @@
     "notInStock": "Nicht auf Lager: {{product}}",
     "foundInHistory": "In der Historie gefunden: {{product}}",
     "archivedReadOnly": "{{product}} ist archiviert. Sie können es ansehen, aber nur wer Produkte ändern darf, kann es zurückholen",
+    "archivedLocation": "Dieser Lagerort ist archiviert: {{name}}",
     "document": "Dokument: {{number}}"
   },
   "elsewhere": {

@@ -68,6 +68,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A location's label that names an archived place no longer opens it as a
+  working place: the scanner says it is archived and offers only opening it,
+  without *Use as scan context* or *Move*, and a scan context remembered on
+  the device for a place archived since is dropped instead of being shown and
+  then ignored by the add form.
 - Statistics and the overview: the total on Statistics matches Stock on date to
   the grosz, and a category keeps the spend of a record deleted later, so the
   rows add up to it; waste, costs and savings suggestions are in your language;

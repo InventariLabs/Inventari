@@ -9,6 +9,7 @@ import { labelsApi } from "@/lib/api/labels";
 import { itemsApi } from "@/lib/api/items";
 import { useScanStore } from "@/store/scanStore";
 import { server } from "@/test/mocks/server";
+import { serveLocations } from "@/test/serveLocations";
 import { http, HttpResponse } from "msw";
 
 const navigateMock = vi.fn();
@@ -418,6 +419,7 @@ describe("ScanPage", () => {
   });
 
   it("shows what is on a scanned location, and sets the scan context only on request", async () => {
+    serveLocations([{ id: "rack", name: "Rack" }]);
     server.use(
       http.get("/api/v1/stock-quants", () =>
         HttpResponse.json({
@@ -464,6 +466,73 @@ describe("ScanPage", () => {
     );
 
     expect(useScanStore.getState().storageContext?.id).toBe("rack");
+  });
+
+  it("says a scanned location is archived and offers no live-place action", async () => {
+    serveLocations([
+      { id: "hala", name: "Hala B", settings: { archived: true } },
+    ]);
+    server.use(
+      http.get("/api/v1/stock-quants", () =>
+        HttpResponse.json({ items: [], total: 0, offset: 0, limit: 100 }),
+      ),
+    );
+    useScanStore.setState({ storageContext: null });
+    vi.mocked(labelsApi.scan).mockResolvedValue({
+      status: "archived",
+      label_code: "LOC-KIG9",
+      action: "show_archived_info",
+      location: { id: "hala", name: "Hala B", icon: "📦", archived: true },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/?code=LOC-KIG9"]}>
+          <ScanPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByText(
+        "This location is archived. Restore it to store products here again.",
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Open location" }),
+    ).toBeInTheDocument();
+    // The place takes no goods, so nothing that needs a live place is offered.
+    expect(
+      screen.queryByRole("button", { name: "Use as scan context" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Move" }),
+    ).not.toBeInTheDocument();
+    expect(useScanStore.getState().storageContext).toBeNull();
+  });
+
+  it("does not show a remembered scan context whose place was archived", async () => {
+    serveLocations([
+      { id: "hala", name: "Hala B", settings: { archived: true } },
+      { id: "shelf", name: "Shelf A" },
+    ]);
+    useScanStore.setState({
+      storageContext: { id: "hala", name: "Hala B", icon: "📦" },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/"]}>
+          <ScanPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() =>
+      expect(useScanStore.getState().storageContext).toBeNull(),
+    );
+    expect(screen.queryByText("Scan location")).not.toBeInTheDocument();
+    expect(screen.queryByText("Hala B")).not.toBeInTheDocument();
   });
 
   it("keeps an untagged blank label on the product form", async () => {
