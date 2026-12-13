@@ -1480,6 +1480,11 @@
               "kind": "KEYWORD_ONLY",
               "name": "unit_confirmed_over_template",
               "required": false
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "currency_carried_from_record",
+              "required": false
             }
           ]
         },

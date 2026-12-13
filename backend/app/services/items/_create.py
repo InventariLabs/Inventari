@@ -470,6 +470,7 @@ async def create_item_async(
     lot_id: UUID | None = None,
     owner_id: UUID | None = None,
     move_reference_type: str = StockMoveReferenceType.ITEM,
+    currency_carried_from_record: bool = False,
 ) -> Item:
     """Create one record, with its unit settled and accounted for.
 
@@ -478,6 +479,12 @@ async def create_item_async(
     than a request: an importer whose sheet column named a unit is making
     that choice itself, so it says so here. A caller that says nothing gets
     the honest refusal when the unit differs from the matched template's.
+
+    ``currency_carried_from_record`` says the price and its currency are
+    read off an existing record rather than stated in the organization's
+    current money — a split remainder, an opened package, a count's twin on
+    another shelf — so a currency the organization has since left is written
+    as it stands. A caller that says nothing gets the plain create's rule.
 
     ``history_action`` and ``label_code`` are the door's own identity, and
     they travel here rather than as a second create sequence: a scan is one
@@ -591,7 +598,11 @@ async def create_item_async(
         item.label_code = label_code
 
     org_currency = await _resolve_org_currency_async(db, org_id)
-    _ensure_item_currency_sync(item, org_currency)
+    _ensure_item_currency_sync(
+        item,
+        org_currency,
+        currency_carried_from_record=currency_carried_from_record,
+    )
 
     await _lock_record_group_async(db, org_id, item)
     await _insert_the_record_async(db, item)
@@ -679,9 +690,23 @@ async def create_item_async(
     return item
 
 
-def _ensure_item_currency_sync(item: Item, org_currency: str | None) -> None:
+def _ensure_item_currency_sync(
+    item: Item,
+    org_currency: str | None,
+    *,
+    currency_carried_from_record: bool = False,
+) -> None:
+    """Settle a new record's currency against the organization's.
+
+    A record's own create is a statement of new money: the price typed into
+    the form is in the organization's current currency, and any other is
+    refused. A caller that opens a record *from an existing one* is not
+    making that statement — it carries the price the source holds and the
+    currency it was written in, which may be one the organization has since
+    left — and says so with ``currency_carried_from_record``.
+    """
     if item.currency and org_currency:
-        if item.currency != org_currency:
+        if item.currency != org_currency and not currency_carried_from_record:
             raise ServiceRejectionError(
                 'item_currency_mismatch',
                 item_currency=item.currency,
