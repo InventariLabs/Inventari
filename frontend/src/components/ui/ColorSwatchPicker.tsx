@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { FALLBACK_COLORS, type CategoryColorKey } from "./CategoryAvatar";
+import { FALLBACK_COLORS } from "./CategoryAvatar";
 
 export interface ColorSwatchPickerProps {
   /** Currently selected palette key, or null for "auto" (hash fallback). */
@@ -12,6 +12,12 @@ export interface ColorSwatchPickerProps {
   /** Allow opting out of the picker (e.g. quick-create modals). */
   showAuto?: boolean;
 }
+
+/** What a reader chooses from. "Teal" reads as a twin of the primary colour,
+ *  so it is shown only where it is already stored. */
+export const OFFERED_COLORS: string[] = FALLBACK_COLORS.filter(
+  (key) => key !== "teal",
+);
 
 /** Saturated fill per key so the hue reads clearly at 24 px — the
  *  avatar itself renders a soft tint of the same hue. Static literals:
@@ -36,10 +42,10 @@ const SWATCH_STYLES: Record<string, { bg: string; active: string }> = {
 export const PALETTE_KEYS: string[] = Object.keys(SWATCH_STYLES);
 
 /**
- * Inline row of color swatches for category forms. Offers the curated
- * ``FALLBACK_COLORS`` set (kept in sync with CategoryAvatar). A stored
- * legacy key (purple/pink/indigo) still renders its swatch appended at
- * the end so the current selection is never invisible.
+ * Inline row of color swatches for category forms. Offers
+ * ``OFFERED_COLORS``; a stored key that is not offered (teal, purple, pink,
+ * indigo) still renders its swatch appended at the end, so the current
+ * selection is never invisible.
  *
  * The "Auto" option clears the ``color`` field so the renderer falls
  * back to a hash of the category name (consistent color per name).
@@ -66,13 +72,11 @@ export function ColorSwatchPicker({
   showAuto = true,
 }: ColorSwatchPickerProps) {
   const { t } = useTranslation("categories");
-  const isCuratedKey = (k: string | null): k is CategoryColorKey =>
-    !!k && (FALLBACK_COLORS as readonly string[]).includes(k);
   const isKnownKey = (k: string | null): k is string =>
     !!k && k in SWATCH_STYLES;
 
-  const swatchKeys: string[] = [...FALLBACK_COLORS];
-  if (value && isKnownKey(value) && !isCuratedKey(value)) {
+  const swatchKeys: string[] = [...OFFERED_COLORS];
+  if (value && isKnownKey(value) && !swatchKeys.includes(value)) {
     swatchKeys.push(value);
   }
 

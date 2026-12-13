@@ -94,15 +94,15 @@ export default function ThresholdQuickSetSheet({ item, onClose }: Props) {
       <div className="p-6 space-y-5 flex-1 overflow-y-auto">
         {/* Header */}
         <div className="flex items-start justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="w-10 h-10 shrink-0 rounded-xl bg-amber-50 flex items-center justify-center">
               <Bell size={18} className="text-amber-500" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h3 className="font-semibold text-on text-sm leading-tight">
                 {t("threshold.title")}
               </h3>
-              <p className="text-xs text-on-muted mt-0.5 font-medium truncate max-w-[180px]">
+              <p className="text-xs text-on-muted mt-0.5 font-medium break-words">
                 {item.name}
               </p>
             </div>

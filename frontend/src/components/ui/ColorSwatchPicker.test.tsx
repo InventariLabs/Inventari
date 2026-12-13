@@ -123,3 +123,22 @@ describe("choosing a colour", () => {
     expect(screen.queryByRole("radio", { name: "Auto" })).toBeNull();
   });
 });
+
+describe("the colours on offer", () => {
+  it("leaves out the twin of the primary colour", () => {
+    render(<ColorSwatchPicker value={null} onChange={vi.fn()} />);
+
+    expect(screen.queryByRole("radio", { name: colorName("teal") })).toBeNull();
+    expect(
+      screen.getByRole("radio", { name: colorName("accent") }),
+    ).toBeInTheDocument();
+  });
+
+  it("still shows it where a category already has it", () => {
+    render(<ColorSwatchPicker value="teal" onChange={vi.fn()} />);
+
+    expect(
+      screen.getByRole("radio", { name: colorName("teal") }),
+    ).toHaveAttribute("aria-checked", "true");
+  });
+});
