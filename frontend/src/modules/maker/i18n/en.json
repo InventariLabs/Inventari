@@ -378,7 +378,7 @@
     "adding": "Adding…",
     "childPlaceholder": "Search ingredient…",
     "treeToggle": "Recipes inside recipes",
-    "treeHint": "Shows a recipe nested inside another and lets you move an ingredient under another one. Useful only when an ingredient has a recipe of its own.",
+    "treeHint": "A recipe can be nested inside another. This view shows what goes into ingredients made from their own recipe, and dragging one onto another moves it into that ingredient's recipe. Worth opening only when an ingredient has a recipe of its own.",
     "childClear": "Clear",
     "unitMustBeConvertible": "Only units that go with {{unit}} are offered."
   },
