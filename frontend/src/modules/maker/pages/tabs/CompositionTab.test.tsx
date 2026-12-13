@@ -511,14 +511,16 @@ describe("CompositionTab ingredients", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("lets an ingredient row wrap, and keeps the name a readable width", () => {
-    // jsdom has no layout, so the wrap is pinned by its classes. At 320px the
-    // name shared one row with the amount and two icons and was left 56px:
-    // "Da…" and "W…" for two different plums and sugars.
+  it("lets an ingredient row wrap, and writes the whole name", () => {
+    // jsdom has no layout, so the wrap is pinned by its classes: on a phone
+    // the name has the row beside the thumbnail and takes a second line
+    // rather than being cut.
     renderTab({ lines: [line] });
     const name = screen.getByText(line.child_template_name ?? "", {
-      selector: "span.truncate",
+      selector: "span.break-words",
     });
+    expect(name.className).not.toContain("truncate");
+    expect(name.className).toContain("basis-[calc(100%-2.5rem)]");
     const row = name.parentElement as HTMLElement;
     expect(row.className).toContain("flex-wrap");
     expect(name.className).toContain("min-w-[7rem]");

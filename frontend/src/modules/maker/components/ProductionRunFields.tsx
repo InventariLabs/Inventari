@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
 import { DateInput } from "@/components/ui/DateInput";
 import { Input } from "@/components/ui/Input";
@@ -192,15 +191,6 @@ export function ProductionRunFields({
       )}
 
       <NumberAndNotes form={form} home={home} />
-
-      {/* A place and an amount make nothing of a product with no recipe. */}
-      {!form.canPreview && !noRecipe && (
-        <Card className="p-3 text-xs text-on-secondary bg-surface-raised border-border">
-          {form.requirements.map((requirement) => (
-            <p key={requirement}>{requirement}</p>
-          ))}
-        </Card>
-      )}
     </div>
   );
 }

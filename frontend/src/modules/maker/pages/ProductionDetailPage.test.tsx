@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { act, render, screen, fireEvent, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useParams } from "react-router-dom";
 import {
   AxiosError,
   AxiosHeaders,
@@ -145,6 +145,11 @@ beforeEach(() => {
   reverseMutate.mockResolvedValue({});
 });
 
+/** Stands where a product's own page does, naming the product asked for. */
+function ItemPageProbe() {
+  return <div data-testid="item-page">{useParams().id}</div>;
+}
+
 function renderPage() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -156,6 +161,7 @@ function renderPage() {
               path="/maker/production/:orderId"
               element={<ProductionDetailPage />}
             />
+            <Route path="/inventory/items/:id" element={<ItemPageProbe />} />
           </Routes>
         </MemoryRouter>
       </QueryClientProvider>
@@ -636,6 +642,20 @@ describe("ProductionDetailPage header identity", () => {
 
     expect(screen.getByText(/would consume nothing/i)).toBeInTheDocument();
     currentPlanned = undefined;
+  });
+
+  it("opens the produced item on its own page", () => {
+    currentOrder = {
+      ...draftOrder,
+      status: "COMPLETED",
+      produced_item_id: "item-jam",
+      produced_item_name: "Jar of jam",
+    };
+    renderPage();
+
+    fireEvent.click(screen.getByTestId("maker-detail-produced-item-link"));
+
+    expect(screen.getByTestId("item-page")).toHaveTextContent("item-jam");
   });
 
   it("names the produced item instead of linking a bare id", () => {

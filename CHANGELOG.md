@@ -116,6 +116,11 @@ says what the release does rather than what changed since them.
 - A product's expiry date can be set to tomorrow or three days ahead with one
   tap, and on a phone a new API key fits one line and the expiry choice is not
   cut.
+- Production screens: a recipe's ingredient names are written whole on a
+  phone; finishing a batch with nothing on the shelf yet says what was
+  planned; the batch record calls the estimate what the batch's page calls it;
+  the new batch sheet says once what is still missing, and its search hint
+  fits a phone; "View item" on a finished batch opens the product's own page.
 - Opening a product from a recipe line whose last stock has been removed no
   longer claims it still sits somewhere: the sheet says nothing of it is on
   hand, and its link opens the list's used-up records instead of a search that
