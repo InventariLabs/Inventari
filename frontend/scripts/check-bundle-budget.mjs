@@ -1146,10 +1146,24 @@ const dist = join(root, "dist");
  * others stand under theirs (app first paint 383.4 of 385, launcher 403.3 of
  * 405, start 517.0 of 530, receive 477.3 of 480, issue 479.3 of 480, history
  * 487.4 of 500, products 506.1 of 510, initial 199.4 of 245).
+ *
+ * Re-measured 2026-12-13 on the development line: signIn measures 305.0 KiB
+ * gz against its 305, a hundredth of a KiB under it, so the next copy change
+ * crosses. What grew since the line was last weighed at 302.8 on 2026-12-11
+ * is copy, not an import: the core Polish file the sign-in pages load gained
+ * 1.2 KiB gz — document and audit field names, the mail server's refusals and
+ * settings, role and sales copy, and the plural unit names — while the entry
+ * gained 0.4 and the App tree 0.6, a small product-templates helper and
+ * tenths of code. No file larger than half a KiB joined either closure. The
+ * sign-in budget moves one step of five, to 310; the other totals and the
+ * phone screens stand under theirs (initial 199.4 of 245, app first paint
+ * 383.4 of 385, login 310.0 of 315, launcher 403.3 of 405, start 517.1 of
+ * 530, receive 477.4 of 480, issue 479.4 of 480, history 487.5 of 500,
+ * products 506.1 of 510).
  */
 const BUDGETS = {
   initial: 245,
-  signIn: 305,
+  signIn: 310,
   appFirstPaint: 385,
 };
 
