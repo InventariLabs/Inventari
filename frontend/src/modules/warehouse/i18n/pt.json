@@ -999,6 +999,7 @@
     "subtitle": "Gerencie os modelos de PDF dos documentos do armazém",
     "confirm_delete": "Excluir o modelo \"{{name}}\"?",
     "empty": "Os documentos em PDF são impressos a partir de um dos quatro layouts integrados — Layout padrão, Layout PL PZ, Romaneio de embalagem ou Lista de separação. Copie um para mudar a aparência, ou escreva o seu do zero.",
+    "emptyReadOnly": "Os documentos em PDF são impressos a partir de um dos quatro layouts integrados — Layout padrão, Layout PL PZ, Romaneio de embalagem ou Lista de separação.",
     "type_standard": "Padrão",
     "type_pl_pz": "PL PZ (polonês)",
     "type_packing_slip": "Romaneio de embalagem",
@@ -1026,6 +1027,7 @@
         "lines": "As linhas, para {% for line in document.lines %} — cada uma traz name, quantity, done_quantity, uom e as colunas de valor"
       },
       "documents": "Apenas lista de separação: as expedições da folha — número e o seu Code128 (code128_img, code128_width_mm, code128_height_mm)",
+      "is_adjustment": "Verdadeiro para o documento em que se lançam as diferenças de uma contagem",
       "is_correction": "Verdadeiro quando o documento é uma correção",
       "is_external": "Verdadeiro para documentos com parceiro (IN, PZ, OUT, WZ)",
       "is_external_in": "Verdadeiro para recebimentos (IN, PZ)",
@@ -1068,6 +1070,7 @@
       "target_location": "Nome do local para onde o estoque vai (vazio nas expedições)",
       "tax_by_rate": "Líquido, imposto e bruto agrupados por taxa de imposto — [{rate, net, tax, gross}], taxa mais alta primeiro; vazio quando não se imprime imposto",
       "total_done": "Soma das quantidades executadas em todas as linhas",
+      "total_ordered": "Soma das quantidades pedidas nas linhas que indicam um pedido; 0 quando nenhuma indica",
       "total_expected": "Soma das quantidades esperadas em todas as linhas",
       "totals_by_unit": "Totais de quantidade agrupados por unidade — [{symbol, expected, done}] — uma entrada por unidade; quantidades em unidades diferentes não têm soma comum, então um layout que imprime um total imprime estes"
     }

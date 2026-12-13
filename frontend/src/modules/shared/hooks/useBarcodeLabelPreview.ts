@@ -39,6 +39,8 @@ export interface BarcodeLabelFile {
   blob: Blob;
   /** Chosen products or locations left out because they carry no code. */
   withoutCode: number;
+  /** The first of those products by name; empty for shelves and batches. */
+  namesWithoutCode: string[];
   /** Products among the printed ones that have a lot or an expiry date to
    *  print, or null when the server does not say (shelf labels). */
   withDetails: number | null;
@@ -92,9 +94,12 @@ export async function fetchBarcodeLabels(
   const response = await postLabels(target, options);
   const withDetails = response.headers["x-labels-with-details"];
   const withComposition = response.headers["x-labels-with-composition"];
+  const names: string | undefined =
+    response.headers["x-labels-without-code-names"];
   return {
     blob: response.data,
     withoutCode: Number(response.headers["x-labels-without-code"] ?? 0),
+    namesWithoutCode: names ? (JSON.parse(names) as string[]) : [],
     withDetails: withDetails === undefined ? null : Number(withDetails),
     withComposition:
       withComposition === undefined ? null : Number(withComposition),
@@ -105,6 +110,7 @@ interface BarcodeLabelPreview {
   /** Object URL of the rendered sheet, or null while there is nothing to show. */
   url: string | null;
   withoutCode: number;
+  namesWithoutCode: string[];
   withDetails: number | null;
   withComposition: number | null;
   isLoading: boolean;
@@ -127,6 +133,7 @@ export function useBarcodeLabelPreview(
 ): BarcodeLabelPreview {
   const [state, setState] = useState<Omit<BarcodeLabelPreview, "url">>({
     withoutCode: 0,
+    namesWithoutCode: [],
     withDetails: null,
     withComposition: null,
     isLoading: false,
@@ -162,19 +169,13 @@ export function useBarcodeLabelPreview(
         qr,
         composition,
       })
-        .then(({ blob, withoutCode, withDetails, withComposition }) => {
+        .then(({ blob, ...counts }) => {
           if (cancelled) return;
           const previous = currentUrl.current;
           currentUrl.current = URL.createObjectURL(blob);
           setUrl(currentUrl.current);
           if (previous) URL.revokeObjectURL(previous);
-          setState({
-            withoutCode,
-            withDetails,
-            withComposition,
-            isLoading: false,
-            error: null,
-          });
+          setState({ ...counts, isLoading: false, error: null });
         })
         .catch((error: unknown) => {
           if (cancelled) return;
@@ -182,6 +183,7 @@ export function useBarcodeLabelPreview(
           // not fit this size keeps its option, so it can be turned off.
           setState((s) => ({
             withoutCode: 0,
+            namesWithoutCode: [],
             withDetails: null,
             withComposition: s.withComposition,
             isLoading: false,

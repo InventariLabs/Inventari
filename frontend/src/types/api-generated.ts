@@ -5984,7 +5984,8 @@ export interface paths {
          * @description The products' barcode labels as one PNG, side by side.
          *
          *     A product with no code to print is left out; ``X-Labels-Without-Code``
-         *     says how many were, so the screen can say so.
+         *     says how many were and ``X-Labels-Without-Code-Names`` which, so the
+         *     screen can say so.
          */
         post: operations["product_labels_png_api_v1_printing_product_labels_png_post"];
         delete?: never;

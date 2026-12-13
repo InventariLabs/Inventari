@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import LabelScanPage from "./LabelScanPage";
 import { server } from "@/test/mocks/server";
 import { withLanguage } from "@/test/mocks/i18n";
-import { signInWith } from "@/test/auth";
+import { signInWith, signOut } from "@/test/auth";
 import { http, HttpResponse } from "msw";
 
 let queryClient: QueryClient;
@@ -71,6 +71,24 @@ describe("LabelScanPage", () => {
     expect(
       await screen.findByText(/no label matches this code/i),
     ).toBeInTheDocument();
+  });
+
+  it("does not tell a read-only account to create a label", async () => {
+    signInWith(["items:read"]);
+    server.use(
+      http.get(
+        "/api/v1/labels/scan/STM-0001",
+        () => new HttpResponse(null, { status: 404 }),
+      ),
+    );
+
+    renderPage();
+
+    expect(
+      await screen.findByText(/no label matches this code/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/create/i)).toBeNull();
+    signOut();
   });
 
   it("names the tab after the unknown code's heading, not 'Inventari'", async () => {

@@ -162,6 +162,49 @@ describe("DocumentsTemplatesPage — nothing written yet", () => {
   });
 });
 
+describe("DocumentsTemplatesPage — a read-only account", () => {
+  afterEach(() => {
+    rights.write = true;
+  });
+
+  it("is not told to copy a layout or write one", async () => {
+    rights.write = false;
+    noTemplates();
+    render(<DocumentsTemplatesPage />);
+
+    const empty = await screen.findByText(/four built-in layouts/i);
+    expect(empty).not.toHaveTextContent(/copy|write/i);
+  });
+});
+
+describe("DocumentsTemplatesPage — the editor's placeholders", () => {
+  it("describes them in the reader's language, not the API's", async () => {
+    noTemplates();
+    server.use(
+      http.get("*/api/v1/warehouse/templates/placeholders", () =>
+        HttpResponse.json(
+          ["is_adjustment", "total_ordered"].map((name) => ({
+            key: `{{${name}}}`,
+            description: "Server sentence",
+          })),
+        ),
+      ),
+    );
+    await withLanguage("pl", async () => {
+      render(<DocumentsTemplatesPage />);
+      await userEvent.click(
+        await screen.findByRole("button", { name: /dodaj pierwszy szablon/i }),
+      );
+
+      expect(
+        await screen.findByText(/różnice z inwentaryzacji/),
+      ).toBeInTheDocument();
+      expect(screen.getByText(/ilości zamówionych/)).toBeInTheDocument();
+      expect(screen.queryByText("Server sentence")).toBeNull();
+    });
+  });
+});
+
 describe("DocumentsTemplatesPage — the built-in layouts' names", () => {
   // The API names its layouts once, in English ("Standard Template"), and
   // the preview's picker printed that name as it came, so a Polish reader

@@ -6,6 +6,7 @@ that chose it.
 """
 
 import io
+import json
 from typing import Any, cast
 
 import pytest
@@ -162,7 +163,7 @@ class TestProductLabelPng:
             'Plum butter',
             barcode=_generated_code(client, headers),
         )
-        bare = _product(client, headers, shelf, 'Loose screws')
+        bare = _product(client, headers, shelf, 'Śruby, luzem')
 
         resp = client.post(
             f'{_BASE}/product-labels/png',
@@ -172,6 +173,11 @@ class TestProductLabelPng:
 
         assert resp.status_code == status.HTTP_200_OK, resp.text
         assert resp.headers['X-Labels-Without-Code'] == '1'
+        # Named, so the reader knows which one to give a code. As JSON: a
+        # header carries ASCII, and a comma inside a name parts no two names.
+        assert json.loads(resp.headers['X-Labels-Without-Code-Names']) == [
+            'Śruby, luzem'
+        ]
 
     def test_no_product_with_a_code_is_refused(
         self, client: TestClient, headers: dict[str, str], shelf: StorageLocation

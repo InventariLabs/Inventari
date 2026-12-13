@@ -491,7 +491,7 @@
       "labelCode": "Escolha o código da etiqueta QR impressa ou gere um novo para vinculá-lo a este equipamento."
     },
     "labels": {
-      "noLabel": "Nenhuma etiqueta atribuída",
+      "noLabel": "Escolher uma etiqueta livre",
       "generateNew": "Gerar nova etiqueta",
       "searchPool": "Pesquisar etiquetas…",
       "emptyPool": "Nenhuma etiqueta livre disponível",

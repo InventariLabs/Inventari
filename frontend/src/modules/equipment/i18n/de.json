@@ -491,7 +491,7 @@
       "labelCode": "Wählen Sie den Code des gedruckten QR-Aufklebers oder erzeugen Sie einen neuen, um ihn mit diesem Gerät zu verknüpfen."
     },
     "labels": {
-      "noLabel": "Kein Etikett zugewiesen",
+      "noLabel": "Freies Etikett wählen",
       "generateNew": "Neues Etikett generieren",
       "searchPool": "Etiketten suchen…",
       "emptyPool": "Keine freien Etiketten im Pool",

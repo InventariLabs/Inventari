@@ -472,18 +472,18 @@ async def product_labels_async(
     *,
     details: bool = True,
     composition: bool = False,
-) -> tuple[list[ProductLabel], int, int, int]:
-    """The labels of these products, in the order asked, and three counts.
+) -> tuple[list[ProductLabel], list[str], int, int]:
+    """The labels of these products, the names left out, and two counts.
 
-    The counts are how many have no code, how many carry a lot or an expiry
-    date and how many a made product's ingredient list, whether or not
-    ``details`` and ``composition`` print them: the screen offers each
+    The labels come in the order asked. The counts are how many carry a lot
+    or an expiry date and how many a made product's ingredient list, whether
+    or not ``details`` and ``composition`` print them: the screen offers each
     option only when some labels have it.
 
     The code is the one a scan finds the product by: the record's own, else
     its product's barcode, else its SKU. A record with none of them, or with
-    one no barcode can carry, is left out and counted, so the screen can say
-    how many it did not print. The lot and expiry come from the record's
+    one no barcode can carry, is left out and named, so the screen can say
+    which it did not print. The lot and expiry come from the record's
     batch when it has one — the batch keeps the authoritative date.
     """
     from app.modules.printing.services.product_label_service import (
@@ -516,14 +516,14 @@ async def product_labels_async(
     }
     lang = get_current_lang()
     labels: list[ProductLabel] = []
-    without_code = 0
+    left_out: list[str] = []
     with_details = 0
     texts = _CompositionTexts(db, organization_id, lang)
     for item in items:
         template = templates.get(item.template_id) if item.template_id else None
         code = item.barcode or (template and (template.barcode or template.sku))
         if not code or symbology(code) is None:
-            without_code += 1
+            left_out.append(item.name)
             continue
         line = _record_details(item, lots, lang)
         with_details += line is not None
@@ -536,7 +536,7 @@ async def product_labels_async(
                 composition=text if composition else None,
             )
         )
-    return labels, without_code, with_details, texts.found
+    return labels, left_out, with_details, texts.found
 
 
 def _record_details(

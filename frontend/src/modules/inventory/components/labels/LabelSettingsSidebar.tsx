@@ -2,6 +2,7 @@ import { Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
 import { Input } from "@/components/ui/Input";
+import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import type { LabelPool } from "@/types";
 import type { PrintSettings } from "./LabelPreviewModal";
 
@@ -105,6 +106,20 @@ function contentOf(settings: PrintSettings): LabelContent {
   return settings.showCode ? "descriptionAndCode" : "description";
 }
 
+const MAX_COPIES = 200;
+
+/**
+ * The stock of the one product a label is on, when it is a count of things:
+ * 1.2 kg is not a number of stickers.
+ */
+function copiesSuggestion(labels: LabelPool[]) {
+  const [label] = labels;
+  const quantity = labels.length === 1 ? label.assigned_item_quantity : null;
+  return quantity && Number.isInteger(quantity)
+    ? { quantity, unit: label.assigned_item_unit }
+    : null;
+}
+
 interface LabelSettingsSidebarProps {
   selectedLabels: LabelPool[];
   printSettings: PrintSettings;
@@ -118,6 +133,7 @@ export function LabelSettingsSidebar({
   setPrintSettings,
   t,
 }: LabelSettingsSidebarProps) {
+  const suggestion = copiesSuggestion(selectedLabels);
   return (
     <div className="w-full md:w-96 md:shrink-0 bg-surface-card md:border-r md:border-border p-4 md:p-6 md:overflow-y-auto space-y-4">
       <div>
@@ -257,28 +273,26 @@ export function LabelSettingsSidebar({
             defaultValue: "Copies per label",
           })}
         </p>
-        {selectedLabels.length === 1 &&
-          selectedLabels[0].assigned_item_quantity && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() =>
-                setPrintSettings({
-                  ...printSettings,
-                  copiesPerLabel: selectedLabels[0].assigned_item_quantity!,
-                })
-              }
-              className="w-full text-left justify-start"
-            >
-              ↑{" "}
-              {t("previewModal.copiesSuggest", {
-                ns: "labels",
-                defaultValue: "Set to product qty",
-              })}
-              : {selectedLabels[0].assigned_item_quantity}{" "}
-              {selectedLabels[0].assigned_item_unit ?? ""}
-            </Button>
-          )}
+        {suggestion && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              setPrintSettings({
+                ...printSettings,
+                copiesPerLabel: Math.min(MAX_COPIES, suggestion.quantity),
+              })
+            }
+            className="w-full text-left justify-start"
+          >
+            ↑{" "}
+            {t("previewModal.copiesSuggest", {
+              ns: "labels",
+              defaultValue: "Set to product qty",
+            })}
+            : {formatQuantityLocalized(t, suggestion.quantity, suggestion.unit)}
+          </Button>
+        )}
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
@@ -297,14 +311,14 @@ export function LabelSettingsSidebar({
             wrapperClassName="flex-1"
             type="number"
             min={1}
-            max={200}
+            max={MAX_COPIES}
             value={printSettings.copiesPerLabel}
             onChange={(e) =>
               setPrintSettings({
                 ...printSettings,
                 copiesPerLabel: Math.max(
                   1,
-                  Math.min(200, parseInt(e.target.value) || 1),
+                  Math.min(MAX_COPIES, parseInt(e.target.value) || 1),
                 ),
               })
             }
@@ -317,7 +331,10 @@ export function LabelSettingsSidebar({
             onClick={() =>
               setPrintSettings({
                 ...printSettings,
-                copiesPerLabel: Math.min(200, printSettings.copiesPerLabel + 1),
+                copiesPerLabel: Math.min(
+                  MAX_COPIES,
+                  printSettings.copiesPerLabel + 1,
+                ),
               })
             }
             aria-label={t("actions.increase", { ns: "common" })}
