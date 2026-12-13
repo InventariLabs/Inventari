@@ -1,11 +1,18 @@
 import type { ReactElement } from "react";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+} from "@testing-library/react";
 import { AxiosError } from "axios";
 import { toast } from "sonner";
 import { QueryWrapper } from "@/test/queryWrapper";
 import { signInWith, signOut } from "@/test/auth";
 import { ModuleSettingsForm } from "./ModuleSettingsForm";
+import { useModuleSettings } from "@/modules/settings/hooks/useModuleSettings";
 import { PageSaveProvider, usePageSave } from "@/module-sdk";
 import { useFormGuardStore } from "@/store/formGuardStore";
 import type { ModuleSettingsSchema } from "@/lib/api/modules";
@@ -15,6 +22,7 @@ beforeEach(() => signInWith(["admin:access"]));
 afterEach(signOut);
 
 const updateSettings = vi.fn().mockResolvedValue({});
+const getSettings = vi.fn();
 
 const renderForm = (ui: ReactElement) => render(ui, { wrapper: QueryWrapper });
 
@@ -23,6 +31,7 @@ const renderForm = (ui: ReactElement) => render(ui, { wrapper: QueryWrapper });
 vi.mock("@/lib/api/modules", () => ({
   modulesApi: {
     updateSettings: (...args: unknown[]) => updateSettings(...args),
+    getSettings: (...args: unknown[]) => getSettings(...args),
   },
 }));
 
@@ -223,6 +232,52 @@ describe("ModuleSettingsForm — an array setting", () => {
     // Nothing is waiting to be saved once the server has answered.
     expect(screen.queryByRole("button", { name: /save/i })).toBeNull();
     expect(useFormGuardStore.getState().dirtyForm).toBeNull();
+  });
+
+  // The settings a save replaced are not what the screen should show while
+  // the refetched settings travel: the field keeps the value that was saved
+  // until the stored form arrives in its place.
+  it("does not bring the replaced settings back while the refetch travels", async () => {
+    let resolveRefetch!: (value: unknown) => void;
+    const refetch = new Promise((resolve) => {
+      resolveRefetch = resolve;
+    });
+    getSettings
+      .mockResolvedValueOnce({
+        settings: { allowed_hosts: ["stare.example.org"] },
+        settings_schema: listSchema,
+      })
+      .mockReturnValueOnce(refetch);
+
+    function MCPHostsSettings() {
+      const { data } = useModuleSettings("mcp_server");
+      if (!data?.settings_schema) return null;
+      return (
+        <ModuleSettingsForm
+          moduleName="mcp_server"
+          schema={data.settings_schema}
+          initialValues={data.settings}
+        />
+      );
+    }
+
+    renderForm(<MCPHostsSettings />);
+    const field = await screen.findByTestId("field-allowed_hosts");
+    expect(field).toHaveValue("stare.example.org");
+
+    fireEvent.change(field, { target: { value: "https://nowy.example.org" } });
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+
+    await waitFor(() => expect(getSettings).toHaveBeenCalledTimes(2));
+    // Let the save continuation and the effects it schedules run.
+    await act(async () => {});
+    expect(field).not.toHaveValue("stare.example.org");
+
+    resolveRefetch({
+      settings: { allowed_hosts: ["nowy.example.org"] },
+      settings_schema: listSchema,
+    });
+    await waitFor(() => expect(field).toHaveValue("nowy.example.org"));
   });
 });
 

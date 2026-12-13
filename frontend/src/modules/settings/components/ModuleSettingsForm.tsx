@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
@@ -6,6 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { useHasPermission } from "@/hooks/useHasPermission";
+import { queryKeys } from "@/hooks/queries/keys";
 import {
   PageSaveProvider,
   SettingsSaveBar,
@@ -178,6 +180,7 @@ function ModuleSettingsFields({
   // state it, so the form cannot be mounted without it.
   const canManageSettings = useHasPermission("admin:access");
   const enabledModules = useEnabledModulesOptional();
+  const queryClient = useQueryClient();
   // The form always sits under a page Save (its own or the page's): the
   // confirmation and the error report belong to that Save, not to the request.
   const mutation = useUpdateModuleSettings(moduleName, { quiet: true });
@@ -279,6 +282,13 @@ function ModuleSettingsFields({
       throw new Error(t("settings.moduleSettings.outOfRangeSave"));
     }
     await mutation.mutateAsync(buildPayload());
+    // The fields return to the settings the save stored, and those arrive with
+    // the refetch: resetting before it lands puts the replaced value back in
+    // the field for the moment before the answer comes.
+    await queryClient.refetchQueries(
+      { queryKey: queryKeys.modules.settings(moduleName) },
+      { cancelRefetch: false },
+    );
     // Show what was stored, even when it is what this form already had.
     setSavedWrites((count) => count + 1);
   });
