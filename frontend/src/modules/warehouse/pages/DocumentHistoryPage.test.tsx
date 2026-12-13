@@ -238,6 +238,12 @@ describe("DocumentHistoryPage", () => {
         exact: false,
       }),
     ).toBeInTheDocument();
+    // The rest of the count is one click away: the row's document number
+    // opens the page that lists every line and its difference.
+    expect(screen.getByRole("link", { name: "ADJ/2026/003" })).toHaveAttribute(
+      "href",
+      "/warehouse/documents/adj-many",
+    );
   });
 
   it("shows the value only where value is tracked", () => {
