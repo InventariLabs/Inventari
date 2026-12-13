@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import RecipeIngredientRow, {
@@ -48,8 +48,11 @@ catalogue.categories = [
     ],
   },
 ];
+const organization = vi.hoisted(() => ({
+  currency: "PLN" as string | undefined,
+}));
 vi.mock("@/hooks/useOrganizationCurrency", () => ({
-  useOrganizationCurrency: () => "PLN",
+  useOrganizationCurrency: () => organization.currency,
 }));
 vi.mock("./ExclusionToggle", () => ({ ExclusionToggle: () => null }));
 vi.mock("./AllergenPicker", () => ({ AllergenPicker: () => null }));
@@ -110,6 +113,10 @@ function last(onUpdate: ReturnType<typeof vi.fn>, field: string) {
 }
 
 describe("RecipeIngredientRow — the price of an ingredient", () => {
+  beforeEach(() => {
+    organization.currency = "PLN";
+  });
+
   it("takes curing salt at 4 a kilogram on a gram line, per kilogram", async () => {
     const onUpdate = await renderRow();
 
@@ -156,5 +163,35 @@ describe("RecipeIngredientRow — the price of an ingredient", () => {
     expect(screen.getByRole("combobox", { name: "Unit bought" })).toHaveValue(
       "u-g",
     );
+  });
+
+  it("shows a stored price in the currency it was saved in", async () => {
+    await renderRow({
+      price: "4",
+      price_uom_id: "u-kg",
+      price_currency: "EUR",
+    });
+
+    expect(screen.getByText("€4.00 / kg")).toBeInTheDocument();
+    expect(screen.queryByText(/PLN/)).not.toBeInTheDocument();
+  });
+
+  it("names the saved currency and the one a new price takes", async () => {
+    const onUpdate = await renderRow({
+      price: "4",
+      price_uom_id: "u-kg",
+      price_currency: "EUR",
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: "Price" }));
+
+    expect(
+      screen.getByText(
+        "The saved price is in EUR. A price entered here is saved in PLN — amounts are not converted.",
+      ),
+    ).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText("Price"), "5");
+    expect(last(onUpdate, "price_currency")).toBe("PLN");
   });
 });

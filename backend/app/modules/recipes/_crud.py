@@ -86,11 +86,18 @@ async def _ensure_ingredient_references(
     )
 
 
+async def _organization_currency(db: AsyncSession, organization_id: UUID) -> str | None:
+    """The currency a price typed now is written in."""
+    organization = await core_api.organizations.get_async(db, organization_id)
+    return organization.currency if organization else None
+
+
 async def create_recipe(
     db: AsyncSession, data: RecipeCreate, organization_id: UUID, user_id: UUID
 ) -> Recipe:
     refuse_lines_without_a_unit(data.ingredients)
     await _ensure_ingredient_references(db, organization_id, data.ingredients)
+    org_currency = await _organization_currency(db, organization_id)
     recipe = Recipe(
         organization_id=organization_id,
         created_by=user_id,
@@ -109,7 +116,8 @@ async def create_recipe(
 
     for idx, ing_data in enumerate(data.ingredients):
         ingredient = RecipeIngredient(
-            recipe_id=recipe.id, **_ingredient_values(ing_data, idx)
+            recipe_id=recipe.id,
+            **_ingredient_values(ing_data, idx, org_currency),
         )
         db.add(ingredient)
 
@@ -184,8 +192,15 @@ async def list_recipes(
     return await paginate_async(db, stmt, limit=limit, offset=offset)
 
 
-def _ingredient_values(ing_data: RecipeIngredientCreate, idx: int) -> dict[str, object]:
-    """The writable columns of one ingredient, for both insert and update."""
+def _ingredient_values(
+    ing_data: RecipeIngredientCreate, idx: int, org_currency: str | None
+) -> dict[str, object]:
+    """The writable columns of one ingredient, for both insert and update.
+
+    A price that names no currency is in the organization's, which is what the
+    editor shows beside the field: ``NULL`` would let a later currency change
+    relabel the stored number.
+    """
     return {
         'template_id': ing_data.template_id,
         'name': ing_data.name,
@@ -206,13 +221,22 @@ def _ingredient_values(ing_data: RecipeIngredientCreate, idx: int) -> dict[str, 
         # reads the same number per a different unit.
         'price_uom_id': ing_data.price_uom_id
         or (ing_data.uom_id if ing_data.price is not None else None),
-        'price_currency': ing_data.price_currency,
+        # The currency belongs to the amount: a line with no price names
+        # none, and a cleared price clears it.
+        'price_currency': (
+            (ing_data.price_currency or org_currency)
+            if ing_data.price is not None
+            else None
+        ),
         'allergens': ing_data.allergens,
     }
 
 
 async def _apply_ingredient_changes(
-    db: AsyncSession, recipe: Recipe, incoming: list[RecipeIngredientCreate]
+    db: AsyncSession,
+    recipe: Recipe,
+    incoming: list[RecipeIngredientCreate],
+    org_currency: str | None,
 ) -> None:
     """Update the ingredient list in place — never delete-then-recreate.
 
@@ -233,7 +257,7 @@ async def _apply_ingredient_changes(
 
     kept: set[UUID] = set()
     for idx, ing_data in enumerate(incoming):
-        values = _ingredient_values(ing_data, idx)
+        values = _ingredient_values(ing_data, idx, org_currency)
         row = existing.get(ing_data.id) if ing_data.id is not None else None
         if row is None:
             db.add(RecipeIngredient(recipe_id=recipe.id, **values))
@@ -286,7 +310,12 @@ async def update_recipe(
         setattr(recipe, field, value)
 
     if data.ingredients is not None:
-        await _apply_ingredient_changes(db, recipe, data.ingredients)
+        await _apply_ingredient_changes(
+            db,
+            recipe,
+            data.ingredients,
+            await _organization_currency(db, recipe.organization_id),
+        )
 
     recipe.updated_at = datetime.now(UTC)
     recipe_id = recipe.id
