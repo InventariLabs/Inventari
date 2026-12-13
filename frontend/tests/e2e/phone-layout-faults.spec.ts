@@ -535,6 +535,167 @@ test.describe("Phone layout — six visible faults", () => {
     }
   });
 
+  test("the three catalogue lists fit a Polish and a German phone", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    void authenticatedPage;
+
+    // The signed-in account's language is shared by every worker of the suite,
+    // so a test that wrote it would translate the pages another test is
+    // reading. The shell takes its language from `/auth/me`; this page gets an
+    // answer that names the language under test while the account keeps its
+    // own. A new document asks again and takes the language set here.
+    const language = { current: "pl" as "pl" | "de" };
+    await page.route("**/api/v1/auth/me", async (route) => {
+      const response = await route.fetch();
+      const user = (await response.json()) as Record<string, unknown>;
+      await route.fulfill({
+        response,
+        json: { ...user, preferred_language: language.current },
+      });
+    });
+
+    const words = {
+      pl: {
+        inUse: "W użyciu",
+        archived: "Zarchiwizowana",
+        restore: (name: string) => `Przywróć ${name}`,
+        free: (code: string) => `Zwolnij etykietę ${code}`,
+        active: "Aktywna",
+        expiry: "Ważne do",
+        onHand: "Na stanie",
+        actions: (name: string) => `Akcje dla partii ${name}`,
+        quantity: "5 szt.",
+        date: new Intl.DateTimeFormat("pl", {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+        }).format(EXPIRY),
+      },
+      de: {
+        inUse: "In Verwendung",
+        archived: "Archiviert",
+        restore: (name: string) => `${name} wiederherstellen`,
+        free: (code: string) => `Etikett ${code} freigeben`,
+        active: "Aktiv",
+        expiry: "Haltbar bis",
+        onHand: "Bestand",
+        actions: (name: string) => `Aktionen für Charge ${name}`,
+        quantity: "5 Stk.",
+        date: new Intl.DateTimeFormat("de", {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+        }).format(EXPIRY),
+      },
+    } as const;
+
+    for (const current of ["pl", "de"] as const) {
+      language.current = current;
+      const text = words[current];
+      await page.setViewportSize({ width: WIDTH, height: 844 });
+
+      // The label pool: one label in use, one on a deleted product.
+      await page.goto("/inventory/labels");
+      for (const width of [WIDTH, 360]) {
+        await page.setViewportSize({ width, height: 844 });
+        for (const [label, status] of [
+          [assignedLabel, text.inUse],
+          [archivedLabel, text.archived],
+        ] as const) {
+          const row = page
+            .getByTestId("label-phone-row")
+            .filter({ hasText: label.short_code });
+          await expect(row).toBeVisible({ timeout: 15000 });
+          await expect(
+            row.getByText(label.short_code, { exact: true }),
+          ).toBeVisible();
+          await expect(row.getByText(status, { exact: true })).toBeVisible();
+          const action = row.getByRole("button", {
+            name: text.free(label.short_code),
+          });
+          await expect(action).toBeVisible();
+          expectInsideViewport(
+            await action.boundingBox(),
+            `the ${current} ${status} label's action at ${width}px`,
+            width,
+          );
+        }
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth - window.innerWidth,
+          ),
+        ).toBeLessThanOrEqual(0);
+      }
+
+      // Archived locations: a short name and one too long for the table.
+      await page.goto("/inventory/locations/archived");
+      for (const width of [WIDTH, 360]) {
+        await page.setViewportSize({ width, height: 844 });
+        for (const name of archivedNames) {
+          const card = page
+            .getByTestId("archived-storage-card")
+            .filter({ hasText: name });
+          await expect(card).toBeVisible({ timeout: 15000 });
+          await expect(card.getByText(name, { exact: true })).toBeVisible();
+          const restore = card.getByRole("button", {
+            name: text.restore(name),
+          });
+          await expect(restore).toBeVisible();
+          expectInsideViewport(
+            await restore.boundingBox(),
+            `the ${current} Restore at ${width}px`,
+            width,
+          );
+        }
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth - window.innerWidth,
+          ),
+        ).toBeLessThanOrEqual(0);
+      }
+
+      // The batch list: number unbroken, product, state, expiry, quantity.
+      await page.goto("/inventory/lots");
+      for (const width of [WIDTH, 360]) {
+        await page.setViewportSize({ width, height: 844 });
+        const card = page
+          .getByTestId("lot-card")
+          .filter({ hasText: lotBatch });
+        await expect(card).toBeVisible({ timeout: 15000 });
+        const code = card.getByRole("link", { name: lotBatch });
+        await expect(code).toHaveCSS("white-space", "nowrap");
+        await expect(card.getByText(productName)).toBeVisible();
+        await expect(
+          card.getByText(text.active, { exact: true }),
+        ).toBeVisible();
+        await expect(
+          card.getByText(text.expiry, { exact: true }),
+        ).toBeVisible();
+        await expect(
+          card.getByText(text.onHand, { exact: true }),
+        ).toBeVisible();
+        await expect(card.getByText(text.quantity)).toBeVisible();
+        await expect(card.getByText(text.date)).toBeVisible();
+        const action = card.getByRole("button", {
+          name: text.actions(lotBatch),
+        });
+        await expect(action).toBeVisible();
+        expectInsideViewport(
+          await action.boundingBox(),
+          `the ${current} batch's action at ${width}px`,
+          width,
+        );
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth - window.innerWidth,
+          ),
+        ).toBeLessThanOrEqual(0);
+      }
+    }
+  });
+
   test("the built-in template preview scales the whole A4 sheet to the frame", async ({
     page,
     authenticatedPage,
