@@ -219,7 +219,10 @@ a hairline across a stack, a rule beside a row.
       {showRejectInput && (
         <div className="flex flex-col gap-1">
           {/* Aligned to the top, with the buttons in a box as tall as the
-              field: a refused reason adds a line under the field only. */}
+              field: a refused reason adds a line under the field only. The
+              field states a width from `sm` up, so a column sized by its
+              content holds it and the buttons in one row; on a phone they
+              wrap below it. */}
           <div className="flex flex-wrap items-start justify-end gap-2">
             {/* The field carries aria-invalid and a message tied to it. `error`
                 gives all three at once (red border, role="alert" message,
@@ -237,7 +240,7 @@ a hairline across a stack, a rule beside a row.
                   ? t("request.rejectionReasonRequired")
                   : undefined
               }
-              wrapperClassName="w-auto min-w-0 flex-1 basis-56"
+              wrapperClassName="w-auto min-w-0 flex-1 basis-48 sm:w-64"
             />
             <div className="flex h-11 items-center gap-2 md:h-10">
               {/* ui-pattern: filled-destructive — this row is the confirmation
