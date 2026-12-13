@@ -34,7 +34,8 @@ interface PriceForAmountInputProps {
    *  price can be quoted in. */
   baseUomId: string | null;
   /** The unit the price is quoted per. Without one the field asks per
-   *  `defaultPriceUnit` of the base: a kilogram for a gram line. */
+   *  `defaultPriceUnit` of the base: a kilogram for a gram line. `""` leaves
+   *  it for the reader to choose. */
   uomId?: string | null;
   /** What the paid field starts with: a rate per `uomId`. Read once. */
   initialRate?: string;
@@ -85,6 +86,7 @@ export function PriceForAmountInput({
   const [amount, setAmount] = useState("1");
   const errorId = useId();
   const paidErrorId = useId();
+  const unitNoteId = useId();
   const paidRef = useRef<HTMLInputElement>(null);
   // Read once: a field that opens unfocused is not pulled to the paid field
   // later, when the reader is already typing in another part of it.
@@ -105,6 +107,7 @@ export function PriceForAmountInput({
   const started = paid.trim() !== "";
   const paidInvalid = started && !(Number(typedDecimal(paid)) >= 0);
   const amountInvalid = started && !(Number(typedDecimal(amount)) > 0);
+  const unitMissing = started && unitId === "" && options.length > 0;
 
   const emit = (next: Partial<Omit<PriceForAmount, "rate">>) => {
     const value = { paid, amount, uomId: unitId, ...next };
@@ -162,9 +165,15 @@ export function PriceForAmountInput({
             value={unitId ?? ""}
             onChange={(e) => emit({ uomId: e.target.value })}
             onKeyDown={onKeyDown}
+            aria-describedby={unitMissing ? unitNoteId : undefined}
             wrapperClassName="w-24 shrink-0"
             className="pl-2 pr-8 text-xs"
           >
+            {!unit && (
+              <option value="" disabled>
+                {t("items:form.unitEmpty")}
+              </option>
+            )}
             {options.map((u) => (
               <option key={u.id} value={u.id}>
                 {unitLabel(t, u.symbol)}
@@ -195,6 +204,11 @@ export function PriceForAmountInput({
           className="basis-full text-xs text-red-600 font-medium"
         >
           {t("settings.moduleSettings.notANumber")}
+        </p>
+      )}
+      {unitMissing && (
+        <p id={unitNoteId} className="basis-full text-xs text-on-warning">
+          {t("priceForAmount.chooseUnit")}
         </p>
       )}
       {amountInvalid && (

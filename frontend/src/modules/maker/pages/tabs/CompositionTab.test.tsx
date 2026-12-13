@@ -345,6 +345,13 @@ describe("CompositionTab yield editing", () => {
   });
 });
 
+/** Picks the ingredient and, as nothing presets it, the line's unit. */
+function pickIngredient() {
+  fireEvent.click(screen.getByRole("button", { name: "pick-ingredient" }));
+  fireEvent.click(screen.getByRole("button", { name: /^(Unit|Jednostka)/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Kilogram/ }));
+}
+
 describe("CompositionTab ingredients", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -368,7 +375,7 @@ describe("CompositionTab ingredients", () => {
 
   it("adds an ingredient to this recipe, not to the product's default one", () => {
     renderTab();
-    fireEvent.click(screen.getByRole("button", { name: "pick-ingredient" }));
+    pickIngredient();
     fireEvent.change(screen.getByTestId("maker-composition-qty-input"), {
       target: { value: "1.5" },
     });
@@ -393,7 +400,7 @@ describe("CompositionTab ingredients", () => {
 
   it("sends yield loss and notes from the More section", () => {
     renderTab();
-    fireEvent.click(screen.getByRole("button", { name: "pick-ingredient" }));
+    pickIngredient();
     fireEvent.click(screen.getByTestId("maker-composition-more-toggle"));
     fireEvent.change(screen.getByTestId("maker-composition-yield-input"), {
       target: { value: "12" },
@@ -423,7 +430,7 @@ describe("CompositionTab ingredients", () => {
     renderTab();
     expect(screen.getByTestId("maker-composition-add-line")).toBeDisabled();
 
-    fireEvent.click(screen.getByRole("button", { name: "pick-ingredient" }));
+    pickIngredient();
     expect(screen.getByTestId("maker-composition-add-line")).toBeEnabled();
 
     fireEvent.change(screen.getByTestId("maker-composition-qty-input"), {
@@ -480,7 +487,7 @@ describe("CompositionTab ingredients", () => {
   it("takes a new line's quantity with the reader's decimal mark", async () => {
     await withLanguage("pl", () => {
       renderTab();
-      fireEvent.click(screen.getByRole("button", { name: "pick-ingredient" }));
+      pickIngredient();
       fireEvent.change(screen.getByTestId("maker-composition-qty-input"), {
         target: { value: "1,5" },
       });

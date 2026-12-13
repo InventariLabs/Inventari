@@ -51,8 +51,15 @@ vi.mock("@/modules/shared/hooks/useUoms", () => ({
 }));
 
 vi.mock("@/modules/shared/components/UomSelect", () => ({
-  UomSelect: (props: { convertibleHint?: string }) => (
-    <div data-testid="uom-select" data-hint={props.convertibleHint ?? ""} />
+  UomSelect: (props: {
+    convertibleHint?: string;
+    onChange: (id: string) => void;
+  }) => (
+    <div data-testid="uom-select" data-hint={props.convertibleHint ?? ""}>
+      <button type="button" onClick={() => props.onChange("u1")}>
+        choose the unit
+      </button>
+    </div>
   ),
 }));
 
@@ -98,6 +105,7 @@ function rejectWith(status: number, message: string) {
 
 async function pickAndAdd(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByText("pick a product"));
+  await user.click(screen.getByText("choose the unit"));
   await user.click(screen.getByTestId("maker-composition-add-line"));
 }
 
@@ -156,6 +164,7 @@ describe("RecipeIngredientForm", () => {
     render(<RecipeIngredientForm recipeId="r-1" outputTemplateId="tpl-out" />);
 
     await user.click(screen.getByText("pick a product"));
+    await user.click(screen.getByText("choose the unit"));
     await user.click(screen.getByTestId("maker-composition-more-toggle"));
     await user.type(
       screen.getByTestId("maker-composition-class-input"),

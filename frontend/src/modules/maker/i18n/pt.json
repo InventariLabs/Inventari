@@ -240,7 +240,7 @@
       "saveFailed": "Não foi possível atualizar a linha",
       "shortLabel": "faltam",
       "unmeasurableShort": "faltam — as unidades não podem ser comparadas com o estoque",
-      "shortfall": "{{quantity}} fora dos registros — pendente de contagem",
+      "shortfall": "{{quantity}} usados a mais do que havia no estoque — conte para corrigir o estoque",
       "estimated": "previsto {{amount}}",
       "priceEffect": "do preço {{amount}}",
       "qtyEffect": "da quantidade {{amount}}"
@@ -289,6 +289,12 @@
       "editReferencePrice": "Editar preço de venda",
       "referencePriceSaved": "Preço de venda salvo",
       "referencePriceSaveFailed": "Não foi possível salvar o preço de venda",
+      "shopPrice": "Preço na loja",
+      "editShopPrice": "Editar o preço na loja",
+      "shopPriceSaved": "Preço na loja salvo",
+      "shopPriceSaveFailed": "Não foi possível salvar o preço na loja",
+      "salePriceHint": "Por quanto você vende 1 {{unit}} — a margem é calculada a partir desse valor.",
+      "shopPriceHint": "Quanto custa 1 {{unit}} na loja. A economia é calculada a partir dele.",
       "kind": {
         "LABOR": "Mão de obra",
         "PACKAGING": "Embalagem",
@@ -521,7 +527,9 @@
     "estimateCostIncomplete_other": "{{count}} ingredientes desta estimativa estão sem custo de compra registrado.",
     "unitCostOverproduced": "O último lote rendeu mais do que o previsto; este custo está distribuído por uma quantidade a que os ingredientes não chegaram.",
     "unitCostMissingPrices_one": "Sem preço para 1 ingrediente",
-    "unitCostMissingPrices_other": "Sem preço para {{count}} ingredientes"
+    "unitCostMissingPrices_other": "Sem preço para {{count}} ingredientes",
+    "unitCostMissingStockPrices_one": "Estoque usado sem preço em 1 ingrediente",
+    "unitCostMissingStockPrices_other": "Estoque usado sem preço em {{count}} ingredientes"
   },
   "settings": {
     "title": "Configurações de produção",

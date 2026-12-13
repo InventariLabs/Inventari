@@ -12,10 +12,14 @@ import {
   type PriceForAmount,
 } from "@/modules/shared/components/PriceForAmountInput";
 import { findUom, useUoms } from "@/modules/shared/hooks/useUoms";
-import { defaultPriceUnit, ratePerUnit } from "@/modules/shared/lib/priceRate";
+import {
+  defaultPriceUnit,
+  priceUnits,
+  ratePerUnit,
+} from "@/modules/shared/lib/priceRate";
 import { useSetIngredientPrice } from "@/modules/maker/hooks/useRecipes";
 import type { BomLine } from "@/modules/maker/types/maker";
-import type { UomCategory } from "@/types";
+import type { Uom, UomCategory } from "@/types";
 
 interface IngredientPriceEditorProps {
   templateId: string;
@@ -85,7 +89,7 @@ export function IngredientPriceEditor({
       <TypedPriceForm
         templateId={templateId}
         stockUomId={ready ? stockUomId : undefined}
-        shownUomId={shownUom?.id ?? null}
+        shownUomId={askedUnitId(categories, stockUomId, shownRate, shownUom)}
         shownRate={shownRate}
         categories={categories}
         currency={currency}
@@ -151,6 +155,23 @@ export function IngredientPriceEditor({
   );
 }
 
+/**
+ * The unit the price field opens on. A typed price opens per the unit it is
+ * shown in. A new one names none where there is a choice: preset, it turns
+ * what was paid for 150 g into the price of 150 kg.
+ */
+function askedUnitId(
+  categories: UomCategory[] | undefined,
+  stockUomId: string | null,
+  shownRate: string | null,
+  shownUom: Uom | null,
+): string | null {
+  if (shownRate === null && priceUnits(categories, stockUomId).length > 1) {
+    return "";
+  }
+  return shownUom?.id ?? null;
+}
+
 /** The product's typed price, and why it is not the one used when it is not. */
 function TypedPrice({
   figure,
@@ -188,7 +209,8 @@ interface TypedPriceFormProps {
   templateId: string;
   /** The unit the price is saved per; `undefined` while the units load. */
   stockUomId: string | null | undefined;
-  /** The unit the price is asked in first, and `shownRate` is per. */
+  /** The unit the price is asked in first, and `shownRate` is per; `""`
+   *  leaves it to be chosen. */
   shownUomId: string | null;
   shownRate: string | null;
   categories: UomCategory[] | undefined;
@@ -213,7 +235,8 @@ function TypedPriceForm({
   async function save() {
     if (draft === null) return onClose();
     const unitPrice = stockUnitPrice(draft, categories, stockUomId ?? null);
-    // An amount of nothing has no price; the field says so under itself.
+    // An amount of nothing, or in no unit, has no price; the field says so
+    // under itself.
     if (unitPrice === undefined) return;
     try {
       await setPrice.mutateAsync({ templateId, unitPrice });
@@ -270,7 +293,7 @@ function TypedPriceForm({
 
 /**
  * The price a draft saves, per the product's stock unit: `null` clears it,
- * `undefined` is no price at all (an amount of nothing).
+ * `undefined` is no price at all (an amount of nothing, or in no unit).
  */
 function stockUnitPrice(
   draft: PriceForAmount,
@@ -279,6 +302,7 @@ function stockUnitPrice(
 ): string | null | undefined {
   const paid = draft.paid.trim();
   if (paid === "") return null;
+  if (draft.uomId === "") return undefined;
   const picked = findUom(categories, draft.uomId);
   const stock = findUom(categories, stockUomId);
   return ratePerUnit(paid, draft.amount, picked, stock) ?? undefined;

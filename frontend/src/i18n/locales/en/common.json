@@ -691,6 +691,9 @@
         "shelf_life_days_after": "Shelf life after (days)",
         "typed_unit_price_before": "Typed price before",
         "typed_unit_price_after": "Typed price after",
+        "quantity_unit": "Unit",
+        "price_unit": "Price per",
+        "price_currency": "Price currency",
         "done_on": "Done on",
         "make_fresh": "Always make fresh",
         "material_cost": "Cost of materials taken",
@@ -1586,7 +1589,8 @@
     "unit": "Unit bought",
     "rate": "= {{price}} / {{unit}}",
     "perUnit": "{{price}} / {{unit}}",
-    "amountInvalid": "Enter an amount above zero"
+    "amountInvalid": "Enter an amount above zero",
+    "chooseUnit": "Choose the unit of the amount."
   },
   "shoppingOverlap": {
     "toast": "Already on another open list: {{where}}",

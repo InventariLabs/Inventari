@@ -96,7 +96,11 @@ class TestItemMovementsAreRecorded:
         # The audit snapshot carries the exact Decimals as strings.
         assert entry['snapshot']['before'] == {'quantity': '4.000'}
         assert entry['snapshot']['after'] == {'quantity': '2.000'}
+        # A figure without its unit says nothing to whoever reads it back.
+        assert entry['snapshot']['quantity_unit'] == 'pcs'
         assert entry['user_email'] == admin.email
+        created = next(e for e in entries if e['action'] == 'CREATE')
+        assert created['snapshot']['quantity_unit'] == 'pcs'
 
     async def test_an_update_says_which_record_it_is_about(
         self, real_async_client, admin, created_item

@@ -246,7 +246,7 @@
       "saveFailed": "Nie udało się zaktualizować składnika",
       "shortLabel": "brakuje",
       "unmeasurableShort": "brak — nie da się porównać z jednostką stanu",
-      "shortfall": "{{quantity}} poza ewidencją — do policzenia",
+      "shortfall": "Zużyto o {{quantity}} więcej, niż było na stanie — przelicz, żeby poprawić stan",
       "estimated": "planowano {{amount}}",
       "priceEffect": "z ceny {{amount}}",
       "qtyEffect": "z ilości {{amount}}"
@@ -295,6 +295,12 @@
       "editReferencePrice": "Zmień cenę sprzedaży",
       "referencePriceSaved": "Zapisano cenę sprzedaży",
       "referencePriceSaveFailed": "Nie udało się zapisać ceny sprzedaży",
+      "shopPrice": "Cena w sklepie",
+      "editShopPrice": "Zmień cenę w sklepie",
+      "shopPriceSaved": "Zapisano cenę w sklepie",
+      "shopPriceSaveFailed": "Nie udało się zapisać ceny w sklepie",
+      "salePriceHint": "Cena, za którą sprzedajesz 1 {{unit}} — z niej liczymy marżę.",
+      "shopPriceHint": "Ile kosztuje 1 {{unit}} w sklepie. Z tej ceny liczymy oszczędność.",
       "kind": {
         "LABOR": "Robocizna",
         "PACKAGING": "Opakowanie",
@@ -537,7 +543,11 @@
     "unitCostMissingPrices_one": "Brak ceny 1 składnika",
     "unitCostMissingPrices_few": "Brak ceny {{count}} składników",
     "unitCostMissingPrices_many": "Brak ceny {{count}} składników",
-    "unitCostMissingPrices_other": "Brak ceny {{count}} składnika"
+    "unitCostMissingPrices_other": "Brak ceny {{count}} składnika",
+    "unitCostMissingStockPrices_one": "Brak ceny zużytego zapasu 1 składnika",
+    "unitCostMissingStockPrices_few": "Brak ceny zużytego zapasu {{count}} składników",
+    "unitCostMissingStockPrices_many": "Brak ceny zużytego zapasu {{count}} składników",
+    "unitCostMissingStockPrices_other": "Brak ceny zużytego zapasu {{count}} składnika"
   },
   "settings": {
     "title": "Ustawienia produkcji",

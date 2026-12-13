@@ -33,7 +33,12 @@ from app.schemas.item import (
     ItemUpdate,
     _take_unit_confirmation,
 )
-from app.services.audit_service import audit_key, audit_value, log_action_async
+from app.services.audit_service import (
+    audit_key,
+    audit_value,
+    log_action_async,
+    quantity_unit_of,
+)
 
 from ._consumed_place import (
     bring_back_from_consumed_async,
@@ -1023,6 +1028,7 @@ async def update_quantity(
                 'quantity': (str(old_quantity) if old_quantity is not None else '0')
             },
             'after': {'quantity': str(item.quantity)},
+            **quantity_unit_of(item),
         },
         reason=audit_reason,
         meta_data=audit_extras or None,
