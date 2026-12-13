@@ -36,6 +36,18 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Products: the add and remove buttons name the unit they move (*Add 1 kg*),
+  adding one offers *Undo*, which corrects the quantity rather than counting
+  it as used, and changing the unit of a typed quantity says what it became.
+  Opened packages are marked in the product list, the stock alert shows the
+  whole product name, a sheet's *Notes* column is read in any of the six
+  languages, a freeze date is offered only where something tracks one, and
+  the category colour that looked like the primary one is no longer offered.
+- Warehouse: the correction form shows units and speaks of writing off when it
+  corrects a write-off; a failed undo offers a correction only when the
+  reversal was refused; Polish history sentences leave product names as they
+  are catalogued; and phone packing and receiving no longer cut names or the
+  scan prompt.
 - Products: totals under the product list keep their grams and millilitres
   (5.17 kg, not 5.2 kg); the *Low* badge no longer pushes a quantity out of
   its column; the archived product's page names it; *Recently visited* says
