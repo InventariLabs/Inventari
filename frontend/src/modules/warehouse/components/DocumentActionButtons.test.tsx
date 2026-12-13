@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mayBePlanned } from "@/modules/warehouse/types";
+import { mockPhoneViewport } from "@/test/viewport";
 import { DocumentActionButtons } from "./DocumentActionButtons";
 import { tFor } from "@/test/mocks/i18n";
 
@@ -516,6 +517,39 @@ describe("DocumentActionButtons naming", () => {
     expect(screen.getByText("Scan receiving")).toBeInTheDocument();
     expect(screen.getByText("Receive stock")).toBeInTheDocument();
   });
+
+  it.each([
+    ["OUT", "Scan picking", "Pick items", { canStartPicking: true }],
+    ["IN", "Scan receiving", "Receive stock", { canStartReceiving: true }],
+  ])(
+    "leads a phone's %s with the scan walk",
+    (docType, scan, typed, offers) => {
+      const before = vi.mocked(window.matchMedia).getMockImplementation()!;
+      mockPhoneViewport();
+      try {
+        render(
+          <DocumentActionButtons
+            {...baseProps}
+            isDraft={false}
+            isConfirmed
+            docStatus="CONFIRMED"
+            {...offers}
+            docType={docType}
+            onStartPicking={vi.fn()}
+            onStartReceiving={vi.fn()}
+          />,
+        );
+        expect(screen.getByRole("button", { name: scan })).toHaveClass(
+          "bg-primary-700",
+        );
+        expect(screen.getByRole("button", { name: typed })).not.toHaveClass(
+          "bg-primary-700",
+        );
+      } finally {
+        vi.mocked(window.matchMedia).mockImplementation(before);
+      }
+    },
+  );
 
   it("leaves the new-correction action to the corrections section", () => {
     // It was offered twice under one name: header bar and the Corrections

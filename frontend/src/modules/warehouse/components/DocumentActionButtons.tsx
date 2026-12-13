@@ -20,6 +20,7 @@ import {
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/Button";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import {
   UNDOABLE_DOCUMENT_TYPES,
@@ -404,6 +405,14 @@ export function DocumentActionButtons({
   const showCorrectionApply =
     isCorrection && (isDraft || docStatus === "CONFIRMED");
   const canWrite = useCanWrite("warehouse");
+  // A phone is the scanner: there the walk that scans leads, and the typed
+  // panel stands beside it.
+  const isPhone = useMediaQuery("(max-width: 767px)");
+  const scanLeads =
+    isPhone &&
+    ((canStartPicking && !!onStartPicking) ||
+      (canStartReceiving && !!onStartReceiving));
+  const scanVariant = isPhone ? "primary" : "outline";
   // Cancel and delete: the API checks warehouse:manage, and a member may
   // also delete the correction draft they wrote. The screen asks for the
   // same rights, not the role names, so a custom role holding the key is
@@ -475,7 +484,7 @@ export function DocumentActionButtons({
           {canStartReceiving && onStartReceiving && (
             <span title={executionHint}>
               <Button
-                variant="outline"
+                variant={scanVariant}
                 size="sm"
                 leftIcon={<ArrowDownToLine size={14} />}
                 onClick={onStartReceiving}
@@ -488,7 +497,7 @@ export function DocumentActionButtons({
           {canStartPicking && onStartPicking && (
             <span title={executionHint}>
               <Button
-                variant="outline"
+                variant={scanVariant}
                 size="sm"
                 leftIcon={<PackageSearch size={14} />}
                 onClick={onStartPicking}
@@ -500,6 +509,7 @@ export function DocumentActionButtons({
           )}
           <span title={executionHint}>
             <Button
+              variant={scanLeads ? "outline" : "primary"}
               size="sm"
               leftIcon={<Check size={14} />}
               onClick={onExecute}
