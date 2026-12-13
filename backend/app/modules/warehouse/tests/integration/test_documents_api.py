@@ -156,7 +156,7 @@ class TestDocumentCreation:
         assert data['currency'] == doc_org.currency
         assert data['lines'][0]['currency'] == doc_org.currency
 
-    def test_update_document_recomputes_header_currency_with_lines(
+    def test_update_document_keeps_the_currency_its_prices_were_written_in(
         self,
         client: TestClient,
         doc_auth_headers: dict[str, str],
@@ -165,9 +165,9 @@ class TestDocumentCreation:
         doc_template: ProductTemplate,
         doc_org: Organization,
     ) -> None:
-        """line edits re-resolve the currency — when the profile gains
-        an explicit override after creation, the header must follow the lines
-        instead of keeping the stale creation-time currency."""
+        """Saving the lines of a draft written before the currency changed
+        keeps its currency: the form shows old-currency prices, and the
+        profile's new override is for documents written after it."""
         create = client.post(
             '/api/v1/warehouse/documents',
             headers=doc_auth_headers,
@@ -210,8 +210,29 @@ class TestDocumentCreation:
         )
         assert update.status_code == status.HTTP_200_OK, update.text
         data = update.json()
-        assert data['currency'] == 'GBP'
-        assert data['lines'][0]['currency'] == 'GBP'
+        assert data['currency'] == doc_org.currency
+        assert data['lines'][0]['currency'] == doc_org.currency
+
+        # A draft written after the change is priced in the new currency.
+        fresh = client.post(
+            '/api/v1/warehouse/documents',
+            headers=doc_auth_headers,
+            json={
+                'type': 'IN',
+                'partner_id': str(doc_partner.id),
+                'target_location_id': str(doc_target_location.id),
+                'lines': [
+                    {
+                        'product_template_id': str(doc_template.id),
+                        'expected_quantity': 1,
+                        'unit_price': '3.00',
+                    }
+                ],
+            },
+        )
+        assert fresh.status_code == status.HTTP_201_CREATED, fresh.text
+        assert fresh.json()['currency'] == 'GBP'
+        assert fresh.json()['lines'][0]['currency'] == 'GBP'
 
     def test_line_name_from_template_not_query(
         self,

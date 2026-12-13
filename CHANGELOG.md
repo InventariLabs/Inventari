@@ -68,6 +68,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Warehouse: duplicating a document written before the organization's
+  currency changed keeps its prices in the currency they were written in
+  instead of relabelling them with the new one, and saving the lines of such
+  a draft does the same; a new document still takes the current currency.
 - Products: the add and remove buttons name the unit they move (*Add 1 kg*),
   adding one offers *Undo*, which corrects the quantity rather than counting
   it as used, and changing the unit of a typed quantity says what it became.

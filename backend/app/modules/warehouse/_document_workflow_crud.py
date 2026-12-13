@@ -789,11 +789,12 @@ async def duplicate_document(
     """Create a new DRAFT document as a copy of ``source_doc_id``.
 
     Copies type, partner, locations, scheduled_date, notes,
-    external_reference, the reason a scrap or a return was written with, the
-    fields modules keep in ``meta_data`` and all lines (expected_quantity,
-    template, name/brand/barcode, uom, batch, serial, expiry, unit_price,
-    tax_rate, ``meta_data``). A copy of a return is a return of the same
-    document, and is refused when that has too little left to give back.
+    external_reference, the currency the prices were written in, the reason a
+    scrap or a return was written with, the fields modules keep in
+    ``meta_data`` and all lines (expected_quantity, template,
+    name/brand/barcode, uom, batch, serial, expiry, unit_price, tax_rate,
+    ``meta_data``). A copy of a return is a return of the same document, and
+    is refused when that has too little left to give back.
     A correction is not copied: it restates one document, and a second
     correction of it is written from that document.
     The new document always starts in DRAFT with an identifier of its own
@@ -865,7 +866,7 @@ async def duplicate_document(
         reason_code=source.reason_code if dt.is_scrap(source.type) else None,
         meta_data=source.meta_data,
     )
-    copy = await create_document(db, org_id, data, user_id)
+    copy = await create_document(db, org_id, data, user_id, currency=source.currency)
     if source.reason_code and not dt.is_scrap(source.type):
         copy.reason_code = source.reason_code
         await db.flush()
@@ -1124,10 +1125,15 @@ async def update_document(
         doc.lines.clear()
         await db.flush()
         profile = await get_or_create_profile(db, org_id)
-        currency = await resolve_document_currency(db, org_id, profile)
-        # keep the header in step with the lines — the profile's
-        # currency override may have changed since the document was created.
-        doc.currency = currency
+        # The lines are priced in the document's own currency: the form shows
+        # its prices in it, and a currency change since the draft was written
+        # — the organization's or the profile's — converts nothing. Stamping
+        # the header again would print the old numbers under the new code. A
+        # document written without one falls back to the profile.
+        doc.currency = doc.currency or await resolve_document_currency(
+            db, org_id, profile
+        )
+        currency = doc.currency
         for i, line_data in enumerate(data.lines, 1):
             doc.lines.append(
                 await build_document_line(
