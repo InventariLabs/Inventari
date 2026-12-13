@@ -10,6 +10,12 @@
 
 ## Features
 
+The expiry figures — the overview's expired and expiring-soon counts, a place's expiring
+count, the forecast's windows, the expiry alerts and the list a tile opens — count stock
+still held: a record at quantity 0 is the record of what was used up, and its date names
+nothing on a shelf. `app.services.items.expiry` holds that rule, and the products list still
+shows the row, since its record count counts records.
+
 1. **Overview**: Aggregate counts (total items, locations, value, expired, expiring soon, low stock). The value
    comes from the valuation layers where the organization keeps them, and the response says
    which source it used (`value_source`) plus how many rows were left out for being in
