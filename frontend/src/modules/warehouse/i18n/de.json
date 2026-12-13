@@ -528,6 +528,7 @@
     "executionSummary": "Erledigt {{done}} / Geplant {{expected}}",
     "executionSummaryShortOnLot": "Erledigt {{done}} / Geplant {{expected}} · Fehlmenge in dieser Charge: {{short}}",
     "executionSummaryPerUnit": "Erledigt: {{progress}}",
+    "valuePlanned": "Geplanter Wert",
     "correctionSummary": "Korrektur: +{{added}} / −{{removed}}",
     "correctionAddsToStock": "kommt auf den Bestand",
     "correctionTakesFromStock": "wird vom Bestand genommen",
@@ -651,6 +652,7 @@
   "value": {
     "unpricedLines": "Positionen ohne Preis haben keinen Wert, und für diesen Bestand sind keine Kosten erfasst.",
     "totalsTitle": "Dokumentsummen",
+    "totalsTitlePlanned": "Geplante Dokumentsummen",
     "totalNet": "Nettogesamt",
     "totalTax": "Steuergesamt",
     "totalGross": "Bruttogesamt",

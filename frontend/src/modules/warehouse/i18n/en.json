@@ -528,6 +528,7 @@
     "executionSummary": "Done {{done}} / planned {{expected}}",
     "executionSummaryShortOnLot": "Done {{done}} / planned {{expected}} · shortage on this lot: {{short}}",
     "executionSummaryPerUnit": "Done: {{progress}}",
+    "valuePlanned": "Planned value",
     "correctionSummary": "Correction: +{{added}} / −{{removed}}",
     "correctionAddsToStock": "added to stock",
     "correctionTakesFromStock": "removed from stock",
@@ -651,6 +652,7 @@
   "value": {
     "unpricedLines": "Lines with no price have no value, and that stock has no recorded cost.",
     "totalsTitle": "Document totals",
+    "totalsTitlePlanned": "Planned document totals",
     "totalNet": "Net total",
     "totalTax": "Tax total",
     "totalGross": "Gross total",

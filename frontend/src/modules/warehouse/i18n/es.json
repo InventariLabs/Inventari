@@ -528,6 +528,7 @@
     "executionSummary": "Hecho {{done}} / Planificado {{expected}}",
     "executionSummaryShortOnLot": "Hecho {{done}} / Planificado {{expected}} · faltante en este lote: {{short}}",
     "executionSummaryPerUnit": "Hecho: {{progress}}",
+    "valuePlanned": "Valor planificado",
     "correctionSummary": "Corrección: +{{added}} / −{{removed}}",
     "correctionAddsToStock": "entra en el stock",
     "correctionTakesFromStock": "sale del stock",
@@ -651,6 +652,7 @@
   "value": {
     "unpricedLines": "Las líneas sin precio no tienen valor y esas existencias no tienen coste registrado.",
     "totalsTitle": "Totales del documento",
+    "totalsTitlePlanned": "Totales planificados del documento",
     "totalNet": "Total neto",
     "totalTax": "Total impuestos",
     "totalGross": "Total bruto",

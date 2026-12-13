@@ -139,6 +139,55 @@ describe("DocumentValueTotals", () => {
     expect(screen.getByText("PLN 123.00")).toBeInTheDocument();
   });
 
+  it("names the totals planned while a short line still prints the plan's amount", () => {
+    // The stored value of an unposted document is its plan's, while a line
+    // picked short prints the picked quantity above that amount. The card
+    // says the sum is the plan's, so nobody reads it as the picked goods'
+    // worth.
+    render(
+      <DocumentValueTotals
+        document={makeDoc({
+          status: "CONFIRMED",
+          lines: [
+            {
+              quantity: "800",
+              expected_quantity: "800",
+              done_quantity: "500",
+              unit_price: "0.09",
+            },
+          ] as unknown as WarehouseDocument["lines"],
+        })}
+      />,
+    );
+
+    expect(screen.getByText("Planned document totals")).toBeInTheDocument();
+  });
+
+  it("leaves the totals unlabelled once the document is posted", () => {
+    // Posting recomputes the totals from what was done; the plain title is
+    // the one that fits then.
+    render(
+      <DocumentValueTotals
+        document={makeDoc({
+          status: "COMPLETED",
+          lines: [
+            {
+              quantity: "800",
+              expected_quantity: "800",
+              done_quantity: "500",
+              unit_price: "0.09",
+            },
+          ] as unknown as WarehouseDocument["lines"],
+        })}
+      />,
+    );
+
+    expect(screen.getByText("Document totals")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Planned document totals"),
+    ).not.toBeInTheDocument();
+  });
+
   it("hides tax row when total_tax is null", () => {
     render(<DocumentValueTotals document={makeDoc({ total_tax: null })} />);
 
