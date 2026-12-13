@@ -30,7 +30,8 @@
     "taxId": "Tax ID",
     "contact": "Contact",
     "documents": "Documents",
-    "actions": "Actions"
+    "actions": "Actions",
+    "lastActivity": "Activity"
   },
   "launcher": {
     "description": "Manage suppliers, customers, and business partners"

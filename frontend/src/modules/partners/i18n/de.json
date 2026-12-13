@@ -28,7 +28,8 @@
     "taxId": "Steuernummer",
     "contact": "Kontakt",
     "documents": "Dokumente",
-    "actions": "Aktionen"
+    "actions": "Aktionen",
+    "lastActivity": "Aktivität"
   },
   "launcher": {
     "description": "Lieferanten, Kunden und Geschäftspartner verwalten"
