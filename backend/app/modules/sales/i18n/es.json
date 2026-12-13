@@ -1,0 +1,5 @@
+{
+  "event.sales.invoice_ready": "Un envío está listo para facturar",
+  "event.sales_order.cancelled": "Se anuló un pedido de venta",
+  "event.sales_order.confirmed": "Se confirmó un pedido de venta"
+}

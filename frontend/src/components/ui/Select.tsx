@@ -152,7 +152,7 @@ const SimpleSelect = React.forwardRef<HTMLButtonElement, SimpleSelectProps>(
             "focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500",
             "data-[placeholder]:text-on-secondary",
             "disabled:cursor-not-allowed disabled:opacity-50",
-            size === "sm" ? "h-9 px-3 text-xs" : "h-11 md:h-10 px-3",
+            size === "sm" ? "h-11 md:h-8 px-3 text-xs" : "h-11 md:h-10 px-3",
             // Filled is not a state (§2.10): the border and background stay
             // neutral whether or not a value is selected; the placeholder
             // is muted via data-[placeholder] above.

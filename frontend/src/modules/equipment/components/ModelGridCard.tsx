@@ -42,6 +42,8 @@ export function ModelGridCard({
     (c: CategoryDTO) => c.id === model.category_id,
   );
 
+  const modelNumber = model.equipment_meta?.model;
+
   return (
     <Card className="p-4 flex flex-col" data-testid="model-card">
       {model.image_url && (
@@ -59,6 +61,11 @@ export function ModelGridCard({
         <div className="font-medium text-sm text-on">
           {formatModelDisplayName(model)}
         </div>
+        {typeof modelNumber === "string" && modelNumber && (
+          <p className="text-xs text-on-secondary mt-1 break-words">
+            {t("models.modelNumberLine", { number: modelNumber })}
+          </p>
+        )}
         {model.description && (
           <p className="text-xs text-on-muted mt-1 line-clamp-2">
             {model.description}

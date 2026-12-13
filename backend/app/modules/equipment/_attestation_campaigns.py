@@ -68,7 +68,7 @@ async def _log_campaign_async(
     org_id: UUID,
     user_id: UUID | None,
     action: AuditAction,
-    snapshot: Mapping[str, object] | None = None,
+    snapshot: Mapping[str, object],
 ) -> None:
     """Record what was done to a campaign.
 
@@ -76,6 +76,9 @@ async def _log_campaign_async(
     register says they have, so launching one puts a question to the whole
     organization and cancelling one voids every link already in somebody's
     inbox. Both were acts nothing outside this module could see.
+
+    *snapshot* leads with ``event``, what was done: the journal summarises an
+    entry by its first fields, and scope and deadline say the same on each.
     """
     await core_api.audit_log.log_action_async(
         db,
@@ -84,7 +87,7 @@ async def _log_campaign_async(
         action=action,
         target_type=AuditTargetType.EQUIPMENT_ATTESTATION,
         target_id=campaign.id,
-        snapshot=dict(snapshot or _campaign_snapshot(campaign)),
+        snapshot=dict(snapshot),
     )
 
 
@@ -129,7 +132,12 @@ async def create_campaign(
     db.add(campaign)
     await db.flush()
     await _log_campaign_async(
-        db, campaign, org_id=org_id, user_id=user_id, action=AuditAction.CREATE
+        db,
+        campaign,
+        org_id=org_id,
+        user_id=user_id,
+        action=AuditAction.CREATE,
+        snapshot={'event': 'CAMPAIGN_CREATED', **_campaign_snapshot(campaign)},
     )
     await db.flush()
     await db.refresh(campaign)
@@ -378,6 +386,8 @@ async def launch_campaign(
     # The invitation prints the deadline as a day — the organization's day,
     # not UTC's (see _build_email_html).
     deadline_tz = await core_api.organizations.timezone_async(db, org_id)
+    organization = await core_api.organizations.get_async(db, org_id)
+    country = organization.country if organization else None
 
     for email_key, group in grouped.items():
         first = group[0]
@@ -423,6 +433,7 @@ async def launch_campaign(
             custom_body=campaign.email_body,
             lang=lang,
             deadline_tz=deadline_tz,
+            country=country,
         )
 
         sent = not email_unavailable and await core_api.email.send_async(
@@ -453,7 +464,8 @@ async def launch_campaign(
         user_id=user_id,
         action=AuditAction.UPDATE,
         snapshot={
-            **_campaign_snapshot(campaign),
+            'event': 'CAMPAIGN_LAUNCHED',
+            'name': campaign.name,
             'old_status': 'DRAFT',
             'new_status': campaign.status,
             'responses_created': created_count,
@@ -504,6 +516,8 @@ async def send_reminders(
     # Same clock as the invitation: the reminder prints the organization's
     # deadline day, not UTC's.
     deadline_tz = await core_api.organizations.timezone_async(db, org_id)
+    organization = await core_api.organizations.get_async(db, org_id)
+    country = organization.country if organization else None
 
     awaiting = []
     for response in campaign.responses:
@@ -536,6 +550,7 @@ async def send_reminders(
             custom_body=None,
             lang=lang,
             deadline_tz=deadline_tz,
+            country=country,
         )
         prefix = _get_email_label(lang, 'reminder_prefix')
         subject = (
@@ -562,7 +577,11 @@ async def send_reminders(
         org_id=org_id,
         user_id=user_id,
         action=AuditAction.UPDATE,
-        snapshot={**_campaign_snapshot(campaign), 'reminders_sent': sent_count},
+        snapshot={
+            'event': 'CAMPAIGN_REMINDED',
+            'name': campaign.name,
+            'reminders_sent': sent_count,
+        },
     )
     return {
         'reminders_sent': sent_count,
@@ -620,7 +639,8 @@ async def complete_campaign(
         user_id=user_id,
         action=AuditAction.UPDATE,
         snapshot={
-            **_campaign_snapshot(campaign),
+            'event': 'CAMPAIGN_CLOSED',
+            'name': campaign.name,
             'old_status': old_status,
             'new_status': 'COMPLETED',
         },
@@ -654,7 +674,12 @@ async def delete_campaign(
             details={'lang': get_current_lang()},
         )
     await _log_campaign_async(
-        db, campaign, org_id=org_id, user_id=user_id, action=AuditAction.HARD_DELETE
+        db,
+        campaign,
+        org_id=org_id,
+        user_id=user_id,
+        action=AuditAction.HARD_DELETE,
+        snapshot={'event': 'CAMPAIGN_DELETED', **_campaign_snapshot(campaign)},
     )
     await db.delete(campaign)
     await db.flush()
@@ -694,7 +719,8 @@ async def cancel_campaign(
         user_id=user_id,
         action=AuditAction.UPDATE,
         snapshot={
-            **_campaign_snapshot(campaign),
+            'event': 'CAMPAIGN_CANCELLED',
+            'name': campaign.name,
             'old_status': old_status,
             'new_status': 'CANCELLED',
         },

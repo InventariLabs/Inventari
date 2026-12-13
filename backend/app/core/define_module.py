@@ -114,6 +114,7 @@ class _ModuleSpec:
     on_install_async_hook: Callable[[ModuleContext], Awaitable[None]] | None = None
     on_uninstall_hook: Callable[[ModuleContext], None] | None = None
     on_upgrade_hook: Callable[[str, ModuleContext], None] | None = None
+    on_upgrade_async_hook: Callable[[str, ModuleContext], Awaitable[None]] | None = None
     settings_schema: dict[str, Any] | None = None
     settings_check: Callable[[dict[str, Any]], None] | None = None
     default_settings: dict[str, Any] | None = None
@@ -217,6 +218,10 @@ class _DeclarativeModule(BaseModule):
         if self._spec.on_upgrade_hook is not None:
             self._spec.on_upgrade_hook(old_version, context)
 
+    async def on_upgrade_async(self, old_version: str, context: ModuleContext) -> None:
+        if self._spec.on_upgrade_async_hook is not None:
+            await self._spec.on_upgrade_async_hook(old_version, context)
+
     def get_settings_schema(self) -> dict[str, object] | None:
         return self._spec.settings_schema
 
@@ -244,6 +249,8 @@ def define_module(
     on_install_async_hook: Callable[[ModuleContext], Awaitable[None]] | None = None,
     on_uninstall_hook: Callable[[ModuleContext], None] | None = None,
     on_upgrade_hook: Callable[[str, ModuleContext], None] | None = None,
+    on_upgrade_async_hook: Callable[[str, ModuleContext], Awaitable[None]]
+    | None = None,
     consumes_stock_quant: bool = False,
     settings_schema: dict[str, Any] | None = None,
     default_settings: dict[str, Any] | None = None,
@@ -296,6 +303,12 @@ def define_module(
         into a shape the new version reads. Declaratively defined modules had
         no way to state one at all, so every module in the tree inherited the
         base class's ``pass``.
+    on_upgrade_async_hook:
+        Optional async ``on_upgrade_async(old_version, context)`` override, the
+        twin of ``on_upgrade_hook`` for work that needs the database. It is the
+        hook a per-organization settings migration runs from
+        (``context.migrate_settings``); the upgrade context carries the boot
+        session for exactly that.
     settings_schema:
         Optional JSON Schema for module-level settings (``get_settings_schema``).
         When provided, set ``has_settings_schema: true`` in ``manifest.json`` —
@@ -341,6 +354,7 @@ def define_module(
             on_install_async_hook=on_install_async_hook,
             on_uninstall_hook=on_uninstall_hook,
             on_upgrade_hook=on_upgrade_hook,
+            on_upgrade_async_hook=on_upgrade_async_hook,
             settings_schema=settings_schema,
             settings_check=settings_check,
             default_settings=default_settings,

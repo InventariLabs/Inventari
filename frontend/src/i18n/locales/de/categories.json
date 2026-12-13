@@ -27,7 +27,7 @@
     "fieldsTitle": "Kategoriespezifische Felder",
     "fieldsHelp": "Definieren Sie zusätzliche Felder (z. B. „Größe“, „Kapazität“), die im Produktformular nur nach Auswahl dieser Kategorie erscheinen.",
     "fieldsEquipmentTitle": "Feldkonfiguration",
-    "fieldsEquipmentEmptySubtitle": "Keine vordefinierten Felder — diese Kategorie beginnt leer. Fügen Sie die Felder hinzu, nach denen ihre Produkte fragen.",
+    "fieldsEquipmentEmptySubtitle": "Keine vordefinierten Felder — diese Kategorie beginnt leer. Fügen Sie die Felder hinzu, nach denen ihre Geräte fragen.",
     "symbolLabel": "Symbol",
     "symbolHelp": "Klicken Sie, um ein anderes Emoji zu wählen",
     "symbolAuto": "Auto (nach Name)",

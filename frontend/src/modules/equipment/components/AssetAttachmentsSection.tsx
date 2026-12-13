@@ -14,7 +14,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonVariants } from "@/components/ui/Button";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { Select } from "@/components/ui/Select";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -224,7 +224,10 @@ export function AssetAttachmentsSection({
                       aria-label={t("attachments.openFile", {
                         name: att.original_name,
                       })}
-                      className="p-1.5 hover:bg-surface rounded"
+                      className={buttonVariants({
+                        variant: "ghost",
+                        size: "iconSm",
+                      })}
                     >
                       {isImageContentType(att.content_type) ? (
                         <Camera size={14} className="text-on-muted" />

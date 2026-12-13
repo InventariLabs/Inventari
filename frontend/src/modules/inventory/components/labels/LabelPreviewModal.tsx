@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { LabelPool } from "@/types";
 import { Button } from "@/components/ui/Button";
-import { Sheet } from "@/components/ui/Sheet";
+import { Sheet, SheetFooter } from "@/components/ui/Sheet";
 import { useLabelSheetPreview } from "@/modules/inventory/hooks/useLabelSheetPreview";
 import { LabelSettingsSidebar } from "./LabelSettingsSidebar";
 import { SendToPrinterButton } from "@/modules/shared/components/SendToPrinterButton";
@@ -135,8 +135,11 @@ export function LabelPreviewModal({
 
         {/* Preview area — the PNG the download produces, at the size the
             label really is. Drawing a second composition here is what let
-            the two drift apart in the first place. */}
-        <div className="flex-1 p-4 md:p-8 bg-surface-raised md:overflow-auto">
+            the two drift apart in the first place.
+
+            On a phone it stands above the settings: under them it was below
+            the fold, and a change of size or content showed nothing. */}
+        <div className="order-first md:order-none shrink-0 md:shrink md:flex-1 p-4 md:p-8 bg-surface-raised md:overflow-auto">
           <div className="flex flex-col items-center gap-3">
             {sheet.failed ? (
               <p className="text-sm text-on-muted py-10">
@@ -217,7 +220,7 @@ export function LabelPreviewModal({
                 )}
               </div>
             )}
-            <span className="px-3 py-1 bg-gray-900 text-white text-[10px] font-medium rounded-full uppercase tracking-tighter">
+            <span className="px-3 py-1 bg-gray-900 text-white text-[10px] font-medium rounded-full">
               {printSettings.width}mm × {printSettings.height}mm
               {printSettings.copiesPerLabel > 1 && (
                 <> · ×{printSettings.copiesPerLabel}</>
@@ -232,7 +235,7 @@ export function LabelPreviewModal({
         </div>
       </div>
 
-      <div className="p-4 pb-20 sm:pb-6 md:p-6 bg-surface-card border-t border-border flex flex-col-reverse sm:flex-row sm:justify-end gap-3 md:gap-4 shrink-0">
+      <SheetFooter className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
         <Button variant="ghost" onClick={onClose} className="w-full sm:w-auto">
           {t("common:actions.close")}
         </Button>
@@ -256,7 +259,7 @@ export function LabelPreviewModal({
           <Download size={20} />
           <span>{t("previewModal.downloadBatch", { count: totalCount })}</span>
         </Button>
-      </div>
+      </SheetFooter>
     </Sheet>
   );
 }

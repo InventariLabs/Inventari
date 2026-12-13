@@ -31,7 +31,12 @@ export default function AppToaster() {
       position="top-right"
       style={{ top: 72 }}
       closeButton
-      toastOptions={{ closeButtonAriaLabel: t("a11y.closeToast") }}
+      // An action with a long label drops under the message instead of
+      // squeezing it into a narrow column.
+      toastOptions={{
+        closeButtonAriaLabel: t("a11y.closeToast"),
+        classNames: { toast: "!flex-wrap", content: "!flex-[1_1_12rem]" },
+      }}
       containerAriaLabel={t("a11y.toastsRegion")}
       duration={SUCCESS_TOAST_DURATION_MS}
     />

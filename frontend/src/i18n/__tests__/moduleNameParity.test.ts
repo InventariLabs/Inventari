@@ -257,6 +257,8 @@ describe("module name parity", () => {
       // The identifier was taken from the agreed English label ("Rentals",
       // pl "Wypożyczenia"), so the two legitimately coincide.
       "rentals",
+      // Likewise: "Sales" is the agreed English label of the `sales` module.
+      "sales",
     ]);
     const problems: string[] = [];
     for (const name of backendModules) {

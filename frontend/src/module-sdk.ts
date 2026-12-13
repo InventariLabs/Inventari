@@ -80,6 +80,9 @@ export { ATTACHMENT_FILE_ACCEPT } from "@/utils/fileValidation";
 // picker names it.
 export { storageLeafLabel } from "@/utils/storageLeafOption";
 export { effectiveExpiry } from "@/utils/effectiveExpiry";
+// A picked picture made ready to upload: refused by the same sentence on every
+// screen when the server cannot read its format, shrunk in the browser when it can.
+export { prepareImageUpload } from "@/lib/imageUtils";
 // Handing a generated or downloaded file to the browser as a named download.
 export { downloadBlob } from "@/utils/helpers";
 
@@ -157,7 +160,11 @@ export {
 
 // The partner role sets, so a supplier field and the server's validation name
 // the same partners.
-export { PARTNER_TYPES, SUPPLIER_ROLE_TYPES } from "@/hooks/partnerRoles";
+export {
+  CUSTOMER_ROLE_TYPES,
+  PARTNER_TYPES,
+  SUPPLIER_ROLE_TYPES,
+} from "@/hooks/partnerRoles";
 // The partner field of a form: a page of partners looked up as the reader types.
 export { usePartnerPicker } from "@/hooks/usePartnerPicker";
 // A quantity with its unit, in the reader's language.
@@ -177,7 +184,7 @@ export { Button, buttonVariants } from "@/components/ui/Button";
 export { Checkbox } from "@/components/ui/Checkbox";
 export { Input } from "@/components/ui/Input";
 // The one look a field label has, for a control that places its own label.
-export { FIELD_LABEL_CLASS } from "@/components/ui/fieldLabel";
+export { FIELD_LABEL_CLASS, RequiredStar } from "@/components/ui/fieldLabel";
 export { NativeSelect } from "@/components/ui/NativeSelect";
 // A record chosen from a page looked up as the reader types, with the last
 // row opening the form for one that does not exist yet; its chosen name wraps
@@ -288,13 +295,14 @@ export { DateInput } from "@/components/ui/DateInput";
 // A row of chips or a wide grid that scrolls inside its own box on a phone.
 export { ScrollRow } from "@/components/ui/ScrollRow";
 export { useOrganizationTimezone } from "@/hooks/useOrganizationTimezone";
+export { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 // A category as the reader's language names it, keyed by its catalogue code.
 export { categoryLabel } from "@/lib/i18nHelpers";
 export { formatDateTime, formatDateInZone } from "@/utils/formatters";
 // A record page tells a failed read from a record that is not there, and a
 // failed read offers a retry; a missing one sends the reader back.
 export { RecordNotFound } from "@/components/ui/RecordNotFound";
-export { QueryError } from "@/components/ui/QueryResult";
+export { QueryError, InlineQueryError } from "@/components/ui/QueryResult";
 export { isNotFoundError } from "@/lib/errors";
 export { default as LoadingSpinner } from "@/components/LoadingSpinner";
 // The organization's clock, for a form that asks a day and a time and must

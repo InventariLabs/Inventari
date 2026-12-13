@@ -43,11 +43,12 @@ function StripLink({ href, children }: { href: string; children: ReactNode }) {
 
 /**
  * The public demo, said once above every screen: what the visitor is in, how
- * long it lasts, where its mail lands, the sheet of labels the visitor
- * prints and scans, the way to a fresh copy, and where to ask a question or
- * name what is missing. The strip sits above the welcome and above the
- * warehouse alike, so the sheet is one click away from either, in focus mode
- * included — which is what makes it a way in rather than a place to find.
+ * long it lasts, where its mail lands, that a product already at hand can be
+ * scanned with the phone, the sheet of labels the visitor prints and scans,
+ * the way to a fresh copy, and where to ask a question or name what is
+ * missing. The strip sits above the welcome and above the warehouse alike, so
+ * the sheet is one click away from either, in focus mode included — which is
+ * what makes it a way in rather than a place to find.
  *
  * Starting over takes a new organization off the pool and loads the app
  * again on it — a full load rather than a route change, so nothing cached in
@@ -61,9 +62,9 @@ export function DemoSandboxNotice() {
   const [isStarting, setIsStarting] = useState(false);
   const [failure, setFailure] = useState<DemoSandboxFailure | null>(null);
   const [labelSheet, setLabelSheet] = useState(false);
-  // On a phone the strip is three short lines — a sentence, the actions and
-  // the two ways to write to us — and every further line pushes the screen
-  // below it down an 844px viewport.
+  // On a phone the strip is short lines — a sentence and the scan invitation,
+  // the actions, and the two ways to write to us — and every further line
+  // pushes the screen below it down an 844px viewport.
   const isPhone = useMediaQuery("(max-width: 639px)");
 
   if (!initStatus?.is_demo) return null;
@@ -100,10 +101,13 @@ export function DemoSandboxNotice() {
         {failure ? (
           <DemoSandboxFailureText failure={failure} />
         ) : isPhone ? (
-          t("demo.noticeShort")
+          <>
+            {t("demo.noticeShort")} {t("demo.scanHint")}
+          </>
         ) : (
           <>
-            {t("demo.notice")} {demoInboxUrl && t("demo.inboxNotice")}
+            {t("demo.notice")} {t("demo.scanHint")}{" "}
+            {demoInboxUrl && t("demo.inboxNotice")}
           </>
         )}
       </p>

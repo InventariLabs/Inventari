@@ -1,0 +1,61 @@
+import { lazy } from "react";
+import { Receipt } from "lucide-react";
+import { moduleRegistry, slotComponent } from "@/module-sdk";
+
+import { PartnerSales } from "./components/PartnerSales";
+import { SALES_VIEWS } from "./lib/views";
+
+const StartPage = lazy(() => import("./pages/StartPage"));
+const OrdersPage = lazy(() => import("./pages/OrdersPage"));
+const NewOrderPage = lazy(() => import("./pages/NewOrderPage"));
+const OrderDetailPage = lazy(() => import("./pages/OrderDetailPage"));
+const PricesPage = lazy(() => import("./pages/PricesPage"));
+const ImportPage = lazy(() => import("./pages/ImportPage"));
+const GuidePage = lazy(() => import("./pages/GuidePage"));
+
+moduleRegistry.register({
+  name: "sales",
+  launcher: {
+    displayName: "sales:navigation.title",
+    description: "sales:description",
+    icon: Receipt,
+    category: "business",
+    order: 20,
+  },
+  moduleNav: {
+    basePath: "/sales",
+    // The phone's bottom bar keeps the module's one entry; the other views are
+    // reached there through the row the pages draw (`SalesTabs`).
+    items: SALES_VIEWS.map((view, index) => ({
+      path: view.to,
+      icon: view.icon,
+      labelKey: `sales:${view.key}`,
+      titleKey: "sales:title",
+      order: (index + 1) * 10,
+      mobileBar: index === 0,
+      showOnMobile: index === 0,
+    })),
+  },
+  routes: [
+    { path: "/sales", component: StartPage },
+    { path: "/sales/orders", component: OrdersPage },
+    { path: "/sales/orders/new", component: NewOrderPage },
+    { path: "/sales/orders/:id", component: OrderDetailPage },
+    { path: "/sales/prices", component: PricesPage },
+    { path: "/sales/import", component: ImportPage },
+    { path: "/sales/guide", component: GuidePage },
+  ],
+  slots: [
+    {
+      slot: "partner_tab",
+      component: slotComponent(PartnerSales),
+      priority: 30,
+      tab: {
+        key: "sales",
+        label: "sales:navigation.title",
+        icon: Receipt,
+        permission: "sales:read",
+      },
+    },
+  ],
+});

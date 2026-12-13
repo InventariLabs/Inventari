@@ -55,7 +55,9 @@
       "item_history": "Registro histórico",
       "opening_balance": "Saldo inicial",
       "recipe_picking": "Cocina",
-      "location_relocation": "Trasladado con la ubicación"
+      "location_relocation": "Trasladado con la ubicación",
+      "item_deletion": "Eliminación",
+      "item_restore": "Restauración"
     },
     "filters": {
       "location": "Ubicación",
@@ -198,7 +200,13 @@
     },
     "statusChanged": "Lote marcado como {{status}}",
     "reasonDialog": {
-      "title": "¿Marcar el lote {{name}} como {{status}}?",
+      "title": {
+        "active": "¿Marcar el lote {{name}} como activo?",
+        "quarantined": "¿Poner el lote {{name}} en cuarentena?",
+        "held": "¿Marcar el lote {{name}} como retenido?",
+        "expired": "¿Marcar el lote {{name}} como caducado?",
+        "recalled": "¿Marcar el lote {{name}} como retirado?"
+      },
       "message": "El motivo queda con el lote y se muestra junto a su estado.",
       "label": "Por qué",
       "placeholder": "Aviso del proveedor 41/26 — vidrio en el tarro 12",

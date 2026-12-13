@@ -28,6 +28,7 @@ import {
   getCategoryLabel,
   getEquipmentMeta,
   getFieldLabel,
+  isBuiltInCategory,
 } from "@/modules/equipment/components/assetUtils";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import { useAllCategories } from "@/modules/shared/hooks/useCategories";
@@ -431,7 +432,11 @@ export function InfoTab({
                 <InfoRow
                   key={f.key}
                   icon={<Wrench size={14} />}
-                  label={getFieldLabel(t, f)}
+                  label={getFieldLabel(
+                    t,
+                    f,
+                    category ? isBuiltInCategory(category) : true,
+                  )}
                   value={display}
                 />
               );

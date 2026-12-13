@@ -229,6 +229,16 @@ describe("DocumentsPage", () => {
     } as unknown as ReturnType<typeof documentsHooks.useDocuments>);
   });
 
+  it("says why a listed value is in another money than the organization's", async () => {
+    serveRows([buildRow({ currency: "USD", total_gross: "200.00" })]);
+
+    await renderWithHeader(<DocumentsPage />);
+
+    expect(
+      await screen.findByText(/Amounts in USD stay in the currency/),
+    ).toBeInTheDocument();
+  });
+
   it("renders empty state and header create actions", async () => {
     const user = userEvent.setup();
 

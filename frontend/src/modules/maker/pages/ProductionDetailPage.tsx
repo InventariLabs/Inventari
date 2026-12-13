@@ -274,6 +274,7 @@ export default function ProductionDetailPage() {
         returned={order.status === "CANCELLED" && completedLines.length > 0}
         shortages={shortages}
         shortageCount={order.shortage_count}
+        totalCost={order.total_cost}
       />
 
       {order.cancel_reason && (
@@ -304,11 +305,9 @@ export default function ProductionDetailPage() {
             variant="outline"
             size="sm"
             leftIcon={<ExternalLink size={14} />}
-            // `/items/:id` is a redirect alias that lands on the list with the
-            // item opened; address that destination directly.
             onClick={() =>
               navigate(
-                `/inventory/items?open=${encodeURIComponent(order.produced_item_id!)}`,
+                `/inventory/items/${encodeURIComponent(order.produced_item_id!)}`,
               )
             }
             data-testid="maker-detail-produced-item-link"

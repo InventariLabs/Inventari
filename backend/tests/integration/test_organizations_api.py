@@ -443,6 +443,9 @@ class TestOrganizationLogo:
         )
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.json()['detail']['message'] == (
+            'Only image files are allowed (jpg, png, gif, webp)'
+        )
 
 
 @pytest.mark.integration

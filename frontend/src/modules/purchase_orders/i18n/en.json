@@ -10,7 +10,10 @@
     "templates": "Templates",
     "settings": "Settings",
     "pricelist": "Supplier prices",
-    "reorderRules": "Reorder rules"
+    "reorderRules": "Reorder rules",
+    "purchaseOrdersShort": "Orders",
+    "pricelistShort": "Supplier prices",
+    "reorderRulesShort": "Reorder rules"
   },
   "createOrder": "Create order",
   "guardName": "The order form",
@@ -82,7 +85,7 @@
     "selectPartner": "Select supplier…",
     "searchPartner": "Search suppliers…",
     "noPartnersFound": "No suppliers found",
-    "createNewPartner": "+ Create new partner",
+    "createNewPartner": "Create new partner",
     "scheduledDate": "Scheduled date",
     "currency": "Currency",
     "currencyPlaceholder": "Select currency",

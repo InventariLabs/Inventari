@@ -79,7 +79,7 @@
     "title": "New batch",
     "subtitle": "Record a batch you made, or plan one. What it takes, what is short and what it costs show beside the form before you save.",
     "productLabel": "What are you making?",
-    "searchPlaceholder": "Search by name, SKU or barcode…",
+    "searchPlaceholder": "Name, SKU or barcode…",
     "change": "Change",
     "qtyLabel": "How much to make?",
     "storageLabel": "To location",
@@ -121,7 +121,6 @@
     "submitPlanned": "Plan the batch",
     "successMade": "Production recorded",
     "needs": {
-      "pick": "Pick a product, how much and where it goes to see what the batch takes.",
       "loading": "Checking stock…",
       "headingMade": "Comes off stock",
       "headingPlanned": "Will be needed",
@@ -234,6 +233,7 @@
       "qty": "Consumed qty",
       "unitCost": "Price",
       "lineCost": "Cost",
+      "otherCosts": "Labour and fixed costs",
       "unknownLocation": "Unknown location",
       "qtyLabel": "Qty per batch",
       "yieldLabel": "Yield loss %",
@@ -241,7 +241,7 @@
       "saveFailed": "Failed to update the ingredient",
       "shortLabel": "short",
       "unmeasurableShort": "short — units cannot be compared with stock",
-      "shortfall": "{{quantity}} not in the records — due a count",
+      "shortfall": "{{quantity}} more was used than was on hand — count it to correct the stock",
       "estimated": "planned {{amount}}",
       "priceEffect": "from price {{amount}}",
       "qtyEffect": "from quantity {{amount}}"
@@ -290,6 +290,12 @@
       "editReferencePrice": "Edit the sale price",
       "referencePriceSaved": "Sale price saved",
       "referencePriceSaveFailed": "Failed to save the sale price",
+      "shopPrice": "Shop price",
+      "editShopPrice": "Edit the shop price",
+      "shopPriceSaved": "Shop price saved",
+      "shopPriceSaveFailed": "Failed to save the shop price",
+      "salePriceHint": "What you sell 1 {{unit}} for. The margin is worked out from it.",
+      "shopPriceHint": "What 1 {{unit}} costs in a shop. The savings are worked out from it.",
       "kind": {
         "LABOR": "Labor",
         "PACKAGING": "Packaging",
@@ -372,7 +378,7 @@
     "adding": "Adding…",
     "childPlaceholder": "Search ingredient…",
     "treeToggle": "Recipes inside recipes",
-    "treeHint": "Shows a recipe nested inside another and lets you move an ingredient under another one. Useful only when an ingredient has a recipe of its own.",
+    "treeHint": "A recipe can be nested inside another. This view shows what goes into ingredients made from their own recipe, and dragging one onto another moves it into that ingredient's recipe. Worth opening only when an ingredient has a recipe of its own.",
     "childClear": "Clear",
     "unitMustBeConvertible": "Only units that go with {{unit}} are offered."
   },
@@ -522,7 +528,9 @@
     "estimateCostIncomplete_other": "{{count}} ingredients in this estimate have no purchase cost recorded.",
     "unitCostOverproduced": "The last batch made more than it planned; this cost is spread over output the ingredients did not grow with.",
     "unitCostMissingPrices_one": "No price for 1 ingredient",
-    "unitCostMissingPrices_other": "No price for {{count}} ingredients"
+    "unitCostMissingPrices_other": "No price for {{count}} ingredients",
+    "unitCostMissingStockPrices_one": "No price on the stock used for 1 ingredient",
+    "unitCostMissingStockPrices_other": "No price on the stock used for {{count}} ingredients"
   },
   "settings": {
     "title": "Production settings",
@@ -679,7 +687,8 @@
       "description": "What is still to come out of the batch is added to stock now, and the batch closes at what it cost."
     },
     "finishQty": "How much the whole batch made",
-    "finishQtyHint": "Weigh or count what the whole batch made.",
+    "finishQtyHint": "Weigh or count what the whole batch made; the plan was {{planned}}.",
+    "finishQtyEstimated": "Weigh or count what the whole batch made; the estimate was {{planned}}.",
     "finishDay": "Day it finished",
     "finishSuccess": "Batch finished",
     "finishFailed": "Could not finish the batch",
@@ -775,7 +784,6 @@
     "costs": "Costs",
     "materialCost": "Ingredients",
     "totalCost": "Total",
-    "estimatedCost": "Recipe estimate",
     "unitCost": "Per unit",
     "whoAndWhen": "Who and when",
     "plannedBy": "Planned",

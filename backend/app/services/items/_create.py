@@ -29,7 +29,7 @@ from app.models.storage_location import StorageLocation
 from app.models.uom import Uom
 from app.schemas._common import keyed_by_column
 from app.schemas.item import ItemCreate, _take_unit_confirmation
-from app.services.audit_service import log_action_async
+from app.services.audit_service import log_action_async, quantity_unit_of
 
 from ._loaded import read_back_a_new_record, settle_category
 from ._module_owner import resolve_module_owner
@@ -621,6 +621,7 @@ async def create_item_async(
             'barcode': item.barcode,
             'sku': template.sku,
             'quantity': quantise(item.quantity or Decimal('0'), 3),
+            **quantity_unit_of(item),
             'storage_location_id': str(item.storage_location_id)
             if item.storage_location_id
             else None,

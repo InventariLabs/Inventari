@@ -481,6 +481,19 @@ describe("DocumentsTodoPage", () => {
     expect(screen.getByText("Ann")).toBeInTheDocument();
   });
 
+  it("lets a long holder's name read whole without squeezing the sentence", () => {
+    // jsdom has no layout, so the classes are what is checkable here.
+    answer(queue([task({ assignee_id: "user-ann", assignee_name: "Ann" })]));
+    render(<DocumentsTodoPage />);
+
+    const select = screen.getByRole("combobox", { name: /Give to someone/ });
+    expect(select.parentElement?.parentElement).toHaveClass("sm:max-w-96");
+    const sentence = screen
+      .getByTestId("work-item")
+      .querySelector(".flex-1.min-w-0");
+    expect(sentence).toHaveClass("basis-56");
+  });
+
   it("leaves the task with nobody when a desktop opens it", async () => {
     answer(queue([task({ assignee_id: null })]));
     render(<DocumentsTodoPage />);
@@ -577,6 +590,11 @@ describe("DocumentsTodoPage", () => {
     expect(screen.getByRole("link", { name: /To approve/ })).toHaveAttribute(
       "href",
       "/warehouse/approvals",
+    );
+    // As tall as the warehouse select that shares its row.
+    expect(screen.getByRole("link", { name: /To approve/ })).toHaveClass(
+      "h-11",
+      "md:h-10",
     );
   });
 
@@ -1297,6 +1315,18 @@ describe("DocumentsTodoPage", () => {
     for (const name of [/Receive goods/, /Issue goods/, /Move/, "Count"]) {
       expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
     }
+  });
+
+  it("asks a read-only account to choose nothing", () => {
+    rights.write = false;
+    answer(queue([task()]));
+    render(<DocumentsTodoPage />);
+
+    const header = headerStub.setHeader.mock.calls.at(-1)?.[0];
+    expect(header?.title).toBe("Work today");
+    expect(header?.subtitle).toBe(
+      "What is waiting and what has happened today.",
+    );
   });
 
   it("offers a read-only account no way to act on documents, assign or add", () => {

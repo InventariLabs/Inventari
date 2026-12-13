@@ -177,3 +177,18 @@ describe("BulkAddPanel — what reaches the create call", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("BulkAddPanel — why it cannot create yet", () => {
+  it("says a serial number is missing until there is one", async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    const reason = "Add at least one serial number to create assets.";
+    const create = screen.getByRole("button", { name: "Create 0 assets" });
+    expect(create).toBeDisabled();
+    expect(create).toHaveAccessibleDescription(reason);
+
+    await user.type(screen.getByLabelText("Serial numbers"), "SN-1");
+
+    expect(screen.queryByText(reason)).not.toBeInTheDocument();
+  });
+});

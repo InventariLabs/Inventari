@@ -87,6 +87,31 @@ class TestOneShapeForOneNumber:
         (snapshot,) = await _snapshots(db, async_test_item.id)
         assert snapshot['after']['purchase_price'] == '19.99'
 
+    async def test_a_new_price_says_its_currency(
+        self, real_async_db_session, async_test_item, async_test_user
+    ):
+        """An amount reads as money only beside its currency, and an edit of
+        the price alone does not move the currency."""
+        db = real_async_db_session
+        for price in ('5.00', '7.50'):
+            await update_item(
+                db,
+                async_test_item,
+                ItemUpdate(purchase_price=Decimal(price)),
+                async_test_user,
+            )
+            await db.flush()
+
+        (repriced,) = [
+            snapshot
+            for snapshot in await _snapshots(db, async_test_item.id)
+            if snapshot['fields'] == ['purchase_price']
+        ]
+        currency = async_test_item.currency
+        assert currency
+        assert repriced['before']['currency'] == currency
+        assert repriced['after']['currency'] == currency
+
     async def test_a_form_that_posts_the_same_quantity_differently_is_no_change(
         self, real_async_db_session, async_test_item, async_test_user
     ):

@@ -223,7 +223,7 @@ async def _compute_fleet_valuation_async(
     unpriced_count = 0
     foreign_currency_count = 0
     no_status_assets: list[ValuationAssetWithoutStatus] = []
-    by_category: dict[str, dict[str, Any]] = {}
+    by_category: dict[str | None, dict[str, Any]] = {}
 
     for item in all_items:
         eq_meta = (item.meta_data or {}).get('equipment', {})
@@ -285,7 +285,8 @@ async def _compute_fleet_valuation_async(
             total_book += val['book_value']
             total_depreciation += purchase_price - val['book_value']
 
-        cat_name = getattr(item.category, 'name', None) or 'Unknown'
+        # No name for no category: the word for it is the reader's, not ours.
+        cat_name = getattr(item.category, 'name', None)
         cat_code = getattr(item.category, 'code', None)
         if cat_name not in by_category:
             by_category[cat_name] = {

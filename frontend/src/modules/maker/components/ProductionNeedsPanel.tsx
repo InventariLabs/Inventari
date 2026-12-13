@@ -31,6 +31,8 @@ interface ProductionNeedsPanelProps {
   outputProduct: ProductOption | null;
   /** The product has no recipe: known as soon as it is chosen. */
   noRecipe?: boolean;
+  /** What the form still needs before it names a run, one sentence each. */
+  requirements: string[];
 }
 
 type Ingredient = NonNullable<ProductionPreviewResponse["ingredients"]>[number];
@@ -57,6 +59,7 @@ export function ProductionNeedsPanel({
   error,
   outputProduct,
   noRecipe = false,
+  requirements,
 }: ProductionNeedsPanelProps) {
   const { t } = useTranslation("maker");
 
@@ -67,7 +70,11 @@ export function ProductionNeedsPanel({
   }
   if (payload === null) {
     return (
-      <p className="text-sm text-on-secondary">{t("create.needs.pick")}</p>
+      <div className="text-sm text-on-secondary space-y-1">
+        {requirements.map((requirement) => (
+          <p key={requirement}>{requirement}</p>
+        ))}
+      </div>
     );
   }
   if (error) {

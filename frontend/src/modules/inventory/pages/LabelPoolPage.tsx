@@ -13,7 +13,7 @@ import {
 } from "@/modules/shared/hooks/useLabels";
 import { toast } from "sonner";
 import { useSettingsStore } from "@/store/settingsStore";
-import { useConfirm } from "@/hooks/useConfirm";
+import { useConfirmDialog } from "@/hooks/useConfirm";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { LabelCard } from "@/modules/inventory/components/labels/LabelCard";
 import {
@@ -72,7 +72,7 @@ export default function LabelPoolPage() {
   // Core labels API, which asks for `items:write` on every mutating route.
   // Exporting a sheet is a GET there and stays open to a reader.
   const canWrite = useCanWrite("items");
-  const { confirm, confirmDialogProps } = useConfirm();
+  const { dialogState, showConfirm, closeDialog } = useConfirmDialog();
   const statusTabs = useLabelStatusTabs();
   const {
     publicUrl,
@@ -222,30 +222,28 @@ export default function LabelPoolPage() {
     [labels],
   );
 
+  // The dialog waits for the request: a refused delete keeps the question on
+  // screen with the server's reason.
   const handleDeleteLabel = useCallback(
-    async (id: string, e: React.MouseEvent) => {
+    (id: string, e: React.MouseEvent) => {
       e.stopPropagation();
-      if (
-        await confirm({
-          title: t("common:actions.delete"),
-          message: t("labels:deleteOne", { code: codeOf(labels, id) }),
-          variant: "danger",
-          confirmLabel: t("common:actions.delete"),
-        })
-      ) {
-        deleteMutation.mutate(id, {
-          onSuccess: (_, deletedId) => {
-            setSelectedById((prev) => {
-              const next = new Map(prev);
-              next.delete(deletedId);
-              return next;
-            });
-            toast.success(t("labelDeleted"));
-          },
-        });
-      }
+      void showConfirm({
+        title: t("common:actions.delete"),
+        message: t("labels:deleteOne", { code: codeOf(labels, id) }),
+        variant: "danger",
+        confirmText: t("common:actions.delete"),
+        onConfirm: async () => {
+          await deleteMutation.mutateAsync(id);
+          setSelectedById((prev) => {
+            const next = new Map(prev);
+            next.delete(id);
+            return next;
+          });
+          toast.success(t("labelDeleted"));
+        },
+      });
     },
-    [confirm, deleteMutation, labels, t],
+    [showConfirm, deleteMutation, labels, t],
   );
 
   // The description belongs to the label the preview opens on. Seed it when
@@ -307,7 +305,7 @@ export default function LabelPoolPage() {
           selectedIds={selectedIds}
           bulkDeleteMutation={bulkDeleteMutation}
           onClearSelection={() => setSelectedIds([])}
-          onDeleteSelected={async () => {
+          onDeleteSelected={() => {
             const chosen = selectedLabels;
             const deletable = chosen.filter((label) => !label.is_assigned);
             // A label on an archived product is still assigned, so it stays
@@ -356,51 +354,49 @@ export default function LabelPoolPage() {
             ]
               .filter(Boolean)
               .join(" ");
-            if (
-              await confirm({
-                title: t("common:actions.delete"),
-                message:
-                  t("labels:deleteMany", { count: deletable.length }) +
-                  (skipped ? ` ${skipped}` : ""),
-                variant: "danger",
-                confirmLabel: t("common:actions.delete"),
-              })
-            ) {
-              bulkDeleteMutation.mutate(
-                deletable.map((label) => label.id),
-                {
-                  onSuccess: ({ deleted, failed }) => {
-                    setSelectedById((prev) => {
-                      const next = new Map(prev);
-                      for (const id of deleted) next.delete(id);
-                      return next;
-                    });
-                    if (failed.length === 0) {
-                      toast.success(t("labelDeleted"));
-                      return;
-                    }
-                    const details = failed
-                      .map(({ id, error }) => {
-                        const code =
-                          chosen.find((label) => label.id === id)?.short_code ??
-                          id;
-                        return `${code}: ${extractApiError(
-                          error,
-                          t("common:errors.actionFailed"),
-                        )}`;
-                      })
-                      .join("; ");
-                    toast.error(
-                      t("labels:bulkDeleteResult", {
-                        deleted: deleted.length,
-                        failed: failed.length,
-                        details,
-                      }),
-                    );
+            void showConfirm({
+              title: t("common:actions.delete"),
+              message:
+                t("labels:deleteMany", { count: deletable.length }) +
+                (skipped ? ` ${skipped}` : ""),
+              variant: "danger",
+              confirmText: t("common:actions.delete"),
+              onConfirm: () =>
+                bulkDeleteMutation.mutate(
+                  deletable.map((label) => label.id),
+                  {
+                    onSuccess: ({ deleted, failed }) => {
+                      setSelectedById((prev) => {
+                        const next = new Map(prev);
+                        for (const id of deleted) next.delete(id);
+                        return next;
+                      });
+                      if (failed.length === 0) {
+                        toast.success(t("labelDeleted"));
+                        return;
+                      }
+                      const details = failed
+                        .map(({ id, error }) => {
+                          const code =
+                            chosen.find((label) => label.id === id)
+                              ?.short_code ?? id;
+                          return `${code}: ${extractApiError(
+                            error,
+                            t("common:errors.actionFailed"),
+                          )}`;
+                        })
+                        .join("; ");
+                      toast.error(
+                        t("labels:bulkDeleteResult", {
+                          deleted: deleted.length,
+                          failed: failed.length,
+                          details,
+                        }),
+                      );
+                    },
                   },
-                },
-              );
-            }
+                ),
+            });
           }}
           onPreviewSelected={() => openPreview(selectedIds)}
           t={t}
@@ -568,7 +564,15 @@ export default function LabelPoolPage() {
         onDownload={handleDownloadPreview}
       />
 
-      <ConfirmDialog {...confirmDialogProps} />
+      <ConfirmDialog
+        open={dialogState.isOpen}
+        title={dialogState.title}
+        message={dialogState.message}
+        confirmLabel={dialogState.confirmText}
+        variant={dialogState.variant}
+        onConfirm={dialogState.onConfirm}
+        onCancel={closeDialog}
+      />
     </div>
   );
 }

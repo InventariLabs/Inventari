@@ -96,7 +96,10 @@ class DocumentProfileUpdate(BaseModel):
     @model_validator(mode='after')
     def validate_type_labels(self) -> DocumentProfileUpdate:
         if self.type_labels is not None:
-            allowed_keys = {doc_type.value for doc_type in DocumentType}
+            # ``SO`` is the sales module's order: it numbers through the same
+            # register and takes its label from the same table (``ZK`` in the
+            # Polish preset, ``SO`` where the table names nothing).
+            allowed_keys = {doc_type.value for doc_type in DocumentType} | {'SO'}
             for key in self.type_labels:
                 if key not in allowed_keys:
                     raise ValueError(

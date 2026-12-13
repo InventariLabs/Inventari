@@ -16,6 +16,7 @@ import {
   extractApiError,
   makeTDynamic,
   useCanWrite,
+  useHasPermission,
   useModulePageHeader,
 } from "@/module-sdk";
 import {
@@ -63,6 +64,7 @@ export default function WidgetsPage() {
    * nothing.
    */
   const canWrite = useCanWrite("example_widgets");
+  const canRead = useHasPermission("example_widgets:read");
   const widgets = useWidgets();
   const createWidget = useCreateWidget();
   const updateWidget = useUpdateWidget();
@@ -165,30 +167,34 @@ export default function WidgetsPage() {
       )}
 
       {/* Widget list — QueryResult carries the spinner and the retry, so the
-          module has a loading and an error state without writing either. */}
-      <QueryResult query={widgets}>
-        {({ items }) =>
-          items.length === 0 ? (
-            <p className="text-on-muted text-center py-8">
-              {t("messages.empty")}
-            </p>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {items.map((widget) => (
-                <WidgetCard
-                  key={widget.id}
-                  widget={widget}
-                  canWrite={canWrite}
-                  onUpdate={(patch) =>
-                    updateWidget.mutate({ id: widget.id, data: patch })
-                  }
-                  onDelete={() => setPendingDelete(widget)}
-                />
-              ))}
-            </div>
-          )
-        }
-      </QueryResult>
+          module has a loading and an error state without writing either.
+          Without the read permission the notice above has already said why
+          there is no list. */}
+      {canRead && (
+        <QueryResult query={widgets}>
+          {({ items }) =>
+            items.length === 0 ? (
+              <p className="text-on-muted text-center py-8">
+                {t("messages.empty")}
+              </p>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {items.map((widget) => (
+                  <WidgetCard
+                    key={widget.id}
+                    widget={widget}
+                    canWrite={canWrite}
+                    onUpdate={(patch) =>
+                      updateWidget.mutate({ id: widget.id, data: patch })
+                    }
+                    onDelete={() => setPendingDelete(widget)}
+                  />
+                ))}
+              </div>
+            )
+          }
+        </QueryResult>
+      )}
 
       <ConfirmDialog
         open={pendingDelete !== null}

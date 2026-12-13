@@ -102,6 +102,15 @@ async def get_storages(
             'actually stand in.'
         ),
     ),
+    include_universal: bool = Query(
+        False,
+        description=(
+            'With module_scope, also list the untagged (universal) locations: '
+            'the places every module shares, such as the main warehouse. A '
+            'module picker needs them where a record must be moved onto a '
+            'shelf a warehouse document can take from.'
+        ),
+    ),
     q: str | None = Query(
         None,
         max_length=100,
@@ -179,6 +188,7 @@ async def get_storages(
         context_tag=context_tag,
         claimed_tags=claimed_tags,
         module_scope=module_scope,
+        include_universal=include_universal,
         include_archived=include_archived,
         query=q,
         ids=ids,

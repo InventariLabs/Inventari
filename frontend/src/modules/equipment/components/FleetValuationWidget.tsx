@@ -139,14 +139,16 @@ export function FleetValuationWidget() {
                 <tbody>
                   {val.by_category.map((cat) => (
                     <tr
-                      key={cat.category_name}
+                      key={cat.category_name ?? ""}
                       className="border-b border-border/50 last:border-0"
                     >
                       <td className="py-1.5 pl-0 pr-1 sm:pr-2 text-on break-words hyphens-auto">
-                        {getCategoryLabel(t, {
-                          code: cat.category_code,
-                          name: cat.category_name,
-                        })}
+                        {cat.category_name
+                          ? getCategoryLabel(t, {
+                              code: cat.category_code,
+                              name: cat.category_name,
+                            })
+                          : t("dashboard.fleet.uncategorised")}
                       </td>
                       <td className="py-1.5 px-1 sm:px-2 text-right text-on-secondary tabular-nums">
                         {cat.asset_count}

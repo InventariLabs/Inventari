@@ -1,0 +1,433 @@
+{
+  "title": "Verkauf",
+  "description": "Angebote und Aufträge, die die Ware über einen Lieferschein reservieren, Kundenpreise, Teillieferungen und Zahlungen.",
+  "navigation": {
+    "title": "Verkauf"
+  },
+  "permissions": {
+    "read": "Verkauf ansehen",
+    "readDesc": "Kann den Verkauf öffnen und Aufträge, Angebote und Preise lesen",
+    "write": "Aufträge erfassen",
+    "writeDesc": "Kann Angebote und Aufträge schreiben, bestätigen und Zahlungen erfassen",
+    "manage": "Preise verwalten",
+    "manageDesc": "Kann Basispreise, Preislisten und den Versandort ändern",
+    "margin": "Kosten und Marge sehen",
+    "marginDesc": "Sieht, was die Ware kostet und was ein Verkauf einbringt",
+    "invoicing": "Daten zur Fakturierung übergeben",
+    "invoicingDesc": "Kann lesen, was zur Rechnung bereitsteht, und die Rechnung zurückmelden"
+  },
+  "common": {
+    "cancel": "Abbrechen",
+    "edit": "Bearbeiten",
+    "remove": "Entfernen",
+    "save": "Speichern",
+    "search": "Suchen",
+    "noResults": "Nichts gefunden"
+  },
+  "tabs": {
+    "label": "Verkaufsansichten",
+    "start": "Start",
+    "orders": "Aufträge",
+    "prices": "Preise",
+    "import": "Import"
+  },
+  "state": {
+    "late": "Verspätet",
+    "offer": "Angebot",
+    "expired": "Angebot abgelaufen",
+    "awaiting": "Vom Kunden, zu bestätigen",
+    "confirmed": "Bestätigt",
+    "partly_shipped": "Teilweise geliefert",
+    "shipped": "Geliefert",
+    "closed_remainder": "Abgeschlossen, Rest nicht geliefert",
+    "cancelled": "Storniert"
+  },
+  "payment": {
+    "unpaid": "Unbezahlt",
+    "advance": "Anzahlung",
+    "partly_paid": "Teilweise bezahlt",
+    "paid": "Bezahlt",
+    "record": "Zahlung erfassen",
+    "sheetTitle": "Zahlung",
+    "amount": "Betrag",
+    "amountHint": "Eine Rückzahlung ist ein negativer Betrag.",
+    "paidOn": "Bezahlt am",
+    "method": "Zahlungsart",
+    "note": "Notiz",
+    "save": "Zahlung speichern"
+  },
+  "start": {
+    "guide": "So funktioniert es",
+    "import": "Aufträge importieren",
+    "newOrder": "Neuer Auftrag",
+    "late": "Verspätet",
+    "ready": "Versandbereit",
+    "waiting": "Warten auf Ware",
+    "goodsArrived": "Ware eingetroffen: {{arrived}}",
+    "owedNow": "Jetzt fällig",
+    "owedCustomers": "Aufträge: {{orders}}",
+    "nothingYet": "Noch keine Aufträge",
+    "nothingYetHint": "Schreiben Sie den ersten Auftrag oder das erste Angebot oder lesen Sie Aufträge aus einer Tabelle ein.",
+    "awaiting": "Von Kunden, zu bestätigen",
+    "awaitingHint": "Diese warten auf Sie; noch ist nichts für sie reserviert.",
+    "todo": "Zu erledigen",
+    "todoHint": "Was auf eine Person wartet, das Dringendste zuerst.",
+    "filter": "Anzeigen",
+    "filters": {
+      "all": "Alles",
+      "late": "Verspätet",
+      "waiting": "Warten auf Ware"
+    },
+    "owedTitle": "Jetzt zu zahlen",
+    "owedHint": "Gelieferter Wert abzüglich Zahlungen, je Kunde.",
+    "dueOn": "fällig {{date}}",
+    "recordPayment": "Zahlung erfassen",
+    "promised": "zugesagt für {{date}}"
+  },
+  "todo": {
+    "late": "{{who}}: zugesagter Termin überschritten",
+    "arrived": "{{who}}: die Ware ist da, reservieren Sie, was vorhanden ist",
+    "waiting": "{{who}}: wartet auf Ware",
+    "ready": "{{who}}: versandbereit",
+    "sent_back": "{{who}}: der Lieferschein kam aus der Genehmigung zurück",
+    "confirm": "{{who}}: ein Auftrag zu bestätigen",
+    "invoice_failed": "{{who}}: eine Rechnung wurde nicht erstellt"
+  },
+  "todoBadge": {
+    "late": "Verspätet",
+    "arrived": "Ware da",
+    "waiting": "Wartet",
+    "ready": "Bereit",
+    "sent_back": "Zurückgegeben",
+    "confirm": "Zu bestätigen",
+    "invoice_failed": "Rechnung fehlt"
+  },
+  "orders": {
+    "title": "Aufträge",
+    "search": "Suche nach Nummer, Kunde oder Kundenreferenz",
+    "status": "Status",
+    "all": "Alle Status",
+    "statuses": {
+      "OFFER": "Angebot",
+      "AWAITING": "Vom Kunden",
+      "CONFIRMED": "Bestätigt",
+      "CLOSED": "Abgeschlossen",
+      "CANCELLED": "Storniert"
+    },
+    "empty": "Kein Auftrag passt",
+    "emptyHint": "Ändern Sie die Suche oder den Status.",
+    "nothingYet": "Noch keine Aufträge",
+    "nothingYetHint": "Ein Auftrag beginnt hier, auf der Seite eines Partners oder in einer Tabelle.",
+    "origin": {
+      "imported": "Importiert",
+      "message": "Aus einer Nachricht",
+      "link": "Über den Kundenlink"
+    }
+  },
+  "new": {
+    "title": "Neuer Auftrag",
+    "customer": "Kunde",
+    "customerLabel": "Kunde",
+    "chooseCustomer": "Kunde wählen",
+    "searchCustomer": "Kunden suchen",
+    "noCustomer": "Kein solcher Kunde",
+    "enablePartnersNotice": "Das Modul Partner ist ausgeschaltet, daher gibt es keine Kunden zur Auswahl.",
+    "enablePartnersLink": "Partner aktivieren",
+    "promised": "Zugesagter Termin",
+    "reference": "Bestellnummer des Kunden",
+    "terms": "Zahlungsziel in Tagen",
+    "validUntil": "Angebot gültig bis",
+    "address": "Lieferadresse",
+    "note": "Notiz",
+    "currency": "Währung",
+    "currencyHint": "Leer lassen für die Währung der Organisation.",
+    "rate": "Kurs",
+    "lines": "Positionen",
+    "asLastTime": "Wie zuletzt",
+    "needLine": "Fügen Sie mindestens eine Position mit Menge hinzu.",
+    "needCustomer": "Wählen Sie zuerst den Kunden.",
+    "saveOffer": "Als Angebot speichern",
+    "saveAndConfirm": "Speichern und bestätigen",
+    "fromMessage": "Entwurf aus einer Nachricht. Prüfen Sie jede Position: Noch ist nichts gespeichert.",
+    "sender": "Die Nachricht ist von „{{name}}“ – prüfen Sie den Kunden.",
+    "fixLines": "Wählen Sie in jeder markierten Position Produkt und Menge oder entfernen Sie sie."
+  },
+  "lines": {
+    "product": "Produkt",
+    "chooseProduct": "Produkt wählen",
+    "searchProduct": "Name, SKU oder Barcode",
+    "noProduct": "Kein solches Produkt",
+    "serviceName": "Dienstleistung oder Gebühr",
+    "netPrice": "Nettopreis",
+    "quantity": "Menge",
+    "discount": "Rabatt %",
+    "addProduct": "Produkt hinzufügen",
+    "addService": "Dienstleistung hinzufügen",
+    "reserve": {
+      "full": "Reserviert",
+      "partial": "Teilweise reserviert",
+      "none": "Wartet auf Ware"
+    },
+    "source": {
+      "customer": "Kundenpreis",
+      "list_row": "Preisliste: {{name}}",
+      "list_rule": "Preisliste: {{name}}",
+      "base": "Basispreis",
+      "typed": "von Hand eingetragen"
+    },
+    "removeNamed": "Position {{name}} entfernen",
+    "editNamed": "Position {{name}} bearbeiten",
+    "searchFailed": "Die Suche ist fehlgeschlagen",
+    "needsPrice": "Dieser Kunde hat keinen Preis dafür — tragen Sie einen ein",
+    "priceOptional": "Leer lassen, um den heutigen Preis zu nehmen",
+    "written": "In der Nachricht: „{{written}}“",
+    "unmatched": "Keinem Produkt zugeordnet",
+    "noQuantity": "Keine Menge"
+  },
+  "lineSheet": {
+    "shippedHint": "{{shipped}} bereits geliefert: die Menge darf nicht darunter fallen.",
+    "priceBeforeDiscount": "Nettopreis vor Rabatt",
+    "priceHint": "Der Rabatt unten gilt für diesen Preis.",
+    "note": "Notiz zur Position"
+  },
+  "end": {
+    "cancelTitle": "Auftrag stornieren",
+    "cancelHint": "Was dafür reserviert ist, wird freigegeben. Was geliefert wurde, bleibt geliefert.",
+    "cancelSubmit": "Auftrag stornieren",
+    "closeTitle": "Auftrag abschließen",
+    "closeHint": "Der nicht gelieferte Rest wird fallen gelassen.",
+    "closeSubmit": "Auftrag abschließen",
+    "refuseTitle": "Auftrag ablehnen",
+    "refuseHint": "Der Grund bleibt beim Auftrag.",
+    "refuseSubmit": "Auftrag ablehnen",
+    "reason": "Grund"
+  },
+  "confirmSheet": {
+    "title": "Angebot bestätigen",
+    "expiredHint": "Dieses Angebot war gültig bis {{date}}. Tragen Sie ein neues Datum ein, um es zu bestätigen."
+  },
+  "detail": {
+    "addLines": "Positionen hinzufügen",
+    "editHeader": "Angaben bearbeiten",
+    "confirm": "Bestätigen",
+    "send": "Per E-Mail senden",
+    "goodsArrived": "Für wartende Positionen liegt Ware im Regal.",
+    "reserveNow": "Jetzt reservieren, was da ist",
+    "validUntil": "gültig bis {{date}}",
+    "endedBy": {
+      "seller": "Vom Verkäufer beendet am {{date}}",
+      "customer": "Vom Kunden zurückgezogen am {{date}}"
+    },
+    "lines": "Positionen",
+    "progress": "geliefert {{shipped}}, reserviert {{reserved}}",
+    "net": "Netto",
+    "tax": "Steuer",
+    "gross": "Brutto",
+    "payments": "Zahlungen",
+    "paymentsHint": "Jetzt fällig ist der gelieferte Wert abzüglich Zahlungen.",
+    "shippedValue": "Gelieferter Wert",
+    "paid": "Bezahlt",
+    "owedNow": "Jetzt fällig",
+    "balanceToReturn": "Zu erstatten",
+    "dueOn": "Fällig am",
+    "documents": "Lieferscheine (WZ)",
+    "details": "Angaben",
+    "currency": "Währung",
+    "termsDays_one": "{{count}} Tag",
+    "termsDays_other": "{{count}} Tage"
+  },
+  "documents": {
+    "reserved": "Reserviert",
+    "waiting_approval": "Reserviert, wartet auf Genehmigung",
+    "sent_back": "Aus der Genehmigung zurück",
+    "shipped": "Geliefert",
+    "cancelled": "Storniert"
+  },
+  "invoice": {
+    "title": "Rechnung",
+    "hint": "Die Rechnung stellen Sie in Ihrem Programm aus. Jede Lieferung hinterlässt einen Datensatz mit allem, was dafür nötig ist.",
+    "number": "Rechnungsnummer",
+    "copy": "Rechnungsdaten kopieren",
+    "copied": "Kopiert",
+    "csv": "CSV herunterladen",
+    "pdf": "Bestätigung herunterladen (PDF)",
+    "json": "JSON herunterladen",
+    "enterNumber": "Rechnungsnummer eintragen",
+    "numberHint": "Für eine selbst ausgestellte Rechnung.",
+    "reopen": "Wieder öffnen",
+    "reopenTitle": "Diesen Datensatz wieder öffnen?",
+    "reopenHint": "Die hier gespeicherte Rechnungsnummer wird gelöscht und der Datensatz ist wieder bereit. Ihre Automatisierung wird erneut benachrichtigt – stellen Sie sicher, dass daraus keine zweite Rechnung entsteht.",
+    "services": "Leistungen",
+    "notYet": "Ein Datensatz erscheint hier, wenn Ware geliefert wird oder ein reiner Leistungsauftrag abgeschlossen wird.",
+    "nothing": "Es wurde nichts geliefert, also gibt es nichts zu berechnen.",
+    "retryMayHelp": "Ihre Automatisierung kann es erneut versuchen.",
+    "needsYou": "Beheben Sie die Ursache und öffnen Sie den Datensatz wieder, oder stellen Sie die Rechnung selbst aus und tragen Sie die Nummer ein.",
+    "state": {
+      "ready": "Bereit zur Rechnung",
+      "sent": "Übergeben",
+      "invoiced": "Berechnet",
+      "failed": "Fehlgeschlagen",
+      "settled": "Von Hand erledigt"
+    }
+  },
+  "prices": {
+    "title": "Preise",
+    "print": "Drucken",
+    "scope": "Anzeigen",
+    "scopes": {
+      "base": "Basispreise",
+      "list": "Eine Preisliste",
+      "customer": "Preise eines Kunden"
+    },
+    "list": "Preisliste",
+    "chooseList": "Preisliste wählen",
+    "chooseHint": "Die Preise erscheinen hier nach der Wahl.",
+    "search": "Produkte suchen",
+    "empty": "Keine Produkte",
+    "emptyHint": "Legen Sie zuerst Produkte im Katalog an.",
+    "net": "Nettopreis",
+    "source": "Herkunft",
+    "vat": "MwSt.",
+    "cost": "Kosten",
+    "margin": "Marge",
+    "noCost": "keine Kosten",
+    "priceOf": "Preis von {{name}}",
+    "lists": {
+      "title": "Preislisten",
+      "hint": "Eine Liste gibt eigene Preise, auch günstiger ab einer Menge, oder einen Prozentsatz auf den Basispreis.",
+      "name": "Name",
+      "rule": "Prozent auf Basis (−10 = 10 % günstiger)",
+      "ruleShown": "{{percent}} % auf Basis",
+      "add": "Liste hinzufügen",
+      "customers": "Kunden: {{customers}}",
+      "from": "ab {{quantity}}",
+      "minQuantity": "Ab Menge",
+      "addRow": "Preis hinzufügen",
+      "removeTitle": "Liste {{name}} entfernen?",
+      "removeHint": "Aufträge behalten die Preise, die sie schon übernommen haben.",
+      "removeNamed": "Liste {{name}} entfernen",
+      "removeRowNamed": "Zeile für {{name}} entfernen"
+    }
+  },
+  "settings": {
+    "title": "Von wo Aufträge versendet werden",
+    "hint": "Der Ort, von dem der Lieferschein bei Bestätigung die Ware nimmt.",
+    "dispatch": "Versandort",
+    "default": "Standard des Lagers"
+  },
+  "partner": {
+    "monthSales": "Verkauf in diesem Monat",
+    "owed": "Jetzt fällig",
+    "asLastTime": "Wie zuletzt bestellen",
+    "newOrder": "Neuer Auftrag",
+    "orders": "Aufträge",
+    "noOrders": "Dieser Partner hat noch keine Aufträge.",
+    "terms": "Konditionen",
+    "noTerms": "Noch keine festen Konditionen.",
+    "noList": "Keine Preisliste"
+  },
+  "import": {
+    "title": "Aufträge importieren",
+    "heading": "Aufträge aus einer Tabelle",
+    "hint": "Der Auftrag jedes Kunden wird ein Auftrag, der auf Ihre Bestätigung wartet. Zeilen mit gleichem Kunden und gleicher Bestellnummer gehören in einen Auftrag.",
+    "file": "Tabellendatei",
+    "columns": "Welche Spalte was ist (Zeilen in der Datei: {{rows}})",
+    "none": "— keine —",
+    "fields": {
+      "customer": "Kundenname",
+      "sku": "Produkt-SKU",
+      "barcode": "Barcode (statt SKU)",
+      "quantity": "Menge",
+      "unit_price": "Netto-Stückpreis",
+      "discount_percent": "Rabatt %",
+      "customer_order_number": "Bestellnummer des Kunden",
+      "promised_date": "Zugesagter Termin"
+    },
+    "run": "Importieren",
+    "done": "Aufträge angelegt: {{created}}; Zeilen abgelehnt: {{refused}}",
+    "seeOrders": "Aufträge ansehen, die auf Sie warten",
+    "rowRefused": "Zeile {{row}}: {{reason}}"
+  },
+  "guide": {
+    "heading": "So funktioniert der Verkauf hier",
+    "intro": "Ein Auftrag hält die Ware über einen Lieferschein (WZ), sodass Zugesagtes nicht doppelt verkauft wird. Preise sind netto, Listen zeigen brutto.",
+    "steps": {
+      "prices": {
+        "title": "Preise festlegen",
+        "body": "Geben Sie Produkten einen Basispreis, legen Sie Preislisten für Kundengruppen an und tragen Sie vereinbarte Kundenpreise ein."
+      },
+      "offer": {
+        "title": "Angebot oder Auftrag schreiben",
+        "body": "Wählen Sie den Kunden und tippen Sie die Positionen; der Preis wird einmal übernommen und mit seiner Herkunft gespeichert. Ein Angebot reserviert nichts."
+      },
+      "confirm": {
+        "title": "Bestätigen",
+        "body": "Die Bestätigung reserviert die Ware über einen Lieferschein. Eine Position ohne Ware im Regal wartet; was später da ist, reservieren Sie nachträglich."
+      },
+      "ship": {
+        "title": "Liefern, notfalls in Teilen",
+        "body": "Schließen Sie den Lieferschein im Lager ab. Was geliefert ist, bleibt; der Auftrag zeigt den Rest."
+      },
+      "pay": {
+        "title": "Zahlungen erfassen",
+        "body": "Eine Zahlung ist ein Eintrag. Jetzt fällig ist der gelieferte Wert abzüglich Zahlungen, nie unter null; eine Anzahlung ist keine Überzahlung, eine Rückzahlung eine negative Zahlung."
+      },
+      "invoice": {
+        "title": "In Ihrem Programm fakturieren",
+        "body": "Jede Lieferung hinterlässt einen Datensatz. Kopieren Sie ihn oder laden Sie CSV oder JSON und tragen Sie die Rechnungsnummer ein, oder lassen Sie eine Automatisierung beides tun."
+      }
+    },
+    "rulesTitle": "Gut zu wissen",
+    "rules": {
+      "net": "Der rabattierte Stückpreis wird zuerst auf den Cent gerundet: 30 × 11,50 bei 7 % Rabatt sind 321,00.",
+      "waits": "Eine Position ohne Ware wartet; der Startbildschirm meldet, wenn die Ware eintrifft.",
+      "shipped": "Was geliefert wurde, lässt sich nicht ändern oder entfernen; Sie können den Auftrag abschließen und den Rest fallen lassen.",
+      "approval": "Ein von Genehmigungen gehaltener Lieferschein erscheint als reserviert und wartet auf Genehmigung.",
+      "import": "Ein Import antwortet einmal mit dem Angelegten und Abgelehnten; pro Zeile wird nichts gemailt.",
+      "link": "Ein Auftrag vom Kunden wartet auf Sie; bis zur Bestätigung wird nichts für ihn gehalten.",
+      "message": "Eine Bestellung aus E-Mail, Textnachricht oder fotografierter Liste: Ist dafür in den KI-Einstellungen eine Verbindung gewählt, entwirft „Aus Nachricht“ die Positionen. Eine Position, zu der nicht genau ein Produkt passt, sagt das, und gespeichert wird erst, wenn Sie die Bestellung speichern."
+    },
+    "csvTitle": "Die Tabelle für den Auftragsimport",
+    "csvIntro": "Eine einfache CSV oder Tabelle mit Kopfzeile; Sie ordnen die Spalten zu. Eine Zeile ist eine Position eines Auftrags.",
+    "csvColumns": {
+      "customer": "Name des Kunden wie in den Partnern (Pflicht)",
+      "sku": "SKU des Produkts (dieses oder der Barcode ist Pflicht)",
+      "barcode": "Barcode des Produkts statt SKU",
+      "quantity": "die Menge, eine Zahl über null (Pflicht)",
+      "unit_price": "Nettopreis eines Stücks; leer nimmt den Kundenpreis",
+      "discount_percent": "Rabatt in Prozent, 0 bis 100",
+      "customer_order_number": "Bestellnummer des Kunden; Zeilen mit gleicher Nummer und gleichem Kunden bilden einen Auftrag",
+      "promised_date": "zugesagter Termin, etwa 2026-12-24 oder 24.12.2026"
+    },
+    "invoiceCsv": "Die CSV eines Datensatzes hat eine Zeile je Position und diese Spalten in dieser Reihenfolge: order_number, customer_order_number, shipment, shipment_date, payment_terms_days, currency, exchange_rate, customer_name, customer_tax_id, customer_email, customer_street, customer_postal_code, customer_city, customer_country, customer_private_person, delivery_address, line, product_code, description, is_service, quantity, unit, unit_price_net, tax_rate_percent, tax_zero_reason, line_net, line_tax, line_gross.",
+    "open": "Verkauf öffnen",
+    "automation": {
+      "title": "Rechnungen mit n8n erstellen",
+      "intro": "Ein Automatisierungswerkzeug kann den Rechnungsentwurf für Sie anlegen. Erstellen Sie unter API-Schlüssel einen Schlüssel für die Fakturierung und legen Sie unter Webhooks einen Webhook für das Ereignis sales.invoice_ready mit Signaturgeheimnis an.",
+      "steps": {
+        "event": "Beginnen Sie den Ablauf mit einem Webhook-Knoten und tragen Sie seine Adresse im Inventari-Webhook ein. Prüfen Sie die Signatur im Header X-Inventari-Signature-256 mit Ihrem Geheimnis.",
+        "read": "Lesen Sie den im Ereignis genannten Datensatz mit einem HTTP-Request-Knoten. Fahren Sie nur fort, wenn sein Status ready ist: dasselbe Ereignis kann zweimal ankommen.",
+        "create": "Legen Sie aus dem Datensatz einen Rechnungsentwurf in Ihrem Programm an.",
+        "report": "Melden Sie die Nummer zurück. Der Auftrag zeigt sie mit dem Link zur Rechnung.",
+        "failure": "Lehnt das Programm ab, melden Sie den Grund. Hilft ein neuer Versuch nicht, bittet der Auftrag einen Menschen nachzusehen."
+      },
+      "poll": "Keine öffentliche Adresse für Webhooks? Führen Sie den Ablauf zeitgesteuert aus und lesen Sie GET /api/v1/sales/invoice-records: die Liste dessen, was noch wartet."
+    }
+  },
+  "guardName": "Das Auftragsformular",
+  "message": {
+    "button": "Aus Nachricht",
+    "title": "Bestellung aus einer Nachricht",
+    "hint": "Die KI-Verbindung liest sie und entwirft die Positionen zum Prüfen. Gespeichert wird erst, wenn Sie die Bestellung speichern.",
+    "text": "E-Mail oder Textnachricht",
+    "read": "Nachricht lesen",
+    "photo": "Liste fotografieren oder wählen",
+    "reading": "Bestellung wird gelesen…"
+  },
+  "ai": {
+    "textPurposeLabel": "Bestellungen aus Nachrichten",
+    "textPurposeDesc": "Liest eine eingefügte E-Mail oder Textnachricht in einen Bestellentwurf.",
+    "photoPurposeLabel": "Bestellungen aus dem Foto einer Liste",
+    "photoPurposeDesc": "Liest eine fotografierte, auch handgeschriebene Liste in einen Bestellentwurf."
+  }
+}

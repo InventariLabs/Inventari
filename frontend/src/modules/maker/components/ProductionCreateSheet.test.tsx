@@ -693,6 +693,18 @@ describe("ProductionCreateSheet — remaining preview requirements", () => {
     expect(screen.getByTestId("maker-create-preview-button")).toBeDisabled();
   });
 
+  it("gives one instruction, about what is still missing, beside the form", () => {
+    renderSheet();
+    const needs = screen.getByTestId("maker-create-needs");
+
+    expect(
+      within(needs).getByText("Select a target location to enable preview."),
+    ).toBeInTheDocument();
+    // The product is picked, so nothing asks for one again.
+    expect(screen.queryByText(/^Pick /)).not.toBeInTheDocument();
+    expect(screen.getAllByText(/to enable preview\./)).toHaveLength(2);
+  });
+
   it("tracks a missing quantity and location separately as the fields change", () => {
     renderSheet();
     const quantity = screen.getByTestId("maker-create-qty-input");

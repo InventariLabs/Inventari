@@ -6,7 +6,6 @@
   "noKeysDescription": "Generate an API key to allow scripts, Home Assistant, or other automations to connect.",
   "table": {
     "name": "Name",
-    "key": "Key",
     "created": "Created",
     "lastUsed": "Last used",
     "expires": "Expires",
@@ -38,11 +37,12 @@
     "namePlaceholder": "e.g. Home Assistant, Backup Script",
     "expiration": "Expiration",
     "expirationOptions": {
-      "never": "No expiry — works until it is revoked",
+      "never": "No expiry",
       "30days": "30 days",
       "90days": "90 days",
       "1year": "1 year"
     },
+    "expirationNeverHint": "It works until you revoke it.",
     "generate": "Generate Key",
     "scope": "What the key is for",
     "scopeOptions": {
@@ -52,9 +52,9 @@
       "printing": "A printing key works only for the Inventari Print Agent: it can register the agent, take print jobs, fetch their labels and report how they went. It cannot read or change anything else.",
       "other": "A {{scope}} key reaches only the endpoints that guard these permissions, and cannot read or change anything else:"
     },
-    "scopesLoadFailed": "What a key may carry could not be loaded, so no key can be issued right now.",
+    "scopesLoadFailed": "The permissions a key may have could not be loaded, so no key can be created right now.",
     "permissions": "What the key may do",
-    "permissionsHint": "Only what you hold yourself can be given to a key.",
+    "permissionsHint": "A key can be given only the permissions your account holds.",
     "readOnlyHint": "A new key starts read-only. Tick a write permission only if the key must change data — it can then change whatever that permission covers, such as adding products or changing stock levels."
   },
   "copyDialog": {
@@ -65,8 +65,8 @@
     "done": "Close"
   },
   "capabilities": {
-    "title": "What a key can carry",
-    "intro": "Each key carries the permissions ticked when it is issued — at most what the person issuing it holds. Its list stands beside it below. A printing key reaches only the print agent's endpoints.",
+    "title": "What a key may do",
+    "intro": "You choose a key's permissions when you create it — at most those your own account holds. The list of keys below shows what each one may do. A printing key works only with the print agent.",
     "withheldTitle": "Never on a key",
     "adminBlocked": "Anything administrative — roles, invitations, modules, other API keys — stays closed to a key. The team list does not: a key holding \"Read the organization's details\" can read every member's name, e-mail and role.",
     "unknown": "Permission {{key}}",
@@ -83,12 +83,13 @@
   },
   "usage": {
     "title": "How to send it",
-    "hint": "The key travels in the {{header}} header. Sent as Authorization: Bearer it still works until the next minor release, and every answer then carries a Deprecation header.",
+    "hint": "Send the key in the {{header}} header. Authorization: Bearer still works until the next minor release, and each answer to it carries a Deprecation header.",
     "copy": "Copy the example",
     "copied": "Example copied"
   },
   "revokedToast": "Key revoked — recorded in the audit log",
   "scopes": {
-    "printing": "Printing only"
+    "printing": "Printing only",
+    "sales_invoicing": "Invoicing"
   }
 }

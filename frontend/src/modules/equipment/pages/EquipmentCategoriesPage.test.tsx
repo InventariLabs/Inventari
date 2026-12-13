@@ -125,14 +125,13 @@ describe("EquipmentCategoriesPage", () => {
     await waitFor(() => expect(deleted).toHaveBeenCalledTimes(1));
   });
 
-  it("names what goes with the category: its field definitions and the assets that block it", async () => {
+  it("names what goes with the category: its field definitions", async () => {
     server.use(
       http.get("/api/v1/categories", () =>
         HttpResponse.json(
           onePage([
             {
               ...CATEGORIES[0],
-              items_count: 3,
               // The untyped visibility flag is stored beside the fields,
               // visible as the module seeds it, and no screen lists it.
               field_definitions: [
@@ -159,11 +158,32 @@ describe("EquipmentCategoriesPage", () => {
         /This permanently removes its 2 field definitions\./,
       ),
     ).toBeInTheDocument();
+  });
+
+  it("offers no Delete for a category that assets are filed under", async () => {
+    server.use(
+      http.get("/api/v1/categories", () =>
+        HttpResponse.json(onePage([{ ...CATEGORIES[0], items_count: 3 }])),
+      ),
+    );
+    const user = renderPage();
+
+    const [deleteButton] = await screen.findAllByRole("button", {
+      name: "Delete Monitors",
+    });
+    await user.click(deleteButton);
+    const dialog = await screen.findByRole("alertdialog");
+
     expect(
       within(dialog).getByText(
-        /3 assets are filed under it, so it cannot be deleted/,
+        /3 assets are filed under "Monitors", so the category cannot be deleted/,
       ),
     ).toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "Delete" })).toBeNull();
+    await user.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
   });
 
   it("opens the form on the clicked category, and empty from the header", async () => {

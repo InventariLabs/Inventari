@@ -2,7 +2,7 @@
   "title": "Dokumente",
   "launcher": {
     "title": "Lager",
-    "description": "Per Handykamera oder Scanner Ware annehmen, ausgeben, umlagern und zählen; die nummerierten Belege entstehen im Hintergrund — mit Einlagerungsregeln."
+    "description": "Mit der Handykamera Ware annehmen, ausgeben, umlagern und zählen"
   },
   "subtitle": "Wareneingang, Versand, Umlagerungen & Register",
   "searchPlaceholder": "Suche nach Nummer, Referenz, Partner…",
@@ -75,7 +75,8 @@
     "lines": "Positionen",
     "linesCount_one": "{{count}} Position",
     "linesCount_other": "{{count}} Positionen",
-    "reversedBy": "Storniert durch"
+    "reversedBy": "Storniert durch",
+    "location": "Lagerort"
   },
   "lines": {
     "item": "Artikel",
@@ -113,8 +114,8 @@
     "discardConfirm": "Verwerfen",
     "discardCancel": "Weiter bearbeiten",
     "documentSectionEyebrow": "Dokumenteinrichtung",
-    "documentSectionHint": "Definieren Sie Workflow, Partner, Lagerorte und Planungsdetails, bevor Sie Positionen hinzufügen.",
-    "linesSectionEyebrow": "Positionen-Arbeitsbereich",
+    "documentSectionHint": "Füllen Sie die Belegdaten aus und fügen Sie dann die Positionen hinzu.",
+    "linesSectionEyebrow": "Waren auf dem Beleg",
     "linesSectionHint": "Fügen Sie Positionen hinzu, scannen und verfeinern Sie sie in einem fokussierten Arbeitsbereich.",
     "selectPartner": "Partner auswählen (optional)",
     "selectPartnerRequired": "Partner auswählen",
@@ -128,7 +129,7 @@
     "noLocationsAllClaimed": "Alle Lagerorte gehören zu einem Modul, daher wird keiner angeboten. Aktivieren Sie \"Moduldaten anzeigen\" in den Einstellungen oder legen Sie einen Lagerort ohne Modul an.",
     "noOfferableLocations": "Es gibt hier keinen Lagerort, der Bestand aufnehmen kann — legen Sie zuerst einen an.",
     "openModuleDataSettings": "Einstellungen öffnen",
-    "createNewPartner": "+ Neuen Partner erstellen",
+    "createNewPartner": "Neuen Partner erstellen",
     "enablePartnersNotice": "Aktivieren Sie das Partners-Modul, um einen Lieferanten oder Kunden zuzuweisen.",
     "enablePartnersLink": "Partners aktivieren",
     "selectSource": "Quell-Lagerort auswählen",
@@ -213,6 +214,8 @@
     "approvalPendingHint": "Wartet auf Genehmigung — Ausführung ist bis zur Entscheidung gesperrt.",
     "approvalRequiredHint": "Eine Genehmigung ist erforderlich, aber keine Anfrage ist offen — zuerst Genehmigung anfordern.",
     "approvalNoWorkflowHint": "Dieses Dokument erfordert eine Genehmigung, aber noch ist niemand dafür eingerichtet. Bitten Sie Ihren Administrator, das einzurichten.",
+    "approvalNoWorkflowAdminHint": "Dieses Dokument erfordert eine Genehmigung, aber noch ist niemand dafür eingerichtet. Legen Sie einen Genehmigungs-Workflow für Dokumente an.",
+    "createApprovalWorkflow": "Workflow anlegen",
     "postNowReceive": "Wareneingang buchen",
     "postNowIssue": "Bestand ausbuchen",
     "postNowMove": "Bestand umlagern",
@@ -245,6 +248,7 @@
     "confirmMessageApproval": "Beim Bestätigen geht dieses Dokument in die Genehmigungswarteschlange. Fortfahren?",
     "confirmMessageConditional": "Dies markiert das Dokument als bereit für die Lagerausführung — es sei denn, die Genehmigungsschwelle Ihrer Organisation schickt es zuerst in die Genehmigungswarteschlange. Fortfahren?",
     "confirmMessageNoWorkflow": "Dieses Dokument erfordert eine Genehmigung, aber noch ist niemand dafür eingerichtet, daher wird die Bestätigung abgelehnt. Bitten Sie Ihren Administrator, das einzurichten.",
+    "confirmMessageNoWorkflowAdmin": "Dieses Dokument erfordert eine Genehmigung, aber noch ist niemand dafür eingerichtet, daher wird die Bestätigung abgelehnt. Legen Sie zuerst einen Genehmigungs-Workflow für Dokumente an.",
     "requestApprovalMessage": "Die Anforderung setzt das Dokument zurück auf „wartet auf Genehmigung“, wo es bleibt, bis jemand genehmigt.",
     "confirmMessageDeadEndNamed": "Dieses Dokument erfordert eine Genehmigung, aber niemand könnte sie entscheiden: Die Stufe „{{stage}}“ nennt Personen ohne Zugriff auf Genehmigungen. Die Bestätigung schickt es trotzdem dorthin, und es wartet, bis die Anfrage zurückgezogen wird oder diese Personen Zugriff erhalten. Fortfahren?",
     "confirmMessageDeadEndNoApprover": "Dieses Dokument erfordert eine Genehmigung, aber niemand könnte sie entscheiden: Die Stufe „{{stage}}“ steht allen mit dem Genehmigungsrecht offen, und niemand in dieser Organisation hat es. Die Bestätigung schickt es trotzdem dorthin, und es wartet, bis die Anfrage zurückgezogen wird oder jemand das Recht erhält. Fortfahren?",
@@ -289,6 +293,8 @@
     "template": "Vorlage",
     "linesImported_one": "{{count}} Zeile importiert",
     "linesImported_other": "{{count}} Zeilen importiert",
+    "moreMatched_one": "und {{count}} weiteres",
+    "moreMatched_other": "und {{count}} weitere",
     "matched_one": "{{count}} zugeordnet",
     "matched_other": "{{count}} zugeordnet",
     "unmatched_one": "{{count}} nicht zugeordnet",
@@ -550,6 +556,7 @@
     "heldQuantitySummary": "In Quarantäne: {{quantity}} {{unit}}",
     "landedElsewhere": "Eingelagert in {{location}}",
     "takenFrom": "Entnahme aus {{location}}",
+    "lineLocation": "Lagerort: {{location}}",
     "plannedByRule": "→ {{location}} · Regel: {{rule}}",
     "plannedBySerial": "→ {{location}} · Seriennummer",
     "plannedByLine": "→ {{location}} · auf der Position angegeben",
@@ -565,7 +572,7 @@
       "quarantine": "Eine passende Regel zeigt auf den Quarantäneort ({{rule}}) — nicht angewendet; die Zeile geht an {{location}}"
     },
     "lineTargetLabel": "Ziellagerort der Position",
-    "lineTargetFollowPlan": "Nach Plan (Regel / Dokument)",
+    "lineTargetFollowPlan": "Nach Plan",
     "lineTargetCurrent": "aktuell",
     "lineTargetPlanned": "geplant",
     "ruleMatchKeys": {
@@ -640,14 +647,15 @@
     "plannedReceiving": "→ {{location}} · Wareneingangszone, später einlagern"
   },
   "value": {
-    "unpricedLines": "Positionen ohne Preis sind nicht in dieser Summe enthalten, und für diesen Bestand sind keine Kosten erfasst.",
+    "unpricedLines": "Positionen ohne Preis haben keinen Wert, und für diesen Bestand sind keine Kosten erfasst.",
     "totalsTitle": "Dokumentsummen",
     "totalNet": "Nettogesamt",
     "totalTax": "Steuergesamt",
     "totalGross": "Bruttogesamt",
     "scrapCost": "Kosten der Ausbuchung",
     "byRateTitle": "Steuer nach Steuersätzen",
-    "byRateRate": "Satz"
+    "byRateRate": "Satz",
+    "otherCurrency": "Beträge in {{currencies}} bleiben in der Währung des Belegs. Sie werden nicht in {{currency}}, die Währung der Organisation, umgerechnet."
   },
   "profile": {
     "guardName": "Die Warenwirtschaft-Profil-Einstellungen",
@@ -810,7 +818,8 @@
     "createButton": "Rückgabe erstellen ({{count}} Positionen)",
     "createButton_one": "Rückgabe erstellen (1 Position)",
     "createButton_other": "Rückgabe erstellen ({{count}} Positionen)",
-    "isReturnOf": "Rückgabe von"
+    "isReturnOf": "Rückgabe von",
+    "listed": "Rückgaben"
   },
   "backorder": {
     "isBackorderOf": "Restlieferung von",
@@ -836,7 +845,10 @@
     "totalDocuments": "Dokumente",
     "totalNet": "Netto",
     "totalNetWithScrap": "Netto, inkl. Abschreibungen",
-    "summaryMixedTypes": "Netto und Brutto addieren alle Dokumenttypen im Zeitraum: Eingänge, Ausgänge und Rücksendungen zählen alle zur Summe.",
+    "directionIn": "Eingänge",
+    "directionOut": "Ausgänge",
+    "directionOutWithScrap": "Ausgänge, inkl. Abschreibungen",
+    "directionOther": "Sonstige",
     "totalTax": "MwSt.",
     "totalGross": "Brutto",
     "groupSum": "Gruppensumme",
@@ -887,6 +899,8 @@
     "discrepancy": "Abweichung",
     "discrepancy_note": "Was ist passiert",
     "discrepancy_note_placeholder": "Beschreiben Sie die Abweichung",
+    "discrepancy_choose": "Grund wählen …",
+    "discrepancy_required": "Bitte wählen Sie, warum Ware fehlt",
     "discrepancy_note_required": "Beschreiben Sie, was passiert ist, oder wählen Sie einen anderen Grund",
     "qty_required": "Geben Sie an, wie viel tatsächlich entnommen wurde",
     "qty_over_expected": "Die entnommene Menge darf die erwartete Menge nicht überschreiten",
@@ -992,7 +1006,8 @@
     "title": "Dokumentvorlagen",
     "subtitle": "PDF-Vorlagen für Warenwirtschaftsdokumente verwalten",
     "confirm_delete": "Vorlage \"{{name}}\" löschen?",
-    "empty": "PDF-Belege werden aus einem der beiden integrierten Layouts gedruckt — Standardlayout oder PL-PZ-Layout. Kopieren Sie eines, um das Aussehen zu ändern, oder schreiben Sie ein eigenes.",
+    "empty": "PDF-Belege werden aus einem der vier integrierten Layouts gedruckt — Standardlayout, PL-PZ-Layout, Packliste oder Kommissionierliste. Kopieren Sie eines, um das Aussehen zu ändern, oder schreiben Sie ein eigenes.",
+    "emptyReadOnly": "PDF-Belege werden aus einem der vier integrierten Layouts gedruckt — Standardlayout, PL-PZ-Layout, Packliste oder Kommissionierliste.",
     "type_standard": "Standard",
     "type_pl_pz": "PL PZ (Polnisch)",
     "type_packing_slip": "Packliste",
@@ -1020,6 +1035,7 @@
         "lines": "Die Positionen, für {% for line in document.lines %} — jede hat name, quantity, done_quantity, uom und die Wertspalten"
       },
       "documents": "Nur Kommissionierliste: die Lieferungen auf dem Blatt — Nummer und ihr Code128 (code128_img, code128_width_mm, code128_height_mm)",
+      "is_adjustment": "Wahr für den Beleg, mit dem die Differenzen einer Inventur gebucht werden",
       "is_correction": "Wahr, wenn der Beleg eine Korrektur ist",
       "is_external": "Wahr für Belege mit Geschäftspartner (IN, PZ, OUT, WZ)",
       "is_external_in": "Wahr für Wareneingänge (IN, PZ)",
@@ -1062,6 +1078,7 @@
       "target_location": "Name des Ziellagerorts (leer bei Ausgängen)",
       "tax_by_rate": "Netto, Steuer und Brutto nach Steuersatz gruppiert — [{rate, net, tax, gross}], höchster Satz zuerst; leer, wenn keine Steuer gedruckt wird",
       "total_done": "Summe der erledigten Mengen aller Positionen",
+      "total_ordered": "Summe der bestellten Mengen aus den Positionen, die eine Bestellung nennen; 0, wenn keine eine nennt",
       "total_expected": "Summe der erwarteten Mengen aller Positionen",
       "totals_by_unit": "Mengensummen je Einheit — [{symbol, expected, done}] — ein Eintrag pro Einheit; Mengen in verschiedenen Einheiten haben keine gemeinsame Summe, also druckt ein Layout mit Summe diese"
     }
@@ -1140,9 +1157,9 @@
     },
     "errors": {
       "target_required": "Ziel-Lagerort ist erforderlich",
-      "match_key_required": "Mindestens ein Übereinstimmungsschlüssel ist erforderlich",
+      "match_key_required": "Mindestens eine Bedingung ist erforderlich",
       "priority_invalid": "Priorität muss eine nicht-negative Zahl sein",
-      "save_failed": "Putaway-Regel konnte nicht gespeichert werden"
+      "save_failed": "Einlagerungsregel konnte nicht gespeichert werden"
     },
     "capacity": {
       "holdsAt": "{{location}} fasst bis zu {{max}} dieses Produkts",
@@ -1438,7 +1455,7 @@
     },
     "lotExpiry": {
       "title": "Charge und Verfallsdatum",
-      "hint": "Dieses Produkt wird nach dem frühesten Verfall entnommen. Lesen Sie beides von der Verpackung ab.",
+      "hint": "Dieses Produkt wird nach dem frühesten Verfall entnommen. Lesen Sie das Verfallsdatum von der Verpackung ab, und die Chargennummer, falls eine draufsteht.",
       "lot": "Charge",
       "lotPlaceholder": "Chargennummer (optional)",
       "scanLot": "Chargennummer scannen",
@@ -1631,7 +1648,7 @@
     "overReceiptTolerance": "Überlieferungstoleranz (%)",
     "overReceiptToleranceDescription": "Wie weit über die erwartete Menge — oder über den Rest einer Bestellposition — eine Annahme ohne die Berechtigung für Annahmen über der Toleranz gehen darf. 0 heißt keine Toleranz: Jede Mehrmenge braucht die Berechtigung.",
     "overReceiptCeiling": "Obergrenze für Überlieferungen (%)",
-    "overReceiptCeilingDescription": "Wie weit über dieselbe Menge hinaus niemand annehmen darf, auch nicht wer über der Toleranz annehmen darf. 0 heißt keine Obergrenze. Eine gesetzte Obergrenze darf nicht unter der Toleranz liegen.",
+    "overReceiptCeilingDescription": "Wie weit über dieselbe Menge hinaus niemand annehmen darf, auch nicht wer über der Toleranz annehmen darf. 0 bedeutet kein Überschuss: Niemand darf mehr als die erwartete Menge annehmen. Ein leeres Feld bedeutet keine Obergrenze. Eine gesetzte Obergrenze darf nicht unter der Toleranz liegen.",
     "scanSessionIdleMinutes": "Ungenutzte Scan-Sitzung freigeben nach (Minuten)",
     "scanSessionIdleMinutesDescription": "Eine Kommissionier- oder Wareneingangssitzung, in der so lange niemand gescannt hat, blockiert ihr Dokument nicht mehr: Das Gescannte bleibt erhalten, und jeder kann sie fortsetzen oder das Dokument abschließen.",
     "moduleTitle": "Konfiguration",
@@ -1823,7 +1840,8 @@
       "expired": "Dieser Vorschlag gilt nicht mehr: Das Regal wurde aufgefüllt oder die Reserve geleert. Es wurde nichts bewegt.",
       "done": "Aufgefüllt — {{number}} gebucht",
       "awaitingApproval": "{{number}} wartet auf Genehmigung; die Ware bewegt sich nach der Genehmigung",
-      "failed": "Die Umlagerung konnte nicht gebucht werden."
+      "failed": "Die Umlagerung konnte nicht gebucht werden.",
+      "loadFailed": "Der Nachfüllvorschlag konnte nicht geladen werden."
     }
   },
   "shipping": {
@@ -1887,6 +1905,10 @@
       "register": {
         "title": "Dokumentenregister",
         "hint": "Eine Zusammenstellung für einen Zeitraum mit Summen, als CSV"
+      },
+      "closedMonths": {
+        "title": "Abgeschlossene Monate",
+        "hint": "Monate, deren Einträge niemand mehr ändert"
       },
       "closeMonth": {
         "title": "Monat abschließen",
@@ -1953,6 +1975,10 @@
       "empty": "Heute wurde noch kein Beleg gebucht.",
       "emptyWarehouse": "An diesem Lagerort wurde heute kein Beleg gebucht.",
       "error": "Die heutigen Einträge konnten nicht geladen werden."
+    },
+    "readOnly": {
+      "title": "Arbeit heute",
+      "subtitle": "Was ansteht und was heute passiert ist."
     }
   },
   "surplusQuestion": {
@@ -2284,6 +2310,8 @@
       "title_other": "{{count}} Positionen eingegangen",
       "body": "Die Ware ist im Bestand.",
       "bodyWaiting": "Die Ware wartet in {{location}}; eine Einlagerungsaufgabe wurde angelegt, um sie ins Regal zu bringen.",
+      "bodyHeldAll": "Alles wurde in Quarantäne genommen und ist nicht verfügbar.",
+      "heldPart": "Ein Teil wurde in Quarantäne genommen und ist nicht verfügbar.",
       "another": "Weitere annehmen",
       "undoneTitle": "Wareneingang rückgängig gemacht"
     },
@@ -2313,7 +2341,7 @@
     "undoHintReceive": "Rückgängig nimmt die Ware wieder aus dem Bestand und schreibt eine Korrektur zu {{number}}. Aus dem Verlauf verschwindet nichts.",
     "undoHintIssue": "Rückgängig bucht die Ware zurück in den Bestand und schreibt eine Korrektur zu {{number}}. Aus dem Verlauf verschwindet nichts.",
     "undoHintMove": "Rückgängig lagert die Ware zurück und schreibt eine Rückgabe zu {{number}}. Aus dem Verlauf verschwindet nichts.",
-    "undoHeldGoods": "Rückgängig ist nicht möglich: Ein Teil dieses Wareneingangs ist in Quarantäne zurückgehalten. Mit „Korrigieren“ ändern Sie, was im Regal liegt; die zurückgehaltene Ware klären Sie getrennt."
+    "undoHeldGoods": "Rückgängig ist nicht möglich: Ein Teil dieses Wareneingangs ist in Quarantäne zurückgehalten. Was im Regal liegt, ändern Sie im Beleg über „Neue Korrektur“; die zurückgehaltene Ware klären Sie getrennt."
   },
   "board": {
     "title": "Arbeitsboard",

@@ -1,0 +1,344 @@
+import type { QueryClient } from "@tanstack/react-query";
+
+import {
+  prepareImageUpload,
+  useAppMutation,
+  useModuleQuery,
+} from "@/module-sdk";
+import { useAiPurposes } from "@/modules/settings/hooks/useAiConnections";
+
+import {
+  salesApi,
+  type InvoiceOutcome,
+  type LineInput,
+  type LineUpdate,
+  type OrderListParams,
+  type OrderUpdate,
+  type PaymentCreate,
+  type PriceList,
+  type PriceRowIn,
+  type TermsIn,
+} from "../api/sales";
+import { queryKeys } from "../queryKeys";
+
+const MODULE = "sales";
+
+function invalidateSales(qc: QueryClient) {
+  void qc.invalidateQueries({ queryKey: queryKeys.sales.all });
+}
+
+export function useStart() {
+  return useModuleQuery(MODULE, {
+    queryKey: queryKeys.sales.start(),
+    queryFn: salesApi.start,
+  });
+}
+
+export function useOrders(params: OrderListParams) {
+  return useModuleQuery(MODULE, {
+    queryKey: queryKeys.sales.orders(params as Record<string, unknown>),
+    queryFn: () => salesApi.orders(params),
+  });
+}
+
+export function useOrder(id: string | undefined) {
+  return useModuleQuery(MODULE, {
+    queryKey: queryKeys.sales.order(id ?? ""),
+    queryFn: () => salesApi.order(id as string),
+    extraEnabled: Boolean(id),
+  });
+}
+
+export function useCreateOrder() {
+  return useAppMutation(salesApi.createOrder, invalidateSales);
+}
+
+export function useUpdateOrder() {
+  return useAppMutation(
+    ({ id, data }: { id: string; data: OrderUpdate }) =>
+      salesApi.updateOrder(id, data),
+    invalidateSales,
+  );
+}
+
+export function useConfirmOrder() {
+  return useAppMutation(
+    ({
+      id,
+      version,
+      validUntil,
+    }: {
+      id: string;
+      version?: number;
+      validUntil?: string;
+    }) => salesApi.confirm(id, { version, valid_until: validUntil }),
+    invalidateSales,
+  );
+}
+
+export function useReserveOrder() {
+  return useAppMutation(
+    ({ id, version }: { id: string; version?: number }) =>
+      salesApi.reserve(id, version),
+    invalidateSales,
+  );
+}
+
+export function useEndOrder() {
+  return useAppMutation(
+    ({
+      id,
+      action,
+      version,
+      reason,
+    }: {
+      id: string;
+      action: "cancel" | "close" | "refuse";
+      version?: number;
+      reason?: string;
+    }) => salesApi[action](id, { version, reason }),
+    invalidateSales,
+  );
+}
+
+export function useAddLine() {
+  return useAppMutation(
+    ({
+      id,
+      line,
+      version,
+    }: {
+      id: string;
+      line: LineInput;
+      version?: number;
+    }) => salesApi.addLine(id, line, version),
+    invalidateSales,
+  );
+}
+
+export function useUpdateLine() {
+  return useAppMutation(
+    ({ id, lineId, data }: { id: string; lineId: string; data: LineUpdate }) =>
+      salesApi.updateLine(id, lineId, data),
+    invalidateSales,
+  );
+}
+
+export function useRemoveLine() {
+  return useAppMutation(
+    ({
+      id,
+      lineId,
+      version,
+    }: {
+      id: string;
+      lineId: string;
+      version?: number;
+    }) => salesApi.removeLine(id, lineId, version),
+    invalidateSales,
+  );
+}
+
+export function useAddPayment() {
+  return useAppMutation(
+    ({ id, data }: { id: string; data: PaymentCreate }) =>
+      salesApi.addPayment(id, data),
+    invalidateSales,
+  );
+}
+
+export function useSendOrder() {
+  return useAppMutation(salesApi.send, invalidateSales);
+}
+
+export function useReportOutcome() {
+  return useAppMutation(
+    ({ recordId, body }: { recordId: string; body: InvoiceOutcome }) =>
+      salesApi.reportOutcome(recordId, body),
+    invalidateSales,
+  );
+}
+
+export function useReopenRecord() {
+  return useAppMutation(salesApi.reopenRecord, invalidateSales);
+}
+
+export function useRate(currency: string) {
+  return useModuleQuery(MODULE, {
+    queryKey: queryKeys.sales.rate(currency),
+    queryFn: () => salesApi.rate(currency),
+    extraEnabled: currency.length === 3,
+  });
+}
+
+export function usePrices(params: {
+  scope: "base" | "list" | "customer";
+  scope_id?: string;
+  q?: string;
+}) {
+  return useModuleQuery(MODULE, {
+    queryKey: queryKeys.sales.prices(params),
+    queryFn: () => salesApi.prices(params),
+    extraEnabled: params.scope === "base" || Boolean(params.scope_id),
+  });
+}
+
+export function useSetBasePrice() {
+  return useAppMutation(
+    ({
+      productId,
+      price,
+      version,
+    }: {
+      productId: string;
+      price: string;
+      version?: number;
+    }) => salesApi.setBasePrice(productId, price, version),
+    invalidateSales,
+  );
+}
+
+export function useSetCustomerPrice() {
+  return useAppMutation(
+    ({
+      partnerId,
+      productId,
+      price,
+      version,
+    }: {
+      partnerId: string;
+      productId: string;
+      price: string;
+      version?: number;
+    }) => salesApi.setCustomerPrice(partnerId, productId, price, version),
+    invalidateSales,
+  );
+}
+
+export function usePriceLists() {
+  return useModuleQuery(MODULE, {
+    queryKey: queryKeys.sales.priceLists(),
+    queryFn: salesApi.priceLists,
+  });
+}
+
+export function useCreatePriceList() {
+  return useAppMutation(salesApi.createPriceList, (qc, created) => {
+    // Show the list the server just made from the answer already in hand.
+    // The list read is marked stale for the next visit instead of refetched
+    // now: a read that lags the write must not take the list off the screen.
+    qc.setQueryData<{ items: PriceList[] }>(
+      queryKeys.sales.priceLists(),
+      (old) =>
+        old && !old.items.some((item) => item.id === created.id)
+          ? {
+              ...old,
+              items: [...old.items, created].sort((a, b) =>
+                a.name.localeCompare(b.name),
+              ),
+            }
+          : old,
+    );
+    void qc.invalidateQueries({
+      queryKey: queryKeys.sales.priceLists(),
+      refetchType: "none",
+    });
+  });
+}
+
+export function useDeletePriceList() {
+  return useAppMutation(salesApi.deletePriceList, invalidateSales);
+}
+
+export function useAddPriceRow() {
+  return useAppMutation(
+    ({ id, data }: { id: string; data: PriceRowIn }) =>
+      salesApi.addPriceRow(id, data),
+    invalidateSales,
+  );
+}
+
+export function useRemovePriceRow() {
+  return useAppMutation(
+    ({ id, rowId }: { id: string; rowId: string }) =>
+      salesApi.removePriceRow(id, rowId),
+    invalidateSales,
+  );
+}
+
+export function useTerms(partnerId: string | undefined) {
+  return useModuleQuery(MODULE, {
+    queryKey: queryKeys.sales.terms(partnerId ?? ""),
+    queryFn: () => salesApi.terms(partnerId as string),
+    extraEnabled: Boolean(partnerId),
+  });
+}
+
+export function useSaveTerms() {
+  return useAppMutation(
+    ({ partnerId, data }: { partnerId: string; data: TermsIn }) =>
+      salesApi.saveTerms(partnerId, data),
+    invalidateSales,
+  );
+}
+
+export function usePartnerSales(partnerId: string | undefined) {
+  return useModuleQuery(MODULE, {
+    queryKey: queryKeys.sales.partnerSales(partnerId ?? ""),
+    queryFn: () => salesApi.partnerSales(partnerId as string),
+    extraEnabled: Boolean(partnerId),
+  });
+}
+
+export function useProductSearch(q: string, partnerId?: string) {
+  return useModuleQuery(MODULE, {
+    queryKey: queryKeys.sales.products(partnerId ?? "", q),
+    queryFn: () => salesApi.products(q, partnerId),
+    extraEnabled: q.trim().length > 0,
+  });
+}
+
+export function useSalesSettings() {
+  return useModuleQuery(MODULE, {
+    queryKey: queryKeys.sales.settings(),
+    queryFn: salesApi.settings,
+  });
+}
+
+export function useSaveSettings() {
+  return useAppMutation(salesApi.saveSettings, invalidateSales);
+}
+
+/** Which kinds of input have an AI connection that can draft an order from them. */
+export function useDraftInputs() {
+  const { data } = useAiPurposes();
+  const usable = (key: string) =>
+    Boolean(data?.some((purpose) => purpose.key === key && purpose.usable));
+  return {
+    text: usable("sales.order_parse"),
+    photo: usable("sales.order_photo"),
+  };
+}
+
+/** A pasted message or a photographed list, read into a draft. Nothing is saved. */
+export function useDraftOrder() {
+  return useAppMutation(
+    async (input: { text: string } | { photo: File }) =>
+      "text" in input
+        ? salesApi.draftFromText(input.text)
+        : salesApi.draftFromPhoto(await prepareImageUpload(input.photo)),
+    () => undefined,
+  );
+}
+
+export function useAnalyzeImport() {
+  return useAppMutation(salesApi.analyzeImport, () => undefined);
+}
+
+export function useImportOrders() {
+  return useAppMutation(
+    ({ file, mapping }: { file: File; mapping: Record<string, string> }) =>
+      salesApi.importOrders(file, mapping),
+    invalidateSales,
+  );
+}

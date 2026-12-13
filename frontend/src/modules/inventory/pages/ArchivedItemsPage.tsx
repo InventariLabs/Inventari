@@ -37,7 +37,7 @@ const bodyCell = "px-4 py-2 align-middle border-b border-border";
 
 /** Columns that give way below `sm`: five columns of a table are wider than
  *  a phone, and the way back (Restore) sat in the one that fell off the right
- *  edge. The reason stays; the date moves under the name. */
+ *  edge. The reason and the date move under the name. */
 const wideOnly = "hidden sm:table-cell";
 
 const REASON_COLORS: Record<string, string> = {
@@ -60,17 +60,36 @@ function reasonKey(reason: string): string {
   return reason.toUpperCase();
 }
 
+/** Why the record was archived: a chip, or the plain word when nothing was
+ *  stored. */
+function ArchivedReason({ reason }: { reason?: string | null }) {
+  const { t } = useTranslation("items");
+  if (!reason) {
+    return (
+      <span className="text-on-muted">{archivedReasonLabel(t, null)}</span>
+    );
+  }
+  return (
+    <Badge className={REASON_COLORS[reasonKey(reason)] ?? REASON_COLORS.OTHER}>
+      {archivedReasonLabel(t, reason)}
+    </Badge>
+  );
+}
+
 /** The product's name and, under it, what was written when it was deleted.
  *  The archive is where restoring or purging is decided, so the note from the
- *  delete dialog is read here. Below `sm` the date also lives under the name,
- *  since its own column is hidden there. */
+ *  delete dialog is read here. Below `sm` the reason and the date also live
+ *  under the name, since their own columns are hidden there: a reason chip
+ *  beside the name left the name a few letters wide. */
 function ArchivedNameCell({
   name,
   note,
+  reason,
   deletedAt,
 }: {
   name: string;
   note?: string | null;
+  reason?: string | null;
   deletedAt?: string | null;
 }) {
   const { t } = useTranslation("items");
@@ -84,6 +103,9 @@ function ArchivedNameCell({
           <span className="font-medium">{t("archivedNoteLabel")}:</span> {note}
         </span>
       )}
+      <span className="mt-1 block text-xs sm:hidden">
+        <ArchivedReason reason={reason} />
+      </span>
       {deletedAt && (
         <span className="mt-0.5 block text-xs text-on-secondary tabular-nums sm:hidden">
           {formatDate(deletedAt)}
@@ -282,7 +304,9 @@ export default function ArchivedItemsPage() {
                   <tr>
                     <Th>{t("items:table.product")}</Th>
                     <Th className={wideOnly}>{t("items:table.category")}</Th>
-                    <Th>{t("items:archivedReasonLabel")}</Th>
+                    <Th className={wideOnly}>
+                      {t("items:archivedReasonLabel")}
+                    </Th>
                     <Th className={wideOnly}>
                       {t("items:archivedDeletedAtLabel")}
                     </Th>
@@ -298,6 +322,7 @@ export default function ArchivedItemsPage() {
                         <ArchivedNameCell
                           name={item.name}
                           note={item.deletion_notes}
+                          reason={item.deletion_reason}
                           deletedAt={item.deleted_at}
                         />
                       </td>
@@ -312,21 +337,8 @@ export default function ArchivedItemsPage() {
                             )
                           : "—"}
                       </td>
-                      <td className={bodyCell}>
-                        {item.deletion_reason ? (
-                          <Badge
-                            className={
-                              REASON_COLORS[reasonKey(item.deletion_reason)] ??
-                              REASON_COLORS.OTHER
-                            }
-                          >
-                            {archivedReasonLabel(t, item.deletion_reason)}
-                          </Badge>
-                        ) : (
-                          <span className="text-on-muted">
-                            {archivedReasonLabel(t, null)}
-                          </span>
-                        )}
+                      <td className={cn(bodyCell, wideOnly)}>
+                        <ArchivedReason reason={item.deletion_reason} />
                       </td>
                       <td
                         className={cn(

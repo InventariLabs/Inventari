@@ -1,7 +1,7 @@
 import { useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { categoryLabel } from "@/lib/i18nHelpers";
-import { Search, Plus } from "lucide-react";
+import { ChevronRight, Search, Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { ScannerReadyHint } from "@/components/ui/ScannerReadyHint";
@@ -10,6 +10,9 @@ import {
   useScannerInput,
 } from "@/hooks/useScannerInput";
 import { productCode, type Item } from "@/types";
+import { useLocationsById } from "@/module-sdk";
+import type { StockTakeItem } from "../types/stock-takes";
+import { recordMarks } from "../recordMarks";
 import StockTakeAddItemForm from "./StockTakeAddItemForm";
 import StockTakeScanCamera from "./StockTakeScanCamera";
 
@@ -21,6 +24,8 @@ interface Props {
   searchHere: Item[];
   /** Hits anywhere else in the organization. */
   searchElsewhere: Item[];
+  /** The rows of this count: a hit on one of them is shown, not added. */
+  lines: StockTakeItem[];
   /** What the search of the current query came to, once it has answered. */
   searchNote: "failed" | "missed" | null;
   /** A code entered (Enter), read by a hardware scanner or by the camera. */
@@ -49,6 +54,7 @@ export default function StockTakeSearchSection({
   onSearchChange,
   searchHere,
   searchElsewhere,
+  lines,
   searchNote,
   onSubmitCode,
   isAddingNewItem,
@@ -83,10 +89,24 @@ export default function StockTakeSearchSection({
   // which is where it usually is.
   useScannerInput(onSubmitCode, { enabled: isCounting });
 
+  const { byId: places } = useLocationsById(
+    [...searchHere, ...searchElsewhere].map((item) => item.location_id ?? ""),
+  );
+
   if (!isCounting) return null;
 
   const renderHit = (item: Item) => {
     const code = productCode(item);
+    const line = lines.find((row) => row.item_id === item.id);
+    // Records of one product read alike by name and code: the place, batch
+    // and expiry tell them apart.
+    const apart = [
+      places.get(item.location_id ?? "")?.name,
+      ...recordMarks(t, item, line),
+    ].filter(Boolean);
+    // A listed row is only scrolled to, unless the query is its exact code.
+    const adds = !line || item.barcode?.trim() === searchQuery.trim();
+    const Icon = adds ? Plus : ChevronRight;
     return (
       <Button
         size="content"
@@ -97,13 +117,16 @@ export default function StockTakeSearchSection({
       >
         <div className="min-w-0 text-left">
           <p className="font-medium">{item.name}</p>
+          {apart.length > 0 && (
+            <p className="text-sm text-on-secondary">{apart.join(" • ")}</p>
+          )}
           <p className="text-sm text-on-secondary">
             {code && `${t("item.barcode")}: ${code}`}
             {item.category &&
               ` • ${categoryLabel(t, item.category.code, item.category.name)}`}
           </p>
         </div>
-        <Plus size={18} className="text-primary-600" />
+        <Icon size={18} className="text-primary-600" />
       </Button>
     );
   };

@@ -34,6 +34,8 @@ import {
 import { getStorageLocationPath } from "@/utils/helpers";
 import { useAtPartnerName } from "@/module-sdk";
 import { formatDate, toAmount } from "@/utils/formatters";
+import { removalStrategyLabel } from "@/modules/inventory/lib/removalStrategy";
+import type { TranslateFn } from "@/types/i18n";
 import {
   isVirtualUsage,
   virtualUsageLabel,
@@ -46,12 +48,11 @@ interface ItemDetailOverviewProps {
   categories: CategoryDTO[] | undefined;
 }
 
-/** The product's issue order. FIFO answers when nothing was set — the same
- *  reading the stock engine gives an empty one; a record without a product
- *  has no row. */
-function removalStrategyText(item: Item): string | null {
+/** The product's issue order, in words; a record without a product has no
+ *  row. */
+function removalStrategyText(t: TranslateFn, item: Item): string | null {
   if (!item.template) return null;
-  return item.template.removal_strategy ?? "FIFO";
+  return removalStrategyLabel(t, item.template.removal_strategy);
 }
 
 /** One labelled value. Rows with nothing in them are not rendered at all. */
@@ -244,6 +245,25 @@ function ProductStockRow({
   );
 }
 
+/**
+ * The weight of a line counted in pieces; one counted in kg or l says it in
+ * its quantity. A total in litres is a volume and is called one.
+ */
+function WeightField({ item, counted }: { item: Item; counted: boolean }) {
+  const { t } = useTranslation("items");
+  const unit = item.weight_unit ?? "kg";
+  return (
+    <Field label={unit === "l" ? t("items:itemVolume") : t("items:itemWeight")}>
+      {/* The weight is converted, not stored, and arrives with the scale of
+          the conversion — "1.600" for an item weighing 1.6 kg. The number of
+          digits is not a claim about the scale it was weighed on. */}
+      {item.weight != null && counted
+        ? formatQuantityLocalized(t, item.weight, unit)
+        : null}
+    </Field>
+  );
+}
+
 /** The record's purchase price, read per the unit people quote it in. */
 function PurchasePriceField({ item }: { item: Item }) {
   const { t } = useTranslation("items");
@@ -330,18 +350,9 @@ export default function ItemDetailOverview({
             : null}
         </Field>
         <Field label={t("items:detail.removalStrategy")}>
-          {removalStrategyText(item)}
+          {removalStrategyText(t, item)}
         </Field>
-        <Field label={t("items:itemWeight")}>
-          {/* The weight is converted, not stored, and arrives with the
-              scale of the conversion — "1.600" for an item weighing 1.6 kg.
-              The number of digits is not a claim about the scale it was
-              weighed on. Only a line counted in pieces has a separate
-              weight; one counted in kg or l says it in its quantity. */}
-          {item.weight != null && !quantityIsMeasure
-            ? formatQuantityLocalized(t, item.weight, item.weight_unit ?? "kg")
-            : null}
-        </Field>
+        <WeightField item={item} counted={!quantityIsMeasure} />
         <Field label={t("items:itemExpiryDate")}>
           {effectiveExpiry(item) ? formatDate(effectiveExpiry(item)) : null}
         </Field>

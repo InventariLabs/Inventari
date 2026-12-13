@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryWrapper as wrapper } from "@/test/queryWrapper";
 import i18n from "@/i18n/config";
+import { withLanguage } from "@/test/mocks/i18n";
 import type { CategoryDTO, FieldDefinition } from "@/types";
 import { DynamicField, DynamicFieldsCard } from "./DynamicFieldsCard";
 
@@ -200,5 +201,74 @@ describe("DynamicFieldsCard", () => {
       { wrapper },
     );
     expect(screen.getByText("Details")).toBeInTheDocument();
+  });
+
+  // The core catalogue names built-in keys, but a category the organisation
+  // wrote may reuse such a key with its own name. The failure caught: a
+  // custom "Processor" field showing as the catalogue's "CPU".
+  it("keeps a custom category's own name for a built-in key", () => {
+    render(
+      <DynamicFieldsCard
+        visibleFields={[field({ key: "cpu", label: "Processor" })]}
+        activeCategory={
+          { id: "cat-ws", name: "Workstations", code: null } as CategoryDTO
+        }
+        formDynamic={{}}
+        onSetDynamic={vi.fn()}
+        t={t}
+      />,
+      { wrapper },
+    );
+    expect(screen.getByLabelText("Processor")).toBeInTheDocument();
+    expect(screen.queryByLabelText("CPU")).not.toBeInTheDocument();
+  });
+
+  it("names a built-in category's field from the catalogue", async () => {
+    await withLanguage("pl", () => {
+      render(
+        <DynamicFieldsCard
+          visibleFields={[
+            field({ key: "size_inches", label: "Screen Size (inches)" }),
+          ]}
+          activeCategory={
+            { id: "cat-mon", name: "Monitor", code: "MONITOR" } as CategoryDTO
+          }
+          formDynamic={{}}
+          onSetDynamic={vi.fn()}
+          t={i18n.getFixedT("pl", "equipment")}
+        />,
+        { wrapper },
+      );
+      expect(
+        screen.getByLabelText("Przekątna ekranu (cale)"),
+      ).toBeInTheDocument();
+    });
+  });
+});
+
+/**
+ * A declared field's stored label is English. The failure caught: the add,
+ * edit and batch forms printing it to a reader of another language.
+ */
+describe("DynamicField — built-in field names", () => {
+  it.each([
+    ["size_inches", "Screen Size (inches)", "Przekątna ekranu (cale)"],
+    ["resolution", "Resolution", "Rozdzielczość"],
+    ["phone_number", "Phone Number", "Numer telefonu"],
+    ["ip_address", "IP Address", "Adres IP"],
+    ["mac_address", "MAC Address", "Adres MAC"],
+    ["rack_position", "Rack Position", "Pozycja w szafie rack"],
+  ])("names %s in the reader's language", async (key, stored, shown) => {
+    await withLanguage("pl", () => {
+      render(
+        <DynamicField
+          field={field({ key, label: stored, is_system: true })}
+          value=""
+          onChange={vi.fn()}
+        />,
+        { wrapper },
+      );
+      expect(screen.getByLabelText(shown)).toBeInTheDocument();
+    });
   });
 });

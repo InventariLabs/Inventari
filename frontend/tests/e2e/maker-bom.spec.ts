@@ -289,6 +289,15 @@ test.describe("Maker — composing a formula (Ingredients tab)", () => {
     return { parent, child, recipe };
   }
 
+  /** Names the line's unit: the form presets none. */
+  async function choosePieces(page: Page) {
+    await page.getByRole("button", { name: /^Unit/ }).click();
+    await page
+      .getByRole("dialog", { name: "Unit" })
+      .getByRole("button", { name: /^pcs\.?\s*Piece$/ })
+      .click();
+  }
+
   test("adds an ingredient via the composition form; persists via API", async ({
     page,
     authenticatedPage,
@@ -311,6 +320,8 @@ test.describe("Maker — composing a formula (Ingredients tab)", () => {
     ).toBeVisible({ timeout: 5000 });
 
     await page.getByTestId("maker-composition-qty-input").fill("2.5");
+    await expect(page.getByTestId("maker-composition-add-line")).toBeDisabled();
+    await choosePieces(page);
     const posted = page.waitForResponse(
       (r) =>
         r.url().endsWith(`/maker/recipes/${recipe.id}/bom-lines`) &&
@@ -356,6 +367,7 @@ test.describe("Maker — composing a formula (Ingredients tab)", () => {
       page.getByTestId("maker-composition-child-selected"),
     ).toBeVisible({ timeout: 5000 });
 
+    await choosePieces(page);
     // The legacy form accepted the click and answered with a toast; this one
     // refuses to arm the button, so the bad request is never sent.
     await page.getByTestId("maker-composition-qty-input").fill("0");

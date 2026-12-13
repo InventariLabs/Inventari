@@ -181,6 +181,13 @@ export function AssignmentsTab({
                         </span>
                       )}
                     </div>
+                    {/* Whole: it says what came back broken or missing, and
+                        a phone has no hover to read the rest of it. */}
+                    {a.checked_in_at && a.checkin_notes && (
+                      <p className="mt-1 whitespace-pre-line break-words text-xs text-on-secondary">
+                        {a.checkin_notes}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -203,14 +210,6 @@ export function AssignmentsTab({
                         `assignments.condition_${a.checkin_condition.toLowerCase()}`,
                       )}
                     </Badge>
-                  )}
-                  {a.checked_in_at && a.checkin_notes && (
-                    <span
-                      className="text-xs text-on-muted max-w-[120px] truncate"
-                      title={a.checkin_notes}
-                    >
-                      {a.checkin_notes}
-                    </span>
                   )}
                 </div>
                 {/* The document, on every row and under its own name. One control,

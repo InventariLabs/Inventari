@@ -218,7 +218,7 @@ describe("IssueGoodsPage", () => {
     renderPage();
 
     await user.click(
-      await screen.findByRole("button", { name: "+ Create new partner" }),
+      await screen.findByRole("button", { name: "Create new partner" }),
     );
 
     expect(await screen.findByDisplayValue("Bistro Nowe")).toBeInTheDocument();
@@ -510,6 +510,33 @@ describe("IssueGoodsPage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Only 2 left on the shelf",
     );
+  });
+
+  it("drops the refusal once the refused line is taken off the list", async () => {
+    const user = userEvent.setup();
+    postMutate.mockImplementation((_payload, options) =>
+      options.onError({
+        isAxiosError: true,
+        response: {
+          status: 422,
+          data: { detail: { message: "Only 2 left on the shelf" } },
+        },
+      }),
+    );
+    renderPage();
+
+    await user.click(
+      screen.getByRole("radio", { name: /For production or own use/ }),
+    );
+    await pickRice(user);
+    await user.click(screen.getByRole("button", { name: "Issue for use" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+
+    await user.click(
+      screen.getAllByRole("button", { name: /Remove|Delete/ })[0],
+    );
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("retries a failed press under the same key, and a changed list under a new one", async () => {

@@ -86,25 +86,35 @@ export default function EquipmentCategoriesPage() {
   };
 
   const handleDelete = async (cat: CategoryDTO) => {
-    const ok = await confirm({
-      title: t("categories.deleteTitle", "Delete category"),
-      // The name the list calls this record by: built-in categories are
-      // seeded in English and the interface translates them by code, so a
-      // raw `cat.name` asks "delete Desktop Computer?" under a row that
-      // reads "Komputer stacjonarny".
-      // What goes with it: its field definitions are removed for good, and
-      // the assets filed under it are why the server may refuse.
-      message: [
-        t("categories.confirmDelete", {
-          name: getCategoryLabel(t, { code: cat.code, name: cat.name }),
+    const title = t("categories.deleteTitle", "Delete category");
+    // The name the list calls this record by: built-in categories are seeded
+    // in English and the interface translates them by code, so a raw
+    // `cat.name` asks "delete Desktop Computer?" under a row that reads
+    // "Komputer stacjonarny".
+    const name = getCategoryLabel(t, { code: cat.code, name: cat.name });
+    // With assets filed under it the server refuses, so the dialog says why
+    // and offers nothing to press but Close.
+    if ((cat.items_count ?? 0) > 0) {
+      await confirm({
+        title,
+        message: t("categories.confirmDeleteBlocked", {
+          count: cat.items_count,
+          name,
         }),
+        hideConfirm: true,
+        cancelLabel: t("common:actions.close"),
+      });
+      return;
+    }
+    const ok = await confirm({
+      title,
+      // What goes with it: its field definitions are removed for good.
+      message: [
+        t("categories.confirmDelete", { name }),
         shownFieldCount(cat) > 0
           ? t("categories.confirmDeleteFields", {
               count: shownFieldCount(cat),
             })
-          : null,
-        (cat.items_count ?? 0) > 0
-          ? t("categories.confirmDeleteBlocked", { count: cat.items_count })
           : null,
       ]
         .filter(Boolean)

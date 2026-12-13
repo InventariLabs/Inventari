@@ -711,6 +711,12 @@ class PartnerDTO(BaseModel):
     created_at: datetime | None = None
     updated_at: datetime | None = None
 
+    @field_validator('address', mode='before')
+    @classmethod
+    def _address_as_a_mapping(cls, value: object) -> object:
+        """A list read hands the address over as its own read model."""
+        return value.model_dump() if isinstance(value, BaseModel) else value
+
 
 _ALLOWED_PARTNER_TYPES = frozenset(
     {'SUPPLIER', 'CUSTOMER', 'BOTH', 'SERVICE_PROVIDER', 'MANUFACTURER', 'EMPLOYEE'}

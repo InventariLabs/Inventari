@@ -81,7 +81,7 @@
     "title": "Nowa partia",
     "subtitle": "Zapisz partię, która jest już zrobiona, albo zaplanuj nową. Co zejdzie ze stanu, czego brakuje i ile to kosztuje, widać obok formularza przed zapisem.",
     "productLabel": "Co robisz?",
-    "searchPlaceholder": "Szukaj po nazwie, SKU lub kodzie kreskowym…",
+    "searchPlaceholder": "Nazwa, SKU lub kod kreskowy…",
     "change": "Zmień",
     "qtyLabel": "Ile zrobić?",
     "storageLabel": "Do miejsca",
@@ -123,7 +123,6 @@
     "submitPlanned": "Zaplanuj",
     "successMade": "Produkcja zapisana",
     "needs": {
-      "pick": "Wybierz produkt, ilość i miejsce, a zobaczysz, czego potrzeba.",
       "loading": "Sprawdzam stan…",
       "headingMade": "Zejdzie ze stanu",
       "headingPlanned": "Będzie potrzebne",
@@ -240,6 +239,7 @@
       "qty": "Zużyta ilość",
       "unitCost": "Cena",
       "lineCost": "Koszt",
+      "otherCosts": "Robocizna i koszty stałe",
       "unknownLocation": "Nieznane miejsce",
       "qtyLabel": "Ilość na partię",
       "yieldLabel": "Strata wydajności %",
@@ -247,7 +247,7 @@
       "saveFailed": "Nie udało się zaktualizować składnika",
       "shortLabel": "brakuje",
       "unmeasurableShort": "brak — nie da się porównać z jednostką stanu",
-      "shortfall": "{{quantity}} poza ewidencją — do policzenia",
+      "shortfall": "Zużyto o {{quantity}} więcej, niż było na stanie — przelicz, żeby poprawić stan",
       "estimated": "planowano {{amount}}",
       "priceEffect": "z ceny {{amount}}",
       "qtyEffect": "z ilości {{amount}}"
@@ -296,6 +296,12 @@
       "editReferencePrice": "Zmień cenę sprzedaży",
       "referencePriceSaved": "Zapisano cenę sprzedaży",
       "referencePriceSaveFailed": "Nie udało się zapisać ceny sprzedaży",
+      "shopPrice": "Cena w sklepie",
+      "editShopPrice": "Zmień cenę w sklepie",
+      "shopPriceSaved": "Zapisano cenę w sklepie",
+      "shopPriceSaveFailed": "Nie udało się zapisać ceny w sklepie",
+      "salePriceHint": "Cena, za którą sprzedajesz 1 {{unit}} — z niej liczymy marżę.",
+      "shopPriceHint": "Ile kosztuje 1 {{unit}} w sklepie. Z tej ceny liczymy oszczędność.",
       "kind": {
         "LABOR": "Robocizna",
         "PACKAGING": "Opakowanie",
@@ -380,7 +386,7 @@
     "adding": "Dodawanie…",
     "childPlaceholder": "Szukaj składnika…",
     "treeToggle": "Receptury w recepturze",
-    "treeHint": "Pokazuje recepturę, która siedzi w innej, i pozwala przenieść składnik pod inny. Przydaje się dopiero, gdy któryś składnik ma własną recepturę.",
+    "treeHint": "Receptura może siedzieć w innej. Ten widok pokazuje, z czego składają się składniki robione według własnej receptury, a przeciągnięcie składnika na inny przenosi go do receptury tamtego. Warto go otworzyć dopiero wtedy, gdy któryś składnik ma własną recepturę.",
     "childClear": "Wyczyść",
     "unitMustBeConvertible": "Do {{unit}} pasują tylko jednostki z tej listy."
   },
@@ -538,7 +544,11 @@
     "unitCostMissingPrices_one": "Brak ceny 1 składnika",
     "unitCostMissingPrices_few": "Brak ceny {{count}} składników",
     "unitCostMissingPrices_many": "Brak ceny {{count}} składników",
-    "unitCostMissingPrices_other": "Brak ceny {{count}} składnika"
+    "unitCostMissingPrices_other": "Brak ceny {{count}} składnika",
+    "unitCostMissingStockPrices_one": "Brak ceny zużytego zapasu 1 składnika",
+    "unitCostMissingStockPrices_few": "Brak ceny zużytego zapasu {{count}} składników",
+    "unitCostMissingStockPrices_many": "Brak ceny zużytego zapasu {{count}} składników",
+    "unitCostMissingStockPrices_other": "Brak ceny zużytego zapasu {{count}} składnika"
   },
   "settings": {
     "title": "Ustawienia produkcji",
@@ -713,7 +723,8 @@
       "description": "To, co jeszcze zostało z partii, trafia teraz na półkę, a partia zamyka się po swoim koszcie."
     },
     "finishQty": "Ile wyszło? Zważ całość",
-    "finishQtyHint": "Zważ albo policz, ile wyszło z całej partii.",
+    "finishQtyHint": "Zważ albo policz, ile wyszło z całej partii; w planie było {{planned}}.",
+    "finishQtyEstimated": "Zważ albo policz, ile wyszło z całej partii; szacunek to {{planned}}.",
     "finishDay": "Dzień zakończenia",
     "finishSuccess": "Partia zakończona",
     "finishFailed": "Nie udało się zakończyć partii",
@@ -819,7 +830,6 @@
     "costs": "Koszty",
     "materialCost": "Składniki",
     "totalCost": "Razem",
-    "estimatedCost": "Wycena receptury",
     "unitCost": "Na jednostkę",
     "whoAndWhen": "Kto i kiedy",
     "plannedBy": "Zaplanowano",

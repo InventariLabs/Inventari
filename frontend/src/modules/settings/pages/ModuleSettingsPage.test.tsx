@@ -160,6 +160,24 @@ describe("ModuleSettingsPage — auto-UI for module settings", () => {
     });
   });
 
+  it("offers to read the settings again after a failed load", async () => {
+    let fails = true;
+    server.use(
+      http.get("/api/v1/modules/webhooks/settings", () =>
+        fails
+          ? HttpResponse.json({ detail: "boom" }, { status: 500 })
+          : HttpResponse.json(settingsResponse),
+      ),
+    );
+    renderPage("webhooks");
+
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    fails = false;
+    await userEvent.click(retry);
+
+    expect(await screen.findByLabelText("Threshold")).toBeInTheDocument();
+  });
+
   it("renders an empty state when schema has no properties", async () => {
     server.use(
       http.get("/api/v1/modules/webhooks/settings", () =>

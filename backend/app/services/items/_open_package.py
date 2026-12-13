@@ -47,7 +47,7 @@ from app.models.product_template import ProductTemplate
 from app.models.storage_location import LocationUsage
 from app.models.uom import UomCategory
 from app.schemas.item import ItemConsumeRequest, ItemCreate
-from app.services.audit_service import log_action_async
+from app.services.audit_service import log_action_async, quantity_unit_of
 from app.services.uom_service import STOCK_PLACES, get_uom_async
 
 from ._stock_quant import apply_quantity_change_async, lock_record_stock_async
@@ -290,6 +290,7 @@ async def use_partially_async(
                 'name': item.name,
                 'before': {'quantity': str(before)},
                 'after': {'quantity': str(item.quantity)},
+                **quantity_unit_of(item),
             },
             reason='package_opened',
         )

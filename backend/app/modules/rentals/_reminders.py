@@ -64,7 +64,7 @@ LABELS: dict[str, dict[str, str]] = {
         'end_heading': 'Przypomnienie o zwrocie',
         'end_body': (
             'Wypożyczenie <b>{what}</b> kończy się <b>{until}</b>. '
-            'Zwróć sprzęt na czas, aby następny biorca zastał go gotowym.'
+            'Zwróć sprzęt na czas, aby był gotowy dla następnej osoby.'
         ),
         'late_subject': 'Twoje wypożyczenie jest spóźnione',
         'late_heading': 'Spóźnione wypożyczenie',

@@ -458,7 +458,7 @@
   "backend/app/core/public_api/templates.py": 9,
   "backend/app/core/public_api/uoms.py": 14,
   "backend/app/core/public_api/users.py": 15,
-  "backend/app/core/public_api/valuation.py": 12,
+  "backend/app/core/public_api/valuation.py": 4,
   "backend/app/core/scan_links.py": 1,
   "backend/app/core/scan_registry.py": 3,
   "backend/app/core/schema_rebuild.py": 1,

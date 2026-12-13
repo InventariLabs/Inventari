@@ -42,6 +42,7 @@
     "recipe.created",
     "recipe.meal_plan_generated",
     "recipe.picking_completed",
+    "sales.invoice_ready",
     "user.joined_organization",
     "user.left_organization",
     "user.registered"

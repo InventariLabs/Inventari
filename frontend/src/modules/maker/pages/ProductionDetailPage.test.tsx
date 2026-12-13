@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { act, render, screen, fireEvent, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useParams } from "react-router-dom";
 import {
   AxiosError,
   AxiosHeaders,
@@ -145,6 +145,11 @@ beforeEach(() => {
   reverseMutate.mockResolvedValue({});
 });
 
+/** Stands where a product's own page does, naming the product asked for. */
+function ItemPageProbe() {
+  return <div data-testid="item-page">{useParams().id}</div>;
+}
+
 function renderPage() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -156,6 +161,7 @@ function renderPage() {
               path="/maker/production/:orderId"
               element={<ProductionDetailPage />}
             />
+            <Route path="/inventory/items/:id" element={<ItemPageProbe />} />
           </Routes>
         </MemoryRouter>
       </QueryClientProvider>
@@ -334,6 +340,45 @@ describe("ProductionDetailPage — the refusal says which shortage happened", ()
     expect(
       screen.getByText(/Only “Already made” saves a batch without it/),
     ).toBeInTheDocument();
+  });
+});
+
+describe("ProductionDetailPage — what a closed run's total holds", () => {
+  const line = {
+    id: "line-1",
+    production_order_id: "ord-1",
+    child_template_id: "tpl-2",
+    child_template_name: "Sugar",
+    consumed_qty: "2",
+    unit: "kg",
+    unit_cost_snapshot: "3.00",
+    cost_source: "fifo",
+    source_location_id: null,
+    shortfall_qty: null,
+  };
+  function closed(total: string) {
+    currentOrder = {
+      ...draftOrder,
+      status: "COMPLETED",
+      actual_qty: "5",
+      total_cost: total,
+      lines: [line],
+    };
+    renderPage();
+  }
+
+  it("lists labour and fixed costs, so the lines add up to the total", () => {
+    closed("10.50");
+
+    const row = screen.getByTestId("maker-other-costs-row");
+    expect(row).toHaveTextContent("Labour and fixed costs");
+    expect(row).toHaveTextContent("4.50");
+  });
+
+  it("adds no row when the ingredients are the whole total", () => {
+    closed("6.00");
+
+    expect(screen.queryByTestId("maker-other-costs-row")).toBeNull();
   });
 });
 
@@ -636,6 +681,20 @@ describe("ProductionDetailPage header identity", () => {
 
     expect(screen.getByText(/would consume nothing/i)).toBeInTheDocument();
     currentPlanned = undefined;
+  });
+
+  it("opens the produced item on its own page", () => {
+    currentOrder = {
+      ...draftOrder,
+      status: "COMPLETED",
+      produced_item_id: "item-jam",
+      produced_item_name: "Jar of jam",
+    };
+    renderPage();
+
+    fireEvent.click(screen.getByTestId("maker-detail-produced-item-link"));
+
+    expect(screen.getByTestId("item-page")).toHaveTextContent("item-jam");
   });
 
   it("names the produced item instead of linking a bare id", () => {

@@ -1,5 +1,6 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import i18next from "i18next";
 import { http, HttpResponse } from "msw";
 import { AssetTimeline } from "./AssetTimeline";
 import { useAssetTimeline } from "@/modules/equipment/hooks/useEquipment";
@@ -194,8 +195,38 @@ describe("AssetTimeline", () => {
     expect(screen.getByText("Checked out to Anna Nowak")).toBeInTheDocument();
     expect(screen.getByText("Issued by: Admin")).toBeInTheDocument();
     expect(
-      screen.getByText("Returned for Anna Nowak by QA Admin"),
+      screen.getByText("Returned from Anna Nowak by QA Admin"),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/Returned for/)).not.toBeInTheDocument();
+  });
+
+  it("says in Polish that the asset came back from the holder", async () => {
+    // The holder returned the asset; the administrator only recorded it.
+    // "W imieniu" would say the administrator acted for her, not that the
+    // asset came back from her.
+    useAssetTimelineMock.mockReturnValue(
+      read({
+        data: [
+          event({
+            kind: "checkin",
+            holder_name: "Anna Nowak",
+            operator_name: "Jan Kowalski",
+          }),
+        ],
+      }),
+    );
+    await act(() => i18next.changeLanguage("pl"));
+
+    try {
+      render(<AssetTimeline item={item} />);
+
+      expect(
+        screen.getByText("Przyjęto od Anna Nowak — przyjął Jan Kowalski"),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/w imieniu/)).not.toBeInTheDocument();
+    } finally {
+      await act(() => i18next.changeLanguage("en"));
+    }
   });
 
   it("says a deployment was placed in a location, never handed to a person", () => {
@@ -248,7 +279,7 @@ describe("AssetTimeline", () => {
 
     expect(screen.getByText("Returned by Anna Nowak")).toBeInTheDocument();
     expect(
-      screen.queryByText("Returned for Anna Nowak by Anna Nowak"),
+      screen.queryByText("Returned from Anna Nowak by Anna Nowak"),
     ).not.toBeInTheDocument();
   });
 
@@ -356,5 +387,24 @@ describe("AssetTimeline", () => {
     } finally {
       process.env.TZ = original;
     }
+  });
+
+  it("marks a hand-out to a place with a place, not with a person", () => {
+    useAssetTimelineMock.mockReturnValue(
+      read({
+        data: [
+          event({
+            kind: "checkout",
+            holder_kind: "location",
+            holder_name: "Server Room",
+          }),
+        ],
+      }),
+    );
+
+    const { container } = render(<AssetTimeline item={item} />);
+
+    expect(container.querySelector(".lucide-map-pin")).not.toBeNull();
+    expect(container.querySelector(".lucide-user")).toBeNull();
   });
 });

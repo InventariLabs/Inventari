@@ -52,7 +52,9 @@ def test_its_name_unit_and_weight_are_changed(
     template_id = _made_from_a_line(
         client, auth_headers, 'Jute strin', _uom(db_session, 'g')
     )
-    assert _stock(client, auth_headers, template_id)['has_records'] is False
+    defined = _stock(client, auth_headers, template_id)
+    assert defined['has_records'] is False
+    assert defined['has_used_up_records'] is False
 
     answer = client.patch(
         f'{URL}/{template_id}',
@@ -123,6 +125,66 @@ def test_a_product_with_records_is_refused(
     kept = db_session.get(ProductTemplate, template_id)
     assert kept is not None
     assert str(kept.uom_id) == gram
+
+
+def test_a_record_used_up_to_nothing_is_the_one_the_list_can_show(
+    client: TestClient,
+    auth_headers: dict[str, str],
+    db_session: Session,
+    test_storage_location,
+) -> None:
+    """An emptied record leaves the list's default view, so the stock answer names the used-up one.
+
+    The sheet sends the reader to the record, and a record with nothing left
+    is only on the list's used-up view.
+    """
+    template_id = _made_from_a_line(
+        client, auth_headers, 'Broth', _uom(db_session, 'g')
+    )
+    template = db_session.get(ProductTemplate, template_id)
+    assert template is not None
+    record = post_on_shelf(
+        client, auth_headers, template, test_storage_location.id, '5'
+    )
+    emptied = client.patch(
+        f'/api/v1/items/{record["id"]}/quantity',
+        headers=auth_headers,
+        json={'quantity': 0},
+    )
+    assert emptied.status_code == 200, emptied.text
+
+    stock = _stock(client, auth_headers, template_id)
+    assert Decimal(stock['total_quantity']) == 0
+    assert stock['has_records'] is True
+    assert stock['has_used_up_records'] is True
+
+
+def test_an_archived_record_is_not_a_row_the_list_can_show(
+    client: TestClient,
+    auth_headers: dict[str, str],
+    db_session: Session,
+    test_storage_location,
+) -> None:
+    """Nothing is left to show once the emptied record is archived: the sheet names no list."""
+    template_id = _made_from_a_line(
+        client, auth_headers, 'Stock', _uom(db_session, 'g')
+    )
+    template = db_session.get(ProductTemplate, template_id)
+    assert template is not None
+    record = post_on_shelf(
+        client, auth_headers, template, test_storage_location.id, '5'
+    )
+    client.patch(
+        f'/api/v1/items/{record["id"]}/quantity',
+        headers=auth_headers,
+        json={'quantity': 0},
+    )
+    archived = client.delete(f'/api/v1/items/{record["id"]}', headers=auth_headers)
+    assert archived.status_code in (200, 204), archived.text
+
+    stock = _stock(client, auth_headers, template_id)
+    assert stock['has_records'] is True
+    assert stock['has_used_up_records'] is False
 
 
 def test_a_shared_product_is_refused(

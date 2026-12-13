@@ -64,6 +64,9 @@ PRESETS: dict[str, dict[str, Any]] = {
             # the numbering prefix writes. Scrap had a label and no code —
             # "Złomowanie" alone, beside six bracketed siblings.
             'SCRAP': 'ZL',
+            # A customer order (the sales module), as Polish trade software
+            # names it: zamówienie klienta.
+            'SO': 'ZK',
         },
         'default_unit': 'pcs',
         'visible_line_fields': ['batch_number', 'expiry_date'],

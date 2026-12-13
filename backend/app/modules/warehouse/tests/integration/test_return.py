@@ -409,6 +409,51 @@ class TestReturnDocument:
         assert doc['number'] in flat, flat
         assert 'Return for' not in flat
 
+    def test_the_original_names_its_returns_that_were_not_cancelled(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_source_location: StorageLocation,
+        doc_target_location: StorageLocation,
+        doc_partner: Partner,
+        doc_item: Item,
+    ) -> None:
+        """Whoever holds the original can open what was sent back from it."""
+        doc = self._create_and_complete_out(
+            client,
+            doc_auth_headers,
+            doc_source_location.id,
+            doc_target_location.id,
+            doc_partner.id,
+            doc_item.id,
+        )
+        made = []
+        for _ in range(2):
+            resp = client.post(
+                f'/api/v1/warehouse/documents/{doc["id"]}/return',
+                headers=doc_auth_headers,
+                json={
+                    'reason_code': 'DAMAGED',
+                    'lines': [{'original_line_number': 1, 'return_quantity': 2}],
+                },
+            )
+            assert resp.status_code == status.HTTP_201_CREATED, resp.text
+            made.append(resp.json())
+        cancelled = client.patch(
+            f'/api/v1/warehouse/documents/{made[1]["id"]}/cancel',
+            headers=doc_auth_headers,
+        )
+        assert cancelled.status_code == status.HTTP_200_OK, cancelled.text
+
+        read = client.get(
+            f'/api/v1/warehouse/documents/{doc["id"]}', headers=doc_auth_headers
+        )
+
+        assert read.status_code == status.HTTP_200_OK, read.text
+        assert read.json()['returns'] == [
+            {'id': made[0]['id'], 'number': made[0]['number'], 'type': 'IN'}
+        ]
+
     def test_return_of_draft_fails(
         self,
         client: TestClient,

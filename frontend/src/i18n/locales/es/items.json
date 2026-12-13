@@ -27,7 +27,6 @@
   },
   "unknown": "Desconocido",
   "noCategory": "Sin categoría",
-  "noBrand": "Sin marca",
   "filterByCategory": "Filtrar por categoría",
   "categoryModuleWarning": "Elegir «{{category}}» archiva este registro en el módulo {{module}} — deja de contarse como producto.",
   "carriedOver": {
@@ -120,7 +119,7 @@
     "edit": "Editar",
     "delete": "Eliminar",
     "confirmDelete": "¿Está seguro de que desea eliminar este producto?",
-    "save": "Guardar cambios",
+    "save": "Guardar",
     "cancel": "Cancelar",
     "consume1unit": "Retirar 1 unidad",
     "itemActions": "Acciones del producto",
@@ -320,6 +319,7 @@
     "bulkDeleteMore_one": "y uno más",
     "bulkDeleteMore_other": "y {{count}} más"
   },
+  "itemVolume": "Volumen neto",
   "itemWeight": "Peso neto",
   "addToShoppingList": "Agregar a la lista de compras",
   "locationSection": "Ubicación y existencias",
@@ -361,8 +361,8 @@
     "barcode": "Código de producto",
     "generateCode": "Generar código",
     "scanCode": "Escanear el código del producto",
-    "generateCodeHint": "«Generar código» asigna un código interno que empieza por 20, del rango que GS1 reserva para los productos propios de una empresa, por lo que no puede coincidir con el código de un fabricante. Solo vale dentro de la organización: los productos que se revenden en las cajas de otros comercios necesitan un GTIN de GS1.",
-    "internalCodeHint": "Un código que empieza por 20 es un código interno, del rango que GS1 reserva para los productos propios de una empresa. Solo vale dentro de la empresa que lo asignó: los productos que se revenden en las cajas de otros comercios necesitan un GTIN de GS1.",
+    "generateCodeHint": "«Generar código» asigna un código interno que empieza por 20 y que no usa ningún fabricante. Solo vale dentro de la organización: los productos que revenden otros comercios necesitan un código registrado para la venta.",
+    "internalCodeHint": "Un código que empieza por 20 es un código interno. Solo vale dentro de la empresa que lo asignó: los productos que revenden otros comercios necesitan un código registrado para la venta.",
     "sku": "SKU",
     "serial_number": "Número de serie",
     "purchasePriceUnitHint": "Por 1 {{unit}} — no el importe pagado por toda la cantidad.",
@@ -432,7 +432,7 @@
     "Centimeter": "Centímetro"
   },
   "stockManagement": "Gestión de stock",
-  "minStockLevel": "Alertar si la cantidad es inferior a:",
+  "minStockLevel": "Alertar si la cantidad es inferior a",
   "minStockHelp": "Establezca un umbral para ver este producto en la lista «Queda poco».",
   "minQuantityPlaceholder": "ej. 2",
   "configureStorageTitle": "Configurar ubicación",
@@ -554,6 +554,7 @@
     "virtualStorageHint": "{{location}}: el sistema movió este registro aquí cuando se vació su stock — ya no cuenta para el stock. «Mover» lo devuelve a un estante y «Añadir» restaura la cantidad.",
     "notFound": "Este producto ya no existe, o no tienes acceso a él.",
     "inArchive": "Este producto está en el archivo.",
+    "inArchiveNamed": "«{{name}}» está en el archivo.",
     "inArchiveDesc": "Eliminar un producto es reversible — la cantidad, la ubicación y el precio vuelven al restaurarlo. Solo la eliminación permanente es realmente irreversible.",
     "openArchive": "Abrir el archivo",
     "viewDetails": "Detalles del producto",
@@ -613,13 +614,13 @@
     "unpriced_other": "{{count}} posiciones no tienen coste en existencias y quedan fuera del valor.",
     "excludedCurrency_one": "{{count}} posición está valorada en {{currencies}}, no en la moneda de la organización ({{currency}}); los importes en otra moneda no entran en el total.",
     "excludedCurrency_other": "{{count}} posiciones están valoradas en {{currencies}}, no en la moneda de la organización ({{currency}}); los importes en otra moneda no entran en el total.",
-    "valueUnavailableUnderFilter": "Las capas de coste no tienen valor para un conjunto filtrado — limpia los filtros para ver el valor del stock.",
+    "valueUnavailableUnderFilter": "El valor del stock solo se muestra para la lista completa: limpia los filtros para verlo.",
     "volume": "{{volume}} l",
     "weight": "{{weight}} kg"
   },
   "unitChoice": {
-    "title": "¿Introducir {{product}} en otra unidad?",
-    "message": "{{product}} se lleva en {{template_unit}} — una cantidad introducida en {{chosen_unit}} se convierte a {{template_unit}} al guardar, y la elección queda registrada en el historial del producto.",
+    "title": "¿Introducir «{{product}}» en otra unidad?",
+    "message": "«{{product}}» se lleva en {{template_unit}} — una cantidad introducida en {{chosen_unit}} se convierte a {{template_unit}} al guardar, y la elección queda registrada en el historial del producto.",
     "keepChosen": "Introducir en {{unit}}",
     "keepTemplate": "Mantener {{unit}}"
   },
@@ -629,7 +630,9 @@
     "fifoHelp": "FIFO: sale primero lo que entró primero.",
     "fefoHelp": "FEFO: sale primero lo que caduca antes, sin importar cuándo entró.",
     "sharedProduct": "Este producto procede del catálogo compartido, así que el orden en que sale su stock es del catálogo y no se puede cambiar aquí.",
-    "openFirstHelp": "En ambos casos, un envase abierto sale antes que uno cerrado."
+    "openFirstHelp": "En ambos casos, un envase abierto sale antes que uno cerrado.",
+    "fifoValue": "Primero lo recibido antes",
+    "fefoValue": "Primero lo que caduca antes"
   },
   "addStorage": "Añadir ubicación",
   "restoreItemNamed": "Restaurar {{name}}",

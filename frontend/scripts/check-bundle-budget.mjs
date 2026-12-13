@@ -1080,6 +1080,41 @@ const dist = join(root, "dist");
  * 385 the line set, and the phone screens stand under theirs (login 307.9 of
  * 310, launcher 399.9 of 405, start 523.0 of 525, receive 471.6 of 475, issue
  * 474.6 of 480, history 493.7 of 500, products 501.0 of 505).
+ *
+ * Re-measured 2026-12-12 for the three changes that meet here. The empty
+ * templates copy that names all four built-in layouts adds 0.02 KiB gz to the
+ * warehouse catalogue every signed-in screen loads; the invoice hand-off adds
+ * the journal's names for an invoice record's fields in the language chunk
+ * every first paint loads, and the calls the record needs; drafting a sales
+ * order from a message adds the module SDK's export that prepares a picked
+ * photo, with the chunk names that shift around it, and its screens are lazy
+ * and their catalogue is not one this profile loads. None is an import that
+ * walked into the screen. Each line measured the start screen at 525.1
+ * against its 525, and the recorded phone measurement keeps the development
+ * line's heavier run. That phone budget moves a step of five, to 530, beside
+ * it (start 5781 ms, 550.9 KiB on the wire); the others stand under theirs
+ * (app first paint 380.9 of 385, login 308.3 of 310, launcher 400.9 of 405,
+ * receive 473.6 of 475, issue 476.4 of 480, history 495.5 of 500, products
+ * 503.0 of 505).
+ *
+ * Re-measured 2026-12-13 for the two changes that meet here: the merge of the
+ * label printing and label pool fixes with the line, and the branch that names
+ * a saved asset price's own currency beside the field. Neither side is over
+ * alone (the line alone measures receive 474.9 KiB gz against its 475, and the
+ * price note's branch fits under the same ceiling on its base), and together
+ * they leave that ceiling nothing: the merge of the label fixes already
+ * measures 475.1, and the price note's one sentence in six languages — a price
+ * whose record is in another currency is named in that currency — joins it. It
+ * is copy, not an import: the label, volume and unit-choice strings in the
+ * core files and the equipment, warehouse and purchase-order module catalogs,
+ * plus that sentence, ride the language chunks every signed-in screen loads,
+ * with the App chunk unchanged. That one phone budget moves a step of five, to
+ * 480, beside a fresh measurement of the seven screens (receive 6660 ms,
+ * 507.1 KiB on the wire, the development line's run kept as the heavier of
+ * the two recorded on this date); the others stand under theirs (app first
+ * paint 382.2 of 385, login 309.2 of 310, launcher 402.1 of 405, start 515.6
+ * of 530, issue 477.9 of 480, history 486.1 of 500, products 504.6 of 505,
+ * initial 199.0 of 245).
  */
 const BUDGETS = {
   initial: 245,

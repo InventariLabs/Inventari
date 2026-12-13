@@ -64,6 +64,20 @@ describe("DocumentValueTotals", () => {
     expect(container.querySelector("dl")).not.toBeInTheDocument();
   });
 
+  it("does not point at totals it does not show", () => {
+    const doc = makeDoc({
+      status: "COMPLETED",
+      lines: [{ unit_price: null }] as WarehouseDocument["lines"],
+    });
+    doc.total_net = null;
+    doc.total_gross = null;
+    render(<DocumentValueTotals document={doc} />);
+
+    expect(screen.getByText(/Lines with no price/)).not.toHaveTextContent(
+      /totals/i,
+    );
+  });
+
   it("renders nothing for a transfer, whatever its totals hold", () => {
     // A move between shelves changes where the goods stand, not what they
     // are worth; its form asks for no price, so no card quotes one back.
@@ -150,6 +164,22 @@ describe("DocumentValueTotals", () => {
 
     expect(screen.getByText("€123.00")).toBeInTheDocument();
     expect(screen.queryByText("PLN 123.00")).not.toBeInTheDocument();
+  });
+
+  it("says why a document shows another money than the organization's", () => {
+    render(<DocumentValueTotals document={makeDoc({ currency: "EUR" })} />);
+
+    expect(
+      screen.getByText(
+        /Amounts in EUR stay in the currency written on the document.*not converted to PLN/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("says nothing about currencies on a document in the organization's own", () => {
+    render(<DocumentValueTotals document={makeDoc()} />);
+
+    expect(screen.queryByText(/not converted/)).not.toBeInTheDocument();
   });
 
   it("falls back to the organization currency when the document has none", () => {

@@ -18,6 +18,7 @@ import { act } from "@testing-library/react";
 import { toast } from "sonner";
 
 import AppShell from "./AppShell";
+import ModuleShell from "./ModuleShell";
 import "@/modules/warehouse/module";
 import "@/modules/inventory/module";
 import "@/modules/spaces/module";
@@ -58,7 +59,7 @@ vi.mock("@/contexts/ModulesContext", () => ({
   }),
 }));
 
-const authState = { role: "user" };
+const authState = { role: "user", logout: vi.fn() };
 
 vi.mock("@/store/authStore", () => ({
   useAuthStore: (select?: (state: unknown) => unknown) => {
@@ -71,7 +72,7 @@ vi.mock("@/store/authStore", () => ({
         organization_id: "org-1",
         is_superuser: false,
       },
-      logout: vi.fn(),
+      logout: authState.logout,
     };
     return select ? select(state) : state;
   },
@@ -177,6 +178,17 @@ describe("AppShell — a session that ends under a form holding work says so", (
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it("tells the sign-in screen that the server ended the session", () => {
+    authState.logout.mockClear();
+    renderShell();
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent("auth:logout"));
+    });
+
+    expect(authState.logout).toHaveBeenCalledWith("sessionEnded");
   });
 
   it("says the work was not kept when no toast carried the news", () => {
@@ -679,6 +691,21 @@ describe("AppShell — the phone Back in a workspace that shows one module", () 
   });
 });
 
+describe("AppShell — the phone bar on a tab the reader is not shown", () => {
+  afterEach(() => {
+    modulesState.enabledModules = [];
+  });
+
+  it("marks no other tab as the current page", () => {
+    modulesState.enabledModules = ["equipment"];
+    renderShell("/equipment/settings");
+
+    const bar = screen.getByRole("navigation", { name: /module/i });
+    expect(within(bar).getAllByRole("link").length).toBeGreaterThan(1);
+    expect(bar.querySelectorAll('[aria-current="page"]')).toHaveLength(0);
+  });
+});
+
 describe("AppShell — the header says the workspace shows one module", () => {
   beforeEach(() => {
     modulesState.enabledModules = [];
@@ -842,6 +869,78 @@ describe("AppShell — a new screen opens at its top", () => {
 
     expect(screen.getByTestId("path")).toHaveTextContent("/equipment/assets");
     expect(scrollTo).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * The shell and the module shell above the scanner hand it a definite height:
+ * the panel takes what the app bar, the module tabs and the page title leave,
+ * so at 1920x1080 it ends at the fold. jsdom has no layout, so this pins the
+ * chain that gives it the room left — the measurement comes from a real
+ * window.
+ */
+describe("AppShell — the scanner takes the room left under the page title", () => {
+  const realObserver = globalThis.ResizeObserver;
+
+  beforeEach(() => {
+    // The module tabs measure their scroller; jsdom has no ResizeObserver.
+    globalThis.ResizeObserver = class implements ResizeObserver {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
+    modulesState.enabledModules = ["inventory"];
+    modulesState.focusModule = null;
+    modulesState.focusStatus = "ready";
+  });
+
+  afterEach(() => {
+    globalThis.ResizeObserver = realObserver;
+  });
+
+  function renderScanRoute() {
+    return render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/inventory/scan"]}>
+          <Routes>
+            <Route path="*" element={<AppShell />}>
+              <Route path="*" element={<ModuleShell moduleName="inventory" />}>
+                <Route path="*" element={<div data-testid="scan-page" />} />
+              </Route>
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  }
+
+  it("sizes the page from the window minus the app bar and the notice strip", () => {
+    const { container } = renderScanRoute();
+
+    const shellContent = container.querySelector("main > div:last-child");
+    expect(shellContent?.className).toContain(
+      "lg:h-[calc(100dvh-3.5rem-var(--app-notice-height,0px))]",
+    );
+    expect(shellContent?.className).toContain("lg:flex");
+    expect(shellContent?.className).toContain("lg:flex-col");
+  });
+
+  it("lets the module's content grow into what is left, without shrinking", () => {
+    renderScanRoute();
+
+    const moduleContent = screen.getByTestId("scan-page").parentElement;
+    expect(moduleContent?.className).toContain("lg:flex-1");
+    expect(moduleContent?.className).toContain("lg:min-h-0");
+    expect(moduleContent?.className).toContain("lg:w-full");
+  });
+
+  it("leaves another page on its viewport minimum", () => {
+    modulesState.enabledModules = ["equipment"];
+    const { container } = renderShell("/equipment/assets");
+
+    const shellContent = container.querySelector("main > div:last-child");
+    expect(shellContent?.className).toContain("md:min-h-[calc(100dvh-3.5rem)]");
+    expect(shellContent?.className).not.toContain("lg:h-[calc(100dvh-3.5rem");
   });
 });
 

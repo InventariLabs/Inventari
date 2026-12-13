@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { SheetActions } from "@/components/ui/Sheet";
+import { useEffect, useId, useRef, useState } from "react";
+import { SheetActions, SheetFooter } from "@/components/ui/Sheet";
 import { useTranslation } from "react-i18next";
 import { Loader2, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -89,6 +89,7 @@ export function MaintenanceLogModal({
   const updateMutation = useUpdateMaintenanceLog();
   const isSaving = createMutation.isPending || updateMutation.isPending;
   const heading = t(log ? "maintenance.edit_log" : "maintenance.add_log");
+  const formId = useId();
   const orgCurrency = useOrganizationCurrency();
 
   // The currency the cost is written in: the entry's own, else the
@@ -225,6 +226,7 @@ export function MaintenanceLogModal({
             title, in the browser's language and about the title alone, so
             the answer below — every missing one, at its field — never ran. */}
         <form
+          id={formId}
           data-testid="maintenance-modal-body"
           noValidate
           onSubmit={handleSubmit}
@@ -330,8 +332,11 @@ export function MaintenanceLogModal({
               label={t("maintenance.take_in_service")}
             />
           )}
-
-          <SheetActions className="pt-1">
+        </form>
+        {/* Outside the scroll layer: inside it the sheet's lower edge cut the
+            buttons on opening. */}
+        <SheetFooter>
+          <SheetActions>
             <Button
               type="button"
               variant="outline"
@@ -340,12 +345,12 @@ export function MaintenanceLogModal({
             >
               {t("common:actions.cancel", "Cancel")}
             </Button>
-            <Button type="submit" disabled={isSaving}>
+            <Button type="submit" form={formId} disabled={isSaving}>
               {isSaving && <Loader2 size={14} className="animate-spin mr-2" />}
               {t("common:actions.save", "Save")}
             </Button>
           </SheetActions>
-        </form>
+        </SheetFooter>
         <DiscardDraftDialog {...discard.dialogProps} />
       </DialogContent>
     </Dialog>

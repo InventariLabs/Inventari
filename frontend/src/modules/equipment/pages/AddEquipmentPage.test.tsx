@@ -318,3 +318,58 @@ describe("AddEquipmentPage — a read-only account", () => {
     expect(await screen.findByText("the register")).toBeInTheDocument();
   });
 });
+
+describe("AddEquipmentPage — a refused status change", () => {
+  it("marks the status field with the server's sentence", async () => {
+    server.use(
+      http.get("/api/v1/categories", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              ...WORKSTATIONS,
+              field_definitions: [
+                {
+                  key: "equipment_status",
+                  label: "Status",
+                  type: "select",
+                  visible: true,
+                  options: ["AVAILABLE", "DEPLOYED", "MAINTENANCE"],
+                },
+              ],
+            },
+          ]),
+        ),
+      ),
+      http.get("/api/v1/items/item-1", () =>
+        HttpResponse.json({
+          id: "item-1",
+          name: "Laptop",
+          category_id: "cat-ws",
+          location_id: "loc-1",
+          metadata: { equipment: { equipment_status: "DEPLOYED" } },
+        }),
+      ),
+      http.put("/api/v1/items/item-1", () =>
+        HttpResponse.json(
+          {
+            detail: {
+              code: "EQUIPMENT_ASSIGNED",
+              message: "The asset is still checked out.",
+            },
+          },
+          { status: 422 },
+        ),
+      ),
+    );
+    const user = renderPage("/equipment/item-1/edit");
+
+    const status = await screen.findByRole("combobox", { name: /Status/ });
+    await user.selectOptions(status, "AVAILABLE");
+    await user.click(screen.getByRole("button", { name: /Save/ }));
+
+    await waitFor(() => expect(status).toHaveAttribute("aria-invalid", "true"));
+    expect(status).toHaveAccessibleDescription(
+      "The asset is still checked out.",
+    );
+  });
+});

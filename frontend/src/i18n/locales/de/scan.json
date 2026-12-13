@@ -49,7 +49,8 @@
   "aiSuggestion": "KI schlägt vor",
   "flashlightNotSupported": "Taschenlampe nicht unterstützt",
   "historyHelp": "Aus Ihren früheren Produkten übernommen",
-  "manualInputHint": "Ein Barcode von der Verpackung oder ein Etikettencode wie STM-0001.",
+  "manualInputHint": "Ein Barcode von der Verpackung oder ein Etikettencode wie STM‑0001.",
+  "manualInputEmpty": "Zuerst einen Code eingeben, dann auf „Scannen“ tippen.",
   "result": {
     "labelReady": "Etikett bereit zur Zuweisung",
     "previously": "Zuvor: {{product}}",

@@ -121,18 +121,14 @@ function LineQuantityControls({
         />
       )}
 
-      <div
-        className={
-          isActiveScanLine
-            ? "grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
-            : "grid grid-cols-3 gap-2 sm:flex sm:flex-wrap"
-        }
-      >
+      {/* Equal columns broke "Fill to plan" in two on a phone in several
+          languages: each button keeps its label on one line, takes a share of
+          the row and moves to the next one when it does not fit. */}
+      <div className="flex flex-wrap gap-2 [&>button]:flex-auto [&>button]:whitespace-nowrap sm:[&>button]:w-full">
         <Button
           type="button"
           variant={isActiveScanLine ? "primary" : "outline"}
           size={isActiveScanLine ? "md" : "sm"}
-          className="w-full"
           onClick={() => onUpdateDoneQuantity(line.id, currentDoneQuantity + 1)}
         >
           {t("warehouse:detail.quickIncrement")}
@@ -141,7 +137,6 @@ function LineQuantityControls({
           type="button"
           variant={isActiveScanLine ? "success" : "outline"}
           size={isActiveScanLine ? "md" : "sm"}
-          className="w-full"
           onClick={() => onUpdateDoneQuantity(line.id, expectedQuantity)}
         >
           {t("warehouse:detail.quickFillRemaining")}
@@ -150,7 +145,6 @@ function LineQuantityControls({
           type="button"
           variant="ghost"
           size="sm"
-          className={isActiveScanLine ? "col-span-2 w-full" : "w-full"}
           onClick={() => onUpdateDoneQuantity(line.id, 0)}
         >
           {t("warehouse:detail.quickClear")}

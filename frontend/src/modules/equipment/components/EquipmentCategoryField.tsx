@@ -78,7 +78,7 @@ export const EquipmentCategoryField = forwardRef<
         onChange={(e) => handleChange(e.target.value)}
         required={required}
         aria-required={required || undefined}
-        aria-invalid={Boolean(error)}
+        error={error}
       >
         <option value="">
           {t("form.placeholders.category", "Select category…")}
@@ -89,11 +89,6 @@ export const EquipmentCategoryField = forwardRef<
           </option>
         ))}
       </NativeSelect>
-      {error && (
-        <p role="alert" className="text-xs text-red-500 ml-1">
-          {error}
-        </p>
-      )}
       <ConfirmDialog {...confirmDialogProps} />
     </div>
   );

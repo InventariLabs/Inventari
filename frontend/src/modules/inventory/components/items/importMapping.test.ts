@@ -367,3 +367,15 @@ describe("suggestMapping for another tool's export", () => {
     expect(mapping.expiry_date).toBe("Data ważności");
   });
 });
+
+describe("suggestMapping for a purchase price headed in the reader's words", () => {
+  it.each([
+    "Cena zakupu",
+    "Einkaufspreis",
+    "Prix d'achat",
+    "Precio de compra",
+    "Preço de compra",
+  ])("maps %s to the price", (header) => {
+    expect(suggestMapping(["Name", header]).purchase_price).toBe(header);
+  });
+});

@@ -106,7 +106,8 @@ export default function WebhooksPage() {
           {isAdmin && (
             <Button
               data-testid="webhooks-add-btn"
-              variant="primary"
+              // Outline: the header's button is the view's one filled action.
+              variant="outline"
               className="mt-5"
               onClick={() => setModal({ type: "create" })}
               leftIcon={<Plus size={16} />}
@@ -115,14 +116,6 @@ export default function WebhooksPage() {
             </Button>
           )}
         </Card>
-      )}
-
-      {/* One visible line instead of a tooltip on every Test button: a
-          touch screen has no hover and a tooltip is not a control. */}
-      {isAdmin && webhooks.length > 0 && (
-        <p id={TEST_HINT_ID} className="text-sm text-on-secondary">
-          {t("testHint")}
-        </p>
       )}
 
       {/* Webhook list */}
@@ -179,8 +172,12 @@ export default function WebhooksPage() {
                     );
                   }
                 },
+                // The test request itself failed, so nothing was heard
+                // from the receiver.
                 onError: (err: unknown) =>
-                  toast.error(extractApiError(err, t("unknownError"))),
+                  toast.error(
+                    extractApiError(err, t("testResult.serverFailed")),
+                  ),
               })
             }
             onReactivate={() => reactivateWebhook(wh.id)}
@@ -188,6 +185,15 @@ export default function WebhooksPage() {
           />
         ))}
       </div>
+
+      {/* One visible line instead of a tooltip on every Test button: a
+          touch screen has no hover and a tooltip is not a control. Under the
+          cards it explains, not between the header and the first of them. */}
+      {isAdmin && webhooks.length > 0 && (
+        <p id={TEST_HINT_ID} className="text-sm text-on-secondary">
+          {t("testHint")}
+        </p>
+      )}
 
       {/* Create / Edit modal */}
       {(modal.type === "create" || modal.type === "edit") && (

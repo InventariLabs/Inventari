@@ -85,7 +85,9 @@ export const WebhookCard = memo(function WebhookCard({
               isActive={webhook.is_active}
               failures={webhook.consecutive_failures}
             />
-            <h3 className="text-sm font-semibold text-on dark:text-white truncate">
+            {/* Wraps rather than truncates: two endpoints named after the
+                same system differ at the end, which a phone cut off. */}
+            <h3 className="min-w-0 text-sm font-semibold text-on dark:text-white [overflow-wrap:anywhere]">
               {webhook.name}
             </h3>
             <Badge
@@ -128,35 +130,39 @@ export const WebhookCard = memo(function WebhookCard({
             <div className="flex items-start gap-1.5 mt-2 p-2 bg-yellow-50 dark:bg-yellow-900/20 rounded text-xs text-yellow-700 dark:text-yellow-300">
               <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
               <div className="min-w-0">
-                <span>
+                <p>
                   {t("circuitBreakerWarning", {
                     count: webhook.consecutive_failures,
                   })}{" "}
                   {/* Events that fire while it is off are never stored, so
                       Reactivate cannot bring them back — say so here. */}
-                  {t("eventsWhileOff")}{" "}
-                  {/* The breaker knows that deliveries stopped, not why they
-                      did — a refused signing secret, a timeout and a 500 all
-                      land here. The cause of the last attempt is written on
-                      its own log row; prescribing the URL pointed
-                      administrators away from every cause but one. */}{" "}
+                  {t("eventsWhileOff")}
+                </p>
+                {/* The breaker knows that deliveries stopped, not why they
+                    did — a refused signing secret, a timeout and a 500 all
+                    land here. The cause of the last attempt is written on
+                    its own log row; prescribing the URL pointed
+                    administrators away from every cause but one. The links
+                    stand on their own line: a touch-sized button inside the
+                    text pulled the sentences apart. */}
+                <div className="flex flex-wrap items-center gap-x-4">
                   <Button
                     variant="link"
                     size="contentSm"
                     onClick={onLogs}
-                    className="text-inherit underline font-medium px-0.5 min-h-11 md:min-h-0 min-w-11 md:min-w-0"
+                    className="text-inherit underline font-medium min-h-11 md:min-h-0 min-w-11 md:min-w-0"
                   >
                     {t("logs")}
-                  </Button>{" "}
+                  </Button>
                   {/* The threshold that cut this endpoint off lives two
                       screens away, and the card never said where. */}
                   <Link
                     to="/settings/modules/webhooks"
-                    className="underline font-medium"
+                    className="inline-flex items-center min-h-11 md:min-h-0 underline font-medium"
                   >
                     {t("thresholdLink")}
                   </Link>
-                </span>
+                </div>
                 {/* The way back belongs where the cut-off is announced: the
                     only other door is the edit form's last switch, under
                     forty event checkboxes. It is the card's only Reactivate
@@ -207,18 +213,15 @@ export const WebhookCard = memo(function WebhookCard({
           </div>
 
           {/* Stats row */}
-          <div className="flex items-center gap-4 mt-2 text-xs text-on-secondary dark:text-on-muted">
-            {webhook.last_triggered_at ? (
-              <span className="flex items-center gap-1">
-                <Activity className="w-3 h-3" />
-                {formatDateTime(webhook.last_triggered_at)}
-              </span>
-            ) : (
-              <span className="flex items-center gap-1">
-                <Activity className="w-3 h-3" />
-                {t("never")}
-              </span>
-            )}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs text-on-secondary dark:text-on-muted">
+            <span className="flex items-center gap-1">
+              <Activity className="w-3 h-3" />
+              {t("lastSent", {
+                when: webhook.last_triggered_at
+                  ? formatDateTime(webhook.last_triggered_at)
+                  : t("never"),
+              })}
+            </span>
             {webhook.last_status_code !== null && (
               <span
                 className={

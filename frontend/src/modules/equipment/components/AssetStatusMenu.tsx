@@ -81,18 +81,26 @@ export function AssetStatusMenu({
         ? selectable
         : [currentStatus, ...selectable];
 
+  // A popover, not a box hung from the button's right edge: on a phone the
+  // button can sit near the left of the screen, and a menu has to move to
+  // stay inside it.
   return (
     <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
       <PopoverPrimitive.Trigger asChild>
         <Button
           variant="ghost"
           size="icon"
+          className="w-auto px-3 text-xs md:w-10 md:px-2"
           disabled={disabled}
           title={t("actions.change_status", "Change status")}
           aria-haspopup="menu"
           aria-label={t("actions.change_status", "Change status")}
         >
           <RefreshCw size={16} />
+          {/* A thumb gets no tooltip, so a phone reads the word. */}
+          <span className="md:hidden">
+            {t("actions.change_status", "Change status")}
+          </span>
         </Button>
       </PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
@@ -102,7 +110,8 @@ export function AssetStatusMenu({
           align="end"
           sideOffset={4}
           collisionPadding={8}
-          className="z-[var(--z-popover)] w-44 overflow-hidden rounded-xl border border-border bg-surface-card py-1 shadow-lg"
+          style={{ zIndex: "var(--z-popover)" }}
+          className="w-44 overflow-hidden rounded-xl border border-border bg-surface-card py-1 shadow-lg"
         >
           {options.map((status) => {
             const isActive = status === currentStatus;

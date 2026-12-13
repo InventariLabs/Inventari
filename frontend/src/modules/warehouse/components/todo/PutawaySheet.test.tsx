@@ -285,6 +285,43 @@ describe("PutawaySheet", () => {
     expect(screen.getByText("A-02")).toBeInTheDocument();
   });
 
+  it("names the shelf chosen instead, with one Cancel on the screen", async () => {
+    serveLocations([
+      { id: "shelf-a", name: "Shelf A - Top" },
+      { id: "shelf-b", name: "Shelf B" },
+    ]);
+    const rice = task({
+      place: "Shelf A - Top",
+      place_id: "shelf-a",
+      place_code: "A-01-01",
+    });
+    render(<PutawaySheet item={rice} queue={[rice]} onClose={vi.fn()} />);
+    const dialog = screen.getByRole("dialog", { name: "Put away" });
+    expect(
+      within(dialog).getByText("Put away 40 kg Jasmine Rice to Shelf A - Top"),
+    ).toBeInTheDocument();
+
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "I'm putting it elsewhere" }),
+    );
+    // The footer's closes the task; the chooser's only steps back.
+    expect(
+      within(dialog).getAllByRole("button", { name: "Cancel" }),
+    ).toHaveLength(1);
+    expect(
+      within(dialog).getByRole("button", { name: "Back" }),
+    ).toBeInTheDocument();
+
+    await userEvent.click(within(dialog).getByRole("combobox"));
+    await userEvent.click(await screen.findByText("Shelf B"));
+
+    expect(
+      await within(dialog).findByText(
+        /^Put away 40 kg Jasmine Rice to .*Shelf B$/,
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("carries the shelf the previous task just filled to the next step", async () => {
     server.use(
       http.post(POST_PATH, () =>

@@ -234,6 +234,9 @@ class StockMoveReferenceType(StrEnum):
       - ``document``        — document execution (receipt/delivery lines)
       - ``item``            — direct ``Item.quantity`` edit via
         ``_post_the_change_async``
+      - ``item_deletion``   — what a record held, leaving as it is deleted
+      - ``item_restore``    — the same stock coming back as it is restored
+        (for both, ``reference_id`` is the record)
       - ``adjustment``      — stock-take correction
       - ``maker_production``— maker production consumption and output
       - ``recipe_picking``  — ingredients taken for cooking, and put back when
@@ -270,6 +273,8 @@ class StockMoveReferenceType(StrEnum):
     ITEM_HISTORY = 'item_history'
     OPENING_BALANCE = 'opening_balance'
     LOCATION_RELOCATION = 'location_relocation'
+    ITEM_DELETION = 'item_deletion'
+    ITEM_RESTORE = 'item_restore'
 
 
 class StockMoveDTO(BaseModel):

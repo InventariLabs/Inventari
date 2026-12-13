@@ -31,7 +31,7 @@
     "fieldsTitle": "Pola dla tej kategorii",
     "fieldsHelp": "Zdefiniuj dodatkowe pola (np. 'Rozmiar', 'Pojemność'), które pojawią się w formularzu dodawania produktu tylko po wybraniu tej kategorii.",
     "fieldsEquipmentTitle": "Konfiguracja pól",
-    "fieldsEquipmentEmptySubtitle": "Brak pól predefiniowanych — ta kategoria startuje pusta. Dodaj pola, o które zapytają jej produkty.",
+    "fieldsEquipmentEmptySubtitle": "Brak pól predefiniowanych — ta kategoria startuje pusta. Dodaj pola, o które mają pytać jej zasoby.",
     "symbolLabel": "Symbol",
     "symbolHelp": "Kliknij, aby wybrać inny emoji",
     "symbolAuto": "Auto (według nazwy)",

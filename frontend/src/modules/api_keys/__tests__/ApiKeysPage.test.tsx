@@ -160,11 +160,36 @@ describe("ApiKeysPage", () => {
     expect(screen.getByRole("button", { name: /try again/i })).toBeVisible();
   });
 
+  it("shows one block with both reads down, and its retry asks both", async () => {
+    let capabilityReads = 0;
+    server.use(
+      http.get(
+        "/api/v1/api-keys",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+      http.get("/api/v1/api-keys/capabilities", () => {
+        capabilityReads += 1;
+        return new HttpResponse(null, { status: 500 });
+      }),
+    );
+    renderPage();
+
+    await waitFor(() => {
+      expect(capabilityReads).toBe(1);
+      expect(
+        screen.getAllByRole("button", { name: /try again/i }),
+      ).toHaveLength(1);
+    });
+    await userEvent.click(screen.getByRole("button", { name: /try again/i }));
+
+    await waitFor(() => expect(capabilityReads).toBe(2));
+  });
+
   it("names the key's own header, and says the Bearer form is going", async () => {
     renderPage();
 
     expect(
-      await screen.findByText(/travels in the X-API-Key header/),
+      await screen.findByText(/Send the key in the X-API-Key header/),
     ).toBeInTheDocument();
     expect(screen.getByText(/Deprecation header/)).toBeInTheDocument();
     expect(

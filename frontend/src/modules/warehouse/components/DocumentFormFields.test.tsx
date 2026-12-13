@@ -271,7 +271,7 @@ describe("DocumentFormFields", () => {
     render(
       <DocumentFormFields {...baseProps} onPartnerCreate={onPartnerCreate} />,
     );
-    expect(screen.getByText("+ Create new partner")).toBeInTheDocument();
+    expect(screen.getByText("Create new partner")).toBeInTheDocument();
   });
 
   it("calls onPartnerCreate when create button clicked", () => {
@@ -279,7 +279,7 @@ describe("DocumentFormFields", () => {
     render(
       <DocumentFormFields {...baseProps} onPartnerCreate={onPartnerCreate} />,
     );
-    screen.getByText("+ Create new partner").click();
+    screen.getByText("Create new partner").click();
     expect(onPartnerCreate).toHaveBeenCalled();
   });
 
@@ -301,8 +301,8 @@ describe("DocumentFormFields", () => {
     expect(link).not.toHaveClass("text-primary-600");
     // Notice body text rendered.
     expect(screen.getByText(/Enable the Partners module/i)).toBeInTheDocument();
-    // No "+ Create new partner" dead action.
-    expect(screen.queryByText("+ Create new partner")).not.toBeInTheDocument();
+    // No "Create new partner" dead action.
+    expect(screen.queryByText("Create new partner")).not.toBeInTheDocument();
   });
 
   it("asks a scrap why, with the note the reason owns", async () => {

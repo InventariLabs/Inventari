@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from "react";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Copy, KeyRound } from "lucide-react";
+import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button";
 import { useWebhookAvailableEvents } from "@/modules/webhooks/hooks/useWebhooks";
@@ -16,7 +17,11 @@ import {
 import { FIELD_LABEL_CLASS } from "@/components/ui/fieldLabel";
 import { extractApiError, extractApiErrorField } from "@/lib/errors";
 import { useModuleLabels } from "@/hooks/useModuleLabels";
-import { DiscardDraftDialog, useDiscardGuard } from "@/module-sdk";
+import {
+  copyTextOrExplain,
+  DiscardDraftDialog,
+  useDiscardGuard,
+} from "@/module-sdk";
 import { QueryFailure } from "@/components/ui/QueryResult";
 import type {
   WebhookAvailableEvent,
@@ -66,7 +71,7 @@ function WithdrawnEvents({
   );
 }
 
-/** One subscribable event: its name, its translated sentence, and whether it needs a module. */
+/** One subscribable event: its translated sentence, its name, and whether it needs a module. */
 function EventRow({
   event,
   checked,
@@ -79,31 +84,32 @@ function EventRow({
   const { t } = useTranslation("webhooks");
   const moduleLabels = useModuleLabels();
   return (
-    <label className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 cursor-pointer hover:bg-surface px-2 py-1 rounded md:min-h-0">
+    <label className="flex min-h-11 items-start gap-2 cursor-pointer hover:bg-surface px-2 py-1 rounded md:min-h-0">
       <Checkbox
-        className="shrink-0"
+        className="mt-0.5 shrink-0"
         checked={checked}
         onChange={() => onToggle(event.event_type)}
       />
-      <span className="min-w-0 break-all text-xs font-mono text-on-secondary dark:text-on-muted">
-        {event.event_type}
-      </span>
-      {/* The sentence comes from the module that registered the event, in the
-          language of the request. */}
-      <span className="min-w-0 text-xs text-on-muted dark:text-on-secondary">
-        {`— ${event.description}`}
-      </span>
-      {!event.available && event.source_module && (
-        <span className="text-[10px] text-on-muted border border-border rounded px-1.5 py-0.5 shrink-0">
-          {t("form.eventNeedsModule", {
-            module: moduleLabels({
-              name: event.source_module,
-              display_name: event.source_module,
-              description: "",
-            }).name,
-          })}
+      <span className="min-w-0">
+        {/* The sentence comes from the module that registered the event, in
+            the language of the request. The name under it is what arrives in
+            the payload. */}
+        <span className="block text-sm text-on">{event.description}</span>
+        <span className="block break-all text-xs font-mono text-on-muted">
+          {event.event_type}
         </span>
-      )}
+        {!event.available && event.source_module && (
+          <span className="inline-block text-[10px] text-on-muted border border-border rounded px-1.5 py-0.5">
+            {t("form.eventNeedsModule", {
+              module: moduleLabels({
+                name: event.source_module,
+                display_name: event.source_module,
+                description: "",
+              }).name,
+            })}
+          </span>
+        )}
+      </span>
     </label>
   );
 }
@@ -134,6 +140,89 @@ function splitByModule(events: WebhookAvailableEvent[]) {
     ready: events.filter((ev) => !needsModule(ev)),
     needModule: events.filter(needsModule),
   };
+}
+
+/**
+ * The signing secret, typed or generated. A generated one is shown and can be
+ * copied, because the receiver needs the same value and after the save the
+ * server only says that a secret is set.
+ */
+function SecretField({
+  value,
+  onChange,
+  isStored,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  /** The endpoint being edited already has a secret. */
+  isStored: boolean;
+}) {
+  const { t } = useTranslation(["webhooks", "common"]);
+  const [generated, setGenerated] = useState("");
+  const showsGenerated = value !== "" && value === generated;
+
+  const generate = () => {
+    const bytes = crypto.getRandomValues(new Uint8Array(32));
+    const secret = Array.from(bytes, (b) =>
+      b.toString(16).padStart(2, "0"),
+    ).join("");
+    setGenerated(secret);
+    onChange(secret);
+  };
+
+  const copy = async () => {
+    if (await copyTextOrExplain(value, t("common:copy.failed"))) {
+      toast.success(t("form.secretCopied"));
+    }
+  };
+
+  return (
+    <div className="space-y-1.5">
+      <Input
+        label={t("form.secret")}
+        description={
+          showsGenerated
+            ? t("form.secretGenerated")
+            : isStored && !value
+              ? t("form.secretMasked")
+              : undefined
+        }
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={isStored ? MASKED : t("form.secretPlaceholder")}
+        type={showsGenerated ? "text" : "password"}
+        autoComplete="new-password"
+      />
+      {!value && !isStored && (
+        <p className="text-xs text-on-warning flex items-start gap-1.5">
+          <AlertTriangle size={13} className="shrink-0 mt-0.5" />
+          {t("form.noSecretWarning")}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          leftIcon={<KeyRound size={14} />}
+          onClick={generate}
+        >
+          {t("form.generateSecret")}
+        </Button>
+        {showsGenerated && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            leftIcon={<Copy size={14} />}
+            onClick={() => void copy()}
+          >
+            {t("form.copySecret")}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
 }
 
 /**
@@ -350,32 +439,11 @@ export default function WebhookForm({
           )}
         </div>
 
-        {/* Secret */}
-        <div className="space-y-1.5">
-          {isEdit && webhook?.has_secret && !secret && (
-            <p className="text-xs text-on-secondary dark:text-on-muted">
-              {t("form.secretMasked")}
-            </p>
-          )}
-          <Input
-            label={t("form.secret")}
-            value={secret}
-            onChange={(e) => setSecret(e.target.value)}
-            placeholder={
-              isEdit && webhook?.has_secret
-                ? MASKED
-                : t("form.secretPlaceholder")
-            }
-            type="password"
-            autoComplete="new-password"
-          />
-          {!secret && !(isEdit && webhook?.has_secret) && (
-            <p className="text-xs text-on-warning flex items-start gap-1.5">
-              <AlertTriangle size={13} className="shrink-0 mt-0.5" />
-              {t("form.noSecretWarning")}
-            </p>
-          )}
-        </div>
+        <SecretField
+          value={secret}
+          onChange={setSecret}
+          isStored={isEdit && Boolean(webhook?.has_secret)}
+        />
 
         {/* HTTP method — a group of options has no single field to label, so
             it names itself. The hand-rolled radios also carried
@@ -404,7 +472,7 @@ export default function WebhookForm({
           <div
             role="group"
             aria-labelledby={eventsLabelId}
-            className="border border-border rounded-lg p-3 max-h-48 overflow-y-auto space-y-1"
+            className="border border-border rounded-lg p-3 space-y-1"
           >
             {/* "No event types" and "the list did not arrive" send the
                 reader different places: the first to an administrator, the

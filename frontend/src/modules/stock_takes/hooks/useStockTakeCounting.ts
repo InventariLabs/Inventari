@@ -20,7 +20,10 @@ import { toast } from "sonner";
 import { useConfirm } from "@/hooks/useConfirm";
 import { reasonIsComplete } from "@/modules/shared/components/ReasonCodeField";
 import { recordMarks } from "@/modules/stock_takes/recordMarks";
-import { useCountingDrafts } from "@/modules/stock_takes/hooks/useCountingDrafts";
+import {
+  useCountingDrafts,
+  type DraftReason,
+} from "@/modules/stock_takes/hooks/useCountingDrafts";
 import { useShelfCounting } from "@/modules/stock_takes/hooks/useShelfCounting";
 import {
   countedAmount,
@@ -327,6 +330,7 @@ export function useStockTakeCounting(id: string | undefined) {
   const handleSaveItem = (
     itemId: string,
     text: string | undefined = countedQuantities[itemId],
+    reason = reasons[itemId] ?? { code: "" as const, note: "" },
   ) => {
     // items already on the stock take list are saved through
     // PATCH …/items/{StockTakeItem.id}/count; only items found outside
@@ -337,7 +341,6 @@ export function useStockTakeCounting(id: string | undefined) {
     const quantity = countedAmount(text);
     if (quantity === null) return;
     const itemNotes = notes[itemId] || "";
-    const reason = reasons[itemId] ?? { code: "" as const, note: "" };
 
     // The unit says how finely its quantity may be stated, and the server
     // checks it on the way in. Asked here first, the answer arrives while the
@@ -490,6 +493,23 @@ export function useStockTakeCounting(id: string | undefined) {
     );
   };
 
+  /**
+   * Choosing a reason is an answer of its own: on a row whose number is
+   * already saved it goes to the server at once. "Other" waits for its note,
+   * and a number still being typed waits for its own save.
+   */
+  const handleReasonChange = (itemId: string, reason: DraftReason) => {
+    setReasons((prev) => ({ ...prev, [itemId]: reason }));
+    const picked = reason.code !== (reasons[itemId]?.code ?? "");
+    if (
+      picked &&
+      reasonIsComplete(reason.code, reason.note) &&
+      countedAmount(countedQuantities[itemId]) === savedQuantityOf(itemId)
+    ) {
+      handleSaveItem(itemId, countedQuantities[itemId], reason);
+    }
+  };
+
   // Whether a row is a discrepancy is the server's answer, not this screen's
   // arithmetic. A stock take may carry a tolerance — a difference small
   // enough that nobody is expected to explain it — and the rule lives in one
@@ -605,7 +625,7 @@ export function useStockTakeCounting(id: string | undefined) {
     notes,
     setNotes,
     reasons,
-    setReasons,
+    handleReasonChange,
     triedToSave,
     countMutation,
     completeMutation,

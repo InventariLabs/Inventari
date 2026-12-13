@@ -1,0 +1,538 @@
+"""Request and response shapes of the sales module.
+
+Amounts and quantities travel as strings (Pydantic's ``Decimal``), never as numbers.
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Annotated, Any, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, PlainSerializer
+
+#: A quantity, an amount and a price always travel with their own number of places,
+#: whether they were just written or read back, so a client compares strings safely.
+Qty = Annotated[Decimal, PlainSerializer(lambda v: f'{v:.3f}', return_type=str)]
+Money = Annotated[Decimal, PlainSerializer(lambda v: f'{v:.2f}', return_type=str)]
+Price = Annotated[Decimal, PlainSerializer(lambda v: f'{v:.6f}', return_type=str)]
+
+Origin = Literal['typed', 'imported', 'message', 'link']
+Currency = Field(default=None, min_length=3, max_length=3)
+
+
+class OrderLineInput(BaseModel):
+    """A line as typed: a product (stock) or a name only (a fee or a service)."""
+
+    product_template_id: UUID | None = None
+    name: str | None = Field(default=None, max_length=255)
+    is_stock: bool | None = None
+    quantity: Decimal = Field(gt=0, max_digits=12, decimal_places=3)
+    uom_id: UUID | None = None
+    #: A typed net price; without it the price is resolved from the customer's prices.
+    unit_price: Decimal | None = Field(
+        default=None, ge=0, max_digits=14, decimal_places=6
+    )
+    discount_percent: Decimal = Field(
+        default=Decimal('0'), ge=0, le=100, max_digits=5, decimal_places=2
+    )
+    tax_rate: Decimal | None = Field(default=None, max_digits=5, decimal_places=2)
+    promised_date: date | None = None
+    note: str | None = None
+
+
+class LineUpdate(BaseModel):
+    """Only what is sent changes."""
+
+    version: int
+    quantity: Decimal | None = Field(
+        default=None, gt=0, max_digits=12, decimal_places=3
+    )
+    unit_price: Decimal | None = Field(
+        default=None, ge=0, max_digits=14, decimal_places=6
+    )
+    discount_percent: Decimal | None = Field(
+        default=None, ge=0, le=100, max_digits=5, decimal_places=2
+    )
+    tax_rate: Decimal | None = Field(default=None, max_digits=5, decimal_places=2)
+    promised_date: date | None = None
+    note: str | None = None
+    name: str | None = Field(default=None, max_length=255)
+
+
+class OrderCreate(BaseModel):
+    partner_id: UUID
+    promised_date: date | None = None
+    customer_reference: str | None = Field(default=None, max_length=100)
+    delivery_address: str | None = None
+    payment_terms_days: int | None = Field(default=None, ge=0, le=365)
+    note: str | None = None
+    currency: str | None = Currency
+    exchange_rate: Decimal | None = Field(
+        default=None, gt=0, max_digits=18, decimal_places=8
+    )
+    valid_until: date | None = None
+    dispatch_location_id: UUID | None = None
+    #: An offer reserves nothing; an order is confirmed as it is saved.
+    as_offer: bool = False
+    #: The person checked a draft read from a message; the order keeps that origin.
+    from_message: bool = False
+    lines: list[OrderLineInput] = Field(min_length=1)
+
+
+class OrderUpdate(BaseModel):
+    """A header save changes only the keys it names."""
+
+    version: int
+    partner_id: UUID | None = None
+    #: With a changed customer: keep this order's own address and terms.
+    keep_terms: bool = False
+    promised_date: date | None = None
+    customer_reference: str | None = Field(default=None, max_length=100)
+    delivery_address: str | None = None
+    payment_terms_days: int | None = Field(default=None, ge=0, le=365)
+    note: str | None = None
+    currency: str | None = Currency
+    exchange_rate: Decimal | None = Field(
+        default=None, gt=0, max_digits=18, decimal_places=8
+    )
+    valid_until: date | None = None
+    dispatch_location_id: UUID | None = None
+    external_invoice_number: str | None = Field(default=None, max_length=100)
+
+
+class ConfirmRequest(BaseModel):
+    version: int | None = None
+    #: An expired offer is confirmed only with a new date.
+    valid_until: date | None = None
+
+
+class EndRequest(BaseModel):
+    version: int | None = None
+    reason: str | None = Field(default=None, max_length=1000)
+
+
+class ReserveRequest(BaseModel):
+    version: int | None = None
+
+
+class LineOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    line_number: int
+    product_template_id: UUID | None
+    name: str
+    is_stock: bool
+    quantity: Qty
+    uom_id: UUID | None
+    list_price: Price | None
+    price_source: str | None
+    price_source_name: str | None
+    discount_percent: Decimal
+    unit_price: Money | None
+    tax_rate: Decimal | None
+    promised_date: date | None
+    line_net: Money | None
+    line_tax: Money | None
+    line_gross: Money | None
+    quantity_shipped: Qty
+    quantity_reserved: Qty
+    note: str | None
+    #: ``full``, ``partial`` or ``none``; empty for a fee or a service.
+    reserve_state: str | None = None
+    #: The goods have arrived for a line that waits: "reserve what is there now".
+    goods_available: Qty | None = None
+    #: Why this line cannot change now (``shipped``, ``picking``, ``approval``).
+    locked_reason: str | None = None
+
+
+class DocumentOut(BaseModel):
+    document_id: UUID
+    number: str | None = None
+    status: str | None = None
+    held_by: str | None = None
+    #: ``reserved``, ``waiting_approval``, ``sent_back``, ``shipped``, ``cancelled``.
+    state: str
+
+
+class PaymentCreate(BaseModel):
+    paid_on: date | None = None
+    amount: Decimal = Field(max_digits=14, decimal_places=2)
+    method: str | None = Field(default=None, max_length=40)
+    note: str | None = None
+    version: int | None = None
+
+
+class PaymentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    order_id: UUID
+    paid_on: date
+    amount: Money
+    method: str | None
+    note: str | None
+    created_at: datetime
+
+
+class MoneyOut(BaseModel):
+    total_net: Money
+    total_tax: Money
+    total_gross: Money
+    paid: Money
+    shipped_gross: Money
+    owed_now: Money
+    balance_to_return: Money
+    payment_state: str
+    due_on: date | None
+
+
+#: The version of ``InvoiceRecordData``. Bumped when a field a reader relies on
+#: is renamed, removed or changes meaning; records keep the version they were
+#: written with.
+INVOICE_SHAPE_VERSION = 1
+
+InvoiceState = Literal['ready', 'sent', 'invoiced', 'failed', 'settled']
+#: Why a line's tax rate is zero: the order line names no rate at all (the
+#: organization's documents charge no tax), or it names a rate of 0%.
+TaxZeroReason = Literal['not_charged', 'zero_rate']
+
+
+class InvoiceCustomer(BaseModel):
+    """The customer as the partner record said when the record was written."""
+
+    name: str | None
+    tax_id: str | None
+    email: str | None
+    street: str | None
+    postal_code: str | None
+    city: str | None
+    country: str | None
+    is_private_person: bool
+    #: The order's own delivery address, as typed.
+    delivery_address: str | None
+
+
+class InvoiceLine(BaseModel):
+    """A shipped line, or a service billed with it. Money is net of the discount."""
+
+    order_line_id: UUID
+    line_number: int
+    #: The number of the WZ that shipped it, so lines of several records can be
+    #: joined into one invoice; None for services billed with no shipment.
+    shipment: str | None
+    is_service: bool
+    product_code: str | None
+    name: str
+    quantity: Qty
+    unit: str | None
+    unit_price_net: Money
+    tax_rate_percent: Money
+    tax_zero_reason: TaxZeroReason | None
+    net: Money
+    tax: Money
+    gross: Money
+
+
+class InvoiceRecordData(BaseModel):
+    """The frozen shape of an invoice record (see docs/subsystems/SALES_INVOICING.md)."""
+
+    version: int
+    order_number: str
+    customer_order_number: str | None
+    shipment: str | None
+    shipment_document_id: UUID | None
+    shipment_date: date
+    currency: str | None
+    #: Units of the organization's currency per unit of ``currency``, when they differ.
+    exchange_rate: Decimal | None
+    payment_terms_days: int | None
+    customer: InvoiceCustomer
+    lines: list[InvoiceLine]
+    total_net: Money
+    total_tax: Money
+    total_gross: Money
+
+
+class InvoiceRecordOut(BaseModel):
+    """A record with where it stands."""
+
+    id: UUID
+    order_id: UUID
+    state: InvoiceState
+    invoice_number: str | None
+    invoice_url: str | None
+    invoice_id: str | None
+    failure_reason: str | None
+    retry_may_help: bool | None
+    created_at: datetime
+    updated_at: datetime
+    record: InvoiceRecordData
+    #: The plain copy for the clipboard.
+    text: str
+
+
+class InvoiceOutcomeIn(BaseModel):
+    """What became of a record: the one report every route sends."""
+
+    outcome: Literal['sent', 'invoiced', 'failed', 'settled']
+    #: Required for ``invoiced`` and ``settled``.
+    invoice_number: str | None = Field(default=None, max_length=100)
+    invoice_url: str | None = Field(
+        default=None, max_length=500, pattern=r'^https?://\S+$'
+    )
+    invoice_id: str | None = Field(default=None, max_length=100)
+    #: Required for ``failed``: the program's own words.
+    reason: str | None = Field(default=None, max_length=2000)
+    #: For ``failed``: whether sending the same record again may succeed.
+    retry_may_help: bool = False
+
+
+class OrderOut(BaseModel):
+    id: UUID
+    number: str
+    status: str
+    shipping_state: str
+    origin: str
+    partner_id: UUID | None
+    partner_name: str | None
+    promised_date: date | None
+    customer_reference: str | None
+    delivery_address: str | None
+    payment_terms_days: int | None
+    note: str | None
+    currency: str | None
+    exchange_rate: Decimal | None
+    valid_until: date | None
+    dispatch_location_id: UUID | None
+    version: int
+    ended_by: str | None
+    ended_reason: str | None
+    ended_at: datetime | None
+    last_shipped_on: date | None
+    external_invoice_number: str | None
+    confirmed_at: datetime | None
+    created_at: datetime
+    late: bool
+    money: MoneyOut
+    lines: list[LineOut]
+    documents: list[DocumentOut]
+    payments: list[PaymentOut]
+    invoice_records: list[InvoiceRecordOut]
+
+
+class OrderRow(BaseModel):
+    id: UUID
+    number: str
+    status: str
+    shipping_state: str
+    payment_state: str
+    origin: str
+    partner_id: UUID | None
+    partner_name: str | None
+    promised_date: date | None
+    customer_reference: str | None
+    currency: str | None
+    total_gross: Decimal
+    owed_now: Decimal
+    late: bool
+    created_at: datetime
+
+
+class TermsIn(BaseModel):
+    price_list_id: UUID | None = None
+    payment_terms_days: int | None = Field(default=None, ge=0, le=365)
+    delivery_address: str | None = None
+    #: Absent on a first save; the stored number when it is changed.
+    version: int | None = None
+
+
+class TermsOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    partner_id: UUID
+    price_list_id: UUID | None
+    payment_terms_days: int | None
+    delivery_address: str | None
+    version: int
+
+
+class BasePriceIn(BaseModel):
+    price: Decimal = Field(ge=0, max_digits=14, decimal_places=6)
+    version: int | None = None
+
+
+class CustomerPriceIn(BaseModel):
+    price: Decimal = Field(ge=0, max_digits=14, decimal_places=6)
+    version: int | None = None
+
+
+class PriceListIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    rule_percent: Decimal | None = Field(default=None, max_digits=6, decimal_places=2)
+    currency: str | None = Currency
+    version: int | None = None
+
+
+class PriceRowIn(BaseModel):
+    product_template_id: UUID
+    min_quantity: Decimal = Field(
+        default=Decimal('1'), gt=0, max_digits=12, decimal_places=3
+    )
+    price: Decimal = Field(ge=0, max_digits=14, decimal_places=6)
+
+
+class PriceRowOut(BaseModel):
+    id: UUID
+    product_template_id: UUID
+    product_name: str
+    min_quantity: Decimal
+    price: Decimal
+
+
+class PriceListOut(BaseModel):
+    id: UUID
+    name: str
+    rule_percent: Decimal | None
+    currency: str | None
+    version: int
+    rows: list[PriceRowOut]
+    customer_ids: list[UUID]
+
+
+class PriceLine(BaseModel):
+    """A product on the Prices screen."""
+
+    product_template_id: UUID
+    name: str
+    unit: str | None
+    base_price: Decimal | None
+    #: The price the chosen list or customer gives and where it comes from.
+    price: Decimal | None
+    source: str | None
+    tax_rate: Decimal | None
+    #: The stored number of the base price (base scope) or the customer's own price
+    #: (customer scope), to name when it is changed; None when there is none yet.
+    version: int | None = None
+    #: Present only with the margin permission.
+    cost: Decimal | None = None
+    margin_percent: Decimal | None = None
+    no_cost: bool | None = None
+
+
+class SettingsOut(BaseModel):
+    dispatch_location_id: UUID | None
+    default_dispatch_location_id: UUID | None
+
+
+class SettingsIn(BaseModel):
+    dispatch_location_id: UUID | None = None
+
+
+class SalesProductHit(BaseModel):
+    id: UUID
+    name: str
+    sku: str | None
+    barcode: str | None
+    uom_id: UUID | None
+    #: The price this customer would get for one piece, when anything prices it.
+    price: Decimal | None
+    price_source: str | None
+    tax_rate: Decimal | None
+
+
+class StartCounts(BaseModel):
+    late: int
+    ready_to_ship: int
+    waiting_for_goods: int
+    goods_arrived: int
+    owed_now: Decimal
+    owed_orders: int
+
+
+class StartTodo(BaseModel):
+    order_id: UUID
+    number: str
+    partner_name: str | None
+    #: ``late``, ``arrived``, ``waiting``, ``ready``, ``sent_back``, ``confirm``.
+    kind: str
+    promised_date: date | None
+    document_id: UUID | None = None
+    document_number: str | None = None
+
+
+class StartOwed(BaseModel):
+    order_id: UUID
+    number: str
+    partner_name: str | None
+    owed_now: Decimal
+    due_on: date | None
+    currency: str | None
+
+
+class StartOut(BaseModel):
+    counts: StartCounts
+    todo: list[StartTodo]
+    owed: list[StartOwed]
+    awaiting_confirmation: list[OrderRow]
+
+
+class PartnerSalesOut(BaseModel):
+    terms: TermsOut | None
+    orders: list[OrderRow]
+    month_sales: Decimal
+    owed_now: Decimal
+    last_order_id: UUID | None
+
+
+class SendRequest(BaseModel):
+    pass
+
+
+class MessageIn(BaseModel):
+    """An e-mail or a text message, as pasted."""
+
+    text: str = Field(min_length=1, max_length=20000)
+
+
+class OrderDraftLine(BaseModel):
+    """One thing ordered, for the person to check."""
+
+    #: The line as the message has it.
+    written: str
+    #: The goods as the message calls them.
+    name: str
+    #: Empty when the message gives none: the person types it.
+    quantity: Qty | None
+    #: Empty when no single product answers to the name.
+    product_template_id: UUID | None = None
+    product_name: str | None = None
+    #: Today's price for this customer; saving resolves it again.
+    price: Decimal | None = None
+    price_source: str | None = None
+
+
+class OrderDraft(BaseModel):
+    """An order read from a message. Nothing of it is saved."""
+
+    #: Empty when the message points at no single customer.
+    partner_id: UUID | None
+    #: Who the message says is ordering.
+    customer_name: str | None
+    customer_reference: str | None
+    promised_date: date | None
+    note: str | None
+    lines: list[OrderDraftLine]
+
+
+class OrderImportResult(BaseModel):
+    """What an import made and what it refused, answered once to the person who ran it."""
+
+    created: int
+    refused: int
+    orders: list[str]
+    #: The first refused rows with their reasons; the file has them all.
+    errors: list[dict[str, Any]]
+    refused_file: dict[str, str] | None

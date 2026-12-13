@@ -296,6 +296,21 @@ describe("FleetValuationWidget", () => {
     });
   });
 
+  it("names the row of assets without a category itself", async () => {
+    server.use(
+      http.get("/api/v1/equipment/valuation", () =>
+        HttpResponse.json({
+          ...mockFleetValuation,
+          by_category: [
+            { ...mockFleetValuation.by_category[0], category_name: null },
+          ],
+        }),
+      ),
+    );
+    render(<FleetValuationWidget />, { wrapper: createWrapper() });
+    expect(await screen.findByText("No category")).toBeInTheDocument();
+  });
+
   it("shows a dash for a category nothing is configured in", async () => {
     server.use(
       http.get("/api/v1/equipment/valuation", () =>

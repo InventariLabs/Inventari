@@ -490,6 +490,7 @@ describe("files", () => {
       preview_rows: [],
       total_rows: 0,
       filled_counts: {},
+      preview_not_numbers: {},
     };
     const post = vi.spyOn(api, "post").mockResolvedValue({ data: analysis });
     const sheet = new File(["a"], "items.csv", { type: "text/csv" });
@@ -509,6 +510,7 @@ describe("files", () => {
       preview_rows_as_written: [],
       total_rows: 0,
       filled_counts: {},
+      preview_not_numbers: {},
     });
     expect(post).not.toHaveBeenCalled();
   });

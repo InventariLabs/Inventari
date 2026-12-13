@@ -115,7 +115,9 @@ function LocationForm({
           />
         </div>
         <LocationCombobox
-          scope={{ moduleScope: "equipment" }}
+          // A place may sit under a shared warehouse place as well as under
+          // one of the module's own.
+          scope={{ moduleScope: "equipment", includeUniversal: true }}
           value={parentId}
           onChange={setParentId}
           id="equipment-location-parent"

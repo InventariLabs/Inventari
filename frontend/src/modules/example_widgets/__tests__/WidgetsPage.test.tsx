@@ -343,3 +343,16 @@ describe("WidgetsPage, for an account that may only read", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("WidgetsPage, for an account that may not read", () => {
+  it("says so once, without a failed list under it", () => {
+    signOut();
+    signInWith([]);
+    setupHooks(undefined, { isError: true });
+    renderPage();
+
+    expect(screen.getAllByRole("note")).toHaveLength(1);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});

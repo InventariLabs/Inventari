@@ -1,0 +1,326 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { ClipboardList, ClipboardPaste, Plus } from "lucide-react";
+
+import {
+  Badge,
+  Card,
+  EmptyState,
+  NativeSelect,
+  QueryResult,
+  ReadOnlyNotice,
+  buttonVariants,
+  formatDateTime,
+  useCanWrite,
+  useModulePageHeader,
+} from "@/module-sdk";
+
+import type { Start, StartTodo } from "../api/sales";
+import { OrderStateBadge } from "../components/OrderStateBadge";
+import { SalesTabs } from "../components/SalesTabs";
+import { useDraftInputs, useStart } from "../hooks/useSales";
+import { useMoney } from "../lib/money";
+
+const FILTER_KEYS = {
+  all: "start.filters.all",
+  late: "start.filters.late",
+  waiting: "start.filters.waiting",
+} as const;
+const FILTERS = Object.keys(FILTER_KEYS) as Array<keyof typeof FILTER_KEYS>;
+type Filter = keyof typeof FILTER_KEYS;
+
+const TODO_KEYS = {
+  late: { title: "todo.late", badge: "todoBadge.late" },
+  arrived: { title: "todo.arrived", badge: "todoBadge.arrived" },
+  waiting: { title: "todo.waiting", badge: "todoBadge.waiting" },
+  ready: { title: "todo.ready", badge: "todoBadge.ready" },
+  sent_back: { title: "todo.sent_back", badge: "todoBadge.sent_back" },
+  confirm: { title: "todo.confirm", badge: "todoBadge.confirm" },
+  invoice_failed: {
+    title: "todo.invoice_failed",
+    badge: "todoBadge.invoice_failed",
+  },
+} as const;
+
+function matches(filter: Filter, todo: StartTodo): boolean {
+  if (filter === "all") return true;
+  if (filter === "late") return todo.kind === "late";
+  return todo.kind === "waiting" || todo.kind === "arrived";
+}
+
+export default function StartPage() {
+  const { t } = useTranslation("sales");
+  const { setHeader } = useModulePageHeader();
+  const canWrite = useCanWrite("sales");
+  const start = useStart();
+  const [filter, setFilter] = useState<Filter>("all");
+  const inputs = useDraftInputs();
+  const canDraft = inputs.text || inputs.photo;
+
+  useEffect(() => {
+    setHeader({
+      title: t("title"),
+      subtitle: t("description"),
+      actions: (
+        <div className="flex flex-wrap gap-2">
+          <Link
+            to="/sales/guide"
+            className={buttonVariants({ variant: "outline" })}
+          >
+            {t("start.guide")}
+          </Link>
+          {canWrite ? (
+            <>
+              {canDraft ? (
+                <Link
+                  to="/sales/orders/new?from_message=1"
+                  className={buttonVariants({ variant: "outline" })}
+                >
+                  <ClipboardPaste className="mr-1.5 h-4 w-4" />
+                  {t("message.button")}
+                </Link>
+              ) : null}
+              <Link
+                to="/sales/import"
+                className={buttonVariants({ variant: "outline" })}
+              >
+                {t("start.import")}
+              </Link>
+              <Link
+                to="/sales/orders/new"
+                className={buttonVariants({ variant: "primary" })}
+              >
+                <Plus className="mr-1.5 h-4 w-4" />
+                {t("start.newOrder")}
+              </Link>
+            </>
+          ) : null}
+        </div>
+      ),
+    });
+  }, [setHeader, t, canWrite, canDraft]);
+
+  return (
+    <div className="flex flex-col gap-5">
+      <SalesTabs />
+      <ReadOnlyNotice module="sales" />
+      <QueryResult query={start}>
+        {(data) => (
+          <StartBody data={data} filter={filter} onFilter={setFilter} />
+        )}
+      </QueryResult>
+    </div>
+  );
+}
+
+function StartBody({
+  data,
+  filter,
+  onFilter,
+}: {
+  data: Start;
+  filter: Filter;
+  onFilter: (filter: Filter) => void;
+}) {
+  const { t } = useTranslation("sales");
+  const money = useMoney();
+  const todo = data.todo.filter((item) => matches(filter, item));
+  const nothingAtAll =
+    data.todo.length === 0 &&
+    data.owed.length === 0 &&
+    data.awaiting_confirmation.length === 0;
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Counter label={t("start.late")} value={data.counts.late} />
+        <Counter label={t("start.ready")} value={data.counts.ready_to_ship} />
+        <Counter
+          label={t("start.waiting")}
+          value={data.counts.waiting_for_goods}
+          note={
+            data.counts.goods_arrived > 0
+              ? t("start.goodsArrived", { arrived: data.counts.goods_arrived })
+              : undefined
+          }
+        />
+        <Counter
+          label={t("start.owedNow")}
+          value={money(data.counts.owed_now, null)}
+          note={t("start.owedCustomers", { orders: data.counts.owed_orders })}
+        />
+      </div>
+
+      {nothingAtAll ? (
+        <EmptyState
+          icon={ClipboardList}
+          title={t("start.nothingYet")}
+          description={t("start.nothingYetHint")}
+        />
+      ) : null}
+
+      {data.awaiting_confirmation.length > 0 ? (
+        <Card className="p-0">
+          <h2 className="px-4 pt-4 text-base font-semibold">
+            {t("start.awaiting")}
+          </h2>
+          <p className="px-4 pb-2 text-sm text-on-muted">
+            {t("start.awaitingHint")}
+          </p>
+          <ul className="m-0 list-none p-0">
+            {data.awaiting_confirmation.map((row) => (
+              <li key={row.id} className="border-t border-border">
+                <Link
+                  to={`/sales/orders/${row.id}`}
+                  className="flex flex-wrap items-center gap-3 px-4 py-3 text-inherit no-underline hover:bg-surface-raised"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold">
+                      {row.partner_name ?? "—"}
+                    </span>
+                    <span className="block text-sm text-on-muted">
+                      {row.number}
+                      {" · "}
+                      {formatDateTime(row.created_at)}
+                    </span>
+                  </span>
+                  <span className="text-sm">
+                    {money(row.total_gross, row.currency)}
+                  </span>
+                  <OrderStateBadge state="awaiting" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+
+      {data.todo.length > 0 ? (
+        <Card className="p-0">
+          <div className="flex flex-wrap items-end justify-between gap-3 px-4 pt-4">
+            <h2 className="text-base font-semibold">
+              {t("start.todo")}{" "}
+              <span className="text-on-muted">{data.todo.length}</span>
+            </h2>
+            <div className="w-48">
+              <NativeSelect
+                label={t("start.filter")}
+                value={filter}
+                onChange={(event) => onFilter(event.target.value as Filter)}
+              >
+                {FILTERS.map((value) => (
+                  <option key={value} value={value}>
+                    {t(FILTER_KEYS[value])}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+          </div>
+          <p className="px-4 pb-2 pt-1 text-sm text-on-muted">
+            {t("start.todoHint")}
+          </p>
+          <ul className="m-0 list-none p-0">
+            {todo.map((item) => (
+              <TodoRow
+                key={`${item.order_id}-${item.kind}-${item.document_number}`}
+                item={item}
+              />
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+
+      {data.owed.length > 0 ? (
+        <Card className="p-0">
+          <h2 className="px-4 pt-4 text-base font-semibold">
+            {t("start.owedTitle")}
+          </h2>
+          <p className="px-4 pb-2 text-sm text-on-muted">
+            {t("start.owedHint")}
+          </p>
+          <ul className="m-0 list-none p-0">
+            {data.owed.map((row) => (
+              <li key={row.order_id} className="border-t border-border">
+                <Link
+                  to={`/sales/orders/${row.order_id}`}
+                  className="flex flex-wrap items-center gap-3 px-4 py-3 text-inherit no-underline hover:bg-surface-raised"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold">
+                      {row.partner_name ?? "—"}
+                    </span>
+                    <span className="block text-sm text-on-muted">
+                      {row.number}
+                      {row.due_on
+                        ? ` · ${t("start.dueOn", { date: row.due_on })}`
+                        : ""}
+                    </span>
+                  </span>
+                  <span className="text-sm font-semibold tabular-nums">
+                    {money(row.owed_now, row.currency)}
+                  </span>
+                  <span className="text-sm text-on-secondary">
+                    {t("start.recordPayment")}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+    </>
+  );
+}
+
+function Counter({
+  label,
+  value,
+  note,
+}: {
+  label: string;
+  value: number | string;
+  note?: string;
+}) {
+  return (
+    <Card className="p-4">
+      <p className="m-0 text-sm text-on-muted">{label}</p>
+      <p className="m-0 mt-1 text-2xl font-semibold tabular-nums">{value}</p>
+      {note ? <p className="m-0 mt-0.5 text-sm text-on-muted">{note}</p> : null}
+    </Card>
+  );
+}
+
+function TodoRow({ item }: { item: StartTodo }) {
+  const { t } = useTranslation("sales");
+  const kind = Object.hasOwn(TODO_KEYS, item.kind)
+    ? (item.kind as keyof typeof TODO_KEYS)
+    : "ready";
+  const title = t(TODO_KEYS[kind].title, { who: item.partner_name ?? "—" });
+  const badge = t(TODO_KEYS[kind].badge);
+  return (
+    <li className="border-t border-border">
+      <Link
+        to={`/sales/orders/${item.order_id}`}
+        className="flex flex-wrap items-center gap-3 px-4 py-3 text-inherit no-underline hover:bg-surface-raised"
+      >
+        <span className="min-w-0 flex-[1_1_240px]">
+          <span className="block text-sm font-semibold">{title}</span>
+          <span className="block text-sm text-on-muted">
+            {item.number}
+            {item.document_number ? ` · ${item.document_number}` : ""}
+            {item.promised_date
+              ? ` · ${t("start.promised", { date: item.promised_date })}`
+              : ""}
+          </span>
+        </span>
+        <Badge
+          variant={
+            kind === "late" || kind === "invoice_failed" ? "danger" : "info"
+          }
+        >
+          {badge}
+        </Badge>
+      </Link>
+    </li>
+  );
+}
