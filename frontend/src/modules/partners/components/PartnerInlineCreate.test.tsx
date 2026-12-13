@@ -277,15 +277,11 @@ describe("PartnerInlineCreate", () => {
     ["a private person", { tax_id: null, is_consumer: true }],
   ])("asks only for the address after %s", async (_name, saved) => {
     const user = userEvent.setup();
-    vi.mocked(partnerHooks.useCreatePartner).mockReturnValue({
-      mutate: (
-        _data: unknown,
-        options: { onSuccess: (p: Record<string, unknown>) => void },
-      ) => {
+    mockMutate.mockImplementationOnce(
+      (_data: unknown, options: { onSuccess: (p: object) => void }) => {
         options.onSuccess({ id: "new-1", name: "New Supplier", ...saved });
       },
-      isPending: false,
-    } as unknown as ReturnType<typeof partnerHooks.useCreatePartner>);
+    );
     render(
       <PartnerInlineCreate
         initialName="New Supplier"

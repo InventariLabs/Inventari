@@ -229,6 +229,83 @@ function DraftActions({
   );
 }
 
+interface ConfirmedActionsProps {
+  docType: string;
+  blocked: boolean;
+  executionHint: string | undefined;
+  canStartReceiving: boolean;
+  canStartPicking: boolean;
+  onStartReceiving?: () => void;
+  onStartPicking?: () => void;
+  onExecute: () => void;
+  t: (key: string, options?: Record<string, unknown>) => string;
+}
+
+/**
+ * The ways to carry out a confirmed document: the walk that scans and the typed
+ * panel. A phone is the scanner, so there the walk leads and the panel stands
+ * beside it; on a wide screen it is the other way round.
+ */
+function ConfirmedActions({
+  docType,
+  blocked,
+  executionHint,
+  canStartReceiving,
+  canStartPicking,
+  onStartReceiving,
+  onStartPicking,
+  onExecute,
+  t,
+}: ConfirmedActionsProps) {
+  const isPhone = useMediaQuery("(max-width: 767px)");
+  const scanLeads =
+    isPhone &&
+    ((canStartPicking && !!onStartPicking) ||
+      (canStartReceiving && !!onStartReceiving));
+  const scanVariant = isPhone ? "primary" : "outline";
+  return (
+    <>
+      {canStartReceiving && onStartReceiving && (
+        <span title={executionHint}>
+          <Button
+            variant={scanVariant}
+            size="sm"
+            leftIcon={<ArrowDownToLine size={14} />}
+            onClick={onStartReceiving}
+            disabled={blocked}
+          >
+            {t("warehouse:receiving.start_receiving")}
+          </Button>
+        </span>
+      )}
+      {canStartPicking && onStartPicking && (
+        <span title={executionHint}>
+          <Button
+            variant={scanVariant}
+            size="sm"
+            leftIcon={<PackageSearch size={14} />}
+            onClick={onStartPicking}
+            disabled={blocked}
+          >
+            {t("warehouse:picking.start_picking")}
+          </Button>
+        </span>
+      )}
+      <span title={executionHint}>
+        <Button
+          variant={scanLeads ? "outline" : "primary"}
+          size="sm"
+          leftIcon={<Check size={14} />}
+          onClick={onExecute}
+          disabled={blocked}
+        >
+          {t(executeLabelKeyFor(docType))}
+        </Button>
+      </span>
+    </>
+  );
+}
+
 /** Whether the row offers Undo: a posted receipt, issue or move, when the
  * page says the stock is still there to take back. The type check is the
  * backend's own list — a correction or a stock take is corrected, not undone. */
@@ -398,21 +475,12 @@ export function DocumentActionButtons({
   const blocked = executionBlocked(gate);
   const hintKey = executionHintKey(gate);
   const executionHint = hintKey ? t(hintKey) : undefined;
-  const executeLabelKey = executeLabelKeyFor(docType);
   const canReturn = offersReturn(docType, isReversed, stockAlreadyApplied);
   // a correction whose first completion failed stays CONFIRMED —
   // keep the apply button available so the user can retry completion.
   const showCorrectionApply =
     isCorrection && (isDraft || docStatus === "CONFIRMED");
   const canWrite = useCanWrite("warehouse");
-  // A phone is the scanner: there the walk that scans leads, and the typed
-  // panel stands beside it.
-  const isPhone = useMediaQuery("(max-width: 767px)");
-  const scanLeads =
-    isPhone &&
-    ((canStartPicking && !!onStartPicking) ||
-      (canStartReceiving && !!onStartReceiving));
-  const scanVariant = isPhone ? "primary" : "outline";
   // Cancel and delete: the API checks warehouse:manage, and a member may
   // also delete the correction draft they wrote. The screen asks for the
   // same rights, not the role names, so a custom role holding the key is
@@ -480,45 +548,17 @@ export function DocumentActionButtons({
         />
       )}
       {canWrite && isConfirmed && docType !== "CORRECTION" && (
-        <>
-          {canStartReceiving && onStartReceiving && (
-            <span title={executionHint}>
-              <Button
-                variant={scanVariant}
-                size="sm"
-                leftIcon={<ArrowDownToLine size={14} />}
-                onClick={onStartReceiving}
-                disabled={blocked}
-              >
-                {t("warehouse:receiving.start_receiving")}
-              </Button>
-            </span>
-          )}
-          {canStartPicking && onStartPicking && (
-            <span title={executionHint}>
-              <Button
-                variant={scanVariant}
-                size="sm"
-                leftIcon={<PackageSearch size={14} />}
-                onClick={onStartPicking}
-                disabled={blocked}
-              >
-                {t("warehouse:picking.start_picking")}
-              </Button>
-            </span>
-          )}
-          <span title={executionHint}>
-            <Button
-              variant={scanLeads ? "outline" : "primary"}
-              size="sm"
-              leftIcon={<Check size={14} />}
-              onClick={onExecute}
-              disabled={blocked}
-            >
-              {t(executeLabelKey)}
-            </Button>
-          </span>
-        </>
+        <ConfirmedActions
+          docType={docType}
+          blocked={blocked}
+          executionHint={executionHint}
+          canStartReceiving={canStartReceiving}
+          canStartPicking={canStartPicking}
+          onStartReceiving={onStartReceiving}
+          onStartPicking={onStartPicking}
+          onExecute={onExecute}
+          t={t}
+        />
       )}
       {canCancelInPlace &&
         (canManage ? (
