@@ -22,6 +22,8 @@ export interface ApprovalTargetSummary {
   total_value: string | null;
   currency: string | null;
   lines_count: number;
+  // What the first lines carry, where the module behind the target has lines.
+  line_names?: string[];
   source_location_name?: string | null;
   target_location_name?: string | null;
   // document: the one-step action submitted it to be posted, so the approval

@@ -589,6 +589,7 @@ class TestEnrichmentTargetSummary:
             doc.lines.append(
                 DocumentLine(
                     line_number=i + 1,
+                    name=f'Goods {i + 1}',
                     quantity=Decimal('1'),
                     expected_quantity=Decimal('1'),
                     done_quantity=Decimal('0'),
@@ -616,7 +617,7 @@ class TestEnrichmentTargetSummary:
             total_net=Decimal('250.00'),
             currency='USD',
             partner_snapshot={'name': 'ACME Supplier', 'code': 'ACME'},
-            lines_count=3,
+            lines_count=4,
         )
         await real_async_db_session.commit()
 
@@ -657,7 +658,9 @@ class TestEnrichmentTargetSummary:
         assert summary['partner_name'] == 'ACME Supplier'
         assert summary['total_value'] == '250.00'
         assert summary['currency'] == 'USD'
-        assert summary['lines_count'] == 3
+        assert summary['lines_count'] == 4
+        # The card names what it is about, without carrying every line.
+        assert summary['line_names'] == ['Goods 1', 'Goods 2', 'Goods 3']
         # A document confirmed the ordinary way waits for a later execution:
         # the approval does not post it.
         assert summary['posts_on_approval'] is False

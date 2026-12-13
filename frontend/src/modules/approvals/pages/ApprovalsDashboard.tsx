@@ -468,6 +468,12 @@ function RequestCard({ request }: { request: ApprovalRequest }) {
                   })}
                 </span>
               )}
+              {!!summary.line_names?.length && (
+                <span className="min-w-0 break-words text-on">
+                  {summary.line_names.join(", ")}
+                  {summary.lines_count > summary.line_names.length && ", …"}
+                </span>
+              )}
               {showLocationRoute && (
                 <span className="inline-flex items-center gap-1.5 text-on-muted">
                   {t("dashboard.locationRoute", {
