@@ -212,6 +212,9 @@ class ShoppingListGenerationResult(BaseModel):
     total_ingredients: int
     available_count: int
     to_buy_count: int
+    #: Open lines an earlier run wrote that this one does not ask for. They stay
+    #: on the list: an update never removes or lowers a line.
+    kept_count: int = 0
     items: list[_GeneratedItem] = []
     #: Lines written to this list that an other open list still asks for too.
     on_other_lists: list[ListedElsewhere] = []

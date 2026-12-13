@@ -68,6 +68,17 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Recipes and meal plans: an ingredient's own price reads and reopens per
+  kilogram or litre instead of per gram, and its confirm control is a button;
+  the cost lines add up to the total; product suggestions fit a phone; a recipe
+  with no ingredients is no longer under *I can cook*; the unit help says what
+  you can pick; a day with no nutrition data says so; updating a shopping list
+  says how many lines stayed although nothing needs buying for them.
+- On a wide screen long names no longer break or are cut beside free room in the
+  overview's shopping list, the attention list, a location's records and the
+  author column of the warehouse history; *Recently visited* leaves out modules
+  that are switched off; a small amount taken by a run reads as its stock
+  movement does; a refusal naming a unit no longer ends with two full stops.
 - Locations: choosing *Archive or delete…* in a tree row opens the archive
   question over the same screen instead of the location's Settings tab, where
   the action sat behind another menu.

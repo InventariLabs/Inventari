@@ -81,3 +81,14 @@ describe("DailyNutritionCard — the date column on a phone", () => {
     expect(screen.queryByText(/Mon 2 Nov/)).not.toBeInTheDocument();
   });
 });
+
+describe("DailyNutritionCard — a day nothing was measured on", () => {
+  it("says there is no data rather than data for 0% of ingredients", () => {
+    render(<DailyNutritionCard days={[{ ...day(false), coverage: 0 }]} />);
+
+    expect(
+      screen.getByText("No nutrition data for this day's ingredients"),
+    ).toBeVisible();
+    expect(screen.queryByText(/0%/)).not.toBeInTheDocument();
+  });
+});

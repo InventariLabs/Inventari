@@ -74,6 +74,28 @@ async def test_an_ingredient_without_a_product_is_priced_by_its_own_price(
     assert result['ingredients'][0]['has_price_data'] is True
 
 
+async def test_the_total_is_what_the_lines_beside_it_add_up_to(
+    real_async_db_session: AsyncSession,
+    async_test_household: Organization,
+    async_test_user: User,
+) -> None:
+    """Two lines of half a grosz each read 0.01 apiece, so the total is 0.02."""
+    recipe = await _recipe(
+        real_async_db_session,
+        async_test_household,
+        async_test_user,
+        RecipeIngredient(name='Saffron', quantity=Decimal('1'), price=Decimal('0.005')),
+        RecipeIngredient(name='Mace', quantity=Decimal('1'), price=Decimal('0.005')),
+    )
+
+    result = await get_recipe_cost(
+        real_async_db_session, recipe, async_test_household.id, servings=1
+    )
+
+    assert [line['estimated_cost'] for line in result['ingredients']] == [0.01, 0.01]
+    assert result['estimated_cost'] == 0.02
+
+
 async def test_the_price_follows_the_servings_asked_for(
     real_async_db_session: AsyncSession,
     async_test_household: Organization,

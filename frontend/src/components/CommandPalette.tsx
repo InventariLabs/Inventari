@@ -291,7 +291,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   );
   const visibleRecent = recentItems.filter(
     (item) =>
-      !hiddenModules.includes(item.module) &&
+      enabledModules.includes(item.module) &&
       !hitIds.has(item.id) &&
       matchesQuery(`${item.title} ${item.module}`, query),
   );

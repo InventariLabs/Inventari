@@ -135,7 +135,9 @@ async def get_recipe_cost(
                 continue
 
         costed_count += 1
-        total_cost += ingredient_cost
+        # Each line is charged in grosze and the total is their sum, so the
+        # lines under it add up to it.
+        total_cost += quantise(ingredient_cost)
 
         ingredient_results.append(
             {
@@ -154,9 +156,7 @@ async def get_recipe_cost(
 
     mixed = len(currencies) > 1
     coverage = costed_count / total_ingredients if total_ingredients > 0 else 0.0
-    estimated = (
-        float(quantise(total_cost)) if (costed_count > 0 and not mixed) else None
-    )
+    estimated = float(total_cost) if (costed_count > 0 and not mixed) else None
     final_currency = currencies.pop() if len(currencies) == 1 else None
 
     return {

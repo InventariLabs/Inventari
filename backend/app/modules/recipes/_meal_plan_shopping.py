@@ -317,6 +317,31 @@ async def _stock_verdict(
     return _StockVerdict(covered=False, deficit=required_qty - available)
 
 
+def _line_key(
+    line: ShoppingListItemDTO | ShoppingListItemCreateDTO,
+) -> tuple[str, UUID | None]:
+    """What makes two lines of a list ask for the same goods."""
+    return line.name.strip().lower(), line.uom_id
+
+
+def _lines_kept(
+    listed: list[ShoppingListItemDTO], to_buy: list[ShoppingListItemCreateDTO]
+) -> int:
+    """Open lines a plan wrote earlier that this run does not ask for.
+
+    An update never removes or lowers a line, so these stay on the list though
+    the pantry covers them or their meal left the plan.
+    """
+    wanted = {_line_key(item) for item in to_buy}
+    return sum(
+        1
+        for line in listed
+        if line.source == 'meal_plan'
+        and not line.is_purchased
+        and _line_key(line) not in wanted
+    )
+
+
 async def generate_shopping_list_async(  # noqa: C901 - existing complexity
     db: AsyncSession,
     plan_id: UUID,
@@ -535,6 +560,7 @@ async def generate_shopping_list_async(  # noqa: C901 - existing complexity
         )
 
     plan_name = plan.name or f'Meal Plan {plan.start_date} \u2013 {plan.end_date}'
+    kept_count = 0
     if existing_list is not None:
         sl = existing_list
         already_listed = await shopping_lists_api.get_list_items_async(
@@ -542,13 +568,12 @@ async def generate_shopping_list_async(  # noqa: C901 - existing complexity
         )
         lines_by_key: dict[tuple[str, UUID | None], list[ShoppingListItemDTO]] = {}
         for line in already_listed:
-            lines_by_key.setdefault(
-                (line.name.strip().lower(), line.uom_id), []
-            ).append(line)
+            lines_by_key.setdefault(_line_key(line), []).append(line)
+        kept_count = _lines_kept(already_listed, to_buy_items)
         new_items: list[ShoppingListItemCreateDTO] = []
         written: list[ShoppingListItemCreateDTO] = []
         for item in to_buy_items:
-            lines = lines_by_key.get((item.name.strip().lower(), item.uom_id), [])
+            lines = lines_by_key.get(_line_key(item), [])
             if not lines:
                 new_items.append(item)
                 written.append(item)
@@ -598,6 +623,7 @@ async def generate_shopping_list_async(  # noqa: C901 - existing complexity
         total_ingredients=total,
         available_count=available_count,
         to_buy_count=len(to_buy_items),
+        kept_count=kept_count,
         items=to_buy_display,
         on_other_lists=await lines_listed_elsewhere(
             db, org_id, written, list_id=sl.id, uoms_by_id=uoms_by_id

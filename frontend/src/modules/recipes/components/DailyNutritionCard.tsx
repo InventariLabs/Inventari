@@ -90,9 +90,13 @@ export function DailyNutritionCard({ days }: Props) {
                     colSpan={5}
                     className="px-3 sm:px-5 pb-2 -mt-1 text-xs text-on-muted"
                   >
-                    {t("nutrition.incomplete_warning", {
-                      pct: Math.round(day.coverage * 100),
-                    })}
+                    {/* "For 0% of ingredients" reads as a result; with
+                        nothing measured there is none. */}
+                    {day.coverage === 0
+                      ? t("nutrition.daily_no_data")
+                      : t("nutrition.incomplete_warning", {
+                          pct: Math.round(day.coverage * 100),
+                        })}
                   </td>
                 </tr>
               )}

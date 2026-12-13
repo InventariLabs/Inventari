@@ -1023,6 +1023,48 @@ class TestAlwaysAtHomeAndTheRefresh:
             (i['is_purchased'], Decimal(str(i['quantity']))) for i in lines
         ) == [(False, Decimal('300')), (True, Decimal('200'))]
 
+    def test_an_update_counts_the_lines_the_pantry_now_covers(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        test_user: User,
+        test_storage_location: StorageLocation,
+        db_session: Session,
+        async_engine_fixture: AsyncEngine,
+    ) -> None:
+        """A line is never lowered, so "0 to buy" says what stayed on the list."""
+        plan_id = _plan_with(
+            client,
+            auth_headers,
+            db_session,
+            ingredient_names=['Kasza'],
+            grams='100',
+        )
+        first = _generate(client, auth_headers, plan_id)
+        assert first['kept_count'] == 0
+        _shelve(
+            db_session,
+            async_engine_fixture,
+            test_user,
+            test_storage_location,
+            name='Kasza',
+            cans=500,
+            weight_value=None,
+            unit='g',
+        )
+
+        second = _generate(client, auth_headers, plan_id)
+
+        assert second['to_buy_count'] == 0
+        assert second['kept_count'] == 1
+        lines = client.get(
+            f'/api/v1/shopping-lists/{second["shopping_list_id"]}',
+            headers=auth_headers,
+        ).json()['items']
+        assert [(i['name'], Decimal(str(i['quantity']))) for i in lines] == [
+            ('Kasza', Decimal('200'))
+        ]
+
     def test_the_plan_says_when_a_meal_is_missing_from_its_list(
         self,
         client: TestClient,

@@ -224,7 +224,7 @@ describe("RecipeIngredientRow — a counted unit with nothing saying what it mea
     await renderExpanded({}, { uomId: "u-pcs", measureUomIds: [] });
 
     expect(screen.getByTestId("uom-convertible-hint")).toHaveTextContent(
-      "per piece on the product card",
+      "of one piece on the product card",
     );
   });
 
@@ -265,7 +265,7 @@ describe("RecipeIngredientRow — a counted unit with nothing saying what it mea
 
     const hint = screen.getByTestId("uom-convertible-hint").textContent;
     expect(hint).toBe(
-      "Offered: pcs. and the units of the weight or volume per piece stated on the product card.",
+      "You can pick pcs. or a unit of weight or volume: the product card says how much one piece holds.",
     );
   });
 
@@ -285,7 +285,7 @@ describe("RecipeIngredientRow — a counted unit with nothing saying what it mea
     await renderExpanded({}, { uomId: "u-pack", measureUomIds: [] });
 
     expect(screen.getByTestId("uom-convertible-hint")).toHaveTextContent(
-      "per piece on the product card",
+      "of one piece on the product card",
     );
   });
 
@@ -304,7 +304,7 @@ describe("RecipeIngredientRow — a counted unit with nothing saying what it mea
     await renderExpanded({}, { uomId: "u-cm", measureUomIds: [] });
 
     const hint = screen.getByTestId("uom-convertible-hint").textContent;
-    expect(hint).toBe("Only units convertible into cm are offered.");
+    expect(hint).toBe("You can pick any unit that converts into cm");
   });
 });
 

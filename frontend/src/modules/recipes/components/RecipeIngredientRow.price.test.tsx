@@ -150,18 +150,51 @@ describe("RecipeIngredientRow — the price of an ingredient", () => {
     expect(screen.getByText("PLN 4.00 / kg")).toBeInTheDocument();
   });
 
-  it("opens a stored price in the unit it was quoted in", async () => {
-    await renderRow({ price: "0.125", price_uom_id: "u-g" });
+  it("reads a price kept per gram per kilogram, changing nothing stored", async () => {
+    const onUpdate = await renderRow({ price: "0.125", price_uom_id: "u-g" });
+
+    expect(screen.getByText("PLN 125.00 / kg")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Price" }));
+
+    expect(screen.getByLabelText("Price")).toHaveValue("125");
+    expect(screen.getByRole("combobox", { name: "Unit bought" })).toHaveValue(
+      "u-kg",
+    );
+    expect(onUpdate).not.toHaveBeenCalled();
+
+    await userEvent.clear(screen.getByLabelText("Amount bought"));
+    await userEvent.type(screen.getByLabelText("Amount bought"), "2");
+
+    expect(last(onUpdate, "price")).toBe("62.5");
+    expect(last(onUpdate, "price_uom_id")).toBe("u-kg");
+    expect(screen.getByLabelText("Price")).toHaveValue("125");
+  });
+
+  it("closes the field with a button that says what it does", async () => {
+    await renderRow({ price: "4", price_uom_id: "u-kg" });
+    await userEvent.click(screen.getByRole("button", { name: "Price" }));
+
+    const confirm = screen.getByRole("button", { name: "Confirm" });
+    expect(confirm, "a lone tick reads as a ticked box").toHaveTextContent(
+      "Confirm",
+    );
+    await userEvent.click(confirm);
+
+    expect(screen.getByText("PLN 4.00 / kg")).toBeInTheDocument();
+  });
+
+  it("opens a stored price in the unit it is read in", async () => {
+    await renderRow({ price: "4", price_uom_id: "u-kg" });
 
     await userEvent.click(screen.getByRole("button", { name: "Price" }));
 
-    expect(screen.getByLabelText("Price")).toHaveValue("0.125");
+    expect(screen.getByLabelText("Price")).toHaveValue("4");
     expect(
       screen.getByLabelText("Price"),
       "the price asked to be edited takes the cursor",
     ).toHaveFocus();
     expect(screen.getByRole("combobox", { name: "Unit bought" })).toHaveValue(
-      "u-g",
+      "u-kg",
     );
   });
 
