@@ -213,6 +213,79 @@ def test_a_receipt_from_an_order_carries_the_price_digit_for_digit(
     assert Decimal(receipt.json()['lines'][0]['unit_price']) == Decimal('0.01998')
 
 
+def test_a_kilogram_bought_for_6_99_reaches_the_shelf_at_6_99(
+    client: TestClient,
+    po_auth_headers: dict[str, str],
+    db_session: Session,
+    po_org: Organization,
+    po_location: Any,
+    po_partner: Any,
+    h: ModuleTestHelper,
+) -> None:
+    """The price a product's record pre-fills keeps its 0.00699 a gram.
+
+    A line taking two places refuses the product's raw 6.99-a-kilogram rate,
+    and the buyer's rounded 0.01 a gram values the shelf at 10.00.
+    """
+    gram = h.get_uom('g')
+    card = h.create_template(po_org, name='Sea salt', uom_id=gram.id)
+    order = client.post(
+        ORDERS_URL,
+        headers=po_auth_headers,
+        json={
+            'partner_id': str(po_partner.id),
+            'lines': [
+                {
+                    'product_template_id': str(card.id),
+                    'quantity_ordered': '1000',
+                    'unit_price': '0.00699',
+                    'uom_id': str(gram.id),
+                }
+            ],
+        },
+    )
+    assert order.status_code == status.HTTP_201_CREATED, order.text
+    assert Decimal(order.json()['lines'][0]['unit_price']) == Decimal('0.00699')
+    line = db_session.scalars(select(PurchaseOrderLine)).one()
+    assert line.unit_price == Decimal('0.00699')
+
+    order_url = f'{ORDERS_URL}/{order.json()["id"]}'
+    confirmed = client.post(f'{order_url}/confirm', headers=po_auth_headers)
+    assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
+    receipt = client.post(
+        f'{order_url}/create-receipt',
+        headers=po_auth_headers,
+        json={'target_location_id': str(po_location.id)},
+    )
+    assert receipt.status_code == status.HTTP_201_CREATED, receipt.text
+    assert Decimal(receipt.json()['lines'][0]['unit_price']) == Decimal('0.00699')
+
+    document_id = receipt.json()['id']
+    confirmed = client.patch(
+        f'{DOCUMENTS_URL}/{document_id}/confirm', headers=po_auth_headers
+    )
+    assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
+    completed = client.patch(
+        f'{DOCUMENTS_URL}/{document_id}/complete',
+        headers=po_auth_headers,
+        json={'complete_as_planned': True},
+    )
+    assert completed.status_code == status.HTTP_200_OK, completed.text
+
+    line = completed.json()['lines'][0]
+    assert Decimal(line['line_value']) == Decimal('6.99')
+    layer = db_session.scalars(
+        select(StockValuationLayer).where(
+            StockValuationLayer.document_line_id == line['id']
+        )
+    ).one()
+    assert layer.unit_cost == Decimal('0.00699')
+    assert layer.total_value == Decimal('6.99')
+    record = db_session.get(Item, line['item_id'])
+    assert record is not None
+    assert record.purchase_price == Decimal('0.00699')
+
+
 def test_a_seven_place_price_is_refused_on_both_lines(
     client: TestClient,
     po_auth_headers: dict[str, str],
