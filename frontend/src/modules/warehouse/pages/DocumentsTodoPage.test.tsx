@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, within } from "@/test/utils";
+import { act, render, screen, waitFor, within } from "@/test/utils";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { serveLocations } from "@/test/serveLocations";
@@ -43,6 +43,13 @@ vi.mock("sonner", async (importOriginal) => ({
 }));
 
 const headerStub = vi.hoisted(() => ({ setHeader: vi.fn() }));
+const deepLink = vi.hoisted(() => ({
+  open: (_item: unknown): void => undefined,
+}));
+
+vi.mock("@/modules/warehouse/components/todo/ReplenishSheet", () => ({
+  ReplenishSheet: () => <div data-testid="replenish-sheet" />,
+}));
 
 vi.mock("@/hooks/useModulePageHeader", () => ({
   useModulePageHeader: () => ({ setHeader: headerStub.setHeader }),
@@ -149,9 +156,15 @@ vi.mock("@/modules/warehouse/hooks/useWorkItems", () => ({
   useDeleteCustomWorkItem: () => ({ mutate: mutations.remove }),
   useStartCount: () => ({ mutate: mutations.startCount }),
   usePutAwayWorkItem: () => ({ mutate: mutations.putAway, isPending: false }),
-  // The Board's deep link opens nothing in these tests; a task is opened by
-  // its own row here.
-  useOpenReplenishmentLink: () => undefined,
+  // The Board's deep link opens nothing by itself in these tests; one test
+  // names a task through it.
+  useOpenReplenishmentLink: (
+    _tasks: unknown,
+    _total: unknown,
+    onOpen: (item: WorkItem) => void,
+  ) => {
+    deepLink.open = onOpen;
+  },
   useCreateCustomWorkItem: () => ({
     mutate: mutations.create,
     isPending: false,
@@ -1306,6 +1319,30 @@ describe("DocumentsTodoPage", () => {
       screen.queryByRole("button", { name: "Replenish" }),
     ).not.toBeInTheDocument();
   });
+
+  it.each([
+    [{ write: true, orders: true }, 1],
+    [{ write: false, orders: true }, 0],
+    [{ write: true, orders: false }, 0],
+  ])(
+    "opens the sheet an address names only for who may post it (%o)",
+    (granted, sheets) => {
+      Object.assign(rights, granted);
+      const replenish = task({
+        key: "replenishment:rule-1",
+        kind: "replenish",
+        source_kind: "replenishment",
+        source_id: "rule-1",
+        next_action: "replenish",
+      });
+      answer(queue([replenish]));
+      render(<DocumentsTodoPage />);
+
+      act(() => deepLink.open(replenish));
+
+      expect(screen.queryAllByTestId("replenish-sheet")).toHaveLength(sheets);
+    },
+  );
 
   it("offers a read-only account none of the four action tiles", () => {
     rights.write = false;
