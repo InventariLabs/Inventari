@@ -70,6 +70,8 @@
       "retired_total": "baixados: {{n}}"
     },
     "fleet": {
+      "more_categories_one": "Mais {{count}} categoria não é mostrada aqui",
+      "more_categories_other": "Mais {{count}} categorias não são mostradas aqui",
       "title": "Frota por categoria",
       "link": "Equipamentos",
       "uncategorised": "Sem categoria",
@@ -950,8 +952,8 @@
     "excluded_note_other": "Não incluídos nos totais: {{count}} equipamentos sem preço de compra, com preço em outra moeda ou baixados",
     "not_configured": "Não configurada",
     "depreciation_off_note": "O valor contábil e a depreciação aparecem para equipamentos com data de compra e vida útil",
-    "undepreciated_note_one": "{{count}} equipamento sem data de compra ou vida útil é contado apenas pelo valor de compra",
-    "undepreciated_note_other": "{{count}} equipamentos sem data de compra ou vida útil são contados apenas pelo valor de compra"
+    "undepreciated_note_one": "{{count}} equipamento sem data de compra ou vida útil é contado apenas pelo valor de compra: {{amount}}",
+    "undepreciated_note_other": "{{count}} equipamentos sem data de compra ou vida útil são contados apenas pelo valor de compra: {{amount}}"
   },
   "common": {
     "cancel": "Cancelar",

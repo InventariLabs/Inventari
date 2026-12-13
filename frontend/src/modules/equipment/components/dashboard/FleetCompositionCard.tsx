@@ -69,6 +69,7 @@ export function FleetCompositionCard({
   const { t } = useTranslation("equipment");
   const shown = (rows ?? []).slice(0, MAX_CATEGORIES);
   const maxCount = Math.max(0, ...shown.map((r) => r.count));
+  const leftOut = (rows ?? []).length - shown.length;
 
   return (
     <Card className="p-4 sm:p-5">
@@ -121,6 +122,11 @@ export function FleetCompositionCard({
               />
             ))}
           </ul>
+          {leftOut > 0 && (
+            <p className="pt-2 text-xs text-on-muted">
+              {t("dashboard.fleet.more_categories", { count: leftOut })}
+            </p>
+          )}
           <CompositionLegend
             className="pt-2"
             ariaLabel={t("dashboard.legend.label")}

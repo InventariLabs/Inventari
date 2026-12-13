@@ -82,6 +82,10 @@
       "retired_total": "wycofanych: {{n}}"
     },
     "fleet": {
+      "more_categories_one": "Nie pokazano tu jeszcze {{count}} kategorii",
+      "more_categories_few": "Nie pokazano tu jeszcze {{count}} kategorii",
+      "more_categories_many": "Nie pokazano tu jeszcze {{count}} kategorii",
+      "more_categories_other": "Nie pokazano tu jeszcze {{count}} kategorii",
       "title": "Flota wg kategorii",
       "link": "Zasoby",
       "uncategorised": "Bez kategorii",
@@ -1052,10 +1056,10 @@
     "excluded_note_other": "Poza sumą: {{count}} zasobów bez ceny zakupu, w innej walucie albo wycofanych",
     "not_configured": "Brak konfiguracji",
     "depreciation_off_note": "Wartość księgowa i amortyzacja pojawiają się dla zasobów z datą zakupu i okresem użytkowania",
-    "undepreciated_note_one": "{{count}} zasób bez daty zakupu lub okresu użytkowania jest liczony tylko wartością zakupu",
-    "undepreciated_note_few": "{{count}} zasoby bez daty zakupu lub okresu użytkowania są liczone tylko wartością zakupu",
-    "undepreciated_note_many": "{{count}} zasobów bez daty zakupu lub okresu użytkowania jest liczonych tylko wartością zakupu",
-    "undepreciated_note_other": "{{count}} zasobów bez daty zakupu lub okresu użytkowania jest liczonych tylko wartością zakupu"
+    "undepreciated_note_one": "{{count}} zasób bez daty zakupu lub okresu użytkowania jest liczony tylko wartością zakupu: {{amount}}",
+    "undepreciated_note_few": "{{count}} zasoby bez daty zakupu lub okresu użytkowania są liczone tylko wartością zakupu: {{amount}}",
+    "undepreciated_note_many": "{{count}} zasobów bez daty zakupu lub okresu użytkowania jest liczonych tylko wartością zakupu: {{amount}}",
+    "undepreciated_note_other": "{{count}} zasobów bez daty zakupu lub okresu użytkowania jest liczonych tylko wartością zakupu: {{amount}}"
   },
   "common": {
     "cancel": "Anuluj",

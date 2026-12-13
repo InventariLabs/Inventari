@@ -75,6 +75,8 @@
       "retired_total": "retirados: {{n}}"
     },
     "fleet": {
+      "more_categories_one": "{{count}} categoría más no se muestra aquí",
+      "more_categories_other": "{{count}} categorías más no se muestran aquí",
       "title": "Flota por categoría",
       "link": "Activos",
       "uncategorised": "Sin categoría",
@@ -957,8 +959,8 @@
     "excluded_note_other": "Fuera de los totales: {{count}} activos sin precio de compra, en otra moneda o retirados",
     "not_configured": "Sin configurar",
     "depreciation_off_note": "El valor contable y la depreciación aparecen para los activos con fecha de compra y vida útil",
-    "undepreciated_note_one": "{{count}} activo sin fecha de compra ni vida útil se cuenta solo por su valor de compra",
-    "undepreciated_note_other": "{{count}} activos sin fecha de compra ni vida útil se cuentan solo por su valor de compra"
+    "undepreciated_note_one": "{{count}} activo sin fecha de compra ni vida útil se cuenta solo por su valor de compra: {{amount}}",
+    "undepreciated_note_other": "{{count}} activos sin fecha de compra ni vida útil se cuentan solo por su valor de compra: {{amount}}"
   },
   "common": {
     "cancel": "Cancelar",
