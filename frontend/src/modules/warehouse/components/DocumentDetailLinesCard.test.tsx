@@ -813,7 +813,7 @@ describe("DocumentDetailLinesCard — price and VAT columns", () => {
 
   it("stops calling the amount planned once the document is posted", () => {
     // Posting recomputes the value from what was done, so 500 g is worth
-    // 45.00 and the label would name a plan that no longer applies.
+    // 45.00 and the label would name a figure this document has left behind.
     renderCard(
       [
         line({

@@ -4,6 +4,7 @@ import { DocumentValueTotals } from "./DocumentValueTotals";
 import * as organizationHooks from "@/modules/settings/hooks/useOrganization";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 import { buildOrganization } from "@/test/factories/organization";
+import { documentLine } from "@/test/factories/documents";
 
 // The data sources are mocked. useDocumentCurrency and
 // useOrganizationCurrency run for real, so the tests below see the whole
@@ -149,13 +150,13 @@ describe("DocumentValueTotals", () => {
         document={makeDoc({
           status: "CONFIRMED",
           lines: [
-            {
+            documentLine({
               quantity: "800",
               expected_quantity: "800",
               done_quantity: "500",
               unit_price: "0.09",
-            },
-          ] as unknown as WarehouseDocument["lines"],
+            }),
+          ],
         })}
       />,
     );
@@ -171,13 +172,13 @@ describe("DocumentValueTotals", () => {
         document={makeDoc({
           status: "COMPLETED",
           lines: [
-            {
+            documentLine({
               quantity: "800",
               expected_quantity: "800",
               done_quantity: "500",
               unit_price: "0.09",
-            },
-          ] as unknown as WarehouseDocument["lines"],
+            }),
+          ],
         })}
       />,
     );
