@@ -68,6 +68,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A page showing one record, from a purchase order, a stock count and a
+  booking to an asset, a recipe, a partner or a module's settings, stays on
+  screen when a refresh of it fails: it keeps what was read and what is typed
+  over it, says the copy may be out of date and offers to try again, as a
+  warehouse document does. Modules get the same notice from the SDK as
+  `StaleRecordNotice`.
 - Statistics and the overview: the total on Statistics matches Stock on date to
   the grosz, and a category keeps the spend of a record deleted later, so the
   rows add up to it; waste, costs and savings suggestions are in your language;
@@ -2227,12 +2233,6 @@ These are found and not fixed in this release; each goes out in 0.15.0.
   anything typed in a form over it, and says the copy may be out of date. A
   dropped connection while a correction was being saved replaced the whole
   page with an error and lost the correction's quantities and reason.
-- The other pages that show one record, from a purchase order, a stock count
-  and a booking to an asset, a recipe, a partner or a module's settings, do
-  the same: when a refresh fails they keep what was read and what is typed
-  over it, and offer to try again. A gate refuses a new record page that would
-  replace it, and modules get the same notice from the SDK as
-  `StaleRecordNotice`.
 - A delivery line added by scanning a product's code books the batch the
   picker took: the line names that batch and the stock leaves it, so a recall
   finds the customer and the batch left on the shelf holds the right count.
