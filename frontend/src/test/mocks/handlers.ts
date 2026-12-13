@@ -314,6 +314,7 @@ export const handlers = [
           symbol: "g",
           factor: 1.0,
           is_reference: true,
+          rounding: "0.001",
         },
         {
           id: "2",
@@ -322,6 +323,7 @@ export const handlers = [
           symbol: "kg",
           factor: 1000.0,
           is_reference: false,
+          rounding: "0.001",
         },
         {
           id: "3",
@@ -330,6 +332,7 @@ export const handlers = [
           symbol: "pcs",
           factor: 1.0,
           is_reference: true,
+          rounding: "1",
         },
       ]),
     );
@@ -349,6 +352,7 @@ export const handlers = [
               symbol: "g",
               factor: 1.0,
               is_reference: true,
+              rounding: "0.001",
             },
             {
               id: "2",
@@ -357,6 +361,7 @@ export const handlers = [
               symbol: "kg",
               factor: 1000.0,
               is_reference: false,
+              rounding: "0.001",
             },
           ],
         },
@@ -371,6 +376,7 @@ export const handlers = [
               symbol: "pcs",
               factor: 1.0,
               is_reference: true,
+              rounding: "1",
             },
           ],
         },
@@ -846,6 +852,7 @@ export const handlers = [
               symbol: "g",
               factor: 1.0,
               is_reference: true,
+              rounding: "0.001",
             },
             {
               id: "2",
@@ -854,6 +861,7 @@ export const handlers = [
               symbol: "kg",
               factor: 1000.0,
               is_reference: false,
+              rounding: "0.001",
             },
           ],
         },
@@ -868,6 +876,7 @@ export const handlers = [
               symbol: "pcs",
               factor: 1.0,
               is_reference: true,
+              rounding: "1",
             },
           ],
         },
@@ -884,6 +893,7 @@ export const handlers = [
           symbol: "g",
           factor: 1.0,
           is_reference: true,
+          rounding: "0.001",
         },
         {
           id: "2",
@@ -892,6 +902,7 @@ export const handlers = [
           symbol: "kg",
           factor: 1000.0,
           is_reference: false,
+          rounding: "0.001",
         },
         {
           id: "3",
@@ -900,6 +911,7 @@ export const handlers = [
           symbol: "pcs",
           factor: 1.0,
           is_reference: true,
+          rounding: "1",
         },
       ]),
     );

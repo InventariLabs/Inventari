@@ -79,6 +79,7 @@
     "labelDescriptionPlaceholder": "Label description…",
     "copies": "Copies per label",
     "copiesSuggest": "Set to product qty",
+    "copiesCapped": "At most {{max}} copies fit in the field; this button sets that maximum.",
     "copiesTotal": "Total labels to print",
     "tipTitle": "Tip:",
     "previewFailed": "The preview could not be rendered.",

@@ -87,6 +87,7 @@
     "labelDescriptionPlaceholder": "Opis etykiety…",
     "copies": "Kopie na etykietę",
     "copiesSuggest": "Ustaw na ilość produktu",
+    "copiesCapped": "W polu mieści się najwyżej {{max}} kopii; przycisk ustawia ten limit.",
     "copiesTotal": "Łącznie etykiet do wydruku",
     "tipTitle": "Wskazówka:",
     "previewFailed": "Nie udało się narysować podglądu.",

@@ -79,6 +79,7 @@
     "labelDescriptionPlaceholder": "Descrição da etiqueta…",
     "copies": "Cópias por etiqueta",
     "copiesSuggest": "Usar a quantidade do produto",
+    "copiesCapped": "No campo cabem no máximo {{max}} cópias; este botão define esse máximo.",
     "copiesTotal": "Total de etiquetas a imprimir",
     "tipTitle": "Dica:",
     "previewFailed": "Não foi possível gerar a visualização.",
