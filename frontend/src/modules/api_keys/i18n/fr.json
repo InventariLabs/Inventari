@@ -37,11 +37,12 @@
     "namePlaceholder": "ex. Home Assistant, Script de sauvegarde",
     "expiration": "Expiration",
     "expirationOptions": {
-      "never": "Sans expiration — valable jusqu'à révocation",
+      "never": "Sans expiration",
       "30days": "30 jours",
       "90days": "90 jours",
       "1year": "1 an"
     },
+    "expirationNeverHint": "Elle reste valable jusqu’à sa révocation.",
     "generate": "Générer la clé",
     "scope": "À quoi sert la clé",
     "scopeOptions": {

@@ -37,11 +37,12 @@
     "namePlaceholder": "ej. Home Assistant, Script de respaldo",
     "expiration": "Expiración",
     "expirationOptions": {
-      "never": "Sin caducidad: vale hasta que se revoque",
+      "never": "Sin caducidad",
       "30days": "30 días",
       "90days": "90 días",
       "1year": "1 año"
     },
+    "expirationNeverHint": "Vale hasta que se revoque.",
     "generate": "Generar clave",
     "scope": "Para qué es la clave",
     "scopeOptions": {

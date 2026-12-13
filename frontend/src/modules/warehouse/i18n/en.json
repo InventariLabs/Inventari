@@ -75,7 +75,8 @@
     "lines": "Lines",
     "linesCount_one": "{{count}} line",
     "linesCount_other": "{{count}} lines",
-    "reversedBy": "Reversed by"
+    "reversedBy": "Reversed by",
+    "location": "Location"
   },
   "lines": {
     "item": "Item",
@@ -552,6 +553,7 @@
     "heldQuantitySummary": "Quarantined: {{quantity}} {{unit}}",
     "landedElsewhere": "Put away at {{location}}",
     "takenFrom": "Taken from {{location}}",
+    "lineLocation": "Location: {{location}}",
     "plannedByRule": "→ {{location}} · rule: {{rule}}",
     "plannedBySerial": "→ {{location}} · serial number",
     "plannedByLine": "→ {{location}} · named on the line",
@@ -1444,7 +1446,7 @@
     },
     "lotExpiry": {
       "title": "Lot and expiry",
-      "hint": "This product is taken by earliest expiry. Read both off the pack.",
+      "hint": "This product is taken by earliest expiry. Read the expiry date off the pack, and the lot number if it has one.",
       "lot": "Lot",
       "lotPlaceholder": "Lot number (optional)",
       "scanLot": "Scan lot code",

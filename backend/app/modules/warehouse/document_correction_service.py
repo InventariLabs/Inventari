@@ -647,7 +647,9 @@ async def record_count_differences(
                 done_quantity=difference.quantity_delta,
                 uom_id=difference.uom_id,
                 batch_number=difference.batch_number,
+                expiry_date=difference.expiry_date,
                 notes=difference.notes,
+                meta_data=difference.meta_data,
                 line_number=number,
                 target_location_id=difference.location_id or location_id,
             )

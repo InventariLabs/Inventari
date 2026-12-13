@@ -213,6 +213,11 @@ export default function CreateApiKeyModal({
             label={t("form.expiration")}
             value={expiry}
             onChange={(e) => setExpiry(e.target.value as ExpiryOption)}
+            // Under the box, not inside the option: a closed list shows one
+            // line, and on a phone the sentence was cut mid-word.
+            description={
+              expiry === "never" ? t("form.expirationNeverHint") : undefined
+            }
           >
             <option value="never">{t("form.expirationOptions.never")}</option>
             <option value="30days">{t("form.expirationOptions.30days")}</option>

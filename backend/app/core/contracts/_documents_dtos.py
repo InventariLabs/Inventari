@@ -500,7 +500,10 @@ class CountDifferenceDTO(BaseModel):
     quantity_delta: Decimal
     uom_id: UUID | None = None
     batch_number: str | None = None
+    expiry_date: date | None = None
     notes: str | None = None
+    #: The counting module's own fields on the line, under its name.
+    meta_data: dict[str, dict[str, Any]] | None = None
 
 
 class LabelScanDTO(BaseModel):

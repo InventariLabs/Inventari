@@ -200,7 +200,13 @@
     },
     "statusChanged": "Lot marqué comme {{status}}",
     "reasonDialog": {
-      "title": "Marquer le lot {{name}} comme {{status}} ?",
+      "title": {
+        "active": "Marquer le lot {{name}} comme actif ?",
+        "quarantined": "Mettre le lot {{name}} en quarantaine ?",
+        "held": "Marquer le lot {{name}} comme bloqué ?",
+        "expired": "Marquer le lot {{name}} comme périmé ?",
+        "recalled": "Marquer le lot {{name}} comme rappelé ?"
+      },
       "message": "La raison reste attachée au lot et apparaît à côté de son statut.",
       "label": "Pourquoi",
       "placeholder": "Avis fournisseur 41/26 — verre trouvé dans le pot 12",

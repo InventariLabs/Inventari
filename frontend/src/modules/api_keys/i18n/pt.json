@@ -37,11 +37,12 @@
     "namePlaceholder": "ex.: Home Assistant, script de backup",
     "expiration": "Validade",
     "expirationOptions": {
-      "never": "Sem validade — funciona até ser revogada",
+      "never": "Sem validade",
       "30days": "30 dias",
       "90days": "90 dias",
       "1year": "1 ano"
     },
+    "expirationNeverHint": "Funciona até ser revogada.",
     "generate": "Gerar chave",
     "scope": "Para que serve a chave",
     "scopeOptions": {

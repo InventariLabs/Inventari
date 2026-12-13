@@ -37,11 +37,12 @@
     "namePlaceholder": "z.B. Home Assistant, Backup-Skript",
     "expiration": "Ablauf",
     "expirationOptions": {
-      "never": "Kein Ablauf — gilt, bis er widerrufen wird",
+      "never": "Kein Ablauf",
       "30days": "30 Tage",
       "90days": "90 Tage",
       "1year": "1 Jahr"
     },
+    "expirationNeverHint": "Er gilt, bis er widerrufen wird.",
     "generate": "Schlüssel generieren",
     "scope": "Wofür der Schlüssel ist",
     "scopeOptions": {

@@ -75,7 +75,8 @@
     "lines": "Lignes",
     "linesCount_one": "{{count}} ligne",
     "linesCount_other": "{{count}} lignes",
-    "reversedBy": "Annulé par"
+    "reversedBy": "Annulé par",
+    "location": "Emplacement"
   },
   "lines": {
     "item": "Article",
@@ -552,6 +553,7 @@
     "heldQuantitySummary": "En quarantaine : {{quantity}} {{unit}}",
     "landedElsewhere": "Rangé à {{location}}",
     "takenFrom": "Prélevé dans {{location}}",
+    "lineLocation": "Emplacement : {{location}}",
     "plannedByRule": "→ {{location}} · règle : {{rule}}",
     "plannedBySerial": "→ {{location}} · numéro de série",
     "plannedByLine": "→ {{location}} · indiqué sur la ligne",
@@ -1444,7 +1446,7 @@
     },
     "lotExpiry": {
       "title": "Lot et date de péremption",
-      "hint": "Ce produit sort du rayon selon la péremption la plus proche. Relevez les deux sur l’emballage.",
+      "hint": "Ce produit sort du rayon selon la péremption la plus proche. Relevez sur l’emballage la date de péremption, et le numéro de lot s’il y figure.",
       "lot": "Lot",
       "lotPlaceholder": "Numéro de lot (facultatif)",
       "scanLot": "Scanner le numéro de lot",

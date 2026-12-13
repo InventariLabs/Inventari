@@ -14,11 +14,10 @@ const row = (over: Partial<StockTakeItem>): StockTakeItem =>
     ...over,
   }) as StockTakeItem;
 
-const expiring = buildItem({
-  effective_expiry_date: new Date(Date.now() + 90 * 86_400_000)
-    .toISOString()
-    .slice(0, 10),
-});
+const inDays = (days: number) =>
+  new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+
+const expiring = buildItem({ effective_expiry_date: inDays(90) });
 
 describe("StockTakeScanChooser", () => {
   it("tells two batches of one product apart by the number on the pack", () => {
@@ -37,6 +36,30 @@ describe("StockTakeScanChooser", () => {
     expect(screen.getByText(/LOT-A/)).toBeInTheDocument();
     expect(screen.getByText(/LOT-B/)).toBeInTheDocument();
     expect(screen.getAllByText(/Aisle 2/)).toHaveLength(2);
+  });
+
+  it("lists the rows from the earliest expiry to the undated one", () => {
+    const dated: Record<string, string | null> = {
+      "item-none": null,
+      "item-late": inDays(270),
+      "item-soon": inDays(90),
+    };
+    render(
+      <StockTakeScanChooser
+        rows={Object.keys(dated).map((id) =>
+          row({ id, item_id: id, lot_name: id }),
+        )}
+        getItemById={(id) => buildItem({ effective_expiry_date: dated[id] })}
+        onChoose={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen
+        .getAllByText(/item-(none|late|soon)/)
+        .map((node) => node.textContent?.match(/item-\w+/)?.[0]),
+    ).toEqual(["item-soon", "item-late", "item-none"]);
   });
 
   it("leaves the batch out for a row that has none", () => {

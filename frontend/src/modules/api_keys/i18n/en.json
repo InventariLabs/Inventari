@@ -37,11 +37,12 @@
     "namePlaceholder": "e.g. Home Assistant, Backup Script",
     "expiration": "Expiration",
     "expirationOptions": {
-      "never": "No expiry — works until it is revoked",
+      "never": "No expiry",
       "30days": "30 days",
       "90days": "90 days",
       "1year": "1 year"
     },
+    "expirationNeverHint": "It works until you revoke it.",
     "generate": "Generate Key",
     "scope": "What the key is for",
     "scopeOptions": {
