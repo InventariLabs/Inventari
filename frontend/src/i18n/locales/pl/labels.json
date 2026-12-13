@@ -123,7 +123,6 @@
     "noLocations": "Brak miejsc",
     "noLocationsHint": "Zanim dodasz produkt, utwórz przynajmniej jedno miejsce.",
     "configureStorages": "Skonfiguruj miejsca",
-    "successTotal": "Produkt dodany — razem {{total}}",
     "scannedCode": "Zeskanowany kod",
     "visionHelpNoAi": "Nie skonfigurowano jeszcze połączenia AI, więc nic nie uzupełni się samo — ustaw je, a nazwa, marka i data „ważne do” zostaną odczytane ze zdjęcia.",
     "visionSettingsLink": "Ustaw je w Ustawieniach",

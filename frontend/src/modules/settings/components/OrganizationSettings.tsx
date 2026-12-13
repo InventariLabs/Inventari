@@ -105,7 +105,9 @@ export default function OrganizationSettings() {
           <IssuerCard org={org} onDirtyChange={reportIssuerDirty} />
         </>
       )}
-      <PeopleCard />
+      {/* With the organization unread the card above is the page's one retry:
+          the people lists would fail the same way, each with its own. */}
+      {(org || !failed) && <PeopleCard />}
     </div>
   );
 }
@@ -198,7 +200,7 @@ function OrganizationCard({
           <Users size={17} />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-on truncate leading-tight">
+          <p className="text-sm font-semibold text-on break-words leading-tight">
             {household?.name ?? "—"}
           </p>
           {household?.short_id && (

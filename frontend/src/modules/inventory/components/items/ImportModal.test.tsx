@@ -109,7 +109,9 @@ describe("ImportModal (products)", () => {
     mutateAsync.mockResolvedValue(imported);
     await reachMappingStep();
 
-    expect(screen.getByText("Purchase price per unit")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Purchase price per unit (PLN)"),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Process Import/ }));
     expect(await screen.findByText("Added 1 product.")).toBeInTheDocument();
     expect(mutateAsync).toHaveBeenLastCalledWith(
@@ -140,6 +142,27 @@ describe("ImportModal (products)", () => {
     analyzeImport.mockResolvedValue({ ...priceSheet, headers });
     await reachMappingStep();
     expect(screen.getAllByText("Freeze date").length).toBeGreaterThan(0);
+  });
+
+  it("names the organization's currency over the previewed prices", async () => {
+    // The cells are shown as the file writes them, so the column says what
+    // currency the amounts are stored in.
+    analyzeImport.mockResolvedValue({
+      ...priceSheet,
+      preview_rows: [{ Name: "Flour", Quantity: 1, [PRICE_HEADER]: "2,50" }],
+      preview_rows_as_written: [
+        { Name: "Flour", Quantity: "1", [PRICE_HEADER]: "2,50" },
+      ],
+      total_rows: 1,
+    });
+    await reachMappingStep();
+
+    expect(
+      await screen.findByRole("columnheader", {
+        name: "Purchase price per unit (PLN)",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "2,50" })).toBeInTheDocument();
   });
 
   it("says the location fields could not be read, with a retry, instead of leaving their columns out unannounced", async () => {
@@ -186,7 +209,9 @@ describe("ImportModal (products)", () => {
       mutateAsync.mockResolvedValue(imported);
       await reachMappingStep();
 
-      expect(screen.getByText("Purchase price per unit")).toBeInTheDocument();
+      expect(
+        await screen.findByText("Purchase price per unit (PLN)"),
+      ).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: /Process Import/ }));
       expect(await screen.findByText("Added 1 product.")).toBeInTheDocument();
       expect(mutateAsync).toHaveBeenLastCalledWith(
@@ -231,7 +256,7 @@ describe("ImportModal (products)", () => {
     await reachMappingStep();
 
     expect(
-      screen.queryByText("Purchase price per unit"),
+      screen.queryByText(/Purchase price per unit( \(|$)/),
     ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Process Import/ }));
     expect(await screen.findByText("Added 1 product.")).toBeInTheDocument();

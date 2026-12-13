@@ -13,6 +13,7 @@ import { QueryFailure } from "@/components/ui/QueryResult";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { extractApiError } from "@/lib/errors";
 import {
+  useApiKeyCapabilities,
   useApiKeys,
   useCreateApiKey,
   useRevokeApiKey,
@@ -41,6 +42,7 @@ export default function ApiKeysPage() {
   const [modal, setModal] = useState<ModalState>({ type: "none" });
 
   const { data: keys = [], isLoading, isError, error, refetch } = useApiKeys();
+  const capabilities = useApiKeyCapabilities();
   const createMutation = useCreateApiKey();
   const revokeMutation = useRevokeApiKey();
 
@@ -110,13 +112,21 @@ export default function ApiKeysPage() {
   return (
     <div className="space-y-6">
       <ReadOnlyNotice module="api_keys" permission="org:settings:write" />
-      <ApiKeyCapabilitiesCard />
+      {/* With both reads down the list's block speaks for the page, and its
+          retry asks both again: two identical blocks say no more than one. */}
+      {!(isError && capabilities.isError) && <ApiKeyCapabilitiesCard />}
 
       {/* Content */}
       {/* A key that exists and a key that could not be read are not the
           same thing to say to somebody deciding whether to issue another. */}
       {isError ? (
-        <QueryFailure error={error} onRetry={() => refetch()} />
+        <QueryFailure
+          error={error}
+          onRetry={() => {
+            void refetch();
+            if (capabilities.isError) void capabilities.refetch();
+          }}
+        />
       ) : isLoading ? (
         <LoadingSpinner />
       ) : keys.length === 0 ? (
@@ -150,14 +160,16 @@ export default function ApiKeysPage() {
                     data-testid="api-key-row"
                     className="p-4 space-y-3"
                   >
-                    <div className="flex items-start justify-between gap-2">
+                    {/* The creator stands beside the name only where both
+                        fit whole, else under it. */}
+                    <div className="flex flex-wrap items-start justify-between gap-2">
                       <span className="flex min-w-0 items-center gap-2">
-                        <span className="font-medium text-on truncate">
+                        <span className="min-w-0 font-medium text-on break-words">
                           {key.name}
                         </span>
                         <ApiKeyBadges apiKey={key} />
                       </span>
-                      <span className="text-xs text-on-muted text-right">
+                      <span className="min-w-0 text-xs text-on-muted break-words">
                         {key.created_by_email ?? t("table.issuedByUnknown")}
                       </span>
                     </div>
@@ -219,7 +231,7 @@ export default function ApiKeysPage() {
               </div>
             }
             table={
-              <Card>
+              <Card className="p-0 overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
@@ -227,7 +239,6 @@ export default function ApiKeysPage() {
                         {(
                           [
                             "name",
-                            "key",
                             "permissions",
                             "issuedBy",
                             "created",
@@ -237,12 +248,12 @@ export default function ApiKeysPage() {
                         ).map((col) => (
                           <th
                             key={col}
-                            className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-on-secondary"
+                            className="px-3 py-3 text-left text-xs font-medium uppercase tracking-wide text-on-secondary"
                           >
                             {t(`table.${col}`)}
                           </th>
                         ))}
-                        <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wide text-on-secondary">
+                        <th className="px-3 py-3 text-right text-xs font-medium uppercase tracking-wide text-on-secondary">
                           {t("table.actions")}
                         </th>
                       </tr>
@@ -254,27 +265,32 @@ export default function ApiKeysPage() {
                           data-testid="api-key-row"
                           className="border-b border-border last:border-0 hover:bg-surface"
                         >
-                          <td className="px-4 py-3 font-medium text-on">
-                            <span className="flex items-center gap-2">
-                              {key.name}
+                          <td className="px-3 py-3 min-w-48 font-medium text-on">
+                            <span className="flex flex-wrap items-center gap-2">
+                              <span className="min-w-0 break-words">
+                                {key.name}
+                              </span>
                               <ApiKeyBadges apiKey={key} />
                             </span>
-                          </td>
-                          <td className="px-4 py-3">
-                            <code className="text-xs bg-surface-raised rounded px-2 py-0.5 font-mono">
+                            <code className="mt-1 inline-block whitespace-nowrap text-xs font-normal bg-surface-raised rounded px-2 py-0.5 font-mono">
                               {key.key_prefix}…
                             </code>
                           </td>
-                          <td className="px-4 py-3 min-w-64">
+                          <td className="px-3 py-3 min-w-48">
                             <ApiKeyPermissionsLine apiKey={key} />
                           </td>
-                          <td className="px-4 py-3 text-on-secondary">
-                            {key.created_by_email ?? t("table.issuedByUnknown")}
+                          <td className="px-3 py-3 text-on-secondary">
+                            {/* Whole on one line up to the cap; only a longer
+                                address breaks. */}
+                            <span className="block w-max max-w-56 break-words">
+                              {key.created_by_email ??
+                                t("table.issuedByUnknown")}
+                            </span>
                           </td>
-                          <td className="px-4 py-3 text-on-secondary">
+                          <td className="px-3 py-3 text-on-secondary">
                             {formatDateMedium(key.created_at)}
                           </td>
-                          <td className="px-4 py-3 text-on-secondary">
+                          <td className="px-3 py-3 text-on-secondary">
                             {key.last_used_at
                               ? formatDateMedium(key.last_used_at)
                               : t("table.notUsedYet")}
@@ -282,15 +298,15 @@ export default function ApiKeysPage() {
                           <td
                             className={
                               isKeyExpired(key.expires_at)
-                                ? "px-4 py-3 text-on-muted"
-                                : "px-4 py-3 text-on-secondary"
+                                ? "px-3 py-3 text-on-muted"
+                                : "px-3 py-3 text-on-secondary"
                             }
                           >
                             {key.expires_at
                               ? formatDateMedium(key.expires_at)
                               : t("table.noExpiry")}
                           </td>
-                          <td className="px-4 py-3 text-right">
+                          <td className="px-3 py-3 text-right">
                             {canWrite && (
                               <Button
                                 data-testid="api-key-revoke-btn"

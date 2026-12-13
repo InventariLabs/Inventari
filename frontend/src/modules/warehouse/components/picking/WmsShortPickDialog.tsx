@@ -9,7 +9,7 @@ import { NativeSelect } from "@/components/ui/NativeSelect";
 import { Sheet, SheetActions, SheetBody } from "@/components/ui/Sheet";
 import { PICK_SHORTAGE_CODES } from "@/modules/warehouse/discrepancyCodes";
 import type { WmsPickLine } from "@/modules/warehouse/api/documents";
-import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 
 interface Props {
   line: WmsPickLine;
@@ -39,7 +39,9 @@ export default function WmsShortPickDialog({
   const remaining = Math.max(expected - scanned, 0);
   const [qty, setQty] = useState(String(scanned));
   const [replaceScans, setReplaceScans] = useState(false);
-  const [code, setCode] = useState<string>(PICK_SHORTAGE_CODES[0]);
+  // Empty until the picker answers: a reason already filled in was confirmed
+  // unread, and the line's record then said something nobody had decided.
+  const [code, setCode] = useState("");
   const [note, setNote] = useState("");
   const [validationError, setValidationError] = useState<string | null>(null);
   const unitSymbol = line.uom_symbol;
@@ -64,6 +66,10 @@ export default function WmsShortPickDialog({
             ? t("picking.short_pick_below_scanned")
             : t("picking.qty_required"),
       );
+      return;
+    }
+    if (!isFullPick && code === "") {
+      setValidationError(t("picking.discrepancy_required"));
       return;
     }
     if (!isFullPick && code === "OTHER" && note.trim() === "") {
@@ -120,26 +126,19 @@ export default function WmsShortPickDialog({
         )}
 
         <div className="mt-4 space-y-3">
-          <div>
-            <label
-              htmlFor="short-pick-qty"
-              className="mb-1 block text-sm font-medium text-on"
-            >
-              {t("picking.short_pick_quantity")}
-            </label>
-            <QuantityInput
-              id="short-pick-qty"
-              uomSymbol={unitSymbol}
-              min={0}
-              max={expected}
-              value={qty}
-              onChange={(e) => {
-                setQty(e.target.value);
-                setValidationError(null);
-              }}
-              autoFocus
-            />
-          </div>
+          <QuantityInput
+            label={t("picking.short_pick_quantity")}
+            suffix={unitLabel(t, unitSymbol)}
+            uomSymbol={unitSymbol}
+            min={0}
+            max={expected}
+            value={qty}
+            onChange={(e) => {
+              setQty(e.target.value);
+              setValidationError(null);
+            }}
+            autoFocus
+          />
           {isBelowScanned && (
             <Checkbox
               id="short-pick-replace-scans"
@@ -163,6 +162,9 @@ export default function WmsShortPickDialog({
                 setValidationError(null);
               }}
             >
+              <option value="" disabled>
+                {t("picking.discrepancy_choose")}
+              </option>
               {PICK_SHORTAGE_CODES.map((c) => (
                 <option key={c} value={c}>
                   {t(`detail.discrepancyCodes.${c}`)}
@@ -171,23 +173,15 @@ export default function WmsShortPickDialog({
             </NativeSelect>
           )}
           {!isFullPick && code === "OTHER" && (
-            <div>
-              <label
-                htmlFor="short-pick-note"
-                className="mb-1 block text-sm font-medium text-on"
-              >
-                {t("picking.discrepancy_note")}
-              </label>
-              <Input
-                id="short-pick-note"
-                value={note}
-                onChange={(e) => {
-                  setNote(e.target.value);
-                  setValidationError(null);
-                }}
-                placeholder={t("picking.discrepancy_note_placeholder")}
-              />
-            </div>
+            <Input
+              label={t("picking.discrepancy_note")}
+              value={note}
+              onChange={(e) => {
+                setNote(e.target.value);
+                setValidationError(null);
+              }}
+              placeholder={t("picking.discrepancy_note_placeholder")}
+            />
           )}
         </div>
 

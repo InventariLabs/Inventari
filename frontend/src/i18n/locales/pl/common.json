@@ -173,7 +173,8 @@
       "statusConfigured": "Wysyła pocztę",
       "statusNotConfigured": "Nieskonfigurowane",
       "demoNotice": "To publiczne demo — aplikacja nie wysyła prawdziwych e-maili. Każda wiadomość trafia do skrzynki demo, którą nocny reset opróżnia.",
-      "demoInboxLink": "Otwórz skrzynkę demo"
+      "demoInboxLink": "Otwórz skrzynkę demo",
+      "saved": "Zapisano ustawienia serwera poczty"
     },
     "organization": {
       "currency": "Waluta organizacji",
@@ -228,7 +229,7 @@
         "custom": "Role własne",
         "customBadge": "Własna"
       },
-      "ownRoleFixed": "To Ty. Twoją rolę zmienia inny administrator — serwer odrzuca zmianę własnej roli, żeby organizacja nie zamknęła sobie dostępu do ustawień jednym kliknięciem.",
+      "ownRoleFixed": "To Ty. Zmienić Twoją rolę albo usunąć Cię może inny administrator.",
       "inviteRole": "Rola",
       "invitationsTitle": "Wystawione zaproszenia",
       "noInvitations": "Nie wystawiono jeszcze żadnego zaproszenia.",
@@ -394,9 +395,9 @@
         "PURGE": "Trwałe usunięcie",
         "HARD_DELETE": "Fizyczne usunięcie"
       },
-      "revoked": "Cofnięte",
-      "invitationAccepted": "Przyjęte",
-      "removed": "Usunięte",
+      "revoked": "Odwołanie",
+      "invitationAccepted": "Przyjęcie",
+      "removed": "Usunięcie",
       "profileDefault": "Domyślne ustawienie trybu pracy",
       "fields": {
         "address": "Adres",
@@ -730,7 +731,11 @@
         "group_name": "Klasa",
         "document_number": "Numer dokumentu",
         "previous_expiry_date": "Poprzednia data „ważne do”",
-        "rejected_expiry_date": "Odrzucona data"
+        "rejected_expiry_date": "Odrzucona data",
+        "shipment": "Wysyłka",
+        "invoice_state": "Stan fakturowania",
+        "invoice_number": "Numer faktury",
+        "event": "Zdarzenie"
       },
       "showWholeChange": "Pokaż całą zmianę",
       "showLess": "Pokaż mniej",
@@ -760,7 +765,7 @@
         "production_run_reversed": "Partia produkcji cofnięta",
         "production_run_unused": "Partia produkcji — niezużyte, odłożone",
         "package_opened": "Otwarcie opakowania",
-        "circuit_breaker": "Odłączone przez bezpiecznik po powtarzających się niepowodzeniach dostawy",
+        "circuit_breaker": "Wyłączony automatycznie po powtarzających się błędach dostawy",
         "workflow deactivated": "Przepływ wyłączony",
         "workflow deleted": "Przepływ usunięty"
       },
@@ -879,7 +884,18 @@
         "status_RESERVED": "Zarezerwowane",
         "status_PICKED_UP": "Wydane",
         "status_RETURNED": "Zwrócone",
-        "status_CANCELLED": "Anulowane"
+        "status_CANCELLED": "Anulowane",
+        "invoice_state_ready": "Gotowe do faktury",
+        "invoice_state_sent": "Przekazane",
+        "invoice_state_invoiced": "Zafakturowane",
+        "invoice_state_failed": "Nieudane",
+        "invoice_state_settled": "Rozliczone ręcznie",
+        "CAMPAIGN_CREATED": "Utworzono kampanię",
+        "CAMPAIGN_LAUNCHED": "Uruchomiono kampanię",
+        "CAMPAIGN_REMINDED": "Wysłano przypomnienia",
+        "CAMPAIGN_CLOSED": "Zamknięto kampanię",
+        "CAMPAIGN_CANCELLED": "Anulowano kampanię",
+        "CAMPAIGN_DELETED": "Usunięto kampanię"
       },
       "rentalActions": {
         "PICKUP": "Wydanie",
@@ -887,7 +903,7 @@
         "EXTEND": "Przedłużenie",
         "CANCEL": "Anulowanie"
       },
-      "reactivatedAfterBreaker": "Wznowione po odcięciu przez bezpiecznik",
+      "reactivatedAfterBreaker": "Włączony ponownie po automatycznym wyłączeniu",
       "removedCollections": "Usunięte podkolekcje: {{names}}",
       "poLine": {
         "tax": "VAT {{rate}}%",
@@ -1025,7 +1041,7 @@
       "license_link": "Przeczytaj licencję",
       "source_title": "Kod źródłowy",
       "source_hint": "Każdy, kto korzysta z tej instalacji, może otrzymać kod źródłowy wersji, na której ona działa.",
-      "source_tag_hint": "Odnośnik otwiera stronę główną repozytorium; ta wersja to tam tag v{{version}}.",
+      "source_tag_hint": "Odnośnik otwiera stronę główną repozytorium. Kod tej wersji jest tam oznaczony tagiem v{{version}}.",
       "source_link": "Pobierz kod źródłowy",
       "third_party_title": "Dane zewnętrzne",
       "open_food_facts": "Dane produktów importowane z Open Food Facts są udostępniane na licencji Open Database License (ODbL) 1.0.",
@@ -1544,10 +1560,10 @@
   "results_many": "{{count}} wyników",
   "results_other": "{{count}} wyników",
   "selection": {
-    "count_one": "zaznaczono {{count}}",
-    "count_few": "zaznaczono {{count}}",
-    "count_many": "zaznaczono {{count}}",
-    "count_other": "zaznaczono {{count}}",
+    "count_one": "Zaznaczono {{count}}",
+    "count_few": "Zaznaczono {{count}}",
+    "count_many": "Zaznaczono {{count}}",
+    "count_other": "Zaznaczono {{count}}",
     "countOnPage_one": "1 zaznaczony na tej stronie z {{total}}",
     "countOnPage_few": "{{count}} zaznaczone na tej stronie z {{total}}",
     "countOnPage_many": "{{count}} zaznaczonych na tej stronie z {{total}}",

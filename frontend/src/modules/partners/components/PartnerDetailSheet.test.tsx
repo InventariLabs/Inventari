@@ -80,6 +80,15 @@ describe("PartnerDetailSheet", () => {
     expect(screen.getByText("PL1234567890")).toBeInTheDocument();
   });
 
+  it("wraps a long name in the header instead of cutting it", () => {
+    const name = "Kawiarnia Pod Starymi Lipami Małgorzaty Wiśniewskiej";
+    render(<PartnerDetailSheet {...makeProps({ name })} />);
+
+    const heading = screen.getByRole("heading", { name });
+    expect(heading).toHaveClass("break-words");
+    expect(heading).not.toHaveClass("truncate");
+  });
+
   it("shows each line of the notes on a line of its own", () => {
     const notes = "Kim\nZoe Ui, zoe@beta.example";
     render(<PartnerDetailSheet {...makeProps({ notes })} />);

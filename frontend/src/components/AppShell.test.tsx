@@ -680,6 +680,21 @@ describe("AppShell — the phone Back in a workspace that shows one module", () 
   });
 });
 
+describe("AppShell — the phone bar on a tab the reader is not shown", () => {
+  afterEach(() => {
+    modulesState.enabledModules = [];
+  });
+
+  it("marks no other tab as the current page", () => {
+    modulesState.enabledModules = ["equipment"];
+    renderShell("/equipment/settings");
+
+    const bar = screen.getByRole("navigation", { name: /module/i });
+    expect(within(bar).getAllByRole("link").length).toBeGreaterThan(1);
+    expect(bar.querySelectorAll('[aria-current="page"]')).toHaveLength(0);
+  });
+});
+
 describe("AppShell — the header says the workspace shows one module", () => {
   beforeEach(() => {
     modulesState.enabledModules = [];

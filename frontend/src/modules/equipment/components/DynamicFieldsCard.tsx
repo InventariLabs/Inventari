@@ -44,6 +44,8 @@ interface DynamicFieldProps {
   field: FieldDefinition;
   value: DynamicValue;
   onChange: (v: DynamicValue) => void;
+  /** Shown by a select; the other field types take no refusal of their own. */
+  error?: string;
 }
 
 function toStr(raw: unknown): string {
@@ -81,7 +83,12 @@ function asList(raw: unknown): string[] {
   return [];
 }
 
-export function DynamicField({ field, value, onChange }: DynamicFieldProps) {
+export function DynamicField({
+  field,
+  value,
+  onChange,
+  error,
+}: DynamicFieldProps) {
   const { t } = useTranslation("equipment");
   // organization currency fallback for money fields — hoisted
   // because hooks must not sit inside a switch branch.
@@ -111,6 +118,7 @@ export function DynamicField({ field, value, onChange }: DynamicFieldProps) {
             value={toStr(value)}
             onChange={(e) => onChange(e.target.value)}
             required={field.required}
+            error={error}
           >
             <option value="">
               {field.placeholder ?? t("form.placeholders.select")}
@@ -269,6 +277,8 @@ interface DynamicFieldsCardProps {
   activeCategory: CategoryDTO | undefined;
   formDynamic: Record<string, DynamicValue>;
   onSetDynamic: (key: string, value: DynamicValue) => void;
+  /** Why the save was refused, under the select it is about. */
+  errors?: Partial<Record<string, string>>;
   t: LabelTranslate;
 }
 
@@ -277,6 +287,7 @@ export function DynamicFieldsCard({
   activeCategory,
   formDynamic,
   onSetDynamic,
+  errors,
   t,
 }: DynamicFieldsCardProps) {
   if (visibleFields.length === 0) return null;
@@ -297,6 +308,7 @@ export function DynamicFieldsCard({
               key={field.key}
               field={field}
               value={formDynamic[field.key]}
+              error={errors?.[field.key]}
               onChange={(v) => onSetDynamic(field.key, v)}
             />
           ))}

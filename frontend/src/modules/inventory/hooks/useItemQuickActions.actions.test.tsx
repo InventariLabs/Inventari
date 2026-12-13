@@ -38,6 +38,7 @@ vi.mock("./useItemMutations", () => ({
     mutateAsync: mocks.discardMutateAsync,
     isPending: false,
   }),
+  useUpdateItem: () => ({ mutateAsync: vi.fn() }),
   useAddItemQuantity: () => ({
     mutate: mocks.quantityMutate,
     isPending: false,
@@ -252,7 +253,10 @@ describe("useItemQuickActions — offers, results and the delete dialog", () => 
       expect.any(Object),
     );
     lastOptions(mocks.quantityMutate).onSuccess?.({ quantity: "3" });
-    expect(toast.success).toHaveBeenCalledWith("Product added — 3 in total");
+    expect(toast.success).toHaveBeenCalledWith(
+      "Added 1 — 3 in stock",
+      expect.any(Object),
+    );
     expect(onDone).toHaveBeenCalled();
 
     lastOptions(mocks.quantityMutate).onError?.(new Error("x"));

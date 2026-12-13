@@ -77,6 +77,24 @@ describe("PageHeader long names", () => {
     expect(heading.className).toContain("break-words");
     expect(screen.getByText(`${long}B`).className).toContain("break-words");
   });
+
+  // jsdom lays nothing out, so the classes that decide the wrap are pinned:
+  // the actions give up the line before the title gives up its own.
+  it("asks for the title's own width, so the actions wrap before it does", () => {
+    render(
+      <MemoryRouter>
+        <PageHeader title="Order 42" subtitle="A much longer line under it" />
+      </MemoryRouter>,
+    );
+
+    const block = screen.getByRole("heading").closest("div.sm\\:flex-1");
+    expect(block).toHaveClass("sm:basis-auto", "sm:min-w-80");
+    // The line under the heading does not widen the block, and has all of it:
+    // the column holding the two grows past a short title.
+    const line = screen.getByText("A much longer line under it");
+    expect(line).toHaveClass("w-0", "min-w-full");
+    expect(line.parentElement).toHaveClass("grow");
+  });
 });
 
 describe("PageHeader back arrow", () => {

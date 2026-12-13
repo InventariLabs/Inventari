@@ -101,6 +101,35 @@ class TestStorageModuleScope:
 
         assert 'Beverage Rack 2' not in _names(response)
 
+    def test_the_shared_places_join_the_scope_only_when_asked(
+        self, client, auth_headers
+    ):
+        """A record can be moved onto a shared warehouse shelf.
+
+        A warehouse document cannot take from a place a module keeps for
+        itself, so the advice sends the record to an untagged place. The
+        module's picker must offer those even before one of its records
+        stands there — and still leave another module's places out.
+        """
+        _location(client, auth_headers, 'Server Room', context_tag='equipment')
+        _location(client, auth_headers, 'Main Warehouse')
+        _location(client, auth_headers, 'Chest Freezer', context_tag='food')
+
+        narrow = client.get(
+            '/api/v1/locations?module_scope=equipment', headers=auth_headers
+        )
+        assert 'Main Warehouse' not in _names(narrow)
+
+        widened = client.get(
+            '/api/v1/locations?module_scope=equipment&include_universal=true',
+            headers=auth_headers,
+        )
+
+        assert widened.status_code == status.HTTP_200_OK
+        names = _names(widened)
+        assert {'Server Room', 'Main Warehouse'} <= names
+        assert 'Chest Freezer' not in names
+
     def test_without_the_parameter_nothing_narrows(self, client, auth_headers):
         _location(client, auth_headers, 'Server Room', context_tag='equipment')
         _location(client, auth_headers, 'Walk-in Cooler')

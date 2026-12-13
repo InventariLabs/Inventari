@@ -19,6 +19,7 @@ import {
   TrendingDown,
   Tag,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/Badge";
 import { Checkbox } from "@/components/ui/Checkbox";
 import Button from "@/components/ui/Button";
@@ -148,7 +149,13 @@ function ItemLocation({
   // While the places are on their way there is no name to link with, and a
   // link without one reads to a screen reader as "link" and nothing more.
   if (!path) return null;
-  return <LocationLink locationId={item.location_id} path={path} />;
+  return (
+    <LocationLink
+      locationId={item.location_id}
+      path={path}
+      atPartnerPlace={!!storage?.at_partner_name}
+    />
+  );
 }
 
 /** "+1", where a unit can be added: not to a used-up record, an asset, or
@@ -196,18 +203,37 @@ function AddOneButton({
 function LocationLink({
   locationId,
   path,
+  atPartnerPlace,
 }: {
   locationId: string | null | undefined;
   path: string;
+  atPartnerPlace: boolean;
 }) {
   const { leaf, parents } = splitLocationPath(path);
   return (
     <Link
       to={`/inventory/locations/${locationId}`}
-      className="block min-w-0 text-sm text-on-secondary underline decoration-border underline-offset-2 hover:text-accent-700 hover:decoration-accent-600 transition-colors"
+      className={cn(
+        "block min-w-0 text-sm text-on-secondary underline decoration-border underline-offset-2 hover:text-accent-700 hover:decoration-accent-600 transition-colors",
+        // A partner's name makes a long leaf, which a narrow column stacks
+        // a word to a line.
+        atPartnerPlace && "min-w-56",
+      )}
       title={path}
     >
-      <span className="block break-words font-medium">{leaf}</span>
+      <span
+        className={cn(
+          "break-words font-medium",
+          // A place at a partner carries the partner's whole name beside its
+          // own ("Stoisko · u partnera …"), which QA saw run to five lines at
+          // 1920 px and seven at 1440 px, pushing the row apart. The partner
+          // is named in full in the link's `title`; here the leaf keeps two
+          // lines at most.
+          atPartnerPlace ? "line-clamp-2" : "block",
+        )}
+      >
+        {leaf}
+      </span>
       {parents && (
         <span
           data-testid="item-location-parents"
@@ -362,11 +388,11 @@ function ItemTableRowBase({
               className="w-10 h-10 rounded-lg object-cover border border-border shadow-sm"
             />
           ) : null}
-          <div className="min-w-0 max-w-xs">
+          <div className="min-w-0">
             <div className="flex items-start gap-2">
               <p
                 data-testid="item-name"
-                className="text-sm font-semibold text-on group-hover:text-accent-700 transition-colors leading-tight truncate"
+                className="text-sm font-semibold text-on group-hover:text-accent-700 transition-colors leading-tight line-clamp-2 break-words"
                 title={item.name}
               >
                 {item.name}

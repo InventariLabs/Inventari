@@ -1081,15 +1081,21 @@ const dist = join(root, "dist");
  * 310, launcher 399.9 of 405, start 523.0 of 525, receive 471.6 of 475, issue
  * 474.6 of 480, history 493.7 of 500, products 501.0 of 505).
  *
- * Re-measured 2026-12-12 on the empty templates copy that names all four
- * built-in layouts. That copy adds 0.02 KiB gz to the warehouse catalogue
- * every signed-in screen loads; the locations copy merged before it had
- * already taken the start screen to 525.09 against its 525. It is copy, not
- * an import that walked into the screen. That phone budget moves a step of
- * five, to 530, beside a fresh phone measurement (start 5781 ms, 550.9 KiB on
- * the wire); the others stand under theirs (app first paint 380.9 of 385,
- * login 308.3 of 310, launcher 400.9 of 405, receive 473.6 of 475, issue
- * 476.4 of 480, history 495.5 of 500, products 503.0 of 505).
+ * Re-measured 2026-12-12 for the three changes that meet here. The empty
+ * templates copy that names all four built-in layouts adds 0.02 KiB gz to the
+ * warehouse catalogue every signed-in screen loads; the invoice hand-off adds
+ * the journal's names for an invoice record's fields in the language chunk
+ * every first paint loads, and the calls the record needs; drafting a sales
+ * order from a message adds the module SDK's export that prepares a picked
+ * photo, with the chunk names that shift around it, and its screens are lazy
+ * and their catalogue is not one this profile loads. None is an import that
+ * walked into the screen. Each line measured the start screen at 525.1
+ * against its 525, and the recorded phone measurement keeps the development
+ * line's heavier run. That phone budget moves a step of five, to 530, beside
+ * it (start 5781 ms, 550.9 KiB on the wire); the others stand under theirs
+ * (app first paint 380.9 of 385, login 308.3 of 310, launcher 400.9 of 405,
+ * receive 473.6 of 475, issue 476.4 of 480, history 495.5 of 500, products
+ * 503.0 of 505).
  */
 const BUDGETS = {
   initial: 245,

@@ -112,8 +112,16 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
 
   const activeItem = useMemo(
     () =>
-      findActiveNavItem(location.pathname, sortedItems, moduleNav?.basePath),
-    [sortedItems, location.pathname, moduleNav?.basePath],
+      findActiveNavItem(
+        location.pathname,
+        // Every declared tab, gated or not: the page of one the reader is not
+        // shown would otherwise light the base tab instead.
+        mod
+          ? moduleRegistry.getShellNavItems(mod, focusModule)
+          : (moduleNav?.items ?? []),
+        moduleNav?.basePath,
+      ),
+    [mod, focusModule, moduleNav, location.pathname],
   );
 
   // Below the page title, the screen fills what the shell left instead of

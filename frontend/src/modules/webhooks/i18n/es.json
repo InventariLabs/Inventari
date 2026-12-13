@@ -1,23 +1,23 @@
 {
   "title": "Webhooks",
-  "subtitle": "Notificaciones HTTP salientes sobre los eventos de tu espacio de trabajo.",
+  "subtitle": "Notificaciones HTTP salientes sobre los eventos de tu organización.",
   "addWebhook": "Añadir webhook",
   "noWebhooks": "Sin webhooks configurados",
   "noWebhooksDescription": "Añada un webhook para enviar notificaciones HTTP cuando ocurran eventos.",
   "inactive": "Inactivo",
-  "inactiveCircuitBreaker": "Inactivo (disyuntor)",
+  "inactiveCircuitBreaker": "Desactivado por errores",
   "inactiveModuleDisabled": "Inactivo (módulo desactivado)",
   "unknownEvents": "Nombres de eventos desconocidos",
   "failuresSinceSuccess_one": "1 entrega fallida desde la última correcta.",
   "failuresSinceSuccess_other": "{{count}} entregas fallidas desde la última correcta.",
   "consecutiveFailures": "Fallos consecutivos",
   "test": "Probar",
-  "testHint": "Envía ahora un evento de ejemplo. Una prueba fallida cuenta para el límite del disyuntor, igual que una entrega real.",
+  "testHint": "«Probar» envía ahora un evento de ejemplo. Una prueba fallida acerca la desactivación automática, igual que una entrega real.",
   "reactivate": "Reactivar",
   "thresholdLink": "Ajustar el umbral de fallos",
   "delete": "Eliminar",
   "edit": "Editar",
-  "logs": "Registros de entrega",
+  "logs": "Registro de entregas",
   "form": {
     "titleCreate": "Añadir webhook",
     "titleEdit": "Editar webhook",
@@ -45,7 +45,7 @@
     "eventsSelected_other": "({{count}} seleccionados)"
   },
   "delivery": {
-    "title": "Registros de entrega",
+    "title": "Registro de entregas",
     "empty": "Sin entregas aún",
     "error": "Error",
     "success": "Éxito",
@@ -63,7 +63,7 @@
     "abandonedByAppAnswered": "Abandonado por Inventari — dejó de reintentar tras la respuesta del destino",
     "deliveryId": "ID de entrega",
     "abandon": {
-      "circuitBreaker": "El cortacircuitos desconectó este endpoint tras fallos repetidos.",
+      "circuitBreaker": "Este endpoint se desactivó automáticamente tras fallos repetidos.",
       "webhookDisabled": "Un administrador desactivó el endpoint.",
       "webhookDeleted": "El endpoint fue eliminado.",
       "moduleDisabled": "El módulo de webhooks está desactivado para esta organización."
@@ -85,32 +85,34 @@
     }
   },
   "testResult": {
-    "success": "Ping de prueba enviado con éxito ({{status}})",
-    "successStillOff": "Ping de prueba correcto ({{status}}), pero este webhook sigue desactivado. Reactívalo para reanudar las entregas.",
-    "failure": "Fallo del ping de prueba: {{error}}",
-    "rejected": "Falló el ping de prueba: el receptor respondió {{status}}. La respuesta completa está en el registro de entregas."
+    "success": "Prueba correcta ({{status}})",
+    "successStillOff": "Prueba correcta ({{status}}), pero este webhook sigue desactivado. Reactívalo para reanudar las entregas.",
+    "failure": "La prueba falló: {{error}}",
+    "rejected": "La prueba falló: el receptor respondió {{status}}. La respuesta completa está en el registro de entregas.",
+    "serverFailed": "No se pudo ejecutar la prueba: el servidor de Inventari ha informado de un error. Vuelve a intentarlo en un momento."
   },
   "confirmDelete": "¿Eliminar webhook \"{{name}}\"?",
-  "confirmDeleteDescription": "Esto eliminará permanentemente el webhook y todos sus registros de entrega.",
+  "confirmDeleteDescription": "Esto eliminará permanentemente el webhook y su registro de entregas.",
   "deleteSuccess": "Webhook eliminado",
   "reactivateSuccess": "Webhook reactivado",
   "createSuccess": "Webhook creado",
   "updateSuccess": "Webhook actualizado",
-  "never": "Nunca",
+  "never": "nunca",
+  "lastSent": "Último envío: {{when}}",
   "statusActive": "Activo",
   "statusFailing": "Con fallos",
   "unknownError": "Error desconocido",
   "navigation": {
     "webhooks": "Webhooks"
   },
-  "circuitBreakerWarning_one": "Este webhook se ha desactivado automáticamente tras 1 fallo consecutivo — la causa del último intento consta en los registros de entrega.",
-  "circuitBreakerWarning_other": "Este webhook se ha desactivado automáticamente tras {{count}} fallos consecutivos — la causa del último intento consta en los registros de entrega.",
-  "circuitBreakerWarning_many": "Este webhook se ha desactivado automáticamente tras {{count}} fallos consecutivos — la causa del último intento consta en los registros de entrega.",
-  "eventsWhileOff": "Los eventos que ocurren mientras está desactivado no se entregan, no se ponen en cola ni se registran, y Reactivar no los reproduce. Las entregas que seguían esperando un reintento cuando se desactivó se abandonan igual — quedan en el registro de entregas como fallidas.",
+  "circuitBreakerWarning_one": "Desactivado automáticamente tras 1 intento fallido. Su causa consta en el registro de entregas.",
+  "circuitBreakerWarning_other": "Desactivado automáticamente tras {{count}} intentos fallidos seguidos. La causa del último consta en el registro de entregas.",
+  "circuitBreakerWarning_many": "Desactivado automáticamente tras {{count}} intentos fallidos seguidos. La causa del último consta en el registro de entregas.",
+  "eventsWhileOff": "Los eventos que ocurren mientras está desactivado no se entregan, no se ponen en cola ni se registran, y Reactivar no los reproduce. Las entregas que esperaban un reintento cuando se desactivó se marcan como fallidas.",
   "settings": {
     "logRetentionDays": "Retención de registros (días)",
-    "logRetentionDaysDescription": "Cuánto tiempo conservar los registros de entrega de webhooks.",
-    "circuitBreakerThreshold": "Umbral del disyuntor",
+    "logRetentionDaysDescription": "Cuánto tiempo conservar las entradas del registro de entregas de webhooks.",
+    "circuitBreakerThreshold": "Errores antes de desactivar",
     "circuitBreakerThresholdDescription": "Desactiva automáticamente un webhook después de este número de intentos fallados consecutivos. Cada intento cuenta por separado: la primera entrega, cada reintento y el botón de prueba alimentan el mismo contador."
   },
   "pagination": {

@@ -383,6 +383,7 @@ function PutawayBlock({
           onChoose={() => onElsewhere(true)}
         />
       )}
+      {!shelf && !elsewhere && <BookedAt line={line} />}
       {elsewhere ? (
         <div className="space-y-2">
           <p className="text-sm text-on-secondary">
@@ -423,6 +424,19 @@ function PutawayBlock({
         )
       )}
     </div>
+  );
+}
+
+/** Where a line with no shelf to name is booked: the destination picked on
+ * the document, so the card does not ask for a place as if none were chosen. */
+function BookedAt({ line }: { line: WmsReceiveLine }) {
+  const { t } = useTranslation("warehouse");
+  const planned = floorPutaway(line);
+  if (!planned) return null;
+  return (
+    <p className="text-xs text-on-secondary">
+      {t("receive.plan.destination", { location: planned.locationName })}
+    </p>
   );
 }
 

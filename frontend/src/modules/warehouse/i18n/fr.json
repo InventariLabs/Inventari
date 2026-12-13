@@ -113,8 +113,8 @@
     "discardConfirm": "Abandonner",
     "discardCancel": "Continuer la saisie",
     "documentSectionEyebrow": "Configuration du document",
-    "documentSectionHint": "Définissez le workflow, le partenaire, les emplacements et les détails de planification avant d'ajouter des lignes.",
-    "linesSectionEyebrow": "Espace de travail des lignes",
+    "documentSectionHint": "Renseignez le document, puis ajoutez ses lignes.",
+    "linesSectionEyebrow": "Marchandises du document",
     "linesSectionHint": "Ajoutez, scannez et affinez les lignes du document dans un espace de travail unique.",
     "selectPartner": "Sélectionner le partenaire (optionnel)",
     "selectPartnerRequired": "Sélectionner le partenaire",
@@ -128,7 +128,7 @@
     "noLocationsAllClaimed": "Tous les emplacements appartiennent à un module, aucun n'est donc proposé ici. Activez « Afficher les données des modules » dans les paramètres ou ajoutez un emplacement sans module.",
     "noOfferableLocations": "Aucun emplacement ici ne peut contenir du stock — ajoutez-en un d'abord.",
     "openModuleDataSettings": "Ouvrir les réglages",
-    "createNewPartner": "+ Créer un nouveau partenaire",
+    "createNewPartner": "Créer un nouveau partenaire",
     "enablePartnersNotice": "Activez le module Partenaires pour assigner un fournisseur ou un client.",
     "enablePartnersLink": "Activer Partenaires",
     "selectSource": "Sélectionner l'emplacement source",
@@ -274,7 +274,7 @@
     "fileTab": "Télécharger un fichier",
     "pasteTab": "Coller depuis le presse-papiers",
     "dropFile": "Déposez un fichier CSV ou XLSX ici, ou cliquez pour parcourir",
-    "pastePlaceholder": "nom\tquantité\tcode\nArticle A\t10\t123456789\nArticle B\t5\t987654321",
+    "pastePlaceholder": "nom\tquantité\tcode-barres\nArticle A\t10\t123456789\nArticle B\t5\t987654321",
     "pasteHint": "Collez des cellules directement depuis Excel ou Google Sheets. Le délimiteur (tabulation, virgule, point-virgule) est détecté automatiquement.",
     "parse": "Analyser",
     "parsing": "Analyse…",
@@ -289,6 +289,8 @@
     "template": "Modèle",
     "linesImported_one": "{{count}} ligne importée",
     "linesImported_other": "{{count}} lignes importées",
+    "moreMatched_one": "et {{count}} autre",
+    "moreMatched_other": "et {{count}} autres",
     "matched_one": "{{count}} correspondante",
     "matched_other": "{{count}} correspondantes",
     "unmatched_one": "{{count}} non correspondante",
@@ -565,7 +567,7 @@
       "quarantine": "Une règle correspondante vise l'emplacement de quarantaine ({{rule}}) — non appliquée ; la ligne ira en {{location}}"
     },
     "lineTargetLabel": "Destination de la ligne",
-    "lineTargetFollowPlan": "Selon le plan (règle / document)",
+    "lineTargetFollowPlan": "Selon le plan",
     "lineTargetCurrent": "actuel",
     "lineTargetPlanned": "prévu",
     "ruleMatchKeys": {
@@ -647,7 +649,8 @@
     "totalGross": "Total brut",
     "scrapCost": "Coût de la mise au rebut",
     "byRateTitle": "TVA par taux",
-    "byRateRate": "Taux"
+    "byRateRate": "Taux",
+    "otherCurrency": "Les montants en {{currencies}} restent dans la devise inscrite sur le document. Ils ne sont pas convertis en {{currency}}, la devise de l'organisation."
   },
   "profile": {
     "guardName": "Les paramètres du profil d'entrepôt",
@@ -811,7 +814,8 @@
     "createButton": "Créer retour ({{count}} lignes)",
     "createButton_one": "Créer retour (1 ligne)",
     "createButton_other": "Créer retour ({{count}} lignes)",
-    "isReturnOf": "Retour de"
+    "isReturnOf": "Retour de",
+    "listed": "Retours"
   },
   "backorder": {
     "isBackorderOf": "Reliquat de",
@@ -888,6 +892,8 @@
     "discrepancy": "Écart",
     "discrepancy_note": "Que s'est-il passé",
     "discrepancy_note_placeholder": "Décrivez l'écart constaté",
+    "discrepancy_choose": "Choisir un motif…",
+    "discrepancy_required": "Indiquez pourquoi il manque de la marchandise",
     "discrepancy_note_required": "Décrivez ce qui s'est passé ou choisissez un autre motif",
     "qty_required": "Indiquez la quantité réellement prélevée",
     "qty_over_expected": "La quantité prélevée ne peut pas dépasser la quantité attendue",
@@ -1955,6 +1961,10 @@
       "empty": "Aucun document n'a encore été comptabilisé aujourd'hui.",
       "emptyWarehouse": "Aucun document n'a été comptabilisé à cet emplacement aujourd'hui.",
       "error": "Les entrées du jour n'ont pas pu être chargées."
+    },
+    "readOnly": {
+      "title": "Travail du jour",
+      "subtitle": "Ce qui attend et ce qui s'est passé aujourd'hui."
     }
   },
   "surplusQuestion": {
@@ -2317,7 +2327,7 @@
     "undoHintReceive": "Annuler retire à nouveau la marchandise du stock et écrit une correction de {{number}}. Rien ne disparaît de l'historique.",
     "undoHintIssue": "Annuler remet la marchandise en stock et écrit une correction de {{number}}. Rien ne disparaît de l'historique.",
     "undoHintMove": "Annuler ramène la marchandise et écrit un retour de {{number}}. Rien ne disparaît de l'historique.",
-    "undoHeldGoods": "Annuler n'est pas possible : une partie de cette réception est retenue en quarantaine. Utilisez Corriger pour modifier ce qui est sur l'étagère, et traitez la marchandise retenue séparément."
+    "undoHeldGoods": "Annuler n'est pas possible : une partie de cette réception est retenue en quarantaine. Pour modifier ce qui est sur l'étagère, utilisez « Nouvelle correction » sur le document, et traitez la marchandise retenue séparément."
   },
   "board": {
     "title": "Tableau de travail",

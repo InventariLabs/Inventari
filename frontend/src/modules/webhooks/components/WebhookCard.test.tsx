@@ -54,19 +54,19 @@ describe("WebhookCard status", () => {
     renderCard({ is_active: false });
 
     expect(screen.getByText("Inactive")).toBeInTheDocument();
-    expect(screen.queryByText(/circuit breaker/i)).toBeNull();
-    expect(screen.queryByText(/auto-disabled/i)).toBeNull();
+    expect(screen.queryByText(/switched off/i)).toBeNull();
+    expect(screen.queryByText(/automatically/i)).toBeNull();
   });
 
-  it("names the circuit breaker once it has actually acted", () => {
+  it("says the endpoint was switched off once that has actually happened", () => {
     renderCard({
       is_active: false,
       consecutive_failures: 10,
       auto_disabled_at: "2026-08-20T09:00:00Z",
     });
 
-    expect(screen.getByText("Inactive (circuit breaker)")).toBeInTheDocument();
-    expect(screen.getByText(/auto-disabled after 10/i)).toBeInTheDocument();
+    expect(screen.getByText("Switched off after failures")).toBeInTheDocument();
+    expect(screen.getByText(/automatically after 10/i)).toBeInTheDocument();
     expect(
       screen.getByText(/not delivered, queued or logged/i),
     ).toBeInTheDocument();
@@ -91,7 +91,7 @@ describe("WebhookCard status", () => {
     // The banner's referral opens the log for this endpoint; the icon button
     // in the actions row carries the endpoint name in its accessible name,
     // so the bare label is the banner's alone.
-    fireEvent.click(screen.getByRole("button", { name: "Delivery logs" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delivery log" }));
     expect(onLogs).toHaveBeenCalledTimes(1);
   });
 
@@ -104,7 +104,7 @@ describe("WebhookCard status", () => {
     expect(
       screen.getByText("3 failed deliveries since the last successful one."),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/auto-disabled/i)).toBeNull();
+    expect(screen.queryByText(/automatically/i)).toBeNull();
   });
 
   it("says nothing about failures on a healthy endpoint", () => {
@@ -175,7 +175,7 @@ describe("WebhookCard status", () => {
       renderCard(TRIPPED);
 
       const banner = screen
-        .getByText(/auto-disabled after 10/i)
+        .getByText(/automatically after 10/i)
         .closest<HTMLElement>("[class*='bg-yellow-50']")!;
       const button = within(banner).getByRole("button", {
         name: /Reactivate/,
@@ -203,7 +203,9 @@ describe("WebhookCard status", () => {
     it("keeps the error count in the sentence once a passing test has not reset it", () => {
       renderCard(TRIPPED);
 
-      expect(screen.getByText(/after 10 consecutive/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/after 10 failed attempts in a row/i),
+      ).toBeInTheDocument();
     });
   });
 

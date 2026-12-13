@@ -220,7 +220,12 @@ left; a line naming a record but no card holds the record's card stock all
 the same. When the source shelf cannot cover a line whose record stands
 elsewhere, confirmation refuses with `document_record_stands_elsewhere` —
 both shelves named — instead of a bare shortfall. Pinned by
-`test_a_hold_follows_the_record_the_line_names.py`.
+`test_a_hold_follows_the_record_the_line_names.py`. A record on a place a
+module keeps for itself gets a wording of its own: a document cannot be
+pointed at such a place, so it asks for a warehouse shelf as the source and
+for the record to be moved onto it. The equipment location pickers offer the
+untagged (universal) places beside their own, so that move is one the screen
+can make.
 
 ### Whose goods a door may take: the owner comes from the line
 

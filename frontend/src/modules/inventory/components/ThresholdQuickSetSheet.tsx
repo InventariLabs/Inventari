@@ -102,7 +102,7 @@ export default function ThresholdQuickSetSheet({ item, onClose }: Props) {
               <h3 className="font-semibold text-on text-sm leading-tight">
                 {t("threshold.title")}
               </h3>
-              <p className="text-xs text-on-muted mt-0.5 font-medium break-words">
+              <p className="row-name text-xs text-on-muted mt-0.5 font-medium">
                 {item.name}
               </p>
             </div>

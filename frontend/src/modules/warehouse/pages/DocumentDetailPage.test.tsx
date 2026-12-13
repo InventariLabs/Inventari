@@ -194,6 +194,7 @@ function ShellWrapper({ children }: { children: ReactNode }) {
     >
       {headerData.backTo && <a href={headerData.backTo}>Back</a>}
       {headerData.title && <h1>{headerData.title}</h1>}
+      <p data-testid="header-subtitle">{headerData.subtitle}</p>
       {headerData.statusBadge}
       {headerData.actions}
       {children}
@@ -893,6 +894,18 @@ describe("DocumentDetailPage", () => {
     expect(
       within(linesTable).getByText("Handle with care"),
     ).toBeInTheDocument();
+  });
+
+  it("names the kind under a number, and not again under a draft's name", async () => {
+    showDocument(buildDocument());
+    const { view } = await renderWithRoute();
+    expect(screen.getByTestId("header-subtitle")).toHaveTextContent("Transfer");
+    view.unmount();
+
+    // A draft has no number yet, so its title already says what it is.
+    showDocument(buildDocument({ number: "DRAFT-3CB4B1BD5F1C" }));
+    await renderWithRoute();
+    expect(screen.getByTestId("header-subtitle")).toBeEmptyDOMElement();
   });
 
   it("shows draft actions and hides completion action for draft documents", async () => {

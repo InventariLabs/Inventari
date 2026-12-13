@@ -47,10 +47,16 @@ function tileFor(month: number): HTMLElement {
     { month: "long" },
   );
   const label = screen.getByText(new RegExp(`^${name}$`, "i"));
-  return label.closest("div.flex.items-start.justify-between") as HTMLElement;
+  return label.closest("div.flex.justify-between") as HTMLElement;
 }
 
 describe("InventoryPeriodPanel", () => {
+  it("stands a month's name level with its padlock", () => {
+    render(<InventoryPeriodPanel />);
+
+    expect(tileFor(1)).toHaveClass("items-center");
+  });
+
   it("offers no padlock on a month that has not happened yet", () => {
     const currentMonth = new Date().getMonth() + 1;
     if (currentMonth === 12) return; // December has no future month in its own year

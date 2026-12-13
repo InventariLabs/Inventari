@@ -171,7 +171,8 @@
       "statusConfigured": "Envia e-mails",
       "statusNotConfigured": "Não configurado",
       "demoNotice": "Esta é a demonstração pública — o app não envia e-mails de verdade. Todas as mensagens ficam na caixa de entrada da demonstração, que é esvaziada na redefinição noturna.",
-      "demoInboxLink": "Abrir a caixa de entrada da demonstração"
+      "demoInboxLink": "Abrir a caixa de entrada da demonstração",
+      "saved": "Configurações do servidor de e-mail salvas"
     },
     "organization": {
       "currency": "Moeda da organização",
@@ -226,7 +227,7 @@
         "custom": "Funções personalizadas",
         "customBadge": "Personalizada"
       },
-      "ownRoleFixed": "Este é você. Outro administrador precisa alterar sua função — o servidor recusa a alteração que você faz em si mesmo, para que uma organização não fique sem acesso às próprias configurações com um clique.",
+      "ownRoleFixed": "Este é você. Outro administrador pode alterar sua função ou remover você.",
       "inviteRole": "Função",
       "invitationsTitle": "Convites emitidos",
       "noInvitations": "Nenhum convite foi emitido ainda.",
@@ -381,20 +382,20 @@
         "system": "Sistema"
       },
       "actions": {
-        "CREATE": "Criar",
-        "UPDATE": "Atualizar",
+        "CREATE": "Criação",
+        "UPDATE": "Atualização",
         "QUANTITY_CHANGE": "Alteração de quantidade",
-        "MOVE": "Mover",
-        "USE": "Usar",
-        "DISPOSE": "Descartar",
-        "RESTORE": "Restaurar",
+        "MOVE": "Movimentação",
+        "USE": "Uso",
+        "DISPOSE": "Descarte",
+        "RESTORE": "Restauração",
         "SOFT_DELETE": "Exclusão lógica",
         "PURGE": "Exclusão definitiva",
         "HARD_DELETE": "Exclusão física"
       },
-      "revoked": "Revogado",
-      "invitationAccepted": "Aceito",
-      "removed": "Removido",
+      "revoked": "Revogação",
+      "invitationAccepted": "Aceitação",
+      "removed": "Remoção",
       "profileDefault": "Padrão do modo de trabalho",
       "fields": {
         "address": "Endereço",
@@ -728,7 +729,11 @@
         "group_name": "Classe",
         "document_number": "Número do documento",
         "previous_expiry_date": "Data de validade anterior",
-        "rejected_expiry_date": "Data descartada"
+        "rejected_expiry_date": "Data descartada",
+        "shipment": "Expedição",
+        "invoice_state": "Estado da faturação",
+        "invoice_number": "Número da fatura",
+        "event": "Evento"
       },
       "showWholeChange": "Mostrar a alteração completa",
       "showLess": "Mostrar menos",
@@ -758,7 +763,7 @@
         "production_run_reversed": "Lote de produção desfeito",
         "production_run_unused": "Lote de produção — não usado, devolvido",
         "package_opened": "Embalagem aberta",
-        "circuit_breaker": "Desativado pelo disjuntor após falhas repetidas de entrega",
+        "circuit_breaker": "Desativado automaticamente após falhas repetidas de entrega",
         "workflow deactivated": "Fluxo desativado",
         "workflow deleted": "Fluxo excluído"
       },
@@ -877,7 +882,18 @@
         "status_RESERVED": "Reservado",
         "status_PICKED_UP": "Entregue",
         "status_RETURNED": "Devolvido",
-        "status_CANCELLED": "Cancelado"
+        "status_CANCELLED": "Cancelado",
+        "invoice_state_ready": "Pronto a faturar",
+        "invoice_state_sent": "Entregue",
+        "invoice_state_invoiced": "Faturado",
+        "invoice_state_failed": "Falhou",
+        "invoice_state_settled": "Resolvido à mão",
+        "CAMPAIGN_CREATED": "Campanha criada",
+        "CAMPAIGN_LAUNCHED": "Campanha lançada",
+        "CAMPAIGN_REMINDED": "Lembretes enviados",
+        "CAMPAIGN_CLOSED": "Campanha encerrada",
+        "CAMPAIGN_CANCELLED": "Campanha cancelada",
+        "CAMPAIGN_DELETED": "Campanha excluída"
       },
       "rentalActions": {
         "PICKUP": "Entrega",
@@ -885,7 +901,7 @@
         "EXTEND": "Prorrogação",
         "CANCEL": "Cancelamento"
       },
-      "reactivatedAfterBreaker": "Reativado depois que o disjuntor o cortou",
+      "reactivatedAfterBreaker": "Reativado após a desativação automática",
       "removedCollections": "Subcoleções removidas: {{names}}",
       "poLine": {
         "tax": "IVA {{rate}}%",
@@ -1023,7 +1039,7 @@
       "license_link": "Ler a licença",
       "source_title": "Código-fonte",
       "source_hint": "Todas as pessoas que usam esta instalação podem obter o código-fonte da versão que ela executa.",
-      "source_tag_hint": "O link abre a página inicial do repositório; esta versão é lá a tag v{{version}}.",
+      "source_tag_hint": "O link abre a página inicial do repositório. O código desta versão está marcado lá com a tag v{{version}}.",
       "source_link": "Obter o código-fonte",
       "third_party_title": "Dados de terceiros",
       "open_food_facts": "Os dados de produtos importados do Open Food Facts são disponibilizados sob a Open Database License (ODbL) 1.0.",

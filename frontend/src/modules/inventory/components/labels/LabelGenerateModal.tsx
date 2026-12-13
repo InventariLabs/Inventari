@@ -95,41 +95,31 @@ export function LabelGenerateModal({
       </div>
 
       <div className="p-4 sm:p-6 space-y-5 overflow-y-auto flex-1">
-        <div className="text-center">
-          <label
-            htmlFor="label-generate-count"
-            className="block text-[10px] font-medium text-on-muted uppercase tracking-widest mb-3"
-          >
-            {t("generateModal.count")}
-          </label>
-          <div className="max-w-[160px] mx-auto">
-            <Input
-              id="label-generate-count"
-              type="number"
-              min="1"
-              max={MAX_LABELS_PER_BATCH}
-              autoFocus
-              value={genData.count}
-              onChange={(e) =>
-                setGenData({
-                  ...genData,
-                  count: parseInt(e.target.value) || 1,
+        <Input
+          id="label-generate-count"
+          label={t("generateModal.count")}
+          type="number"
+          min="1"
+          max={MAX_LABELS_PER_BATCH}
+          autoFocus
+          value={genData.count}
+          onChange={(e) =>
+            setGenData({
+              ...genData,
+              count: parseInt(e.target.value) || 1,
+            })
+          }
+          // What was typed stays as typed: a number above the limit is
+          // said out loud and the button stops offering it, never
+          // quietly turned into another one.
+          error={
+            genData.count > MAX_LABELS_PER_BATCH
+              ? t("generateModal.countTooHigh", {
+                  max: MAX_LABELS_PER_BATCH,
                 })
-              }
-              // What was typed stays as typed: a number above the limit is
-              // said out loud and the button stops offering it, never
-              // quietly turned into another one.
-              error={
-                genData.count > MAX_LABELS_PER_BATCH
-                  ? t("generateModal.countTooHigh", {
-                      max: MAX_LABELS_PER_BATCH,
-                    })
-                  : undefined
-              }
-              className="text-center text-xl"
-            />
-          </div>
-        </div>
+              : undefined
+          }
+        />
 
         {purposes.length > 0 && (
           <ChoiceGroup

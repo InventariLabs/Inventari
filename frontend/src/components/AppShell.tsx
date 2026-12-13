@@ -208,8 +208,16 @@ export default function AppShell() {
 
   const activeItem = useMemo(
     () =>
-      findActiveNavItem(location.pathname, allNavItems, moduleNav?.basePath),
-    [allNavItems, location.pathname, moduleNav?.basePath],
+      findActiveNavItem(
+        location.pathname,
+        // Every declared tab, gated or not (as ModuleShell): a hidden tab's
+        // page must not light the base one.
+        activeModule
+          ? moduleRegistry.getShellNavItems(activeModule, focusModule)
+          : [],
+        moduleNav?.basePath,
+      ),
+    [activeModule, focusModule, location.pathname, moduleNav?.basePath],
   );
 
   const isActive = (path: string) => activeItem?.path === path;

@@ -39,6 +39,7 @@ function open(items: ReturnType<typeof item>[]) {
         assignee_email: "nina@example.com",
         campaign_name: "Annual check",
         organization_name: "Acme Ltd",
+        campaign_description: "Check the charger too.",
         deadline_day: "2026-11-18",
         items,
       }),
@@ -87,5 +88,11 @@ describe("the public attestation page", () => {
     expect(
       screen.getByRole("button", { name: /Yes, I have them/ }),
     ).toBeVisible();
+  });
+
+  it("shows what the author wrote for the people asked", async () => {
+    open([item(1)]);
+
+    expect(await screen.findByText("Check the charger too.")).toBeVisible();
   });
 });

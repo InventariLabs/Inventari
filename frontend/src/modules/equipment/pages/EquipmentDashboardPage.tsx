@@ -6,6 +6,7 @@ import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { AttentionCard, useHasRole } from "@/module-sdk";
 import { buttonVariants } from "@/components/ui/Button";
+import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { cn } from "@/lib/utils";
 import { allForbidden } from "@/lib/errors";
 import { EquipmentDashboardWidget } from "@/modules/equipment/components/EquipmentDashboardWidget";
@@ -111,6 +112,7 @@ export default function EquipmentDashboardPage() {
 
   return (
     <div className="space-y-6">
+      <ReadOnlyNotice module="equipment" />
       {!noAssetsYet && (
         <AttentionCard
           items={attention}

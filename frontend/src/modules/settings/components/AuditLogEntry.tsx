@@ -186,13 +186,12 @@ function targetKindOf(row: AuditLogEntry): string {
   return isAsset ? "equipment_asset" : row.target_type;
 }
 
-export function targetTypeLabel(
-  targetType: string,
-  t: (key: string) => string,
-): string {
+export function targetTypeLabel(targetType: string, t: TranslateFn): string {
   const translated = t(`settings.audit.targetTypes.${targetType}`);
+  // A module that journals its records under its own name has no entry here:
+  // the module catalogue already calls it something, switched on or not.
   return translated === `settings.audit.targetTypes.${targetType}`
-    ? targetType
+    ? auditModuleName(t, targetType)
     : translated;
 }
 

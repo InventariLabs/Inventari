@@ -1,15 +1,15 @@
 {
   "navigation": {
-    "widgets": "Widgety"
+    "widgets": "Widżety"
   },
   "page": {
-    "title": "Widgety",
-    "description": "Zarządzaj widgetami — moduł referencyjny dla deweloperów Inventari."
+    "title": "Widżety",
+    "description": "Zarządzaj widżetami — moduł referencyjny dla deweloperów Inventari."
   },
   "actions": {
-    "add": "Dodaj widget",
-    "edit": "Edytuj widget",
-    "delete": "Usuń widget",
+    "add": "Dodaj widżet",
+    "edit": "Edytuj widżet",
+    "delete": "Usuń widżet",
     "save": "Zapisz",
     "cancel": "Anuluj"
   },
@@ -20,7 +20,7 @@
     "created": "Utworzono"
   },
   "messages": {
-    "empty": "Brak widgetów. Stwórz pierwszy!",
-    "confirmDelete": "Na pewno chcesz usunąć ten widget?"
+    "empty": "Brak widżetów. Stwórz pierwszy!",
+    "confirmDelete": "Na pewno chcesz usunąć ten widżet?"
   }
 }

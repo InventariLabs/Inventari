@@ -36,6 +36,8 @@ export interface StoragePageParams {
    *  quarantine location, and everything inside them. */
   exclude_held_back?: boolean;
   module_scope?: string;
+  /** With `module_scope`: also the untagged places every module shares. */
+  include_universal?: boolean;
   usage?: string;
   include_archived?: boolean;
   /** Text the name, code or path contains. */

@@ -113,8 +113,8 @@
     "discardConfirm": "Descartar",
     "discardCancel": "Seguir editando",
     "documentSectionEyebrow": "Configuración del documento",
-    "documentSectionHint": "Defina el flujo de trabajo, socio, ubicaciones y detalles de programación antes de agregar líneas.",
-    "linesSectionEyebrow": "Espacio de trabajo de líneas",
+    "documentSectionHint": "Complete los datos del documento y luego agregue sus líneas.",
+    "linesSectionEyebrow": "Mercancías del documento",
     "linesSectionHint": "Agregue, escanee y refine las líneas del documento en un espacio de trabajo enfocado.",
     "selectPartner": "Seleccionar socio (opcional)",
     "selectPartnerRequired": "Seleccionar socio",
@@ -128,7 +128,7 @@
     "noLocationsAllClaimed": "Todas las ubicaciones pertenecen a un módulo, así que no se ofrece ninguna aquí. Activa «Mostrar datos de módulos» en Configuración o añade una ubicación sin módulo.",
     "noOfferableLocations": "Aquí no hay ninguna ubicación que pueda contener stock: añade una primero.",
     "openModuleDataSettings": "Abrir ajustes",
-    "createNewPartner": "+ Crear nuevo socio",
+    "createNewPartner": "Crear nuevo socio",
     "enablePartnersNotice": "Activa el módulo Partners para asignar un proveedor o cliente.",
     "enablePartnersLink": "Activar Partners",
     "selectSource": "Seleccionar ubicación origen",
@@ -274,7 +274,7 @@
     "fileTab": "Subir archivo",
     "pasteTab": "Pegar del portapapeles",
     "dropFile": "Suelte un archivo CSV o XLSX aquí, o haga clic para explorar",
-    "pastePlaceholder": "nombre\tcantidad\tcódigo\nArtículo A\t10\t123456789\nArtículo B\t5\t987654321",
+    "pastePlaceholder": "nombre\tcantidad\tcódigo de barras\nArtículo A\t10\t123456789\nArtículo B\t5\t987654321",
     "pasteHint": "Pegue celdas directamente desde Excel o Google Sheets. El delimitador (tabulación, coma, punto y coma) se detecta automáticamente.",
     "parse": "Analizar",
     "parsing": "Analizando…",
@@ -289,6 +289,8 @@
     "template": "Plantilla",
     "linesImported_one": "{{count}} línea importada",
     "linesImported_other": "{{count}} líneas importadas",
+    "moreMatched_one": "y {{count}} más",
+    "moreMatched_other": "y {{count}} más",
     "matched_one": "{{count}} coincidente",
     "matched_other": "{{count}} coincidentes",
     "unmatched_one": "{{count}} no coincidente",
@@ -565,7 +567,7 @@
       "quarantine": "Una regla coincidente apunta a la ubicación de cuarentena ({{rule}}) — no aplicada; la línea irá a {{location}}"
     },
     "lineTargetLabel": "Destino de la línea",
-    "lineTargetFollowPlan": "Según el plan (regla / documento)",
+    "lineTargetFollowPlan": "Según el plan",
     "lineTargetCurrent": "actual",
     "lineTargetPlanned": "planificada",
     "ruleMatchKeys": {
@@ -647,7 +649,8 @@
     "totalGross": "Total bruto",
     "scrapCost": "Coste de la baja",
     "byRateTitle": "IVA por tipo",
-    "byRateRate": "Tipo"
+    "byRateRate": "Tipo",
+    "otherCurrency": "Los importes en {{currencies}} se quedan en la moneda anotada en el documento. No se convierten a {{currency}}, la moneda de la organización."
   },
   "profile": {
     "guardName": "La configuración del perfil de almacén",
@@ -811,7 +814,8 @@
     "createButton": "Crear devolución ({{count}} líneas)",
     "createButton_one": "Crear devolución (1 línea)",
     "createButton_other": "Crear devolución ({{count}} líneas)",
-    "isReturnOf": "Devolución de"
+    "isReturnOf": "Devolución de",
+    "listed": "Devoluciones"
   },
   "backorder": {
     "isBackorderOf": "Pendiente de entrega de",
@@ -888,6 +892,8 @@
     "discrepancy": "Discrepancia",
     "discrepancy_note": "Qué ocurrió",
     "discrepancy_note_placeholder": "Describe en qué consistió la discrepancia",
+    "discrepancy_choose": "Elige un motivo…",
+    "discrepancy_required": "Elige por qué falta mercancía",
     "discrepancy_note_required": "Describe qué ocurrió o elige otro motivo",
     "qty_required": "Indica cuánto se ha recogido realmente",
     "qty_over_expected": "La cantidad recogida no puede superar la cantidad esperada",
@@ -1955,6 +1961,10 @@
       "empty": "Hoy todavía no se ha contabilizado ningún documento.",
       "emptyWarehouse": "Hoy no se ha contabilizado ningún documento en esta ubicación.",
       "error": "No se pudieron cargar las entradas de hoy."
+    },
+    "readOnly": {
+      "title": "Trabajo de hoy",
+      "subtitle": "Lo que está pendiente y lo que ha pasado hoy."
     }
   },
   "surplusQuestion": {
@@ -2317,7 +2327,7 @@
     "undoHintReceive": "Deshacer vuelve a sacar la mercancía del stock y escribe una corrección de {{number}}. Nada desaparece del historial.",
     "undoHintIssue": "Deshacer devuelve la mercancía al stock y escribe una corrección de {{number}}. Nada desaparece del historial.",
     "undoHintMove": "Deshacer devuelve la mercancía a su sitio y escribe una devolución de {{number}}. Nada desaparece del historial.",
-    "undoHeldGoods": "Deshacer no está disponible: una parte de esta recepción está retenida en cuarentena. Use Corregir para cambiar lo que hay en la estantería y trate la mercancía retenida por separado."
+    "undoHeldGoods": "Deshacer no está disponible: una parte de esta recepción está retenida en cuarentena. Para cambiar lo que hay en la estantería, use «Nueva corrección» en el documento y trate la mercancía retenida por separado."
   },
   "board": {
     "title": "Tablero de trabajo",

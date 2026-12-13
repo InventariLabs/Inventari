@@ -27,7 +27,7 @@
     "fieldsTitle": "Campos específicos de la categoría",
     "fieldsHelp": "Defina campos adicionales (ej. «Tamaño», «Capacidad») que aparecerán en el formulario de agregar producto solo después de seleccionar esta categoría.",
     "fieldsEquipmentTitle": "Configuración de campos",
-    "fieldsEquipmentEmptySubtitle": "Sin campos predefinidos: esta categoría empieza vacía. Añade los campos que sus productos pedirán.",
+    "fieldsEquipmentEmptySubtitle": "Sin campos predefinidos: esta categoría empieza vacía. Añade los campos que sus activos pedirán.",
     "symbolLabel": "Símbolo",
     "symbolHelp": "Haga clic para elegir otro emoji",
     "symbolAuto": "Auto (según el nombre)",

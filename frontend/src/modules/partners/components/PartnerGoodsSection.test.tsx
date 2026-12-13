@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
-import { render, screen } from "@/test/utils";
+import { render, screen, within } from "@/test/utils";
 import { server } from "@/test/mocks/server";
 import { settle } from "@/test/time";
 import { moduleRegistry, slotComponent } from "@/lib/moduleRegistry";
@@ -67,6 +67,10 @@ describe("the goods at a partner, in the partner's sheet", () => {
     const row = screen.getByRole("row", { name: /Plum jam/ });
     expect(row).toHaveTextContent("6");
     expect(row).toHaveTextContent("€15.00");
+    // The number and its unit stay on one line on a phone.
+    expect(within(row).getByRole("cell", { name: /^6/ })).toHaveClass(
+      "whitespace-nowrap",
+    );
   });
 
   it("lets a module add to it, handing over the partner and their places", async () => {

@@ -265,7 +265,8 @@ class AssetValuation(BaseModel):
 
 
 class FleetValuationByCategory(BaseModel):
-    category_name: str
+    # None for the assets filed under no category.
+    category_name: str | None
     # Stable declaration code so the UI can translate the row label; the
     # name is the English literal persisted at install time.
     category_code: str | None = None

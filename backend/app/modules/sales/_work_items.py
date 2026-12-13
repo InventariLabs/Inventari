@@ -1,7 +1,7 @@
 """What the warehouse's To do list gets from sales: work that has no WZ yet.
 
-Goods that arrived for a line waiting for "reserve", a WZ sent back from approval, and a
-late order with nothing reserved. An order whose WZ is already in the warehouse's work is
+Goods that arrived for a line waiting for "reserve", a WZ sent back from approval, a
+late order with nothing reserved, and an invoice that failed for good. An order whose WZ is already in the warehouse's work is
 not added a second time: that WZ is the task.
 """
 
@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.contracts import WorkItemDTO, WorkItemQueryDTO
 from app.core.public_api import core_api
 
-from ._queries import open_work
+from ._queries import invoice_failures, open_work
 from ._view import partner_names
 
 _KINDS = {'arrived', 'sent_back', 'late'}
@@ -38,15 +38,17 @@ async def list_work_items_async(
         for w in work
         if w.order.promised_date is None or w.order.promised_date <= query.date_to
     ]
+    # A failed invoice is due now, whatever date the order was promised for.
+    work = await invoice_failures(db, org_id) + work
     names = await partner_names(db, org_id, {w.order.partner_id for w in work})
     reader = await core_api.users.get_async(db, org_id, query.user_id)
     lang = getattr(reader, 'preferred_language', None) or 'en'
     items = [
         WorkItemDTO(
             kind=f'sales_{w.kind}',
-            source_kind='sales_order',
-            source_id=w.order.id,
-            due_date=_due(w.order.promised_date, today),
+            source_kind='sales_invoice_record' if w.record_id else 'sales_order',
+            source_id=w.record_id or w.order.id,
+            due_date=today if w.record_id else _due(w.order.promised_date, today),
             number=w.order.number,
             subject=names.get(w.order.partner_id) if w.order.partner_id else None,
             sentence=_SENTENCE[w.kind].get(lang, _SENTENCE[w.kind]['en']),
@@ -65,6 +67,14 @@ def _due(promised: date | None, today: date) -> date:
 
 
 _SENTENCE: dict[str, dict[str, str]] = {
+    'invoice_failed': {
+        'en': 'The invoice for a shipment could not be made',
+        'pl': 'Nie udało się wystawić faktury za wysyłkę',
+        'de': 'Die Rechnung für eine Lieferung konnte nicht erstellt werden',
+        'fr': "La facture d'une livraison n'a pas pu être établie",
+        'es': 'No se pudo emitir la factura de un envío',
+        'pt': 'Não foi possível emitir a fatura de uma remessa',
+    },
     'arrived': {
         'en': 'The goods arrived for an order that waits to be reserved',
         'pl': 'Przyszedł towar dla zamówienia czekającego na rezerwację',

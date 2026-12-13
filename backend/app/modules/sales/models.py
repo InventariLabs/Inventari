@@ -1,4 +1,4 @@
-"""Sales module models: orders and their lines, payments, prices and customer terms.
+"""Sales module models: orders and their lines, payments, invoice records and prices.
 
 Money on an order is written from its inputs on every save (``_totals``): a line's net,
 tax and gross are never read back as input. Quantities and amounts are ``Numeric``.
@@ -7,6 +7,7 @@ tax and gross are never read back as input. Quantities and amounts are ``Numeric
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import (
     Boolean,
@@ -20,6 +21,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.module_sdk import PRICE_MAX_DIGITS, PRICE_SCALE, CoreModelBase, utc_now
@@ -33,6 +35,11 @@ ORDER_STATUSES = ('OFFER', 'AWAITING', 'CONFIRMED', 'CLOSED', 'CANCELLED')
 ORDER_ORIGINS = ('typed', 'imported', 'message', 'link')
 #: Who ended an order.
 ENDED_BY = ('seller', 'customer')
+#: Where an invoice record stands. ``READY`` waits for an invoice, ``SENT`` was
+#: taken by a program that has not answered yet, ``INVOICED`` carries what the
+#: program answered, ``FAILED`` why it could not, and ``SETTLED`` the number a
+#: person typed.
+INVOICE_STATES = ('ready', 'sent', 'invoiced', 'failed', 'settled')
 
 
 def _org_fk() -> 'Mapped[uuid.UUID]':
@@ -202,6 +209,45 @@ class SalesPayment(CoreModelBase):
     )
 
     order: Mapped[SalesOrder] = relationship(back_populates='payments')
+
+
+class SalesInvoiceRecord(CoreModelBase):
+    """What one shipment makes ready to invoice, and what became of it.
+
+    ``data`` is written once, from the order, and never rewritten: its shape is
+    ``InvoiceRecordData`` and carries its own version. Only the state and what
+    the invoicing program or the person answered change afterwards.
+    """
+
+    __tablename__ = 'sales_invoice_records'
+    __table_args__ = (
+        UniqueConstraint('document_id', name='uq_sales_invoice_records_document'),
+        Index(
+            'ix_sales_invoice_records_state', 'organization_id', 'state', 'created_at'
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = _org_fk()
+    order_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey('sales_orders.id', ondelete='CASCADE'), index=True
+    )
+    #: The WZ that shipped it, with no foreign key: the document is the
+    #: warehouse's table. Empty for the services of an order ended by hand.
+    document_id: Mapped[uuid.UUID | None] = mapped_column()
+    data: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    state: Mapped[str] = mapped_column(String(10), default='ready')
+    invoice_number: Mapped[str | None] = mapped_column(String(100))
+    invoice_url: Mapped[str | None] = mapped_column(String(500))
+    invoice_id: Mapped[str | None] = mapped_column(String(100))
+    failure_reason: Mapped[str | None] = mapped_column(Text)
+    retry_may_help: Mapped[bool | None] = mapped_column(Boolean)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now
+    )
 
 
 class SalesBasePrice(CoreModelBase):

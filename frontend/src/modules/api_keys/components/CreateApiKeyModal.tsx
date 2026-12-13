@@ -262,7 +262,12 @@ export default function CreateApiKeyModal({
           <Button type="button" variant="ghost" onClick={discard.requestClose}>
             {t("common:form.cancel")}
           </Button>
-          <Button type="submit" isLoading={isLoading} disabled={!canSubmit}>
+          <Button
+            type="submit"
+            className="whitespace-nowrap"
+            isLoading={isLoading}
+            disabled={!canSubmit}
+          >
             {t("form.generate")}
           </Button>
         </SheetActions>

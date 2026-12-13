@@ -31,6 +31,15 @@ const jamAtTheCafe = {
   at_partner_name: "Lipowa",
 };
 
+/** What the sheet reads to know the money a price is typed in. */
+function moneyOfTheOrganization(path: string) {
+  if (path === "/organizations/my") return { id: "1", currency: "USD" };
+  if (path === "/modules/my") return ["warehouse"];
+  if (path === "/modules/focus") return { module: null };
+  if (path === "/warehouse/profile") return {};
+  return undefined;
+}
+
 afterEach(() => signOut());
 
 describe("what sold at a partner, and settling it", () => {
@@ -71,7 +80,10 @@ describe("what sold at a partner, and settling it", () => {
       if (request.path === "/warehouse/partner-settlements/sold") {
         return { date_from: "", date_to: "", lines: [], currency: null };
       }
-      return { id: "doc-1", number: "OUT/2026/0007" };
+      if (request.path === "/warehouse/partner-settlements") {
+        return { id: "doc-1", number: "OUT/2026/0007" };
+      }
+      return moneyOfTheOrganization(request.path);
     });
     const user = userEvent.setup();
 
@@ -82,6 +94,12 @@ describe("what sold at a partner, and settling it", () => {
     // What is left is entered; what that leaves sold is shown before the press.
     expect(screen.getByText("On record: 10 · sold: 6")).toBeVisible();
     await user.type(screen.getByLabelText("Unit price"), "12.50");
+    // The money is named on the box and summed before anything is booked.
+    const net = screen.getByText("Net total").parentElement;
+    expect(net).toHaveTextContent("$75.00");
+    expect(screen.getByLabelText("Unit price").parentElement).toHaveTextContent(
+      "$",
+    );
     await user.click(screen.getByRole("button", { name: "Book the sale" }));
 
     // Booked, the sheet closes.
@@ -132,7 +150,10 @@ describe("what sold at a partner, and settling it", () => {
           },
         ]);
       }
-      return { date_from: "", date_to: "", lines: [], currency: null };
+      if (request.path === "/warehouse/partner-settlements/sold") {
+        return { date_from: "", date_to: "", lines: [], currency: null };
+      }
+      return moneyOfTheOrganization(request.path);
     });
     const user = userEvent.setup();
 
@@ -144,5 +165,9 @@ describe("what sold at a partner, and settling it", () => {
         "On record: 5 · not counted: 4 held or past its date",
       ),
     ).toBeVisible();
+    // A name a phone cannot hold on one line wraps rather than being cut.
+    expect(screen.getByText("Plum jam").className).not.toContain("truncate");
+    // Nothing is summed while nothing is priced.
+    expect(screen.queryByText("Net total")).toBeNull();
   });
 });

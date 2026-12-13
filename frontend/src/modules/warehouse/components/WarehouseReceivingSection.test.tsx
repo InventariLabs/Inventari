@@ -28,6 +28,13 @@ const fixtures = vi.hoisted(() => ({
   failed: false,
   mutate: vi.fn(),
   asked: [] as unknown[][],
+  quarantine: null as string | null,
+}));
+
+vi.mock("@/modules/warehouse/hooks/useDocumentProfile", () => ({
+  useDocumentProfile: () => ({
+    data: { quarantine_location_id: fixtures.quarantine },
+  }),
 }));
 
 vi.mock("@/hooks/queries/useStoragesTree", () => ({
@@ -71,7 +78,17 @@ describe("WarehouseReceivingSection", () => {
       },
     ];
     fixtures.failed = false;
+    fixtures.quarantine = null;
     fixtures.mutate.mockResolvedValue({});
+  });
+
+  it("does not ask how the quarantine place receives", () => {
+    fixtures.tree.push({ id: "wh-held", name: "Quarantine", children: [] });
+    fixtures.quarantine = "wh-held";
+    renderSection(true);
+
+    expect(screen.getByText("Cold Store")).toBeInTheDocument();
+    expect(screen.queryByText("Quarantine")).toBeNull();
   });
 
   it("reads only the warehouses, not the whole tree and no counts", () => {

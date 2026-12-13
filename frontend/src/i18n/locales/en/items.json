@@ -361,8 +361,8 @@
     "barcode": "Product code",
     "generateCode": "Generate code",
     "scanCode": "Scan product code",
-    "generateCodeHint": "“Generate code” gives an in-house code starting with 20, the range GS1 keeps for a company's own goods, so it cannot clash with a manufacturer's code. It is valid only inside the organization: goods resold through other shops' tills need a GTIN from GS1.",
-    "internalCodeHint": "A code starting with 20 is an in-house code, from the range GS1 keeps for a company's own goods. It is valid only inside the business that assigned it: goods resold through other shops' tills need a GTIN from GS1.",
+    "generateCodeHint": "“Generate code” gives an in-house code starting with 20, which no manufacturer uses. It is valid only inside the organization: goods that other shops resell need a code registered for sale.",
+    "internalCodeHint": "A code starting with 20 is an in-house code. It is valid only inside the business that assigned it: goods that other shops resell need a code registered for sale.",
     "sku": "SKU",
     "serial_number": "Serial Number",
     "purchasePriceUnitHint": "Per 1 {{unit}} — not the amount paid for the whole quantity.",
@@ -432,7 +432,7 @@
     "Centimeter": "Centimeter"
   },
   "stockManagement": "Stock Management",
-  "minStockLevel": "Alert if quantity below:",
+  "minStockLevel": "Alert if quantity below",
   "minStockHelp": "Set a threshold to see this product in the 'Running low' list.",
   "minQuantityPlaceholder": "e.g. 2",
   "configureStorageTitle": "Configure location",
@@ -633,7 +633,9 @@
     "fifoHelp": "FIFO: what came in first leaves first.",
     "fefoHelp": "FEFO: what expires first leaves first, whenever it came in.",
     "sharedProduct": "This product comes from the shared catalogue, so the order its stock leaves in is the catalogue's and cannot be changed here.",
-    "openFirstHelp": "Either way, an opened pack leaves before a sealed one."
+    "openFirstHelp": "Either way, an opened pack leaves before a sealed one.",
+    "fifoValue": "Oldest received first",
+    "fefoValue": "Earliest expiry first"
   },
   "addStorage": "Add new location",
   "restoreItemNamed": "Restore {{name}}",

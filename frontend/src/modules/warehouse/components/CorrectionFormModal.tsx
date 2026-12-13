@@ -262,8 +262,8 @@ export function CorrectionFormModal({
               </p>
             ))}
 
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-on-secondary w-14 shrink-0">
+            <div className="flex items-start gap-2">
+              <span className="flex h-11 md:h-10 items-center text-xs text-on-secondary w-14 shrink-0">
                 {t("corrections.delta")}
               </span>
               <LineQuantityStepper
@@ -284,7 +284,7 @@ export function CorrectionFormModal({
               />
               {line.quantity_delta !== 0 && (
                 <span
-                  className={`text-xs font-medium ${
+                  className={`flex h-11 md:h-10 items-center text-xs font-medium ${
                     line.quantity_delta < 0
                       ? "text-red-600 dark:text-red-400"
                       : "text-accent-600 dark:text-accent-400"

@@ -151,6 +151,23 @@ describe("ItemEditModal", () => {
     ).toHaveTextContent("Test Item");
   });
 
+  it("offers a writer Cancel, as every other form does", async () => {
+    signInWith(["items:read", "items:write"]);
+    render(<ItemEditModal itemId="1" onClose={() => {}} />);
+    await screen.findByDisplayValue(/Test Item/i);
+
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+  });
+
+  it("asks for the stock threshold with no colon and no warning on an empty field", async () => {
+    signInWith(["items:read", "items:write"]);
+    render(<ItemEditModal itemId="1" onClose={() => {}} />);
+    await screen.findByDisplayValue(/Test Item/i);
+
+    const threshold = screen.getByLabelText("Alert if quantity below");
+    expect(threshold.className).not.toContain("amber");
+  });
+
   it("should render edit modal with item data", async () => {
     render(<ItemEditModal itemId="1" onClose={() => {}} />);
 
@@ -517,8 +534,8 @@ describe("ItemEditModal — not found", () => {
       await screen.findByDisplayValue(/Test Item/i);
 
       const save = screen.getByRole("button", { name: /save/i });
-      const close = save.parentElement?.firstElementChild;
-      expect(close).toHaveTextContent(/close/i);
+      const out = save.parentElement?.firstElementChild;
+      expect(out).toHaveTextContent(/cancel|close/i);
     });
   });
 });
@@ -742,7 +759,7 @@ describe("ItemEditModal — the order the product's stock leaves in", () => {
     expect(
       await screen.findByText(/the order its stock leaves in is the catalogue/),
     ).toBeInTheDocument();
-    expect(screen.getByText("FIFO")).toBeInTheDocument();
+    expect(screen.getByText("Oldest received first")).toBeInTheDocument();
     expect(
       screen.queryByRole("radio", { name: "FEFO" }),
     ).not.toBeInTheDocument();

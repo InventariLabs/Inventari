@@ -76,6 +76,8 @@ class OrderCreate(BaseModel):
     dispatch_location_id: UUID | None = None
     #: An offer reserves nothing; an order is confirmed as it is saved.
     as_offer: bool = False
+    #: The person checked a draft read from a message; the order keeps that origin.
+    from_message: bool = False
     lines: list[OrderLineInput] = Field(min_length=1)
 
 
@@ -187,6 +189,107 @@ class MoneyOut(BaseModel):
     due_on: date | None
 
 
+#: The version of ``InvoiceRecordData``. Bumped when a field a reader relies on
+#: is renamed, removed or changes meaning; records keep the version they were
+#: written with.
+INVOICE_SHAPE_VERSION = 1
+
+InvoiceState = Literal['ready', 'sent', 'invoiced', 'failed', 'settled']
+#: Why a line's tax rate is zero: the order line names no rate at all (the
+#: organization's documents charge no tax), or it names a rate of 0%.
+TaxZeroReason = Literal['not_charged', 'zero_rate']
+
+
+class InvoiceCustomer(BaseModel):
+    """The customer as the partner record said when the record was written."""
+
+    name: str | None
+    tax_id: str | None
+    email: str | None
+    street: str | None
+    postal_code: str | None
+    city: str | None
+    country: str | None
+    is_private_person: bool
+    #: The order's own delivery address, as typed.
+    delivery_address: str | None
+
+
+class InvoiceLine(BaseModel):
+    """A shipped line, or a service billed with it. Money is net of the discount."""
+
+    order_line_id: UUID
+    line_number: int
+    #: The number of the WZ that shipped it, so lines of several records can be
+    #: joined into one invoice; None for services billed with no shipment.
+    shipment: str | None
+    is_service: bool
+    product_code: str | None
+    name: str
+    quantity: Qty
+    unit: str | None
+    unit_price_net: Money
+    tax_rate_percent: Money
+    tax_zero_reason: TaxZeroReason | None
+    net: Money
+    tax: Money
+    gross: Money
+
+
+class InvoiceRecordData(BaseModel):
+    """The frozen shape of an invoice record (see docs/subsystems/SALES_INVOICING.md)."""
+
+    version: int
+    order_number: str
+    customer_order_number: str | None
+    shipment: str | None
+    shipment_document_id: UUID | None
+    shipment_date: date
+    currency: str | None
+    #: Units of the organization's currency per unit of ``currency``, when they differ.
+    exchange_rate: Decimal | None
+    payment_terms_days: int | None
+    customer: InvoiceCustomer
+    lines: list[InvoiceLine]
+    total_net: Money
+    total_tax: Money
+    total_gross: Money
+
+
+class InvoiceRecordOut(BaseModel):
+    """A record with where it stands."""
+
+    id: UUID
+    order_id: UUID
+    state: InvoiceState
+    invoice_number: str | None
+    invoice_url: str | None
+    invoice_id: str | None
+    failure_reason: str | None
+    retry_may_help: bool | None
+    created_at: datetime
+    updated_at: datetime
+    record: InvoiceRecordData
+    #: The plain copy for the clipboard.
+    text: str
+
+
+class InvoiceOutcomeIn(BaseModel):
+    """What became of a record: the one report every route sends."""
+
+    outcome: Literal['sent', 'invoiced', 'failed', 'settled']
+    #: Required for ``invoiced`` and ``settled``.
+    invoice_number: str | None = Field(default=None, max_length=100)
+    invoice_url: str | None = Field(
+        default=None, max_length=500, pattern=r'^https?://\S+$'
+    )
+    invoice_id: str | None = Field(default=None, max_length=100)
+    #: Required for ``failed``: the program's own words.
+    reason: str | None = Field(default=None, max_length=2000)
+    #: For ``failed``: whether sending the same record again may succeed.
+    retry_may_help: bool = False
+
+
 class OrderOut(BaseModel):
     id: UUID
     number: str
@@ -217,6 +320,7 @@ class OrderOut(BaseModel):
     lines: list[LineOut]
     documents: list[DocumentOut]
     payments: list[PaymentOut]
+    invoice_records: list[InvoiceRecordOut]
 
 
 class OrderRow(BaseModel):
@@ -383,26 +487,44 @@ class PartnerSalesOut(BaseModel):
     last_order_id: UUID | None
 
 
-class InvoiceDataOut(BaseModel):
-    """The order's customer and lines for an invoicing program, from one function."""
-
-    version: int
-    number: str
-    customer_reference: str | None
-    external_invoice_number: str | None
-    currency: str | None
-    exchange_rate: Decimal | None
-    customer: dict[str, str | None]
-    lines: list[dict[str, str | None]]
-    totals: dict[str, str]
-    payment_terms_days: int | None
-    last_shipped_on: date | None
-    #: The plain copy for the clipboard.
-    text: str
-
-
 class SendRequest(BaseModel):
     pass
+
+
+class MessageIn(BaseModel):
+    """An e-mail or a text message, as pasted."""
+
+    text: str = Field(min_length=1, max_length=20000)
+
+
+class OrderDraftLine(BaseModel):
+    """One thing ordered, for the person to check."""
+
+    #: The line as the message has it.
+    written: str
+    #: The goods as the message calls them.
+    name: str
+    #: Empty when the message gives none: the person types it.
+    quantity: Qty | None
+    #: Empty when no single product answers to the name.
+    product_template_id: UUID | None = None
+    product_name: str | None = None
+    #: Today's price for this customer; saving resolves it again.
+    price: Decimal | None = None
+    price_source: str | None = None
+
+
+class OrderDraft(BaseModel):
+    """An order read from a message. Nothing of it is saved."""
+
+    #: Empty when the message points at no single customer.
+    partner_id: UUID | None
+    #: Who the message says is ordering.
+    customer_name: str | None
+    customer_reference: str | None
+    promised_date: date | None
+    note: str | None
+    lines: list[OrderDraftLine]
 
 
 class OrderImportResult(BaseModel):

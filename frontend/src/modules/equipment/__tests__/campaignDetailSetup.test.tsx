@@ -166,4 +166,33 @@ describe("campaign detail before the campaign runs", () => {
     );
     expect(within(header).queryByText("DRAFT")).not.toBeInTheDocument();
   });
+
+  it("draws no progress card while nobody has been asked", async () => {
+    renderPage();
+
+    expect(await screen.findByText("Attestation setup")).toBeInTheDocument();
+    expect(screen.queryByText(/Response progress/)).not.toBeInTheDocument();
+  });
+
+  it("offers no reminders where the organization sends no mail", async () => {
+    server.use(
+      http.get("/api/v1/organizations/my", () =>
+        HttpResponse.json({ id: "org-1", name: "Org", can_send_email: false }),
+      ),
+      http.get(`/api/v1/equipment/campaigns/${CAMPAIGN_ID}`, () =>
+        HttpResponse.json({ ...draftCampaign, status: "ACTIVE" }),
+      ),
+    );
+    renderPage();
+
+    const header = await screen.findByTestId("header");
+    expect(
+      await within(header).findByRole("button", { name: "Complete" }),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        within(header).queryByRole("button", { name: "Send Reminders" }),
+      ).not.toBeInTheDocument(),
+    );
+  });
 });

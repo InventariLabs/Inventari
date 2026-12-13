@@ -37,7 +37,6 @@ function PartnerCombobox({ value, onChange }: StoragePartnerFieldProps) {
         <SearchableCombobox
           id={FIELD_ID}
           label={t("locations:settings.atPartner")}
-          labelClassName="mb-1.5 ml-0 block text-[10px] font-medium uppercase tracking-widest text-on-muted"
           options={picker.options}
           onSearchChange={picker.setSearch}
           value={value ?? ""}

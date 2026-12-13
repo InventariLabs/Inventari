@@ -13,12 +13,6 @@ export interface ColorSwatchPickerProps {
   showAuto?: boolean;
 }
 
-/** What a reader chooses from. "Teal" reads as a twin of the primary colour,
- *  so it is shown only where it is already stored. */
-export const OFFERED_COLORS: string[] = FALLBACK_COLORS.filter(
-  (key) => key !== "teal",
-);
-
 /** Saturated fill per key so the hue reads clearly at 24 px — the
  *  avatar itself renders a soft tint of the same hue. Static literals:
  *  Tailwind 3 only generates classes it can see. */
@@ -38,14 +32,20 @@ const SWATCH_STYLES: Record<string, { bg: string; active: string }> = {
   indigo: { bg: "bg-indigo-400", active: "ring-indigo-600" },
 };
 
+/** The hues offered. `teal` is left out: `accent` paints the same dot or one
+ *  the eye cannot tell from it, and a row of choices holds no two alike. */
+const OFFERED_KEYS: readonly string[] = FALLBACK_COLORS.filter(
+  (key) => key !== "teal",
+);
+
 /** Every palette key this picker can render — the set the catalogues must name. */
 export const PALETTE_KEYS: string[] = Object.keys(SWATCH_STYLES);
 
 /**
  * Inline row of color swatches for category forms. Offers
- * ``OFFERED_COLORS``; a stored key that is not offered (teal, purple, pink,
- * indigo) still renders its swatch appended at the end, so the current
- * selection is never invisible.
+ * ``FALLBACK_COLORS`` without ``teal``. A stored key that is not offered
+ * (teal, purple, pink, indigo) still renders its swatch appended at the end
+ * so the current selection is never invisible.
  *
  * The "Auto" option clears the ``color`` field so the renderer falls
  * back to a hash of the category name (consistent color per name).
@@ -61,9 +61,8 @@ export const PALETTE_KEYS: string[] = Object.keys(SWATCH_STYLES);
  * catalogues do not name.
  *
  * Below `md` each swatch keeps a 44px touch target with the dot itself
- * still 24px inside it (UI_GUIDELINES §2.10): the row offers eight
- * adjacent colours, and at 24px the gap between neighbours was smaller
- * than a thumb.
+ * still 24px inside it (UI_GUIDELINES §2.10): the swatches are adjacent,
+ * and at 24px the gap between neighbours was smaller than a thumb.
  */
 export function ColorSwatchPicker({
   value,
@@ -75,8 +74,8 @@ export function ColorSwatchPicker({
   const isKnownKey = (k: string | null): k is string =>
     !!k && k in SWATCH_STYLES;
 
-  const swatchKeys: string[] = [...OFFERED_COLORS];
-  if (value && isKnownKey(value) && !swatchKeys.includes(value)) {
+  const swatchKeys: string[] = [...OFFERED_KEYS];
+  if (value && isKnownKey(value) && !OFFERED_KEYS.includes(value)) {
     swatchKeys.push(value);
   }
 

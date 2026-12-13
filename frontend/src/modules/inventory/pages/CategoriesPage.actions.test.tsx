@@ -128,6 +128,22 @@ describe("CategoriesPage — card actions, dialogs and paging", () => {
 
   afterEach(() => signOut());
 
+  // jsdom lays nothing out, so the room the card leaves is what is pinned.
+  it("starts a card under the two buttons that stand over it on a phone", async () => {
+    renderPage();
+
+    const card = (await screen.findByText("Dairy")).closest("article");
+    expect(card).toHaveClass("pt-12", "lg:pt-4");
+  });
+
+  it("leaves no empty room on a card that carries no buttons", async () => {
+    signInWith(["categories:read"]);
+    renderPage();
+
+    const card = (await screen.findByText("Dairy")).closest("article");
+    expect(card).not.toHaveClass("pt-12");
+  });
+
   it("deletes an empty category after the confirmation and says so", async () => {
     const deleted = vi.fn();
     server.use(

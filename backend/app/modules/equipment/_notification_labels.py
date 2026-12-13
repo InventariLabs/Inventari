@@ -7,6 +7,8 @@ picks the entry at the moment the row is created.
 
 from __future__ import annotations
 
+from babel import Locale
+
 WARRANTY_TITLE: dict[str, str] = {
     'en': 'Warranty expiring: {item}',
     'pl': 'Kończy się gwarancja: {item}',
@@ -15,31 +17,49 @@ WARRANTY_TITLE: dict[str, str] = {
     'es': 'La garantía caduca: {item}',
     'pt': 'Garantia prestes a vencer: {item}',
 }
+#: ``{serial}`` is ``WARRANTY_SERIAL``, or nothing for an asset without one.
 WARRANTY_CONTENT: dict[str, str] = {
-    'en': (
-        'The warranty on {item} (serial number {serial}) expires in {days} '
-        'day(s), on {date}.'
-    ),
-    'pl': (
-        'Gwarancja na {item} (numer seryjny {serial}) kończy się za {days} dni, {date}.'
-    ),
-    'de': (
-        'Die Garantie für {item} (Seriennummer {serial}) läuft in {days} '
-        'Tag(en) ab, am {date}.'
-    ),
-    'fr': (
-        'La garantie de {item} (numéro de série {serial}) expire dans {days} '
-        'jour(s), le {date}.'
-    ),
-    'es': (
-        'La garantía de {item} (número de serie {serial}) caduca en {days} '
-        'día(s), el {date}.'
-    ),
-    'pt': (
-        'A garantia de {item} (número de série {serial}) vence em {days} '
-        'dia(s), em {date}.'
-    ),
+    'en': 'The warranty on {item}{serial} expires in {days}, on {date}.',
+    'pl': 'Gwarancja na {item}{serial} kończy się za {days}, {date}.',
+    'de': 'Die Garantie für {item}{serial} läuft in {days} ab, am {date}.',
+    'fr': 'La garantie de {item}{serial} expire dans {days}, le {date}.',
+    'es': 'La garantía de {item}{serial} caduca en {days}, el {date}.',
+    'pt': 'A garantia de {item}{serial} vence em {days}, em {date}.',
 }
+WARRANTY_SERIAL: dict[str, str] = {
+    'en': ' (serial number {serial})',
+    'pl': ' (numer seryjny {serial})',
+    'de': ' (Seriennummer {serial})',
+    'fr': ' (numéro de série {serial})',
+    'es': ' (número de serie {serial})',
+    'pt': ' (número de série {serial})',
+}
+
+#: A count of days with its noun. Every language here has one word for one day
+#: and one for any other number, in the case the sentences below ask for.
+DAYS_ONE: dict[str, str] = {
+    'en': '{count} day',
+    'pl': '{count} dzień',
+    'de': '{count} Tag',
+    'fr': '{count} jour',
+    'es': '{count} día',
+    'pt': '{count} dia',
+}
+DAYS_OTHER: dict[str, str] = {
+    'en': '{count} days',
+    'pl': '{count} dni',
+    'de': '{count} Tagen',
+    'fr': '{count} jours',
+    'es': '{count} días',
+    'pt': '{count} dias',
+}
+
+
+def counted_days(count: int, lang: str) -> str:
+    """*count* days as *lang* says it: ``1 dzień``, ``5 dni``."""
+    one = Locale.parse(lang).plural_form(count) == 'one'
+    return (DAYS_ONE if one else DAYS_OTHER)[lang].format(count=count)
+
 
 OVERDUE_TITLE: dict[str, str] = {
     'en': 'Overdue return: {item}',
@@ -50,22 +70,22 @@ OVERDUE_TITLE: dict[str, str] = {
     'pt': 'Devolução atrasada: {item}',
 }
 OVERDUE_CONTENT: dict[str, str] = {
-    'en': '{item}, assigned to {holder}, was due back {days} day(s) ago.',
-    'pl': '{item}, wydany osobie {holder}, miał wrócić {days} dni temu.',
-    'de': '{item}, zugewiesen an {holder}, war vor {days} Tag(en) fällig.',
-    'fr': '{item}, attribué à {holder}, devait revenir il y a {days} jour(s).',
-    'es': '{item}, asignado a {holder}, debía volver hace {days} día(s).',
-    'pt': '{item}, atribuído a {holder}, deveria ter sido devolvido há {days} dia(s).',
+    'en': '{item}, assigned to {holder}, was due back {days} ago.',
+    'pl': '{item}, wydany osobie {holder}, miał wrócić {days} temu.',
+    'de': '{item}, zugewiesen an {holder}, war vor {days} fällig.',
+    'fr': '{item}, attribué à {holder}, devait revenir il y a {days}.',
+    'es': '{item}, asignado a {holder}, debía volver hace {days}.',
+    'pt': '{item}, atribuído a {holder}, deveria ter sido devolvido há {days}.',
 }
 #: A deployment's overdue sentence: the holder is a place, and "assigned to"
 #: would claim a person the record does not have.
 OVERDUE_CONTENT_LOCATION: dict[str, str] = {
-    'en': '{item}, standing in {holder}, was due back {days} day(s) ago.',
-    'pl': '{item}, stojący w {holder}, miał wrócić {days} dni temu.',
-    'de': '{item}, stehend in {holder}, war vor {days} Tag(en) fällig.',
-    'fr': '{item}, se trouvant dans {holder}, devait revenir il y a {days} jour(s).',
-    'es': '{item}, situado en {holder}, debía volver hace {days} día(s).',
-    'pt': '{item}, que está em {holder}, deveria ter sido devolvido há {days} dia(s).',
+    'en': '{item}, standing in {holder}, was due back {days} ago.',
+    'pl': '{item}, stojący w {holder}, miał wrócić {days} temu.',
+    'de': '{item}, stehend in {holder}, war vor {days} fällig.',
+    'fr': '{item}, se trouvant dans {holder}, devait revenir il y a {days}.',
+    'es': '{item}, situado en {holder}, debía volver hace {days}.',
+    'pt': '{item}, que está em {holder}, deveria ter sido devolvido há {days}.',
 }
 
 MAINTENANCE_TITLE: dict[str, str] = {
@@ -77,22 +97,12 @@ MAINTENANCE_TITLE: dict[str, str] = {
     'pt': 'Manutenção a fazer: {item}',
 }
 MAINTENANCE_CONTENT: dict[str, str] = {
-    'en': '{item} has {kind} scheduled in {days} day(s), on {date}.',
-    'pl': '{item} ma zaplanowane: {kind} za {days} dni, {date}.',
-    'de': 'Für {item} ist {kind} in {days} Tag(en) geplant, am {date}.',
-    'fr': 'Pour {item}, {kind} est prévu dans {days} jour(s), le {date}.',
-    'es': 'Para {item} hay {kind} programado en {days} día(s), el {date}.',
-    'pt': '{item} tem {kind} programado para daqui a {days} dia(s), em {date}.',
-}
-
-#: When the asset carries no serial number.
-NO_SERIAL: dict[str, str] = {
-    'en': 'none',
-    'pl': 'brak',
-    'de': 'keine',
-    'fr': 'aucun',
-    'es': 'ninguno',
-    'pt': 'nenhum',
+    'en': '{item} has {kind} scheduled in {days}, on {date}.',
+    'pl': '{item} ma zaplanowane: {kind} za {days}, {date}.',
+    'de': 'Für {item} ist {kind} in {days} geplant, am {date}.',
+    'fr': 'Pour {item}, {kind} est prévu dans {days}, le {date}.',
+    'es': 'Para {item} hay {kind} programado en {days}, el {date}.',
+    'pt': '{item} tem {kind} programado para daqui a {days}, em {date}.',
 }
 
 #: When the assignment or the log points at a missing item.

@@ -42,6 +42,7 @@ vi.mock("./useItemMutations", () => ({
     isPending: false,
     variables: undefined,
   }),
+  useUpdateItem: () => ({ mutateAsync: vi.fn() }),
   useAddItemQuantity: () => ({
     mutate: mocks.quantityMutate,
     mutateAsync: vi.fn(),
@@ -207,7 +208,10 @@ describe("useItemsPageActions — row handlers, failures and the export", () => 
       expect.any(Object),
     );
     lastOptions(mocks.quantityMutate).onSuccess?.({ quantity: "3" });
-    expect(toast.success).toHaveBeenCalledWith("Added 1 unit — 3 in stock");
+    expect(toast.success).toHaveBeenCalledWith(
+      "Added 1 — 3 in stock",
+      expect.any(Object),
+    );
   });
 
   it("exports the list's own rows into a file named after the filtered location", async () => {

@@ -115,7 +115,6 @@
     "noLocations": "Keine Orte",
     "noLocationsHint": "Erstellen Sie vor dem Hinzufügen eines Produkts mindestens einen Lagerort.",
     "configureStorages": "Lagerorte konfigurieren",
-    "successTotal": "Produkt hinzugefügt — insgesamt {{total}}",
     "scannedCode": "Gescannter Code",
     "visionHelpNoAi": "Noch ist keine KI-Verbindung eingerichtet, daher wird nichts automatisch ergänzt. Richten Sie eine ein — dann lassen sich Name, Marke und Ablaufdatum aus dem Foto lesen.",
     "visionSettingsLink": "In den Einstellungen einrichten",
