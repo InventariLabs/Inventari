@@ -82,7 +82,7 @@ from app.core.llm.errors import (
 # Configure logging
 from app.core.logging import configure_logging, get_logger
 from app.core.module_identity import ModuleIdentityMiddleware, module_scope
-from app.core.module_registry import module_registry
+from app.core.module_registry import ModuleRegistry, module_registry
 from app.core.module_safety import core_api_url_names
 from app.core.scan_providers import (
     BarcodeScanProvider,
@@ -603,18 +603,28 @@ scan_registry.register(StorageScanProvider(), priority=10)
 scan_registry.register(LabelPoolScanProvider(), priority=20)
 scan_registry.register(BarcodeScanProvider(), priority=100)  # Fallback
 
+
+def _register_module_contributions(registry: ModuleRegistry) -> None:
+    """Let every module add its contributions.
+
+    A module that raises here is degraded, not fatal: the rest of the app
+    still starts, and the store names this step to an administrator.
+    """
+    for module in registry.get_all():
+        try:
+            with module_scope(module.metadata.name):
+                module.register_contributions()
+        except Exception as exc:  # one broken module must not crash app startup
+            logger.error(
+                f'[Startup] Failed to register contributions for '
+                f'{module.metadata.name}: {exc}',
+                exc_info=True,
+            )
+            registry.mark_degraded(module.metadata.name, 'contributions')
+
+
 # Register dynamic contributions from modules (e.g. OFFScanProvider with priority 50)
-for module in module_registry.get_all():
-    try:
-        with module_scope(module.metadata.name):
-            module.register_contributions()
-    except Exception as exc:  # one broken module must not crash app startup
-        logger.error(
-            f'[Startup] Failed to register contributions for '
-            f'{module.metadata.name}: {exc}',
-            exc_info=True,
-        )
-        module_registry.mark_degraded(module.metadata.name)
+_register_module_contributions(module_registry)
 
 # Middleware
 # The first middleware added sits innermost. The body-size gate goes in
@@ -690,22 +700,34 @@ app.add_middleware(ApiKeyBearerDeprecationMiddleware)
 # root is created by the storage provider itself (file_storage/providers/local.py).
 app.include_router(uploads_router)
 
+
+def _register_module_routes(registry: ModuleRegistry, router: APIRouter) -> None:
+    """Mount every module's routes under its own prefix.
+
+    A module whose routes raise is degraded, not fatal: the others still
+    answer, and the store names this step to an administrator.
+    """
+    for module in registry.get_all():
+        logger.info(
+            f'[Startup] Registering routes for module: {module.metadata.name}...'
+        )
+        try:
+            m_router = module.register_routes()
+            prefix = f'/{module.metadata.name.replace("_", "-")}'
+            router.include_router(
+                m_router, prefix=prefix, tags=[module.metadata.display_name]
+            )
+            logger.info(f'[Startup] Routes registered for: {module.metadata.name}')
+        except Exception as exc:  # one module's routes must not stop the others
+            logger.error(
+                f'[Startup] Failed to register routes for {module.metadata.name}: {exc}',
+                exc_info=True,
+            )
+            registry.mark_degraded(module.metadata.name, 'routes')
+
+
 # Register dynamic modules into v1
-for module in module_registry.get_all():
-    logger.info(f'[Startup] Registering routes for module: {module.metadata.name}...')
-    try:
-        m_router = module.register_routes()
-        prefix = f'/{module.metadata.name.replace("_", "-")}'
-        api_v1_router.include_router(
-            m_router, prefix=prefix, tags=[module.metadata.display_name]
-        )
-        logger.info(f'[Startup] Routes registered for: {module.metadata.name}')
-    except Exception as exc:  # one module's routes must not stop the others
-        logger.error(
-            f'[Startup] Failed to register routes for {module.metadata.name}: {exc}',
-            exc_info=True,
-        )
-        module_registry.mark_degraded(module.metadata.name)
+_register_module_routes(module_registry, api_v1_router)
 
 # Mount v1 router to app
 app.include_router(api_v1_router)

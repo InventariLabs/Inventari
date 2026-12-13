@@ -74373,6 +74373,14 @@
             "title": "Degraded",
             "default": false
           },
+          "degraded_parts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Degraded Parts",
+            "default": []
+          },
           "frontend_state": {
             "type": "string",
             "enum": [

@@ -435,6 +435,7 @@ describe("AppStore taxonomy", () => {
     version: "1.0.0",
     requires_api_key: true,
     degraded: true,
+    degraded_parts: ["startup"],
   };
 
   // The filter set renders twice — a scrolling row on a phone, a sidebar
@@ -511,16 +512,31 @@ describe("AppStore taxonomy", () => {
     expect(screen.getByText(t("appStore.alwaysOnHint"))).toBeInTheDocument();
   });
 
-  it("says a module will run short before it is switched on", async () => {
+  it("names the part that did not start to the reader who can act on it", async () => {
     // `nutrition` comes back `degraded: true` and its card looked like every
-    // other one.
+    // other one. The server names the failed step only to an administrator.
     withCatalog([visionModule]);
+    render(<AppStore />, { wrapper: Wrapper });
+
+    expect(
+      await screen.findByText(
+        t("appStore.degradedHintAdmin", {
+          parts: t("appStore.degradedPartStartup"),
+        }),
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText(t("appStore.needsApiKeyHint"))).toBeInTheDocument();
+  });
+
+  it("keeps the general warning when the server withholds the part", async () => {
+    // A reader who cannot act on a technical step gets the general sentence,
+    // not an empty "did not start: " line.
+    withCatalog([{ ...visionModule, degraded_parts: [] }]);
     render(<AppStore />, { wrapper: Wrapper });
 
     expect(
       await screen.findByText(t("appStore.degradedHint")),
     ).toBeInTheDocument();
-    expect(screen.getByText(t("appStore.needsApiKeyHint"))).toBeInTheDocument();
   });
 });
 

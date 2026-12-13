@@ -66,8 +66,8 @@ class _Registry:
     async def check_module_version_async(self, module: BaseModule, db: Any) -> None:
         return None
 
-    def mark_degraded(self, name: str) -> None:
-        raise AssertionError(f'{name} failed to start')
+    def mark_degraded(self, name: str, part: str | None = None) -> None:
+        raise AssertionError(f'{name} failed to start ({part})')
 
 
 class _Session:

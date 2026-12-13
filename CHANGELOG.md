@@ -126,6 +126,10 @@ says what the release does rather than what changed since them.
 - A sales order or the sales Start screen opened earlier in the session now
   follows a receipt, a production run or a purchase order that changed,
   instead of showing the quantities from before it until a reload.
+- Settings > Modules: the card of a module that started only partly names the
+  step that did not start to an administrator, who can act on the server log;
+  everyone else keeps the general sentence instead of being sent to a log they
+  cannot read.
 - Settings, API keys and webhooks: an audit log entry made with an API key
   names the key by the name it was given, also after the key is revoked
   (`meta_data.actor.key_name`; entries written earlier keep the prefix
