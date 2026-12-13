@@ -644,8 +644,7 @@
     "plannedReceiving": "→ {{location}} · receiving area, put away later"
   },
   "value": {
-    "unpricedNoTotals": "Lines with no price have no value, and that stock has no recorded cost.",
-    "unpricedLines": "Lines with no price are not in these totals, and that stock has no recorded cost.",
+    "unpricedLines": "Lines with no price have no value, and that stock has no recorded cost.",
     "totalsTitle": "Document totals",
     "totalNet": "Net total",
     "totalTax": "Tax total",

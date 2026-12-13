@@ -644,8 +644,7 @@
     "plannedReceiving": "→ {{location}} · zone de réception, rangement plus tard"
   },
   "value": {
-    "unpricedNoTotals": "Les lignes sans prix n’ont pas de valeur, et ce stock n’a pas de coût enregistré.",
-    "unpricedLines": "Les lignes sans prix n’entrent pas dans ces totaux, et ce stock n’a pas de coût enregistré.",
+    "unpricedLines": "Les lignes sans prix n’ont pas de valeur, et ce stock n’a pas de coût enregistré.",
     "totalsTitle": "Totaux du document",
     "totalNet": "Total net",
     "totalTax": "Total taxes",

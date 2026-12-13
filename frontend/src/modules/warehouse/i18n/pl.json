@@ -720,8 +720,7 @@
     "plannedReceiving": "→ {{location}} · strefa przyjęć, rozłożenie później"
   },
   "value": {
-    "unpricedNoTotals": "Pozycje bez ceny nie mają wartości, a ten towar nie ma zapisanego kosztu.",
-    "unpricedLines": "Pozycje bez ceny są poza tymi sumami i nie mają zapisanego kosztu.",
+    "unpricedLines": "Pozycje bez ceny nie mają wartości ani zapisanego kosztu.",
     "totalsTitle": "Podsumowanie wartości",
     "totalNet": "Razem netto",
     "totalTax": "Razem VAT",

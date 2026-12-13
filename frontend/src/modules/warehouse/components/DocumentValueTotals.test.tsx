@@ -74,7 +74,7 @@ describe("DocumentValueTotals", () => {
     render(<DocumentValueTotals document={doc} />);
 
     expect(screen.getByText(/Lines with no price/)).not.toHaveTextContent(
-      "these totals",
+      /totals/i,
     );
   });
 

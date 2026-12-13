@@ -644,8 +644,7 @@
     "plannedReceiving": "→ {{location}} · Wareneingangszone, später einlagern"
   },
   "value": {
-    "unpricedNoTotals": "Positionen ohne Preis haben keinen Wert, und für diesen Bestand sind keine Kosten erfasst.",
-    "unpricedLines": "Positionen ohne Preis sind nicht in dieser Summe enthalten, und für diesen Bestand sind keine Kosten erfasst.",
+    "unpricedLines": "Positionen ohne Preis haben keinen Wert, und für diesen Bestand sind keine Kosten erfasst.",
     "totalsTitle": "Dokumentsummen",
     "totalNet": "Nettogesamt",
     "totalTax": "Steuergesamt",
