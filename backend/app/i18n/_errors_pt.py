@@ -153,7 +153,7 @@ ERRORS_PT: ErrorMessages = {
     'file_content_type_missing': 'O arquivo não informa qual é o seu tipo (falta o cabeçalho Content-Type).',
     'file_empty': 'O arquivo está vazio.',
     'file_not_webp': 'Este arquivo não é uma imagem WebP válida.',
-    'import_too_many_rows': 'O arquivo tem {count} linhas; o limite é {limit}. Divida-o em arquivos menores.',
+    'import_too_many_rows': 'A importação tem {count} linhas; o limite é {limit}. Divida-a em partes menores.',
     'grocy_file_unreadable': 'Este arquivo não é um banco de dados do Grocy. Escolha grocy.db na pasta data da sua instalação do Grocy',
     'grocy_file_not_grocy': 'Este banco de dados não é do Grocy: não tem produtos, estoque, locais nem unidades. Escolha grocy.db na pasta data da sua instalação do Grocy',
     'grocy_import_forbidden': 'Esta conta não possui as permissões {permissions}, e o arquivo do Grocy traz locais, categorias ou lojas que esta organização ainda não tem. Peça essas permissões ou deixe a mudança para quem as tenha',

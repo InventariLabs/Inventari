@@ -68,6 +68,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Imports: a sheet refused for going past the 10,000-row limit now says the
+  import has too many rows and asks for smaller parts instead of calling a
+  pasted sheet a file.
 - Locations: choosing *Archive or delete…* in a tree row opens the archive
   question over the same screen instead of the location's Settings tab, where
   the action sat behind another menu.

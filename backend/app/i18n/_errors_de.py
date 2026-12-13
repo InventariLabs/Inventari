@@ -247,7 +247,7 @@ ERRORS_DE: ErrorMessages = {
     'file_content_type_missing': 'Die Datei gibt ihren Typ nicht an (der Content-Type-Header fehlt).',
     'file_empty': 'Die Datei ist leer.',
     'file_not_webp': 'Diese Datei ist kein gültiges WebP-Bild.',
-    'import_too_many_rows': 'Die Datei hat {count} Zeilen; das Limit liegt bei {limit}. Teilen Sie sie in kleinere Dateien auf.',
+    'import_too_many_rows': 'Der Import hat {count} Zeilen; das Limit liegt bei {limit}. Teilen Sie ihn in kleinere Teile auf.',
     'grocy_file_unreadable': 'Diese Datei ist keine Grocy-Datenbank. Wählen Sie grocy.db aus dem Ordner data Ihrer Grocy-Installation',
     'grocy_file_not_grocy': 'Diese Datenbank stammt nicht aus Grocy: Ihr fehlen Produkte, Bestand, Standorte und Mengeneinheiten. Wählen Sie grocy.db aus dem Ordner data Ihrer Grocy-Installation',
     'grocy_import_forbidden': 'Dieses Konto hat die Berechtigungen {permissions} nicht, und die Grocy-Datei bringt Orte, Kategorien oder Geschäfte mit, die diese Organisation noch nicht hat. Fordern Sie diese Berechtigungen an oder lassen Sie jemanden mit diesen Berechtigungen den Umzug ausführen',
