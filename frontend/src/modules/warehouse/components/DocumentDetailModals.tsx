@@ -187,6 +187,7 @@ export default function DocumentDetailModals({
       {receivingOpen && (
         <WmsReceivingView
           documentId={doc.id}
+          documentStatus={doc.status}
           onClose={(completed) => onReceivingClose(completed)}
           onRequestApproval={onReceivingRequestApproval}
         />

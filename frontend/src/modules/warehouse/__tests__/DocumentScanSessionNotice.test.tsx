@@ -146,6 +146,16 @@ describe("DocumentScanSessionNotice", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("says nothing over a document somebody already completed", () => {
+    // The last session's answer stays cached while the completed document
+    // needs no continuation; the notice must not bring its doors back.
+    renderNotice("receiving", {}, { status: "COMPLETED" });
+
+    expect(
+      screen.queryByTestId("open-scan-session-notice"),
+    ).not.toBeInTheDocument();
+  });
+
   it.each([
     ["receiving", "lines received: 2/3"],
     ["picking", "lines picked: 2/3"],

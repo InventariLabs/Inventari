@@ -872,6 +872,35 @@ describe("WmsReceivingView", () => {
     expect(onClose).toHaveBeenCalledExactlyOnceWith(true);
   });
 
+  it("closes a summary left over a document somebody already completed", async () => {
+    // A phone's ending, another tab or the notice can book the document
+    // while the finished session is still on screen. The summary has nothing
+    // left to post, and its button would only draw the server's refusal, so
+    // the sheet closes without completing again.
+    const finished = buildSession();
+    finished.status = "completed";
+    finished.received_lines = 1;
+    finished.pending_lines = 0;
+    finished.lines = [
+      { ...finished.lines[0], status: "received", received_quantity: 5 },
+    ];
+    server.use(http.post(START_PATH, () => HttpResponse.json(finished)));
+    const onClose = vi.fn();
+
+    render(
+      <WmsReceivingView
+        documentId={DOCUMENT_ID}
+        documentStatus="COMPLETED"
+        onClose={onClose}
+      />,
+    );
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledWith(false));
+    expect(
+      screen.queryByRole("button", { name: "Complete and post stock" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("asks before skipping a line and sends nothing when declined", async () => {
     const skipped = vi.fn();
     server.use(

@@ -69,15 +69,23 @@ export default function WmsReceivingSummary({
   // from the list would be a hole in exactly the record a stockkeeper
   // files a claim from. A quantity is only that line's own measure: when
   // several products share one unit, their sum says "80 of 76 pieces" about
-  // no product, so the counter names the finished positions instead. The
-  // line list below keeps each product's own quantity.
+  // no product, so that unit names the finished positions instead. A unit
+  // whose lines all belong to one product keeps its sum — two batches of it
+  // are still that product's own quantity. The line list below keeps each
+  // line's own quantity.
   const groups = groupLinesByUnit(lines, (ln) => ln.uom_symbol);
-  const mixedUnit = groups.some((group) => group.lines.length > 1);
+  // The same rule the documents list and the detail screen read as DONE: a
+  // line fully received with no discrepancy. A line closed short is not
+  // finished, though its session has nothing left to scan.
   const doneLines = lines.filter(
-    (ln) => ln.status === "received" || ln.status === "short",
+    (ln) =>
+      !ln.discrepancy_code && ln.received_quantity >= ln.expected_quantity,
   ).length;
   const totals = groups.map((group) => ({
     unit: group.unit,
+    productCount: new Set(
+      group.lines.map((ln) => ln.product_name ?? ln.document_line_id),
+    ).size,
     received: group.lines.reduce((sum, ln) => sum + ln.received_quantity, 0),
     // A typed count that was raised never was a plan: what arrived is
     // the whole of it, as the closed receipt reads it.
@@ -114,15 +122,17 @@ export default function WmsReceivingSummary({
         </div>
 
         <div className="mt-2 space-y-0.5 text-sm text-on-secondary">
-          {mixedUnit ? (
+          {totals.some((total) => total.productCount > 1) && (
             <p>
               {t("detail.executionSummaryLines", {
                 doneLines,
                 totalLines: lines.length,
               })}
             </p>
-          ) : (
-            totals.map((total) => (
+          )}
+          {totals
+            .filter((total) => total.productCount <= 1)
+            .map((total) => (
               <p key={total.unit ?? ""}>
                 {t("receiving.summary.total", {
                   received: formatQuantityValue(total.received),
@@ -132,8 +142,7 @@ export default function WmsReceivingSummary({
                     : t("common:unitsLabel", { defaultValue: "units" }),
                 })}
               </p>
-            ))
-          )}
+            ))}
         </div>
 
         <div className="mt-4 space-y-1">

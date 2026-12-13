@@ -105,6 +105,8 @@ interface ExecutionUnitProgress {
   unit: string | null;
   done: number;
   planned: number;
+  /** How many distinct products the summed quantity covers. */
+  productCount: number;
 }
 
 function buildExecutionProgress(
@@ -117,6 +119,7 @@ function buildExecutionProgress(
     unit: group.unit,
     planned: Number(group.planned),
     done: Number(group.done),
+    productCount: group.product_count,
   }));
   const planned = groups.reduce((sum, group) => sum + group.planned, 0);
   if (planned <= 0) return null;
@@ -134,11 +137,14 @@ function buildExecutionProgress(
 /**
  * A single-product document keeps its bar and its pair; a document of
  * several units gets one pair per unit and no bar, because a bar needs one
- * denominator. A line with no unit recorded is a group of its own. When
- * several products share one unit, their quantities are summed into a
- * figure about no product ("80/76 pcs." for two lines of 40), so the row
- * names the finished positions instead; each product's own quantity stays
- * on the document's line list.
+ * denominator. A line with no unit recorded is a group of its own.
+ *
+ * A unit's summed quantity is one product's own measure only while the unit
+ * holds one product: two batches of the same product are still eight pieces
+ * of it. When several products share a unit their sum is a figure about no
+ * product ("80/76 pcs." for two products of 40), so that unit names the
+ * finished positions instead; a unit that still holds one product keeps its
+ * pair. Each product's own quantity stays on the document's line list.
  */
 function ExecutionProgress({
   groups,
@@ -160,17 +166,27 @@ function ExecutionProgress({
       group,
     );
 
-  if (lineCount > groups.length) {
+  const mixed = groups.some((group) => group.productCount > 1);
+  if (mixed) {
     const label = t("detail.executionSummaryLines", {
       doneLines: doneLineCount,
       totalLines: lineCount,
     });
+    const progress = groups
+      .filter((group) => group.productCount <= 1)
+      .map(pairOf)
+      .join(" · ");
     return (
-      <div
-        className="mt-1 text-[10px] text-on-muted tabular-nums"
-        title={label}
-      >
-        {label}
+      <div className="mt-1 text-[10px] text-on-muted tabular-nums">
+        <div title={label}>{label}</div>
+        {progress && (
+          <div
+            className="max-w-[8rem] sm:max-w-none"
+            title={t("detail.executionSummaryPerUnit", { progress })}
+          >
+            {progress}
+          </div>
+        )}
       </div>
     );
   }

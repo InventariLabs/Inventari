@@ -102,6 +102,11 @@ export function DocumentScanSessionNotice({
 
   if (!canWrite) return null;
   if (!session) return null;
+  // Only a confirmed document (or one waiting for approval over its session)
+  // can stand a session over it. A completed one keeps the last session's
+  // cached answer for a while, which is not a door to anything.
+  if (documentStatus !== "CONFIRMED" && documentStatus !== "PENDING_APPROVAL")
+    return null;
   const progress = { done: session.doneLines, total: session.totalLines };
   if (session.status === "finished") {
     // Only a confirmed document can be completed from here; one waiting for

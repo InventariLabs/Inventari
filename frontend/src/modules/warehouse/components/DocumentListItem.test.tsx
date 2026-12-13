@@ -363,8 +363,18 @@ describe("DocumentListItem — execution progress", () => {
         doc={makeDoc({
           status: "CONFIRMED",
           lines: [
-            documentLine({ expected_quantity: "4", done_quantity: "4" }),
-            documentLine({ expected_quantity: "6", done_quantity: "2" }),
+            documentLine({
+              id: "bolts",
+              name: "Bolts",
+              expected_quantity: "4",
+              done_quantity: "4",
+            }),
+            documentLine({
+              id: "washers",
+              name: "Washers",
+              expected_quantity: "6",
+              done_quantity: "2",
+            }),
           ],
         })}
         {...baseProps}
@@ -374,6 +384,81 @@ describe("DocumentListItem — execution progress", () => {
     expect(screen.getByText("Lines 1/2 done")).toBeInTheDocument();
     expect(screen.queryByRole("meter")).not.toBeInTheDocument();
     expect(screen.queryByText("6/10")).not.toBeInTheDocument();
+  });
+
+  it("keeps one product's sum when its two lines share a unit", () => {
+    const uom = { id: "u1", symbol: "pcs", name: "pieces", rounding: "1" };
+    render(
+      <DocumentListItem
+        doc={makeDoc({
+          status: "CONFIRMED",
+          lines: [
+            documentLine({
+              id: "milk-1",
+              name: "Milk 3.2% 1L",
+              uom,
+              expected_quantity: "3",
+              done_quantity: "0",
+            }),
+            documentLine({
+              id: "milk-2",
+              name: "Milk 3.2% 1L",
+              uom,
+              expected_quantity: "5",
+              done_quantity: "0",
+            }),
+          ],
+        })}
+        {...baseProps}
+      />,
+    );
+
+    // Two batches of one product are eight pieces of it, not two positions.
+    expect(screen.getByText("0/8 pcs.")).toBeInTheDocument();
+    expect(screen.getByRole("meter")).toHaveAttribute("aria-valuemax", "8");
+    expect(screen.queryByText(/Lines/)).not.toBeInTheDocument();
+  });
+
+  it("keeps a one-product unit's quantity beside a mixed unit's positions", () => {
+    const pcs = { id: "u1", symbol: "pcs", name: "pieces", rounding: "1" };
+    const kg = { id: "u2", symbol: "kg", name: "kilograms", rounding: "0.001" };
+    render(
+      <DocumentListItem
+        doc={makeDoc({
+          status: "CONFIRMED",
+          lines: [
+            documentLine({
+              id: "bolts",
+              name: "Bolts",
+              uom: pcs,
+              expected_quantity: "4",
+              done_quantity: "4",
+            }),
+            documentLine({
+              id: "washers",
+              name: "Washers",
+              uom: pcs,
+              expected_quantity: "6",
+              done_quantity: "2",
+            }),
+            documentLine({
+              id: "grease",
+              name: "Grease",
+              uom: kg,
+              expected_quantity: "5",
+              done_quantity: "0",
+            }),
+          ],
+        })}
+        {...baseProps}
+      />,
+    );
+
+    // Pieces hold two products and lose their sum; kilograms hold one and
+    // keep theirs, as the owner asked ("units stay grouped").
+    expect(screen.getByText("Lines 1/3 done")).toBeInTheDocument();
+    expect(screen.getByText("0/5 kg")).toBeInTheDocument();
+    expect(screen.queryByText("6/10 pcs.")).not.toBeInTheDocument();
   });
 
   it("names the unit of a document counted in one", () => {

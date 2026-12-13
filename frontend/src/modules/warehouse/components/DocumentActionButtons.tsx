@@ -20,7 +20,6 @@ import {
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/Button";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
-import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import {
   UNDOABLE_DOCUMENT_TYPES,
@@ -242,9 +241,9 @@ interface ConfirmedActionsProps {
 }
 
 /**
- * The ways to carry out a confirmed document: the walk that scans and the typed
- * panel. A phone is the scanner, so there the walk leads and the panel stands
- * beside it; on a wide screen it is the other way round.
+ * The ways to carry out a confirmed document: the walk that scans and the
+ * typed panel. The walk leads at every width — it is how the warehouse does
+ * the work — and the typed panel stands beside it.
  */
 function ConfirmedActions({
   docType,
@@ -257,12 +256,10 @@ function ConfirmedActions({
   onExecute,
   t,
 }: ConfirmedActionsProps) {
-  const isPhone = useMediaQuery("(max-width: 767px)");
   const scanLeads =
-    isPhone &&
-    ((canStartPicking && !!onStartPicking) ||
-      (canStartReceiving && !!onStartReceiving));
-  const scanVariant = isPhone ? "primary" : "outline";
+    (canStartPicking && !!onStartPicking) ||
+    (canStartReceiving && !!onStartReceiving);
+  const scanVariant = "primary";
   return (
     <>
       {canStartReceiving && onStartReceiving && (

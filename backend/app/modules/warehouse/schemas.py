@@ -595,12 +595,17 @@ class DocumentListLineSchema(BaseModel):
 class DocumentUnitProgressSchema(BaseModel):
     """What a document's lines in one unit planned and did, summed.
 
-    Kept per unit: 20 pcs and 12.5 kg are not 32.5 of anything.
+    Kept per unit: 20 pcs and 12.5 kg are not 32.5 of anything. A sum is only
+    one product's own measure when the unit holds one product; ``product_count``
+    says whether the figure adds several together and the reader has to show
+    finished positions instead.
     """
 
     unit: str | None
     planned: Decimal
     done: Decimal
+    #: Distinct products among the lines measured in this unit.
+    product_count: int = 1
 
 
 class DocumentModuleLineSchema(BaseModel):

@@ -63,12 +63,14 @@ says what the release does rather than what changed since them.
   phone, and a phone's finished receipt stays finished when the window widens;
   the documents list shows every type tab, partner name and unit, sets its
   filters side by side and names the number, reference and partner in its
-  search hint; on a phone, scanning is the first button of a confirmed
-  delivery or receipt; a transfer's task no longer reads as if its number were
-  the destination, a board card keeps the number whole, and a replenishment
+  search hint; scanning is the first button of a confirmed delivery or receipt
+  at every width; a transfer's task no longer reads as if its number were the
+  destination, a board card keeps the number whole, and a replenishment
   address opens the sheet only for someone who may post it; a receipt whose
   products share one unit shows how many positions are finished instead of
-  adding their quantities, on its summary and in the documents list.
+  adding their quantities, on its summary and in the documents list, while
+  one product's own lines keep their sum and a completed receipt's stale
+  summary closes instead of offering to complete it again.
 - Products: the add and remove buttons name the unit they move (*Add 1 kg*),
   adding one offers *Undo*, which corrects the quantity rather than counting
   it as used, and changing the unit of a typed quantity says what it became.

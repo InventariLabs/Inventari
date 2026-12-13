@@ -500,9 +500,9 @@ describe("DocumentActionButtons naming", () => {
     expect(screen.queryByText("Create return")).not.toBeInTheDocument();
   });
 
-  it("marks the scanner path as scanning, in outline", () => {
-    // ...and the WMS session takes a Scan prefix, so the two names carry
-    // their difference instead of colliding.
+  it("leads a wide screen with the scan walk, and keeps the typed panel beside it", () => {
+    // The walk names the work — Scan receiving — and takes the filled style
+    // at every width, not only on a phone; the typed panel stands beside it.
     render(
       <DocumentActionButtons
         {...baseProps}
@@ -514,8 +514,12 @@ describe("DocumentActionButtons naming", () => {
         onStartReceiving={vi.fn()}
       />,
     );
-    expect(screen.getByText("Scan receiving")).toBeInTheDocument();
-    expect(screen.getByText("Receive stock")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Scan receiving" })).toHaveClass(
+      "bg-primary-700",
+    );
+    expect(
+      screen.getByRole("button", { name: "Receive stock" }),
+    ).not.toHaveClass("bg-primary-700");
   });
 
   it.each([

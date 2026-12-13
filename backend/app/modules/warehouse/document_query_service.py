@@ -109,6 +109,8 @@ _LIST_LINE_COLUMNS = (
     DocumentLine.document_id,
     DocumentLine.line_number,
     DocumentLine.name,
+    DocumentLine.item_id,
+    DocumentLine.product_template_id,
     DocumentLine.quantity,
     DocumentLine.expected_quantity,
     DocumentLine.done_quantity,
@@ -137,6 +139,10 @@ def document_list_row(document: Document) -> DocumentListRowSchema:
         else lines
     )
     progress: dict[str | None, DocumentUnitProgressSchema] = {}
+    #: One identity per product, so a unit's count can say whether its summed
+    #: quantity is one product's own measure or an addition across several.
+    #: Two lines of one product (one per batch) share the identity.
+    products: dict[str | None, set[object]] = {}
     for line in lines:
         # The screen's own grouping: a blank symbol is no unit.
         unit = (line.uom.symbol or '').strip() or None if line.uom else None
@@ -146,6 +152,11 @@ def document_list_row(document: Document) -> DocumentListRowSchema:
         )
         group.planned += line.expected_quantity
         group.done += line.done_quantity or Decimal(0)
+        products.setdefault(unit, set()).add(
+            line.product_template_id or line.item_id or line.name or line.id
+        )
+    for unit, group in progress.items():
+        group.product_count = len(products[unit])
     return DocumentListRowSchema.model_validate(
         {
             **{

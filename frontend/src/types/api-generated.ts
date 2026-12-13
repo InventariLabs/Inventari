@@ -17886,7 +17886,10 @@ export interface components {
          * DocumentUnitProgressSchema
          * @description What a document's lines in one unit planned and did, summed.
          *
-         *     Kept per unit: 20 pcs and 12.5 kg are not 32.5 of anything.
+         *     Kept per unit: 20 pcs and 12.5 kg are not 32.5 of anything. A sum is only
+         *     one product's own measure when the unit holds one product; ``product_count``
+         *     says whether the figure adds several together and the reader has to show
+         *     finished positions instead.
          */
         DocumentUnitProgressSchema: {
             /** Unit */
@@ -17895,6 +17898,11 @@ export interface components {
             planned: string;
             /** Done */
             done: string;
+            /**
+             * Product Count
+             * @default 1
+             */
+            product_count: number;
         };
         /** DocumentUpdate */
         DocumentUpdate: {

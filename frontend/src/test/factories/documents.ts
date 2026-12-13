@@ -97,13 +97,26 @@ export function documentRow(
 ): WarehouseDocumentRow {
   const progress = new Map<
     string | null,
-    { unit: string | null; planned: number; done: number }
+    {
+      unit: string | null;
+      planned: number;
+      done: number;
+      products: Set<string>;
+    }
   >();
   for (const line of doc.lines) {
     const unit = line.uom?.symbol?.trim() || null;
-    const group = progress.get(unit) ?? { unit, planned: 0, done: 0 };
+    const group = progress.get(unit) ?? {
+      unit,
+      planned: 0,
+      done: 0,
+      products: new Set<string>(),
+    };
     group.planned += Number(line.expected_quantity ?? line.quantity ?? 0);
     group.done += Number(line.done_quantity ?? 0);
+    group.products.add(
+      line.product_template_id ?? line.item_id ?? line.name ?? line.id,
+    );
     progress.set(unit, group);
   }
   return {
@@ -151,6 +164,7 @@ export function documentRow(
       unit: group.unit,
       planned: String(group.planned),
       done: String(group.done),
+      product_count: group.products.size,
     })),
     first_lines: doc.lines.slice(0, 2).map((line) => ({
       name: line.name,
