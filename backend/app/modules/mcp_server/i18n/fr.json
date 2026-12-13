@@ -19,5 +19,5 @@
   "quantity_not_negative": "Une quantité en stock ne peut pas être négative.",
   "unit_not_found": "Aucune unité avec le symbole « {unit} » n'existe dans cet espace de travail. Utilisez un symbole du catalogue des unités, par exemple g, kg, ml, l ou pcs.",
   "allowed_host_invalid": "L'hôte autorisé à la ligne {line}, '{value}', n'est pas un nom d'hôte. Indiquez uniquement le nom tel que l'en-tête Host le porte, par exemple magazyn.example.com.",
-  "allowed_origin_invalid": "L'adresse web autorisée à la ligne {line}, '{value}', n'est pas une adresse web. Indiquez le protocole et l'hôte, par exemple https://example.com, sans chemin."
+  "allowed_origin_invalid": "L'adresse autorisée à la ligne {line}, '{value}', n'est pas une adresse. Indiquez le protocole et l'hôte tels que le client les envoie, par exemple https://example.com, sans chemin."
 }

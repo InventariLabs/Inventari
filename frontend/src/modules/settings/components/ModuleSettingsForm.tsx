@@ -218,12 +218,19 @@ function ModuleSettingsFields({
   // never read as an edit for the one render in between.
   const [baseline, setBaseline] = useState<FormState>(flattenInitial);
   const [secretEdited, setSecretEdited] = useState<Set<string>>(new Set());
+  // The count of writes that succeeded. A save may store a value in a form of
+  // its own — an address reduced to the host a header carries — and when that
+  // is the value already stored, the refetched settings are the ones this form
+  // has: react-query hands back the same data, this component's memo keeps its
+  // result, and the effect below would not run. Then the pasted text would stay
+  // in the field as an unsaved edit after the screen said it was saved.
+  const [savedWrites, setSavedWrites] = useState(0);
 
   useEffect(() => {
     setValues(flattenInitial);
     setBaseline(flattenInitial);
     setSecretEdited(new Set());
-  }, [moduleName, flattenInitial]);
+  }, [moduleName, flattenInitial, savedWrites]);
 
   function updateField(path: string, value: unknown, isSecret: boolean) {
     setValues((prev) => ({ ...prev, [path]: value }));
@@ -272,6 +279,8 @@ function ModuleSettingsFields({
       throw new Error(t("settings.moduleSettings.outOfRangeSave"));
     }
     await mutation.mutateAsync(buildPayload());
+    // Show what was stored, even when it is what this form already had.
+    setSavedWrites((count) => count + 1);
   });
 
   if (!canManageSettings) {

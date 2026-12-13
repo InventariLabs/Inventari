@@ -110,6 +110,47 @@ def test_a_saved_page_address_answers_for_its_origin(
     assert answer.status_code == 200, answer.text
 
 
+def test_an_origin_that_is_not_a_web_address_is_kept_as_sent(
+    client: TestClient,
+    mcp_key: str,
+    mcp_admin_headers: dict[str, str],
+) -> None:
+    """A desktop app calls with its own scheme; the transport matches it whole."""
+    saved = client.put(
+        SETTINGS,
+        json={'allowed_origins': ['app://obsidian.md']},
+        headers=mcp_admin_headers,
+    )
+    assert saved.status_code == 200, saved.text
+
+    stored = client.get(SETTINGS, headers=mcp_admin_headers).json()['settings']
+    assert stored['allowed_origins'] == ['app://obsidian.md']
+
+    answer = _call(client, mcp_key, origin='app://obsidian.md')
+
+    assert answer.status_code == 200, answer.text
+
+
+def test_a_stored_origin_a_desktop_app_sends_still_answers(
+    client: TestClient,
+    db_session: Session,
+    mcp_org: Organization,
+    mcp_key: str,
+) -> None:
+    """An installation that saved a client's own scheme keeps answering it."""
+    mcp_org.settings = {
+        'module:mcp_server': {
+            'allowed_hosts': ['testserver'],
+            'allowed_origins': ['app://obsidian.md'],
+        }
+    }
+    db_session.commit()
+
+    answer = _call(client, mcp_key, origin='app://obsidian.md')
+
+    assert answer.status_code == 200, answer.text
+
+
 def test_a_host_line_that_names_no_host_is_refused_with_the_line(
     client: TestClient,
     mcp_admin_headers: dict[str, str],
@@ -130,6 +171,24 @@ def test_a_host_line_that_names_no_host_is_refused_with_the_line(
     assert detail['code'] == 'ALLOWED_HOST_INVALID'
     assert "'zła nazwa hosta'" in detail['message']
     assert 'line 2' in detail['message']
+
+
+def test_a_scheme_that_lost_its_colon_is_refused_with_the_line(
+    client: TestClient,
+    mcp_admin_headers: dict[str, str],
+) -> None:
+    """`https//host` is a mistyped address, not the host named `https`."""
+    response = client.put(
+        SETTINGS,
+        json={'allowed_hosts': ['https//magazyn.zlotanic.pl']},
+        headers=mcp_admin_headers,
+    )
+
+    assert response.status_code == 400, response.text
+    detail = response.json()['detail']
+    assert detail['code'] == 'ALLOWED_HOST_INVALID'
+    assert "'https//magazyn.zlotanic.pl'" in detail['message']
+    assert 'line 1' in detail['message']
 
 
 def test_an_origin_line_that_names_no_origin_is_refused_with_the_line(

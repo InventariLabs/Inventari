@@ -60,6 +60,9 @@ def test_a_host_line_keeps_what_a_host_header_can_carry(
         '[::1]extra',
         '[not-an-ipv6]',
         'magazyn_zlotanic!pl',
+        # A scheme that lost its colon: read as a host this is the bare word
+        # `https`, and the address the person meant stays refused.
+        'https//magazyn.zlotanic.pl',
     ],
 )
 def test_a_line_that_names_no_host_is_refused(line: str) -> None:
@@ -75,6 +78,14 @@ def test_a_line_that_names_no_host_is_refused(line: str) -> None:
         ('http://sklep.zlotanic.pl:80', 'http://sklep.zlotanic.pl'),
         ('http://localhost:3000', 'http://localhost:3000'),
         ('https://localhost:*', 'https://localhost:*'),
+        # Not every client is a page on the web: a desktop app or a browser
+        # extension calls with its own scheme, and the transport compares the
+        # origin it sends like any other.
+        ('app://obsidian.md', 'app://obsidian.md'),
+        ('chrome-extension://abcdefghijklmnop', 'chrome-extension://abcdefghijklmnop'),
+        ('vscode-webview://0a1b2c3d', 'vscode-webview://0a1b2c3d'),
+        ('App://Obsidian.md', 'app://obsidian.md'),
+        ('tauri://localhost/panel', 'tauri://localhost'),
     ],
 )
 def test_an_origin_line_keeps_what_an_origin_header_can_carry(
@@ -88,7 +99,6 @@ def test_an_origin_line_keeps_what_an_origin_header_can_carry(
     [
         '',
         'sklep.zlotanic.pl',
-        'ftp://sklep.zlotanic.pl',
         'https://',
         'https://sklep.zlotanic.pl:0',
         'https://a b',
@@ -104,9 +114,9 @@ def test_malformed_stored_lines_are_ignored_when_read() -> None:
     assert allowed_hosts(
         ['https://legacy.example/path', 'zła nazwa', 7, 'legacy.example']
     ) == ['legacy.example']
-    assert allowed_origins(['https://legacy.example/panel', 'nonsense']) == [
-        'https://legacy.example'
-    ]
+    assert allowed_origins(
+        ['https://legacy.example/panel', 'nonsense', 'app://obsidian.md']
+    ) == ['https://legacy.example', 'app://obsidian.md']
 
 
 def test_a_stored_value_that_is_not_a_list_reads_empty() -> None:
@@ -121,14 +131,14 @@ def test_the_same_host_spelled_twice_is_kept_once() -> None:
 def test_check_settings_keeps_only_what_each_line_names() -> None:
     settings: dict[str, object] = {
         'allowed_hosts': ['example.com', 7, 'https://example.com'],
-        'allowed_origins': ['https://example.com/panel'],
+        'allowed_origins': ['https://example.com/panel', 'app://obsidian.md'],
     }
 
     check_settings(settings)
 
     assert settings == {
         'allowed_hosts': ['example.com'],
-        'allowed_origins': ['https://example.com'],
+        'allowed_origins': ['https://example.com', 'app://obsidian.md'],
     }
 
 

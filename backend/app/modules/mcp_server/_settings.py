@@ -51,16 +51,21 @@ class _SettingsRefusalError(ServiceRejectionError):
 def _split_address(line: str) -> tuple[str | None, str] | None:
     """The scheme and authority of *line*, with any path, query or fragment dropped.
 
-    ``None`` when the line names a scheme that is not one, so a malformed
-    ``https//host`` is refused rather than read as a bare host.
+    ``None`` when the line names a scheme that is not one, and for a line that
+    runs straight into ``//`` with no scheme before it: ``https//host`` is a
+    scheme that lost its colon, and read as a host it would name the bare word
+    ``https`` while the address a person meant stayed refused.
     """
     scheme: str | None = None
-    rest = line
     if '://' in line:
         raw_scheme, _, rest = line.partition('://')
         if not _SCHEME.fullmatch(raw_scheme):
             return None
         scheme = raw_scheme.lower()
+    elif '//' in line:
+        return None
+    else:
+        rest = line
     authority = re.split(r'[/?#]', rest, maxsplit=1)[0]
     return scheme, authority
 
@@ -152,8 +157,10 @@ def normalize_host(value: str) -> str | None:
 def normalize_origin(value: str) -> str | None:
     """The ``scheme://host[:port]`` a saved line names, or ``None``.
 
-    An origin is matched whole, so a path is dropped and the scheme has to be
-    one a browser sends: ``http`` or ``https``.
+    An origin is matched whole, so a path is dropped and the scheme is kept as
+    sent. Not every MCP client is a page on the web: a desktop app or a browser
+    extension calls with its own scheme (``app://obsidian.md``), and the
+    transport compares that origin like any other.
     """
     line = value.strip()
     if not line or _WHITESPACE.search(line):
@@ -162,7 +169,7 @@ def normalize_origin(value: str) -> str | None:
     if address is None:
         return None
     scheme, authority = address
-    if scheme not in ('http', 'https'):
+    if scheme is None:
         return None
     host = _host_and_port(authority, scheme)
     if host is None:

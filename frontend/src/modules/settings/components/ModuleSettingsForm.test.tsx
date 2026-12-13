@@ -172,6 +172,7 @@ describe("ModuleSettingsForm — an array setting", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    useFormGuardStore.getState().setDirtyForm(null);
   });
 
   it("shows a stored list one per line and saves the lines as a list", async () => {
@@ -195,6 +196,33 @@ describe("ModuleSettingsForm — an array setting", () => {
     expect(updateSettings.mock.calls[0][1]).toEqual({
       allowed_hosts: ["inventari.example.org", "mcp.example.org"],
     });
+  });
+
+  it("shows the stored form after a save the server reduced to what was saved", async () => {
+    renderForm(
+      <ModuleSettingsForm
+        moduleName="mcp_server"
+        schema={listSchema}
+        initialValues={{ allowed_hosts: ["magazyn.example.org"] }}
+      />,
+    );
+
+    // The address a person copies from the browser; the server keeps the bare
+    // host, so the refetched settings are the ones already here.
+    fireEvent.change(screen.getByTestId("field-allowed_hosts"), {
+      target: { value: "https://Magazyn.Example.org" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+
+    await waitFor(() => expect(updateSettings).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(screen.getByTestId("field-allowed_hosts")).toHaveValue(
+        "magazyn.example.org",
+      ),
+    );
+    // Nothing is waiting to be saved once the server has answered.
+    expect(screen.queryByRole("button", { name: /save/i })).toBeNull();
+    expect(useFormGuardStore.getState().dirtyForm).toBeNull();
   });
 });
 
