@@ -8,6 +8,7 @@ import React, { useState, type ReactElement } from "react";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { addDays, format } from "date-fns";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -66,7 +67,9 @@ vi.mock("@/contexts/ModulesContext", () => {
 });
 
 const NOW = "2026-08-01T10:00:00Z";
-const LATER = "2030-08-01T10:00:00Z";
+const LATER = addDays(new Date(), 30).toISOString();
+const dayAhead = (days: number) =>
+  format(addDays(new Date(), days), "yyyy-MM-dd");
 const ID = "3f0c2a8e-1b2c-4d5e-8f90-a1b2c3d4e5f6";
 const stamps = { created_at: NOW, updated_at: NOW, organization_id: "org-1" };
 
@@ -169,8 +172,8 @@ const CASES: Case[] = [
         ...stamps,
         id: ID,
         name: "Test Week",
-        start_date: "2030-08-14",
-        end_date: "2030-08-15",
+        start_date: dayAhead(14),
+        end_date: dayAhead(15),
         enabled_slots: ["DINNER"],
         default_servings: 2,
         shopping_list_id: null,
@@ -490,7 +493,7 @@ const CASES: Case[] = [
       [`/public/attestation/${ID}`]: {
         status: "PENDING",
         organization_name: "North School",
-        deadline_day: "2030-08-01",
+        deadline_day: dayAhead(30),
         items: [],
       },
     },
