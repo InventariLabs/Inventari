@@ -50,6 +50,18 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Warehouse, purchasing and partners: the work board shows you the document
+  you are scanning when filtered to yourself; a short-stock question, a receipt
+  that booked nothing and a read-only packing screen no longer offer what
+  cannot be done; a purchase order line takes its price from the supplier's
+  list and offers only units its product can be counted in; a completed order
+  shows when it was received (`completed_at` on its linked receipts) and
+  confirming above a threshold with no approval workflow says it will be
+  refused; bulk price changes say that stock value keeps the receipt prices.
+  On a phone, cost variances, putaway rules and supplier prices are cards, the
+  price comparison shows each offer's minimum quantity, and the partner list
+  keeps names whole and its actions on screen. The new stock take dialog and
+  a few Polish phrases are tidied.
 - Settings, API keys and webhooks: an audit log entry made with an API key
   names the key by the name it was given, also after the key is revoked
   (`meta_data.actor.key_name`; entries written earlier keep the prefix
