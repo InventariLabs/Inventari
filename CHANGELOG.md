@@ -160,6 +160,9 @@ says what the release does rather than what changed since them.
   reversal was refused; Polish history sentences leave product names as they
   are catalogued; and phone packing and receiving no longer cut names or the
   scan prompt.
+- Warehouse: a line held by a draft correction or return says deleting the
+  draft frees the rest; finishing the draft never does, because the goods it
+  takes stay taken.
 - Receiving an order names the currency beside each price and writes it with
   the language's decimal mark, and a line set to zero is answered with the way
   out: remove it. A document draft whose approval check failed says so and
