@@ -75,6 +75,9 @@ export function RunPortions({
         onSuccess: () => {
           toast.success(t("progress.portionAdded"));
           setQty("");
+          // The form starts over: a kept past day would otherwise read as
+          // unsaved work to the guard and ask on the next exit.
+          setDay(todayIso());
           setLot("");
           setAcknowledged("");
           bestBefore.reset();
