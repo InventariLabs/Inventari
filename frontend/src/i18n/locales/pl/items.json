@@ -27,7 +27,6 @@
   },
   "unknown": "Nieznane",
   "noCategory": "Brak kategorii",
-  "noBrand": "Brak marki",
   "filterByCategory": "Filtruj według kategorii",
   "categoryModuleWarning": "Wybór „{{category}}” podpina ten rekord pod moduł {{module}} — przestaje być liczony jako produkt.",
   "carriedOver": {
@@ -78,6 +77,7 @@
   "itemBrand": "Marka",
   "itemDescription": "Opis / Uwagi",
   "itemQuantity": "Ilość",
+  "itemVolume": "Objętość",
   "itemWeight": "Waga",
   "itemWeightPerUnit": "Waga / Objętość (na sztukę)",
   "itemWeightPerPackage": "Waga / Objętość (na opakowanie)",
@@ -682,8 +682,8 @@
     "weight": "{{weight}} kg"
   },
   "unitChoice": {
-    "title": "Wpisać {{product}} w innej jednostce?",
-    "message": "{{product}} jest prowadzony w {{template_unit}} — ilość wpisana w {{chosen_unit}} zostanie przy zapisie przeliczona na {{template_unit}} — wybór trafi do historii produktu.",
+    "title": "Wpisać „{{product}}” w innej jednostce?",
+    "message": "„{{product}}” jest prowadzony w {{template_unit}} — ilość wpisana w {{chosen_unit}} zostanie przy zapisie przeliczona na {{template_unit}} — wybór trafi do historii produktu.",
     "keepChosen": "Wpisz w {{unit}}",
     "keepTemplate": "Zostaw {{unit}}"
   },

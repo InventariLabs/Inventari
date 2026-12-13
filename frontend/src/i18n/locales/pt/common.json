@@ -694,6 +694,9 @@
         "shelf_life_days_after": "Validade depois (dias)",
         "typed_unit_price_before": "Preço informado antes",
         "typed_unit_price_after": "Preço informado depois",
+        "quantity_unit": "Unidade",
+        "price_unit": "Preço por",
+        "price_currency": "Moeda do preço",
         "done_on": "Feito em",
         "make_fresh": "Sempre fabricar na hora",
         "material_cost": "Custo dos materiais retirados",
@@ -1270,7 +1273,7 @@
     "deactivateConfirmTitle": "Desativar {{name}}?",
     "declaredPrefix": "declarado:",
     "degraded": "Limitado",
-    "degradedHint": "Funciona sem algo de que precisa, então parte dele fica indisponível até isso ser configurado.",
+    "degradedHint": "Uma parte deste módulo não iniciou, por isso nem tudo funciona. O motivo está no registro do servidor.",
     "filterActive": "Ativos",
     "filterAll": "Todos",
     "filterAvailable": "Disponíveis",
@@ -1373,7 +1376,7 @@
     "sessionEndedReadUnsaved": "Sua sessão terminou, então o que você digitou nesta tela não foi mantido. Entre novamente e comece de novo.",
     "imageFormatUnsupported": "Este formato de imagem não é compatível. Use uma imagem JPG, PNG, GIF ou WebP.",
     "modulesUnavailableTitle": "Não foi possível ler a lista de módulos",
-    "modulesUnavailableBody": "A lista de módulos ativados da sua organização não pôde ser lida, então os espaços de trabalho não podem ser nomeados. Nada foi perdido — tente de novo em instantes; se continuar falhando, fale com quem administra esta instalação.",
+    "modulesUnavailableBody": "Por isso não é possível mostrar agora os módulos da sua organização. Nada foi perdido — tente de novo em instantes; se continuar falhando, fale com quem administra esta instalação.",
     "modulesNotLoadedTitle": "Uma parte do aplicativo não carregou",
     "modulesNotLoadedBody": "Um módulo usado pela sua organização não pôde ser carregado, o que costuma acontecer logo após uma atualização. Nada foi perdido — recarregue a página; se continuar falhando, fale com quem administra esta instalação."
   },
@@ -1591,7 +1594,8 @@
     "unit": "Unidade comprada",
     "rate": "= {{price}} / {{unit}}",
     "perUnit": "{{price}} / {{unit}}",
-    "amountInvalid": "Digite uma quantidade maior que zero"
+    "amountInvalid": "Digite uma quantidade maior que zero",
+    "chooseUnit": "Escolha a unidade da quantidade."
   },
   "shoppingOverlap": {
     "toast": "Já está em outra lista aberta: {{where}}",

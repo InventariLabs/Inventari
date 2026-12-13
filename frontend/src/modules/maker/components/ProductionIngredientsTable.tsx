@@ -50,6 +50,11 @@ interface ProductionIngredientsTableProps {
    * present it decides what the banner says.
    */
   shortageCount?: number | null;
+  /**
+   * A closed run's total. What it holds beyond the lines is labour and the
+   * formula's fixed costs, listed under them so the figures add up to it.
+   */
+  totalCost?: string | null;
 }
 
 interface Row {
@@ -143,6 +148,21 @@ function fromEntry(entry: CostBreakdownEntry, index: number): Row {
 }
 
 /**
+ * The part of a closed run's total that no ingredient line carries, or null
+ * when the lines already add up to it. A run closed with its lines summed
+ * before rounding can be a grosz off per line, which is not a cost.
+ */
+function costBeyondLines(
+  totalCost: string | null | undefined,
+  rows: Row[],
+): number | null {
+  if (totalCost == null) return null;
+  const listed = rows.reduce((sum, row) => sum + Number(row.lineCost ?? 0), 0);
+  const rest = roundHalfUp(Number(totalCost) - listed);
+  return rest > rows.length * 0.005 ? rest : null;
+}
+
+/**
  * The estimate kept when the run closed, where it says something the cost
  * does not, and what the difference came from. A run that closed before the
  * estimate was kept has nothing to compare, and an invented zero would read
@@ -205,6 +225,7 @@ export function ProductionIngredientsTable({
   stated = false,
   shortages,
   shortageCount,
+  totalCost,
 }: ProductionIngredientsTableProps) {
   const { t, i18n } = useTranslation("maker");
   // Only a rate that is not the cost of the stock itself needs a word under
@@ -229,6 +250,7 @@ export function ProductionIngredientsTable({
     ]),
   );
   const shortCount = shortageCount ?? shortages?.size ?? 0;
+  const otherCost = isPlanned ? null : costBeyondLines(totalCost, rows);
   // The consumption a closed run wrote is recorded twice: on the line at
   // numeric(12,4) and in the moves ledger at numeric(12,3). The moves table
   // sits on the same page, so printing the line's fourth decimal read as two
@@ -431,6 +453,19 @@ export function ProductionIngredientsTable({
                 </div>
               );
             })}
+            {otherCost !== null && (
+              <div
+                className="flex items-center justify-between gap-4 p-3 text-sm text-on"
+                data-testid="maker-other-costs-row"
+              >
+                <span className="min-w-0 break-words">
+                  {t("detail.line.otherCosts")}
+                </span>
+                <span className="shrink-0 font-medium tabular-nums">
+                  {formatMoney(otherCost, currency, i18n.language)}
+                </span>
+              </div>
+            )}
           </div>
         </Card>
       )}

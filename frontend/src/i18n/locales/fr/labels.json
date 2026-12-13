@@ -33,6 +33,7 @@
     "noLabels": "Aucune étiquette",
     "scans": "Scans d'étiquettes",
     "noLabelsSubtitle": "Générez des étiquettes pour commencer à marquer vos produits, équipements et emplacements.",
+    "noLabelsReadOnlySubtitle": "Les étiquettes marquent les produits, les équipements et les emplacements.",
     "generateFirst": "Générer les premières étiquettes",
     "itemInUse": "Produit en cours d'utilisation",
     "purposeInUse": "{{purpose}} en cours d'utilisation",
@@ -178,9 +179,9 @@
     "title": "Étiquettes produit",
     "details": "Lot et date de péremption",
     "noDetails": "Les produits choisis n'ont ni lot ni date de péremption, il n'y a donc rien à ajouter.",
-    "withoutCode_one": "{{count}} des produits choisis n'a pas de code et est omis. Générez-en un dans son formulaire.",
-    "withoutCode_many": "{{count}} des produits choisis n'ont pas de code et sont omis. Générez-en un dans leur formulaire.",
-    "withoutCode_other": "{{count}} des produits choisis n'ont pas de code et sont omis. Générez-en un dans leur formulaire.",
+    "withoutCode_one": "{{count}} des produits choisis n'a pas de code et est omis : {{names}}. Générez-en un dans son formulaire.",
+    "withoutCode_many": "{{count}} des produits choisis n'ont pas de code et sont omis : {{names}}. Générez-en un dans leur formulaire.",
+    "withoutCode_other": "{{count}} des produits choisis n'ont pas de code et sont omis : {{names}}. Générez-en un dans leur formulaire.",
     "previewAlt": "Aperçu des étiquettes produit"
   },
   "batchLabel": {
@@ -203,6 +204,7 @@
   "openScanActions": "Ouvrir les actions de scan",
   "scanNotFound": "Étiquette introuvable",
   "scanNotFoundDesc": "Aucune étiquette ne correspond à ce code. Essayez un autre code ou créez une nouvelle étiquette.",
+  "scanNotFoundReadOnlyDesc": "Aucune étiquette ne correspond à ce code. Essayez un autre code.",
   "statusAssigned": "Attribuée",
   "statusUnassigned": "Non attribuée",
   "viewPool": "Voir le pool d'étiquettes",

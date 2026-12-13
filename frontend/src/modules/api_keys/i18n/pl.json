@@ -52,9 +52,9 @@
       "printing": "Klucz do drukowania działa tylko dla Inventari Print Agent: rejestruje agenta, pobiera zlecenia wydruku i ich etykiety oraz melduje, jak poszło. Niczego innego nie odczyta ani nie zmieni.",
       "other": "Klucz z zakresem {{scope}} sięga tylko do punktów pilnujących tych uprawnień i niczego innego nie odczyta ani nie zmieni:"
     },
-    "scopesLoadFailed": "Nie udało się wczytać, co może nosić klucz, więc teraz nie da się go wydać.",
+    "scopesLoadFailed": "Nie udało się wczytać uprawnień, jakie może dostać klucz, więc teraz nie da się go utworzyć.",
     "permissions": "Co może klucz",
-    "permissionsHint": "Klucz może dostać tylko to, co masz sam.",
+    "permissionsHint": "Klucz może dostać tylko uprawnienia, które ma Twoje konto.",
     "readOnlyHint": "Nowy klucz zaczyna jako tylko do odczytu. Zaznacz uprawnienie do zapisu tylko wtedy, gdy klucz ma zmieniać dane — może wtedy zmieniać wszystko, co to uprawnienie obejmuje, np. dodawać produkty czy zmieniać stany."
   },
   "copyDialog": {
@@ -65,8 +65,8 @@
     "done": "Zamknij"
   },
   "capabilities": {
-    "title": "Co może nosić klucz",
-    "intro": "Każdy klucz ma uprawnienia zaznaczone przy wydaniu — najwyżej te, które ma osoba go wydająca. Jego lista stoi przy nim poniżej. Klucz do drukowania sięga wyłącznie do adresów agenta druku.",
+    "title": "Co może robić klucz",
+    "intro": "Uprawnienia klucza wybierasz przy jego tworzeniu — najwyżej te, które ma Twoje konto. Lista kluczy poniżej pokazuje, co może każdy z nich. Klucz do drukowania działa tylko z agentem druku.",
     "withheldTitle": "Nigdy na kluczu",
     "adminBlocked": "Wszystko administracyjne — role, zaproszenia, moduły, inne klucze API — pozostaje dla klucza zamknięte. Lista zespołu nie: klucz z uprawnieniem „Odczyt danych organizacji” odczyta imię i nazwisko, e-mail oraz rolę każdego członka.",
     "unknown": "Uprawnienie {{key}}",
@@ -83,7 +83,7 @@
   },
   "usage": {
     "title": "Jak go wysłać",
-    "hint": "Klucz jedzie w nagłówku {{header}}. Wysłany jako Authorization: Bearer działa jeszcze do następnego wydania, a każda odpowiedź niesie wtedy nagłówek Deprecation.",
+    "hint": "Wysyłaj klucz w nagłówku {{header}}. Authorization: Bearer działa jeszcze do następnego wydania, a każda odpowiedź na takie żądanie niesie nagłówek Deprecation.",
     "copy": "Skopiuj przykład",
     "copied": "Przykład skopiowany"
   },

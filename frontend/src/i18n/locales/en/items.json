@@ -27,7 +27,6 @@
   },
   "unknown": "Unknown",
   "noCategory": "No category",
-  "noBrand": "No brand",
   "filterByCategory": "Filter by category",
   "categoryModuleWarning": "Choosing \"{{category}}\" files this record under the {{module}} module — it stops being counted as a product.",
   "carriedOver": {
@@ -321,6 +320,7 @@
     "bulkDeleteMore_one": "and one more",
     "bulkDeleteMore_other": "and {{count}} more"
   },
+  "itemVolume": "Net volume",
   "itemWeight": "Net weight",
   "addToShoppingList": "Add to shopping list",
   "locationSection": "Location & stock",
@@ -624,8 +624,8 @@
     "weight": "{{weight}} kg"
   },
   "unitChoice": {
-    "title": "Enter {{product}} in another unit?",
-    "message": "{{product}} is kept in {{template_unit}} — a quantity entered in {{chosen_unit}} is converted into {{template_unit}} when saved, and the choice is recorded in the product history.",
+    "title": "Enter “{{product}}” in another unit?",
+    "message": "“{{product}}” is kept in {{template_unit}} — a quantity entered in {{chosen_unit}} is converted into {{template_unit}} when saved, and the choice is recorded in the product history.",
     "keepChosen": "Enter in {{unit}}",
     "keepTemplate": "Keep {{unit}}"
   },

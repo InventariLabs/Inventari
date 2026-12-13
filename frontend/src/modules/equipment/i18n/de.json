@@ -342,6 +342,8 @@
     "restored": "Gerät wiederhergestellt",
     "status_changed": "Status geändert auf {{status}}",
     "status_change_failed": "Statusänderung fehlgeschlagen",
+    "confirm_restore": "Dieses Gerät wiederherstellen?",
+    "confirm_restore_named": "{{name}} wiederherstellen?",
     "confirm_restore_msg": "Das Gerät wird wieder in Ihre aktive Liste aufgenommen.",
     "confirm_archive": "Dieses Gerät archivieren?",
     "confirm_archive_msg": "Das Gerät wird ins Archiv verschoben und aus der Liste ausgeblendet. Sie können es später wiederherstellen.",
@@ -473,6 +475,7 @@
       "model": "Modell",
       "purchaseDate": "Kaufdatum",
       "purchasePrice": "Kaufpreis",
+      "purchasePriceCurrencyHint": "Der gespeicherte Preis steht in {{stored}}. Ein hier eingegebener Preis wird in {{current}} gespeichert — Beträge werden nicht umgerechnet.",
       "warrantyUntil": "Garantie bis",
       "image": "Bild",
       "ramGb": "RAM (GB)",
@@ -493,7 +496,7 @@
       "labelCode": "Wählen Sie den Code des gedruckten QR-Aufklebers oder erzeugen Sie einen neuen, um ihn mit diesem Gerät zu verknüpfen."
     },
     "labels": {
-      "noLabel": "Kein Etikett zugewiesen",
+      "noLabel": "Freies Etikett wählen",
       "generateNew": "Neues Etikett generieren",
       "searchPool": "Etiketten suchen…",
       "emptyPool": "Keine freien Etiketten im Pool",

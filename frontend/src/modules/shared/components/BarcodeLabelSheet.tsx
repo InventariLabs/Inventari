@@ -45,6 +45,17 @@ function targetCount(target: BarcodeLabelTarget): number {
   return target.itemIds.length;
 }
 
+/** The products left out, by name; a mark when there are more than named. */
+function namesLeftOut(preview: {
+  withoutCode: number;
+  namesWithoutCode: string[];
+}): string {
+  const named = preview.namesWithoutCode.join(", ");
+  return preview.withoutCode > preview.namesWithoutCode.length
+    ? `${named}, …`
+    : named;
+}
+
 /** Copies of one label: a batch prints one per unit a run made. */
 const MAX_COPIES = 20;
 const MAX_BATCH_COPIES = 200;
@@ -235,6 +246,7 @@ export function BarcodeLabelSheet({
                 })
               : t("labels:productLabel.withoutCode", {
                   count: preview.withoutCode,
+                  names: namesLeftOut(preview),
                 })}
           </p>
         )}
@@ -256,8 +268,10 @@ export function BarcodeLabelSheet({
         </div>
       </SheetBody>
       <SheetFooter>
-        <SheetActions>
-          <Button variant="ghost" onClick={onClose}>
+        {/* One per line on a phone: side by side their words break. Closing
+            is the header's button there. */}
+        <SheetActions className="grid grid-cols-1 sm:flex">
+          <Button variant="ghost" onClick={onClose} className="max-sm:hidden">
             {t("common:actions.close")}
           </Button>
           <SendToPrinterButton

@@ -233,6 +233,7 @@
       "qty": "Verbrauchte Menge",
       "unitCost": "Preis",
       "lineCost": "Kosten",
+      "otherCosts": "Arbeitszeit und Fixkosten",
       "unknownLocation": "Unbekannter Lagerort",
       "qtyLabel": "Menge pro Charge",
       "yieldLabel": "Ertragsverlust %",
@@ -240,7 +241,7 @@
       "saveFailed": "Zeile konnte nicht aktualisiert werden",
       "shortLabel": "fehlt",
       "unmeasurableShort": "fehlt — mit der Bestandseinheit nicht vergleichbar",
-      "shortfall": "{{quantity}} nicht im Bestand erfasst — zu zählen",
+      "shortfall": "{{quantity}} mehr verbraucht, als im Bestand war — zählen, um den Bestand zu berichtigen",
       "estimated": "geplant {{amount}}",
       "priceEffect": "aus Preis {{amount}}",
       "qtyEffect": "aus Menge {{amount}}"
@@ -289,6 +290,12 @@
       "editReferencePrice": "Verkaufspreis bearbeiten",
       "referencePriceSaved": "Verkaufspreis gespeichert",
       "referencePriceSaveFailed": "Verkaufspreis konnte nicht gespeichert werden",
+      "shopPrice": "Ladenpreis",
+      "editShopPrice": "Ladenpreis bearbeiten",
+      "shopPriceSaved": "Ladenpreis gespeichert",
+      "shopPriceSaveFailed": "Ladenpreis konnte nicht gespeichert werden",
+      "salePriceHint": "Wofür Sie 1 {{unit}} verkaufen. Daraus wird die Marge berechnet.",
+      "shopPriceHint": "Was 1 {{unit}} im Laden kostet. Daraus wird die Ersparnis berechnet.",
       "kind": {
         "LABOR": "Arbeit",
         "PACKAGING": "Verpackung",
@@ -371,7 +378,7 @@
     "adding": "Hinzufügen…",
     "childPlaceholder": "Zutat suchen…",
     "treeToggle": "Formeln in Formeln",
-    "treeHint": "Zeigt eine Formel innerhalb einer anderen und lässt Sie eine Zutat unter eine andere verschieben. Nur nützlich, wenn eine Zutat eine eigene Formel hat.",
+    "treeHint": "Eine Formel kann in einer anderen stecken. Diese Ansicht zeigt, was in Zutaten steckt, die nach eigener Formel hergestellt werden, und wer eine Zutat auf eine andere zieht, verschiebt sie in die Formel dieser Zutat. Lohnt sich erst, wenn eine Zutat eine eigene Formel hat.",
     "childClear": "Leeren",
     "unitMustBeConvertible": "Zu {{unit}} passen nur die angebotenen Einheiten."
   },
@@ -521,7 +528,9 @@
     "estimateCostIncomplete_other": "Für {{count}} Zutaten dieser Schätzung ist kein Einkaufspreis hinterlegt.",
     "unitCostOverproduced": "Die letzte Charge hat mehr ergeben als geplant; diese Kosten sind auf eine Menge verteilt, für die die Zutaten nicht gewachsen sind.",
     "unitCostMissingPrices_one": "Kein Preis für 1 Zutat",
-    "unitCostMissingPrices_other": "Kein Preis für {{count}} Zutaten"
+    "unitCostMissingPrices_other": "Kein Preis für {{count}} Zutaten",
+    "unitCostMissingStockPrices_one": "Kein Preis am verbrauchten Bestand für 1 Zutat",
+    "unitCostMissingStockPrices_other": "Kein Preis am verbrauchten Bestand für {{count}} Zutaten"
   },
   "settings": {
     "title": "Produktionseinstellungen",

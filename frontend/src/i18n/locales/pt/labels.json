@@ -33,6 +33,7 @@
     "noLabels": "Nenhuma etiqueta ainda",
     "scans": "Leituras de etiquetas",
     "noLabelsSubtitle": "Gere etiquetas para começar a marcar seus produtos, equipamentos e locais.",
+    "noLabelsReadOnlySubtitle": "As etiquetas marcam produtos, equipamentos e locais.",
     "generateFirst": "Gerar as primeiras etiquetas",
     "itemInUse": "Produto em uso",
     "purposeInUse": "{{purpose}} em uso",
@@ -178,8 +179,8 @@
     "title": "Etiquetas de produtos",
     "details": "Lote e validade",
     "noDetails": "Os produtos escolhidos não têm lote nem validade, então não há nada a adicionar.",
-    "withoutCode_one": "{{count}} dos produtos escolhidos não tem código e ficou de fora. Gere um no formulário dele.",
-    "withoutCode_other": "{{count}} dos produtos escolhidos não têm código e ficaram de fora. Gere um no formulário de cada um.",
+    "withoutCode_one": "{{count}} dos produtos escolhidos não tem código e ficou de fora: {{names}}. Gere um no formulário dele.",
+    "withoutCode_other": "{{count}} dos produtos escolhidos não têm código e ficaram de fora: {{names}}. Gere um no formulário de cada um.",
     "previewAlt": "Visualização das etiquetas de produtos"
   },
   "batchLabel": {
@@ -201,6 +202,7 @@
   "openScanActions": "Abrir ações de leitura",
   "scanNotFound": "Etiqueta não encontrada",
   "scanNotFoundDesc": "Nenhuma etiqueta corresponde a este código. Tente outro código ou crie uma nova etiqueta.",
+  "scanNotFoundReadOnlyDesc": "Nenhuma etiqueta corresponde a este código. Tente outro código.",
   "statusAssigned": "Atribuída",
   "statusUnassigned": "Não atribuída",
   "viewPool": "Ver conjunto de etiquetas",

@@ -3,6 +3,7 @@ import { renderHook, act } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { toast } from "sonner";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
+import { signInWith } from "@/test/auth";
 import { useDocumentActions } from "../hooks/useDocumentActions";
 
 // Where Execute leads asks the picking session; these tests are about the
@@ -482,5 +483,69 @@ describe("useDocumentActions undo", () => {
     expect(options.action.label).toBe("Correct");
     act(() => options.action.onClick());
     expect(onOpenCorrection).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("useDocumentActions refusal for a missing approval workflow", () => {
+  const sentence = "Ask your administrator to set it up.";
+  const refusing = () => ({
+    mutate: vi.fn(
+      (_id: string, opts?: { onError?: (err: unknown) => void }) => {
+        opts?.onError?.({
+          isAxiosError: true,
+          response: {
+            data: {
+              detail: {
+                code: "DOCUMENTS_APPROVAL_WORKFLOW_MISSING",
+                message: sentence,
+              },
+            },
+          },
+        });
+      },
+    ),
+    isPending: false,
+  });
+
+  function confirmRefused() {
+    const { result } = renderHook(
+      () =>
+        useDocumentActions({
+          docId: "doc-1",
+          duplicateMutation: { mutateAsync: vi.fn() },
+          confirmMutation: refusing(),
+          postNowMutation: stubMutation(),
+          completeMutation: stubMutation(),
+          cancelMutation: stubMutation(),
+          deleteMutation: stubMutation(),
+          undoMutation: stubMutation(),
+        }),
+      { wrapper },
+    );
+    act(() => {
+      result.current.setConfirmAction("confirm");
+    });
+    act(() => {
+      result.current.handleAction();
+    });
+  }
+
+  it("leads an account that may add the workflow to the form", () => {
+    signInWith(["approvals:configure"]);
+    confirmRefused();
+
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.stringContaining("Create an approval workflow"),
+      {
+        action: expect.objectContaining({ label: "Create workflow" }),
+      },
+    );
+  });
+
+  it("keeps the server's sentence for anyone else", () => {
+    signInWith([]);
+    confirmRefused();
+
+    expect(toast.error).toHaveBeenCalledWith(sentence);
   });
 });

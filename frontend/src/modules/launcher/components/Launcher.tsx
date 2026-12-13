@@ -397,7 +397,7 @@ export default function Launcher() {
                             </span>
                           )}
                         </span>
-                        <span className="text-[10px] text-on-muted capitalize shrink-0">
+                        <span className="text-[10px] text-on-muted shrink-0">
                           {moduleName}
                         </span>
                       </Link>

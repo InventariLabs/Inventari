@@ -19,10 +19,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 
 from app.core.public_api import core_api
+from app.models.audit_log import AuditLog
 from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.models.uom import Uom
 from app.models.user import User
 from app.modules.maker.cost_breakdown import compute_breakdown
 from app.modules.maker.cost_rollup import compute_cost_rollup
@@ -186,8 +188,14 @@ def test_the_recipe_editor_types_a_price_and_the_line_reads_it_back(
     """
     from app.modules.maker.tests.integration.conftest import post_bom_line
 
+    mk_org.currency = 'EUR'
+    kilogram = db_session.scalars(
+        select(Uom).where(Uom.organization_id.is_(None), Uom.symbol == 'kg')
+    ).one()
     output = ProductTemplate(organization_id=mk_org.id, name='Soap')
-    ingredient = ProductTemplate(organization_id=mk_org.id, name='Lye')
+    ingredient = ProductTemplate(
+        organization_id=mk_org.id, name='Lye', uom_id=kilogram.id
+    )
     db_session.add_all([output, ingredient])
     db_session.commit()
     db_session.refresh(output)
@@ -228,6 +236,14 @@ def test_the_recipe_editor_types_a_price_and_the_line_reads_it_back(
         'product_template_id': str(ingredient.id),
         'unit_price': '8.25',
     }
+
+    journal = db_session.scalars(
+        select(AuditLog).where(AuditLog.target_id == ingredient.id)
+    ).one()
+    assert journal.snapshot is not None
+    # The journal says what the figure is in: money, and per what.
+    assert journal.snapshot['price_currency'] == mk_org.currency
+    assert journal.snapshot['price_unit'] == 'kg'
 
     detail = client.get(f'/api/v1/maker/recipes/{recipe_id}', headers=mk_auth_headers)
     assert detail.status_code == 200, detail.text

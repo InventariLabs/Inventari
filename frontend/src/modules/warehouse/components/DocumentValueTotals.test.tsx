@@ -64,6 +64,20 @@ describe("DocumentValueTotals", () => {
     expect(container.querySelector("dl")).not.toBeInTheDocument();
   });
 
+  it("does not point at totals it does not show", () => {
+    const doc = makeDoc({
+      status: "COMPLETED",
+      lines: [{ unit_price: null }] as WarehouseDocument["lines"],
+    });
+    doc.total_net = null;
+    doc.total_gross = null;
+    render(<DocumentValueTotals document={doc} />);
+
+    expect(screen.getByText(/Lines with no price/)).not.toHaveTextContent(
+      /totals/i,
+    );
+  });
+
   it("renders nothing for a transfer, whatever its totals hold", () => {
     // A move between shelves changes where the goods stand, not what they
     // are worth; its form asks for no price, so no card quotes one back.

@@ -10,7 +10,10 @@
     "templates": "Modèles",
     "settings": "Paramètres",
     "pricelist": "Prix fournisseurs",
-    "reorderRules": "Règles de réapprovisionnement"
+    "reorderRules": "Règles de réapprovisionnement",
+    "purchaseOrdersShort": "Commandes",
+    "pricelistShort": "Prix fournisseurs",
+    "reorderRulesShort": "Réappro"
   },
   "createOrder": "Créer la commande",
   "guardName": "Le formulaire de commande",

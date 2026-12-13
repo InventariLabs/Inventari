@@ -481,6 +481,19 @@ describe("DocumentsTodoPage", () => {
     expect(screen.getByText("Ann")).toBeInTheDocument();
   });
 
+  it("lets a long holder's name read whole without squeezing the sentence", () => {
+    // jsdom has no layout, so the classes are what is checkable here.
+    answer(queue([task({ assignee_id: "user-ann", assignee_name: "Ann" })]));
+    render(<DocumentsTodoPage />);
+
+    const select = screen.getByRole("combobox", { name: /Give to someone/ });
+    expect(select.parentElement?.parentElement).toHaveClass("sm:max-w-96");
+    const sentence = screen
+      .getByTestId("work-item")
+      .querySelector(".flex-1.min-w-0");
+    expect(sentence).toHaveClass("basis-56");
+  });
+
   it("leaves the task with nobody when a desktop opens it", async () => {
     answer(queue([task({ assignee_id: null })]));
     render(<DocumentsTodoPage />);

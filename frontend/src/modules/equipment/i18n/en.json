@@ -323,6 +323,8 @@
     "confirm_retire": "Retire this asset?",
     "confirm_retire_named": "Retire {{name}}?",
     "confirm_retire_msg": "The asset will be marked as retired and remain in the register. Its status changes to Retired.",
+    "confirm_restore": "Restore this asset?",
+    "confirm_restore_named": "Restore {{name}}?",
     "confirm_restore_msg": "The asset will be returned to your active assets list.",
     "cannot_retire_deployed": "Cannot retire — return the asset first",
     "cannot_retire_deployed_holder": "Cannot retire — return the asset first",
@@ -473,6 +475,7 @@
       "model": "Model",
       "purchaseDate": "Purchase Date",
       "purchasePrice": "Purchase Price",
+      "purchasePriceCurrencyHint": "The saved price is in {{stored}}. A price entered here is saved in {{current}} — amounts are not converted.",
       "warrantyUntil": "Warranty Until",
       "image": "Image",
       "ramGb": "RAM (GB)",
@@ -493,7 +496,7 @@
       "labelCode": "Pick the code printed on the QR sticker, or generate a new one, to link it to this asset."
     },
     "labels": {
-      "noLabel": "No label assigned",
+      "noLabel": "Choose a free label",
       "generateNew": "Generate new label",
       "searchPool": "Search labels…",
       "emptyPool": "No free labels in pool",

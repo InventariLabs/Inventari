@@ -86,6 +86,28 @@ describe("DocumentDetailPage.confirmDialogMessage", () => {
     expect(message).toMatch(/refused/i);
   });
 
+  it.each(["confirm", "postNow"] as const)(
+    "tells an account that may add the workflow to add it, on %s",
+    (action) => {
+      const message = confirmDialogMessage(
+        action,
+        doc,
+        {
+          required: true,
+          workflowConfigured: false,
+          canConfigureApprovals: true,
+          hasThreshold: false,
+          approvalsEnabled: true,
+        },
+        t,
+      );
+
+      expect(message).not.toMatch(/administrator/i);
+      expect(message).toMatch(/create an approval workflow/i);
+      expect(message).toMatch(/refused/i);
+    },
+  );
+
   it("the one-step press with approval required and a workflow still promises the queue", () => {
     const message = confirmDialogMessage(
       "postNow",

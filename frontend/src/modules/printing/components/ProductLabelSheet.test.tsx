@@ -76,6 +76,7 @@ describe("ProductLabelSheet", () => {
           headers: {
             "Content-Type": "image/png",
             "X-Labels-Without-Code": "1",
+            "X-Labels-Without-Code-Names": '["\\u015aruby, luzem"]',
           },
         });
       }),
@@ -103,7 +104,9 @@ describe("ProductLabelSheet", () => {
       details: true,
     });
     expect(
-      screen.getByText(/1 of the chosen products has no code/),
+      screen.getByText(
+        /1 of the chosen products has no code and is left out: Śruby, luzem\./,
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Download 1 label" }),

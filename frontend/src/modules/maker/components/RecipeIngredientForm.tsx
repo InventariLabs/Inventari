@@ -64,13 +64,10 @@ export function RecipeIngredientForm({
     t("composition.ingredientGuard"),
   );
 
-  // Follow the picked product's own unit of measure — the common case is
-  // "count this ingredient the way the ingredient is counted". A product the
-  // catalogue has no unit for leaves the picker empty on purpose: the server
-  // refuses a line whose unit cannot be read as the ingredient's stock unit,
-  // so offering a unit nobody has chosen yet would be offering the refusal.
+  // The unit is the person's to name, for every product: preset to the stock
+  // unit, a "400" meant as grams is saved as 400 packs or kilograms.
   useEffect(() => {
-    setUomId(child?.uom_id ?? "");
+    setUomId("");
   }, [child]);
 
   const selectedUom = uoms.find((u) => u.id === uomId);

@@ -691,6 +691,9 @@
         "shelf_life_days_after": "Haltbarkeit nachher (Tage)",
         "typed_unit_price_before": "Eingetragener Preis vorher",
         "typed_unit_price_after": "Eingetragener Preis nachher",
+        "quantity_unit": "Einheit",
+        "price_unit": "Preis je",
+        "price_currency": "Preiswährung",
         "done_on": "Erledigt am",
         "make_fresh": "Immer frisch herstellen",
         "material_cost": "Kosten der entnommenen Materialien",
@@ -1266,7 +1269,7 @@
     "deactivateConfirmTitle": "{{name}} abschalten?",
     "declaredPrefix": "angegeben:",
     "degraded": "Eingeschränkt",
-    "degradedHint": "Läuft ohne etwas, das es braucht; ein Teil bleibt unerreichbar, bis das eingerichtet ist.",
+    "degradedHint": "Ein Teil davon konnte nicht starten, daher funktioniert nicht alles. Der Grund steht im Serverprotokoll.",
     "filterActive": "Aktiv",
     "filterAll": "Alle",
     "filterAvailable": "Verfügbar",
@@ -1369,7 +1372,7 @@
     "sessionEndedReadUnsaved": "Ihre Sitzung ist abgelaufen, daher wurde Ihre Eingabe auf diesem Bildschirm nicht behalten. Melden Sie sich erneut an und beginnen Sie von vorn.",
     "imageFormatUnsupported": "Dieses Bildformat wird nicht unterstützt. Verwenden Sie ein JPG-, PNG-, GIF- oder WebP-Bild.",
     "modulesUnavailableTitle": "Die Modulliste konnte nicht gelesen werden",
-    "modulesUnavailableBody": "Die Liste der aktivierten Module Ihrer Organisation konnte nicht gelesen werden, daher lassen sich die Arbeitsbereiche nicht benennen. Nichts ist verloren — versuchen Sie es gleich noch einmal; bleibt der Fehler, wenden Sie sich an die Administration dieser Installation.",
+    "modulesUnavailableBody": "Deshalb lassen sich die Module Ihrer Organisation gerade nicht anzeigen. Nichts ist verloren — versuchen Sie es gleich noch einmal; bleibt der Fehler, wenden Sie sich an die Administration dieser Installation.",
     "modulesNotLoadedTitle": "Ein Teil der Anwendung wurde nicht geladen",
     "modulesNotLoadedBody": "Ein von Ihrer Organisation genutztes Modul konnte nicht geladen werden, meist direkt nach einem Update. Nichts ist verloren — laden Sie die Seite neu; bleibt der Fehler, wenden Sie sich an die Administration dieser Installation."
   },
@@ -1586,7 +1589,8 @@
     "unit": "Gekaufte Einheit",
     "rate": "= {{price}} / {{unit}}",
     "perUnit": "{{price}} / {{unit}}",
-    "amountInvalid": "Geben Sie eine Menge über null ein"
+    "amountInvalid": "Geben Sie eine Menge über null ein",
+    "chooseUnit": "Wählen Sie die Einheit der Menge."
   },
   "shoppingOverlap": {
     "toast": "Steht schon auf einer anderen offenen Liste: {{where}}",

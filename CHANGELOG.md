@@ -43,7 +43,10 @@ says what the release does rather than what changed since them.
   fits no single product says so and waits for you. Nothing is saved until you
   save the order.
 - For a module: `app.core.module_sdk` exports `require_any_permission`, for a
-  route that more than one grant opens.
+  route that more than one grant opens. A settings field may be `nullable`, so
+  an empty value is an answer of its own (the form saves null instead of
+  refusing the box), and `define_module(on_upgrade_async_hook=...)` runs a
+  per-organization settings migration without a `BaseModule` subclass.
 
 ### Fixed
 
@@ -59,6 +62,35 @@ says what the release does rather than what changed since them.
   reversal was refused; Polish history sentences leave product names as they
   are catalogued; and phone packing and receiving no longer cut names or the
   scan prompt.
+- A list opened from a field, such as the one for moving a product, is titled
+  after the field instead of a bare "Select…".
+- Closing a stock take over its tolerance or cap says how many of the listed
+  quantities it did not name.
+- The put-away rule editor no longer offers a receiving area or the quarantine
+  as a target, drops an old refusal once the form changes, sets its buttons
+  side by side on a phone and names its conditions in plain words.
+- The add, edit and batch forms of equipment name Screen Size, Resolution,
+  Phone Number, IP Address, MAC Address, Rack Position and Status in your
+  language, restoring an archived asset asks a question, and the Assignments
+  tab shows a return note whole.
+- The issue and move screens drop a refusal once the list or a place changes,
+  and a closed period no longer asks them to change a date they do not have.
+- A document with no totals no longer speaks of "these totals", the period list
+  in Polish no longer assumes who closed a month was a man, the person assigned
+  to a task on Start reads whole, and a missing rejection reason no longer
+  pushes its buttons out of line.
+- Settings, API keys and webhooks: an audit log entry made with an API key
+  names the key by the name it was given, also after the key is revoked
+  (`meta_data.actor.key_name`; entries written earlier keep the prefix
+  alone); the webhook form offers events by their description, in one scroll
+  with the rest of the form, and can generate the signing secret; the new-key
+  form keeps its title and a close button in view; on a phone the button that
+  creates a key says so in words; the key texts speak of what you choose; an
+  empty webhooks page has one filled button; and the AI connections page no
+  longer speaks of a pool.
+- Receiving goods flags every missing field and the empty list in one press:
+  the supplier and the destination are marked together, and the sheet says it
+  has no lines, as issuing and moving goods already do.
 - Products: totals under the product list keep their grams and millilitres
   (5.17 kg, not 5.2 kg); the *Low* badge no longer pushes a quantity out of
   its column; the archived product's page names it; *Recently visited* says
@@ -133,8 +165,21 @@ says what the release does rather than what changed since them.
   planned; the batch record calls the estimate what the batch's page calls it;
   the new batch sheet says once what is still missing, and its search hint
   fits a phone; "View item" on a finished batch opens the product's own page.
+- Production, amounts and prices: an ingredient's unit is no longer filled in
+  from the product's stock unit, on the recipe page, on a new recipe or in a
+  new ingredient price, so a "400" meant as grams is not saved as 400 kg. The
+  plan offers *New batch* also when the week holds one; the typed price on the
+  cost tab says what it is for, and is a shop price where savings are counted;
+  and the audit log gives quantities their units and a typed price its
+  currency (entries already written keep their bare numbers).
 - An empty approval queue's "Go to documents" opens the documents list instead
   of the history of movements, so the way out lands where its label says.
+- The over-receipt ceiling in the warehouse configuration now reads 0 the way
+  the tolerance does: no surplus at all, permission or not. It used to mean
+  the opposite — no ceiling, an unlimited surplus — so a person who typed 0 to
+  forbid over-receipt silently allowed any amount. An empty field now means no
+  ceiling, and a saved 0 is carried over as that empty value, so an
+  organization that never set a limit keeps receiving as before.
 - Opening a product from a recipe line whose last stock has been removed no
   longer claims it still sits somewhere: the sheet says nothing of it is on
   hand, and its link opens the list's used-up records instead of a search that
@@ -180,6 +225,11 @@ says what the release does rather than what changed since them.
   refusal names the two steps that make the transfer possible.
 - Sample data no longer gives a person's check-out a location, so the handover
   protocol names the person and keeps the receiving signature.
+- The warehouse register no longer adds receipts and issues into one net, tax
+  and gross figure. When every type is shown, each money card states what came
+  in and what went out — with the write-offs marked in the issues line — and a
+  chosen type keeps its single figure. The three money figures share one
+  colour, so none stands out.
 - The small Net, Tax and Gross labels on the warehouse register's grouped
   cards are dark enough to read on a phone.
 - On a phone: a finishing dialog keeps the box that enables its button on
@@ -273,6 +323,11 @@ says what the release does rather than what changed since them.
   it was written in; the product sheet says which currency that is, and a
   price entered again is saved in the organization's current currency. The
   currency warning in Settings says what happens to priced products.
+- An asset's price kept in a currency other than the organization's is no
+  longer labelled with the organization's currency in the edit form. The
+  field names neither currency, and a note says which currency the saved
+  amount is in and that a price entered again is saved in the organization's
+  current currency.
 - A form in a sheet or dialog no longer throws away what you typed when you
   press Escape, tap beside it or press close: it asks first, and an untouched
   form still closes at once. This covers a role's permissions and the new-role
@@ -508,6 +563,30 @@ says what the release does rather than what changed since them.
   register's clear button stays beside the count on a phone.
 - Production: a quantity and its unit stay on one line in the finish dialog,
   and the quantity box names the unit once.
+- "Add to meal plan" offers only plans that have not ended, starts on the one
+  running today and writes the chosen plan's name in full; two unnamed plans
+  for the same days are numbered apart. The merge action for recipe tags
+  waits for a second tag, the empty colour circle is visible, and a colour
+  that could not be saved says so.
+- A logo file that is not a picture is refused by naming the accepted types.
+  When the list of modules cannot be read, the top bar and account menu stay
+  on screen and the message no longer speaks of workspaces.
+- Polish e-mails and notifications no longer address everyone as a man; the
+  Warehouse tile's description is shorter and shown whole; the stock
+  reconciliation is explained in everyday words; receiving on a phone lines
+  up the quantity box with its buttons; and a read-only account's History no
+  longer tells it to correct an entry or to close a month.
+- An account that may set up approvals is no longer told to ask its
+  administrator when a document has nobody to approve it: the notice, the
+  confirmation and the refusal lead it to the new workflow form.
+- A session ended by the server now says so on the sign-in screen.
+- A stock-take adjustment or a correction in the history states the
+  difference it wrote, product by product for those it names, and a closed
+  production run lists its labour and fixed costs under the ingredients, so
+  the lines add up to the total.
+- The warning on a partly started module says that a part did not start and
+  that the server log says why. "Recently visited" spells module names as the
+  rest of the screen does, and a few Polish texts read correctly.
 
 ### Added
 
@@ -701,6 +780,19 @@ says what the release does rather than what changed since them.
   The bars of "My locations" and "Fleet by category" stop at a readable
   length with the count right beside them, instead of running across the whole
   card with the number at the far edge.
+- Labels and templates: a refused label delete keeps the question open with
+  the reason; the barcode sheet names the products it left out for want of a
+  code, its buttons no longer break their words on a phone, and a printed name
+  keeps a figure with its unit ("10 W"); the scan page of a label no longer
+  scrolls on a phone and prints no placeholder for a missing brand; a long
+  product name fits the attach-label list, and the free-label field asks for a
+  label. A read-only account gets no product checkboxes and is not told to
+  generate, create or copy. Volumes are labelled as volumes, the copies
+  suggestion reads in your language, two more template placeholders are
+  described, and the Purchase Orders bottom tabs fit a phone.
+- The shopping list card on the overview keeps its progress bar to the same
+  readable length, with the count right beside it instead of at the card's
+  far edge.
 
 ## v0.14.0 - 2026-12-09
 

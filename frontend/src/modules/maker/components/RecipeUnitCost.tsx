@@ -95,7 +95,11 @@ export function RecipeUnitCost({
         }`}
         data-testid="maker-recipe-unit-cost-missing"
       >
-        {t("catalog.unitCostMissingPrices", { count: missing })}
+        {/* After a run the gap is in the stock it took, whatever prices are
+            typed in the recipe since; an estimate reads those too. */}
+        {recipe.unit_cost != null
+          ? t("catalog.unitCostMissingStockPrices", { count: missing })
+          : t("catalog.unitCostMissingPrices", { count: missing })}
       </span>
     ) : null;
 

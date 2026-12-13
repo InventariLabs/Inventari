@@ -2,7 +2,7 @@
   "title": "Dokumenty",
   "launcher": {
     "title": "Magazyn",
-    "description": "Aparatem telefonu lub skanerem przyjmuj, wydawaj, przenoś i licz towar; numerowane dokumenty powstają w tle — z regułami rozmieszczania."
+    "description": "Aparatem telefonu przyjmuj, wydawaj, przenoś i licz towar"
   },
   "subtitle": "Przyjęcia, wydania, przesunięcia i rejestr",
   "searchPlaceholder": "Szukaj po numerze, referencji, kontrahencie…",
@@ -244,6 +244,8 @@
     "approvalPendingHint": "Oczekuje na aprobatę — realizacja zablokowana do rozstrzygnięcia zgłoszenia.",
     "approvalRequiredHint": "Wymagana jest akceptacja, a wniosek nie jest otwarty — najpierw poproś o akceptację.",
     "approvalNoWorkflowHint": "Ten dokument wymaga akceptacji, ale nikt jeszcze nie może jej udzielić. Poproś o to administratora.",
+    "approvalNoWorkflowAdminHint": "Ten dokument wymaga akceptacji, ale nikt jeszcze nie może jej udzielić. Utwórz przepływ akceptacji dla dokumentów.",
+    "createApprovalWorkflow": "Utwórz przepływ",
     "postNowReceive": "Przyjmij na stan",
     "postNowIssue": "Wydaj",
     "postNowMove": "Przenieś",
@@ -276,6 +278,7 @@
     "confirmMessageApproval": "Potwierdzenie wyśle dokument do kolejki akceptacji. Kontynuować?",
     "confirmMessageConditional": "To oznaczy dokument jako gotowy do realizacji magazynowej — chyba że próg akceptacji w Twojej organizacji wyśle go najpierw do kolejki akceptacji. Kontynuować?",
     "confirmMessageNoWorkflow": "Ten dokument wymaga akceptacji, ale nikt jeszcze nie może jej udzielić, więc potwierdzenie zostanie odrzucone. Poproś o to administratora.",
+    "confirmMessageNoWorkflowAdmin": "Ten dokument wymaga akceptacji, ale nikt jeszcze nie może jej udzielić, więc potwierdzenie zostanie odrzucone. Najpierw utwórz przepływ akceptacji dla dokumentów.",
     "requestApprovalMessage": "Prośba cofnie ten dokument do stanu oczekiwania na akceptację i zostanie w nim, dopóki ktoś jej nie udzieli.",
     "confirmMessageDeadEndNamed": "Ten dokument wymaga akceptacji, ale nikt nie mógłby jej rozstrzygnąć: etap „{{stage}}” wskazuje akceptantów, którzy nie mają dostępu do akceptacji. Potwierdzenie i tak go tam skieruje, a będzie czekał, dopóki wniosek nie zostanie wycofany albo te osoby nie dostaną dostępu. Kontynuować?",
     "confirmMessageDeadEndNoApprover": "Ten dokument wymaga akceptacji, ale nikt nie mógłby jej rozstrzygnąć: etap „{{stage}}” jest otwarty dla każdego z uprawnieniem akceptowania, a nikt w tej organizacji go nie ma. Potwierdzenie i tak go tam skieruje, a będzie czekał, dopóki wniosek nie zostanie wycofany albo ktoś nie dostanie tego uprawnienia. Kontynuować?",
@@ -720,7 +723,7 @@
     "plannedReceiving": "→ {{location}} · strefa przyjęć, rozłożenie później"
   },
   "value": {
-    "unpricedLines": "Pozycje bez ceny są poza tymi sumami i nie mają zapisanego kosztu.",
+    "unpricedLines": "Pozycje bez ceny nie mają wartości ani zapisanego kosztu.",
     "totalsTitle": "Podsumowanie wartości",
     "totalNet": "Razem netto",
     "totalTax": "Razem VAT",
@@ -847,9 +850,9 @@
     "current": "Bieżący",
     "notStarted": "Jeszcze się nie zaczął",
     "reopenedBadge": "Odblokowany",
-    "closedTrace": "Zamknął {{user}} — {{date}}",
+    "closedTrace": "Zamknięcie: {{user}} — {{date}}",
     "closedTraceAnon": "Zamknięty {{date}}",
-    "reopenedTrace": "Odblokował {{user}} — {{date}}",
+    "reopenedTrace": "Odblokowanie: {{user}} — {{date}}",
     "reopenedTraceAnon": "Odblokowany {{date}}",
     "closeAria": "Zamknij {{month}} {{year}}",
     "reopenAria": "Odblokuj {{month}} {{year}}",
@@ -929,7 +932,10 @@
     "totalDocuments": "Dokumenty",
     "totalNet": "Netto",
     "totalNetWithScrap": "Netto, z odpisami",
-    "summaryMixedTypes": "Netto i Brutto sumują wszystkie typy dokumentów w zakresie: przyjęcia, wydania i zwroty dodają się do sumy.",
+    "directionIn": "Przyjęcia",
+    "directionOut": "Wydania",
+    "directionOutWithScrap": "Wydania, z odpisami",
+    "directionOther": "Inne",
     "totalTax": "VAT",
     "totalGross": "Brutto",
     "groupSum": "Suma grupy",
@@ -1093,7 +1099,8 @@
     "title": "Szablony dokumentów",
     "subtitle": "Zarządzaj szablonami PDF dla dokumentów magazynowych",
     "confirm_delete": "Usunąć szablon „{{name}}”?",
-    "empty": "Dokumenty PDF drukują się z jednego z czterech wbudowanych układów — Układ standardowy, Układ PZ (PL), List pakowy albo Lista kompletacji. Skopiuj go, aby zmienić ich wygląd, albo napisz własny od zera.",
+    "empty": "Dokumenty PDF drukują się z jednego z czterech wbudowanych układów — Układ standardowy, Układ PZ (PL), List pakowy albo Lista kompletacji. Skopiuj je, aby zmienić ich wygląd, albo napisz własny układ od zera.",
+    "emptyReadOnly": "Dokumenty PDF drukują się z jednego z czterech wbudowanych układów — Układ standardowy, Układ PZ (PL), List pakowy albo Lista kompletacji.",
     "type_standard": "Standard",
     "type_pl_pz": "PL PZ (Polski)",
     "type_packing_slip": "List pakowy",
@@ -1121,6 +1128,7 @@
         "lines": "Pozycje, do {% for line in document.lines %} — każda ma name, quantity, done_quantity, uom i kolumny wartości"
       },
       "documents": "Tylko lista kompletacji: wydania na arkuszu — numer i jego kod Code128 (code128_img, code128_width_mm, code128_height_mm)",
+      "is_adjustment": "Prawda dla dokumentu, którym księguje się różnice z inwentaryzacji",
       "is_correction": "Prawda, gdy dokument jest korektą",
       "is_external": "Prawda dla dokumentów z kontrahentem (IN, PZ, OUT, WZ)",
       "is_external_in": "Prawda dla przyjęć (IN, PZ)",
@@ -1163,6 +1171,7 @@
       "target_location": "Nazwa miejsca docelowego (pusta przy wydaniach)",
       "tax_by_rate": "Netto, podatek i brutto pogrupowane według stawki podatku — [{rate, net, tax, gross}], od najwyższej stawki; puste, gdy podatek nie jest drukowany",
       "total_done": "Suma zrealizowanych ilości ze wszystkich pozycji",
+      "total_ordered": "Suma ilości zamówionych w pozycjach, które wskazują zamówienie; 0, gdy żadna go nie wskazuje",
       "total_expected": "Suma oczekiwanych ilości ze wszystkich pozycji",
       "totals_by_unit": "Sumy ilości według jednostki — [{symbol, expected, done}] — po jednej na jednostkę; ilości w różnych jednostkach nie mają wspólnej sumy, więc układ drukujący sumę drukuje te"
     }
@@ -1193,7 +1202,7 @@
     },
     "placeholders": {
       "product_template": "Opcjonalnie — wybierz produkt",
-      "category": "Opcjonalne — wybierz kategorię",
+      "category": "Opcjonalnie — wybierz kategorię",
       "context_tag": "Opcjonalnie — wybierz grupę kategorii",
       "location_type": "Opcjonalnie — wybierz typ",
       "target_location": "Wybierz miejsce docelowe"
@@ -1243,9 +1252,9 @@
     },
     "errors": {
       "target_required": "Miejsce docelowe jest wymagane",
-      "match_key_required": "Wymagany jest co najmniej jeden klucz dopasowania",
+      "match_key_required": "Wymagany jest co najmniej jeden warunek dopasowania",
       "priority_invalid": "Priorytet musi być liczbą nieujemną",
-      "save_failed": "Nie udało się zapisać reguły putaway"
+      "save_failed": "Nie udało się zapisać reguły rozmieszczania"
     },
     "capacity": {
       "holdsAt": "{{location}} mieści do {{max}} tego produktu",
@@ -1460,7 +1469,7 @@
       },
       "back": "Wróć",
       "savesAsYouGo": "Zapisuje się na bieżąco",
-      "title": "Dostawa od {{partner}}",
+      "title": "Dostawa: {{partner}}",
       "progress_one": "{{count}} z {{total}}",
       "progress_few": "{{count}} z {{total}}",
       "progress_many": "{{count}} z {{total}}",
@@ -1768,7 +1777,7 @@
     "overReceiptTolerance": "Tolerancja nadwyżki przy przyjęciu (%)",
     "overReceiptToleranceDescription": "O ile ponad oczekiwaną ilość — lub ponad to, co zostało na pozycji zamówienia — można przyjąć bez uprawnienia do przyjęć ponad tolerancję. 0 oznacza brak tolerancji: każda nadwyżka wymaga uprawnienia.",
     "overReceiptCeiling": "Górny limit nadwyżki przy przyjęciu (%)",
-    "overReceiptCeilingDescription": "O ile ponad tę samą ilość nikt nie może przyjąć, nawet osoba z uprawnieniem do przyjęć ponad tolerancję. 0 oznacza brak limitu. Ustawiony limit nie może być niższy niż tolerancja.",
+    "overReceiptCeilingDescription": "O ile ponad tę samą ilość nikt nie może przyjąć, nawet osoba z uprawnieniem do przyjęć ponad tolerancję. 0 oznacza brak nadwyżki: nikt nie może przyjąć ponad oczekiwaną ilość. Puste pole oznacza brak limitu. Ustawiony limit nie może być niższy niż tolerancja.",
     "scanSessionIdleMinutes": "Zwolnij nieużywaną sesję skanowania po (minutach)",
     "scanSessionIdleMinutesDescription": "Sesja kompletacji lub przyjęcia, w której nikt nie skanował przez ten czas, przestaje blokować dokument: zeskanowane ilości zostają, a każdy może ją kontynuować albo zakończyć dokument.",
     "moduleTitle": "Konfiguracja",
@@ -2008,10 +2017,10 @@
     "items_few": "{{count}} pozycje",
     "items_many": "{{count}} pozycji",
     "items_other": "{{count}} pozycji",
-    "andOthers_one": "i {{count}} inną",
-    "andOthers_few": "i {{count}} inne",
-    "andOthers_many": "i {{count}} innych",
-    "andOthers_other": "i {{count}} innych",
+    "andOthers_one": "i jeszcze {{count}}",
+    "andOthers_few": "i jeszcze {{count}}",
+    "andOthers_many": "i jeszcze {{count}}",
+    "andOthers_other": "i jeszcze {{count}}",
     "planned": "{{type}}: {{what}}",
     "correctedBy": "{{name}} o {{amount}}",
     "sentence": {
@@ -2035,6 +2044,10 @@
       "register": {
         "title": "Rejestr dokumentów",
         "hint": "Zestawienie za okres z sumami, do CSV"
+      },
+      "closedMonths": {
+        "title": "Zamknięte miesiące",
+        "hint": "Miesiące, których wpisów nikt już nie zmieni"
       },
       "closeMonth": {
         "title": "Zamknij miesiąc",

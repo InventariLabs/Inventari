@@ -106,7 +106,8 @@ export default function WebhooksPage() {
           {isAdmin && (
             <Button
               data-testid="webhooks-add-btn"
-              variant="primary"
+              // Outline: the header's button is the view's one filled action.
+              variant="outline"
               className="mt-5"
               onClick={() => setModal({ type: "create" })}
               leftIcon={<Plus size={16} />}

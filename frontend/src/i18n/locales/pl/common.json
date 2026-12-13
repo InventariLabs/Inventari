@@ -693,6 +693,9 @@
         "shelf_life_days_after": "Okres przydatności po (dni)",
         "typed_unit_price_before": "Cena wpisana przed",
         "typed_unit_price_after": "Cena wpisana po",
+        "quantity_unit": "Jednostka",
+        "price_unit": "Cena za",
+        "price_currency": "Waluta ceny",
         "done_on": "Wykonano dnia",
         "make_fresh": "Zawsze rób świeże",
         "material_cost": "Koszt pobranych materiałów",
@@ -1340,7 +1343,7 @@
     "deactivateConfirmTitle": "Wyłączyć moduł {{name}}?",
     "declaredPrefix": "deklarowane:",
     "degraded": "Ograniczony",
-    "degradedHint": "Działa bez czegoś, czego potrzebuje, więc część zostaje niedostępna, dopóki tego nie skonfigurujesz.",
+    "degradedHint": "Część tego modułu nie uruchomiła się, więc nie wszystko w nim działa. Przyczyna jest zapisana w dzienniku serwera.",
     "filterActive": "Aktywne",
     "filterAll": "Wszystkie",
     "filterAvailable": "Dostępne",
@@ -1451,7 +1454,7 @@
     "sessionEndedReadUnsaved": "Twoja sesja się skończyła, więc to, co wpisano na tym ekranie, nie zostało zachowane. Zaloguj się ponownie i zacznij od początku.",
     "imageFormatUnsupported": "Ten format zdjęcia nie jest obsługiwany. Użyj zdjęcia JPG, PNG, GIF lub WebP.",
     "modulesUnavailableTitle": "Nie udało się odczytać listy modułów",
-    "modulesUnavailableBody": "Nie udało się odczytać listy modułów włączonych w tej organizacji, więc nie da się nazwać obszarów roboczych. Nic nie przepadło — spróbuj ponownie za chwilę, a jeśli błąd się powtarza, zgłoś to administratorowi instalacji.",
+    "modulesUnavailableBody": "Dlatego nie można teraz pokazać modułów tej organizacji. Nic nie przepadło — spróbuj ponownie za chwilę, a jeśli błąd się powtarza, zgłoś to administratorowi instalacji.",
     "modulesNotLoadedTitle": "Część aplikacji nie załadowała się",
     "modulesNotLoadedBody": "Nie udało się załadować modułu używanego w tej organizacji — zwykle zdarza się to tuż po aktualizacji. Nic nie przepadło — odśwież stronę; jeśli błąd się powtarza, zgłoś to administratorowi instalacji."
   },
@@ -1682,7 +1685,8 @@
     "unit": "Jednostka zakupu",
     "rate": "= {{price}} / {{unit}}",
     "perUnit": "{{price}} / {{unit}}",
-    "amountInvalid": "Podaj ilość większą od zera"
+    "amountInvalid": "Podaj ilość większą od zera",
+    "chooseUnit": "Wybierz jednostkę tej ilości."
   },
   "shoppingOverlap": {
     "toast": "To już jest na innej otwartej liście: {{where}}",

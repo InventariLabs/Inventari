@@ -297,6 +297,10 @@ export type RegisterDocumentRow = components["schemas"]["RegisterDocumentRow"];
 export type RegisterCurrencyTotal =
   components["schemas"]["RegisterCurrencyTotal"];
 
+/** One side of the window's money: what came in, what went out, or other. */
+export type RegisterDirectionTotal =
+  components["schemas"]["RegisterDirectionTotal"];
+
 export type RegisterGroup = components["schemas"]["RegisterGroup"];
 
 /** One page of one group's documents. */

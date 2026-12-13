@@ -349,6 +349,8 @@
     "restored": "Actif restauré",
     "status_changed": "Statut modifié en {{status}}",
     "status_change_failed": "Échec du changement de statut",
+    "confirm_restore": "Restaurer cet actif ?",
+    "confirm_restore_named": "Restaurer {{name}} ?",
     "confirm_restore_msg": "L'actif sera réintégré dans votre liste d'actifs.",
     "confirm_archive": "Archiver cet actif ?",
     "confirm_archive_msg": "L’actif sera déplacé vers l’archive et masqué de la liste. Vous pourrez le restaurer plus tard.",
@@ -480,6 +482,7 @@
       "model": "Modèle",
       "purchaseDate": "Date d'achat",
       "purchasePrice": "Prix d'achat",
+      "purchasePriceCurrencyHint": "Le prix enregistré est en {{stored}}. Un prix saisi ici est enregistré en {{current}} — les montants ne sont pas convertis.",
       "warrantyUntil": "Garantie jusqu'au",
       "image": "Image",
       "ramGb": "RAM (Go)",
@@ -500,7 +503,7 @@
       "labelCode": "Choisissez le code de l'autocollant QR imprimé ou générez-en un nouveau pour le lier à cet actif."
     },
     "labels": {
-      "noLabel": "Aucune étiquette attribuée",
+      "noLabel": "Choisir une étiquette libre",
       "generateNew": "Générer une nouvelle étiquette",
       "searchPool": "Rechercher des étiquettes…",
       "emptyPool": "Aucune étiquette libre dans le pool",

@@ -10,7 +10,10 @@
     "templates": "Plantillas",
     "settings": "Configuración",
     "pricelist": "Precios de proveedores",
-    "reorderRules": "Reglas de reposición"
+    "reorderRules": "Reglas de reposición",
+    "purchaseOrdersShort": "Órdenes",
+    "pricelistShort": "Precios",
+    "reorderRulesShort": "Reposición"
   },
   "createOrder": "Crear pedido",
   "guardName": "El formulario de pedido",

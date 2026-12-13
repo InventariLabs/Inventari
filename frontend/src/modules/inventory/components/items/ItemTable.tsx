@@ -145,7 +145,7 @@ export default memo(function ItemTable({
   // columns leave over, which is what `fr` did.
   const columnWidths = useMemo(() => {
     const specs: string[] = [
-      "3rem",
+      ...(canWrite ? ["3rem"] : []),
       "2fr",
       ...extraBeforeName.map((c) => c.width ?? "1fr"),
       "1fr",
@@ -163,7 +163,13 @@ export default memo(function ItemTable({
       if (fr === null) return s;
       return `${((fr / frTotal) * 100).toFixed(2)}%`;
     });
-  }, [extraBeforeName, extraBeforeActions, showFreezeDate, showExpiryDate]);
+  }, [
+    canWrite,
+    extraBeforeName,
+    extraBeforeActions,
+    showFreezeDate,
+    showExpiryDate,
+  ]);
 
   /** A column's sort state, and the press that orders the list by it: the
    *  column already in charge turns round, another one starts ascending. */
@@ -264,18 +270,20 @@ export default memo(function ItemTable({
         </colgroup>
         <thead>
           <tr>
-            <Th className={headerCellClass}>
-              <Checkbox
-                checked={allSelected}
-                onChange={() =>
-                  onSelectAll(allSelected ? [] : items.map((i) => i.id))
-                }
-                className="w-4 h-4 text-accent-600 focus:ring-accent-500"
-                aria-label={t("common:actions.selectAll", {
-                  defaultValue: "Select all",
-                })}
-              />
-            </Th>
+            {canWrite && (
+              <Th className={headerCellClass}>
+                <Checkbox
+                  checked={allSelected}
+                  onChange={() =>
+                    onSelectAll(allSelected ? [] : items.map((i) => i.id))
+                  }
+                  className="w-4 h-4 text-accent-600 focus:ring-accent-500"
+                  aria-label={t("common:actions.selectAll", {
+                    defaultValue: "Select all",
+                  })}
+                />
+              </Th>
+            )}
             <Th {...sortProps("name")} className={headerCellClass}>
               {t("table.product")}
             </Th>

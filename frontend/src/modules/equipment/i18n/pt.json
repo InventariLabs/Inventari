@@ -323,6 +323,8 @@
     "confirm_retire": "Dar baixa neste equipamento?",
     "confirm_retire_named": "Dar baixa em {{name}}?",
     "confirm_retire_msg": "O equipamento será marcado como baixado e continuará no cadastro. O status dele muda para Baixado.",
+    "confirm_restore": "Restaurar este equipamento?",
+    "confirm_restore_named": "Restaurar {{name}}?",
     "confirm_restore_msg": "O equipamento voltará à sua lista de equipamentos ativos.",
     "cannot_retire_deployed": "Não é possível dar baixa — devolva o equipamento primeiro",
     "cannot_retire_deployed_holder": "Não é possível dar baixa — devolva o equipamento primeiro",
@@ -473,6 +475,7 @@
       "model": "Modelo",
       "purchaseDate": "Data de compra",
       "purchasePrice": "Preço de compra",
+      "purchasePriceCurrencyHint": "O preço guardado está em {{stored}}. Um preço introduzido aqui é guardado em {{current}} — os valores não são convertidos.",
       "warrantyUntil": "Garantia até",
       "image": "Imagem",
       "ramGb": "RAM (GB)",
@@ -493,7 +496,7 @@
       "labelCode": "Escolha o código da etiqueta QR impressa ou gere um novo para vinculá-lo a este equipamento."
     },
     "labels": {
-      "noLabel": "Nenhuma etiqueta atribuída",
+      "noLabel": "Escolher uma etiqueta livre",
       "generateNew": "Gerar nova etiqueta",
       "searchPool": "Pesquisar etiquetas…",
       "emptyPool": "Nenhuma etiqueta livre disponível",

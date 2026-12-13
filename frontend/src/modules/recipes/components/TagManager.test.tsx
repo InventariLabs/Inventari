@@ -116,7 +116,7 @@ describe("TagManager colour", () => {
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        "The action could not be completed.",
+        "Could not change the colour of dinner",
       ),
     );
   });

@@ -96,11 +96,11 @@ export default function CreateShoppingListModal({ onClose, onSuccess }: Props) {
             <Button type="button" variant="outline" onClick={onClose}>
               {t("modal.cancel")}
             </Button>
-            <Button type="submit" disabled={submitting} className="gap-3">
+            <Button type="submit" disabled={submitting}>
               {submitting ? (
-                <Loader2 size={24} className="animate-spin" />
+                <Loader2 size={16} className="animate-spin" />
               ) : (
-                <Plus size={24} />
+                <Plus size={16} />
               )}
               {submitting
                 ? t("modal.creating")
