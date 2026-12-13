@@ -202,13 +202,23 @@ export function DocumentsFilters({
   return (
     <>
       {/* Type filter - tabs on desktop, stacked on mobile */}
-      <div className="hidden md:block">
+      <div className="hidden md:block space-y-2">
+        {/* Two bars: beside the search field the type tabs do not fit, and
+            the last of them is cut at the edge. */}
         <ListControlBar
           search={{
             value: search,
             onChange: setSearch,
             placeholder: t("warehouse:searchPlaceholder"),
           }}
+          // discrepancy + sort collapse behind the bar's filter
+          // button (with active-count) instead of a permanent extra row.
+          filterButton={{
+            activeCount: activeFilterCount,
+            onClick: () => setFiltersOpen((v) => !v),
+          }}
+        />
+        <ListControlBar
           primaryTabs={{
             // Both rows start with "All"; without the captions they read as one
             // filter in two states. The tabs name the type — `types`, which in
@@ -230,12 +240,6 @@ export function DocumentsFilters({
             active: statusFilter === s,
             onToggle: () => setStatusFilter(s),
           }))}
-          // discrepancy + sort collapse behind the bar's filter
-          // button (with active-count) instead of a permanent extra row.
-          filterButton={{
-            activeCount: activeFilterCount,
-            onClick: () => setFiltersOpen((v) => !v),
-          }}
         />
         {filtersOpen && (
           <div className="mt-3 max-w-sm">{renderSelectFilters("")}</div>

@@ -138,17 +138,18 @@ function buildExecutionProgress(
  */
 function ExecutionProgress({ groups }: { groups: ExecutionUnitProgress[] }) {
   const { t } = useTranslation("warehouse");
+  const withUnit = (figure: string, group: ExecutionUnitProgress) => {
+    const unit = unitLabel(t, group.unit);
+    return unit ? `${figure} ${unit}` : figure;
+  };
+  const pairOf = (group: ExecutionUnitProgress) =>
+    withUnit(
+      `${formatQuantityValue(group.done)}/${formatQuantityValue(group.planned)}`,
+      group,
+    );
 
   if (groups.length > 1) {
-    const progress = groups
-      .map((group) => {
-        const pair = `${formatQuantityValue(
-          group.done,
-        )}/${formatQuantityValue(group.planned)}`;
-        const unit = unitLabel(t, group.unit);
-        return unit ? `${pair} ${unit}` : pair;
-      })
-      .join(" · ");
+    const progress = groups.map(pairOf).join(" · ");
     return (
       <div
         className="mt-1 max-w-[8rem] text-[10px] text-on-muted tabular-nums sm:max-w-none"
@@ -163,7 +164,7 @@ function ExecutionProgress({ groups }: { groups: ExecutionUnitProgress[] }) {
   if (!single) return null;
   const label = t("detail.executionSummary", {
     done: formatQuantityValue(single.done),
-    expected: formatQuantityValue(single.planned),
+    expected: withUnit(formatQuantityValue(single.planned), single),
   });
   return (
     <div className="mt-1 flex items-center justify-end gap-1.5" title={label}>
@@ -183,7 +184,7 @@ function ExecutionProgress({ groups }: { groups: ExecutionUnitProgress[] }) {
         />
       </div>
       <span className="text-[10px] text-on-muted tabular-nums">
-        {single.done}/{single.planned}
+        {pairOf(single)}
       </span>
     </div>
   );
@@ -500,7 +501,7 @@ const DocumentListItem = memo(function DocumentListItem({
             {partnerName && (
               <span className="inline-flex items-center gap-1 min-w-0">
                 <Building2 size={13} className="text-on-muted shrink-0" />
-                <span className="truncate">{partnerName}</span>
+                <span className="min-w-0 break-words">{partnerName}</span>
               </span>
             )}
             <Route doc={doc} placeName={placeName} />

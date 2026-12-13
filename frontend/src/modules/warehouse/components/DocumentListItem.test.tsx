@@ -350,6 +350,28 @@ describe("DocumentListItem — execution progress", () => {
     expect(screen.getByText("3/10")).toBeInTheDocument();
   });
 
+  it("names the unit of a document counted in one", () => {
+    const uom = { id: "u1", symbol: "ml", name: "millilitres", rounding: "1" };
+    render(
+      <DocumentListItem
+        doc={makeDoc({
+          status: "CONFIRMED",
+          lines: [
+            documentLine({
+              expected_quantity: "6000",
+              done_quantity: "0",
+              uom,
+            }),
+          ],
+        })}
+        {...baseProps}
+      />,
+    );
+
+    expect(screen.getByText("0/6,000 ml")).toBeInTheDocument();
+    expect(screen.getByRole("meter")).toHaveAccessibleName(/6,000 ml/);
+  });
+
   it("shows nothing on a draft", () => {
     // A draft has nothing done yet — its numbers are intentions.
     render(

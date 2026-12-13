@@ -5,7 +5,7 @@
     "description": "Com a câmera do celular, receba, expeça, mova e conte o estoque"
   },
   "subtitle": "Recebimento, expedição, transferências e registro",
-  "searchPlaceholder": "Buscar por número, referência, parceiro…",
+  "searchPlaceholder": "Número ou parceiro…",
   "filters": {
     "discrepancyCode": "Código de divergência",
     "allDiscrepancyCodes": "Todos os códigos de divergência",

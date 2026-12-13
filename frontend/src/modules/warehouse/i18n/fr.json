@@ -5,7 +5,7 @@
     "description": "Avec la caméra du téléphone, réceptionnez, sortez, déplacez et comptez le stock"
   },
   "subtitle": "Réception, expédition, transferts & registre",
-  "searchPlaceholder": "Rechercher par numéro, référence, partenaire…",
+  "searchPlaceholder": "Numéro ou partenaire…",
   "filters": {
     "discrepancyCode": "Code d'écart",
     "allDiscrepancyCodes": "Tous les codes d'écart",
