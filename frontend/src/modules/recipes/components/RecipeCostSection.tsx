@@ -43,7 +43,11 @@ export default function RecipeCostSection({
 
         {data && data.estimated_cost == null && (
           <div className="flex flex-col items-start gap-2">
-            <p className="text-sm text-on-muted">{t("cost.no_data")}</p>
+            <p className="text-sm text-on-muted">
+              {data.mixed_currencies
+                ? t("cost.mixed_currencies")
+                : t("cost.no_data")}
+            </p>
             {onEditRecipe && (
               <Button
                 variant="link"

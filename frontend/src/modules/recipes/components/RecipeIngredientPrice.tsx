@@ -1,10 +1,14 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, Coins, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { unitLabel } from "@/lib/i18nHelpers";
-import { formatUnitPrice } from "@/utils/formatters";
+import {
+  decimalForInput,
+  formatUnitPrice,
+  typedDecimal,
+} from "@/utils/formatters";
 import { PriceForAmountInput } from "@/modules/shared/components/PriceForAmountInput";
 import { findUom, useUoms } from "@/modules/shared/hooks/useUoms";
 import type { IngredientDraft } from "./RecipeIngredientRow";
@@ -59,6 +63,15 @@ export function RecipeIngredientPrice({
     ing.price_currency !== currentCurrency
       ? ing.price_currency
       : null;
+  // What the paid field opened with. A figure the reader has not written over
+  // is still the saved amount, and only a new one is money of the current
+  // currency: restating the saved figure per another amount or unit keeps it
+  // in the currency it was saved in.
+  const openedWith = useRef<string | null>(null);
+  const openEditor = () => {
+    openedWith.current = ing.price === "" ? "" : decimalForInput(ing.price);
+    setEditing(true);
+  };
   const stopOnKey = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" || e.key === "Escape") setEditing(false);
   };
@@ -83,7 +96,7 @@ export function RecipeIngredientPrice({
           type="button"
           variant="ghost"
           size="inline"
-          onClick={() => setEditing(true)}
+          onClick={openEditor}
           className="p-0.5 rounded text-on-muted hover:text-primary-500"
           aria-label={t("form.ingredient_price_label")}
         >
@@ -105,16 +118,20 @@ export function RecipeIngredientPrice({
         baseUomId={baseUomId}
         uomId={quotedIn}
         initialRate={ing.price}
-        // A number typed here is money of the organization's current
-        // currency, and its save moves the line to it.
-        currency={currentCurrency}
+        // The figure on screen is money of the organization's currency only
+        // once the reader writes one there; a saved figure names no currency
+        // until then, so the note under the field can say which one it is in.
+        currency={formerCurrency ? undefined : currentCurrency}
+        rateCurrency={storedCurrency}
         label={t("form.ingredient_price_label")}
         focusOnOpen={editing}
         onKeyDown={stopOnKey}
-        onChange={({ rate, uomId }) => {
+        onChange={({ paid, rate, uomId }) => {
           onUpdate(ing._key, "price", rate ?? "");
           onUpdate(ing._key, "price_uom_id", uomId);
-          onUpdate(ing._key, "price_currency", currentCurrency ?? null);
+          if (typedDecimal(paid) !== typedDecimal(openedWith.current ?? "")) {
+            onUpdate(ing._key, "price_currency", currentCurrency ?? null);
+          }
         }}
       />
       {editing && (
