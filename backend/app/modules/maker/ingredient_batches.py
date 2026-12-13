@@ -54,9 +54,9 @@ def needs_per_ingredient(flat: list[tuple[UUID, Decimal, str]]) -> dict[UUID, De
     return needs
 
 
-async def _names_and_units(
+async def _names_units_and_orders(
     db: AsyncSession, organization_id: UUID, template_ids: list[UUID]
-) -> tuple[dict[UUID, str], dict[UUID, str | None]]:
+) -> tuple[dict[UUID, str], dict[UUID, str | None], dict[UUID, str]]:
     templates = await core_api.product_templates.get_many_async(
         db, organization_id, template_ids
     )
@@ -69,7 +69,11 @@ async def _names_and_units(
         tid: symbols.get(tpl.uom_id) if tpl.uom_id else None
         for tid, tpl in templates.items()
     }
-    return names, units
+    orders = {
+        tid: core_api.stock.resolve_removal_strategy(tpl)
+        for tid, tpl in templates.items()
+    }
+    return names, units, orders
 
 
 async def plan_ingredient_batches(
@@ -102,11 +106,20 @@ async def plan_ingredient_batches(
         whole=True,
     )
     needs = needs_per_ingredient(flat)
-    names, units = await _names_and_units(db, organization_id, list(needs))
+    names, units, orders = await _names_units_and_orders(
+        db, organization_id, list(needs)
+    )
     plans: list[IngredientBatchPlan] = []
     for child_id, need in needs.items():
+        order = orders.get(child_id, 'FIFO')
         draw = await core_api.stock.plan_draw_async(
-            db, organization_id, child_id, location_id, need, any_owner=True
+            db,
+            organization_id,
+            child_id,
+            location_id,
+            need,
+            removal_strategy=order,
+            any_owner=True,
         )
         free = await core_api.stock.plan_draw_async(
             db, organization_id, child_id, location_id, None, any_owner=True
@@ -126,6 +139,7 @@ async def plan_ingredient_batches(
                 template_name=names.get(child_id),
                 uom_symbol=units.get(child_id),
                 needed=quantise(need, _PLACES),
+                removal_strategy=order,
                 plan=_drawn_by_batch(draw, lots),
                 batches=_free_by_batch(free, lots),
             )
@@ -327,7 +341,9 @@ async def _naming(
     db: AsyncSession, organization_id: UUID, choices: list[IngredientLotChoice]
 ) -> _Named:
     template_ids = list({c.template_id for c in choices})
-    names, _units = await _names_and_units(db, organization_id, template_ids)
+    names, _units, _orders = await _names_units_and_orders(
+        db, organization_id, template_ids
+    )
     # The batches the choices name; a choice whose id names no batch stays
     # unnamed, and the caller refuses it.
     lots = await core_api.stock.get_lots_by_ids_async(

@@ -547,7 +547,7 @@ describe("WmsReceivingView on a phone", () => {
     scanIntoField(
       "8710000000001",
       screen.getByRole("textbox", {
-        name: "Scan the next product, in any order",
+        name: "Scan any product",
       }) as HTMLInputElement,
     );
 
@@ -620,7 +620,7 @@ describe("WmsReceivingView on a phone", () => {
     scanIntoField(
       "RV-NUT",
       screen.getByRole("textbox", {
-        name: "Scan the next product, in any order",
+        name: "Scan any product",
       }) as HTMLInputElement,
     );
 
@@ -1341,7 +1341,7 @@ describe("a burst of scans on a phone", () => {
     session(PRODUCTS.map((product) => line(product.id, product.name)));
   const field = () =>
     screen.getByRole("textbox", {
-      name: "Scan the next product, in any order",
+      name: "Scan any product",
     }) as HTMLInputElement;
 
   /** The server holds the counts; a scan that only identifies adds none. */
@@ -1456,7 +1456,7 @@ describe("a burst of scans on a phone", () => {
 describe("a scan the delivery does not take, on a phone", () => {
   const field = () =>
     screen.getByRole("textbox", {
-      name: "Scan the next product, in any order",
+      name: "Scan any product",
     }) as HTMLInputElement;
 
   function serveAnswer(answer: Record<string, unknown>) {

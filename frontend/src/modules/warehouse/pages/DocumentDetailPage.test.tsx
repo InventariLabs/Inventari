@@ -707,6 +707,33 @@ describe("DocumentDetailPage", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("offers no posting on a draft whose approval check failed, and says so", async () => {
+    // A failed read is not "none needed": the press would promise a posting
+    // the server may turn into a request for approval.
+    const refetch = vi.fn();
+    type Requirement = ReturnType<
+      typeof documentApprovalHooks.useDocumentApprovalRequirement
+    >;
+    const failedRead: Partial<Requirement> = {
+      data: undefined,
+      errorUpdateCount: 1,
+      error: new Error("Request failed with status code 500"),
+      refetch,
+    };
+    vi.mocked(
+      documentApprovalHooks.useDocumentApprovalRequirement,
+    ).mockReturnValue(failedRead as Requirement);
+
+    await renderWithRoute();
+
+    expect(screen.getByRole("button", { name: "Move stock" })).toBeDisabled();
+    expect(
+      screen.getByText("Could not check whether this document needs approval."),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /try again/i }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
   it("says on the page how far an open scanning session got, and offers to continue or discard it", async () => {
     // The session a closed sheet left behind is named up front, not only in the
     // refusal at the last click, by which time the reader has filled in a form over it.

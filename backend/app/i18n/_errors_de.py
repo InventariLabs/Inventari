@@ -103,6 +103,10 @@ ERRORS_DE: ErrorMessages = {
         'braucht einen bekannten Abend als Anfang, die erste kann daher '
         'am {first_day} beginnen.'
     ),
+    'stock_value_come_back': (
+        'Schauen Sie am {first_day} wieder vorbei: Dann lässt sich die erste '
+        'Aufstellung öffnen. Das Bewegungsjournal beginnt am {starts_at}.'
+    ),
     'stock_value_period_reversed': (
         'Der Zeitraum endet vor seinem Beginn. Wählen Sie ein Enddatum, das nicht vor dem Startdatum liegt.'
     ),
@@ -651,6 +655,12 @@ ERRORS_DE: ErrorMessages = {
     'sales_stock_line_needs_product': 'Eine Lagerposition nennt ein Produkt',
     'sales_line_needs_name': 'Eine Position hat einen Namen',
     'sales_refusal_needs_reason': 'Eine Ablehnung nennt den Grund',
+    'sales_promise_not_found': 'Zusage nicht gefunden',
+    'sales_promise_needs_confirmed': 'Ware wird nur einem bestätigten Auftrag zugesagt',
+    'sales_promise_over_line': '{line} wartet nur noch auf {quantity}',
+    'sales_promise_over_source': 'Aus {number} lassen sich nur noch {quantity} zusagen',
+    'sales_promise_source_gone': 'Aus dieser Produktion oder Lieferung kann nichts mehr zugesagt werden — bitte neu wählen',
+    'sales_run_needs_day': 'Geben Sie den Tag an, für den die Produktion geplant ist',
     'sales_import_customer_not_found': 'Kein Kunde namens „{name}“ — Zuordnung über den Namen',
     'sales_import_product_not_found': 'Kein Produkt mit dem Code „{value}“',
     'sales_import_order_skipped': 'Dieser Auftrag wurde nicht angelegt, weil Zeile {row} nicht gelesen werden kann',

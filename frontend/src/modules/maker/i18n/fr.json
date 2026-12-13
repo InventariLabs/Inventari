@@ -721,7 +721,7 @@
   },
   "batches": {
     "heading": "Lots des ingrédients",
-    "hint": "Chaque ingrédient est pris dans le lot qui périme le plus tôt, sauf si vous en choisissez un autre. Scannez l'étiquette d'un lot pour le choisir.",
+    "hint": "Chaque ingrédient est pris dans un lot selon son propre ordre de sortie, sauf si vous en choisissez un autre. Scannez l'étiquette d'un lot pour le choisir.",
     "scanLabel": "Scanner l'étiquette d'un lot",
     "scanPlaceholder": "Code du lot",
     "scanMiss": "Aucun ingrédient de ce lot n'a de lot {{code}} où prendre.",
@@ -729,7 +729,8 @@
     "noBatch": "sans lot",
     "ingredientLabel": "{{name}} — {{qty}}",
     "chosenShort": "Ce lot a moins de disponible que nécessaire.",
-    "defaultOrder": "Ce qui périme le plus tôt d'abord : {{draw}}",
+    "defaultOrderFifo": "Réception la plus ancienne d'abord : {{draw}}",
+    "defaultOrderFefo": "Ce qui périme le plus tôt d'abord : {{draw}}",
     "option": "{{batch}} · périme le {{date}} · {{qty}} disponible",
     "bestBeforeLabel": "Date de péremption",
     "bestBeforeFromShelfLife_one": "Proposée à partir de la durée de conservation du produit : {{count}} jour.",

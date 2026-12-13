@@ -92,6 +92,7 @@
     "ready": "{{who}}: ready to ship",
     "sent_back": "{{who}}: the WZ came back from approval",
     "confirm": "{{who}}: an order to confirm",
+    "changed": "{{who}}: what the order waits for has changed",
     "invoice_failed": "{{who}}: an invoice was not made"
   },
   "todoBadge": {
@@ -101,6 +102,7 @@
     "ready": "Ready",
     "sent_back": "Sent back",
     "confirm": "To confirm",
+    "changed": "Changed",
     "invoice_failed": "Invoice failed"
   },
   "orders": {
@@ -149,6 +151,7 @@
     "needCustomer": "Choose the customer first.",
     "saveOffer": "Save as offer",
     "saveAndConfirm": "Save and confirm",
+    "needRunDay": "Choose the day of the planned run.",
     "fromMessage": "Drafted from a message. Check every line: nothing is saved yet.",
     "sender": "The message is from “{{name}}” — check the customer.",
     "fixLines": "Choose a product and a quantity on each marked line, or remove it."
@@ -394,6 +397,8 @@
       "approval": "A WZ held by approvals shows as reserved and waiting for approval.",
       "import": "An import answers once with what was made and what was refused; nothing is mailed per row.",
       "link": "An order that comes from the customer waits for you; nothing is reserved for it until you confirm.",
+      "promise": "A short line can take a promise from a dated production run or an open purchase order. The WZ is made by itself when the goods come in, and a source that moves or falls short shows on the order and on Start.",
+      "urgent": "Urgent, then the delivery date, then the order date decide who gets arriving goods; what a WZ already holds is never taken.",
       "message": "An order from an e-mail, a text or a photographed list: with an AI connection chosen for it in the AI settings, “From a message” drafts the lines. A line that fits no single product says so, and nothing is saved until you save the order.",
       "cost": "A shipment whose cost is unknown, or in another currency, counts in sales but not in the margin. Services and fees never raise the margin."
     },
@@ -426,6 +431,53 @@
     "reportCsv": "Report CSV columns: date, order_number, customer_name, description, is_service, quantity, unit, sales_net, cost_of_goods, margin, currency. Cost and margin are empty where the cost is not known."
   },
   "guardName": "The order form",
+  "supply": {
+    "failed": "The stock could not be read.",
+    "onShelf": "{{available}} available now, {{quantity}} will be reserved.",
+    "short": "{{available}} available, {{missing}} short.",
+    "choices": "Where the rest of {{name}} comes from",
+    "source": {
+      "run": "run {{number}}, {{date}}",
+      "purchase": "purchase order {{number}}, {{date}}"
+    },
+    "partNow": "{{now}} now, {{rest}} from {{from}}",
+    "from": "{{rest}} from {{from}}",
+    "leftover": "({{left}} more as a backorder)",
+    "planRun": "Plan a run",
+    "planRunNamed": "Plan a run for {{name}}",
+    "only": "Only {{available}}",
+    "backorder": "{{missing}} as a backorder",
+    "runDay": "Day of the run",
+    "onConfirm": "This takes effect when the order is confirmed; an offer promises nothing."
+  },
+  "urgent": {
+    "label": "Urgent",
+    "hint": "Urgent orders are first for arriving goods, then by delivery date and order date. It never takes what another order's WZ already holds."
+  },
+  "promise": {
+    "from": {
+      "run": "{{quantity}} from run {{number}}, {{date}}",
+      "purchase": "{{quantity}} from purchase order {{number}}, {{date}}"
+    },
+    "option": {
+      "run": "Run {{number}} · {{date}} · available {{free}}",
+      "purchase": "Purchase order {{number}} · {{date}} · available {{free}}"
+    },
+    "moved": "Moved: it was due {{date}}",
+    "short": "Short: {{missing}} fewer will come than expected",
+    "cancelled": "{{number}} was cancelled: {{missing}} have no source",
+    "broughtShort": "{{number}} brought {{missing}} too few: they have no source",
+    "withdraw": "Withdraw promise",
+    "withdrawNamed": "Withdraw promise: {{name}}, {{number}}",
+    "dismiss": "Dismiss",
+    "dismissNamed": "Dismiss: {{name}}, {{number}}",
+    "find": "Find a source for {{quantity}}",
+    "sheetTitle": "Source for {{name}}",
+    "sourceLabel": "Where it comes from",
+    "newRun": "Plan a new run",
+    "none": "Nothing is on its way and no run can be planned; the line stays a backorder.",
+    "save": "Promise"
+  },
   "message": {
     "button": "From a message",
     "title": "Order from a message",

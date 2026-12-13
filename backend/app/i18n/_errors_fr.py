@@ -99,6 +99,10 @@ ERRORS_FR: ErrorMessages = {
         's’ouvrir sur un soir connu, le premier peut donc commencer le '
         '{first_day}.'
     ),
+    'stock_value_come_back': (
+        'Revenez le {first_day} : le premier état pourra alors être ouvert. Le '
+        'journal des mouvements commence le {starts_at}.'
+    ),
     'stock_value_period_reversed': (
         'La période se termine avant de commencer. Choisissez une date de fin qui ne précède pas la date de début.'
     ),
@@ -647,6 +651,12 @@ ERRORS_FR: ErrorMessages = {
     'sales_stock_line_needs_product': 'Une ligne de stock nomme un produit',
     'sales_line_needs_name': 'Une ligne a un nom',
     'sales_refusal_needs_reason': 'Un refus dit pourquoi',
+    'sales_promise_not_found': 'Promesse introuvable',
+    'sales_promise_needs_confirmed': 'La marchandise n’est promise qu’à une commande confirmée',
+    'sales_promise_over_line': '{line} n’attend plus que {quantity}',
+    'sales_promise_over_source': '{number} n’a plus que {quantity} à promettre',
+    'sales_promise_source_gone': 'Cette production ou livraison ne peut plus être promise — choisissez à nouveau',
+    'sales_run_needs_day': 'Indiquez le jour prévu pour la production',
     'sales_import_customer_not_found': 'Aucun client nommé « {name} » — rapprochement par le nom',
     'sales_import_product_not_found': 'Aucun produit avec le code « {value} »',
     'sales_import_order_skipped': 'Cette commande n’a pas été créée car la ligne {row} est illisible',

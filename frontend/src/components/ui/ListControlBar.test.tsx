@@ -10,6 +10,15 @@ describe("ListControlBar", () => {
   });
 
   describe("search", () => {
+    it("has the whole row when nothing shares it", () => {
+      const { container } = render(
+        <ListControlBar search={{ value: "", onChange: vi.fn() }} />,
+      );
+      // An empty box beside it would still take its gap off the field.
+      const row = container.querySelector(".sm\\:flex-row");
+      expect(row?.children).toHaveLength(1);
+    });
+
     it("renders search input with placeholder", () => {
       render(
         <ListControlBar

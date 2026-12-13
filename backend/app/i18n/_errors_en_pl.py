@@ -572,6 +572,12 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'sales_stock_line_needs_product': 'A stock line names a product',
         'sales_line_needs_name': 'A line has a name',
         'sales_refusal_needs_reason': 'A refusal says why',
+        'sales_promise_not_found': 'Promise not found',
+        'sales_promise_needs_confirmed': 'Goods are promised to a confirmed order only',
+        'sales_promise_over_line': '{line} waits for {quantity} only',
+        'sales_promise_over_source': '{number} has only {quantity} left to promise',
+        'sales_promise_source_gone': 'That run or delivery cannot be promised from any more — choose again',
+        'sales_run_needs_day': 'Give the day the run is planned for',
         'sales_import_customer_not_found': 'No customer called "{name}" — it is matched by name',
         'sales_import_product_not_found': 'No product with the code "{value}"',
         'sales_import_order_skipped': 'This order was not made because row {row} of it cannot be read',
@@ -1028,6 +1034,10 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
             'The movement ledger starts on {starts_at}. A statement needs a '
             'known evening to open on, so the first one can start on '
             '{first_day}.'
+        ),
+        'stock_value_come_back': (
+            'Come back on {first_day}: the first value statement can be opened then. '
+            'The movement ledger starts on {starts_at}.'
         ),
         'stock_value_period_reversed': (
             'The period ends before it starts. Pick an end date on or after the start date.'
@@ -1854,6 +1864,12 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'sales_stock_line_needs_product': 'Pozycja magazynowa wskazuje produkt',
         'sales_line_needs_name': 'Pozycja ma nazwę',
         'sales_refusal_needs_reason': 'Odmowa mówi, dlaczego',
+        'sales_promise_not_found': 'Obietnica nie została znaleziona',
+        'sales_promise_needs_confirmed': 'Towar obiecuje się tylko potwierdzonemu zamówieniu',
+        'sales_promise_over_line': 'Pozycja {line} czeka tylko na {quantity}',
+        'sales_promise_over_source': 'Z {number} można obiecać już tylko {quantity}',
+        'sales_promise_source_gone': 'Z tej produkcji lub dostawy nie można już obiecać towaru — wybierz ponownie',
+        'sales_run_needs_day': 'Podaj dzień, na który planujesz produkcję',
         'sales_import_customer_not_found': 'Nie ma klienta „{name}” — dopasowanie po nazwie',
         'sales_import_product_not_found': 'Nie ma produktu o kodzie „{value}”',
         'sales_import_order_skipped': 'To zamówienie nie powstało, bo wiersza {row} nie da się odczytać',
@@ -2312,6 +2328,10 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
             'Rejestr ruchów zaczyna się {starts_at}. Zestawienie otwiera się '
             'stanem z wieczoru dnia poprzedniego, a ten musi być znany, więc '
             'pierwsze może zacząć się {first_day}.'
+        ),
+        'stock_value_come_back': (
+            'Zajrzyj tu {first_day} — wtedy otworzy się pierwsze zestawienie. '
+            'Rejestr ruchów zaczyna się {starts_at}.'
         ),
         'stock_value_period_reversed': (
             'Okres kończy się przed swoim początkiem. Wybierz datę końca nie wcześniejszą niż data początku.'

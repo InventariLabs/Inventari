@@ -150,6 +150,7 @@ def register_event_payloads() -> None:
         PurchaseOrderCancelledPayload,
         PurchaseOrderCompletedPayload,
         PurchaseOrderConfirmedPayload,
+        PurchaseOrderReceivedShortPayload,
         ReceiptCreatedFromPOPayload,
     )
     from app.core.public_api import core_api
@@ -170,6 +171,11 @@ def register_event_payloads() -> None:
         'purchase_order.cancelled',
         PurchaseOrderCancelledPayload,
         'event.purchase_order.cancelled',
+    )
+    core_api.events.register_payload(
+        'purchase_order.received_short',
+        PurchaseOrderReceivedShortPayload,
+        'event.purchase_order.received_short',
     )
     core_api.events.register_payload(
         'receipt.created_from_po',
@@ -216,11 +222,16 @@ class PurchaseOrdersModule(BaseModule):
         context.subscribe('document.cancelled', self._handle_document_cancelled)
         context.subscribe('document.completed', self._handle_document_completed)
 
-    async def _recalc_po_from_event(self, payload: Any, event_label: str) -> None:
+    async def _recalc_po_from_event(
+        self, payload: Any, event_label: str, *, received: bool = False
+    ) -> None:
         """Shared recalculation logic for DOCUMENT_COMPLETED / DOCUMENT_CANCELLED."""
         from app.core.public_api import core_api
 
-        from ._service_workflow import recalculate_po_quantities
+        from ._service_po_completion import (
+            announce_short_receipts,
+            recalculate_po_quantities,
+        )
 
         org_id_str = getattr(payload, 'organization_id', None)
         if not org_id_str:
@@ -244,6 +255,8 @@ class PurchaseOrdersModule(BaseModule):
         try:
             async with self._context.tenant_session(org_id_str) as db:
                 await recalculate_po_quantities(db, UUID(org_id_str), po_line_ids)
+                if received:
+                    await announce_short_receipts(db, UUID(org_id_str), po_line_ids)
                 await db.commit()
                 await core_api.events.flush_pending_async(db.raw_session)
         except Exception:  # EventBus._safe_execute swallows handler errors by design
@@ -260,7 +273,7 @@ class PurchaseOrdersModule(BaseModule):
 
     async def _handle_document_completed(self, payload: Any) -> None:
         """Recalculate PO quantities when a linked receipt is completed."""
-        await self._recalc_po_from_event(payload, 'document completion')
+        await self._recalc_po_from_event(payload, 'document completion', received=True)
 
     async def _notify_recalc_failure(
         self, org_id_str: str, po_line_ids: list[UUID]

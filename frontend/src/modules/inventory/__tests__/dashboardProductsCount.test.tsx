@@ -111,6 +111,57 @@ describe("the records count and the list underneath it", () => {
     expect(screen.queryByText(/\d+ products/)).toBeNull();
   });
 
+  it("says the records lie only in the places that hold some", async () => {
+    const place = (id: string, name: string, holds: number) => ({
+      id,
+      name,
+      parent_id: null,
+      usage: "internal",
+      location_type_id: null,
+      short_code: null,
+      context_tag: null,
+      items_count: holds,
+      subtree_items_count: holds,
+      children_count: 0,
+      children: [],
+    });
+    server.use(
+      http.get("*/stock-moves", () =>
+        HttpResponse.json({
+          items: [],
+          total: 0,
+          offset: 0,
+          limit: 5,
+          has_more: false,
+        }),
+      ),
+      http.get("*/locations/tree", () =>
+        HttpResponse.json([
+          place("a", "Pantry", 6),
+          place("b", "Attic", 0),
+          place("c", "Garage", 0),
+        ]),
+      ),
+      http.get("/api/v1/items", ({ request }) => {
+        const p = new URL(request.url).searchParams;
+        return HttpResponse.json({
+          items: [],
+          total: 6,
+          offset: 0,
+          limit: Number(p.get("limit")),
+          has_more: false,
+        });
+      }),
+    );
+
+    render(<InventoryDashboard />, { wrapper: createWrapper() });
+
+    expect(
+      await screen.findByText(/^In all: 6 records in 1 location(?!s)/),
+    ).toBeInTheDocument();
+    await settle();
+  });
+
   it("says the count stopped where a large organization's list stops counting", async () => {
     server.use(
       http.get("*/stock-moves", () =>

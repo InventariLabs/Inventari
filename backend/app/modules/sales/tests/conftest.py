@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Iterator
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any, cast
 
 import pytest
+import time_machine
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from sqlalchemy.orm import Session
@@ -20,6 +22,7 @@ from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
+from app.modules.sales.tests.integration._sources import InDays, a_recipe_for
 from tests.integration._shelf import put_on_shelf, run_in_async_session, shelf_keeper
 
 API = '/api/v1/sales'
@@ -27,29 +30,43 @@ API = '/api/v1/sales'
 
 @pytest.fixture(autouse=True)
 def _sales_event_subscription() -> Iterator[None]:
-    """Subscribe the module to the warehouse's document events, as startup does."""
+    """Subscribe the module to what it hears, as startup does.
+
+    The warehouse's documents, the runs of production and the purchase orders.
+    """
     from app.core.context import ModuleContext
     from app.core.contracts.events import EventPayload
     from app.core.events import event_bus
-    from app.core.module_identity import module_scope
-    from app.modules.sales._events import read_back_document
+    from app.core.module_identity import bind_module, reset_module
+    from app.modules.sales._events import (
+        SOURCE_EVENTS,
+        read_back_document,
+        source_reader,
+    )
 
     context = ModuleContext(event_bus=event_bus)
 
     async def _read(payload: EventPayload) -> None:
         await read_back_document(payload, context)
 
-    # As the startup hook runs: the handler is the sales module's own, so what it
-    # announces is announced by sales and not by the warehouse whose request it is.
-    with module_scope('sales'):
-        event_bus.subscribe('document.completed', _read)
-        event_bus.subscribe('document.cancelled', _read)
+    heard: list[tuple[str, Any]] = [
+        ('document.completed', _read),
+        ('document.cancelled', _read),
+    ]
+    heard += [(event, source_reader(event, context)) for event in SOURCE_EVENTS]
+    # Under the module's identity, as the loader's startup subscribes.
+    token = bind_module('sales')
+    try:
+        for event, handler in heard:
+            event_bus.subscribe(event, handler)
+    finally:
+        reset_module(token)
     yield
-    for event_type in ('document.cancelled', 'document.completed'):
-        event_bus._listeners[event_type] = [
+    for event, handler in heard:
+        event_bus._listeners[event] = [
             entry
-            for entry in event_bus._listeners.get(event_type, [])
-            if entry[0] is not _read
+            for entry in event_bus._listeners.get(event, [])
+            if entry[0] != handler
         ]
 
 
@@ -148,12 +165,11 @@ def stocked(
 
 
 @pytest.fixture
-def trading(
+def priced(
     client: TestClient,
     headers: dict[str, str],
     shelf: StorageLocation,
     syrup: ProductTemplate,
-    stocked: Item,
 ) -> dict[str, Any]:
     """The shelf is the dispatch place and the syrup has a base price of 11.50."""
     put = client.put(
@@ -165,3 +181,44 @@ def trading(
     )
     assert price.status_code == 200, price.text
     return {'shelf': shelf, 'syrup': syrup}
+
+
+@pytest.fixture
+def trading(stocked: Item, priced: dict[str, Any]) -> dict[str, Any]:
+    """``priced``, with 100 bottles of the syrup on the shelf."""
+    return priced
+
+
+@pytest.fixture
+def making(
+    h: ModuleTestHelper,
+    sales_org: Organization,
+    client: TestClient,
+    headers: dict[str, str],
+    priced: dict[str, Any],
+    syrup: ProductTemplate,
+    shelf: StorageLocation,
+) -> None:
+    """Production and purchasing switched on, a recipe for the syrup, none in stock."""
+    sales_org.enabled_modules = [
+        *sales_org.enabled_modules,
+        'maker',
+        'purchase_orders',
+    ]
+    h.db.commit()
+    a_recipe_for(h, sales_org, client, headers, syrup, shelf)
+
+
+@pytest.fixture
+def supplier(h: ModuleTestHelper, sales_org: Organization, sales_user: User) -> Partner:
+    return h.create_partner(sales_org, sales_user, name='Orchard', type='SUPPLIER')
+
+
+@pytest.fixture
+def in_days(frozen_clock: time_machine.Traveller) -> InDays:
+    """Dates counted from today, on a clock held still for the whole test."""
+
+    def _in_days(days: int) -> str:
+        return (date.today() + timedelta(days=days)).isoformat()
+
+    return _in_days

@@ -514,6 +514,12 @@ ERRORS_PT: ErrorMessages = {
     'sales_stock_line_needs_product': 'Uma linha de stock indica um produto',
     'sales_line_needs_name': 'Uma linha tem um nome',
     'sales_refusal_needs_reason': 'Uma recusa diz o motivo',
+    'sales_promise_not_found': 'Promessa não encontrada',
+    'sales_promise_needs_confirmed': 'A mercadoria só é prometida a um pedido confirmado',
+    'sales_promise_over_line': '{line} espera apenas {quantity}',
+    'sales_promise_over_source': 'De {number} restam apenas {quantity} para prometer',
+    'sales_promise_source_gone': 'Já não é possível prometer dessa produção ou entrega — escolha novamente',
+    'sales_run_needs_day': 'Indique o dia para o qual a produção é planejada',
     'sales_import_customer_not_found': 'Nenhum cliente chamado «{name}» — procura-se pelo nome',
     'sales_import_product_not_found': 'Nenhum produto com o código «{value}»',
     'sales_import_order_skipped': 'Esta encomenda não foi criada porque a linha {row} não pode ser lida',
@@ -828,6 +834,10 @@ ERRORS_PT: ErrorMessages = {
         'O registro de movimentações começa em {starts_at}. Uma demonstração precisa '
         'abrir numa noite conhecida, então a primeira pode começar em '
         '{first_day}.'
+    ),
+    'stock_value_come_back': (
+        'Volte em {first_day}: então será possível abrir a primeira demonstração. '
+        'O registro de movimentações começa em {starts_at}.'
     ),
     'stock_value_period_reversed': (
         'O período termina antes de começar. Escolha uma data final que não seja anterior à data inicial.'

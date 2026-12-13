@@ -23,12 +23,14 @@ import { MessageEntry } from "../components/MessageEntry";
 import { OrderLinesEditor } from "../components/OrderLinesEditor";
 import { PartnersOffNotice } from "../components/PartnersOffNotice";
 import { SalesTabs } from "../components/SalesTabs";
+import { UrgentField } from "../components/Urgent";
 import { useCreateOrder, useRate, useTerms } from "../hooks/useSales";
 import {
   draftsFrom,
   draftsFromMessage,
   emptyLine,
   needsFixing,
+  needsRunDay,
   payloadOf,
   type LineDraft,
 } from "../lib/lines";
@@ -56,9 +58,11 @@ function draftIsDirty(fields: {
   validUntil: string;
   currency: string;
   rate: string;
+  urgent: boolean;
   lines: LineDraft[];
 }): boolean {
   if (fields.partnerId !== fields.initialPartnerId) return true;
+  if (fields.urgent) return true;
   const typed = [
     fields.promised,
     fields.reference,
@@ -71,6 +75,36 @@ function draftIsDirty(fields: {
   ];
   if (typed.some((value) => value !== "")) return true;
   return fields.lines.length > 1 || fields.lines.some(lineTouched);
+}
+
+/** The one thing that still keeps the order from being saved. */
+function SaveHint({
+  partnerId,
+  unfinished,
+  runDayMissing,
+}: {
+  partnerId: string;
+  unfinished: boolean;
+  runDayMissing: boolean;
+}) {
+  const { t } = useTranslation("sales");
+  if (!partnerId)
+    return (
+      <p className="m-0 mr-auto text-sm text-on-muted">
+        {t("new.needCustomer")}
+      </p>
+    );
+  if (unfinished)
+    return (
+      <p className="m-0 mr-auto text-sm text-on-muted">{t("new.fixLines")}</p>
+    );
+  if (runDayMissing)
+    return (
+      <p className="m-0 mr-auto text-sm text-on-muted">{t("new.needRunDay")}</p>
+    );
+  return (
+    <p className="m-0 mr-auto text-sm text-on-muted">{t("new.needLine")}</p>
+  );
 }
 
 /** What the sheet says, with everything left empty kept out of the request. */
@@ -87,6 +121,7 @@ function orderBody(
     validUntil: string;
     currency: string;
     rate: string;
+    urgent: boolean;
     fromMessage: boolean;
   },
 ): OrderCreate {
@@ -94,6 +129,7 @@ function orderBody(
   return {
     partner_id: typed.partnerId,
     as_offer: asOffer,
+    urgent: typed.urgent,
     from_message: typed.fromMessage || undefined,
     lines,
     promised_date: typed.promised || undefined,
@@ -127,6 +163,7 @@ export default function NewOrderPage() {
   const [validUntil, setValidUntil] = useState("");
   const [currency, setCurrency] = useState("");
   const [rate, setRate] = useState("");
+  const [urgent, setUrgent] = useState(false);
   const [lines, setLines] = useState<LineDraft[]>(() => [emptyLine()]);
   const initialPartner = useRef(params.get("partner_id") ?? "");
 
@@ -146,8 +183,10 @@ export default function NewOrderPage() {
     () => lines.map(payloadOf).filter((line) => line !== null),
     [lines],
   );
+  const runDayMissing = needsRunDay(lines);
   const unfinished = lines.some(needsFixing);
-  const ready = Boolean(partnerId) && payloads.length > 0 && !unfinished;
+  const ready =
+    Boolean(partnerId) && payloads.length > 0 && !unfinished && !runDayMissing;
 
   // The first empty line is the sheet's starting point, not work; a customer
   // or anything typed anywhere in the sheet is.
@@ -162,6 +201,7 @@ export default function NewOrderPage() {
     validUntil,
     currency,
     rate,
+    urgent,
     lines,
   });
   useFormGuard(dirty && !create.isSuccess, t("guardName"));
@@ -177,6 +217,7 @@ export default function NewOrderPage() {
       validUntil,
       currency,
       rate: shownRate,
+      urgent,
       fromMessage: lines.some((line) => line.written !== undefined),
     });
     create.mutate(body, {
@@ -271,6 +312,7 @@ export default function NewOrderPage() {
             onChange={setValidUntil}
           />
         </div>
+        <UrgentField checked={urgent} onChange={setUrgent} />
         <Textarea
           label={t("new.address")}
           value={address}
@@ -316,18 +358,17 @@ export default function NewOrderPage() {
           lines={lines}
           partnerId={partnerId}
           onChange={setLines}
+          supply={{ dispatchLocationId: null }}
         />
       </Card>
 
       <div className="flex flex-wrap items-center justify-end gap-3">
         {!ready ? (
-          <p className="m-0 mr-auto text-sm text-on-muted">
-            {!partnerId
-              ? t("new.needCustomer")
-              : unfinished
-                ? t("new.fixLines")
-                : t("new.needLine")}
-          </p>
+          <SaveHint
+            partnerId={partnerId}
+            unfinished={unfinished}
+            runDayMissing={runDayMissing}
+          />
         ) : null}
         <Button
           variant="outline"

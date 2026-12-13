@@ -8,6 +8,7 @@ between makes the confirmation refuse, and the order names the line.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from uuid import UUID
@@ -61,10 +62,16 @@ def line_meta(line: SalesOrderLine) -> dict[str, dict[str, object]]:
 async def dispatch_location(
     db: AsyncSession, org_id: UUID, order: SalesOrder
 ) -> UUID | None:
+    return await dispatch_place(db, org_id, order.dispatch_location_id)
+
+
+async def dispatch_place(
+    db: AsyncSession, org_id: UUID, chosen: UUID | None
+) -> UUID | None:
     """The order's own place, else the module's setting, else the warehouse's default."""
 
-    if order.dispatch_location_id is not None:
-        return order.dispatch_location_id
+    if chosen is not None:
+        return chosen
     configured = await db.scalar(
         select(SalesSettings.dispatch_location_id).where(
             SalesSettings.organization_id == org_id
@@ -160,15 +167,19 @@ async def reserve(
     user_id: UUID,
     *,
     only: set[UUID] | None = None,
+    cap: Mapping[UUID, Decimal] | None = None,
+    place: UUID | None = None,
 ) -> int:
     """Hold what is on the shelf for the order's unreserved lines, in one new WZ.
 
     Returns the count of lines that got goods. Lines with nothing on the shelf wait.
+    ``cap`` holds no more than it names for a line; ``place`` takes the goods from
+    another place than the dispatch one.
     Raises ``sales_reservation_refused`` naming the line when a record the plan named is
     taken before the WZ confirms.
     """
 
-    place = await dispatch_location(db, org_id, order)
+    place = place or await dispatch_location(db, org_id, order)
     if place is None:
         raise ServiceRejectionError('sales_no_dispatch_location')
     document_lines: list[DocumentLineCreate] = []
@@ -177,6 +188,8 @@ async def reserve(
         if only is not None and line.id not in only:
             continue
         wanted = line.quantity - line.quantity_shipped - line.quantity_reserved
+        if cap is not None and line.id in cap:
+            wanted = min(wanted, cap[line.id])
         if not line.is_stock or line.product_template_id is None or wanted <= ZERO:
             continue
         plan = await core_api.stock.plan_draw_async(

@@ -92,6 +92,7 @@
     "ready": "{{who}}: pronto a enviar",
     "sent_back": "{{who}}: a saída voltou da aprovação",
     "confirm": "{{who}}: um pedido a confirmar",
+    "changed": "{{who}}: mudou o que a encomenda espera",
     "invoice_failed": "{{who}}: não foi emitida uma fatura"
   },
   "todoBadge": {
@@ -101,6 +102,7 @@
     "ready": "Pronto",
     "sent_back": "Devolvido",
     "confirm": "A confirmar",
+    "changed": "Alterado",
     "invoice_failed": "Fatura falhou"
   },
   "orders": {
@@ -149,6 +151,7 @@
     "needCustomer": "Escolha primeiro o cliente.",
     "saveOffer": "Guardar como oferta",
     "saveAndConfirm": "Guardar e confirmar",
+    "needRunDay": "Escolha o dia do lote planeado.",
     "fromMessage": "Rascunho a partir de uma mensagem. Verifique cada linha: nada está guardado ainda.",
     "sender": "A mensagem é de «{{name}}» — confirme o cliente.",
     "fixLines": "Em cada linha assinalada escolha um produto e uma quantidade, ou remova-a."
@@ -394,6 +397,8 @@
       "approval": "Uma saída retida por aprovações aparece reservada e à espera de aprovação.",
       "import": "Uma importação responde uma vez com o criado e o recusado; não se envia e-mail por linha.",
       "link": "Um pedido do cliente espera por si; nada é retido até confirmar.",
+      "promise": "A parte em falta de uma linha pode ser prometida a partir de um lote de produção datado ou de uma ordem de compra aberta. O WZ é criado automaticamente quando a mercadoria chega, e uma origem adiada ou insuficiente aparece na encomenda e em Start.",
+      "urgent": "Quem recebe a mercadoria que chega é decidido por: urgente, depois a data de entrega, depois a da encomenda; o que um WZ já reserva nunca é retirado.",
       "message": "Um pedido por e-mail, mensagem de texto ou lista fotografada: com uma ligação de IA escolhida para isso nas definições de IA, «De uma mensagem» prepara as linhas. Uma linha a que não corresponde um único produto indica-o, e nada é guardado até guardar o pedido.",
       "cost": "Uma expedição de custo desconhecido, ou noutra moeda, conta nas vendas mas não na margem. Serviços e taxas nunca aumentam a margem."
     },
@@ -426,6 +431,53 @@
     "reportCsv": "Colunas do CSV do relatório: date, order_number, customer_name, description, is_service, quantity, unit, sales_net, cost_of_goods, margin, currency. Custo e margem ficam vazios quando o custo não é conhecido."
   },
   "guardName": "O formulário do pedido",
+  "supply": {
+    "failed": "Não foi possível ler o stock.",
+    "onShelf": "{{available}} disponíveis; {{quantity}} ficarão reservados.",
+    "short": "{{available}} disponíveis, faltam {{missing}}.",
+    "choices": "De onde vem o resto de {{name}}",
+    "source": {
+      "run": "lote {{number}}, {{date}}",
+      "purchase": "ordem de compra {{number}}, {{date}}"
+    },
+    "partNow": "{{now}} agora, {{rest}} de: {{from}}",
+    "from": "{{rest}} de: {{from}}",
+    "leftover": "(mais {{left}} em atraso)",
+    "planRun": "Planear um lote",
+    "planRunNamed": "Planear um lote: {{name}}",
+    "only": "Apenas {{available}}",
+    "backorder": "{{missing}} em atraso",
+    "runDay": "Dia do lote",
+    "onConfirm": "Aplica-se ao confirmar a encomenda; um orçamento não promete nada."
+  },
+  "urgent": {
+    "label": "Urgente",
+    "hint": "As encomendas urgentes são as primeiras a receber a mercadoria que chega; depois contam a data de entrega e a da encomenda. Nunca retira o que a guia (WZ) de outra encomenda já reserva."
+  },
+  "promise": {
+    "from": {
+      "run": "{{quantity}} do lote {{number}}, {{date}}",
+      "purchase": "{{quantity}} da ordem de compra {{number}}, {{date}}"
+    },
+    "option": {
+      "run": "Lote {{number}} · {{date}} · disponível {{free}}",
+      "purchase": "Ordem de compra {{number}} · {{date}} · disponível {{free}}"
+    },
+    "moved": "Adiado: estava previsto para {{date}}",
+    "short": "Falta: chegarão menos {{missing}} do que o prometido",
+    "cancelled": "{{number}} foi cancelado: {{missing}} sem origem",
+    "broughtShort": "{{number}} trouxe menos {{missing}}: sem origem",
+    "withdraw": "Retirar a promessa",
+    "withdrawNamed": "Retirar a promessa: {{name}}, {{number}}",
+    "dismiss": "Dispensar",
+    "dismissNamed": "Dispensar: {{name}}, {{number}}",
+    "find": "Encontrar origem para {{quantity}}",
+    "sheetTitle": "Origem para {{name}}",
+    "sourceLabel": "De onde",
+    "newRun": "Planear um novo lote",
+    "none": "Nada está a caminho e não é possível planear um lote; a linha fica em atraso.",
+    "save": "Prometer"
+  },
   "message": {
     "button": "De uma mensagem",
     "title": "Pedido a partir de uma mensagem",

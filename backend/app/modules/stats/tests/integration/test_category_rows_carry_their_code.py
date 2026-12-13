@@ -179,3 +179,41 @@ class TestCategoryRowsCarryTheirCode:
     ) -> None:
         wasted = _get(client, auth_headers, 'consumption')['most_wasted']
         assert [w['category_code'] for w in wasted if w['name'] == 'Salami'] == ['deli']
+
+
+@pytest.mark.integration
+def test_records_with_no_category_are_one_named_bucket(
+    client: TestClient,
+    auth_headers: dict[str, str],
+    db_session: Session,
+    test_user: User,
+    test_storage_location: StorageLocation,
+) -> None:
+    """Every report calls them by the one name the screens translate."""
+    for _ in range(2):
+        db_session.add(
+            Item(
+                organization_id=test_user.organization_id,
+                storage_location_id=test_storage_location.id,
+                name='Twine',
+                quantity=1,
+                purchase_price=Decimal('3.00'),
+                added_date=date.today(),
+            )
+        )
+    anchor_pending_records(db_session)
+    db_session.commit()
+
+    patterns = _get(client, auth_headers, 'purchase-patterns')
+    cost = _get(client, auth_headers, 'cost-analysis')
+    forecast = _get(client, auth_headers, 'expense-forecast')
+
+    assert [p['category'] for p in patterns['top_recurring_products']] == [
+        'Uncategorized'
+    ]
+    assert [c['category_name'] for c in cost['top_expensive_categories']] == [
+        'Uncategorized'
+    ]
+    assert [d['category_name'] for d in forecast['top_cost_drivers']] == [
+        'Uncategorized'
+    ]

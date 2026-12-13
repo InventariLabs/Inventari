@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.context import build_module_context
-from app.core.contracts import UserContextDTO
+from app.core.contracts import StockMoveReferenceType, UserContextDTO
 from app.core.db_utils import hit_constraint
 from app.core.events import SystemEvent, TenantEventPayload, event_bus
 from app.core.exceptions import (
@@ -358,6 +358,7 @@ async def _create_stock_entry_async(
     db: AsyncSession,
     item: Item,
     user_id: UUID | None = None,
+    move_reference_type: str = StockMoveReferenceType.ITEM,
 ) -> None:
     await apply_quantity_change_async(
         db,
@@ -366,6 +367,7 @@ async def _create_stock_entry_async(
         old_quantity=Decimal('0'),
         unit_cost=item.purchase_price,
         user_id=user_id,
+        move_reference_type=move_reference_type,
     )
 
 
@@ -467,6 +469,7 @@ async def create_item_async(
     label_code: str | None = None,
     lot_id: UUID | None = None,
     owner_id: UUID | None = None,
+    move_reference_type: str = StockMoveReferenceType.ITEM,
 ) -> Item:
     """Create one record, with its unit settled and accounted for.
 
@@ -486,7 +489,8 @@ async def create_item_async(
     moment they are written.
 
     ``lot_id`` and ``owner_id`` name the batch and owner the record's stock
-    is in, for a caller that knows them.
+    is in, for a caller that knows them. ``move_reference_type`` is the source
+    the register names for the stock the record arrives with.
     """
     if user.organization_id is None:
         raise ServiceRejectionError('user_has_no_organization')
@@ -602,7 +606,7 @@ async def create_item_async(
     )
 
     if post_the_change:
-        await _create_stock_entry_async(db, item, user.id)
+        await _create_stock_entry_async(db, item, user.id, move_reference_type)
 
     await log_action_async(
         db,

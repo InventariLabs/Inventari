@@ -1,4 +1,4 @@
-"""What production announces about a run: started, a portion added, finished.
+"""What production announces about a run: started, a portion added, finished, moved, cancelled.
 
 A trade add-on keeps a log on the batch — smoking temperatures, a gravity
 reading, the day a ham is cured until — and needs to hear when the batch
@@ -23,6 +23,8 @@ from .models import ProductionOrder, ProductionOrderLine, ProductionPortion
 BATCH_STARTED = 'maker.batch_started'
 PORTION_ADDED = 'maker.portion_added'
 BATCH_FINISHED = 'maker.batch_finished'
+BATCH_MOVED = 'maker.batch_moved'
+BATCH_CANCELLED = 'maker.batch_cancelled'
 
 
 def _went_in(lines: Iterable[ProductionOrderLine]) -> list[dict[str, object]]:
@@ -92,3 +94,22 @@ async def finished(
             'loss': loss.model_dump(mode='json') if loss is not None else None,
         },
     )
+
+
+async def moved(db: AsyncSession, order: ProductionOrder) -> None:
+    """A planned run was given another day or another size."""
+    await core_api.events.emit_transactional_async(
+        db,
+        BATCH_MOVED,
+        {
+            **_common(order),
+            'planned_qty': str(order.planned_qty),
+            'production_date': order.production_date.isoformat()
+            if order.production_date
+            else None,
+        },
+    )
+
+
+async def cancelled(db: AsyncSession, order: ProductionOrder) -> None:
+    await core_api.events.emit_transactional_async(db, BATCH_CANCELLED, _common(order))

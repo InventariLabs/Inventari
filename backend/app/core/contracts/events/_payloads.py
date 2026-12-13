@@ -361,8 +361,46 @@ class BatchFinishedPayload(TenantEventPayload):
     loss: dict[str, Any] | None = None
 
 
+class BatchMovedPayload(TenantEventPayload):
+    """Module-owned (maker) — lives here until the planned move.
+
+    A planned run was given another day or another size. ``production_date``
+    is the day it is planned for now (empty when it has none) and
+    ``planned_qty`` what it plans to make.
+    """
+
+    batch_id: str
+    number: str | None = None
+    output_template_id: str
+    planned_qty: str
+    production_date: str | None = None
+
+
+class BatchCancelledPayload(TenantEventPayload):
+    """Module-owned (maker) — lives here until the planned move.
+
+    A run was called off and will make nothing.
+    """
+
+    batch_id: str
+    number: str | None = None
+    output_template_id: str
+
+
+class PurchaseOrderReceivedShortPayload(TenantEventPayload):
+    """Module-owned (purchase_orders) — lives here until the planned move.
+
+    A receipt of the order was completed and the order still waits for goods.
+    """
+
+    po_id: str
+    po_number: str
+
+
 __all__ = [
+    'BatchCancelledPayload',
     'BatchFinishedPayload',
+    'BatchMovedPayload',
     'BatchPortionAddedPayload',
     'BatchStartedPayload',
     'CategoryCreatedPayload',
@@ -387,6 +425,7 @@ __all__ = [
     'PurchaseOrderCancelledPayload',
     'PurchaseOrderCompletedPayload',
     'PurchaseOrderConfirmedPayload',
+    'PurchaseOrderReceivedShortPayload',
     'ReceiptCreatedFromPOPayload',
     'RecipeCreatedPayload',
     'RecipeMealPlanGeneratedPayload',

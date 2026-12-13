@@ -374,6 +374,13 @@ describe("a new order", () => {
       http.get("/api/v1/sales/products/search", () =>
         HttpResponse.json(onePage([HIT])),
       ),
+      http.get("/api/v1/sales/supply", () =>
+        HttpResponse.json({
+          available: "40.000",
+          sources: [],
+          can_plan_run: false,
+        }),
+      ),
       http.post("/api/v1/sales/orders", async ({ request }) => {
         sent = (await request.json()) as typeof sent;
         return HttpResponse.json({

@@ -55,6 +55,20 @@ export function workingStatus(doc: {
   return doc.hold_stood_down ? "CONFIRMED" : doc.status;
 }
 
+/**
+ * Whether the server never said if an approval is required. A read that
+ * failed is not the answer "none needed"; the count keeps that true while a
+ * retry is in flight, when the query is pending rather than in error.
+ */
+export function requirementUnknown(
+  approvalsEnabled: boolean,
+  query: { data: unknown; errorUpdateCount: number },
+): boolean {
+  return (
+    approvalsEnabled && query.data === undefined && query.errorUpdateCount > 0
+  );
+}
+
 /** Execution the server would refuse is disabled instead of failing late. */
 export function executionBlocked(gate: ApprovalGate): boolean {
   return gate.hasPendingApproval || gate.approvalRequiredNoRequest;

@@ -206,3 +206,36 @@ def test_another_organization_and_a_hidden_modules_place_stay_out(
 
     assert row['total_spent'] == 120.0
     assert row['items_count'] == 1
+
+
+def test_a_deleted_record_keeps_its_spend_in_its_category(
+    client: TestClient,
+    auth_headers: dict[str, str],
+    test_storage_location: StorageLocation,
+    test_category: Category,
+) -> None:
+    """Deleting a record archives it; the money it cost was still spent.
+
+    The total and the trend read the ledger, whose receipt layer survives the
+    deletion. The category breakdown reads records, and has to keep the
+    archived row for the two figures to add up on one screen.
+    """
+    _buy(client, auth_headers, test_storage_location, test_category)
+    second = _buy(
+        client,
+        auth_headers,
+        test_storage_location,
+        test_category,
+        quantity=1,
+        purchase_price='40.00',
+    )
+    deleted = client.delete(f'/api/v1/items/{second}', headers=auth_headers)
+    assert deleted.status_code == status.HTTP_204_NO_CONTENT, deleted.text
+
+    summary = client.get(URL, headers=auth_headers)
+    assert summary.status_code == status.HTTP_200_OK, summary.text
+    assert summary.json()['total_spent'] == 160.0
+
+    row = _row(client, auth_headers, test_category)
+    assert row['total_spent'] == 160.0
+    assert row['items_count'] == 2

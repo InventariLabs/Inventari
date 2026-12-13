@@ -18,7 +18,9 @@ import {
 
 import type { Start, StartTodo } from "../api/sales";
 import { OrderStateBadge } from "../components/OrderStateBadge";
+import { PromiseText } from "../components/Promises";
 import { SalesTabs } from "../components/SalesTabs";
+import { UrgentBadge } from "../components/Urgent";
 import { useDraftInputs, useStart } from "../hooks/useSales";
 import { useMoney } from "../lib/money";
 
@@ -34,6 +36,7 @@ const TODO_KEYS = {
   late: { title: "todo.late", badge: "todoBadge.late" },
   arrived: { title: "todo.arrived", badge: "todoBadge.arrived" },
   waiting: { title: "todo.waiting", badge: "todoBadge.waiting" },
+  changed: { title: "todo.changed", badge: "todoBadge.changed" },
   ready: { title: "todo.ready", badge: "todoBadge.ready" },
   sent_back: { title: "todo.sent_back", badge: "todoBadge.sent_back" },
   confirm: { title: "todo.confirm", badge: "todoBadge.confirm" },
@@ -46,7 +49,7 @@ const TODO_KEYS = {
 function matches(filter: Filter, todo: StartTodo): boolean {
   if (filter === "all") return true;
   if (filter === "late") return todo.kind === "late";
-  return todo.kind === "waiting" || todo.kind === "arrived";
+  return ["waiting", "arrived", "changed"].includes(todo.kind);
 }
 
 export default function StartPage() {
@@ -312,10 +315,18 @@ function TodoRow({ item }: { item: StartTodo }) {
               ? ` · ${t("start.promised", { date: item.promised_date })}`
               : ""}
           </span>
+          {(item.promises ?? []).map((promise) => (
+            <PromiseText key={promise.id} promise={promise} />
+          ))}
         </span>
+        {item.urgent ? <UrgentBadge /> : null}
         <Badge
           variant={
-            kind === "late" || kind === "invoice_failed" ? "danger" : "info"
+            kind === "late" || kind === "invoice_failed"
+              ? "danger"
+              : kind === "changed"
+                ? "warning"
+                : "info"
           }
         >
           {badge}

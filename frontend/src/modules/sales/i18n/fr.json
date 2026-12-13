@@ -92,6 +92,7 @@
     "ready": "{{who}} : prête à expédier",
     "sent_back": "{{who}} : le bon de sortie est revenu de l'approbation",
     "confirm": "{{who}} : une commande à confirmer",
+    "changed": "{{who}} : ce que la commande attend a changé",
     "invoice_failed": "{{who}} : une facture n'a pas été établie"
   },
   "todoBadge": {
@@ -101,6 +102,7 @@
     "ready": "Prête",
     "sent_back": "Renvoyée",
     "confirm": "À confirmer",
+    "changed": "Modifié",
     "invoice_failed": "Échec de facture"
   },
   "orders": {
@@ -149,6 +151,7 @@
     "needCustomer": "Choisissez d'abord le client.",
     "saveOffer": "Enregistrer comme offre",
     "saveAndConfirm": "Enregistrer et confirmer",
+    "needRunDay": "Choisissez le jour du lot planifié.",
     "fromMessage": "Brouillon issu d’un message. Vérifiez chaque ligne : rien n’est encore enregistré.",
     "sender": "Le message vient de « {{name}} » — vérifiez le client.",
     "fixLines": "Sur chaque ligne signalée, choisissez un produit et une quantité, ou supprimez-la."
@@ -394,6 +397,8 @@
       "approval": "Un bon de sortie retenu par les approbations apparaît réservé et en attente d'approbation.",
       "import": "Un import répond une fois : ce qui a été créé et refusé ; aucun e-mail par ligne.",
       "link": "Une commande venue du client vous attend ; rien n'est retenu avant votre confirmation.",
+      "promise": "La part manquante d'une ligne peut être promise sur un lot de production daté ou une commande d'achat ouverte. Le WZ est créé tout seul à l'arrivée des marchandises, et une source reportée ou insuffisante apparaît sur la commande et sur Start.",
+      "urgent": "Urgent, puis la date de livraison, puis la date de commande décident qui reçoit les arrivages ; ce qu'un WZ retient déjà n'est jamais repris.",
       "message": "Une commande reçue par e-mail, SMS ou liste photographiée : avec une connexion IA choisie dans les réglages IA, « Depuis un message » prépare les lignes. Une ligne à laquelle ne correspond pas un seul produit le signale, et rien n’est enregistré tant que vous n’enregistrez pas la commande.",
       "cost": "Une expédition au coût inconnu, ou dans une autre devise, compte dans les ventes mais pas dans la marge. Les services et les frais n'augmentent jamais la marge."
     },
@@ -426,6 +431,53 @@
     "reportCsv": "Colonnes du CSV du rapport : date, order_number, customer_name, description, is_service, quantity, unit, sales_net, cost_of_goods, margin, currency. Coût et marge restent vides quand le coût est inconnu."
   },
   "guardName": "Le formulaire de commande",
+  "supply": {
+    "failed": "Le stock n'a pas pu être lu.",
+    "onShelf": "{{available}} disponibles en stock : {{quantity}} seront réservés.",
+    "short": "{{available}} disponibles, il manque {{missing}}.",
+    "choices": "D'où vient le reste de {{name}}",
+    "source": {
+      "run": "lot {{number}}, {{date}}",
+      "purchase": "commande d'achat {{number}}, {{date}}"
+    },
+    "partNow": "{{now}} maintenant, {{rest}} depuis : {{from}}",
+    "from": "{{rest}} depuis : {{from}}",
+    "leftover": "({{left}} de plus en reliquat)",
+    "planRun": "Planifier un lot",
+    "planRunNamed": "Planifier un lot : {{name}}",
+    "only": "Seulement {{available}}",
+    "backorder": "{{missing}} en reliquat",
+    "runDay": "Jour du lot",
+    "onConfirm": "Prend effet à la confirmation de la commande ; une offre ne promet rien."
+  },
+  "urgent": {
+    "label": "Urgent",
+    "hint": "Les commandes urgentes sont servies en premier sur les arrivages, puis selon la date de livraison et la date de commande. Rien de ce que le bon de livraison (WZ) d'une autre commande retient déjà n'est repris."
+  },
+  "promise": {
+    "from": {
+      "run": "{{quantity}} du lot {{number}}, {{date}}",
+      "purchase": "{{quantity}} de la commande d'achat {{number}}, {{date}}"
+    },
+    "option": {
+      "run": "Lot {{number}} · {{date}} · disponible {{free}}",
+      "purchase": "Commande d'achat {{number}} · {{date}} · disponible {{free}}"
+    },
+    "moved": "Reporté : prévu le {{date}}",
+    "short": "Manque : {{missing}} de moins que promis",
+    "cancelled": "{{number}} a été annulé : {{missing}} sans source",
+    "broughtShort": "{{number}} a livré {{missing}} de moins : sans source",
+    "withdraw": "Retirer la promesse",
+    "withdrawNamed": "Retirer la promesse : {{name}}, {{number}}",
+    "dismiss": "Masquer",
+    "dismissNamed": "Masquer : {{name}}, {{number}}",
+    "find": "Trouver une source pour {{quantity}}",
+    "sheetTitle": "Source pour {{name}}",
+    "sourceLabel": "Provenance",
+    "newRun": "Planifier un nouveau lot",
+    "none": "Rien n'est en route et aucun lot ne peut être planifié ; la ligne reste en reliquat.",
+    "save": "Promettre"
+  },
   "message": {
     "button": "Depuis un message",
     "title": "Commande depuis un message",

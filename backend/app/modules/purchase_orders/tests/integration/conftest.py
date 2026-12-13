@@ -24,6 +24,7 @@ def _po_event_subscription() -> Iterator[None]:
     """
     from app.core.context import ModuleContext
     from app.core.events import event_bus
+    from app.core.module_identity import bind_module, reset_module
     from app.core.module_registry import module_registry
 
     po_module = next(
@@ -50,8 +51,14 @@ def _po_event_subscription() -> Iterator[None]:
     # By string, exactly as PurchaseOrdersModule.register subscribes: the
     # documents events are the warehouse module's, and a subscriber names
     # them by their wire name rather than importing another module's enum.
-    event_bus.subscribe('document.cancelled', _wrapper_cancel)
-    event_bus.subscribe('document.completed', _wrapper_complete)
+    # Under the module's identity, as the loader's startup subscribes: the handler
+    # announces the module's own events.
+    token = bind_module('purchase_orders')
+    try:
+        event_bus.subscribe('document.cancelled', _wrapper_cancel)
+        event_bus.subscribe('document.completed', _wrapper_complete)
+    finally:
+        reset_module(token)
 
     yield
 

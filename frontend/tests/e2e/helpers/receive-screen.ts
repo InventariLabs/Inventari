@@ -90,7 +90,7 @@ export async function scanShelf(
   { confirmed = true }: { confirmed?: boolean } = {},
 ) {
   const field = page.getByRole("textbox", {
-    name: "Scan the next product, in any order",
+    name: "Scan any product",
   });
   await field.fill(code);
   await field.press("Enter");

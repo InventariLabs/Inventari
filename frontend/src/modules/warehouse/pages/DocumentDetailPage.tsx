@@ -37,6 +37,7 @@ import { DocumentStatusBadge } from "@/modules/warehouse/components/DocumentStat
 import { managerOnlyNoteKey } from "@/modules/warehouse/components/DocumentActionButtons";
 import {
   executionPanelVisible,
+  requirementUnknown,
   useApprovalGate,
   workingStatus,
 } from "@/modules/warehouse/components/documentApprovalGate";
@@ -181,6 +182,28 @@ function DocumentApprovalSlot({
           await rejectDocument.mutateAsync({ docId, notes });
         },
       }}
+    />
+  );
+}
+
+/** Why a draft's posting is held back, with the way to ask again. */
+function ApprovalCheckFailed({
+  isDraft,
+  unknown,
+  query,
+}: {
+  isDraft: boolean;
+  unknown: boolean;
+  query: ReturnType<typeof useDocumentApprovalRequirement>;
+}) {
+  const { t } = useTranslation("warehouse");
+  if (!isDraft || !unknown) return null;
+  return (
+    <InlineQueryError
+      // Null while a retry is in flight: the plain failure line stays.
+      error={query.error}
+      message={t("detail.approvalCheckFailed")}
+      onRetry={() => void query.refetch()}
     />
   );
 }
@@ -611,9 +634,14 @@ export default function DocumentDetailPage() {
   // neither, an active approval workflow for documents. The page asks the
   // server for that answer rather than recomputing the workflow half from the
   // approvals module's list, which would be a second definition of one rule.
-  const { data: approvalRequirement } = useDocumentApprovalRequirement(id, {
+  const requirementQuery = useDocumentApprovalRequirement(id, {
     enabled: isModuleEnabled("approvals"),
   });
+  const approvalRequirement = requirementQuery.data;
+  const approvalUnknown = requirementUnknown(
+    isModuleEnabled("approvals"),
+    requirementQuery,
+  );
   const { data: documentProfile } = useDocumentProfile();
   const status = doc ? workingStatus(doc) : undefined;
   const gate = useApprovalGate(status, approvalRequirement, approval);
@@ -693,6 +721,7 @@ export default function DocumentDetailPage() {
           isPostNowPending={postDocumentNow.isPending}
           isPlanned={mayBePlanned(doc.type, doc.scheduled_date, todayIso())}
           approvalRequired={facts.required}
+          approvalUnknown={approvalUnknown}
           isPdfDownloading={isPdfDownloading}
           // any active (non-terminal) approval request blocks
           // execution — PENDING alone missed IN_PROGRESS requests.
@@ -727,6 +756,7 @@ export default function DocumentDetailPage() {
     postDocumentNow.isPending,
     duplicateMutation.isPending,
     facts.required,
+    approvalUnknown,
     canUndo,
     isUndoPending,
     handleApplyCorrection,
@@ -819,6 +849,11 @@ export default function DocumentDetailPage() {
         </DocumentApprovalCard>
       )}
       <ApprovalRequiredNotice gate={gate} />
+      <ApprovalCheckFailed
+        isDraft={isDraft}
+        unknown={approvalUnknown}
+        query={requirementQuery}
+      />
 
       {/* The session is open over the document: say so where the reader
           lands, with the two ways out — the same two the scanning sheet

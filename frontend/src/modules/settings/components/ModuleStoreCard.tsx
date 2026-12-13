@@ -252,6 +252,20 @@ const CAPABILITY_LABELS: Record<string, string> = {
 };
 
 /**
+ * The steps a module passes through on its way up, in the reader's words.
+ *
+ * `GET /modules/available` names the steps that failed only for an
+ * administrator — the people who can act on the log. A step this build does
+ * not know is left out rather than shown as the server's identifier.
+ */
+const DEGRADED_PART_LABELS: Record<string, string> = {
+  routes: "appStore.degradedPartRoutes",
+  contributions: "appStore.degradedPartContributions",
+  startup: "appStore.degradedPartStartup",
+  ready: "appStore.degradedPartReady",
+};
+
+/**
  * What the module declares it needs — this is information
  * for the operator, not a boundary, and the store is where the decision
  * to switch a module on is made.
@@ -263,7 +277,7 @@ function CapabilitiesLine({ capabilities }: { capabilities?: string[] }) {
     .map((c) => (c in CAPABILITY_LABELS ? t(CAPABILITY_LABELS[c]) : c))
     .join(", ");
   return (
-    <p className="text-[10px] text-on-secondary mt-0.5 truncate">
+    <p className="text-[10px] text-on-secondary mt-0.5 break-words">
       {t("appStore.capabilities", { list })}
     </p>
   );
@@ -298,6 +312,13 @@ export default function ModuleStoreCard({
     ns: "modules",
     defaultValue: module.display_name,
   });
+  // Empty for anyone the API withholds the steps from, so those readers get
+  // the general sentence instead of a technical name they cannot act on.
+  const degradedParts = (module.degraded_parts ?? [])
+    .map((part) =>
+      part in DEGRADED_PART_LABELS ? t(DEGRADED_PART_LABELS[part]) : null,
+    )
+    .filter((part): part is string => part !== null);
 
   return (
     // `h-full` plus a column layout: the grid stretches every card to the
@@ -338,7 +359,7 @@ export default function ModuleStoreCard({
             hasOverrides={hasOverrides}
           />
 
-          <p className="text-on-secondary text-xs mt-1 leading-snug line-clamp-2">
+          <p className="text-on-secondary text-xs mt-1 leading-snug">
             {t(`modules.${module.name}.description`, {
               ns: "modules",
               defaultValue: module.description,
@@ -348,10 +369,15 @@ export default function ModuleStoreCard({
           {/* Both facts arrive from the API and had no reader here:
               `nutrition` comes back degraded and its card looked like every
               other one. They belong before the decision to switch a module on,
-              not after. */}
+              not after. The API names the failed step only to an
+              administrator; everyone else keeps the general sentence. */}
           {module.degraded && (
             <p className="text-xs text-on-warning mt-1 leading-snug">
-              {t("appStore.degradedHint")}
+              {degradedParts.length > 0
+                ? t("appStore.degradedHintAdmin", {
+                    parts: degradedParts.join(", "),
+                  })
+                : t("appStore.degradedHint")}
             </p>
           )}
           {module.requires_api_key && (

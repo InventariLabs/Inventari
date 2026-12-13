@@ -16,7 +16,7 @@ from app.core.public_api import core_api
 from app.core.public_api.llm import LlmCapability
 from app.modules.warehouse.warehouse_api import warehouse_api
 
-from ._events import read_back_document
+from ._events import SOURCE_EVENTS, read_back_document, source_reader
 from ._reading import PHOTO_PURPOSE, TEXT_PURPOSE, photo_probe, text_probe
 from ._settlement import book_settlement
 from ._work_items import list_work_items_async
@@ -101,6 +101,8 @@ def _on_startup(context: ModuleContext) -> None:
     # By their wire names: the documents' events are the warehouse's contract.
     context.subscribe('document.completed', _read)
     context.subscribe('document.cancelled', _read)
+    for event in SOURCE_EVENTS:
+        context.subscribe(event, source_reader(event, context))
 
 
 module = define_module(router=router, on_startup_hook=_on_startup)

@@ -175,7 +175,9 @@ export function StatsHealthCard({
         ]}
       />
 
-      <div className="mt-4 flex items-center justify-between gap-3">
+      {/* On a phone the button takes a line of its own: beside it the hint
+          was a column four words tall. */}
+      <div className="mt-4 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-on-secondary">
           {t("stats:health.actionsHint")}
         </p>

@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { AxiosError, type AxiosResponse } from "axios";
 import { createElement, type ReactNode } from "react";
+import { toast } from "sonner";
 import {
   useWidgets,
   useCreateWidget,
@@ -17,6 +19,10 @@ vi.mock("@/lib/api/client", () => ({
     patch: vi.fn(),
     delete: vi.fn(),
   },
+}));
+
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn() },
 }));
 
 import { api } from "@/lib/api/client";
@@ -128,5 +134,72 @@ describe("useDeleteWidget", () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(api.delete).toHaveBeenCalledWith("/example-widgets/w-1");
+  });
+});
+
+describe("a refused write reaches the reader", () => {
+  const serverFailure = () =>
+    new AxiosError("Request failed", "ERR_BAD_RESPONSE", undefined, undefined, {
+      status: 500,
+      data: { detail: "Internal Server Error" },
+    } as AxiosResponse);
+
+  it("says so when a quantity change fails", async () => {
+    vi.mocked(api.patch).mockRejectedValueOnce(serverFailure());
+
+    const { result } = renderHook(() => useUpdateWidget(), {
+      wrapper: createWrapper(),
+    });
+
+    result.current.mutate({ id: "w-1", data: { quantity: 10 } });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(toast.error).toHaveBeenCalledWith(
+      "The action could not be completed.",
+    );
+  });
+
+  it("relays the server's own sentence when a create is refused", async () => {
+    vi.mocked(api.post).mockRejectedValueOnce(
+      new AxiosError(
+        "Request failed",
+        "ERR_BAD_REQUEST",
+        undefined,
+        undefined,
+        {
+          status: 409,
+          data: {
+            detail: {
+              code: "WIDGET_EXISTS",
+              message: "Widget already exists.",
+            },
+          },
+        } as AxiosResponse,
+      ),
+    );
+
+    const { result } = renderHook(() => useCreateWidget(), {
+      wrapper: createWrapper(),
+    });
+
+    result.current.mutate({ name: "Test Widget", color: "blue" });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(toast.error).toHaveBeenCalledWith("Widget already exists.");
+  });
+
+  it("says so when a delete fails", async () => {
+    vi.mocked(api.delete).mockRejectedValueOnce(serverFailure());
+
+    const { result } = renderHook(() => useDeleteWidget(), {
+      wrapper: createWrapper(),
+    });
+
+    result.current.mutate("w-1");
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(toast.error).toHaveBeenCalledWith(
+      "The action could not be completed.",
+    );
   });
 });

@@ -1,0 +1,484 @@
+"""Promises: goods an order line waits for from a planned run or an open purchase.
+
+A promise holds no stock. It gets its WZ when the source's goods arrive, the urgent
+orders first, then by promised date and order date, and only from stock no other WZ
+holds. Production and purchase orders are optional neighbours, asked only while they
+are installed and enabled for the organization.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal
+from importlib.util import find_spec
+from uuid import UUID
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.contracts import BatchInputDTO, IncomingSupplyDTO, UserContextDTO
+from app.core.db_utils import acquire_advisory_lock
+from app.core.module_sdk import ServiceRejectionError, get_logger
+from app.core.public_api import core_api
+
+from ._journal import journal_order
+from ._orders import MODULE, load_order, touch
+from ._reserve import dispatch_location, dispatch_place, reserve
+from .models import SalesOrder, SalesOrderLine, SalesPromise
+from .schemas import PromiseInput, SupplyOut, SupplySourceOut
+
+# The neighbours are optional: a tree without one still loads this module, and
+# every call into one is behind ``is_on``.
+if find_spec('app.modules.maker') is not None:
+    from app.modules.maker.maker_api import maker_api
+if find_spec('app.modules.purchase_orders') is not None:
+    from app.modules.purchase_orders.purchase_orders_api import purchase_orders_api
+
+logger = get_logger(__name__)
+
+ZERO = Decimal('0')
+#: Which neighbour each kind of source belongs to.
+SOURCE_MODULES = {'run': 'maker', 'purchase': 'purchase_orders'}
+
+
+async def is_on(db: AsyncSession, org_id: UUID, module: str) -> bool:
+    if find_spec(f'app.modules.{module}') is None:
+        return False
+    return await core_api.organizations.is_module_enabled_async(db, org_id, module)
+
+
+async def _open_supply(
+    db: AsyncSession, org_id: UUID, template_id: UUID
+) -> list[tuple[str, IncomingSupplyDTO]]:
+    found: list[tuple[str, IncomingSupplyDTO]] = []
+    if await is_on(db, org_id, 'maker'):
+        runs = await maker_api.planned_output_by_day_async(db, org_id, [template_id])
+        found += [('run', run) for run in runs]
+    if await is_on(db, org_id, 'purchase_orders'):
+        lines = await purchase_orders_api.open_supply_async(db, org_id, [template_id])
+        found += [('purchase', line) for line in lines]
+    return found
+
+
+async def _read_sources(
+    db: AsyncSession, org_id: UUID, source_type: str, source_ids: list[UUID]
+) -> dict[UUID, IncomingSupplyDTO]:
+    """The named runs or purchase lines as they stand now, in any state."""
+
+    if source_type == 'run':
+        found = await maker_api.batch_outputs_async(db, org_id, source_ids)
+    else:
+        found = await purchase_orders_api.line_supply_async(
+            db, org_id, line_ids=source_ids
+        )
+    return {source.source_id: source for source in found}
+
+
+async def _promised(
+    db: AsyncSession, org_id: UUID, source_ids: list[UUID]
+) -> dict[UUID, Decimal]:
+    """How much of each source open promises already take."""
+
+    rows = await db.execute(
+        select(SalesPromise.source_id, func.sum(SalesPromise.quantity))
+        .where(
+            SalesPromise.organization_id == org_id,
+            SalesPromise.source_id.in_(source_ids),
+            SalesPromise.status == 'open',
+        )
+        .group_by(SalesPromise.source_id)
+    )
+    return dict(rows.tuples().all())
+
+
+async def supply_for(
+    db: AsyncSession,
+    org_id: UUID,
+    template_id: UUID,
+    chosen_place: UUID | None,
+    *,
+    may_plan_runs: bool,
+) -> SupplyOut:
+    """The shelf and the dated sources a short line of this product can draw on."""
+
+    place = await dispatch_place(db, org_id, chosen_place)
+    plan = await core_api.stock.plan_draw_async(
+        db, org_id, template_id, place, None, by_record=True, any_owner=False
+    )
+    found = [
+        (kind, source)
+        for kind, source in await _open_supply(db, org_id, template_id)
+        if source.day is not None and source.expected > ZERO
+    ]
+    taken = await _promised(db, org_id, [source.source_id for _, source in found])
+    sources = [
+        SupplySourceOut(
+            source_type=kind,
+            source_id=source.source_id,
+            group_id=source.group_id,
+            number=source.number,
+            day=source.day,
+            free=source.expected - taken.get(source.source_id, ZERO),
+        )
+        for kind, source in found
+        if source.day is not None
+        and source.expected > taken.get(source.source_id, ZERO)
+    ]
+    can_plan = False
+    if may_plan_runs and await is_on(db, org_id, 'maker'):
+        can_plan = template_id in await maker_api.list_template_ids_with_bom_async(
+            db, org_id
+        )
+    return SupplyOut(
+        available=sum((part.consumed for part in plan), ZERO),
+        sources=sorted(sources, key=lambda source: (source.day, source.number or '')),
+        can_plan_run=can_plan,
+    )
+
+
+def unreserved(line: SalesOrderLine) -> Decimal:
+    return max(line.quantity - line.quantity_shipped - line.quantity_reserved, ZERO)
+
+
+def unpromised(order: SalesOrder, line: SalesOrderLine) -> Decimal:
+    """What the line waits for that no source was asked for."""
+
+    awaited = sum(
+        (
+            promise.quantity
+            for promise in order.promises
+            if promise.line_id == line.id and promise.status == 'open'
+        ),
+        ZERO,
+    )
+    return max(unreserved(line) - awaited, ZERO)
+
+
+async def add_promise(
+    db: AsyncSession,
+    org_id: UUID,
+    order: SalesOrder,
+    line: SalesOrderLine,
+    data: PromiseInput,
+    user: UserContextDTO,
+    *,
+    clamp: bool = False,
+) -> None:
+    """Promise a confirmed order's line from one source; the order is locked.
+
+    ``clamp`` is for a new order, whose choice was made against a shelf read a
+    moment earlier: what the line turned out to hold at once is not promised.
+    """
+
+    if order.status != 'CONFIRMED':
+        raise ServiceRejectionError('sales_promise_needs_confirmed')
+    wanted = unpromised(order, line)
+    quantity = min(data.quantity, wanted) if clamp else data.quantity
+    if clamp and quantity <= ZERO:
+        return
+    if (
+        not line.is_stock
+        or line.product_template_id is None
+        or quantity > wanted
+        or quantity <= ZERO
+    ):
+        raise ServiceRejectionError(
+            'sales_promise_over_line', line=line.name, quantity=f'{wanted:f}'
+        )
+    source_type, source_id = data.source_type, data.source_id
+    if source_type == 'new_run':
+        source_type = 'run'
+        source_id = await _plan_run(db, org_id, order, line, quantity, data.day, user)
+    if source_id is None or not await is_on(db, org_id, SOURCE_MODULES[source_type]):
+        raise ServiceRejectionError('sales_promise_source_gone')
+    # Two orders promising from one source are taken one after the other.
+    await acquire_advisory_lock(db, f'sales-source:{source_id}')
+    source = (await _read_sources(db, org_id, source_type, [source_id])).get(source_id)
+    if (
+        source is None
+        or source.state != 'open'
+        or source.day is None
+        or source.product_template_id != line.product_template_id
+    ):
+        raise ServiceRejectionError('sales_promise_source_gone')
+    taken = await _promised(db, org_id, [source_id])
+    free = max(source.expected - taken.get(source_id, ZERO), ZERO)
+    if quantity > free:
+        raise ServiceRejectionError(
+            'sales_promise_over_source',
+            number=source.number or '',
+            quantity=f'{free:f}',
+        )
+    # A new source answers for what an earlier one did not bring.
+    for promise in [p for p in order.promises if p.line_id == line.id]:
+        if promise.status == 'lost':
+            order.promises.remove(promise)
+    order.promises.append(
+        SalesPromise(
+            organization_id=org_id,
+            line_id=line.id,
+            source_type=source_type,
+            source_id=source_id,
+            source_group_id=source.group_id,
+            source_number=source.number,
+            quantity=quantity,
+            expected_date=source.day,
+            arrived_seen=source.arrived,
+            created_by=user.id,
+        )
+    )
+    touch(order)
+    await db.flush()
+
+
+async def _plan_run(
+    db: AsyncSession,
+    org_id: UUID,
+    order: SalesOrder,
+    line: SalesOrderLine,
+    quantity: Decimal,
+    day: date | None,
+    user: UserContextDTO,
+) -> UUID:
+    """A draft run of the line's product for the day, linked to the line."""
+
+    if day is None:
+        raise ServiceRejectionError('sales_run_needs_day')
+    if line.product_template_id is None or not await is_on(db, org_id, 'maker'):
+        raise ServiceRejectionError('sales_promise_source_gone')
+    place = await dispatch_location(db, org_id, order)
+    if place is None:
+        raise ServiceRejectionError('sales_no_dispatch_location')
+    return await maker_api.create_batch_async(
+        db,
+        org_id,
+        user,
+        BatchInputDTO(
+            output_template_id=line.product_template_id,
+            planned_qty=quantity,
+            production_date=day,
+            output_location_id=place,
+            notes=order.number,
+            # Ingredients bought before the day are still missing today; the
+            # production plan is where that is seen.
+            confirm_shortage=True,
+            meta_data={
+                MODULE: {
+                    'order_id': str(order.id),
+                    'order_line_id': str(line.id),
+                    'number': order.number,
+                }
+            },
+        ),
+    )
+
+
+def release_promises(order: SalesOrder, line_id: UUID | None = None) -> None:
+    """Forget the promises of an ended order, or of a removed line."""
+
+    for promise in list(order.promises):
+        if line_id is None or promise.line_id == line_id:
+            order.promises.remove(promise)
+
+
+def trim_promises(order: SalesOrder) -> None:
+    """No line waits for more than it lacks; the latest promise gives way first."""
+
+    for line in order.lines:
+        promises = [
+            p for p in order.promises if p.line_id == line.id and p.status == 'open'
+        ]
+        excess = sum((p.quantity for p in promises), ZERO) - unreserved(line)
+        for promise in reversed(promises):
+            if excess <= ZERO:
+                break
+            cut = min(excess, promise.quantity)
+            excess -= cut
+            promise.quantity -= cut
+            if promise.quantity <= ZERO:
+                order.promises.remove(promise)
+
+
+Claim = tuple[SalesOrder, SalesOrderLine, SalesPromise]
+
+
+def _priority(claim: Claim) -> tuple[bool, date, str]:
+    """Urgent first, then the promised date, then the order date."""
+
+    order, line, _ = claim
+    return (
+        not order.urgent,
+        line.promised_date or order.promised_date or date.max,
+        order.created_at.isoformat(),
+    )
+
+
+async def _claims(
+    db: AsyncSession, org_id: UUID, source_type: str, group_id: UUID
+) -> list[Claim]:
+    """The open promises on a source, their orders locked, the first served first."""
+
+    conditions = (
+        SalesPromise.organization_id == org_id,
+        SalesPromise.source_type == source_type,
+        SalesPromise.source_group_id == group_id,
+        SalesPromise.status == 'open',
+    )
+    order_ids = await db.scalars(
+        select(SalesPromise.order_id).where(*conditions).distinct()
+    )
+    claims: list[Claim] = []
+    for order_id in sorted(order_ids):
+        order = await load_order(db, org_id, order_id, for_update=True)
+        if order.status != 'CONFIRMED':
+            continue
+        lines = {line.id: line for line in order.lines}
+        claims += [
+            (order, lines[p.line_id], p)
+            for p in order.promises
+            if p.source_group_id == group_id and p.status == 'open'
+        ]
+    return sorted(claims, key=_priority)
+
+
+async def _fill(
+    db: AsyncSession,
+    org_id: UUID,
+    claim: Claim,
+    source: IncomingSupplyDTO,
+) -> Decimal | None:
+    """Put the promised quantity on a WZ; ``None`` when the warehouse refuses it.
+
+    The goods are taken from the dispatch place, then from where the source put
+    them. Only stock no WZ holds is taken.
+    """
+
+    order, line, promise = claim
+    user_id = promise.created_by or order.created_by
+    if user_id is None:
+        return None
+    before = line.quantity_reserved
+    places = [await dispatch_location(db, org_id, order), source.location_id]
+    for place in dict.fromkeys(places):
+        rest = promise.quantity - (line.quantity_reserved - before)
+        if place is None or rest <= ZERO:
+            continue
+        try:
+            await reserve(
+                db,
+                org_id,
+                order,
+                user_id,
+                only={line.id},
+                cap={line.id: rest},
+                place=place,
+            )
+        except ServiceRejectionError:
+            # The order keeps the promise; Start shows that the goods are there.
+            logger.warning(
+                '[sales] no WZ for the goods promised to %s',
+                order.number,
+                exc_info=True,
+            )
+            return None
+    return line.quantity_reserved - before
+
+
+def _lose(promise: SalesPromise, change: str) -> None:
+    promise.status = 'lost'
+    promise.change = change
+    promise.missing = promise.quantity
+
+
+async def reread_source(
+    db: AsyncSession, org_id: UUID, source_type: str, group_id: UUID
+) -> None:
+    """Bring the promises on a run or a purchase order up to what it is now.
+
+    A cancelled source loses its promises and a moved one gives them its new day.
+    Goods that arrived go to the promises by priority. What a finished source did
+    not bring is lost to it; a smaller run keeps the first promises whole.
+    """
+
+    await acquire_advisory_lock(db, f'sales-group:{group_id}')
+    claims = await _claims(db, org_id, source_type, group_id)
+    if not claims:
+        return
+    sources = await _read_sources(
+        db, org_id, source_type, [p.source_id for _, _, p in claims]
+    )
+    changed: dict[UUID, SalesOrder] = {}
+    due: list[tuple[Claim, IncomingSupplyDTO]] = []
+    for claim in claims:
+        order, _, promise = claim
+        source = sources.get(promise.source_id)
+        if source is None or source.state == 'cancelled':
+            _lose(promise, 'cancelled')
+            changed[order.id] = order
+            continue
+        if source.state == 'open' and source.day != promise.expected_date:
+            promise.previous_date = promise.expected_date
+            promise.expected_date = source.day
+            promise.change = 'moved'
+            changed[order.id] = order
+        # A run's goods are promised ones once it is finished, portions or not.
+        if source.state == 'done' or (
+            source_type == 'purchase' and source.arrived > promise.arrived_seen
+        ):
+            due.append((claim, source))
+    if due:
+        await core_api.stock.lock_async(
+            db,
+            org_id,
+            keys=sorted(
+                {(source.product_template_id, None) for _, source in due},
+                key=lambda key: key[0],
+            ),
+        )
+    for claim, source in due:
+        order, line, promise = claim
+        got = await _fill(db, org_id, claim, source)
+        promise.arrived_seen = source.arrived
+        if got is None:
+            continue
+        changed[order.id] = order
+        rest = min(promise.quantity - got, unreserved(line))
+        if rest <= ZERO:
+            promise.status, promise.change, promise.missing = 'filled', None, None
+            continue
+        promise.quantity = rest
+        # An open source still owes the rest; only a finished one has lost it.
+        if source.state == 'done':
+            _lose(promise, 'short')
+    _cut_to_size(claims, sources, changed)
+    for order in changed.values():
+        touch(order)
+        await db.flush()
+        await journal_order(db, org_id, None, 'promise', order)
+
+
+def _cut_to_size(
+    claims: list[Claim],
+    sources: dict[UUID, IncomingSupplyDTO],
+    changed: dict[UUID, SalesOrder],
+) -> None:
+    """A source that now brings less than was promised keeps the first promises whole."""
+
+    left: dict[UUID, Decimal] = {}
+    for order, _, promise in claims:
+        source = sources.get(promise.source_id)
+        if promise.status != 'open' or source is None or source.state != 'open':
+            continue
+        # A run's promises are met from all it makes, portions included.
+        size = source.planned if promise.source_type == 'run' else source.expected
+        room = left.setdefault(source.source_id, size)
+        cut = max(promise.quantity - room, ZERO)
+        left[source.source_id] = room - (promise.quantity - cut)
+        if cut <= ZERO:
+            continue
+        changed[order.id] = order
+        if cut >= promise.quantity:
+            _lose(promise, 'short')
+        else:
+            promise.quantity -= cut
+            promise.change, promise.missing = 'short', cut

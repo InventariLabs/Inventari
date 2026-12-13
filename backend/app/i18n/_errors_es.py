@@ -100,6 +100,10 @@ ERRORS_ES: ErrorMessages = {
         'una tarde conocida con la que abrir, así que el primero puede '
         'empezar el {first_day}.'
     ),
+    'stock_value_come_back': (
+        'Vuelve el {first_day}: entonces podrás abrir el primer estado. El libro '
+        'de movimientos empieza el {starts_at}.'
+    ),
     'stock_value_period_reversed': (
         'El periodo termina antes de empezar. Elige una fecha final que no sea anterior a la fecha inicial.'
     ),
@@ -648,6 +652,12 @@ ERRORS_ES: ErrorMessages = {
     'sales_stock_line_needs_product': 'Una línea de stock nombra un producto',
     'sales_line_needs_name': 'Una línea tiene un nombre',
     'sales_refusal_needs_reason': 'Un rechazo dice el motivo',
+    'sales_promise_not_found': 'Compromiso no encontrado',
+    'sales_promise_needs_confirmed': 'La mercancía solo se promete a un pedido confirmado',
+    'sales_promise_over_line': '{line} solo espera {quantity}',
+    'sales_promise_over_source': 'De {number} solo quedan {quantity} por prometer',
+    'sales_promise_source_gone': 'Ya no se puede prometer de esa producción o entrega: elija de nuevo',
+    'sales_run_needs_day': 'Indique el día para el que se planifica la producción',
     'sales_import_customer_not_found': 'Ningún cliente llamado «{name}» — se busca por el nombre',
     'sales_import_product_not_found': 'Ningún producto con el código «{value}»',
     'sales_import_order_skipped': 'Este pedido no se creó porque la fila {row} no se puede leer',

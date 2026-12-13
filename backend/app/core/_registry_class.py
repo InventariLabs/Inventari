@@ -1,7 +1,7 @@
 import importlib
 from collections.abc import Collection
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from sqlalchemy import select
 
@@ -30,6 +30,18 @@ logger = get_logger(__name__)
 #: ``app/modules/<name>`` — never a same-named directory somewhere else.
 REPO_MODULES_ROOT = Path(__file__).parent.parent / 'modules'
 
+#: The steps a module passes through on its way up. A module that fails one
+#: is degraded, and the step names the part of it that did not start. The
+#: order is the order a module meets them, so the list a reader gets is not
+#: the accidental order of failures.
+DegradedPart = Literal['routes', 'contributions', 'startup', 'ready']
+DEGRADED_PARTS: tuple[DegradedPart, ...] = (
+    'routes',
+    'contributions',
+    'startup',
+    'ready',
+)
+
 
 class ModuleRegistry:
     """Central registry for all system modules."""
@@ -40,6 +52,7 @@ class ModuleRegistry:
         self._safety_warnings: dict[str, list[str]] = {}
         self._custom_permissions: dict[str, list[PermissionDef]] = {}
         self._degraded_modules: set[str] = set()
+        self._degraded_parts: dict[str, set[DegradedPart]] = {}
 
     def _reject(self, module_name: str, reason: str) -> None:
         self._rejected_modules[module_name] = RejectedModule(
@@ -327,18 +340,27 @@ class ModuleRegistry:
         """Returns safety warnings for a module found during discovery."""
         return self._safety_warnings.get(module_name, [])
 
-    def mark_degraded(self, module_name: str) -> None:
+    def mark_degraded(self, module_name: str, part: DegradedPart | None = None) -> None:
         """Mark a module as degraded (partially failed during startup).
 
         Degraded modules are still registered but may have missing routes,
         contributions, or startup state. Surfaced via ``GET /modules/available``
-        so operators can diagnose startup issues.
+        so operators can diagnose startup issues. ``part`` names the step that
+        failed; a caller that cannot name one leaves the list empty rather
+        than guessing.
         """
         self._degraded_modules.add(module_name)
+        if part is not None:
+            self._degraded_parts.setdefault(module_name, set()).add(part)
 
     def is_degraded(self, module_name: str) -> bool:
         """Check if a module is in a degraded state."""
         return module_name in self._degraded_modules
+
+    def get_degraded_parts(self, module_name: str) -> list[DegradedPart]:
+        """The steps that failed for *module_name*, in the order it meets them."""
+        failed = self._degraded_parts.get(module_name, set())
+        return [part for part in DEGRADED_PARTS if part in failed]
 
     def register_permission_defs(
         self, module_name: str, permissions: list[PermissionDef]

@@ -40,6 +40,19 @@ says what the release does rather than what changed since them.
   CSV; goods whose cost is not known and services never raise the margin. The
   module needs the warehouse, is switched off on its own and ships in the six
   maintained languages with demo data and a guide page.
+- Sales promises what is short. A line can take part now and the rest from a
+  dated production run or an open purchase order, or plan a run for it on the
+  spot; when the run or the delivery comes in, the WZ for the promised
+  quantity is made by itself. "Urgent", then the promised date, then the order
+  date decide who is served first, and no order loses goods its WZ already
+  holds. A run or delivery that is moved, cancelled or short is shown on the
+  order and on the sales Start screen. Without the production or purchase
+  order modules their choices are not offered.
+- For module authors: `maker_api` reads planned output by product and day and
+  what became of a run, and announces `maker.batch_moved` and
+  `maker.batch_cancelled` beside `maker.batch_finished`;
+  `purchase_orders_api` reads open order lines and announces
+  `purchase_order.received_short`.
 - The Sales module drafts an order from a pasted e-mail or text message, or
   from a photo of a list, also a handwritten one. Each of the two has its own
   connection in the AI settings, and without one its way in is not shown. The
@@ -55,6 +68,19 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Statistics and the overview: the total on Statistics matches Stock on date to
+  the grosz, and a category keeps the spend of a record deleted later, so the
+  rows add up to it; waste, costs and savings suggestions are in your language;
+  on a phone the reconciliation figures, the health hint, the statistics tabs
+  and the stock-take report lines fit the screen; a failed statistics page keeps
+  its tabs and failed module settings
+  offer to try again; two locations of one name are told apart on the overview,
+  which counts only the locations that hold something; and records brought in
+  from a file are shown as imported rather than added by hand (`reference_type`
+  `import` in the movement ledger).
+- Example widgets: a refused create, quantity change or delete says why in the
+  reader's language instead of leaving the screen as it was, so a press that
+  did not go through no longer looks like one that registered.
 - Products: the add and remove buttons name the unit they move (*Add 1 kg*),
   adding one offers *Undo*, which corrects the quantity rather than counting
   it as used, and changing the unit of a typed quantity says what it became.
@@ -62,11 +88,26 @@ says what the release does rather than what changed since them.
   read in any of the six languages, a freeze date is offered only where
   something tracks one, a long choice in a drop-down stays on one line, and
   the phone's *More actions* sheet has a title and a close button.
+- Production: the batch section names the order each ingredient's own stock
+  leaves in — oldest stock first for FIFO and earliest best-before first for
+  FEFO — instead of always promising the nearest best-before.
 - Warehouse: the correction form shows units and speaks of writing off when it
   corrects a write-off; a failed undo offers a correction only when the
   reversal was refused; Polish history sentences leave product names as they
   are catalogued; and phone packing and receiving no longer cut names or the
   scan prompt.
+- Receiving an order names the currency beside each price and writes it with
+  the language's decimal mark, and a line set to zero is answered with the way
+  out: remove it. A document draft whose approval check failed says so and
+  offers no posting until the check answers, and the approval queue calls a
+  document type by the name the document itself carries, asks for a rejection
+  reason under a visible label and keeps its buttons beside the request.
+- On a phone: a collection run shows whole names, says why an ingredient
+  cannot be taken and how many were taken when it ends; the warehouse bar's
+  document scan has a short name and its own icon; dialog buttons no longer
+  touch; and the roles list keeps its member counts. The module store shows
+  whole descriptions in alphabetical order, and only an administrator sees the
+  document issuer settings.
 - A list opened from a field, such as the one for moving a product, is titled
   after the field instead of a bare "Select…".
 - Closing a stock take over its tolerance or cap says how many of the listed
@@ -88,6 +129,13 @@ says what the release does rather than what changed since them.
   with the code saved as its barcode and the name the catalogue knows already
   filled in; searching for the code stays beside it. The public demo's banner
   also invites visitors to scan an ordinary product barcode with a phone.
+- A sales order or the sales Start screen opened earlier in the session now
+  follows a receipt, a production run or a purchase order that changed,
+  instead of showing the quantities from before it until a reload.
+- Settings > Modules: the card of a module that started only partly names the
+  step that did not start to an administrator, who can act on the server log;
+  everyone else keeps the general sentence instead of being sent to a log they
+  cannot read.
 - Settings, API keys and webhooks: an audit log entry made with an API key
   names the key by the name it was given, also after the key is revoked
   (`meta_data.actor.key_name`; entries written earlier keep the prefix

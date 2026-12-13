@@ -60,6 +60,8 @@ class SalesOrder(CoreModelBase):
     organization_id: Mapped[uuid.UUID] = _org_fk()
     number: Mapped[str] = mapped_column(String(50), index=True)
     status: Mapped[str] = mapped_column(String(12), default='OFFER', index=True)
+    #: Served before the others when awaited goods arrive.
+    urgent: Mapped[bool] = mapped_column(Boolean, default=False)
     origin: Mapped[str] = mapped_column(String(10), default='typed')
     partner_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('partners.id', ondelete='SET NULL'), index=True
@@ -115,6 +117,12 @@ class SalesOrder(CoreModelBase):
         back_populates='order',
         cascade='all, delete-orphan',
         order_by='SalesOrderDocument.created_at',
+        lazy='selectin',
+    )
+    promises: Mapped[list['SalesPromise']] = relationship(
+        back_populates='order',
+        cascade='all, delete-orphan',
+        order_by='SalesPromise.created_at',
         lazy='selectin',
     )
 
@@ -185,6 +193,53 @@ class SalesOrderDocument(CoreModelBase):
     )
 
     order: Mapped[SalesOrder] = relationship(back_populates='documents')
+
+
+class SalesPromise(CoreModelBase):
+    """Goods an order line waits for from one source: a planned run or a purchase line.
+
+    ``quantity`` is what is still awaited. An ``open`` promise gets its WZ when
+    the source's goods arrive; a ``filled`` one has it; a ``lost`` one will get
+    nothing more from this source. ``change`` says what last happened to the
+    source, for the order and Start to show.
+    """
+
+    __tablename__ = 'sales_promises'
+    __table_args__ = (Index('ix_sales_promises_source', 'source_group_id'),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = _org_fk()
+    order_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey('sales_orders.id', ondelete='CASCADE'), index=True
+    )
+    line_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey('sales_order_lines.id', ondelete='CASCADE'), index=True
+    )
+    #: ``run`` or ``purchase``. No foreign keys: the sources are other modules'.
+    source_type: Mapped[str] = mapped_column(String(10))
+    source_id: Mapped[uuid.UUID] = mapped_column()
+    #: The run, or the purchase order: what the source's events name.
+    source_group_id: Mapped[uuid.UUID] = mapped_column()
+    source_number: Mapped[str | None] = mapped_column(String(50))
+    quantity: Mapped[Decimal] = mapped_column(Numeric(12, 3))
+    #: The source's day as last read.
+    expected_date: Mapped[date | None] = mapped_column(Date)
+    #: What had arrived at the source when this promise last looked.
+    arrived_seen: Mapped[Decimal] = mapped_column(Numeric(12, 3), default=Decimal('0'))
+    status: Mapped[str] = mapped_column(String(10), default='open')
+    #: ``moved``, ``short`` or ``cancelled``.
+    change: Mapped[str | None] = mapped_column(String(10))
+    previous_date: Mapped[date | None] = mapped_column(Date)
+    #: How much of it a short source will not bring, or has not brought yet.
+    missing: Mapped[Decimal | None] = mapped_column(Numeric(12, 3))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey('users.id', ondelete='SET NULL')
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now
+    )
+
+    order: Mapped[SalesOrder] = relationship(back_populates='promises')
 
 
 class SalesPayment(CoreModelBase):

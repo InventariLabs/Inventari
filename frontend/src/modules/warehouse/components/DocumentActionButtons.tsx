@@ -78,6 +78,7 @@ interface PlanMenuProps {
   isDraft: boolean;
   isCorrection: boolean;
   isPlanned: boolean;
+  approvalUnknown?: boolean;
   onConfirm: () => void;
   t: (key: string, options?: Record<string, unknown>) => string;
 }
@@ -91,10 +92,12 @@ function PlanMenu({
   isDraft,
   isCorrection,
   isPlanned,
+  approvalUnknown,
   onConfirm,
   t,
 }: PlanMenuProps) {
-  if (!canWrite || !isDraft || isCorrection || !isPlanned) return null;
+  if (!canWrite || !isDraft || isCorrection || !isPlanned || approvalUnknown)
+    return null;
   return (
     <ActionMenu
       label={t("warehouse:actions.moreActions")}
@@ -117,6 +120,7 @@ interface DraftActionsProps {
   docType: string;
   stockAlreadyApplied?: boolean;
   approvalRequired: boolean;
+  approvalUnknown?: boolean;
   isPostNowPending: boolean;
   isCompletePending: boolean;
   isApplyCorrectionPending: boolean;
@@ -141,6 +145,7 @@ function DraftActions({
   docType,
   stockAlreadyApplied,
   approvalRequired,
+  approvalUnknown,
   isPostNowPending,
   isCompletePending,
   isApplyCorrectionPending,
@@ -191,7 +196,9 @@ function DraftActions({
           approvalRequired ? <Send size={14} /> : <PackageCheck size={14} />
         }
         onClick={onPostNow}
-        disabled={isPostNowPending || isCompletePending}
+        // Whether this press posts or only asks for approval is not known,
+        // so it cannot be offered as either.
+        disabled={approvalUnknown || isPostNowPending || isCompletePending}
       >
         {approvalRequired
           ? t("warehouse:actions.sendForApproval")
@@ -304,6 +311,9 @@ interface DocumentActionButtonsProps {
   /** The profile requires an approval for this document: the one-step
    * action sends it there instead of posting it. */
   approvalRequired?: boolean;
+  /** The server could not say whether an approval is required: a draft
+   * offers neither posting nor planning until it has. */
+  approvalUnknown?: boolean;
   /** True when an approval request is PENDING — execution actions are
    * disabled until the request is resolved (the backend blocks
    * completion/picking anyway; this prevents a dead-end form). */
@@ -351,6 +361,7 @@ export function DocumentActionButtons({
   isDuplicatePending = false,
   isPlanned = false,
   approvalRequired = false,
+  approvalUnknown,
   hasPendingApproval = false,
   approvalRequiredNoRequest,
   approvalWorkflowMissing,
@@ -447,6 +458,7 @@ export function DocumentActionButtons({
           docType={docType}
           stockAlreadyApplied={stockAlreadyApplied}
           approvalRequired={approvalRequired}
+          approvalUnknown={approvalUnknown}
           isPostNowPending={isPostNowPending}
           isCompletePending={isCompletePending}
           isApplyCorrectionPending={isApplyCorrectionPending}
@@ -575,6 +587,7 @@ export function DocumentActionButtons({
         isDraft={isDraft}
         isCorrection={isCorrection}
         isPlanned={isPlanned}
+        approvalUnknown={approvalUnknown}
         onConfirm={onConfirm}
         t={t}
       />

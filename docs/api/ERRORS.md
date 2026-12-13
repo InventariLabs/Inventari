@@ -816,8 +816,13 @@ apart.
 | `SALES_PRICE_LIST_EXISTS` | A price list with this name already exists |
 | `SALES_PRICE_LIST_STALE` | Someone else changed this price list — reload it and try again |
 | `SALES_PRICE_MISSING` | {line} has no price — enter one or set a base price |
+| `SALES_PROMISE_NEEDS_CONFIRMED` | Goods are promised to a confirmed order only |
+| `SALES_PROMISE_OVER_LINE` | {line} waits for {quantity} only |
+| `SALES_PROMISE_OVER_SOURCE` | {number} has only {quantity} left to promise |
+| `SALES_PROMISE_SOURCE_GONE` | That run or delivery cannot be promised from any more — choose again |
 | `SALES_REFUSAL_NEEDS_REASON` | A refusal says why |
 | `SALES_RESERVATION_REFUSED` | The goods for {line} were taken meanwhile — check the shelf and confirm again |
+| `SALES_RUN_NEEDS_DAY` | Give the day the run is planned for |
 | `SALES_STATE_FORBIDS` | An order that is {status} cannot be changed this way |
 | `SALES_STOCK_LINE_NEEDS_PRODUCT` | A stock line names a product |
 | `SALES_TAX_ID_REQUIRED` | Add the tax id of {name} or mark the customer as a private person before confirming — the warehouse document needs one of them |
@@ -885,6 +890,7 @@ apart.
 | `STOCK_TAKE_STATUS_UNCHANGEABLE` | Cannot change status from {current} to {new}. |
 | `STOCK_TAKE_TOLERANCE_NOT_ALLOWED` | Accepting a difference beyond the tolerance needs the stock take approval permission. |
 | `STOCK_TAKE_UNCOUNTED_ITEMS` | {count} uncounted items remaining |
+| `STOCK_VALUE_COME_BACK` | Come back on {first_day}: the first value statement can be opened then. The movement ledger starts on {starts_at}. |
 | `STOCK_VALUE_FIRST_DAY` | The movement ledger starts on {starts_at}. A statement needs a known evening to open on, so the first one can start on {first_day}. |
 | `STOCK_VALUE_HIDDEN` | The organization does not show what its stock is worth, so there is no statement to export. Turn the stock value on in the statistics settings first. |
 | `STOCK_VALUE_PERIOD_REVERSED` | The period ends before it starts. Pick an end date on or after the start date. |

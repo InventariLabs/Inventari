@@ -25,6 +25,11 @@ export type InvoiceRecord = components["schemas"]["InvoiceRecordOut"];
 export type InvoiceOutcome = components["schemas"]["InvoiceOutcomeIn"];
 export type OrderImportResult = components["schemas"]["OrderImportResult"];
 export type SalesSettings = components["schemas"]["SettingsOut"];
+export type Supply = components["schemas"]["SupplyOut"];
+export type SupplySource = components["schemas"]["SupplySourceOut"];
+export type LinePromise = components["schemas"]["PromiseOut"];
+export type PromiseChoice = components["schemas"]["PromiseInput-Input"];
+export type PromiseRequest = components["schemas"]["PromiseRequest"];
 export type OrderDraft = components["schemas"]["OrderDraft"];
 export type OrderDraftLine = components["schemas"]["OrderDraftLine"];
 
@@ -123,6 +128,42 @@ export const salesApi = {
   ): Promise<Order> =>
     (
       await api.delete<Order>(`/sales/orders/${id}/lines/${lineId}`, {
+        params: { version },
+      })
+    ).data,
+
+  supply: async (
+    productId: string,
+    dispatchLocationId?: string | null,
+  ): Promise<Supply> =>
+    (
+      await api.get<Supply>("/sales/supply", {
+        params: {
+          product_template_id: productId,
+          dispatch_location_id: dispatchLocationId ?? undefined,
+        },
+      })
+    ).data,
+
+  addPromise: async (
+    id: string,
+    lineId: string,
+    data: PromiseRequest,
+  ): Promise<Order> =>
+    (
+      await api.post<Order>(
+        `/sales/orders/${id}/lines/${lineId}/promises`,
+        data,
+      )
+    ).data,
+
+  removePromise: async (
+    id: string,
+    promiseId: string,
+    version?: number,
+  ): Promise<Order> =>
+    (
+      await api.delete<Order>(`/sales/orders/${id}/promises/${promiseId}`, {
         params: { version },
       })
     ).data,
