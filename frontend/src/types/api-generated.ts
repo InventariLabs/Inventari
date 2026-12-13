@@ -21985,6 +21985,11 @@ export interface components {
              */
             degraded: boolean;
             /**
+             * Degraded Parts
+             * @default []
+             */
+            degraded_parts: string[];
+            /**
              * Frontend State
              * @default present
              * @enum {string}

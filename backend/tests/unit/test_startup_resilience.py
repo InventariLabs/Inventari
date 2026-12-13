@@ -107,6 +107,63 @@ class TestDegradedRegistry:
 
 
 @pytest.mark.unit
+class TestDegradedParts:
+    """The registry names the step that failed, not just the module."""
+
+    def test_names_the_step_that_failed(self):
+        reg = _make_registry()
+        reg.mark_degraded('some_module', 'routes')
+        assert reg.get_degraded_parts('some_module') == ['routes']
+
+    def test_lists_the_steps_in_the_order_a_module_meets_them(self):
+        reg = _make_registry()
+        reg.mark_degraded('some_module', 'ready')
+        reg.mark_degraded('some_module', 'routes')
+        assert reg.get_degraded_parts('some_module') == ['routes', 'ready']
+
+    def test_a_caller_that_cannot_name_the_step_leaves_the_list_empty(self):
+        reg = _make_registry()
+        reg.mark_degraded('some_module')
+        assert reg.get_degraded_parts('some_module') == []
+
+
+@pytest.mark.unit
+class TestTheStoreWithholdsTheFailedPart:
+    """The step names are for the people who can act on the server log."""
+
+    def test_the_list_withholds_them_until_asked(self, monkeypatch):
+        from app.api import modules as modules_api
+        from app.core.module_registry import module_registry
+
+        target = next(
+            m.metadata.name
+            for m in module_registry.get_all()
+            if not m.metadata.is_reference
+        )
+        monkeypatch.setattr(
+            module_registry,
+            '_degraded_modules',
+            set(module_registry._degraded_modules),
+        )
+        monkeypatch.setattr(
+            module_registry,
+            '_degraded_parts',
+            dict(module_registry._degraded_parts),
+        )
+        module_registry.mark_degraded(target, 'startup')
+
+        public = {m.name: m for m in modules_api.get_available_modules_list()}
+        assert public[target].degraded is True
+        assert public[target].degraded_parts == []
+
+        for_admin = {
+            m.name: m
+            for m in modules_api.get_available_modules_list(include_degraded_parts=True)
+        }
+        assert for_admin[target].degraded_parts == ['startup']
+
+
+@pytest.mark.unit
 class TestStartupIsolation:
     """A failing module does not block subsequent modules."""
 

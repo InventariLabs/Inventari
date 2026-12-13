@@ -614,7 +614,7 @@ for module in module_registry.get_all():
             f'{module.metadata.name}: {exc}',
             exc_info=True,
         )
-        module_registry.mark_degraded(module.metadata.name)
+        module_registry.mark_degraded(module.metadata.name, 'contributions')
 
 # Middleware
 # The first middleware added sits innermost. The body-size gate goes in
@@ -705,7 +705,7 @@ for module in module_registry.get_all():
             f'[Startup] Failed to register routes for {module.metadata.name}: {exc}',
             exc_info=True,
         )
-        module_registry.mark_degraded(module.metadata.name)
+        module_registry.mark_degraded(module.metadata.name, 'routes')
 
 # Mount v1 router to app
 app.include_router(api_v1_router)
