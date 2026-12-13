@@ -7,6 +7,7 @@ import {
   waitFor,
   fireEvent,
   within,
+  cleanup,
 } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import userEvent from "@testing-library/user-event";
@@ -24,6 +25,7 @@ import { onePage } from "@/test/mocks/page";
 import type { ReactNode } from "react";
 import { serveLocations } from "@/test/serveLocations";
 import { gate } from "@/test/time";
+import { mockWideViewport } from "@/test/viewport";
 
 // Both layouts at once: these tests hold the table and the cards to the
 // same content, and each screen shows one of the two.
@@ -1115,6 +1117,36 @@ describe("StoragesPage — one screen", () => {
       screen.queryByRole("button", { name: "Try again" }),
     ).not.toBeInTheDocument();
     expect(screen.queryByText("An error occurred")).not.toBeInTheDocument();
+  });
+
+  it("says the list leaves locations out on the list, not on one location's page on a phone", async () => {
+    serveLocations([
+      ...summaries,
+      { id: "rack", name: "Server rack", context_tag: "equipment" },
+    ]);
+    const original = vi.mocked(window.matchMedia).getMockImplementation()!;
+    const notice = /1 location is hidden/;
+    try {
+      renderPage("/inventory/locations");
+      expect(await screen.findByText(notice)).toBeInTheDocument();
+
+      cleanup();
+      queryClient.clear();
+      renderPage("/inventory/locations/zone");
+      // The count is asked for beside the place: wait for both answers, so an
+      // absent notice is not one that has yet to arrive.
+      await screen.findByRole("navigation", { name: "Location path" });
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+      expect(screen.queryByText(notice)).not.toBeInTheDocument();
+
+      cleanup();
+      queryClient.clear();
+      mockWideViewport("(min-width: 768px)");
+      renderPage("/inventory/locations/zone");
+      expect(await screen.findByText(notice)).toBeInTheDocument();
+    } finally {
+      vi.mocked(window.matchMedia).mockImplementation(original);
+    }
   });
 
   it.each([

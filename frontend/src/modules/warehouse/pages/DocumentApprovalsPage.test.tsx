@@ -190,11 +190,11 @@ describe("DocumentApprovalsPage", () => {
     const requester = within(card).getByText(/requested this/).parentElement!;
     expect(within(requester).getByText("Jan Kowalski")).toBeInTheDocument();
     expect(
-      within(requester).getByText(`· ${formatDate(FILED_AT)}`),
+      within(requester).getByText(formatDate(FILED_AT)),
     ).toBeInTheDocument();
     expect(within(card).queryByText("Administrator")).not.toBeInTheDocument();
     expect(
-      within(card).queryByText(`· ${formatDate(DOC_CREATED_AT)}`),
+      within(card).queryByText(formatDate(DOC_CREATED_AT)),
     ).not.toBeInTheDocument();
   });
 

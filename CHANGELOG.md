@@ -182,6 +182,12 @@ says what the release does rather than what changed since them.
   protocol names the person and keeps the receiving signature.
 - The small Net, Tax and Gross labels on the warehouse register's grouped
   cards are dark enough to read on a phone.
+- On a phone: a finishing dialog keeps the box that enables its button on
+  screen; long dialog buttons take a line each instead of breaking their
+  words; the warehouse settings show every section at once; a location's own
+  page no longer repeats the list's notice about hidden locations; the avatar
+  menu lines up; and Back after adding a product no longer opens the blank
+  form again. The close and reopen period questions read as sentences.
 - Places and put-away: reversing a receipt or a move now says what it does
   to the stock; scanning a line counted in millilitres, kilograms or another
   measure starts at what is still expected instead of 1; put-away no longer

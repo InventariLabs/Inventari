@@ -361,6 +361,10 @@ describe("FinishRunAction", () => {
     ) as HTMLButtonElement;
     expect(finishButton).toBeDisabled();
 
+    // Outside the fields' scroll layer, so never out of view while the
+    // button beside it is disabled.
+    expect(notice.closest(".overflow-y-auto")).toBeNull();
+
     fireEvent.change(screen.getByTestId("maker-finish-batch"), {
       target: { value: "Słoiki 400 g — nowa" },
     });
@@ -660,6 +664,9 @@ describe("FinishRunAction", () => {
       "−1",
     );
     expect(finishButton.disabled).toBe(true);
+    expect(
+      screen.getByTestId("maker-used-confirm").closest(".overflow-y-auto"),
+    ).toBeNull();
     fireEvent.click(screen.getByTestId("maker-used-confirm"));
     await act(async () => {
       fireEvent.click(finishButton);

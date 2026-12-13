@@ -753,7 +753,7 @@
     "confirmClose": "Clôturer cette période ?",
     "confirmCloseMessage": "Les documents datés de {{month}} {{year}} ne pourront plus être créés ni modifiés. La période pourra être rouverte plus tard.",
     "confirmReopen": "Rouvrir cette période ?",
-    "confirmReopenMessage": "{{month}} {{year}} acceptera de nouveau des documents.",
+    "confirmReopenMessage": "La période {{month}} {{year}} acceptera de nouveau des documents.",
     "closeAction": "Clôturer la période",
     "openDocuments_one": "{{count}} document daté de {{month}} {{year}} n'est pas terminé (brouillon, en attente d'approbation ou confirmé mais non finalisé). Une fois la période clôturée, il ne pourra plus être confirmé, finalisé ni modifié.",
     "openDocuments_other": "{{count}} documents datés de {{month}} {{year}} ne sont pas terminés (brouillons, en attente d'approbation ou confirmés mais non finalisés). Une fois la période clôturée, ils ne pourront plus être confirmés, finalisés ni modifiés.",
