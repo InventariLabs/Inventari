@@ -997,6 +997,7 @@
     "coverage": {
       "title": "Stock does not cover every dispatch",
       "intro": "The walk would come back short on these lines. Start without these documents or start anyway.",
+      "intro_all": "The walk would come back short on these lines.",
       "line": "{{product}} — ordered {{ordered}}, available {{available}}",
       "start_anyway": "Start anyway",
       "leave_out": "Start without these documents"
@@ -1665,6 +1666,7 @@
   "packing": {
     "title": "Packing",
     "subtitle": "Optional: put the picked goods into packages, print a slip and a label for each, then complete the dispatch.",
+    "subtitleReadOnly": "The picked goods and their packages, with the slip and the label of each.",
     "subtitleShipped": "What was shipped, package by package, with the slip and the label of each.",
     "packAll": "Everything in one package",
     "packRest": "The rest in one package",
@@ -1673,6 +1675,7 @@
     "leftToPack": "{{amount}} left",
     "allPacked": "Everything picked is packed.",
     "packages": "Packages",
+    "emptyPackageReadOnly": "Empty.",
     "emptyPackage": "Empty. Scan a product or tap a line above to fill it.",
     "filling": "Filling",
     "fillThis": "Fill this one",

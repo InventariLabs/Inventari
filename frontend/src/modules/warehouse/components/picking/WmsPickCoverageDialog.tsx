@@ -45,7 +45,11 @@ export default function WmsPickCoverageDialog({
       <SheetHeader title={t("picking.coverage.title")} onClose={onClose} />
       <SheetBody className="space-y-4 p-5">
         <p className="text-sm text-on-secondary">
-          {t("picking.coverage.intro")}
+          {t(
+            canLeaveOut
+              ? "picking.coverage.intro"
+              : "picking.coverage.intro_all",
+          )}
         </p>
         {documents.map((doc) => (
           <section key={doc.document_id}>

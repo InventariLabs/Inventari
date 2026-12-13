@@ -110,6 +110,12 @@ export function usePackingStepShown(
   return applies && !isPending && !picking;
 }
 
+/** What the step says of itself: to pack, to look at, or what was shipped. */
+function subtitleKey(open: boolean, canWrite: boolean) {
+  if (!open) return "packing.subtitleShipped";
+  return canWrite ? "packing.subtitle" : "packing.subtitleReadOnly";
+}
+
 function PackingStepBody({ document, onComplete, isCompletePending }: Props) {
   const { t } = useTranslation("warehouse");
   const canWrite = useCanWrite("warehouse");
@@ -209,7 +215,7 @@ function PackingStepBody({ document, onComplete, isCompletePending }: Props) {
       <div>
         <h2 className="text-lg font-semibold text-on">{t("packing.title")}</h2>
         <p className="text-sm text-on-secondary mt-1">
-          {view.editable ? t("packing.subtitle") : t("packing.subtitleShipped")}
+          {t(subtitleKey(view.editable, canWrite))}
         </p>
       </div>
 

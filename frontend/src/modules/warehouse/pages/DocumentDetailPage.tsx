@@ -51,6 +51,7 @@ import {
   mayBePlanned,
   UNDOABLE_DOCUMENT_TYPES,
   holdsGoodsBack,
+  postedNothing,
   type WarehouseDocument,
 } from "@/modules/warehouse/types";
 import {
@@ -509,7 +510,10 @@ function offersUndo(
         status: string;
         reversed_by_id?: string | null;
         stock_already_applied?: boolean;
-        lines?: ReadonlyArray<{ held_quantity?: number | string | null }>;
+        lines?: ReadonlyArray<{
+          held_quantity?: number | string | null;
+          done_quantity?: number | string | null;
+        }>;
       }
     | undefined,
   corrections: { status: string }[] | undefined,
@@ -523,6 +527,7 @@ function offersUndo(
   // Goods a receipt held back are on the quarantine shelf, out of the
   // reversal's reach: the server refuses, so the button is not offered.
   if (holdsGoodsBack(doc.lines)) return false;
+  if (postedNothing(doc.lines)) return false;
   if (doc.reversed_by_id) return false;
   if (correctionsFailed) return false;
   return !(corrections ?? []).some((c) => c.status !== "CANCELLED");

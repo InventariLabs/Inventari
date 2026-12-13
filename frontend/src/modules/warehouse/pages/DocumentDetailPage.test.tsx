@@ -700,6 +700,24 @@ describe("DocumentDetailPage", () => {
     expect(screen.getByText("Undo this document?")).toBeInTheDocument();
   });
 
+  it("offers no Undo on a receipt that booked nothing", async () => {
+    const line = buildDocument({}).lines?.[0];
+    vi.mocked(documentHooks.useDocument).mockReturnValue({
+      data: buildDocument({
+        type: "IN",
+        status: "COMPLETED",
+        lines: [{ ...line, id: "line-1", done_quantity: "0" }],
+      } as Parameters<typeof buildDocument>[0]),
+      isLoading: false,
+    } as unknown as ReturnType<typeof documentHooks.useDocument>);
+
+    await renderWithRoute();
+
+    expect(
+      screen.queryByRole("button", { name: "Undo receipt" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("does not render the approvals slot for a draft", async () => {
     await renderWithRoute();
     expect(

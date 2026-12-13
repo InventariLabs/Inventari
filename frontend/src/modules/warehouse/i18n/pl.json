@@ -1089,6 +1089,7 @@
     "coverage": {
       "title": "Stan nie pokrywa każdego wydania",
       "intro": "Zbieranie skończy się niedoborem na tych pozycjach. Zacznij bez tych dokumentów albo mimo to.",
+      "intro_all": "Zbieranie skończy się niedoborem na tych pozycjach.",
       "line": "{{product}} — zamówiono {{ordered}}, dostępne {{available}}",
       "start_anyway": "Zacznij mimo to",
       "leave_out": "Zacznij bez tych dokumentów"
@@ -1793,6 +1794,7 @@
   "packing": {
     "title": "Pakowanie",
     "subtitle": "Opcjonalnie: włóż zebrany towar do paczek, wydrukuj list pakowy i etykietę każdej z nich, a potem zrealizuj wydanie.",
+    "subtitleReadOnly": "Zebrany towar i jego paczki, z listem pakowym i etykietą każdej z nich.",
     "subtitleShipped": "Co zostało wysłane, paczka po paczce, z listem pakowym i etykietą każdej.",
     "packAll": "Wszystko w jednej paczce",
     "packRest": "Resztę w jednej paczce",
@@ -1801,6 +1803,7 @@
     "leftToPack": "zostało {{amount}}",
     "allPacked": "Wszystko, co zebrano, jest zapakowane.",
     "packages": "Paczki",
+    "emptyPackageReadOnly": "Pusta.",
     "emptyPackage": "Pusta. Zeskanuj produkt albo dotknij pozycji powyżej, aby ją napełnić.",
     "filling": "Napełniana",
     "fillThis": "Napełniaj tę",

@@ -997,6 +997,7 @@
     "coverage": {
       "title": "Le stock ne couvre pas chaque expédition",
       "intro": "Le parcours serait insuffisant sur ces lignes. Commencez sans ces documents ou quand même.",
+      "intro_all": "Le parcours serait insuffisant sur ces lignes.",
       "line": "{{product}} — commandé {{ordered}}, disponible {{available}}",
       "start_anyway": "Commencer quand même",
       "leave_out": "Commencer sans ces documents"
@@ -1665,6 +1666,7 @@
   "packing": {
     "title": "Emballage",
     "subtitle": "Facultatif : mettez les marchandises préparées dans des colis, imprimez un bordereau et une étiquette pour chacun, puis terminez l'expédition.",
+    "subtitleReadOnly": "Les marchandises préparées et leurs colis, avec le bordereau et l'étiquette de chacun.",
     "subtitleShipped": "Ce qui a été expédié, colis par colis, avec le bordereau et l'étiquette de chacun.",
     "packAll": "Tout dans un seul colis",
     "packRest": "Le reste dans un seul colis",
@@ -1673,6 +1675,7 @@
     "leftToPack": "reste {{amount}}",
     "allPacked": "Tout ce qui a été préparé est emballé.",
     "packages": "Colis",
+    "emptyPackageReadOnly": "Vide.",
     "emptyPackage": "Vide. Scannez un produit ou touchez une ligne ci-dessus pour le remplir.",
     "filling": "En remplissage",
     "fillThis": "Remplir celui-ci",

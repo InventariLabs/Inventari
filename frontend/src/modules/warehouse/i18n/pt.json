@@ -997,6 +997,7 @@
     "coverage": {
       "title": "O estoque não cobre todas as expedições",
       "intro": "A separação voltaria com falta nestas linhas. Comece sem estes documentos ou comece assim mesmo.",
+      "intro_all": "A separação voltaria com falta nestas linhas.",
       "line": "{{product}} — pedido {{ordered}}, disponível {{available}}",
       "start_anyway": "Começar assim mesmo",
       "leave_out": "Começar sem estes documentos"
@@ -1665,6 +1666,7 @@
   "packing": {
     "title": "Embalagem",
     "subtitle": "Opcional: coloque as mercadorias separadas em volumes, imprima um romaneio e uma etiqueta para cada um e depois conclua a expedição.",
+    "subtitleReadOnly": "As mercadorias separadas e seus volumes, com o romaneio e a etiqueta de cada um.",
     "subtitleShipped": "O que foi expedido, pacote a pacote, com o romaneio e a etiqueta de cada um.",
     "packAll": "Tudo em um volume",
     "packRest": "O restante em um volume",
@@ -1673,6 +1675,7 @@
     "leftToPack": "{{amount}} restantes",
     "allPacked": "Tudo o que foi separado está embalado.",
     "packages": "Volumes",
+    "emptyPackageReadOnly": "Vazio.",
     "emptyPackage": "Vazio. Escaneie um produto ou toque em uma linha acima para preencher.",
     "filling": "Preenchendo",
     "fillThis": "Preencher este",

@@ -108,7 +108,11 @@ export function PackageCard({
       </div>
 
       {pkg.lines.length === 0 ? (
-        <p className="text-xs text-on-muted">{t("packing.emptyPackage")}</p>
+        <p className="text-xs text-on-muted">
+          {editable
+            ? t("packing.emptyPackage")
+            : t("packing.emptyPackageReadOnly")}
+        </p>
       ) : (
         <ul className="space-y-1">
           {pkg.lines.map((line) => (

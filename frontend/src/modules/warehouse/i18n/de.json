@@ -997,6 +997,7 @@
     "coverage": {
       "title": "Der Bestand deckt nicht jede Auslieferung",
       "intro": "Der Rundgang fiele bei diesen Zeilen zu kurz aus. Ohne diese Dokumente oder trotzdem starten.",
+      "intro_all": "Der Rundgang fiele bei diesen Zeilen zu kurz aus.",
       "line": "{{product}} — bestellt {{ordered}}, verfügbar {{available}}",
       "start_anyway": "Trotzdem starten",
       "leave_out": "Ohne diese Dokumente starten"
@@ -1665,6 +1666,7 @@
   "packing": {
     "title": "Verpacken",
     "subtitle": "Optional: Legen Sie die kommissionierte Ware in Pakete, drucken Sie für jedes einen Packzettel und ein Etikett und schließen Sie dann den Warenausgang ab.",
+    "subtitleReadOnly": "Die kommissionierte Ware und ihre Pakete, mit dem Packzettel und dem Etikett jedes Pakets.",
     "subtitleShipped": "Was versandt wurde, Paket für Paket, mit dem Packzettel und dem Etikett jedes Pakets.",
     "packAll": "Alles in ein Paket",
     "packRest": "Den Rest in ein Paket",
@@ -1673,6 +1675,7 @@
     "leftToPack": "noch {{amount}}",
     "allPacked": "Alles Kommissionierte ist verpackt.",
     "packages": "Pakete",
+    "emptyPackageReadOnly": "Leer.",
     "emptyPackage": "Leer. Scannen Sie ein Produkt oder tippen Sie oben auf eine Position, um es zu füllen.",
     "filling": "Wird gefüllt",
     "fillThis": "Dieses füllen",

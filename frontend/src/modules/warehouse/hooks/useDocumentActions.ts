@@ -13,6 +13,7 @@ import { downloadDocumentPdf } from "@/modules/warehouse/lib/downloadDocumentPdf
 import {
   UNDOABLE_DOCUMENT_TYPES,
   holdsGoodsBack,
+  postedNothing,
   undoLabelKey,
   type DocumentCompletePayload,
   type DocumentTrackingPayload,
@@ -169,7 +170,8 @@ function announceCompletion(
       completed.status === "COMPLETED" &&
       UNDOABLE_DOCUMENT_TYPES.has(completed.type) &&
       !completed.reversed_by_id &&
-      !holdsGoodsBack(completed.lines);
+      !holdsGoodsBack(completed.lines) &&
+      !postedNothing(completed.lines);
     if (canUndo && completed) {
       toast.success(context.t("toast.completed"), {
         action: {
