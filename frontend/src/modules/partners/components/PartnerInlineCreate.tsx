@@ -93,11 +93,13 @@ export function PartnerInlineCreate({
         onSuccess: (partner) => {
           // A typed tax ID, or a private person who has none, leaves only the
           // address to fill in: this layer never asks for one.
-          const message =
+          // Two literal calls, so the unused-key check sees both sentences.
+          const name = partner.name;
+          toast.success(
             partner.tax_id || partner.is_consumer
-              ? "inlineCreateSuccessAddress"
-              : "inlineCreateSuccess";
-          toast.success(t(message, { name: partner.name }));
+              ? t("inlineCreateSuccessAddress", { name })
+              : t("inlineCreateSuccess", { name }),
+          );
           onCreated(partner);
         },
         onError: (err: unknown) => {
