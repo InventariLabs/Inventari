@@ -97,6 +97,9 @@ says what the release does rather than what changed since them.
 - Warehouse: a delivery picked short names the amount on its line, and the
   document totals, as planned until it is posted, so the figure beside the
   picked quantity no longer reads as that quantity's value.
+- Warehouse: the put-away rule editor names each target's limit in the
+  reader's language, so a Polish rule reads "3 / 10 szt." instead of
+  "3 / 10 pcs".
 - Warehouse: a receipt finished on a phone shows its document when its number
   is tapped, also when the receipt was started from that document's own page,
   where the ending sheet used to stay in place.
