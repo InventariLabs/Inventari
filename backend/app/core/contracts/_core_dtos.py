@@ -237,10 +237,9 @@ class ItemCreateDTO(BaseModel):
     expiry_date: date | None = None
     freeze_date: date | None = None
     #: The receipt date of the goods, for a caller that knows it — a split
-    #: carrying stock off an older record. Left unset it stays the record's
-    #: birth day (the column default), which is what every ordinary create
-    #: wants; an explicit ``None`` means the same and is dropped before the
-    #: row is built, because the column is NOT NULL.
+    #: carrying stock off an older record. Left unset it is the
+    #: organization's own day, which is what every ordinary create wants; an
+    #: explicit ``None`` means the same.
     added_date: date | None = None
     shelf_location: str | None = None
     metadata: dict[str, Any] | None = None

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
 from uuid import UUID
 
 from sqlalchemy import Select, delete, func, select
@@ -580,7 +580,9 @@ async def copy_plan_to_week_async(
         raise ServiceRejectionError('meal_plan_end_before_start')
     if _plan_is_too_long(data.start_date, data.end_date):
         raise ServiceRejectionError('meal_plan_too_long', days=_MAX_PLAN_DAYS)
-    if data.start_date < datetime.now(UTC).date():
+    # "The past" is the organization's today: west of Greenwich the server
+    # is already on tomorrow while the plan's first day is still today there.
+    if data.start_date < await core_api.organizations.today_async(db, org_id):
         raise ServiceRejectionError('meal_plan_start_in_past')
 
     source_entries = (

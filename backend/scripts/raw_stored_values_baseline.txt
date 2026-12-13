@@ -15,5 +15,5 @@ app/modules/warehouse/_document_workflow_transitions.py::ServiceRejectionError(t
 app/modules/warehouse/_wms_session_ops.py::ServiceRejectionError(document_type=doc.type)
 app/modules/warehouse/_wms_session_ops.py::ServiceRejectionError(status=doc.status)
 app/modules/warehouse/document_type_config_router.py::ServiceRejectionError(type=document_type)
-app/services/_stock_quant_query.py::ServiceRejectionError(status=lot.effective_status)
+app/services/_stock_quant_query.py::ServiceRejectionError(status=status)
 app/services/partner_service.py::ConflictRejectionError(partner_type=partner_type)

@@ -164,7 +164,7 @@
   "backend/app/modules/maker/recipe_service.py": 6,
   "backend/app/modules/maker/stock_consumption.py": 1,
   "backend/app/modules/mcp_server/_http.py": 7,
-  "backend/app/modules/mcp_server/tools/_writes.py": 2,
+  "backend/app/modules/mcp_server/tools/_writes.py": 1,
   "backend/app/modules/nutrition/import_parquet.py": 2,
   "backend/app/modules/nutrition/services.py": 1,
   "backend/app/modules/printing/module.py": 2,

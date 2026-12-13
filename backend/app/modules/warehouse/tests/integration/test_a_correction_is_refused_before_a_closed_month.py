@@ -9,19 +9,23 @@ sentence that offers the only way out there is: reopening the month.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from calendar import monthrange
+from datetime import UTC, date, datetime, time
 from typing import Any, cast
 
 import pytest
+import time_machine
 from fastapi import status
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.testing import auth_headers_for
 from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.models.user import User
 from app.modules.warehouse.models import Document
 from app.modules.warehouse.tests.integration._documents import (
     complete_document,
@@ -133,6 +137,44 @@ class TestACorrectionAndAClosedMonth:
             .where(Document.organization_id == doc_org.id)
         )
         assert documents_after == documents_before
+
+    def test_a_correction_is_written_on_the_organizations_day_not_the_servers(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_user: User,
+        doc_org: Organization,
+        doc_partner: Partner,
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        db_session: Session,
+        frozen_clock: time_machine.Traveller,
+    ) -> None:
+        """At 22:30 UTC on 31 December Auckland is already writing January,
+        so a correction made now belongs to the open month there; the closed
+        December is behind it."""
+        receipt = _a_completed_receipt(
+            client,
+            doc_auth_headers,
+            doc_partner,
+            doc_target_location,
+            doc_template,
+        )
+        today = date.today()
+        last_day = today.replace(day=monthrange(today.year, today.month)[1])
+        frozen_clock.move_to(datetime.combine(last_day, time(22, 30), tzinfo=UTC))
+        doc_org.timezone = 'Pacific/Auckland'
+        db_session.commit()
+        headers = auth_headers_for(doc_user)
+        _close_the_month(client, headers)
+
+        created = client.post(
+            f'{API}/corrections',
+            headers=headers,
+            json=_a_correction_body(receipt['id']),
+        )
+
+        assert created.status_code == status.HTTP_201_CREATED, created.text
 
     def test_applying_one_whose_month_closed_says_how_to_get_out(
         self,

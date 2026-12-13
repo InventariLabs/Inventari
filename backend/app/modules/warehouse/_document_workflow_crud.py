@@ -662,7 +662,9 @@ async def create_document(
     # completed, updated or cancelled — so it is refused at the
     # door, where the message can still be acted on by changing the date.
     await check_period_not_closed_async(
-        db, org_id, data.scheduled_date or datetime.now(UTC).date()
+        db,
+        org_id,
+        data.scheduled_date or await core_api.organizations.today_async(db, org_id),
     )
 
     # the organization's per-type configuration finally applies. It
