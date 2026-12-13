@@ -218,10 +218,14 @@ test.describe("Items — CRUD flow", () => {
     await expect(
       page.getByRole("heading", { name: "Edit product" }),
     ).toHaveCount(0);
-    for (const action of ["Remove 1", "Add 1", "Move", "Delete"]) {
-      await expect(
-        page.getByRole("button", { name: action, exact: true }),
-      ).toBeVisible();
+    // The add and remove buttons name the record's unit after the figure.
+    for (const action of [
+      /^Remove 1 \S+$/,
+      /^Add 1 \S+$/,
+      /^Move$/,
+      /^Delete$/,
+    ]) {
+      await expect(page.getByRole("button", { name: action })).toBeVisible();
     }
 
     await page.getByRole("button", { name: "Edit", exact: true }).click();
