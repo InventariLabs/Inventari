@@ -97,6 +97,9 @@ says what the release does rather than what changed since them.
 - Warehouse: a delivery picked short names the amount on its line, and the
   document totals, as planned until it is posted, so the figure beside the
   picked quantity no longer reads as that quantity's value.
+- Warehouse: a receipt finished on a phone shows its document when its number
+  is tapped, also when the receipt was started from that document's own page,
+  where the ending sheet used to stay in place.
 - Products: the add and remove buttons name the unit they move (*Add 1 kg*),
   adding one offers *Undo*, which corrects the quantity rather than counting
   it as used, and changing the unit of a typed quantity says what it became.

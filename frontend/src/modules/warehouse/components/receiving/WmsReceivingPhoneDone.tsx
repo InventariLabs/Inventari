@@ -118,6 +118,10 @@ export default function WmsReceivingPhoneDone({
             action="receive"
             lineCount={received}
             details={missing ? missingDetails(complete.data) : undefined}
+            // The sheet lies over the document it names: following the
+            // number would land on the screen already underneath it, so the
+            // sheet closes and leaves the document in view.
+            onDocumentLinkClick={onClose}
             onAnother={() => navigate("/warehouse/receive")}
           />
         ) : complete.isError ? (

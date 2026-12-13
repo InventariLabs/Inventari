@@ -1182,12 +1182,14 @@ describe("WmsReceivingView on a phone", () => {
       }),
     );
     const user = userEvent.setup();
+    const onClose = vi.fn();
 
-    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    render(<WmsReceivingView documentId={DOC} onClose={onClose} />);
     await user.click(
       await screen.findByRole("button", { name: "Complete receiving" }),
     );
     await waitFor(() => expect(completions).toBe(1));
+    return { onClose, user };
   }
 
   it("keeps the summary after a skipped line is answered, and books nothing until its button", async () => {
@@ -1255,6 +1257,20 @@ describe("WmsReceivingView on a phone", () => {
     );
     expect(onCloseAgain).toHaveBeenCalledExactlyOnceWith(true);
     expect(completions).toBe(0);
+  });
+
+  it("shows the document when the number on the ending sheet is tapped", async () => {
+    // The sheet lies over the document it names, so following the number
+    // landed on the page already underneath it and the sheet stayed.
+    const { onClose, user } = await finishShortPhoneSession([
+      { id: "plums", fromOrder: false, code: "OTHER" },
+    ]);
+    const number = await screen.findByRole("link", { name: "PZ/2026/015" });
+    expect(number).toHaveAttribute("href", "/warehouse/documents/doc-1");
+
+    await user.click(number);
+
+    expect(onClose).toHaveBeenCalled();
   });
 
   it("does not say the missing goods stay expected when no order stands behind them", async () => {
