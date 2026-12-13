@@ -340,6 +340,8 @@
     "restored": "Gerät wiederhergestellt",
     "status_changed": "Status geändert auf {{status}}",
     "status_change_failed": "Statusänderung fehlgeschlagen",
+    "confirm_restore": "Dieses Gerät wiederherstellen?",
+    "confirm_restore_named": "{{name}} wiederherstellen?",
     "confirm_restore_msg": "Das Gerät wird wieder in Ihre aktive Liste aufgenommen.",
     "confirm_archive": "Dieses Gerät archivieren?",
     "confirm_archive_msg": "Das Gerät wird ins Archiv verschoben und aus der Liste ausgeblendet. Sie können es später wiederherstellen.",

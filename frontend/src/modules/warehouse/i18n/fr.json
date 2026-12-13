@@ -647,7 +647,7 @@
     "plannedReceiving": "→ {{location}} · zone de réception, rangement plus tard"
   },
   "value": {
-    "unpricedLines": "Les lignes sans prix n’entrent pas dans ces totaux, et ce stock n’a pas de coût enregistré.",
+    "unpricedLines": "Les lignes sans prix n’ont pas de valeur, et ce stock n’a pas de coût enregistré.",
     "totalsTitle": "Totaux du document",
     "totalNet": "Total net",
     "totalTax": "Total taxes",
@@ -1157,7 +1157,7 @@
     },
     "errors": {
       "target_required": "L'emplacement cible est requis",
-      "match_key_required": "Au moins une clé de correspondance est requise",
+      "match_key_required": "Au moins une condition est requise",
       "priority_invalid": "La priorité doit être un nombre non négatif",
       "save_failed": "Échec de l'enregistrement de la règle de rangement"
     },

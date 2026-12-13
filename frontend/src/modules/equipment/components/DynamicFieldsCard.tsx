@@ -10,6 +10,7 @@ import type { CategoryDTO, FieldDefinition } from "@/types";
 import {
   getCategoryLabel,
   getFieldLabel,
+  isBuiltInCategory,
   type LabelTranslate,
 } from "@/modules/equipment/components/assetUtils";
 import { CONSEQUENCE_STATUSES } from "@/modules/equipment/components/AssetStatusBadge";
@@ -46,6 +47,8 @@ interface DynamicFieldProps {
   onChange: (v: DynamicValue) => void;
   /** Shown by a select; the other field types take no refusal of their own. */
   error?: string;
+  /** The field belongs to a category the equipment module declares. */
+  builtInCategory?: boolean;
 }
 
 function toStr(raw: unknown): string {
@@ -88,6 +91,7 @@ export function DynamicField({
   value,
   onChange,
   error,
+  builtInCategory = true,
 }: DynamicFieldProps) {
   const { t } = useTranslation("equipment");
   // organization currency fallback for money fields — hoisted
@@ -97,7 +101,7 @@ export function DynamicField({
   // The persisted label is an English literal — resolve
   // it through i18n when a key exists, keeping the literal as the fallback
   // for org-defined custom fields.
-  const labelText = getFieldLabel(t, field);
+  const labelText = getFieldLabel(t, field, builtInCategory);
   const label = (
     <label
       htmlFor={labelId}
@@ -291,6 +295,9 @@ export function DynamicFieldsCard({
   t,
 }: DynamicFieldsCardProps) {
   if (visibleFields.length === 0) return null;
+  const builtInCategory = activeCategory
+    ? isBuiltInCategory(activeCategory)
+    : true;
 
   return (
     <Card>
@@ -309,6 +316,7 @@ export function DynamicFieldsCard({
               field={field}
               value={formDynamic[field.key]}
               error={errors?.[field.key]}
+              builtInCategory={builtInCategory}
               onChange={(v) => onSetDynamic(field.key, v)}
             />
           ))}

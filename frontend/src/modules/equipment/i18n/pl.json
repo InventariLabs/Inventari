@@ -367,6 +367,8 @@
     "confirm_retire": "Wycofać ten zasób?",
     "confirm_retire_named": "Wycofać zasób {{name}}?",
     "confirm_retire_msg": "Zasób zostanie oznaczony jako wycofany i pozostanie w rejestrze. Jego status zmieni się na „Wycofany”.",
+    "confirm_restore": "Przywrócić ten zasób?",
+    "confirm_restore_named": "Przywrócić {{name}}?",
     "confirm_restore_msg": "Zasób zostanie przywrócony do listy aktywnych.",
     "cannot_retire_deployed": "Nie można wycofać — najpierw przyjmij zasób",
     "cannot_retire_deployed_holder": "Nie można wycofać — najpierw zwróć zasób",

@@ -347,6 +347,8 @@
     "restored": "Actif restauré",
     "status_changed": "Statut modifié en {{status}}",
     "status_change_failed": "Échec du changement de statut",
+    "confirm_restore": "Restaurer cet actif ?",
+    "confirm_restore_named": "Restaurer {{name}} ?",
     "confirm_restore_msg": "L'actif sera réintégré dans votre liste d'actifs.",
     "confirm_archive": "Archiver cet actif ?",
     "confirm_archive_msg": "L’actif sera déplacé vers l’archive et masqué de la liste. Vous pourrez le restaurer plus tard.",

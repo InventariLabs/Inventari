@@ -664,6 +664,36 @@ class TestInventoryPeriodClosure:
         # The refusal names the month, so "change the date" is actionable.
         assert 'May 2026' in resp.text
 
+    def test_a_one_press_post_in_a_closed_month_names_no_date_to_change(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_partner: Partner,
+        doc_target_location: StorageLocation,
+        doc_item: Item,
+    ) -> None:
+        """The one-screen receipt has no date field to send the reader to."""
+        today = datetime.now(UTC).date()
+        client.post(
+            f'/api/v1/warehouse/periods/{today.year}/{today.month}/close',
+            headers=doc_auth_headers,
+        )
+
+        resp = client.post(
+            '/api/v1/warehouse/documents/post',
+            headers={**doc_auth_headers, 'Idempotency-Key': str(uuid.uuid4())},
+            json={
+                'type': 'IN',
+                'partner_id': str(doc_partner.id),
+                'target_location_id': str(doc_target_location.id),
+                'lines': [{'item_id': str(doc_item.id), 'expected_quantity': 5}],
+            },
+        )
+
+        assert resp.status_code == status.HTTP_409_CONFLICT, resp.text
+        assert 'who may reopen the period' in resp.text
+        assert 'document date' not in resp.text
+
     def test_create_undated_document_in_closed_current_period_blocked(
         self,
         client: TestClient,

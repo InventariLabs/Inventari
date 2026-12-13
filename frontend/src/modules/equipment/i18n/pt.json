@@ -321,6 +321,8 @@
     "confirm_retire": "Dar baixa neste equipamento?",
     "confirm_retire_named": "Dar baixa em {{name}}?",
     "confirm_retire_msg": "O equipamento será marcado como baixado e continuará no cadastro. O status dele muda para Baixado.",
+    "confirm_restore": "Restaurar este equipamento?",
+    "confirm_restore_named": "Restaurar {{name}}?",
     "confirm_restore_msg": "O equipamento voltará à sua lista de equipamentos ativos.",
     "cannot_retire_deployed": "Não é possível dar baixa — devolva o equipamento primeiro",
     "cannot_retire_deployed_holder": "Não é possível dar baixa — devolva o equipamento primeiro",

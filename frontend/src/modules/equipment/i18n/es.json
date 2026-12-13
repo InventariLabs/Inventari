@@ -347,6 +347,8 @@
     "restored": "Activo restaurado",
     "status_changed": "Estado cambiado a {{status}}",
     "status_change_failed": "Error al cambiar el estado",
+    "confirm_restore": "¿Restaurar este activo?",
+    "confirm_restore_named": "¿Restaurar {{name}}?",
     "confirm_restore_msg": "El activo volverá a su lista de activos.",
     "confirm_archive": "¿Archivar este activo?",
     "confirm_archive_msg": "El activo se moverá al archivo y se ocultará de la lista. Podrás restaurarlo más tarde.",

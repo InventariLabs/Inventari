@@ -723,7 +723,7 @@
     "plannedReceiving": "→ {{location}} · strefa przyjęć, rozłożenie później"
   },
   "value": {
-    "unpricedLines": "Pozycje bez ceny są poza tymi sumami i nie mają zapisanego kosztu.",
+    "unpricedLines": "Pozycje bez ceny nie mają wartości ani zapisanego kosztu.",
     "totalsTitle": "Podsumowanie wartości",
     "totalNet": "Razem netto",
     "totalTax": "Razem VAT",
@@ -850,9 +850,9 @@
     "current": "Bieżący",
     "notStarted": "Jeszcze się nie zaczął",
     "reopenedBadge": "Odblokowany",
-    "closedTrace": "Zamknął {{user}} — {{date}}",
+    "closedTrace": "Zamknięcie: {{user}} — {{date}}",
     "closedTraceAnon": "Zamknięty {{date}}",
-    "reopenedTrace": "Odblokował {{user}} — {{date}}",
+    "reopenedTrace": "Odblokowanie: {{user}} — {{date}}",
     "reopenedTraceAnon": "Odblokowany {{date}}",
     "closeAria": "Zamknij {{month}} {{year}}",
     "reopenAria": "Odblokuj {{month}} {{year}}",
@@ -1251,9 +1251,9 @@
     },
     "errors": {
       "target_required": "Miejsce docelowe jest wymagane",
-      "match_key_required": "Wymagany jest co najmniej jeden klucz dopasowania",
+      "match_key_required": "Wymagany jest co najmniej jeden warunek dopasowania",
       "priority_invalid": "Priorytet musi być liczbą nieujemną",
-      "save_failed": "Nie udało się zapisać reguły putaway"
+      "save_failed": "Nie udało się zapisać reguły rozmieszczania"
     },
     "capacity": {
       "holdsAt": "{{location}} mieści do {{max}} tego produktu",

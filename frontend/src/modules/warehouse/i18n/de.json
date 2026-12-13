@@ -647,7 +647,7 @@
     "plannedReceiving": "→ {{location}} · Wareneingangszone, später einlagern"
   },
   "value": {
-    "unpricedLines": "Positionen ohne Preis sind nicht in dieser Summe enthalten, und für diesen Bestand sind keine Kosten erfasst.",
+    "unpricedLines": "Positionen ohne Preis haben keinen Wert, und für diesen Bestand sind keine Kosten erfasst.",
     "totalsTitle": "Dokumentsummen",
     "totalNet": "Nettogesamt",
     "totalTax": "Steuergesamt",
@@ -1157,9 +1157,9 @@
     },
     "errors": {
       "target_required": "Ziel-Lagerort ist erforderlich",
-      "match_key_required": "Mindestens ein Übereinstimmungsschlüssel ist erforderlich",
+      "match_key_required": "Mindestens eine Bedingung ist erforderlich",
       "priority_invalid": "Priorität muss eine nicht-negative Zahl sein",
-      "save_failed": "Putaway-Regel konnte nicht gespeichert werden"
+      "save_failed": "Einlagerungsregel konnte nicht gespeichert werden"
     },
     "capacity": {
       "holdsAt": "{{location}} fasst bis zu {{max}} dieses Produkts",

@@ -295,7 +295,9 @@ describe("AssetDetailPage — archive, restore and purge", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      within(screen.getByRole("alertdialog")).getByText("Restore HP EliteBook"),
+      within(screen.getByRole("alertdialog")).getByText(
+        "Restore HP EliteBook?",
+      ),
     ).toBeInTheDocument();
     await confirmIn("Restore");
 
