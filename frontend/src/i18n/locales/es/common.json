@@ -1377,6 +1377,7 @@
     "newVersionBody": "La aplicación se actualizó mientras esta página estaba abierta. Recargue la página para continuar con la nueva versión.",
     "generic": "Algo salió mal",
     "actionFailed": "No se ha podido completar la acción.",
+    "staleRecord": "No se pudo actualizar. Los datos mostrados pueden estar desactualizados.",
     "backendUnavailableTitle": "No se puede contactar con el servidor",
     "backendUnavailableBody": "Tu sesión sigue abierta: es el servidor el que no ha respondido. Inténtalo de nuevo en un momento y, si el error persiste, avisa a quien administra esta instalación.",
     "fileTooLarge": "Archivo demasiado grande. Tamaño máximo: {{maxMB}} MB",

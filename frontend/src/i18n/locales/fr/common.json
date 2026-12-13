@@ -1377,6 +1377,7 @@
     "newVersionBody": "L'application a été mise à jour pendant que cette page était ouverte. Rechargez la page pour continuer avec la nouvelle version.",
     "generic": "Une erreur est survenue",
     "actionFailed": "L'action n'a pas pu être effectuée.",
+    "staleRecord": "L’actualisation a échoué. Les données affichées peuvent être obsolètes.",
     "backendUnavailableTitle": "Serveur injoignable",
     "backendUnavailableBody": "Votre session est toujours ouverte — c'est le serveur qui n'a pas répondu. Réessayez dans un instant ; si l'erreur persiste, prévenez l'administrateur de cette installation.",
     "fileTooLarge": "Fichier trop volumineux. Taille maximale : {{maxMB}} Mo",
