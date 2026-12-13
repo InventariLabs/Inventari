@@ -258,15 +258,23 @@ def _in_view(
     user_id: UUID,
     state: WorkItemState | None,
     assignee: str | None,
+    holder_id: UUID | None,
 ) -> bool:
+    """Whether a filter shows the task.
+
+    A task is a person's when it was given to them, or when they hold the
+    session that is working on it (``holder_id``). ``UNASSIGNED`` asks only
+    whom it was given to.
+    """
     if state is not None and item.state != state:
         return False
     if assignee == UNASSIGNED and item.assignee_id is not None:
         return False
-    if assignee not in (None, UNASSIGNED) and str(item.assignee_id) != assignee:
+    people = (item.assignee_id, holder_id)
+    if assignee not in (None, UNASSIGNED) and assignee not in map(str, people):
         return False
     if view == 'mine':
-        return item.assignee_id == user_id
+        return user_id in people
     return view == 'all' or item.overdue
 
 
@@ -437,8 +445,13 @@ async def assemble_work_items_async(
             items=items[:limit],
             total=documents_total + provided_total + len(custom),
         )
+    holders = {
+        doc_id: stage['stage_holder_id'] for doc_id, stage in stage_updates.items()
+    }
     narrowed = [
-        item for item in items if _in_view(item, view, user.id, state, assignee)
+        item
+        for item in items
+        if _in_view(item, view, user.id, state, assignee, holders.get(item.source_id))
     ]
     return WorkItemsSection(items=narrowed[:limit], total=len(narrowed))
 
