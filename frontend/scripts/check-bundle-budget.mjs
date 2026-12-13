@@ -1161,12 +1161,16 @@ const dist = join(root, "dist");
  * stands at 304.99 of 305 before the change, eleven bytes of room, and 305.00
  * after it. No file larger than half a KiB joined either closure, and no
  * import walked into the start path: the bytes are one branch in a sheet
- * already there. A ceiling that no edit fits fails the next one, so the
- * sign-in budget moves one step of five, to 310; the other totals and the
- * phone screens stand under theirs (initial 199.4 of 245, app first paint
- * 383.4 of 385, login 310.0 of 315, launcher 403.3 of 405, start 517.1 of
- * 530, receive 477.4 of 480, issue 479.4 of 480, history 487.5 of 500,
- * products 506.1 of 510).
+ * already there. The branch that refreshes the webhook catalogue when a
+ * module is switched joins it: the catalogue needs a root of its own beside
+ * the language keys — the same shape the delivery pages use — and the
+ * switch's refresh of it is 16 bytes in the App chunk, not an import that
+ * walked into the entry, on a base that already measured 304.989. A ceiling
+ * that no edit fits fails the next one, so the sign-in budget moves one step
+ * of five, to 310; the other totals and the phone screens stand under theirs
+ * (initial 199.4 of 245, app first paint 383.4 of 385, login 310.0 of 315,
+ * launcher 403.4 of 405, start 517.1 of 530, receive 477.4 of 480, issue
+ * 479.4 of 480, history 487.5 of 500, products 506.1 of 510).
  */
 const BUDGETS = {
   initial: 245,

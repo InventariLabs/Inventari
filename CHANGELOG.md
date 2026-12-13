@@ -741,6 +741,10 @@ says what the release does rather than what changed since them.
 - A product's Movements tab and a batch's movement list and trace keep the
   rows they had when a re-read fails, with a note that they may be out of
   date, instead of replacing them with a connection error.
+- Webhooks follow the module switches at once: an event whose module was just
+  switched off is marked as needing it in a form opened afterwards, and an
+  endpoint that listens only to such events shows as silent, both without a
+  reload.
 
 ### Added
 

@@ -129,6 +129,10 @@ export const queryKeys = {
      * language, so the language is part of the key: switching it asks again
      * instead of showing the previous language from cache. */
     events: (language: string) => ["webhook-events", language] as const,
+    /** Every language's catalogue at once: which events can fire follows the
+     * enabled modules, and the switch that changes them cannot know which
+     * language the reader last asked in. */
+    eventsAll: ["webhook-events"] as const,
     /** Every endpoint's delivery pages, refreshed beside the endpoint list. */
     deliveriesAll: ["webhook-deliveries"] as const,
     deliveries: (webhookId: string, cursor: string | null) =>

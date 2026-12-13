@@ -25,6 +25,9 @@ export function useWebhookAvailableEvents() {
   // language switch must make a new question: the language is in the key, and
   // `useTranslation` subscribes this component to the change. Without both,
   // the form kept the previous language's sentences for the whole session.
+  // The rest of the answer is who is enabled, and that changes only when a
+  // module is switched: `invalidation.modules()` clears this root, so the
+  // session-long staleness below costs no reload after a switch.
   const { i18n } = useTranslation();
   return useModuleQuery<WebhookAvailableEvent[]>("webhooks", {
     queryKey: queryKeys.webhooks.events(i18n.language),

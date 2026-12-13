@@ -16,6 +16,7 @@ import i18n from "i18next";
 import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
 import * as modulesCtx from "@/contexts/ModulesContext";
+import { useToggleModule } from "@/modules/settings/hooks/useModules";
 import { onePage } from "@/test/mocks/page";
 
 vi.mock("sonner", () => ({
@@ -154,6 +155,54 @@ describe("useWebhookAvailableEvents", () => {
         await i18n.changeLanguage("en");
       });
     }
+  });
+
+  it("asks again after a module is switched off, so a form reopened in the same session marks its events", async () => {
+    // Which events can fire follows the enabled modules, and the catalogue
+    // answers for the whole session (`staleTime: Infinity`). The module
+    // toggle invalidated the module list alone, so the Add webhook form
+    // reopened after switching Warehouse off still offered `document.*` as
+    // available, and only a reload said the event needs that module.
+    let calls = 0;
+    server.use(
+      http.get("/api/v1/webhooks/events", () => {
+        calls += 1;
+        return HttpResponse.json([
+          {
+            event_type: "document.created",
+            description: "A document was created",
+            source_module: "warehouse",
+            available: calls === 1,
+          },
+        ]);
+      }),
+      http.post("/api/v1/modules/toggle", () =>
+        HttpResponse.json({ enabled: false }),
+      ),
+    );
+
+    const wrapper = createStaleWrapper();
+    const open = renderHook(() => useWebhookAvailableEvents(), { wrapper });
+    await waitFor(() =>
+      expect(open.result.current.data?.[0].available).toBe(true),
+    );
+    open.unmount();
+
+    // The switch sits on another screen: the form is closed while it flips,
+    // and reopened afterwards.
+    const toggle = renderHook(() => useToggleModule(), { wrapper });
+    await act(async () => {
+      await toggle.result.current.mutateAsync({
+        moduleName: "warehouse",
+        enabled: false,
+      });
+    });
+
+    const reopened = renderHook(() => useWebhookAvailableEvents(), { wrapper });
+    await waitFor(() =>
+      expect(reopened.result.current.data?.[0].available).toBe(false),
+    );
+    expect(calls).toBe(2);
   });
 });
 
