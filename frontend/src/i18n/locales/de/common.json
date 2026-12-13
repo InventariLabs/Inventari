@@ -691,6 +691,9 @@
         "shelf_life_days_after": "Haltbarkeit nachher (Tage)",
         "typed_unit_price_before": "Eingetragener Preis vorher",
         "typed_unit_price_after": "Eingetragener Preis nachher",
+        "quantity_unit": "Einheit",
+        "price_unit": "Preis je",
+        "price_currency": "Preiswährung",
         "done_on": "Erledigt am",
         "make_fresh": "Immer frisch herstellen",
         "material_cost": "Kosten der entnommenen Materialien",
@@ -1586,7 +1589,8 @@
     "unit": "Gekaufte Einheit",
     "rate": "= {{price}} / {{unit}}",
     "perUnit": "{{price}} / {{unit}}",
-    "amountInvalid": "Geben Sie eine Menge über null ein"
+    "amountInvalid": "Geben Sie eine Menge über null ein",
+    "chooseUnit": "Wählen Sie die Einheit der Menge."
   },
   "shoppingOverlap": {
     "toast": "Steht schon auf einer anderen offenen Liste: {{where}}",

@@ -160,6 +160,27 @@ describe("CostResultTab — the estimate it asks for", () => {
     },
   );
 
+  it("says a gap after a run is in the stock it took", () => {
+    render(
+      <QueryWrapper>
+        <RecipeUnitCost
+          recipe={
+            {
+              id: "r-1",
+              unit_cost: "0.00",
+              uncosted_ingredients: 5,
+              estimated_unit_cost: null,
+            } as RecipeCatalogItem
+          }
+        />
+      </QueryWrapper>,
+    );
+
+    expect(
+      screen.getByTestId("maker-recipe-unit-cost-missing"),
+    ).toHaveTextContent("No price on the stock used for 5 ingredients");
+  });
+
   it("lists the variant's own ingredients, not the default formula's", async () => {
     renderBeside("variant");
 

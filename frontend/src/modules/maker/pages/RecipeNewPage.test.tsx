@@ -233,6 +233,9 @@ describe("RecipeNewPage", () => {
     fireEvent.change(screen.getByTestId("maker-new-recipe-qty-1"), {
       target: { value: "18" },
     });
+    fireEvent.change(screen.getAllByLabelText("unit")[0], {
+      target: { value: KG },
+    });
     fireEvent.change(screen.getAllByLabelText("unit")[1], {
       target: { value: G },
     });
@@ -272,6 +275,22 @@ describe("RecipeNewPage", () => {
         },
       ],
     });
+  });
+
+  it("leaves an added ingredient's unit to be chosen", () => {
+    renderPage();
+    pickIn("maker-new-recipe-product-search", "Smoked bacon");
+    pickIn("maker-new-recipe-ingredient-search", "Pork belly");
+    fireEvent.change(screen.getByTestId("maker-new-recipe-qty-0"), {
+      target: { value: "400" },
+    });
+
+    // Preset to the stock unit, "400" meant as grams is saved as kilograms.
+    expect(screen.getByLabelText("unit")).toHaveValue("");
+    fireEvent.click(screen.getByTestId("maker-new-recipe-save"));
+
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(create).not.toHaveBeenCalled();
   });
 
   it("refuses an ingredient without an amount at its own row", () => {
@@ -342,6 +361,7 @@ describe("RecipeNewPage", () => {
     fireEvent.change(screen.getByTestId("maker-new-recipe-qty-0"), {
       target: { value: "5" },
     });
+    fireEvent.change(screen.getByLabelText("unit"), { target: { value: KG } });
 
     expect(
       screen.getByText(/Left empty, a batch makes as much as goes in\./),
@@ -360,6 +380,7 @@ describe("RecipeNewPage", () => {
     fireEvent.change(screen.getByTestId("maker-new-recipe-qty-0"), {
       target: { value: "5" },
     });
+    fireEvent.change(screen.getByLabelText("unit"), { target: { value: KG } });
     fireEvent.click(screen.getByTestId("maker-new-recipe-save"));
 
     const refusal = new AxiosError(

@@ -241,7 +241,7 @@
       "saveFailed": "Failed to update the ingredient",
       "shortLabel": "short",
       "unmeasurableShort": "short — units cannot be compared with stock",
-      "shortfall": "{{quantity}} not in the records — due a count",
+      "shortfall": "{{quantity}} more was used than was on hand — count it to correct the stock",
       "estimated": "planned {{amount}}",
       "priceEffect": "from price {{amount}}",
       "qtyEffect": "from quantity {{amount}}"
@@ -290,6 +290,12 @@
       "editReferencePrice": "Edit the sale price",
       "referencePriceSaved": "Sale price saved",
       "referencePriceSaveFailed": "Failed to save the sale price",
+      "shopPrice": "Shop price",
+      "editShopPrice": "Edit the shop price",
+      "shopPriceSaved": "Shop price saved",
+      "shopPriceSaveFailed": "Failed to save the shop price",
+      "salePriceHint": "What you sell 1 {{unit}} for. The margin is worked out from it.",
+      "shopPriceHint": "What 1 {{unit}} costs in a shop. The savings are worked out from it.",
       "kind": {
         "LABOR": "Labor",
         "PACKAGING": "Packaging",
@@ -522,7 +528,9 @@
     "estimateCostIncomplete_other": "{{count}} ingredients in this estimate have no purchase cost recorded.",
     "unitCostOverproduced": "The last batch made more than it planned; this cost is spread over output the ingredients did not grow with.",
     "unitCostMissingPrices_one": "No price for 1 ingredient",
-    "unitCostMissingPrices_other": "No price for {{count}} ingredients"
+    "unitCostMissingPrices_other": "No price for {{count}} ingredients",
+    "unitCostMissingStockPrices_one": "No price on the stock used for 1 ingredient",
+    "unitCostMissingStockPrices_other": "No price on the stock used for {{count}} ingredients"
   },
   "settings": {
     "title": "Production settings",

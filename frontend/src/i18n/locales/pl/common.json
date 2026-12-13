@@ -693,6 +693,9 @@
         "shelf_life_days_after": "Okres przydatności po (dni)",
         "typed_unit_price_before": "Cena wpisana przed",
         "typed_unit_price_after": "Cena wpisana po",
+        "quantity_unit": "Jednostka",
+        "price_unit": "Cena za",
+        "price_currency": "Waluta ceny",
         "done_on": "Wykonano dnia",
         "make_fresh": "Zawsze rób świeże",
         "material_cost": "Koszt pobranych materiałów",
@@ -1682,7 +1685,8 @@
     "unit": "Jednostka zakupu",
     "rate": "= {{price}} / {{unit}}",
     "perUnit": "{{price}} / {{unit}}",
-    "amountInvalid": "Podaj ilość większą od zera"
+    "amountInvalid": "Podaj ilość większą od zera",
+    "chooseUnit": "Wybierz jednostkę tej ilości."
   },
   "shoppingOverlap": {
     "toast": "To już jest na innej otwartej liście: {{where}}",

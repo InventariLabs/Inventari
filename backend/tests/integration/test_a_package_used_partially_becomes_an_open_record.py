@@ -199,6 +199,13 @@ class TestUsePartially:
         assert 'USED' in _history(db_session, opened.id)
         # The record that was scanned lost a unit, and its own history says so.
         assert 'QUANTITY_CHANGED' in _history(db_session, item.id)
+        journalled = db_session.scalar(
+            select(AuditLog.snapshot).where(
+                AuditLog.target_id == item.id, AuditLog.action == 'QUANTITY_CHANGE'
+            )
+        )
+        assert journalled is not None
+        assert journalled['quantity_unit'] == 'pcs'
         details = db_session.scalar(
             select(ItemHistory.changes).where(
                 ItemHistory.item_id == opened.id, ItemHistory.action == 'OPENED'

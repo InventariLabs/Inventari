@@ -930,6 +930,8 @@ async def add_bom_line(
                 db, organization_id, data.child_template_id
             ),
             'qty_per_batch': quantise(data.qty_per_batch, 4),
+            'quantity_unit': await _uom_symbol(db, line.uom_id, organization_id)
+            or line.unit,
         },
     )
     return line
@@ -947,6 +949,7 @@ async def delete_bom_line(
     recipe = await get_recipe(db, organization_id, recipe_id)
     ingredient = await ingredient_name(db, organization_id, line.child_template_id)
     removed_qty = quantise(line.qty_per_batch, 4)
+    removed_unit = await _uom_symbol(db, line.uom_id, organization_id) or line.unit
     await db.delete(line)
     await db.flush()
     if recipe is not None:
@@ -960,7 +963,11 @@ async def delete_bom_line(
             user,
             recipe,
             AuditAction.UPDATE,
-            {'ingredient_removed': ingredient, 'qty_per_batch': removed_qty},
+            {
+                'ingredient_removed': ingredient,
+                'qty_per_batch': removed_qty,
+                'quantity_unit': removed_unit,
+            },
         )
 
 
@@ -1028,6 +1035,9 @@ async def update_bom_line(
     ):
         await processing_loss.follow_expected_loss(db, organization_id, recipe)
     if changed and recipe is not None:
+        # One unit speaks for both sides only while the line keeps it; a
+        # changed unit is a line of its own in the entry.
+        kept_unit = before['uom'] == after['uom']
         await log_recipe_change(
             db,
             organization_id,
@@ -1039,6 +1049,7 @@ async def update_bom_line(
                     db, organization_id, line.child_template_id
                 ),
                 **changed,
+                **({'quantity_unit': after['uom'] or line.unit} if kept_unit else {}),
             },
         )
     return line

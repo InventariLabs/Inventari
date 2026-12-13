@@ -241,7 +241,7 @@
       "saveFailed": "Échec de la mise à jour de la ligne",
       "shortLabel": "manque",
       "unmeasurableShort": "manquant — non comparable avec l'unité de stock",
-      "shortfall": "{{quantity}} hors du stock enregistré — à compter",
+      "shortfall": "{{quantity}} utilisés de plus que le stock n'en avait — à compter pour corriger le stock",
       "estimated": "prévu {{amount}}",
       "priceEffect": "via le prix {{amount}}",
       "qtyEffect": "via la quantité {{amount}}"
@@ -290,6 +290,12 @@
       "editReferencePrice": "Modifier le prix de vente",
       "referencePriceSaved": "Prix de vente enregistré",
       "referencePriceSaveFailed": "Impossible d'enregistrer le prix de vente",
+      "shopPrice": "Prix en magasin",
+      "editShopPrice": "Modifier le prix en magasin",
+      "shopPriceSaved": "Prix en magasin enregistré",
+      "shopPriceSaveFailed": "Impossible d'enregistrer le prix en magasin",
+      "salePriceHint": "Le prix auquel vous vendez 1 {{unit}} — la marge en est déduite.",
+      "shopPriceHint": "Le prix de 1 {{unit}} en magasin. L'économie en est déduite.",
       "kind": {
         "LABOR": "Main-d'œuvre",
         "PACKAGING": "Emballage",
@@ -522,7 +528,9 @@
     "estimateCostIncomplete_other": "{{count}} ingrédients de cette estimation n'ont pas de prix d'achat enregistré.",
     "unitCostOverproduced": "Le dernier lot a donné plus que prévu ; ce coût est réparti sur une quantité que les ingrédients n’ont pas fait croître.",
     "unitCostMissingPrices_one": "Pas de prix pour 1 ingrédient",
-    "unitCostMissingPrices_other": "Pas de prix pour {{count}} ingrédients"
+    "unitCostMissingPrices_other": "Pas de prix pour {{count}} ingrédients",
+    "unitCostMissingStockPrices_one": "Stock utilisé sans prix pour 1 ingrédient",
+    "unitCostMissingStockPrices_other": "Stock utilisé sans prix pour {{count}} ingrédients"
   },
   "settings": {
     "title": "Paramètres de production",

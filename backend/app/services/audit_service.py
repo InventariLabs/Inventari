@@ -219,6 +219,16 @@ async def log_purge_async(
     )
 
 
+def quantity_unit_of(item: Item) -> dict[str, str]:
+    """``quantity_unit`` for an entry that journals *item*'s quantity.
+
+    Read from what is already loaded: a quantity written inside a posting
+    must not cost a query of its own.
+    """
+    uom = item.__dict__.get('uom')
+    return {'quantity_unit': uom.symbol} if uom is not None else {}
+
+
 def audit_value(value: Any) -> object:
     """Serialise a field value **for the record**.
 

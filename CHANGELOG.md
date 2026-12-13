@@ -136,6 +136,13 @@ says what the release does rather than what changed since them.
   planned; the batch record calls the estimate what the batch's page calls it;
   the new batch sheet says once what is still missing, and its search hint
   fits a phone; "View item" on a finished batch opens the product's own page.
+- Production, amounts and prices: an ingredient's unit is no longer filled in
+  from the product's stock unit, on the recipe page, on a new recipe or in a
+  new ingredient price, so a "400" meant as grams is not saved as 400 kg. The
+  plan offers *New batch* also when the week holds one; the typed price on the
+  cost tab says what it is for, and is a shop price where savings are counted;
+  and the audit log gives quantities their units and a typed price its
+  currency (entries already written keep their bare numbers).
 - An empty approval queue's "Go to documents" opens the documents list instead
   of the history of movements, so the way out lands where its label says.
 - The over-receipt ceiling in the warehouse configuration now reads 0 the way

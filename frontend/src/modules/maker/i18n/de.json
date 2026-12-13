@@ -241,7 +241,7 @@
       "saveFailed": "Zeile konnte nicht aktualisiert werden",
       "shortLabel": "fehlt",
       "unmeasurableShort": "fehlt — mit der Bestandseinheit nicht vergleichbar",
-      "shortfall": "{{quantity}} nicht im Bestand erfasst — zu zählen",
+      "shortfall": "{{quantity}} mehr verbraucht, als im Bestand war — zählen, um den Bestand zu berichtigen",
       "estimated": "geplant {{amount}}",
       "priceEffect": "aus Preis {{amount}}",
       "qtyEffect": "aus Menge {{amount}}"
@@ -290,6 +290,12 @@
       "editReferencePrice": "Verkaufspreis bearbeiten",
       "referencePriceSaved": "Verkaufspreis gespeichert",
       "referencePriceSaveFailed": "Verkaufspreis konnte nicht gespeichert werden",
+      "shopPrice": "Ladenpreis",
+      "editShopPrice": "Ladenpreis bearbeiten",
+      "shopPriceSaved": "Ladenpreis gespeichert",
+      "shopPriceSaveFailed": "Ladenpreis konnte nicht gespeichert werden",
+      "salePriceHint": "Wofür Sie 1 {{unit}} verkaufen. Daraus wird die Marge berechnet.",
+      "shopPriceHint": "Was 1 {{unit}} im Laden kostet. Daraus wird die Ersparnis berechnet.",
       "kind": {
         "LABOR": "Arbeit",
         "PACKAGING": "Verpackung",
@@ -522,7 +528,9 @@
     "estimateCostIncomplete_other": "Für {{count}} Zutaten dieser Schätzung ist kein Einkaufspreis hinterlegt.",
     "unitCostOverproduced": "Die letzte Charge hat mehr ergeben als geplant; diese Kosten sind auf eine Menge verteilt, für die die Zutaten nicht gewachsen sind.",
     "unitCostMissingPrices_one": "Kein Preis für 1 Zutat",
-    "unitCostMissingPrices_other": "Kein Preis für {{count}} Zutaten"
+    "unitCostMissingPrices_other": "Kein Preis für {{count}} Zutaten",
+    "unitCostMissingStockPrices_one": "Kein Preis am verbrauchten Bestand für 1 Zutat",
+    "unitCostMissingStockPrices_other": "Kein Preis am verbrauchten Bestand für {{count}} Zutaten"
   },
   "settings": {
     "title": "Produktionseinstellungen",

@@ -71,11 +71,13 @@ function renderEditor(
   );
 }
 
-async function typePrice(paid: string) {
+async function typePrice(paid: string, unitId?: string) {
   await userEvent.click(screen.getByTestId("maker-ingredient-price-edit"));
   const field = await screen.findByTestId("maker-ingredient-price-input");
   await userEvent.clear(field);
   if (paid) await userEvent.type(field, paid);
+  if (unitId)
+    await userEvent.selectOptions(screen.getByRole("combobox"), unitId);
   await userEvent.click(screen.getByTestId("maker-ingredient-price-save"));
 }
 
@@ -95,7 +97,7 @@ describe("IngredientPriceEditor", () => {
 
   it("types a price for an ingredient the records do not price", async () => {
     renderEditor();
-    await typePrice("8.25");
+    await typePrice("8.25", "u-kg");
 
     await waitFor(() =>
       expect(setPrice).toHaveBeenCalledWith({
@@ -109,7 +111,36 @@ describe("IngredientPriceEditor", () => {
     // The price is the product's and is held per its stock unit; nobody
     // knows the price of a gram, so it is asked per kilogram and converted.
     renderEditor({ stockUomId: "u-g" });
-    await typePrice("4");
+    await typePrice("4", "u-kg");
+
+    await waitFor(() =>
+      expect(setPrice).toHaveBeenCalledWith({
+        templateId: "tpl-salt",
+        unitPrice: "0.004",
+      }),
+    );
+  });
+
+  it("saves a new price only once its unit is chosen", async () => {
+    // Preset to kilograms, "0.60 for 150" meant as grams is saved as the
+    // price of 150 kg and reads back as nothing.
+    renderEditor({ stockUomId: "u-g" });
+    await userEvent.click(screen.getByTestId("maker-ingredient-price-edit"));
+    const paid = await screen.findByTestId("maker-ingredient-price-input");
+    await userEvent.type(paid, "0.60");
+    const amount = screen.getByRole("textbox", { name: "Amount bought" });
+    await userEvent.clear(amount);
+    await userEvent.type(amount, "150");
+    await userEvent.click(screen.getByTestId("maker-ingredient-price-save"));
+
+    expect(setPrice).not.toHaveBeenCalled();
+    expect(screen.getByRole("combobox")).toHaveValue("");
+    expect(screen.getByRole("combobox")).toHaveAccessibleDescription(
+      "Choose the unit of the amount.",
+    );
+
+    await userEvent.selectOptions(screen.getByRole("combobox"), "u-g");
+    await userEvent.click(screen.getByTestId("maker-ingredient-price-save"));
 
     await waitFor(() =>
       expect(setPrice).toHaveBeenCalledWith({
