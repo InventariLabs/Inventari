@@ -5,6 +5,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import DashboardShoppingList from "./DashboardShoppingList";
 import { tFor } from "@/test/mocks/i18n";
 import { signInWith, signOut } from "@/test/auth";
+import { buildShoppingListItem } from "@/test/factories/shoppingList";
 
 // The real translator, bound to the namespace the page uses. An identity
 // stub would make every label assertion below pass on a missing translation.
@@ -63,9 +64,13 @@ describe("DashboardShoppingList", () => {
             id: "list-1",
             name: "Groceries",
             items: [
-              { id: "i1", name: "Milk", is_purchased: false } as never,
-              { id: "i2", name: "Bread", is_purchased: true } as never,
-              { id: "i3", name: "Eggs", is_purchased: false } as never,
+              buildShoppingListItem({ id: "i1", name: "Milk" }),
+              buildShoppingListItem({
+                id: "i2",
+                name: "Bread",
+                is_purchased: true,
+              }),
+              buildShoppingListItem({ id: "i3", name: "Eggs" }),
             ],
           }}
           t={t}
@@ -94,8 +99,12 @@ describe("DashboardShoppingList", () => {
             id: "list-1",
             name: "Groceries",
             items: [
-              { id: "i1", name: "Milk", is_purchased: false } as never,
-              { id: "i2", name: "Bread", is_purchased: true } as never,
+              buildShoppingListItem({ id: "i1", name: "Milk" }),
+              buildShoppingListItem({
+                id: "i2",
+                name: "Bread",
+                is_purchased: true,
+              }),
             ],
           }}
           t={t}
@@ -115,7 +124,7 @@ describe("DashboardShoppingList", () => {
           activeShoppingList={{
             id: "list-1",
             name: "Groceries",
-            items: [{ id: "i1", name: "Milk", is_purchased: false } as never],
+            items: [buildShoppingListItem({ id: "i1", name: "Milk" })],
           }}
           t={t}
         />,
