@@ -7,7 +7,7 @@ import { EmptyState, EmptyStateAction } from "@/components/ui/EmptyState";
 import { ListControlBar } from "@/components/ui/ListControlBar";
 import { Pagination } from "@/module-sdk";
 import { QueryError } from "@/components/ui/QueryResult";
-import { useCanWrite } from "@/hooks/useCanWrite";
+import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
 import DocumentFormModal from "@/modules/warehouse/components/DocumentFormModal";
 import { HistoryOfficePanel } from "@/modules/warehouse/components/HistoryOfficePanel";
 import { HistoryRow } from "@/modules/warehouse/components/HistoryRow";
@@ -26,6 +26,7 @@ export default function DocumentHistoryPage() {
   const { t } = useTranslation("warehouse");
   const navigate = useNavigate();
   const canWrite = useCanWrite("warehouse");
+  const canManage = useCanManage("warehouse");
   const { data: profile } = useDocumentProfile();
   const history = useDocumentHistory();
   const [newDocType, setNewDocType] = useState<DocumentType | null>(null);
@@ -131,6 +132,7 @@ export default function DocumentHistoryPage() {
         <div className="min-w-0 flex-[1_1_18rem]">
           <HistoryOfficePanel
             canWrite={canWrite}
+            canManage={canManage}
             onNewDocument={setNewDocType}
           />
         </div>

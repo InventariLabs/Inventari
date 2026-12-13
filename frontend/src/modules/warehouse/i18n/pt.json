@@ -2,7 +2,7 @@
   "title": "Documentos",
   "launcher": {
     "title": "Armazém",
-    "description": "Com a câmera do celular ou um leitor, receba, expeça, mova e conte o estoque; os documentos numerados são gerados em segundo plano, com regras de armazenagem."
+    "description": "Com a câmera do celular, receba, expeça, mova e conte o estoque"
   },
   "subtitle": "Recebimento, expedição, transferências e registro",
   "searchPlaceholder": "Buscar por número, referência, parceiro…",
@@ -1899,6 +1899,10 @@
       "register": {
         "title": "Registro de documentos",
         "hint": "Um resumo de um período, com totais, em CSV"
+      },
+      "closedMonths": {
+        "title": "Meses fechados",
+        "hint": "Os meses cujos lançamentos ninguém mais altera"
       },
       "closeMonth": {
         "title": "Fechar mês",

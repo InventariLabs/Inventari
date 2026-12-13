@@ -2,7 +2,7 @@
   "title": "Dokumente",
   "launcher": {
     "title": "Lager",
-    "description": "Per Handykamera oder Scanner Ware annehmen, ausgeben, umlagern und zählen; die nummerierten Belege entstehen im Hintergrund — mit Einlagerungsregeln."
+    "description": "Mit der Handykamera Ware annehmen, ausgeben, umlagern und zählen"
   },
   "subtitle": "Wareneingang, Versand, Umlagerungen & Register",
   "searchPlaceholder": "Suche nach Nummer, Referenz, Partner…",
@@ -1899,6 +1899,10 @@
       "register": {
         "title": "Dokumentenregister",
         "hint": "Eine Zusammenstellung für einen Zeitraum mit Summen, als CSV"
+      },
+      "closedMonths": {
+        "title": "Abgeschlossene Monate",
+        "hint": "Monate, deren Einträge niemand mehr ändert"
       },
       "closeMonth": {
         "title": "Monat abschließen",

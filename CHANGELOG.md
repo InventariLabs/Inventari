@@ -493,6 +493,19 @@ says what the release does rather than what changed since them.
   keeps listing every document that has left draft unless it was cancelled.
 - The demo's loan desk lends only equipment that had already arrived, so an
   asset's page dates its check-out and return on or after its arrival.
+- "Add to meal plan" offers only plans that have not ended, starts on the one
+  running today and writes the chosen plan's name in full; two unnamed plans
+  for the same days are numbered apart. The merge action for recipe tags
+  waits for a second tag, the empty colour circle is visible, and a colour
+  that could not be saved says so.
+- A logo file that is not a picture is refused by naming the accepted types.
+  When the list of modules cannot be read, the top bar and account menu stay
+  on screen and the message no longer speaks of workspaces.
+- Polish e-mails and notifications no longer address everyone as a man; the
+  Warehouse tile's description is shorter and shown whole; the stock
+  reconciliation is explained in everyday words; receiving on a phone lines
+  up the quantity box with its buttons; and a read-only account's History no
+  longer tells it to correct an entry or to close a month.
 
 ### Added
 

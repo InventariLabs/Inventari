@@ -2,7 +2,7 @@
   "title": "Documents",
   "launcher": {
     "title": "Entrepôt",
-    "description": "Avec la caméra du téléphone ou un scanner : réceptionnez, sortez, déplacez et comptez le stock ; les documents numérotés se créent en arrière-plan — avec des règles de rangement."
+    "description": "Avec la caméra du téléphone, réceptionnez, sortez, déplacez et comptez le stock"
   },
   "subtitle": "Réception, expédition, transferts & registre",
   "searchPlaceholder": "Rechercher par numéro, référence, partenaire…",
@@ -1899,6 +1899,10 @@
       "register": {
         "title": "Registre des documents",
         "hint": "Un récapitulatif sur une période, avec les totaux, en CSV"
+      },
+      "closedMonths": {
+        "title": "Mois clôturés",
+        "hint": "Les mois dont les entrées ne changent plus"
       },
       "closeMonth": {
         "title": "Clôturer le mois",

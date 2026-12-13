@@ -21,7 +21,10 @@ vi.mock("@/modules/warehouse/hooks/useDocumentProfile", () => ({
 }));
 
 let canWrite = true;
-vi.mock("@/hooks/useCanWrite", () => ({ useCanWrite: () => canWrite }));
+vi.mock("@/hooks/useCanWrite", () => ({
+  useCanWrite: () => canWrite,
+  useCanManage: () => canWrite,
+}));
 
 // Which modules the organization has on; the registry itself is the real one.
 const enabled = vi.hoisted(() => ({ modules: [] as string[] }));
@@ -376,6 +379,22 @@ describe("DocumentHistoryPage", () => {
     // six, so the write-off read as an offer the panel never mentioned.
     expect(manual).toHaveTextContent(
       "Receipt, Delivery, Transfer, Internal receipt, Internal issue, Scrap",
+    );
+  });
+
+  it("tells a read-only account nothing to do about an entry or a month", () => {
+    canWrite = false;
+    renderWithProviders(<DocumentHistoryPage />);
+
+    expect(
+      screen.queryByText("Something wrong in an entry?"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /Close month/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Closed months/ })).toHaveAttribute(
+      "href",
+      "/warehouse/periods",
     );
   });
 

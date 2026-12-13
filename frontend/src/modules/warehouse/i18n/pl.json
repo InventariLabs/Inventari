@@ -2,7 +2,7 @@
   "title": "Dokumenty",
   "launcher": {
     "title": "Magazyn",
-    "description": "Aparatem telefonu lub skanerem przyjmuj, wydawaj, przenoś i licz towar; numerowane dokumenty powstają w tle — z regułami rozmieszczania."
+    "description": "Aparatem telefonu przyjmuj, wydawaj, przenoś i licz towar"
   },
   "subtitle": "Przyjęcia, wydania, przesunięcia i rejestr",
   "searchPlaceholder": "Szukaj po numerze, referencji, kontrahencie…",
@@ -1462,7 +1462,7 @@
       },
       "back": "Wróć",
       "savesAsYouGo": "Zapisuje się na bieżąco",
-      "title": "Dostawa od {{partner}}",
+      "title": "Dostawa: {{partner}}",
       "progress_one": "{{count}} z {{total}}",
       "progress_few": "{{count}} z {{total}}",
       "progress_many": "{{count}} z {{total}}",
@@ -2037,6 +2037,10 @@
       "register": {
         "title": "Rejestr dokumentów",
         "hint": "Zestawienie za okres z sumami, do CSV"
+      },
+      "closedMonths": {
+        "title": "Zamknięte miesiące",
+        "hint": "Miesiące, których wpisów nikt już nie zmieni"
       },
       "closeMonth": {
         "title": "Zamknij miesiąc",

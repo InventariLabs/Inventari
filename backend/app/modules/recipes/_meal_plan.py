@@ -57,6 +57,27 @@ from .schemas import (
 # ── CRUD ───────────────────────────────────────────────────────────────────────
 
 
+async def _free_plan_name_async(db: AsyncSession, org_id: UUID, base: str) -> str:
+    """*base*, numbered when a plan of this organization already carries it.
+
+    A default name is made of the dates alone, and a picker shows a plan by its
+    name and dates: two plans for the same days would read as one.
+    """
+    taken = set(
+        await db.scalars(
+            select(MealPlan.name).where(
+                MealPlan.organization_id == org_id,
+                MealPlan.name.startswith(base, autoescape=True),
+            )
+        )
+    )
+    name, number = base, 1
+    while name in taken:
+        number += 1
+        name = f'{base} ({number})'
+    return name
+
+
 async def create_meal_plan_async(
     db: AsyncSession,
     data: MealPlanCreate,
@@ -71,7 +92,9 @@ async def create_meal_plan_async(
     if not data.enabled_slots:
         raise ServiceRejectionError('meal_plan_no_slots')
 
-    plan_name = data.name or _auto_plan_name(data.start_date, data.end_date, lang)
+    plan_name = data.name or await _free_plan_name_async(
+        db, org_id, _auto_plan_name(data.start_date, data.end_date, lang)
+    )
 
     plan = MealPlan(
         organization_id=org_id,
@@ -569,7 +592,9 @@ async def copy_plan_to_week_async(
     shift = (data.start_date - plan.start_date).days
     new_plan = MealPlan(
         organization_id=org_id,
-        name=_auto_plan_name(data.start_date, data.end_date, lang),
+        name=await _free_plan_name_async(
+            db, org_id, _auto_plan_name(data.start_date, data.end_date, lang)
+        ),
         start_date=data.start_date,
         end_date=data.end_date,
         enabled_slots=list(plan.enabled_slots),

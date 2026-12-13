@@ -63,7 +63,7 @@ describe("StockReconciliationPanel", () => {
 
   it("says how much was read to reach the figures", () => {
     renderPanel({ items_scanned: 11 });
-    expect(screen.getByText(/over 11 records/)).toBeInTheDocument();
+    expect(screen.getByText(/across 11 records/)).toBeInTheDocument();
   });
 
   it("prints a dash for a pair the server did not measure", () => {
@@ -83,7 +83,7 @@ describe("StockReconciliationPanel", () => {
 
   it("names the pair whose standing gap is by design", () => {
     renderPanel();
-    expect(screen.getAllByText(/by design/)).toHaveLength(2);
+    expect(screen.getAllByText(/stays the same is normal/)).toHaveLength(2);
   });
 
   it("puts the watched pairs beside their previous measurement", () => {
@@ -144,10 +144,10 @@ describe("StockReconciliationPanel", () => {
     renderPanel();
 
     expect(screen.getByTestId("previous-quantMove-none")).toHaveTextContent(
-      /Nothing to compare these figures with yet/,
+      /Nothing to compare with yet/,
     );
     expect(screen.getByTestId("previous-layerQuant-none")).toHaveTextContent(
-      /Nothing to compare these figures with yet/,
+      /Nothing to compare with yet/,
     );
   });
 
@@ -158,9 +158,7 @@ describe("StockReconciliationPanel", () => {
     // placeholder rather than the agreement it is.
     renderPanel();
 
-    expect(
-      screen.getByText(/Measured on opening this screen/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Checked just now/)).toBeInTheDocument();
     expect(
       screen.queryByText(/No previous measurement/),
     ).not.toBeInTheDocument();
