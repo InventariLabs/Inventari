@@ -768,6 +768,8 @@
         "production_run_reversed": "Partia produkcji cofnięta",
         "production_run_unused": "Partia produkcji — niezużyte, odłożone",
         "package_opened": "Otwarcie opakowania",
+        "mcp_create": "Utworzenie przez serwer MCP",
+        "mcp_correction": "Korekta przez serwer MCP",
         "circuit_breaker": "Wyłączony automatycznie po powtarzających się błędach dostawy",
         "workflow deactivated": "Przepływ wyłączony",
         "workflow deleted": "Przepływ usunięty"
@@ -867,6 +869,7 @@
         "INTERNAL_IN": "Przyjęcie wewnętrzne (PW)",
         "INTERNAL_OUT": "Rozchód wewnętrzny (RW)",
         "CORRECTION": "Korekta (KOR)",
+        "ADJUSTMENT": "Wyrównanie stanu (ADJ)",
         "SCRAP": "Złomowanie (ZL)",
         "wms_session_active": "W toku",
         "wms_session_paused": "Wstrzymana",

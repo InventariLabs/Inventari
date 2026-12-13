@@ -766,6 +766,8 @@
         "production_run_reversed": "Produktionscharge zurückgenommen",
         "production_run_unused": "Produktionscharge — nicht verbraucht, zurückgelegt",
         "package_opened": "Packung geöffnet",
+        "mcp_create": "Über den MCP-Server angelegt",
+        "mcp_correction": "Über den MCP-Server korrigiert",
         "circuit_breaker": "Nach wiederholten Zustellfehlern automatisch abgeschaltet",
         "workflow deactivated": "Workflow deaktiviert",
         "workflow deleted": "Workflow gelöscht"
@@ -865,6 +867,7 @@
         "INTERNAL_IN": "Interner Zugang",
         "INTERNAL_OUT": "Interner Abgang",
         "CORRECTION": "Korrektur",
+        "ADJUSTMENT": "Bestandsausgleich",
         "SCRAP": "Ausschuss",
         "wms_session_active": "In Arbeit",
         "wms_session_paused": "Pausiert",

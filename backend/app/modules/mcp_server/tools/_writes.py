@@ -9,11 +9,12 @@ layer together, and the register's copy through the Warehouse module's public
 API. The register copy is absent, not refused, when Warehouse is off: the
 stock still moves and the correction says so.
 
-Every call leaves two kinds of trace. The item history carries the reason
-(``mcp_create`` / ``mcp_correction`` plus the caller's own words and the call
-id), and the organization journal gets one row naming the tool, the call and
-the parameters that are safe to keep. The API key itself is never written;
-the journal's actor is the key's prefix, set by the authentication path.
+The Core writes the one journal row each call makes. The reason
+(``mcp_create`` / ``mcp_correction``) travels with the caller's own words and
+the call id into that row, so the reader meets the source in their language
+and a call's ids stay beside the change they describe. The API key itself is
+never written; the journal's actor is the key's prefix, set by the
+authentication path.
 """
 
 from __future__ import annotations
@@ -26,19 +27,13 @@ from uuid import UUID, uuid4
 from mcp.server.mcpserver import MCPServer
 from mcp_types import ToolAnnotations
 from pydantic import Field
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import (
-    AuditAction,
-    AuditTargetType,
-    CountDifferenceDTO,
-    ItemCreateDTO,
-)
+from app.core.contracts import CountDifferenceDTO, ItemCreateDTO
 from app.core.public_api import core_api
 from app.modules.warehouse.warehouse_api import warehouse_api
 
 from .._db import request_session
-from .._identity import McpIdentity, current_identity, refusal
+from .._identity import current_identity, refusal
 from ..schemas import CorrectStockResult, ItemView
 
 _CREATE = ToolAnnotations(destructiveHint=False, idempotentHint=False)
@@ -55,43 +50,6 @@ def _refuse_a_negative_quantity(quantity: Decimal) -> None:
     """
     if quantity < 0:
         raise refusal('QUANTITY_INVALID', 'quantity_not_negative')
-
-
-async def _journal_the_call_async(
-    db: AsyncSession,
-    identity: McpIdentity,
-    *,
-    tool: str,
-    call_id: UUID,
-    target_id: UUID,
-    action: AuditAction,
-    reason: str,
-    snapshot: dict[str, Any],
-    parameters: dict[str, Any],
-) -> None:
-    """One journal row per tool call, beside the change the Core already logs.
-
-    The Core's own posting writes the quantity change; this row says which
-    tool asked for it and under which call id, so an operator reading the
-    organization log can tell an agent's correction from one typed at the
-    screen. The key travels as the journal's actor (``meta_data['actor']``),
-    set where the request authenticated, never as a parameter here.
-    """
-    await core_api.audit_log.log_action_async(
-        db,
-        organization_id=identity.organization_id,
-        user_id=identity.user_id,
-        action=action,
-        target_type=AuditTargetType.ITEM,
-        target_id=target_id,
-        snapshot=snapshot,
-        reason=reason,
-        meta_data={
-            'tool': tool,
-            'mcp_request_id': str(call_id),
-            'parameters': parameters,
-        },
-    )
 
 
 def register_write_tools(server: MCPServer) -> None:
@@ -234,33 +192,6 @@ def register_write_tools(server: MCPServer) -> None:
                 # gate.
                 unit_confirmed_over_template=uom is not None,
             )
-            await _journal_the_call_async(
-                db,
-                identity,
-                tool='create_item',
-                call_id=call_id,
-                target_id=item.id,
-                action=AuditAction.CREATE,
-                reason='mcp_create',
-                snapshot={
-                    'name': item.name,
-                    'quantity': item.quantity,
-                    'uom_symbol': item.uom_symbol,
-                    'location_id': str(item.location_id),
-                    'template_id': str(item.template_id)
-                    if item.template_id is not None
-                    else None,
-                },
-                parameters={
-                    'name': name,
-                    'quantity': str(quantity),
-                    'unit': unit,
-                    'location_id': str(location_id),
-                    'template_id': str(template_id)
-                    if template_id is not None
-                    else None,
-                },
-            )
         return ItemView.from_dto(item)
 
     @server.tool(
@@ -399,26 +330,6 @@ def register_write_tools(server: MCPServer) -> None:
             if updated is None:
                 raise refusal('ITEM_NOT_FOUND', 'item_not_found', item_id=str(item_id))
 
-            await _journal_the_call_async(
-                db,
-                identity,
-                tool='correct_stock',
-                call_id=call_id,
-                target_id=item.id,
-                action=AuditAction.QUANTITY_CHANGE,
-                reason='mcp_correction',
-                snapshot={
-                    'name': item.name,
-                    'before': {'quantity': str(previous)},
-                    'after': {'quantity': str(quantity)},
-                    'reason_text': reason,
-                },
-                parameters={
-                    'item_id': str(item.id),
-                    'quantity': str(quantity),
-                    'reason': reason,
-                },
-            )
         return CorrectStockResult(
             item=ItemView.from_dto(updated),
             previous_quantity=previous,
