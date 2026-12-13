@@ -338,6 +338,7 @@
     "location": "Ubicación",
     "category": "Categoría",
     "price": "Precio",
+    "priceValueHint": "El valor de las existencias no cambia: se calcula con los precios a los que se recibió la mercancía.",
     "brand": "Marca",
     "expiryDate": "Fecha de vencimiento",
     "selectLocation": "Seleccionar ubicación…",

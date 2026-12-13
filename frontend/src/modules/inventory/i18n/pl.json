@@ -109,7 +109,7 @@
     "movements_few": "ruchy",
     "movements_many": "ruchów",
     "movements_other": "ruchu",
-    "movedWith": "Przeniesione z: {{name}}",
+    "movedWith": "Przeniesione razem z: {{name}}",
     "topLevel": "Najwyższy poziom",
     "itemCaptionEverywhere": "Ruchy tego produktu we wszystkich miejscach. Rekord stoi w miejscu systemowym, które nie ma własnych ruchów."
   },
