@@ -1171,6 +1171,16 @@ const dist = join(root, "dist");
  * (initial 199.4 of 245, app first paint 383.4 of 385, login 310.0 of 315,
  * launcher 403.4 of 405, start 517.1 of 530, receive 477.4 of 480, issue
  * 479.4 of 480, history 487.5 of 500, products 506.1 of 510).
+ *
+ * Re-measured 2026-12-13 on the branch that keeps one retry when a later
+ * organization read fails: the base stands at sign-in 304.9961 KiB gz against
+ * its 305, with no step left, and the branch's notice — the sentence that says
+ * the copy may be out of date, in the core catalogue of each language — takes
+ * it to 305.0098. It is copy, not an import: the App chunk stays at 52.6 KiB
+ * gz over initial. The sign-in budget moves a step of five, to 310; the others
+ * stand under theirs (app first paint 383.5 of 385, login 310.1 of 315,
+ * launcher 403.4 of 405, start 517.1 of 530, receive 477.4 of 480, issue 479.4
+ * of 480, history 487.6 of 500, products 506.2 of 510, initial 199.4 of 245).
  */
 const BUDGETS = {
   initial: 245,

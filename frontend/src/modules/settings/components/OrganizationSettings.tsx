@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
+import { InlineQueryError } from "@/components/ui/QueryResult";
 import { useFormGuard } from "@/hooks/useFormGuard";
 import { useRecordFields } from "@/modules/shared/hooks/useRecordFields";
 import { CURRENCY_CODES, currencyLabel } from "@/lib/currencies";
@@ -71,9 +72,24 @@ export default function OrganizationSettings() {
   // `isError` drops back to pending while Try again is in flight; the count
   // remembers that the read failed.
   const failed = isError || errorUpdateCount > 0;
+  // A later read can fail over a copy already brought. The cards keep that
+  // copy, so one notice with one retry stands in for the people lists, which
+  // would fail beside it each with its own.
+  const stale = isError && Boolean(org);
+  // The people lists have nothing the page's own retry would not bring back,
+  // so they wait for it: away while the first read has failed and is being
+  // tried again, and away while a later read has failed over the copy.
+  const showPeople = !isError && (Boolean(org) || !failed);
 
   return (
     <div className="space-y-6">
+      {stale && (
+        <InlineQueryError
+          error={error}
+          message={t("settings.organization.staleNotice")}
+          onRetry={() => void refetch()}
+        />
+      )}
       {!org ? (
         failed ? (
           <Card className="p-0 overflow-hidden sm:rounded-xl rounded-none">
@@ -109,9 +125,7 @@ export default function OrganizationSettings() {
           )}
         </>
       )}
-      {/* With the organization unread the card above is the page's one retry:
-          the people lists would fail the same way, each with its own. */}
-      {(org || !failed) && <PeopleCard />}
+      {showPeople && <PeopleCard />}
     </div>
   );
 }

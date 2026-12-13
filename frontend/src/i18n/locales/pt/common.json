@@ -258,6 +258,7 @@
       "timezoneHint": "Quando começa um dia para contagens de validade, períodos de estoque e relatórios — o relógio da organização, não o do servidor.",
       "loadFailed": "Não foi possível carregar a organização",
       "loadFailedHint": "As configurações da organização não puderam ser lidas agora, então nada é exibido, em vez de valores padrão que nunca foram salvos. Tente novamente.",
+      "staleNotice": "Não foi possível atualizar a organização. Os dados apresentados podem estar desatualizados.",
       "peopleTitle": "Pessoas",
       "inviteEmail": "Endereço de e-mail",
       "inviteEmailPlaceholder": "pessoa@example.com",

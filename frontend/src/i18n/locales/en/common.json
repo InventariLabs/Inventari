@@ -258,6 +258,7 @@
       "timezoneHint": "When a day starts for expiry counts, inventory periods and reports — the organization's clock, not the server's.",
       "loadFailed": "Could not load the organization",
       "loadFailedHint": "The organization's settings could not be read just now, so nothing is shown rather than defaults that were never saved. Try again.",
+      "staleNotice": "The organization could not be refreshed. What you see may be out of date.",
       "peopleTitle": "People",
       "inviteEmail": "Email address",
       "inviteEmailPlaceholder": "person@example.com",
