@@ -41,6 +41,19 @@ describe("ItemDetailActions", () => {
     ).toEqual(["Remove 1 unit", "Add 1 unit", "Move", "Edit", "Delete"]);
   });
 
+  it("stands the actions in two even columns on a phone", () => {
+    signInWith(["items:read", "items:write", "items:delete"]);
+    renderActions();
+
+    const edit = screen.getByRole("button", { name: "Edit" });
+    expect(edit.parentElement).toHaveClass("grid", "grid-cols-2", "sm:flex");
+    // A longer language takes a second line inside the button.
+    expect(edit).toHaveClass("max-sm:h-auto", "max-sm:min-h-11");
+    expect(
+      screen.getByRole("button", { name: "Delete" }).parentElement,
+    ).toHaveClass("col-span-2");
+  });
+
   it("gives Delete a line of its own where the row wraps", () => {
     // jsdom lays nothing out, so the class is what can be asked: on a phone
     // the group takes the full width and Delete cannot land beside Edit.

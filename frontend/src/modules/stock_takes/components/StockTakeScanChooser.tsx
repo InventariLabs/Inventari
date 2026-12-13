@@ -25,6 +25,12 @@ export default function StockTakeScanChooser({
   onClose,
 }: Props) {
   const { t } = useTranslation(["stock_takes"]);
+  // Earliest expiry first, the order stock leaves the shelf; undated last.
+  const expiryOf = (row: StockTakeItem) =>
+    getItemById(row.item_id ?? "")?.effective_expiry_date ?? "9999";
+  const ordered = [...rows].sort((a, b) =>
+    expiryOf(a).localeCompare(expiryOf(b)),
+  );
   return (
     <Sheet
       open={rows.length > 0}
@@ -44,7 +50,7 @@ export default function StockTakeScanChooser({
         <p className="px-2 pb-2 text-sm text-on-secondary">
           {t("scan.chooseHint")}
         </p>
-        {rows.map((row) => {
+        {ordered.map((row) => {
           const item = getItemById(row.item_id ?? "");
           return (
             <Button

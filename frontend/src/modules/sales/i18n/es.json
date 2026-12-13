@@ -12,7 +12,9 @@
     "manage": "Gestionar precios",
     "manageDesc": "Puede cambiar precios base, listas de precios y el lugar de despacho",
     "margin": "Ver coste y margen",
-    "marginDesc": "Ve lo que cuesta la mercancía y lo que gana una venta"
+    "marginDesc": "Ve lo que cuesta la mercancía y lo que gana una venta",
+    "invoicing": "Entregar datos para facturar",
+    "invoicingDesc": "Puede leer lo que está listo para facturar e informar de la factura emitida"
   },
   "common": {
     "cancel": "Cancelar",
@@ -89,7 +91,8 @@
     "ready": "{{who}}: listo para enviar",
     "sent_back": "{{who}}: la salida volvió de la aprobación",
     "confirm": "{{who}}: un pedido por confirmar",
-    "changed": "{{who}}: ha cambiado lo que el pedido espera"
+    "changed": "{{who}}: ha cambiado lo que el pedido espera",
+    "invoice_failed": "{{who}}: no se emitió una factura"
   },
   "todoBadge": {
     "late": "Atrasado",
@@ -98,7 +101,8 @@
     "ready": "Listo",
     "sent_back": "Devuelto",
     "confirm": "Por confirmar",
-    "changed": "Cambiado"
+    "changed": "Cambiado",
+    "invoice_failed": "Factura fallida"
   },
   "orders": {
     "title": "Pedidos",
@@ -146,7 +150,10 @@
     "needCustomer": "Elija primero el cliente.",
     "saveOffer": "Guardar como oferta",
     "saveAndConfirm": "Guardar y confirmar",
-    "needRunDay": "Elija el día del lote planificado."
+    "needRunDay": "Elija el día del lote planificado.",
+    "fromMessage": "Borrador desde un mensaje. Revise cada línea: todavía no se ha guardado nada.",
+    "sender": "El mensaje es de «{{name}}»: compruebe el cliente.",
+    "fixLines": "En cada línea marcada elija un producto y una cantidad, o quítela."
   },
   "lines": {
     "product": "Producto",
@@ -175,7 +182,10 @@
     "editNamed": "Editar la línea {{name}}",
     "searchFailed": "La búsqueda falló",
     "needsPrice": "Este cliente no tiene precio para este producto — introduzca uno",
-    "priceOptional": "Déjalo vacío para tomar el precio de hoy"
+    "priceOptional": "Déjalo vacío para tomar el precio de hoy",
+    "written": "En el mensaje: «{{written}}»",
+    "unmatched": "Sin producto asignado",
+    "noQuantity": "Sin cantidad"
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} ya enviados: la cantidad no puede ser menor.",
@@ -238,12 +248,30 @@
   },
   "invoice": {
     "title": "Factura",
-    "hint": "La factura se emite en su programa. Copie los datos o descargue el CSV.",
+    "hint": "La factura se emite en su programa. Cada envío deja un registro con todo lo necesario.",
     "number": "Número de factura",
     "copy": "Copiar datos de factura",
     "copied": "Copiado",
     "csv": "Descargar CSV",
-    "pdf": "Descargar confirmación (PDF)"
+    "pdf": "Descargar confirmación (PDF)",
+    "json": "Descargar JSON",
+    "enterNumber": "Introducir número de factura",
+    "numberHint": "Para una factura que ha emitido usted.",
+    "reopen": "Reabrir",
+    "reopenTitle": "¿Reabrir este registro?",
+    "reopenHint": "El número de factura guardado aquí se borra y el registro vuelve a estar listo. Se avisa de nuevo a su automatización, así que asegúrese de que no salga una segunda factura.",
+    "services": "Servicios",
+    "notYet": "Aquí aparece un registro cuando sale mercancía o cuando se cierra un pedido solo de servicios.",
+    "nothing": "No se envió nada, así que no hay nada que facturar.",
+    "retryMayHelp": "Su automatización puede volver a intentarlo.",
+    "needsYou": "Corrija la causa y reabra el registro, o emita la factura usted e introduzca su número.",
+    "state": {
+      "ready": "Listo para facturar",
+      "sent": "Entregado",
+      "invoiced": "Facturado",
+      "failed": "Fallido",
+      "settled": "Resuelto a mano"
+    }
   },
   "prices": {
     "title": "Precios",
@@ -349,7 +377,7 @@
       },
       "invoice": {
         "title": "Facturar en su programa",
-        "body": "Copie los datos del pedido o descargue el CSV, emita allí la factura y anote su número en el pedido."
+        "body": "Cada envío deja un registro. Cópielo o descargue el CSV o el JSON y anote el número de factura, o deje que una automatización haga ambas cosas."
       }
     },
     "rulesTitle": "Conviene saber",
@@ -361,7 +389,8 @@
       "import": "Una importación responde una vez con lo creado y lo rechazado; no se envía correo por fila.",
       "link": "Un pedido del cliente le espera; no se retiene nada hasta que confirme.",
       "promise": "Lo que falta de una línea se puede prometer desde un lote de producción con fecha o un pedido de compra abierto. El WZ se crea solo cuando llega la mercancía, y un origen aplazado o escaso aparece en el pedido y en Start.",
-      "urgent": "Quién recibe la mercancía que llega lo deciden: urgente, luego la fecha de entrega, luego la del pedido; lo que un WZ ya retiene nunca se quita."
+      "urgent": "Quién recibe la mercancía que llega lo deciden: urgente, luego la fecha de entrega, luego la del pedido; lo que un WZ ya retiene nunca se quita.",
+      "message": "Un pedido por correo, mensaje de texto o lista fotografiada: con una conexión de IA elegida para ello en los ajustes de IA, «Desde un mensaje» prepara las líneas. Una línea que no encaja con un único producto lo indica, y no se guarda nada hasta que guarde el pedido."
     },
     "csvTitle": "La hoja para importar pedidos",
     "csvIntro": "Un CSV u hoja simple con fila de encabezado; usted indica qué columna es cuál. Una fila es una línea de pedido.",
@@ -375,8 +404,20 @@
       "customer_order_number": "número de pedido del cliente; las filas con el mismo número y cliente forman un pedido",
       "promised_date": "fecha prometida, p. ej. 2026-12-24 o 24.12.2026"
     },
-    "invoiceCsv": "El CSV de un pedido tiene una fila por línea y estas columnas, en este orden: order_number, customer_order_number, currency, customer_name, customer_tax_id, customer_email, customer_address, delivery_address, line, product_code, description, is_service, quantity_ordered, quantity_shipped, unit, unit_price_net, discount_percent, tax_rate_percent, line_net, line_tax, line_gross.",
-    "open": "Abrir Ventas"
+    "invoiceCsv": "El CSV de un registro tiene una fila por línea y estas columnas, en este orden: order_number, customer_order_number, shipment, shipment_date, payment_terms_days, currency, exchange_rate, customer_name, customer_tax_id, customer_email, customer_street, customer_postal_code, customer_city, customer_country, customer_private_person, delivery_address, line, product_code, description, is_service, quantity, unit, unit_price_net, tax_rate_percent, tax_zero_reason, line_net, line_tax, line_gross.",
+    "open": "Abrir Ventas",
+    "automation": {
+      "title": "Hacer las facturas con n8n",
+      "intro": "Una herramienta de automatización puede preparar el borrador de la factura. Cree en Claves API una clave de facturación y añada en Webhooks un webhook para el evento sales.invoice_ready, con un secreto de firma.",
+      "steps": {
+        "event": "Empiece el flujo con un nodo Webhook y ponga su dirección en el webhook de Inventari. Compruebe con su secreto la firma de la cabecera X-Inventari-Signature-256.",
+        "read": "Lea con un nodo HTTP Request el registro que indica el evento. Siga solo si su estado es ready: el mismo evento puede llegar dos veces.",
+        "create": "Cree a partir del registro un borrador de factura en su programa.",
+        "report": "Devuelva el número. El pedido lo muestra, con el enlace a la factura.",
+        "failure": "Si el programa la rechaza, indique el motivo. Cuando reintentar no sirva, el pedido pide a una persona que lo revise."
+      },
+      "poll": "¿No tiene una dirección pública para webhooks? Ejecute el flujo periódicamente y lea GET /api/v1/sales/invoice-records, la lista de lo que aún espera."
+    }
   },
   "guardName": "El formulario del pedido",
   "supply": {
@@ -425,5 +466,20 @@
     "newRun": "Planificar un lote nuevo",
     "none": "No hay nada en camino ni se puede planificar un lote; la línea queda pendiente.",
     "save": "Prometer"
+  },
+  "message": {
+    "button": "Desde un mensaje",
+    "title": "Pedido desde un mensaje",
+    "hint": "La conexión de IA lo lee y prepara las líneas para que las revise. No se guarda nada hasta que guarde el pedido.",
+    "text": "Correo o mensaje de texto",
+    "read": "Leer el mensaje",
+    "photo": "Fotografiar o elegir una lista",
+    "reading": "Leyendo el pedido…"
+  },
+  "ai": {
+    "textPurposeLabel": "Pedidos desde un mensaje",
+    "textPurposeDesc": "Lee un correo o mensaje pegado y prepara un borrador de pedido.",
+    "photoPurposeLabel": "Pedidos desde la foto de una lista",
+    "photoPurposeDesc": "Lee una lista fotografiada, también manuscrita, y prepara un borrador de pedido."
   }
 }

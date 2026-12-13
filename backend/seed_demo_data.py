@@ -3771,7 +3771,6 @@ def _create_assignments_demo(db, org_id, created_by) -> int:
                 item_id=item.id,
                 assigned_to_name=name,
                 assigned_to_email=email,
-                checkout_location_id=item.storage_location_id,
                 checked_out_at=datetime.now(UTC) - timedelta(days=14 + created * 9),
                 expected_return_at=datetime.now(UTC) + timedelta(days=180),
                 checked_out_by=created_by,
@@ -4006,6 +4005,13 @@ def _create_rentals_demo(db, org_id, created_by) -> int:
     if db.query(RentalBooking).filter(RentalBooking.organization_id == org_id).count():
         return 0
 
+    now = datetime.now(UTC)
+    local_at, later_today = _organization_day(db, org_id)
+    # The returned loan below starts nine days back, and a delivery opens a
+    # record on the day its receipt closed: an asset the shelves took in this
+    # week cannot be on a loan from last week.
+    returned_start = local_at(-9, 9).astimezone(UTC)
+
     held = {
         row[0]
         for row in db.query(EquipmentAssignment.item_id)
@@ -4018,7 +4024,11 @@ def _create_rentals_demo(db, org_id, created_by) -> int:
     assets = [
         item
         for item in db.query(Item)
-        .filter(Item.organization_id == org_id, Item.is_deleted.is_(False))
+        .filter(
+            Item.organization_id == org_id,
+            Item.is_deleted.is_(False),
+            Item.created_at <= returned_start,
+        )
         .order_by(Item.name)
         .all()
         if item.id not in held
@@ -4028,8 +4038,6 @@ def _create_rentals_demo(db, org_id, created_by) -> int:
     if len(assets) < 4:
         return 0
 
-    now = datetime.now(UTC)
-    local_at, later_today = _organization_day(db, org_id)
     created = 0
 
     profile = _rental_borrower_profile(db, org_id, created_by)
@@ -4154,9 +4162,9 @@ def _create_rentals_demo(db, org_id, created_by) -> int:
         assets[3],
         status='RETURNED',
         borrower_index=3,
-        starts_at=local_at(-9, 9).astimezone(UTC),
+        starts_at=returned_start,
         ends_at=local_at(-6, 12).astimezone(UTC),
-        picked_up_at=local_at(-9, 9).astimezone(UTC),
+        picked_up_at=returned_start,
         returned_at=local_at(-6, 12).astimezone(UTC),
         condition='GOOD',
         note='returned loan',
@@ -4241,13 +4249,17 @@ def _create_sales_demo(db, org_id, created_by) -> int:
     The café has an order that is partly shipped and late with an advance paid, and
     one shipped, paid and closed; the deli has an order that came in from its own link and
     waits to be confirmed; the shop has an offer. The Prices screen has base prices
-    and one price list, and the partners' tabs have terms and orders to show.
+    and one price list, and the partners' tabs have terms and orders to show. What
+    has shipped has its invoice record: one still to invoice, one invoiced.
     """
     from datetime import timedelta
 
+    from app.models.uom import Uom
+    from app.modules.sales._invoice import Shipment, build_record
     from app.modules.sales.models import (
         SalesBasePrice,
         SalesCustomerTerms,
+        SalesInvoiceRecord,
         SalesOrder,
         SalesOrderLine,
         SalesPayment,
@@ -4425,6 +4437,37 @@ def _create_sales_demo(db, org_id, created_by) -> int:
             method='cash',
             created_by=created_by,
         )
+    )
+    currency = _org_currency(db, org_id)
+    units = {product.id: db.get(Uom, product.uom_id).symbol for product in products}
+
+    def invoice_record(row, partner, wz, **answer):
+        """What the shipment so far would have handed to the invoicing program."""
+        data = build_record(
+            row,
+            [(line, line.quantity_shipped) for line in row.lines],
+            partner=partner,
+            codes={product.id: product.sku or product.barcode for product in products},
+            units=units,
+            currency=currency,
+            shipment=Shipment(None, f'WZ/{year}/D{wz}', row.last_shipped_on),
+        )
+        db.add(
+            SalesInvoiceRecord(
+                organization_id=org_id,
+                order_id=row.id,
+                data=data.model_dump(mode='json'),
+                **answer,
+            )
+        )
+
+    invoice_record(late, customers[0], '001', state='ready')
+    invoice_record(
+        done,
+        customers[0],
+        '002',
+        state='invoiced',
+        invoice_number=f'FV/{year}/118',
     )
     order(
         '003',

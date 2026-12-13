@@ -165,7 +165,7 @@ export default function OrganizationMembers() {
                         alone ("Manager") says nothing about the powers. A
                         custom role names itself; its summary comes from the
                         permission set, not the built-in map. */}
-                    <p className="text-xs text-on-muted truncate">
+                    <p className="text-xs text-on-muted break-words">
                       {roleLabel(member)}
                       {" · "}
                       {t(
@@ -179,11 +179,10 @@ export default function OrganizationMembers() {
                   </div>
                 </div>
                 {isAdmin && member.id === user?.id && (
-                  /* The one account whose role cannot be changed says so in
-                     the row: the server refuses the change (an admin demoting
-                     themselves can lock the organization out of its own
-                     settings). */
-                  <p className="text-xs text-on-muted lg:max-w-xs lg:text-right lg:shrink-0">
+                  /* The one account without the role select and the remove
+                     button says in the row who has them (the server refuses
+                     both acts on oneself). */
+                  <p className="text-xs text-on-muted lg:shrink-0">
                     {t("settings.organization.ownRoleFixed")}
                   </p>
                 )}

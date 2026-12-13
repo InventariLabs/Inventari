@@ -99,6 +99,8 @@ describe("RecipeIngredientForm — a product created from the line", () => {
     await waitFor(() =>
       expect(makerProductsApi.create).toHaveBeenLastCalledWith("Malt", "kg"),
     );
+    await screen.findByTestId("maker-composition-child-selected");
+    fireEvent.click(screen.getByRole("button", { name: "unit kg" }));
     await waitFor(() =>
       expect(screen.getByTestId("maker-composition-add-line")).toBeEnabled(),
     );
@@ -119,12 +121,8 @@ describe("RecipeIngredientForm — a product created from the line", () => {
         "pcs",
       ),
     );
-    // The line then counts the new product in the unit it was created in.
-    await waitFor(() =>
-      expect(screen.getByTestId("form-unit")).toHaveAttribute(
-        "data-value",
-        "pcs",
-      ),
-    );
+    // The line's unit is still the person's to choose.
+    await screen.findByTestId("maker-composition-child-selected");
+    expect(screen.getByTestId("form-unit")).toHaveAttribute("data-value", "");
   });
 });

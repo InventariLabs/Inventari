@@ -4,6 +4,7 @@ import { useDocumentCurrency } from "@/hooks/useDocumentCurrency";
 import { useShowDocumentValue } from "@/modules/warehouse/hooks/useShowDocumentValue";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 import { formatMoney, formatPercentLocale } from "@/utils/formatters";
+import { OtherCurrencyNote } from "@/modules/warehouse/components/OtherCurrencyNote";
 import { amountsByRate } from "@/utils/money";
 
 interface DocumentValueTotalsProps {
@@ -90,6 +91,10 @@ export function DocumentValueTotals({ document }: DocumentValueTotalsProps) {
             </dd>
           </div>
         </dl>
+        <OtherCurrencyNote
+          currencies={[currency]}
+          className="mt-3 text-sm text-on-secondary"
+        />
         {unpriced && (
           <p className="mt-3 text-sm text-on-secondary">
             {t("value.unpricedLines")}

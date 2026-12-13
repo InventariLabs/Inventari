@@ -477,6 +477,34 @@
       "kind": "class",
       "members": {}
     },
+    "ConflictRejectionError": {
+      "bases": [
+        "ServiceRejectionError"
+      ],
+      "init": [
+        {
+          "kind": "POSITIONAL_ONLY",
+          "name": "key",
+          "required": true
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "plural",
+          "required": false
+        },
+        {
+          "kind": "VAR_KEYWORD",
+          "name": "kwargs",
+          "required": false
+        }
+      ],
+      "kind": "class",
+      "members": {
+        "status_code": {
+          "kind": "attribute"
+        }
+      }
+    },
     "ContributionRegistry": {
       "bases": [
         "object"
@@ -1614,6 +1642,20 @@
         }
       }
     },
+    "LimitReachedError": {
+      "bases": [
+        "Exception"
+      ],
+      "init": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "refusal",
+          "required": true
+        }
+      ],
+      "kind": "class",
+      "members": {}
+    },
     "LotTraceSource": {
       "bases": [
         "ABC"
@@ -2304,9 +2346,27 @@
       ],
       "kind": "class",
       "members": {
+        "answer": {
+          "abstract": false,
+          "kind": "method",
+          "params": []
+        },
         "code": {
           "abstract": false,
           "kind": "property"
+        },
+        "details": {
+          "abstract": false,
+          "kind": "property"
+        },
+        "field": {
+          "kind": "attribute"
+        },
+        "headers": {
+          "kind": "attribute"
+        },
+        "lang": {
+          "kind": "attribute"
         },
         "sentence": {
           "abstract": false,
@@ -2318,6 +2378,9 @@
               "required": true
             }
           ]
+        },
+        "status_code": {
+          "kind": "attribute"
         }
       }
     },
@@ -3078,6 +3141,11 @@
         {
           "kind": "KEYWORD_ONLY",
           "name": "on_upgrade_hook",
+          "required": false
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "on_upgrade_async_hook",
           "required": false
         },
         {
@@ -4135,6 +4203,21 @@
           "kind": "POSITIONAL_OR_KEYWORD",
           "name": "name",
           "required": true
+        }
+      ]
+    },
+    "require_any_permission": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "VAR_POSITIONAL",
+          "name": "permissions",
+          "required": false
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "message_key",
+          "required": false
         }
       ]
     },

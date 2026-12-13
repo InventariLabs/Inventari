@@ -167,6 +167,39 @@ interface ResultViewProps {
 /** How many refusals the dialog lists; the file holds them all. */
 const LISTED_ERRORS = 5;
 
+/** How many matched products the result names before it counts the rest. */
+const LISTED_MATCHES = 5;
+
+/** Which product each matched row became: "1 matched" alone left the reader
+ *  to open the document and look for it. */
+function MatchedProducts({
+  lines,
+  t,
+}: {
+  lines: ImportResult["lines"];
+  t: TFunc;
+}) {
+  const matched = lines.filter((line) => line.product_name);
+  if (matched.length === 0) return null;
+  const rest = matched.length - LISTED_MATCHES;
+  return (
+    <ul className="space-y-1 text-xs text-on-secondary">
+      {matched.slice(0, LISTED_MATCHES).map((line) => (
+        <li key={line.id} className="break-words">
+          {line.name && line.name !== line.product_name
+            ? `${line.name} → ${line.product_name}`
+            : line.product_name}
+        </li>
+      ))}
+      {rest > 0 && (
+        <li className="text-on-muted">
+          {t("warehouse:import.moreMatched", { count: rest })}
+        </li>
+      )}
+    </ul>
+  );
+}
+
 export function ImportResultView({ result, t }: ResultViewProps) {
   const listed = result.errors.slice(0, LISTED_ERRORS);
   return (
@@ -191,6 +224,8 @@ export function ImportResultView({ result, t }: ResultViewProps) {
           )}
         </div>
       </div>
+
+      <MatchedProducts lines={result.lines} t={t} />
 
       {listed.length > 0 && (
         <div className="p-3 bg-red-50 border border-red-200 rounded-lg">

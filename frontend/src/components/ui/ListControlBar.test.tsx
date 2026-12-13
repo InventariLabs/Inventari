@@ -519,4 +519,12 @@ describe("ListControlBar", () => {
       expect(row).not.toBeNull();
     });
   });
+
+  it("gives a search alone the whole row", () => {
+    render(<ListControlBar search={{ value: "", onChange: vi.fn() }} />);
+
+    // An empty sibling would still take the row's gap off the field.
+    const row = screen.getByTestId("list-search-input").closest(".space-y-2");
+    expect(row?.firstElementChild?.children).toHaveLength(1);
+  });
 });

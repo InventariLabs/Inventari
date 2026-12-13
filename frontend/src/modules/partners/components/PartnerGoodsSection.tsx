@@ -77,7 +77,7 @@ export function PartnerGoodsSection({
                 className="border-b border-border last:border-0"
               >
                 <td className="py-1.5 text-on">{line.product_name}</td>
-                <td className="py-1.5 text-right tabular-nums text-on">
+                <td className="whitespace-nowrap py-1.5 pl-2 text-right tabular-nums text-on">
                   {formatQuantityLocalized(
                     t,
                     formatDecimalQty(line.quantity),

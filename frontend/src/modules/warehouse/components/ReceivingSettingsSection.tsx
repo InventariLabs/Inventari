@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { QueryFailure } from "@/components/ui/QueryResult";
 import { SettingsSectionHeader } from "./SettingsSectionHeader";
 import { ModuleSettingsForm } from "@/modules/settings/components/ModuleSettingsForm";
 import { useModuleSettings } from "@/modules/settings/hooks/useModuleSettings";
@@ -10,16 +11,24 @@ import { useHasPermission } from "@/hooks/useHasPermission";
  *
  * Reading them is an administrator's right, and the rest of the screen is
  * not: for anyone else the section is simply absent, and the query is never
- * sent, rather than answered with a refusal nobody asked to see. A schema
- * that is missing or fails to load leaves the profile below it usable, so
- * those states render nothing as well.
+ * sent, rather than answered with a refusal nobody asked to see. A module
+ * with no schema renders nothing as well; options that fail to load say so
+ * and offer a retry, unless the page around them already does.
  */
-export function ReceivingSettingsSection() {
+export function ReceivingSettingsSection({
+  quietOnFailure = false,
+}: {
+  quietOnFailure?: boolean;
+}) {
   const { t } = useTranslation("warehouse");
   const isAdmin = useHasPermission("admin:access");
-  const { data } = useModuleSettings(isAdmin ? "warehouse" : undefined);
+  const { data, isError, error, refetch } = useModuleSettings(
+    isAdmin ? "warehouse" : undefined,
+  );
 
-  if (!isAdmin || !data?.settings_schema) return null;
+  const failed = isError && !data;
+  if (!isAdmin || (failed && quietOnFailure)) return null;
+  if (!failed && !data?.settings_schema) return null;
 
   return (
     <section>
@@ -27,11 +36,15 @@ export function ReceivingSettingsSection() {
         title={t("settings.receivingTitle")}
         hint={t("settings.receivingHint")}
       />
-      <ModuleSettingsForm
-        moduleName="warehouse"
-        schema={data.settings_schema}
-        initialValues={data.settings}
-      />
+      {data?.settings_schema ? (
+        <ModuleSettingsForm
+          moduleName="warehouse"
+          schema={data.settings_schema}
+          initialValues={data.settings}
+        />
+      ) : (
+        <QueryFailure error={error} onRetry={() => void refetch()} />
+      )}
     </section>
   );
 }

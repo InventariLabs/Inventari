@@ -12,8 +12,11 @@ const ROW_CLASS =
   "block rounded-lg px-2 py-2 hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500";
 
 interface HistoryOfficePanelProps {
-  /** Starting a document by hand is a write; a read-only account does not get it. */
+  /** Correcting an entry and starting a document by hand are writes; a
+   *  read-only account is offered neither. */
   canWrite: boolean;
+  /** Whether this account may close a month. */
+  canManage: boolean;
   onNewDocument: (type: DocumentType) => void;
 }
 
@@ -34,6 +37,7 @@ function PanelEntry({ title, hint }: { title: string; hint: string }) {
  */
 export function HistoryOfficePanel({
   canWrite,
+  canManage,
   onNewDocument,
 }: HistoryOfficePanelProps) {
   const { t } = useTranslation("warehouse");
@@ -66,10 +70,19 @@ export function HistoryOfficePanel({
           />
         </Link>
         <Link to="/warehouse/periods" className={ROW_CLASS}>
-          <PanelEntry
-            title={t("warehouse:history.panel.closeMonth.title")}
-            hint={t("warehouse:history.panel.closeMonth.hint")}
-          />
+          {/* Closing is the manager's; anyone else opens the same screen to
+              see which months are closed. */}
+          {canManage ? (
+            <PanelEntry
+              title={t("warehouse:history.panel.closeMonth.title")}
+              hint={t("warehouse:history.panel.closeMonth.hint")}
+            />
+          ) : (
+            <PanelEntry
+              title={t("warehouse:history.panel.closedMonths.title")}
+              hint={t("warehouse:history.panel.closedMonths.hint")}
+            />
+          )}
         </Link>
         {canWrite && (
           <NewDocumentMenu
@@ -98,16 +111,18 @@ export function HistoryOfficePanel({
           />
         )}
       </Card>
-      <Card className="p-4 space-y-1">
-        <h2 className="text-base font-semibold text-on">
-          {t("warehouse:history.mistake.title")}
-        </h2>
-        <p className="text-sm text-on-secondary">
-          {t("warehouse:history.mistake.body", {
-            action: t("warehouse:corrections.new"),
-          })}
-        </p>
-      </Card>
+      {canWrite && (
+        <Card className="p-4 space-y-1">
+          <h2 className="text-base font-semibold text-on">
+            {t("warehouse:history.mistake.title")}
+          </h2>
+          <p className="text-sm text-on-secondary">
+            {t("warehouse:history.mistake.body", {
+              action: t("warehouse:corrections.new"),
+            })}
+          </p>
+        </Card>
+      )}
     </aside>
   );
 }

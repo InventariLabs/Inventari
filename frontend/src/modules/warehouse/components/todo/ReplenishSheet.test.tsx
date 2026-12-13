@@ -34,13 +34,14 @@ const proposal = vi.hoisted(() => ({
   } as Record<string, unknown>,
 }));
 const profile = vi.hoisted(() => ({ confirm_shelf_by_scan: false }));
+const load = vi.hoisted(() => ({ failed: false }));
 
 vi.mock("@/modules/warehouse/hooks/useWorkItems", () => ({
   useReplenishmentProposal: () => ({
     data: proposal.value,
     isLoading: false,
-    isError: false,
-    error: null,
+    isError: load.failed,
+    error: load.failed ? new Error("boom") : null,
     refetch: vi.fn(),
   }),
   usePostReplenishmentProposal: () => ({
@@ -72,6 +73,7 @@ describe("ReplenishSheet", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     profile.confirm_shelf_by_scan = false;
+    load.failed = false;
   });
 
   it("shows the prepared lines and posts the move", async () => {
@@ -131,7 +133,16 @@ describe("ReplenishSheet", () => {
     );
   });
 
-  it("says an expired proposal moved nothing", () => {
+  it("says which load failed", () => {
+    load.failed = true;
+    render(<ReplenishSheet item={item} onClose={vi.fn()} />);
+
+    expect(
+      screen.getByText("The replenishment proposal could not be loaded."),
+    ).toBeInTheDocument();
+  });
+
+  it("says an expired proposal moved nothing, and asks for no move", () => {
     proposal.value = { ...proposal.value, lines: [], quantity: "0" };
     render(<ReplenishSheet item={item} onClose={vi.fn()} />);
 
@@ -139,7 +150,13 @@ describe("ReplenishSheet", () => {
       screen.getByText(/This proposal no longer stands/),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Post the move" }),
-    ).toBeDisabled();
+      screen.queryByRole("button", { name: "Post the move" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/from reserve to/)).not.toBeInTheDocument();
+    // The header's cross and the footer's button both close.
+    expect(screen.getAllByRole("button", { name: "Close" })).toHaveLength(2);
+    expect(
+      screen.queryByRole("button", { name: "Cancel" }),
+    ).not.toBeInTheDocument();
   });
 });

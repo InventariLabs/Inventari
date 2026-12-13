@@ -48,13 +48,13 @@ export function PageHeader({
 
   return (
     <div className={className}>
-      {/* The action bar never shrinks, so on a half-width desktop window a
-          wide set of actions would squeeze the title down to a couple of
-          characters. Let the row wrap instead: the title keeps at least 20rem
-          and the actions drop to a line of their own when they no longer fit
-          beside it. */}
+      {/* The action bar never shrinks, so a wide set of actions would squeeze
+          the title into a column of words. Let the row wrap instead: the title
+          asks for the width it takes on one line, and at least 20rem, and the
+          actions drop to a line of their own when they no longer fit beside
+          it. */}
       <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 sm:gap-4">
-        <div className="flex items-center gap-2 min-w-0 sm:flex-1 sm:basis-80">
+        <div className="flex items-center gap-2 min-w-0 sm:flex-1 sm:basis-auto sm:min-w-80">
           {backTo && (
             <button
               type="button"
@@ -68,7 +68,7 @@ export function PageHeader({
               <ArrowLeft size={18} />
             </button>
           )}
-          <div className="min-w-0">
+          <div className="min-w-0 grow">
             <div className="flex items-center gap-2">
               {title && (
                 // A name with no space in it (a recipe or a product takes
@@ -82,7 +82,8 @@ export function PageHeader({
               {statusBadge}
             </div>
             {subtitle && (
-              <p className="text-sm text-on-muted mt-0.5 hidden sm:block break-words">
+              // Fills the title block, and asks for no width of its own.
+              <p className="text-sm text-on-muted mt-0.5 hidden sm:block w-0 min-w-full break-words">
                 {subtitle}
               </p>
             )}

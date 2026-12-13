@@ -43,6 +43,16 @@ class InvitationEmailContent(TypedDict):
     roles: dict[str, str]
 
 
+class TestEmailContent(TypedDict):
+    """The message an administrator sends to try the mail server."""
+
+    subject: str
+    greeting: str
+    body: str
+    sent_to: str
+    auto_gen: str
+
+
 class PasswordResetEmailContent(TypedDict):
     """Type definition for password-reset email content dictionary."""
 
@@ -139,7 +149,7 @@ PASSWORD_RESET_EMAIL_CONTENT: dict[Language, PasswordResetEmailContent] = {
         'action': 'Kliknij poniższy przycisk, aby ustawić nowe hasło:',
         'button': 'Zresetuj hasło',
         'footer': 'Jeśli przycisk nie działa, skopiuj i wklej ten link do przeglądarki:',
-        'expiry': 'Link jest ważny przez 30 minut. Jeśli nie prosiłeś o reset, możesz zignorować tę wiadomość.',
+        'expiry': 'Link jest ważny przez 30 minut. Jeśli to nie Ty prosisz o nowe hasło, możesz zignorować tę wiadomość.',
         'auto_gen': 'Wiadomość wygenerowana automatycznie przez system Inventari.',
     },
     'de': {
@@ -309,3 +319,56 @@ def get_invitation_email_content(lang: str) -> InvitationEmailContent:
     if lang in INVITATION_EMAIL_CONTENT:
         return INVITATION_EMAIL_CONTENT[lang]  # type: ignore[index]
     return INVITATION_EMAIL_CONTENT['en']
+
+
+TEST_EMAIL_CONTENT: dict[Language, TestEmailContent] = {
+    'en': {
+        'subject': 'Inventari - test email',
+        'greeting': 'Test successful!',
+        'body': 'Your mail server settings work.',
+        'sent_to': 'Sent to: <b>{email}</b>',
+        'auto_gen': 'This is an automatically generated message from Inventari.',
+    },
+    'pl': {
+        'subject': 'Inventari - e-mail testowy',
+        'greeting': 'Test udany!',
+        'body': 'Ustawienia serwera poczty działają.',
+        'sent_to': 'Wysłano na adres: <b>{email}</b>',
+        'auto_gen': 'Wiadomość wygenerowana automatycznie przez system Inventari.',
+    },
+    'de': {
+        'subject': 'Inventari - Test-E-Mail',
+        'greeting': 'Test erfolgreich!',
+        'body': 'Die Einstellungen des E-Mail-Servers funktionieren.',
+        'sent_to': 'Gesendet an: <b>{email}</b>',
+        'auto_gen': 'Dies ist eine automatisch generierte Nachricht von Inventari.',
+    },
+    'fr': {
+        'subject': 'Inventari - e-mail de test',
+        'greeting': 'Test réussi !',
+        'body': 'Les paramètres du serveur de messagerie fonctionnent.',
+        'sent_to': 'Envoyé à : <b>{email}</b>',
+        'auto_gen': 'Ceci est un message généré automatiquement par Inventari.',
+    },
+    'es': {
+        'subject': 'Inventari - correo de prueba',
+        'greeting': '¡Prueba correcta!',
+        'body': 'La configuración del servidor de correo funciona.',
+        'sent_to': 'Enviado a: <b>{email}</b>',
+        'auto_gen': 'Este es un mensaje generado automáticamente por Inventari.',
+    },
+    'pt': {
+        'subject': 'Inventari - e-mail de teste',
+        'greeting': 'Teste bem-sucedido!',
+        'body': 'As configurações do servidor de e-mail funcionam.',
+        'sent_to': 'Enviado para: <b>{email}</b>',
+        'auto_gen': 'Esta é uma mensagem gerada automaticamente pelo Inventari.',
+    },
+}
+
+
+def get_test_email_content(lang: str) -> TestEmailContent:
+    """Return test email content for *lang*, falling back to English."""
+    if lang in TEST_EMAIL_CONTENT:
+        return TEST_EMAIL_CONTENT[lang]  # type: ignore[index]
+    return TEST_EMAIL_CONTENT['en']

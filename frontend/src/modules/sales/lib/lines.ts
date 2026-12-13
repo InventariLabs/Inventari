@@ -1,4 +1,9 @@
-import type { LineInput, PromiseChoice, SalesProductHit } from "../api/sales";
+import type {
+  LineInput,
+  OrderDraftLine,
+  PromiseChoice,
+  SalesProductHit,
+} from "../api/sales";
 
 /** One line of the order being typed: a product from the catalogue, or a fee or service. */
 export interface LineDraft {
@@ -21,6 +26,11 @@ export interface LineDraft {
   pricePending?: boolean;
   /** Where the part the shelf lacks comes from; none leaves it a backorder. */
   promise?: PromiseChoice;
+  /**
+   * The line as the customer's message has it. Such a line was drafted for the
+   * person to check: it holds the save until it names a product and a quantity.
+   */
+  written?: string;
 }
 
 let nextKey = 1;
@@ -93,5 +103,27 @@ export function draftsFrom(lines: LineInput[]): LineDraft[] {
         : "",
     // The old order's price is not today's; the server prices the line again.
     pricePending: Boolean(line.product_template_id),
+  }));
+}
+
+/** Whether a drafted line still lacks what an order line needs. */
+export function needsFixing(line: LineDraft): boolean {
+  return line.written !== undefined && payloadOf(line) === null;
+}
+
+/** The lines read from a message, as drafts for the person to check. */
+export function draftsFromMessage(lines: OrderDraftLine[]): LineDraft[] {
+  return lines.map((line) => ({
+    ...emptyLine(),
+    written: line.written,
+    product: line.product_template_id
+      ? {
+          id: line.product_template_id,
+          name: line.product_name ?? line.name,
+          price: line.price ?? null,
+          price_source: line.price_source ?? null,
+        }
+      : null,
+    quantity: line.quantity === null ? "" : String(Number(line.quantity)),
   }));
 }

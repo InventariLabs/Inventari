@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useMoney } from "@/hooks/useMoney";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { useShowInventoryValue } from "@/modules/shared/hooks/useShowInventoryValue";
-import { formatNumberLocale } from "@/utils/formatters";
+import { formatQuantityLocale } from "@/utils/formatters";
 import type { ItemAggregates } from "@/types";
 
 type Props = {
@@ -35,9 +35,9 @@ type Props = {
  * "worth 0.00" about stock nobody had valued.
  *
  * Where the profile does not show stock value (`show_inventory_value`),
- * even that explanation goes: a home organization keeps no prices, and
- * "cost layers" and "filtered slice" are the first accounting words on a
- * shopping list. The count and the weight still describe the slice.
+ * even that explanation goes: a home organization keeps no prices, and a
+ * word about the stock value answers nothing on a shopping list. The count
+ * and the weight still describe the slice.
  */
 export default function ItemsTotalsFooter({ aggregates }: Props) {
   const { t } = useTranslation("items");
@@ -64,14 +64,14 @@ export default function ItemsTotalsFooter({ aggregates }: Props) {
       {aggregates.total_weight > 0 && (
         <span className="text-sm text-on-secondary tabular-nums">
           {t("totals.weight", {
-            weight: formatNumberLocale(aggregates.total_weight, 1),
+            weight: formatQuantityLocale(aggregates.total_weight),
           })}
         </span>
       )}
       {aggregates.total_volume > 0 && (
         <span className="text-sm text-on-secondary tabular-nums">
           {t("totals.volume", {
-            volume: formatNumberLocale(aggregates.total_volume, 1),
+            volume: formatQuantityLocale(aggregates.total_volume),
           })}
         </span>
       )}

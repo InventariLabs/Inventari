@@ -13,6 +13,7 @@ import { ImportWizardSheet } from "@/components/import/ImportWizardSheet";
 import type { MappingField } from "@/components/import/types";
 import { useImportItems } from "@/modules/inventory/hooks/useItemMutations";
 import { useCanWrite } from "@/hooks/useCanWrite";
+import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { useShowInventoryValue } from "@/modules/shared/hooks/useShowInventoryValue";
 import type { LabelMatchMode } from "@/lib/api/items";
 import { useScopedCategories } from "@/modules/shared/hooks/useCategories";
@@ -40,10 +41,11 @@ const MAPPING_FIELDS: {
   labelKey: string;
   required?: boolean;
   date?: boolean;
+  number?: boolean;
 }[] = [
   { key: "name", labelKey: "items:import.fields.name", required: true },
   { key: "sku", labelKey: "items:import.fields.sku" },
-  { key: "quantity", labelKey: "items:import.fields.quantity" },
+  { key: "quantity", labelKey: "items:import.fields.quantity", number: true },
   { key: "unit", labelKey: "items:import.fields.unit" },
   {
     key: "expiry_date",
@@ -64,8 +66,16 @@ const MAPPING_FIELDS: {
   { key: "brand", labelKey: "items:import.fields.brand" },
   { key: "barcode", labelKey: "items:import.fields.barcode" },
   { key: "serial_number", labelKey: "items:import.fields.serialNumber" },
-  { key: "purchase_price", labelKey: "items:import.fields.purchasePrice" },
-  { key: "min_quantity", labelKey: "items:import.fields.stockAlert" },
+  {
+    key: "purchase_price",
+    labelKey: "items:import.fields.purchasePrice",
+    number: true,
+  },
+  {
+    key: "min_quantity",
+    labelKey: "items:import.fields.stockAlert",
+    number: true,
+  },
   { key: "description", labelKey: "items:import.fields.description" },
   { key: "label_code", labelKey: "items:import.fields.labelCode" },
 ];
@@ -190,14 +200,21 @@ export default function ImportModal({ onClose }: Props) {
   const offered = priceOffered
     ? MAPPING_FIELDS
     : MAPPING_FIELDS.filter((f) => f.key !== "purchase_price");
+  // A cell carries no currency: the column says which one its prices are
+  // stored in.
+  const currency = useOrganizationCurrency();
   const ownFields = productFields(storages, categories);
   const unsupported = categoriesNeedingUncarriableFields(categories);
   const fields: MappingField[] = [
     ...offered.map((f) => ({
       key: f.key,
-      label: t(f.labelKey),
+      label:
+        f.key === "purchase_price" && currency
+          ? `${t(f.labelKey)} (${currency})`
+          : t(f.labelKey),
       required: f.required,
       date: f.date,
+      number: f.number,
     })),
     // A user's field keeps the words its label was given, and a date field
     // reads its column the way the import stores it.

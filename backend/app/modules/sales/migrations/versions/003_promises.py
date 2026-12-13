@@ -1,7 +1,7 @@
 """sales: promises from goods on their way, and urgent orders
 
-Revision ID: 002_promises
-Revises: 001_initial
+Revision ID: 003_promises
+Revises: 002_invoice_records
 Create Date: 2026-12-12
 
 A promise is what an order line waits for from one planned production run or
@@ -15,8 +15,8 @@ from alembic import op
 from app.core.module_sdk import create_index_if_absent, create_table_if_absent
 from sqlalchemy.dialects import postgresql
 
-revision: str = '002_promises'
-down_revision: str | None = '001_initial'
+revision: str = '003_promises'
+down_revision: str | None = '002_invoice_records'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

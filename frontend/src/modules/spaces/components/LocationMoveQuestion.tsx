@@ -43,6 +43,7 @@ export function LocationMoveQuestion({
       title={t("moveQuestion.title")}
       message={t("moveQuestion.description")}
       confirmLabel={t("moveQuestion.confirm")}
+      errorFallback={t("move.failed")}
       onConfirm={() => onAnswer(choices)}
       onCancel={onCancel}
     >
@@ -52,7 +53,7 @@ export function LocationMoveQuestion({
             <p className="text-sm text-on">{scopeSentence(t, scope)}</p>
             <ChoiceGroup
               label={t("moveQuestion.choiceLabel", { name: scope.name })}
-              layout="grid"
+              layout="grid2"
               options={[
                 { id: "correction", label: t("moveQuestion.correction") },
                 { id: "physical", label: t("moveQuestion.physical") },
@@ -80,7 +81,9 @@ function scopeSentence(
   scope: StorageMoveScope,
 ): string {
   const products = t("moveQuestion.products", { count: scope.products });
-  const destination = scope.to_path ?? t("moveQuestion.topLevel");
+  const destination = scope.to_path
+    ? t("moveQuestion.toPlace", { path: scope.to_path })
+    : t("moveQuestion.toTopLevel");
   if (scope.locations_inside === 0) {
     return t("moveQuestion.scopeNoInside", {
       name: scope.name,

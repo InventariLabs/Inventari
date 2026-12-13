@@ -12,7 +12,9 @@
     "manage": "Gérer les prix",
     "manageDesc": "Peut modifier les prix de base, les listes de prix et le lieu d'expédition",
     "margin": "Voir coût et marge",
-    "marginDesc": "Voit ce que coûte la marchandise et ce que rapporte une vente"
+    "marginDesc": "Voit ce que coûte la marchandise et ce que rapporte une vente",
+    "invoicing": "Transmettre les données à facturer",
+    "invoicingDesc": "Peut lire ce qui est prêt à facturer et déclarer la facture établie"
   },
   "common": {
     "cancel": "Annuler",
@@ -89,7 +91,8 @@
     "ready": "{{who}} : prête à expédier",
     "sent_back": "{{who}} : le bon de sortie est revenu de l'approbation",
     "confirm": "{{who}} : une commande à confirmer",
-    "changed": "{{who}} : ce que la commande attend a changé"
+    "changed": "{{who}} : ce que la commande attend a changé",
+    "invoice_failed": "{{who}} : une facture n'a pas été établie"
   },
   "todoBadge": {
     "late": "En retard",
@@ -98,7 +101,8 @@
     "ready": "Prête",
     "sent_back": "Renvoyée",
     "confirm": "À confirmer",
-    "changed": "Modifié"
+    "changed": "Modifié",
+    "invoice_failed": "Échec de facture"
   },
   "orders": {
     "title": "Commandes",
@@ -146,7 +150,10 @@
     "needCustomer": "Choisissez d'abord le client.",
     "saveOffer": "Enregistrer comme offre",
     "saveAndConfirm": "Enregistrer et confirmer",
-    "needRunDay": "Choisissez le jour du lot planifié."
+    "needRunDay": "Choisissez le jour du lot planifié.",
+    "fromMessage": "Brouillon issu d’un message. Vérifiez chaque ligne : rien n’est encore enregistré.",
+    "sender": "Le message vient de « {{name}} » — vérifiez le client.",
+    "fixLines": "Sur chaque ligne signalée, choisissez un produit et une quantité, ou supprimez-la."
   },
   "lines": {
     "product": "Produit",
@@ -175,7 +182,10 @@
     "editNamed": "Modifier la ligne {{name}}",
     "searchFailed": "La recherche a échoué",
     "needsPrice": "Ce client n’a pas de prix pour ce produit — saisissez-en un",
-    "priceOptional": "Laisser vide pour prendre le prix du jour"
+    "priceOptional": "Laisser vide pour prendre le prix du jour",
+    "written": "Dans le message : « {{written}} »",
+    "unmatched": "Aucun produit reconnu",
+    "noQuantity": "Sans quantité"
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} déjà expédiés : la quantité ne peut pas être plus basse.",
@@ -238,12 +248,30 @@
   },
   "invoice": {
     "title": "Facture",
-    "hint": "La facture se fait dans votre logiciel. Copiez les données ou prenez le CSV.",
+    "hint": "La facture se fait dans votre logiciel. Chaque expédition laisse une fiche avec tout ce qu'il lui faut.",
     "number": "Numéro de facture",
     "copy": "Copier les données de facture",
     "copied": "Copié",
     "csv": "Télécharger le CSV",
-    "pdf": "Télécharger la confirmation (PDF)"
+    "pdf": "Télécharger la confirmation (PDF)",
+    "json": "Télécharger le JSON",
+    "enterNumber": "Saisir le numéro de facture",
+    "numberHint": "Pour une facture que vous avez établie vous-même.",
+    "reopen": "Rouvrir",
+    "reopenTitle": "Rouvrir cette fiche ?",
+    "reopenHint": "Le numéro de facture conservé ici est effacé et la fiche redevient prête. Votre automatisation est prévenue à nouveau : assurez-vous qu'aucune seconde facture n'en résulte.",
+    "services": "Services",
+    "notYet": "Une fiche apparaît ici quand des marchandises partent, ou quand une commande de services seuls est clôturée.",
+    "nothing": "Rien n'a été expédié, il n'y a donc rien à facturer.",
+    "retryMayHelp": "Votre automatisation peut réessayer.",
+    "needsYou": "Corrigez la cause et rouvrez la fiche, ou établissez la facture vous-même et saisissez son numéro.",
+    "state": {
+      "ready": "Prête à facturer",
+      "sent": "Transmise",
+      "invoiced": "Facturée",
+      "failed": "Échec",
+      "settled": "Réglée à la main"
+    }
   },
   "prices": {
     "title": "Prix",
@@ -349,7 +377,7 @@
       },
       "invoice": {
         "title": "Facturer dans votre logiciel",
-        "body": "Copiez les données de la commande ou prenez le CSV, établissez la facture là-bas et reportez son numéro sur la commande."
+        "body": "Chaque expédition laisse une fiche. Copiez-la ou prenez le CSV ou le JSON et reportez le numéro de facture, ou laissez une automatisation faire les deux."
       }
     },
     "rulesTitle": "Bon à savoir",
@@ -361,7 +389,8 @@
       "import": "Un import répond une fois : ce qui a été créé et refusé ; aucun e-mail par ligne.",
       "link": "Une commande venue du client vous attend ; rien n'est retenu avant votre confirmation.",
       "promise": "La part manquante d'une ligne peut être promise sur un lot de production daté ou une commande d'achat ouverte. Le WZ est créé tout seul à l'arrivée des marchandises, et une source reportée ou insuffisante apparaît sur la commande et sur Start.",
-      "urgent": "Urgent, puis la date de livraison, puis la date de commande décident qui reçoit les arrivages ; ce qu'un WZ retient déjà n'est jamais repris."
+      "urgent": "Urgent, puis la date de livraison, puis la date de commande décident qui reçoit les arrivages ; ce qu'un WZ retient déjà n'est jamais repris.",
+      "message": "Une commande reçue par e-mail, SMS ou liste photographiée : avec une connexion IA choisie dans les réglages IA, « Depuis un message » prépare les lignes. Une ligne à laquelle ne correspond pas un seul produit le signale, et rien n’est enregistré tant que vous n’enregistrez pas la commande."
     },
     "csvTitle": "Le tableur pour importer des commandes",
     "csvIntro": "Un CSV ou tableur simple avec une ligne d'en-tête ; vous indiquez quelle colonne est quoi. Une ligne = une ligne de commande.",
@@ -375,8 +404,20 @@
       "customer_order_number": "numéro de commande du client ; les lignes de même numéro et client forment une commande",
       "promised_date": "date promise, par ex. 2026-12-24 ou 24.12.2026"
     },
-    "invoiceCsv": "Le CSV d'une commande a une ligne par ligne et ces colonnes, dans cet ordre : order_number, customer_order_number, currency, customer_name, customer_tax_id, customer_email, customer_address, delivery_address, line, product_code, description, is_service, quantity_ordered, quantity_shipped, unit, unit_price_net, discount_percent, tax_rate_percent, line_net, line_tax, line_gross.",
-    "open": "Ouvrir les Ventes"
+    "invoiceCsv": "Le CSV d'une fiche a une ligne par article et ces colonnes, dans cet ordre : order_number, customer_order_number, shipment, shipment_date, payment_terms_days, currency, exchange_rate, customer_name, customer_tax_id, customer_email, customer_street, customer_postal_code, customer_city, customer_country, customer_private_person, delivery_address, line, product_code, description, is_service, quantity, unit, unit_price_net, tax_rate_percent, tax_zero_reason, line_net, line_tax, line_gross.",
+    "open": "Ouvrir les Ventes",
+    "automation": {
+      "title": "Établir les factures avec n8n",
+      "intro": "Un outil d'automatisation peut préparer le brouillon de facture. Créez dans Clés API une clé pour la facturation et ajoutez dans Webhooks un webhook pour l'événement sales.invoice_ready, avec un secret de signature.",
+      "steps": {
+        "event": "Commencez le flux par un nœud Webhook et indiquez son adresse dans le webhook Inventari. Vérifiez la signature de l'en-tête X-Inventari-Signature-256 avec votre secret.",
+        "read": "Lisez la fiche désignée par l'événement avec un nœud HTTP Request. Ne continuez que si son état est ready : le même événement peut arriver deux fois.",
+        "create": "Créez à partir de la fiche un brouillon de facture dans votre logiciel.",
+        "report": "Renvoyez le numéro. La commande l'affiche, avec le lien vers la facture.",
+        "failure": "Si le logiciel refuse, indiquez pourquoi. Quand réessayer ne servirait à rien, la commande demande à une personne de regarder."
+      },
+      "poll": "Pas d'adresse publique pour les webhooks ? Lancez le flux à intervalles réguliers et lisez GET /api/v1/sales/invoice-records, la liste de ce qui attend encore."
+    }
   },
   "guardName": "Le formulaire de commande",
   "supply": {
@@ -425,5 +466,20 @@
     "newRun": "Planifier un nouveau lot",
     "none": "Rien n'est en route et aucun lot ne peut être planifié ; la ligne reste en reliquat.",
     "save": "Promettre"
+  },
+  "message": {
+    "button": "Depuis un message",
+    "title": "Commande depuis un message",
+    "hint": "La connexion IA le lit et prépare les lignes à vérifier. Rien n’est enregistré tant que vous n’enregistrez pas la commande.",
+    "text": "E-mail ou SMS",
+    "read": "Lire le message",
+    "photo": "Photographier ou choisir une liste",
+    "reading": "Lecture de la commande…"
+  },
+  "ai": {
+    "textPurposeLabel": "Commandes depuis un message",
+    "textPurposeDesc": "Lit un e-mail ou un SMS collé en un brouillon de commande.",
+    "photoPurposeLabel": "Commandes depuis la photo d’une liste",
+    "photoPurposeDesc": "Lit une liste photographiée, même manuscrite, en un brouillon de commande."
   }
 }

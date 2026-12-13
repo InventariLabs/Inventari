@@ -16,6 +16,8 @@ interface ImportMappingStepProps {
   /** The same rows as the file writes them, shown for a field that stores
    *  text: only a date field shows the stored day. */
   previewRowsAsWritten?: ImportPreviewRow[];
+  /** Per sheet column, the preview rows whose cell is not a number. */
+  previewNotNumbers?: Record<string, number[]>;
   onMappingChange: (mapping: ImportMapping) => void;
   /** Sits beside the file name: a preset button, say. */
   headerExtras?: ReactNode;
@@ -30,6 +32,7 @@ export function ImportMappingStep({
   mapping,
   previewRows = [],
   previewRowsAsWritten,
+  previewNotNumbers,
   onMappingChange,
   headerExtras,
   children,
@@ -73,6 +76,7 @@ export function ImportMappingStep({
       <ImportPreviewTable
         rows={previewRows}
         rowsAsWritten={previewRowsAsWritten}
+        notNumbers={previewNotNumbers}
         fields={fields}
         mapping={mapping}
       />

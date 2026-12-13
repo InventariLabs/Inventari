@@ -17,7 +17,10 @@ import {
 import { heldBatchNamed } from "@/modules/maker/lib/runBatches";
 import { EmptyBomNotice } from "@/modules/maker/components/EmptyBomNotice";
 import { IngredientBatchPicker } from "@/modules/maker/components/IngredientBatchPicker";
-import { UsedIngredientsFields } from "@/modules/maker/components/UsedIngredientsFields";
+import {
+  UsedConfirmation,
+  UsedIngredientsFields,
+} from "@/modules/maker/components/UsedIngredientsFields";
 import type { useCompleteRun } from "@/modules/maker/hooks/useCompleteRun";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
@@ -95,43 +98,56 @@ export function CompleteRunDialog({
         <EmptyBomNotice recipeId={order.recipe_id} className="mt-2" />
       )}
       {/* The dialog keeps its title and its buttons in view; a run with
-          many ingredients kept in batches scrolls between them. */}
-      <div className="space-y-4 py-2 max-h-[55vh] overflow-y-auto pr-1">
-        <div className="space-y-2">
-          <Input
-            label={t("detail.completeConfirm.actualQtyLabel")}
-            suffix={unitLabel(t, order.output_uom_symbol) || undefined}
-            inputMode="decimal"
-            value={run.actualQtyText}
-            onChange={(e) => run.setActualQty(e.target.value)}
-            data-testid="maker-complete-actual-qty-input"
+          many ingredients kept in batches scrolls between them. What the
+          confirm button waits for, and would be out of view among them,
+          stays beside the buttons. */}
+      <div className="flex max-h-[55vh] flex-col gap-4 py-2">
+        <div className="min-h-0 space-y-4 overflow-y-auto pr-1">
+          <div className="space-y-2">
+            <Input
+              label={t("detail.completeConfirm.actualQtyLabel")}
+              suffix={unitLabel(t, order.output_uom_symbol) || undefined}
+              inputMode="decimal"
+              value={run.actualQtyText}
+              onChange={(e) => run.setActualQty(e.target.value)}
+              data-testid="maker-complete-actual-qty-input"
+            />
+            <p className="text-xs text-on-muted">
+              {order.from_ingredients
+                ? t("fromIngredients.completeHint", { planned })
+                : t("detail.completeConfirm.actualQtyHint", { planned })}
+            </p>
+            {overproduction.notice}
+          </div>
+          <DateInput
+            label={t("detail.completeConfirm.madeOnLabel")}
+            value={run.madeOn}
+            max={todayIso()}
+            onChange={run.setMadeOn}
+            id="maker-complete-made-on"
           />
-          <p className="text-xs text-on-muted">
-            {order.from_ingredients
-              ? t("fromIngredients.completeHint", { planned })
-              : t("detail.completeConfirm.actualQtyHint", { planned })}
-          </p>
-          {overproduction.notice}
+          <PastDayNote day={run.madeOn} />
+          <RunBatchField
+            id="maker-complete-batch"
+            value={run.lotName}
+            onChange={run.setLotName}
+            day={run.madeOn}
+            named={Boolean(order.output_lot_name)}
+          />
+          <BestBeforeField
+            id="maker-complete-best-before"
+            value={run.bestBefore}
+            onChange={run.setBestBefore}
+            min={run.madeOn || undefined}
+            shelfLifeDays={order.shelf_life_days}
+          />
+          <UsedIngredientsFields used={run.used} confirmationElsewhere />
+          <IngredientBatchPicker choice={run.batches} />
         </div>
-        <DateInput
-          label={t("detail.completeConfirm.madeOnLabel")}
-          value={run.madeOn}
-          max={todayIso()}
-          onChange={run.setMadeOn}
-          id="maker-complete-made-on"
-        />
-        <PastDayNote day={run.madeOn} />
-        <RunBatchField
-          id="maker-complete-batch"
-          value={run.lotName}
-          onChange={run.setLotName}
-          day={run.madeOn}
-          named={Boolean(order.output_lot_name)}
-        />
         {heldBatch && (
           <div
             role="alert"
-            className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-on-warning space-y-2"
+            className="shrink-0 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-on-warning space-y-2"
             data-testid="maker-complete-held-batch"
           >
             <HoldNote batch={heldBatch} />
@@ -146,15 +162,7 @@ export function CompleteRunDialog({
             />
           </div>
         )}
-        <BestBeforeField
-          id="maker-complete-best-before"
-          value={run.bestBefore}
-          onChange={run.setBestBefore}
-          min={run.madeOn || undefined}
-          shelfLifeDays={order.shelf_life_days}
-        />
-        <UsedIngredientsFields used={run.used} />
-        <IngredientBatchPicker choice={run.batches} />
+        <UsedConfirmation used={run.used} />
       </div>
     </ConfirmDialog>
   );

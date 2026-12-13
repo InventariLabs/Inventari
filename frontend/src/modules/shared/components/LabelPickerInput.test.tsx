@@ -27,7 +27,7 @@ vi.mock("@/modules/shared/hooks/useLabels", () => ({
 
 function openPool() {
   render(<LabelPickerInput value="" onChange={vi.fn()} />);
-  fireEvent.click(screen.getByRole("button", { name: /no label assigned/i }));
+  fireEvent.click(screen.getByRole("button", { name: /choose a free label/i }));
 }
 
 describe("LabelPickerInput", () => {
@@ -84,7 +84,7 @@ describe("LabelPickerInput", () => {
       const onChange = vi.fn();
       render(<LabelPickerInput value="" onChange={onChange} />);
       fireEvent.click(
-        screen.getByRole("button", { name: /no label assigned/i }),
+        screen.getByRole("button", { name: /choose a free label/i }),
       );
 
       fireEvent.click(screen.getByRole("button", { name: /STM-0002/ }));

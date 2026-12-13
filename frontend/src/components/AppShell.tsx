@@ -16,6 +16,7 @@ import { useModules } from "@/contexts/ModulesContext";
 import { useAuthStore } from "@/store/authStore";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import ModulesUnavailable from "@/components/ModulesUnavailable";
 import { useProfileTheme } from "@/hooks/useProfileTheme";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { useRoleCheck } from "@/hooks/useHasRole";
@@ -30,6 +31,7 @@ import {
 } from "@/lib/moduleRegistry";
 import type { ModuleNavItem } from "@/lib/moduleRegistry";
 import { makeTDynamic } from "@/lib/i18nHelpers";
+import { isNopadRoute } from "@/lib/nopadRoutes";
 // How long the shell waits for a caller to toast the session end itself.
 const trimPath = (path: string) => path.replace(/\/+$/, "") || "/";
 
@@ -99,8 +101,14 @@ import { cn } from "@/lib/utils";
 
 export default function AppShell() {
   const { t } = useTranslation("common");
-  const { enabledModules, hiddenModules, focusModule, focusStatus } =
-    useModules();
+  const {
+    enabledModules,
+    hiddenModules,
+    focusModule,
+    focusStatus,
+    modulesError,
+    refreshModules,
+  } = useModules();
   const { user, logout } = useAuthStore();
   const location = useLocation();
   const navigate = useNavigate();
@@ -130,7 +138,7 @@ export default function AppShell() {
       if (useFormGuardStore.getState().dirtyForm !== null) {
         window.setTimeout(() => sayWorkWasNotKept(t), SESSION_END_GRACE_MS);
       }
-      logout();
+      logout("sessionEnded");
       navigate("/login");
     };
     window.addEventListener("auth:logout", handleLogout);
@@ -207,8 +215,16 @@ export default function AppShell() {
 
   const activeItem = useMemo(
     () =>
-      findActiveNavItem(location.pathname, allNavItems, moduleNav?.basePath),
-    [allNavItems, location.pathname, moduleNav?.basePath],
+      findActiveNavItem(
+        location.pathname,
+        // Every declared tab, gated or not (as ModuleShell): a hidden tab's
+        // page must not light the base one.
+        activeModule
+          ? moduleRegistry.getShellNavItems(activeModule, focusModule)
+          : [],
+        moduleNav?.basePath,
+      ),
+    [activeModule, focusModule, location.pathname, moduleNav?.basePath],
   );
 
   const isActive = (path: string) => activeItem?.path === path;
@@ -243,9 +259,7 @@ export default function AppShell() {
     await logout();
   }, [logout]);
 
-  const isNopadRoute = ["/inventory/scan", "/scan"].some((p) =>
-    location.pathname.startsWith(p),
-  );
+  const isNopad = isNopadRoute(location.pathname);
 
   const otherModuleLinks = useMemo(() => {
     return visibleModules
@@ -464,7 +478,15 @@ export default function AppShell() {
         </div>
         <div
           className={cn(
-            !isNopadRoute && "p-3 lg:p-4 2xl:p-6 3xl:p-8",
+            // The scanner fills a phone's screen edge to edge; from `lg:` up it
+            // is a page like any other and starts where they do.
+            isNopad ? "lg:p-4 2xl:p-6 3xl:p-8" : "p-3 lg:p-4 2xl:p-6 3xl:p-8",
+            // A screen that fills the window must count the bars and the page
+            // title above it: a panel sized to the viewport alone pushed its
+            // bottom past the fold and grew a scrollbar the height of the
+            // stack. On the window's height, the panel takes what is left.
+            isNopad &&
+              "lg:h-[calc(100dvh-3.5rem-var(--app-notice-height,0px))] lg:min-h-[calc(100dvh-3.5rem-var(--app-notice-height,0px))] lg:flex lg:flex-col",
             // The screen below the app bar — and above the bottom bar, whose
             // room `main` already pads in: counted twice, every short page
             // on a phone scrolled by the bar's height.
@@ -473,10 +495,18 @@ export default function AppShell() {
               : "min-h-[calc(100dvh-3.5rem)]",
           )}
         >
-          {/* A screen on its way keeps the shell around it. */}
-          <Suspense fallback={<LoadingSpinner />}>
-            <Outlet />
-          </Suspense>
+          {/* The list of enabled modules is the map of what this organization
+              can do. Unread, no screen is offered in its place: the list is
+              empty, the outage is named here, and the header stays for the
+              account menu and signing out. */}
+          {modulesError ? (
+            <ModulesUnavailable onRetry={refreshModules} />
+          ) : (
+            // A screen on its way keeps the shell around it.
+            <Suspense fallback={<LoadingSpinner />}>
+              <Outlet />
+            </Suspense>
+          )}
         </div>
       </main>
 

@@ -22,6 +22,7 @@ vi.mock("sonner", () => ({
 let canWrite = true;
 vi.mock("@/hooks/useCanWrite", () => ({
   useCanWrite: () => canWrite,
+  useCanManage: () => canWrite,
 }));
 
 /** Mirrors ModuleShell: keeps header data in state and renders the actions. */
@@ -529,5 +530,8 @@ describe("the equipment overview", () => {
     renderPage();
     await screen.findByRole("heading", { name: "Fleet under control" });
     expect(screen.queryByTestId("header-actions")).toBeNull();
+    expect(screen.getByRole("note")).toHaveTextContent(
+      "You can view this, not change it",
+    );
   });
 });

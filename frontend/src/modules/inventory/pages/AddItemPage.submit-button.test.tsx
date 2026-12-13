@@ -1,10 +1,17 @@
 import "@/modules/shopping_lists/module";
 import "@/modules/nutrition/module";
 import "@/modules/announcements/module";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { BrowserRouter } from "react-router-dom";
+import {
+  BrowserRouter,
+  MemoryRouter,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import AddItemPage from "./AddItemPage";
 import { ModulesProvider } from "@/contexts/ModulesContext";
@@ -29,7 +36,7 @@ const submitMock = vi.fn(() => {
 const quickAddStub = vi.hoisted(() => ({}) as Record<string, unknown>);
 
 vi.mock("@/modules/inventory/hooks/useQuickAdd", () => ({
-  useQuickAdd: () => ({
+  useQuickAdd: ({ onSuccess }: { onSuccess: () => void }) => ({
     activeTab: "manual",
     setActiveTab: vi.fn(),
     formData: {
@@ -58,6 +65,8 @@ vi.mock("@/modules/inventory/hooks/useQuickAdd", () => ({
     categories: [],
     assignMutation: { mutate: mutateMock, isPending: false },
     handleFileSelect: vi.fn(),
+    // What the hook does once the product is saved.
+    ...(quickAddStub.saves ? { submit: onSuccess } : {}),
     ...quickAddStub,
   }),
 }));
@@ -84,7 +93,56 @@ describe("AddItemPage — submit button", () => {
     mutateMock.mockClear();
     delete quickAddStub.pendingUnitChoice;
     delete quickAddStub.resolveUnitChoice;
+    delete quickAddStub.saves;
   });
+
+  it.each([
+    ["from another screen", ["/start", "/inventory/items/add"], "/start"],
+    ["by its address", ["/inventory/items/add"], "/inventory/items"],
+  ])(
+    "does not leave the finished form behind when opened %s",
+    async (_how, entries, landsOn) => {
+      quickAddStub.saves = true;
+      const user = userEvent.setup();
+      let path = "";
+      let back = () => {};
+      function Probe() {
+        const navigate = useNavigate();
+        path = useLocation().pathname;
+        back = () => void navigate(-1);
+        return null;
+      }
+      render(
+        <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+          <QueryClientProvider client={new QueryClient()}>
+            <MemoryRouter
+              initialEntries={entries}
+              initialIndex={entries.length - 1}
+            >
+              <ModulesProvider>
+                <Probe />
+                <Routes>
+                  <Route
+                    path="/inventory/items/add"
+                    element={<AddItemPage />}
+                  />
+                  <Route path="*" element={null} />
+                </Routes>
+              </ModulesProvider>
+            </MemoryRouter>
+          </QueryClientProvider>
+        </PageHeaderContext.Provider>,
+      );
+
+      await user.click(
+        await screen.findByRole("button", { name: /Add Product/i }),
+      );
+      await waitFor(() => expect(path).toBe(landsOn));
+
+      act(() => back());
+      expect(path).not.toBe("/inventory/items/add");
+    },
+  );
 
   it("triggers mutation when Add Product button is clicked (not only Enter)", async () => {
     const user = userEvent.setup();

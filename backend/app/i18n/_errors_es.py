@@ -640,6 +640,8 @@ ERRORS_ES: ErrorMessages = {
     'sales_line_in_warehouse': 'El almacén retiene esta mercancía y no se puede cambiar ahora: {why}',
     'sales_currency_rate_required': 'Indique el tipo de cambio de {currency}',
     'sales_price_missing': '{line} no tiene precio — introduzca uno o fije un precio base',
+    'sales_message_not_understood': 'La conexión de IA no pudo leer un pedido de aquí: inténtelo de nuevo o escriba el pedido',
+    'sales_message_no_lines': 'No se encontraron artículos pedidos en este mensaje',
     'sales_nothing_to_reserve': 'No hay nada en el estante que reservar ahora',
     'sales_payment_amount_zero': 'Un pago no es cero',
     'sales_no_dispatch_location': 'Elija desde dónde se despacha la mercancía',
@@ -655,6 +657,10 @@ ERRORS_ES: ErrorMessages = {
     'sales_import_customer_not_found': 'Ningún cliente llamado «{name}» — se busca por el nombre',
     'sales_import_product_not_found': 'Ningún producto con el código «{value}»',
     'sales_import_order_skipped': 'Este pedido no se creó porque la fila {row} no se puede leer',
+    'sales_invoice_record_not_found': 'Registro de facturación no encontrado',
+    'sales_invoice_number_required': 'Indique el número de factura',
+    'sales_invoice_reason_required': 'Un fallo dice por qué',
+    'sales_invoice_already_invoiced': 'Este envío ya está facturado como {number}: vuelva a abrirlo antes de comunicar otra cosa',
     'rental_line_names_one_kind': 'Una línea nombra un equipo o un modelo, no ambos',
     'rental_asset_line_quantity': 'Una línea de equipo pide una unidad',
     'rental_model_line_needs_model': 'Una línea de modelo nombra un modelo',
@@ -813,12 +819,14 @@ ERRORS_ES: ErrorMessages = {
     'document_insufficient_stock': 'Stock insuficiente para confirmar: {available} de {needed} disponibles, faltan {missing}',
     'document_zone_split_needs_stock_unit': 'La línea de "{item_name}" está escrita en una unidad distinta de la unidad de stock del producto y no puede repartirse entre varias estanterías; escríbala en la unidad de stock o sáquela de una sola estantería',
     'document_record_stands_elsewhere': 'El registro «{item_name}» está en «{record_shelf}», pero el documento retira de «{document_shelf}»: apunte el documento a «{record_shelf}» o mueva primero el registro',
+    'document_record_on_a_module_place': 'El registro «{item_name}» está en «{record_shelf}», pero el documento retira de «{document_shelf}». Un documento de almacén no puede retirar de «{record_shelf}»: elija una ubicación de almacén para el documento y mueva primero allí el registro',
     'document_source_at_another_partner': '«{place}» está en {partner}: sus mercancías solo salen para {partner}. Tráigalas primero con un traslado o despáchelas a {partner}',
     'partner_settlement_sold_or_left': 'Indique para cada producto lo vendido o lo que queda, no ambos',
     'partner_settlement_place_not_at_partner': '«{place}» no está en {partner}',
     'partner_settlement_more_left_than_there': 'Quedan {left} de {product}, más que las {there} que según el stock hay allí',
     'partner_settlement_nothing_sold': 'No se vendió nada: cada producto sigue completo, no hay nada que liquidar',
     'document_insufficient_stock_record_elsewhere': 'Stock insuficiente para confirmar: {available} de {needed} disponibles en «{document_shelf}», faltan {missing}; el registro «{item_name}» está en «{record_shelf}»: apunte el documento a esa ubicación o mueva primero el registro',
+    'document_insufficient_stock_record_on_a_module_place': 'Stock insuficiente para confirmar: {available} de {needed} disponibles en «{document_shelf}», faltan {missing}; el registro «{item_name}» está en «{record_shelf}», de donde un documento de almacén no puede retirar: elija una ubicación de almacén para el documento y mueva primero allí el registro',
     'stock_would_go_negative': 'Eso dejaría el stock por debajo de cero. Mientras tanto alguien ha movido esta mercancía: recarga e inténtalo de nuevo.',
     'stock_reserved_over_quantity': 'Eso reservaría más mercancía de la que hay en la estantería. Libera una reserva o vuelve a contar.',
     'document_exceeds_order_line': 'Recibir {quantity} supera la línea del pedido, en la que solo quedan {remaining} — por encima de la tolerancia de sobre-recepción del {tolerance}% se necesita a alguien con permiso para recibir por encima de la tolerancia',
@@ -1017,7 +1025,7 @@ ERRORS_ES: ErrorMessages = {
     'campaign_closed': 'Esta campaña de certificación se ha cerrado: su confirmación ya no puede registrarse. Si todavía conserva el equipo, contacte con su organización.',
     'assignment_already_returned': 'Este equipo ya se ha confirmado como devuelto: no se necesita ninguna confirmación adicional.',
     'equipment_still_assigned': (
-        'El activo sigue asignado a una persona. Regístralo de vuelta primero '
+        'El activo sigue asignado. Regístralo de vuelta primero '
         'en la página del activo.'
     ),
     'equipment_still_assigned_by_removal_order': (

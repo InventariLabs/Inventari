@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, Date, case, func, null, select
@@ -17,6 +17,7 @@ from .document_profile_service import get_profile
 from .models import Document, DocumentShipment, DocumentStatus
 from .schemas import (
     RegisterCurrencyTotal,
+    RegisterDirectionTotal,
     RegisterDocumentRow,
     RegisterGroup,
     RegisterResponse,
@@ -35,10 +36,32 @@ _NO_VALUE_KEY = ''
 _VALUE_TYPES = sorted(
     {t for t in (*dt.ALL_TYPES, *dt.LEGACY_MAP) if dt.carries_value(t)} | {dt.SCRAP}
 )
+# What each type's money says about the side the goods moved. A write-off
+# takes stock off the shelf, so it counts with the issues; receipts and
+# dispatches keep their own side. Everything else — transfers, corrections,
+# adjustments — is ``other``.
+_RECEIPT_TYPES = tuple(
+    sorted(t for t in (*dt.ALL_TYPES, *dt.LEGACY_MAP) if dt.is_receipt(t))
+)
+_DISPATCH_TYPES = tuple(
+    sorted(
+        {t for t in (*dt.ALL_TYPES, *dt.LEGACY_MAP) if dt.is_dispatch(t)} | {dt.SCRAP}
+    )
+)
+_DIRECTION_ORDER: tuple[Literal['in', 'out', 'other'], ...] = ('in', 'out', 'other')
 # Rows per page the register serves. The window can hold a year of
 # a busy warehouse; the rows endpoint is the only thing that must not try to
 # render it in one answer.
 DEFAULT_ROWS_LIMIT = 50
+
+
+def _direction_column() -> ColumnElement[str]:
+    """The side of the register a document's money belongs to."""
+    return case(
+        (Document.type.in_(_RECEIPT_TYPES), 'in'),
+        (Document.type.in_(_DISPATCH_TYPES), 'out'),
+        else_='other',
+    )
 
 
 def _window_conditions(
@@ -268,24 +291,28 @@ async def get_register_summary_async(
         else {}
     )
     group_col = _group_column(group_by, partner_names, location_names)
+    direction_col = _direction_column()
 
     result = await db.execute(
         select(
             group_col.label('gkey'),
             Document.currency.label('currency'),
+            direction_col.label('direction'),
             func.count().label('doc_count'),
             func.sum(Document.total_net).label('net'),
             func.sum(Document.total_tax).label('tax'),
             func.sum(Document.total_gross).label('gross'),
         )
         .where(*conditions)
-        .group_by(group_col, Document.currency)
+        .group_by(group_col, Document.currency, direction_col)
     )
     agg_rows = result.all()
 
     buckets_by_key: dict[str, list[tuple[str | None, Any, Any, Any]]] = {}
     counts: dict[str, int] = {}
     labels: dict[str, str | None] = {}
+    direction_buckets: dict[str, list[tuple[str | None, Any, Any, Any]]] = {}
+    direction_counts: dict[str, int] = {}
     for row in agg_rows:
         # A NULL group (no partner / no location) keeps its anonymous key so
         # the frontend can name the absence; the label stays None.
@@ -295,10 +322,13 @@ async def get_register_summary_async(
             if group_by == 'location' and row.gkey is not None
             else row.gkey
         )
-        buckets_by_key.setdefault(key, []).append(
-            (row.currency, row.net, row.tax, row.gross)
-        )
+        bucket = (row.currency, row.net, row.tax, row.gross)
+        buckets_by_key.setdefault(key, []).append(bucket)
         counts[key] = counts.get(key, 0) + row.doc_count
+        direction_buckets.setdefault(row.direction, []).append(bucket)
+        direction_counts[row.direction] = (
+            direction_counts.get(row.direction, 0) + row.doc_count
+        )
 
     groups: list[RegisterGroup] = []
     window_buckets: list[tuple[str | None, Any, Any, Any]] = []
@@ -321,6 +351,24 @@ async def get_register_summary_async(
         window_buckets.extend(buckets)
 
     net, tax, gross, currency, by_currency = _fold_currency_totals(window_buckets)
+    totals_by_direction = []
+    for direction in _DIRECTION_ORDER:
+        if direction not in direction_buckets:
+            continue
+        d_net, d_tax, d_gross, d_currency, d_by_currency = _fold_currency_totals(
+            direction_buckets[direction]
+        )
+        totals_by_direction.append(
+            RegisterDirectionTotal(
+                direction=direction,
+                document_count=direction_counts[direction],
+                total_net=d_net,
+                total_tax=d_tax,
+                total_gross=d_gross,
+                currency=d_currency,
+                totals_by_currency=d_by_currency,
+            )
+        )
     # Whether the register has anything to put in a carrier column at all.
     # Asked over the same window as the rows, so a column shown here is one
     # some row under it can fill.
@@ -358,6 +406,7 @@ async def get_register_summary_async(
         total_gross=gross,
         currency=currency,
         totals_by_currency=by_currency,
+        totals_by_direction=totals_by_direction,
         has_shipments=has_shipments,
         scrap_documents=scrap_documents or 0,
         documents_without_value=documents_without_value or 0,

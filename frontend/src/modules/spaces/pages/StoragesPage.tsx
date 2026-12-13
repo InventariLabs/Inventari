@@ -15,6 +15,7 @@ import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { HiddenRecordsNotice } from "@/modules/shared/components/HiddenRecordsNotice";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanWrite } from "@/hooks/useCanWrite";
+import { useMediaQuery } from "@/module-sdk";
 import { useShowModuleData } from "@/modules/settings/hooks/useOrganization";
 import {
   useStorage,
@@ -51,6 +52,8 @@ export default function StoragesPage() {
   const { id, zoneId } = useParams<{ id?: string; zoneId?: string }>();
   const selectedId = id ?? zoneId;
   const navigate = useNavigate();
+  // The breakpoint from which the tree stands beside the chosen place.
+  const wide = useMediaQuery("(min-width: 768px)");
   const [searchParams] = useSearchParams();
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("locations");
@@ -142,8 +145,10 @@ export default function StoragesPage() {
   if (isTreeLoading) return <LoadingSpinner />;
   if (isTreeError) return <QueryError error={treeError} onRetry={refetchAll} />;
 
+  // The notice counts what the whole list leaves out. A phone shows one place
+  // at a time, where it would read as places hidden inside that one.
   const hiddenNotice =
-    hiddenStorageCount > 0 && roots.length > 0 ? (
+    hiddenStorageCount > 0 && roots.length > 0 && (wide || !selectedId) ? (
       <HiddenRecordsNotice
         message={t("locations:hidden.inlineCount", {
           count: hiddenStorageCount,

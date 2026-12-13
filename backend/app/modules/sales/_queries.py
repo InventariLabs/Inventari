@@ -15,6 +15,7 @@ from app.core.cursor import KeysetCursor
 from app.core.keyset import read_page_after
 from app.core.public_api import core_api
 
+from ._invoice import failed_records
 from ._reserve import available_for, dispatch_location, read_documents
 from ._state import is_late, order_money, shipping_state, stock_lines
 from ._view import line_promises, order_row, partner_names
@@ -127,10 +128,13 @@ async def rows_for(
 @dataclass
 class Work:
     order: SalesOrder
-    #: ``late``, ``arrived``, ``waiting``, ``ready``, ``sent_back``, ``changed``.
+    #: ``late``, ``arrived``, ``waiting``, ``ready``, ``sent_back``, ``changed``,
+    #: ``invoice_failed``.
     kind: str
     document_id: UUID | None = None
     document_number: str | None = None
+    #: The failed invoice record, for ``invoice_failed``.
+    record_id: UUID | None = None
 
 
 def _waits(order: SalesOrder) -> bool:
@@ -212,10 +216,44 @@ async def open_work(db: AsyncSession, org_id: UUID, today: date) -> list[Work]:
     return work
 
 
+async def invoice_failures(db: AsyncSession, org_id: UUID) -> list[Work]:
+    """The shipments whose invoice failed for good: nothing moves until a person acts.
+
+    Kept apart from ``open_work``: an order may be shipped or closed by now, and its
+    failure counts in none of the order counters.
+    """
+
+    records = await failed_records(db, org_id, OPEN_ORDERS_READ)
+    if not records:
+        return []
+    orders = {
+        order.id: order
+        for order in await db.scalars(
+            select(SalesOrder).where(
+                SalesOrder.organization_id == org_id,
+                SalesOrder.id.in_({record.order_id for record in records}),
+            )
+        )
+    }
+    return [
+        Work(
+            orders[record.order_id],
+            'invoice_failed',
+            record.document_id,
+            record.data['shipment'],
+            record_id=record.id,
+        )
+        for record in records
+    ]
+
+
 async def start(db: AsyncSession, org_id: UUID) -> StartOut:
     today = await core_api.organizations.today_async(db, org_id)
     work = await open_work(db, org_id, today)
-    names = await partner_names(db, org_id, {w.order.partner_id for w in work})
+    failures = await invoice_failures(db, org_id)
+    names = await partner_names(
+        db, org_id, {w.order.partner_id for w in [*failures, *work]}
+    )
     org = await core_api.organizations.get_async(db, org_id)
     own_currency = org.currency if org else None
 
@@ -231,7 +269,7 @@ async def start(db: AsyncSession, org_id: UUID) -> StartOut:
             document_number=w.document_number,
             promises=_awaited(w.order),
         )
-        for w in work
+        for w in [*failures, *work]
     ]
     shipped_orders = list(
         (

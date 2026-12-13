@@ -50,6 +50,11 @@ interface UomSelectProps {
    */
   unitWhenUnset?: string;
   /**
+   * The quantity written beside a compact picker, so the unit it shows agrees
+   * with it: "2 łyżki", not "2 łyżka".
+   */
+  amount?: number | string;
+  /**
    * Units offered beyond what `convertibleTo` keeps. A household measure is
    * a different kind of unit than the ingredient's own, and the conversion
    * table is what puts the two on one scale — so the line's picker offers
@@ -159,6 +164,13 @@ function isOffered(
   );
 }
 
+/** The number a unit agrees with. An empty field is no amount. */
+function countOf(amount: number | string | undefined): number | undefined {
+  if (amount === undefined || amount === "") return undefined;
+  const count = Number(amount);
+  return Number.isFinite(count) ? count : undefined;
+}
+
 function loadRecentIds(): string[] {
   return readJson<string[]>(RECENT_KEY, []);
 }
@@ -217,6 +229,7 @@ export const UomSelect: React.FC<UomSelectProps> = ({
   convertibleTo,
   convertibleHint,
   unitWhenUnset,
+  amount,
   alsoOffer,
 }) => {
   const { t } = useTranslation(["items", "common"]);
@@ -326,7 +339,7 @@ export const UomSelect: React.FC<UomSelectProps> = ({
         )}
       >
         {shownSymbol
-          ? unitLabel(t, shownSymbol)
+          ? unitLabel(t, shownSymbol, countOf(amount))
           : // A dash beside a sibling picker reading "pcs" says nothing
             // about whether the unit is unset or does not apply. A verb, and
             // one that is not also the name of a unit: every other value this

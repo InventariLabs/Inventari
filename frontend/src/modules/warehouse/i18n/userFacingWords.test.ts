@@ -47,3 +47,22 @@ describe("History's subtitle", () => {
     expect(en.history.subtitle).toContain("Stock movements");
   });
 });
+
+describe.each(Object.entries(CATALOGUES))(
+  "%s empty templates screen",
+  (_, cat) => {
+    it("names every built-in layout the viewer offers", () => {
+      // The empty screen names every layout the built-in viewer offers, so
+      // the two places agree on what exists.
+      const copy = cat.templates.empty;
+      for (const name of [
+        cat.profile.layoutStandard,
+        cat.profile.layoutPlPz,
+        cat.templates.type_packing_slip,
+        cat.templates.type_pick_list,
+      ]) {
+        expect(copy).toContain(name);
+      }
+    });
+  },
+);

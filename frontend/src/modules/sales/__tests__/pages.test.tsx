@@ -122,6 +122,7 @@ const order = {
     },
   ],
   payments: [],
+  invoice_records: [],
 };
 
 const start = {

@@ -3,12 +3,11 @@ import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { InlineQueryError } from "@/components/ui/QueryResult";
-import { unitLabel } from "@/lib/i18nHelpers";
+import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { cn } from "@/lib/utils";
 import { formatQuantityLocale } from "@/utils/formatters";
 import type { LookupFailure } from "@/modules/warehouse/hooks/useOccupancyLookups";
 import {
-  hitQuantity,
   hitsAt,
   onlyProduct,
   pathOf,
@@ -190,7 +189,9 @@ function tileLabel(cell: OccupancyCell, hits: OccupancyHit[], t: Translate) {
     : cell.fill !== null
       ? t("occupancy.percentFull", { fill: cell.fill })
       : t("occupancy.noLimit");
-  const found = hits.map(hitQuantity).join(", ");
+  const found = hits
+    .map((hit) => formatQuantityLocalized(t, hit.quantity, hit.unit))
+    .join(", ");
   return `${cell.location_name ?? ""}: ${state}${found ? ` · ${found}` : ""}`;
 }
 
@@ -206,14 +207,14 @@ function tileFigure(cell: OccupancyCell, dense: boolean, t: Translate) {
  * without a limit, what lies on it — its quantity is all that shelf has to say.
  */
 function tileQuantity(cell: OccupancyCell, hits: OccupancyHit[], t: Translate) {
-  if (hits.length > 0) return hits.map(hitQuantity).join(", ");
+  if (hits.length > 0)
+    return hits
+      .map((hit) => formatQuantityLocalized(t, hit.quantity, hit.unit))
+      .join(", ");
   if (cell.status !== "no_limit") return null;
   const only = onlyProduct(cell);
   if (only)
-    return hitQuantity({
-      quantity: only.quantity,
-      unit: only.product_unit_symbol ?? null,
-    });
+    return formatQuantityLocalized(t, only.quantity, only.product_unit_symbol);
   return t("occupancy.products", { count: cell.products });
 }
 

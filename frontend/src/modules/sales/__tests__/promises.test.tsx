@@ -143,6 +143,7 @@ const order = {
   lines: [line],
   documents: [],
   payments: [],
+  invoice_records: [],
 };
 
 function supplyIs(body: {

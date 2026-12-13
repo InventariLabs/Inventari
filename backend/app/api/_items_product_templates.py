@@ -48,6 +48,7 @@ from app.services._product_template_writes import (
     create_product_template_async,
     edit_definition_async,
     template_has_records_async,
+    template_has_used_up_records_async,
 )
 from app.services.audit_service import audit_value
 from app.services.items._query_special import get_product_template_or_404
@@ -476,6 +477,9 @@ async def get_product_template_stock(
         total_quantity=total,
         uom_symbol=uom_symbol,
         has_records=await template_has_records_async(db, org_id, template_id),
+        has_used_up_records=await template_has_used_up_records_async(
+            db, org_id, template_id
+        ),
     )
 
 

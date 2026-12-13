@@ -52,6 +52,8 @@ export interface MappingField {
    *  day it will be stored, where every other field shows the text as
    *  written, so a batch number that reads like a date keeps its characters. */
   date?: boolean;
+  /** The field takes a number: the preview marks a cell that is not one. */
+  number?: boolean;
 }
 
 /** What the analyze step tells the mapping step about the uploaded sheet.

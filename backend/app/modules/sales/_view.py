@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.public_api import core_api
 
+from ._invoice import order_records, record_out
 from ._promises import unreserved
 from ._reserve import (
     DocumentRead,
@@ -148,4 +149,5 @@ async def order_out(db: AsyncSession, org_id: UUID, order: SalesOrder) -> OrderO
         lines=lines,
         documents=[_document_out(read) for read in documents],
         payments=[PaymentOut.model_validate(p) for p in order.payments],
+        invoice_records=[record_out(r) for r in await order_records(db, order)],
     )

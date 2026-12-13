@@ -553,11 +553,13 @@ export function HeaderSheet({
             value={note}
             onChange={(event) => setNote(event.target.value)}
           />
-          <Input
-            label={t("invoice.number")}
-            value={invoice}
-            onChange={(event) => setInvoice(event.target.value)}
-          />
+          {order.invoice_records.length === 0 ? (
+            <Input
+              label={t("invoice.number")}
+              value={invoice}
+              onChange={(event) => setInvoice(event.target.value)}
+            />
+          ) : null}
         </SheetBody>
         <FormSheetFooter
           isPending={update.isPending}

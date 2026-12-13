@@ -219,6 +219,7 @@
     "bulk_purged_one": "{{count}} actif supprimé définitivement",
     "bulk_purged_other": "{{count}} actifs supprimés définitivement",
     "active_tab": "Actifs",
+    "archived_on": "Archivé le {{date}}",
     "archived_tab": "Archivés",
     "no_archived": "Aucun actif archivé",
     "no_archived_hint": "Les actifs que vous archivez apparaîtront ici. Archiver retire un actif de la liste ; vous pouvez le restaurer.",
@@ -353,6 +354,7 @@
     "home_location": "Retourne à {{name}}"
   },
   "models": {
+    "modelNumberLine": "Numéro de modèle : {{number}}",
     "title": "Modèles d'équipement",
     "subtitle": "Modèles d'actif prédéfinis pour enregistrer rapidement vos actifs.",
     "select_model": "Sélectionner un modèle (optionnel)",
@@ -442,7 +444,7 @@
     "type_checkout": "Emprunt",
     "type_checkin": "Retour",
     "type_maintenance": "Maintenance",
-    "checked_in_for": "Rendu pour {{name}} par {{operator}}",
+    "checked_in_for": "Retour de {{name}} enregistré par {{operator}}",
     "checked_in": "Rendu",
     "issued_by": "Remis par",
     "status_changed": "Changement de statut",
@@ -493,10 +495,10 @@
       "notes": "Notes supplémentaires, informations d'affectation…"
     },
     "hints": {
-      "labelCode": "Collez un code d'un autocollant QR imprimé pour le lier à cet actif."
+      "labelCode": "Choisissez le code de l'autocollant QR imprimé ou générez-en un nouveau pour le lier à cet actif."
     },
     "labels": {
-      "noLabel": "Aucune étiquette attribuée",
+      "noLabel": "Choisir une étiquette libre",
       "generateNew": "Générer une nouvelle étiquette",
       "searchPool": "Rechercher des étiquettes…",
       "emptyPool": "Aucune étiquette libre dans le pool",
@@ -539,12 +541,12 @@
       "item_name": "Nom de l'actif",
       "item_barcode": "Code-barres de l'actif",
       "category_name": "Nom de la catégorie",
-      "serial_number": "Numéro de série (depuis meta_data.equipment)",
-      "asset_tag": "Étiquette d'inventaire (depuis meta_data.equipment)",
-      "manufacturer": "Fabricant (depuis meta_data.equipment)",
-      "model": "Modèle (depuis meta_data.equipment)",
+      "serial_number": "Numéro de série",
+      "asset_tag": "Étiquette d'inventaire",
+      "manufacturer": "Fabricant",
+      "model": "Modèle",
       "manufacturer_model": "Fabricant et modèle en une seule valeur, pour la ligne qui les associe ; la moitié que personne n'a saisie est omise plutôt qu'imprimée comme un tiret",
-      "custom_field": "Un champ personnalisé de la catégorie de l'actif, par sa clé, lu dans meta_data.equipment — les clés utilisables par cette organisation figurent dans la liste des symboles",
+      "custom_field": "Un champ personnalisé de la catégorie de l'équipement, par sa clé — les clés utilisables par votre organisation figurent dans cette liste",
       "checkout_location_name": "Emplacement où l'actif a été déployé ; vide lorsque la sortie a été faite à une personne",
       "assigned_to_name": "Personne qui reçoit l'actif",
       "assigned_to_email": "E-mail de la personne qui reçoit l'actif",
@@ -584,7 +586,7 @@
     "holding_other": "{{count}} enregistrements ici",
     "cannotDeleteHolding_one": "Suppression impossible : 1 enregistrement s'y trouve. Déplacez-le d'abord.",
     "cannotDeleteHolding_other": "Suppression impossible : {{count}} enregistrements s'y trouvent. Déplacez-les d'abord.",
-    "holdingHereAndBelow": "{{here}} ici · {{below}} en dessous",
+    "holdingHereAndBelow": "{{here}} ici · {{below}} avec les emplacements à l’intérieur",
     "holdingTotal_one": "1 enregistrement ici au total",
     "holdingTotal_other": "{{count}} enregistrements ici au total",
     "view_assets": "Voir les actifs conservés à cet emplacement"
@@ -596,8 +598,8 @@
     "confirmDelete": "Supprimer la catégorie « {{name}} » ?",
     "confirmDeleteFields_one": "Sa définition de champ ({{count}}) sera supprimée définitivement.",
     "confirmDeleteFields_other": "Ses {{count}} définitions de champ seront supprimées définitivement.",
-    "confirmDeleteBlocked_one": "{{count}} équipement lui est rattaché : elle ne pourra être supprimée qu’une fois celui-ci déplacé vers une autre catégorie.",
-    "confirmDeleteBlocked_other": "{{count}} équipements lui sont rattachés : elle ne pourra être supprimée qu’une fois ceux-ci déplacés vers une autre catégorie.",
+    "confirmDeleteBlocked_one": "{{count}} équipement est rattaché à « {{name}} » : la catégorie ne pourra être supprimée qu’une fois celui-ci déplacé vers une autre.",
+    "confirmDeleteBlocked_other": "{{count}} équipements sont rattachés à « {{name}} » : la catégorie ne pourra être supprimée qu’une fois ceux-ci déplacés vers une autre.",
     "add": "Ajouter une catégorie",
     "empty": "Aucune catégorie d'équipement pour le moment",
     "emptyDescription": "Créez la première catégorie pour regrouper le matériel par type.",
@@ -759,6 +761,7 @@
       "withoutEmail_one": "{{count}} actif est affecté sans adresse e-mail ; son détenteur ne sera pas sollicité.",
       "withoutEmail_other": "{{count}} actifs sont affectés sans adresse e-mail ; leurs détenteurs ne seront pas sollicités."
     },
+    "missingFields": "Pour la créer, renseignez : {{fields}}.",
     "createSubtitle": "Les personnes assignées confirment les actifs qu'elles détiennent.",
     "searchPlaceholder": "Rechercher des attestations…",
     "parametersTitle": "Paramètres de l'attestation",
@@ -844,6 +847,7 @@
     "downloadFailed": "Échec du téléchargement de l'étiquette QR"
   },
   "bulk": {
+    "needsSerials": "Ajoutez au moins un numéro de série pour créer des actifs.",
     "title": "Numéros de série",
     "pasteTab": "Coller une liste",
     "generateTab": "Générer",

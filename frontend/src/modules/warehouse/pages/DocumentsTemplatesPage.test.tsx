@@ -73,6 +73,32 @@ describe("DocumentsTemplatesPage — built-in layouts that failed to load", () =
   });
 });
 
+describe("DocumentsTemplatesPage — neither read answered", () => {
+  it("shows one block, whose retry asks for both again", async () => {
+    let builtInReads = 0;
+    server.use(
+      http.get(
+        "*/api/v1/warehouse/templates",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+      http.get("*/api/v1/warehouse/templates/built-in", () => {
+        builtInReads += 1;
+        return new HttpResponse(null, { status: 500 });
+      }),
+    );
+    render(<DocumentsTemplatesPage />);
+
+    const retry = await screen.findByRole("button", {
+      name: /try again|retry/i,
+    });
+    await waitFor(() => expect(builtInReads).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getAllByRole("alert")).toHaveLength(1));
+    const before = builtInReads;
+    fireEvent.click(retry);
+    await waitFor(() => expect(builtInReads).toBeGreaterThan(before));
+  });
+});
+
 describe("DocumentsTemplatesPage — nothing written yet", () => {
   it("shows the built-in layout instead of only offering to copy it", async () => {
     // The screen said built-in templates "will be used" and, beside that,
@@ -94,19 +120,24 @@ describe("DocumentsTemplatesPage — nothing written yet", () => {
     );
   });
 
-  it("names the built-in layouts the print-layout picker also offers", async () => {
-    // The empty screen said "a built-in layout" and "Add your first
-    // template", while the print-layout selector already offered two by
-    // name — the two places disagreed about what exists before anyone
-    // writes a thing.
+  it("names every built-in layout the viewer offers", async () => {
+    // The empty screen names the same four layouts the built-in viewer
+    // offers, so the two places agree on what exists before anyone writes a
+    // thing.
     noTemplates();
     render(<DocumentsTemplatesPage />);
 
-    expect(await screen.findByText(/Standard layout/)).toBeInTheDocument();
-    expect(screen.getByText(/PL PZ layout/)).toBeInTheDocument();
-    expect(
-      screen.getByText(/one of the two built-in layouts/i),
-    ).toBeInTheDocument();
+    const message = await screen.findByText(
+      /one of the four built-in layouts/i,
+    );
+    for (const name of [
+      "Standard layout",
+      "PL PZ layout",
+      "Packing slip",
+      "Pick list",
+    ]) {
+      expect(message).toHaveTextContent(name);
+    }
   });
 
   it("shows the printed page, never the template's own source", async () => {
@@ -154,6 +185,49 @@ describe("DocumentsTemplatesPage — nothing written yet", () => {
       name: /your first template/i,
     });
     expect(create).not.toHaveClass("bg-primary-700");
+  });
+});
+
+describe("DocumentsTemplatesPage — a read-only account", () => {
+  afterEach(() => {
+    rights.write = true;
+  });
+
+  it("is not told to copy a layout or write one", async () => {
+    rights.write = false;
+    noTemplates();
+    render(<DocumentsTemplatesPage />);
+
+    const empty = await screen.findByText(/four built-in layouts/i);
+    expect(empty).not.toHaveTextContent(/copy|write/i);
+  });
+});
+
+describe("DocumentsTemplatesPage — the editor's placeholders", () => {
+  it("describes them in the reader's language, not the API's", async () => {
+    noTemplates();
+    server.use(
+      http.get("*/api/v1/warehouse/templates/placeholders", () =>
+        HttpResponse.json(
+          ["is_adjustment", "total_ordered"].map((name) => ({
+            key: `{{${name}}}`,
+            description: "Server sentence",
+          })),
+        ),
+      ),
+    );
+    await withLanguage("pl", async () => {
+      render(<DocumentsTemplatesPage />);
+      await userEvent.click(
+        await screen.findByRole("button", { name: /dodaj pierwszy szablon/i }),
+      );
+
+      expect(
+        await screen.findByText(/różnice z inwentaryzacji/),
+      ).toBeInTheDocument();
+      expect(screen.getByText(/ilości zamówionych/)).toBeInTheDocument();
+      expect(screen.queryByText("Server sentence")).toBeNull();
+    });
   });
 });
 

@@ -41,6 +41,7 @@ from ._schemas_register import (  # noqa: F401
     OpenDocumentInPeriod,
     OpenDocumentsInPeriod,
     RegisterCurrencyTotal,
+    RegisterDirectionTotal,
     RegisterDocumentRow,
     RegisterGroup,
     RegisterResponse,
@@ -445,6 +446,14 @@ class SourceOrderRef(BaseModel):
     number: str
 
 
+class ReturnRef(BaseModel):
+    """A return raised against a document."""
+
+    id: UUID
+    number: str
+    type: DocumentType
+
+
 class DocumentSchema(BaseModel):
     id: UUID
     organization_id: UUID
@@ -478,6 +487,10 @@ class DocumentSchema(BaseModel):
     # return service on creation, not stored on the model.
     return_of_id: UUID | None = None
     return_of_number: str | None = None
+    # The reverse pointer: the returns raised against this document that were
+    # not cancelled, oldest first. Transient — populated by the query service
+    # on read, never stored on the model.
+    returns: list[ReturnRef] = Field(default_factory=list)
     # The completed correction that undid this document in one press, read
     # from the stored ``reverses`` relation. Transient — populated by the
     # query service on read, never stored on the model.

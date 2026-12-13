@@ -316,3 +316,32 @@ describe("CreateCampaignModal — leaving a filled-in dialog", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 });
+
+describe("CreateCampaignModal — only what can be used is asked", () => {
+  it("asks for no subject and no reminder where no mail is sent", () => {
+    organization.can_send_email = false;
+    renderModal();
+
+    expect(screen.queryByLabelText(/Email Subject/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Reminder/i)).not.toBeInTheDocument();
+  });
+
+  it("says what is still missing while it cannot be created", () => {
+    organization.can_send_email = true;
+    renderModal();
+
+    const create = screen.getByRole("button", { name: /Create attestation/i });
+    expect(create).toHaveAccessibleDescription(
+      "To create it, fill in: Attestation name, Deadline.",
+    );
+
+    fireEvent.change(screen.getByLabelText(/Attestation name/i), {
+      target: { value: "Q3 audit" },
+    });
+    const nextMonth = new Date(Date.now() + 30 * 86_400_000);
+    fireEvent.change(screen.getByLabelText("Deadline"), {
+      target: { value: nextMonth.toISOString().slice(0, 10) },
+    });
+    expect(screen.queryByText(/fill in:/)).not.toBeInTheDocument();
+  });
+});

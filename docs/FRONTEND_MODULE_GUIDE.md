@@ -382,7 +382,7 @@ moduleRegistry.register({
 | `partner_goods_extra` | Partner sheet — under the goods that stand at the partner's locations, when they hold any | `partnerId`, `partnerName`, `places` (each with its id, name and full path) | Active |
 | `storage_moves` | Location page → Moves tab | `storageId`, `storageTypeCode` (may be undefined) | Active |
 | `document_detail_extra` | Document detail page — below the lines and totals | `documentId`, `documentStatus`, `stockAlreadyApplied?`, `metaData?`, `saveMetaData?` | Active |
-| `document_detail_line_extra` | Document detail page — under each line, in the table and the phone's cards | `documentId`, `documentStatus`, `line`, `saveMetaData` | Render site only (extension point; `examples/lot_certificates` registers one) |
+| `document_detail_line_extra` | Document detail page — under each line, in the table and the phone's cards | `documentId`, `documentStatus`, `line`, `saveMetaData` | Active |
 | `document_form_extra` | Receive, Issue and the document form — among the document-level fields | `action`, `documentType`, `partnerId`, `lines`, `metaData`, `setMetaData`, `registerBeforeSubmit` | Render site only (extension point) |
 | `document_line_form_extra` | Receive, Issue and the document form — under each line. Receive on the desktop only, in a row of its own below the line's lot and expiry panel (a phone counts its goods on the receiving session instead); Issue and the document form on desktop and phone | `action`, `documentType`, `line`, `setMetaData`, `registerBeforeSubmit` | Render site only (extension point; `examples/lot_certificates` registers one) |
 | `approval_status_badge` | Document/resource detail — approval status | `targetType`, `targetId`, `approval?`, `requestModule?`, `requestConsequence?`, `onApprove?`, `onRequest?`, `onReject?` | Active |
@@ -786,10 +786,11 @@ an equipment asset, a recipe — adds it with one call, made before any early re
 import { useRecordVisit } from "@/module-sdk";
 
 const { data: warranty } = useWarranty(id);
-useRecordVisit("warranty_tracker", warranty); // { id, name } once loaded, undefined before
+useRecordVisit("warranty_tracker", warranty); // { id, name, detail? } once loaded, undefined before
 ```
 
-The entry is stored under the page's own address and named by the record's `name`; the list names
+The entry is stored under the page's own address and named by the record's `name`, with `detail` (a
+place, a date, a serial number) under it where two records can share a name; the list names
 the module the way its launcher tile does. Lists and forms do not call it.
 
 ---

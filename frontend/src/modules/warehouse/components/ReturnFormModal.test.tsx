@@ -71,6 +71,17 @@ describe("ReturnFormModal", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("names the document being returned on a phone as on a desk", () => {
+    render(
+      <ReturnFormModal document={buildDocument("OUT")} onClose={vi.fn()} />,
+    );
+
+    const subtitle = screen.getByRole("heading", { level: 2 })
+      .nextElementSibling as HTMLElement;
+    expect(subtitle).toHaveTextContent("OUT/2026/058");
+    expect(subtitle).not.toHaveClass("hidden");
+  });
+
   it("still names a receipt when returning a dispatch", () => {
     render(
       <ReturnFormModal document={buildDocument("OUT")} onClose={vi.fn()} />,

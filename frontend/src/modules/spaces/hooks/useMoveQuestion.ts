@@ -7,10 +7,13 @@ import {
 
 export type MoveRelocation = NonNullable<StorageReorgOperation["relocation"]>;
 
+type Commit = (operations: StorageReorgOperation[]) => Promise<unknown>;
+
 /** What the question shows: the moves that carry stock, and how to answer. */
 export interface MoveQuestionProps {
   scopes: StorageMoveScope[] | null;
-  onAnswer: (choices: Record<number, MoveRelocation>) => void;
+  /** Saves the moves; the question stays up until this settles. */
+  onAnswer: (choices: Record<number, MoveRelocation>) => Promise<void>;
   onCancel: () => void;
 }
 
@@ -24,38 +27,67 @@ export interface MoveQuestionProps {
  * carry no stock, or one the server would refuse anyway, goes through as it
  * is, without a question nobody needs to answer.
  *
- * `ask` resolves to the operations with each answer on its move, or `null`
- * when the person moving backed out.
+ * `ask` hands `commit` the operations with each answer on its move and
+ * resolves to `true` once it has saved them, or to `false` when the person
+ * moving backed out. A save that fails under the question leaves it open with
+ * the answers on it and the reason inside; one that needed no question rejects
+ * `ask` itself.
  */
 export function useMoveQuestion() {
   const [pending, setPending] = useState<{
     scopes: StorageMoveScope[];
-    resolve: (choices: Record<number, MoveRelocation> | null) => void;
+    answer: MoveQuestionProps["onAnswer"];
+    cancel: () => void;
   } | null>(null);
 
   const ask = async (
     operations: StorageReorgOperation[],
-  ): Promise<StorageReorgOperation[] | null> => {
-    if (!operations.some((op) => op.op === "move")) return operations;
+    commit: Commit,
+  ): Promise<boolean> => {
+    const commitAll = async () => {
+      await commit(operations);
+      return true;
+    };
+    if (!operations.some((op) => op.op === "move")) return commitAll();
     const preview = await storagesApi.reorg(operations, { dryRun: true });
     // A refused batch is reported by the save itself, reason by reason.
-    if (preview.rejections.length > 0) return operations;
+    if (preview.rejections.length > 0) return commitAll();
     const holding = preview.moves.filter((scope) => scope.products > 0);
-    if (holding.length === 0) return operations;
-    const choices = await new Promise<Record<number, MoveRelocation> | null>(
-      (resolve) => setPending({ scopes: holding, resolve }),
-    );
-    setPending(null);
-    if (!choices) return null;
-    return operations.map((op, index) =>
-      choices[index] ? { ...op, relocation: choices[index] } : op,
-    );
+    if (holding.length === 0) return commitAll();
+    return new Promise<boolean>((resolve) => {
+      const close = (saved: boolean) => {
+        setPending(null);
+        resolve(saved);
+      };
+      // Escape reaches the question while a save is on its way; the save
+      // decides then, not the keystroke.
+      let saving = false;
+      setPending({
+        scopes: holding,
+        answer: async (choices) => {
+          saving = true;
+          try {
+            await commit(
+              operations.map((op, index) =>
+                choices[index] ? { ...op, relocation: choices[index] } : op,
+              ),
+            );
+          } finally {
+            saving = false;
+          }
+          close(true);
+        },
+        cancel: () => {
+          if (!saving) close(false);
+        },
+      });
+    });
   };
 
   const questionProps: MoveQuestionProps = {
     scopes: pending?.scopes ?? null,
-    onAnswer: (choices) => pending?.resolve(choices),
-    onCancel: () => pending?.resolve(null),
+    onAnswer: async (choices) => pending?.answer(choices),
+    onCancel: () => pending?.cancel(),
   };
 
   return { ask, questionProps };

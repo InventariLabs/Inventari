@@ -30,6 +30,8 @@ export interface ModuleSettingsSchema {
 export interface ModuleSettingsField {
   type?: "string" | "integer" | "number" | "boolean" | "object" | "array";
   enum?: unknown[];
+  /** An empty value is an answer of its own (a limit nobody set), not a missing one. */
+  nullable?: boolean;
   minimum?: number;
   maximum?: number;
   minLength?: number;

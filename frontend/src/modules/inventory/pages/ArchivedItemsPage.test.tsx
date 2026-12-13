@@ -166,12 +166,21 @@ describe("ArchivedItemsPage", () => {
   it("renders translated archive badges for lowercase DB reasons", () => {
     renderPage();
 
-    // 'other' (lowercase) must resolve to the UPPERCASE key items:deletionReasons.OTHER
-    expect(screen.getByText("Other")).toBeInTheDocument();
+    // 'other' (lowercase) must resolve to the UPPERCASE key items:deletionReasons.OTHER.
+    // Twice: in its column, and under the name for a phone.
+    expect(screen.getAllByText("Other")).toHaveLength(2);
     // already-UPPERCASE reasons keep working
-    expect(screen.getByText("Expired")).toBeInTheDocument();
+    expect(screen.getAllByText("Expired")).toHaveLength(2);
     // no raw keys leak to the UI
     expect(screen.queryByText(/deletionReasons/i)).toBeNull();
+  });
+
+  it("carries the reason under the name, where a phone has no column for it", () => {
+    renderPage();
+
+    const row = screen.getAllByText("Expired")[0].closest("tr");
+    const [nameCell] = row!.querySelectorAll("td");
+    expect(nameCell).toHaveTextContent("Expired");
   });
 
   it("shows the note given in the delete dialog next to the product, and none where there was none", () => {

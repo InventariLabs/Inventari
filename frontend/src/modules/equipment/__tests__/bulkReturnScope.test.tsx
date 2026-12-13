@@ -4,7 +4,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { http, HttpResponse } from "msw";
-import { toast } from "sonner";
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
 import { withModules } from "@/test/moduleList";
@@ -156,7 +155,7 @@ describe("a bulk return covers what is actually out", () => {
     expect((sent as { item_ids: string[] }).item_ids).toEqual(["a-1"]);
   });
 
-  it("does not open a dialog when nothing is out", async () => {
+  it("offers no return when nothing is out", async () => {
     server.use(
       http.get("/api/v1/equipment/assets", () =>
         listOf([asset("a-2", "Laptop on the shelf", null)]),
@@ -165,13 +164,13 @@ describe("a bulk return covers what is actually out", () => {
     render(<AssetListPage />, { wrapper: createWrapper() });
     await screen.findAllByText("Laptop on the shelf");
 
-    await selectEverything();
+    fireEvent.click((await screen.findAllByLabelText("Select All"))[0]);
 
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
-        "None of the selected assets is currently out.",
-      ),
-    );
-    expect(screen.queryByText(/selected asset/)).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: "Retire Selected" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Return Selected" }),
+    ).not.toBeInTheDocument();
   });
 });

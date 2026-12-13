@@ -8,13 +8,13 @@ import {
   Card,
   QueryResult,
   ReadOnlyNotice,
-  downloadBlob,
   formatDateTime,
   useCanWrite,
   useModulePageHeader,
 } from "@/module-sdk";
 
-import { salesApi, type Order, type OrderLine } from "../api/sales";
+import type { Order, OrderLine } from "../api/sales";
+import { InvoiceCard } from "../components/InvoiceCard";
 import {
   AddLinesSheet,
   ConfirmSheet,
@@ -134,7 +134,7 @@ function OrderBody({ order }: { order: Order }) {
       )}
       <DocumentsCard order={order} />
       <HeaderCard order={order} />
-      <InvoiceCard order={order} />
+      <InvoiceCard order={order} canWrite={canWrite} />
       {dialog?.kind === "payment" ? (
         <PaymentSheet order={order} onClose={() => setDialog(null)} />
       ) : null}
@@ -549,58 +549,6 @@ function HeaderCard({ order }: { order: Order }) {
             </div>
           ))}
       </dl>
-    </Card>
-  );
-}
-
-function InvoiceCard({ order }: { order: Order }) {
-  const { t } = useTranslation("sales");
-  const [copied, setCopied] = useState(false);
-  if (order.status === "OFFER" || order.status === "AWAITING") return null;
-  return (
-    <Card className="flex flex-col gap-3 p-4">
-      <h2 className="m-0 text-base font-semibold">{t("invoice.title")}</h2>
-      <p className="m-0 text-sm text-on-muted">{t("invoice.hint")}</p>
-      {order.external_invoice_number ? (
-        <p className="m-0 text-sm">
-          {t("invoice.number")}:{" "}
-          <strong>{order.external_invoice_number}</strong>
-        </p>
-      ) : null}
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="outline"
-          onClick={async () => {
-            const data = await salesApi.invoiceData(order.id);
-            await navigator.clipboard.writeText(data.text);
-            setCopied(true);
-          }}
-        >
-          {copied ? t("invoice.copied") : t("invoice.copy")}
-        </Button>
-        <Button
-          variant="outline"
-          onClick={async () =>
-            downloadBlob(
-              await salesApi.invoiceCsv(order.id),
-              `${order.number.replace("/", "-")}.csv`,
-            )
-          }
-        >
-          {t("invoice.csv")}
-        </Button>
-        <Button
-          variant="outline"
-          onClick={async () =>
-            downloadBlob(
-              await salesApi.pdf(order.id),
-              `${order.number.replace("/", "-")}.pdf`,
-            )
-          }
-        >
-          {t("invoice.pdf")}
-        </Button>
-      </div>
     </Card>
   );
 }

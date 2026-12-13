@@ -8,6 +8,12 @@ import { queryKeys } from "@/hooks/queries/keys";
 import { useAuthStore } from "@/store/authStore";
 import type { User } from "@/types";
 import { DocumentImportModal, guessMapping } from "./DocumentImportModal";
+import de from "@/modules/warehouse/i18n/de.json";
+import en from "@/modules/warehouse/i18n/en.json";
+import es from "@/modules/warehouse/i18n/es.json";
+import fr from "@/modules/warehouse/i18n/fr.json";
+import pl from "@/modules/warehouse/i18n/pl.json";
+import pt from "@/modules/warehouse/i18n/pt.json";
 
 const post = vi.fn();
 vi.mock("@/lib/api/client", () => ({
@@ -173,6 +179,31 @@ describe("DocumentImportModal", () => {
       name: "",
       sku: "code",
     });
+  });
+
+  it("names the product each matched row became", async () => {
+    renderModal();
+    await reachMapping();
+
+    post.mockResolvedValueOnce({
+      data: {
+        imported: 1,
+        matched: 1,
+        unmatched: 0,
+        stubs_created: 0,
+        failed: 0,
+        errors: [],
+        no_stock: [],
+        lines: [
+          { id: "l1", name: "Mąka", product_name: "Mąka pszenna typ 500" },
+        ],
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Import/i }));
+
+    expect(
+      await screen.findByText("Mąka → Mąka pszenna typ 500"),
+    ).toBeInTheDocument();
   });
 
   it("says what was matched and what was not when rows are left behind", async () => {
@@ -555,6 +586,19 @@ describe("guessMapping", () => {
     expect(guessMapping(["Nazwa", "Ilość", "Ważne do"]).expiry_date).toBe(
       "Ważne do",
     );
+  });
+
+  it.each([
+    ["en", en],
+    ["pl", pl],
+    ["de", de],
+    ["fr", fr],
+    ["es", es],
+    ["pt", pt],
+  ])("reads the columns of its own paste example (%s)", (_language, bundle) => {
+    const headers = bundle.import.pastePlaceholder.split("\n")[0]!.split("\t");
+    const mapping = guessMapping(headers);
+    expect([mapping.name, mapping.quantity, mapping.barcode]).toEqual(headers);
   });
 
   it("leaves a header it does not know unmapped", () => {

@@ -19,6 +19,7 @@ import {
   type WarehouseDocument,
 } from "@/modules/warehouse/types";
 import { useSessionCompletion } from "./usePickingHandOff";
+import { useConfirmRefusalToast } from "./useConfirmRefusalToast";
 import { useReceiptExpiryQuestion } from "./useReceiptExpiryQuestion";
 
 /** Which irreversible step the detail page's confirm dialog is asking about. */
@@ -147,7 +148,10 @@ function announceCompletion(
   if (completed?.generated_backorder_id) {
     toast.success(
       context.t("backorder.createdToast", {
-        number: completed.generated_backorder_number ?? "",
+        number: documentTitle(context.t, {
+          number: completed.generated_backorder_number ?? "",
+          type: completed.type,
+        }),
       }),
       {
         action: {
@@ -274,6 +278,7 @@ export function useDocumentActions({
   const navigate = useNavigate();
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null);
   const [isPdfDownloading, setIsPdfDownloading] = useState(false);
+  const toastConfirmRefusal = useConfirmRefusalToast();
   const [executionOpen, setExecutionOpen] = useState(false);
   const door = useExecuteDoor(doc, executionOpen, setExecutionOpen);
 
@@ -359,10 +364,10 @@ export function useDocumentActions({
 
   const handlePostNowRefused = useCallback(
     (err: unknown) => {
-      toast.error(extractApiError(err, t("errors.postNowFailed")));
+      toastConfirmRefusal(err, t("errors.postNowFailed"));
       setConfirmAction(null);
     },
-    [t],
+    [t, toastConfirmRefusal],
   );
 
   const expiryQuestion = useReceiptExpiryQuestion({
@@ -445,7 +450,7 @@ export function useDocumentActions({
         }
       },
       onError: (err) => {
-        toast.error(extractApiError(err, toastMap[confirmAction].error));
+        toastConfirmRefusal(err, toastMap[confirmAction].error);
         setConfirmAction(null);
       },
     });
@@ -459,6 +464,7 @@ export function useDocumentActions({
     reportPostNow,
     handlePostNowError,
     runUndo,
+    toastConfirmRefusal,
     navigate,
     t,
   ]);

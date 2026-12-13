@@ -33,6 +33,7 @@ from app.core.contracts import (
     AuditTargetType,
     ItemAction,
     ItemCreateDTO,
+    ProductTemplateDTO,
     ShoppingListItemCreateDTO,
     ShoppingListItemDTO,
     UserContextDTO,
@@ -647,6 +648,7 @@ async def _journal_opened(
         'status': 'DRAFT',
         'output': output.name if output else None,
         'planned_qty': str(_stored_qty(order.planned_qty)),
+        **await _quantity_unit(db, order.organization_id, output),
     }
     if copied_from is not None:
         snapshot['copied_from'] = copied_from
@@ -669,13 +671,27 @@ async def _stated_with_unit(
     template = await core_api.product_templates.get_async(
         db, organization_id, order.output_template_id
     )
-    uom = (
-        await core_api.uoms.get_async(db, template.uom_id, organization_id)
-        if template is not None and template.uom_id is not None
-        else None
-    )
+    symbol = await _unit_symbol(db, organization_id, template)
     stated = stated_quantity(_stored_qty(qty))
-    return f'{stated} {get_unit_label(uom.symbol)}' if uom else stated
+    return f'{stated} {get_unit_label(symbol)}' if symbol else stated
+
+
+async def _unit_symbol(
+    db: AsyncSession, organization_id: UUID, template: ProductTemplateDTO | None
+) -> str | None:
+    """The symbol of the unit *template* is kept in, when it names one."""
+    if template is None or template.uom_id is None:
+        return None
+    uom = await core_api.uoms.get_async(db, template.uom_id, organization_id)
+    return uom.symbol if uom else None
+
+
+async def _quantity_unit(
+    db: AsyncSession, organization_id: UUID, output: ProductTemplateDTO | None
+) -> dict[str, str]:
+    """``quantity_unit`` for an entry that journals a run's quantity."""
+    symbol = await _unit_symbol(db, organization_id, output)
+    return {'quantity_unit': symbol} if symbol else {}
 
 
 def _stored_qty(qty: Decimal) -> Decimal:
@@ -1750,6 +1766,7 @@ async def _journal_closed(
             'new_status': 'COMPLETED',
             'output': output.name if output else None,
             'quantity': _stored_qty(actual_qty),
+            **await _quantity_unit(db, organization_id, output),
             'total_cost': quantise(total_cost, 2),
         },
     )
@@ -2960,6 +2977,12 @@ async def update_order(
     if {'planned_qty', 'production_date'} & set(moved) and order.status == 'DRAFT':
         await batch_events.moved(db, order)
     if moved:
+        unit: dict[str, str] = {}
+        if 'planned_qty' in moved:
+            output = await core_api.product_templates.get_async(
+                db, organization_id, order.output_template_id
+            )
+            unit = await _quantity_unit(db, organization_id, output)
         await core_api.audit_log.log_action_async(
             db,
             organization_id=organization_id,
@@ -2971,6 +2994,7 @@ async def update_order(
                 'name': order.number,
                 'before': {key: before[key] for key in moved},
                 'after': {key: after[key] for key in moved},
+                **unit,
             },
         )
     return order

@@ -251,7 +251,7 @@ describe("WebhookDeliveryLogs", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "The circuit breaker cut this endpoint off after repeated failures.",
+        "This endpoint was switched off automatically after repeated failures.",
       ),
     ).toBeInTheDocument();
     expect(
@@ -285,7 +285,7 @@ describe("WebhookDeliveryLogs", () => {
     expect(screen.queryByText(/never answered/)).not.toBeInTheDocument();
     expect(
       screen.getByText(
-        "The circuit breaker cut this endpoint off after repeated failures.",
+        "This endpoint was switched off automatically after repeated failures.",
       ),
     ).toBeInTheDocument();
   });

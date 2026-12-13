@@ -1,5 +1,6 @@
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { RefreshCw, Check } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import {
@@ -64,7 +65,6 @@ export function AssetStatusMenu({
 }: AssetStatusMenuProps) {
   const { t } = useTranslation("equipment");
   const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
 
   // On a checked-out asset MAINTENANCE is not offered (see the comment
   // above the component): it is a status the overview refuses to
@@ -84,45 +84,37 @@ export function AssetStatusMenu({
         ? selectable
         : [currentStatus, ...selectable];
 
-  useEffect(() => {
-    if (!open) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(e.target as Node)
-      ) {
-        setOpen(false);
-      }
-    };
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleKey);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleKey);
-    };
-  }, [open]);
-
+  // A popover, not a box hung from the button's right edge: on a phone the
+  // button can sit near the left of the screen, and a menu has to move to
+  // stay inside it.
   return (
-    <div className="relative" ref={containerRef}>
-      <Button
-        variant="ghost"
-        size="icon"
-        disabled={disabled}
-        onClick={() => setOpen((v) => !v)}
-        title={t("actions.change_status", "Change status")}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={t("actions.change_status", "Change status")}
-      >
-        <RefreshCw size={16} />
-      </Button>
-      {open && (
-        <div
+    <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
+      <PopoverPrimitive.Trigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="w-auto px-3 text-xs md:w-10 md:px-2"
+          disabled={disabled}
+          title={t("actions.change_status", "Change status")}
+          aria-haspopup="menu"
+          aria-label={t("actions.change_status", "Change status")}
+        >
+          <RefreshCw size={16} />
+          {/* A thumb gets no tooltip, so a phone reads the word. */}
+          <span className="md:hidden">
+            {t("actions.change_status", "Change status")}
+          </span>
+        </Button>
+      </PopoverPrimitive.Trigger>
+      <PopoverPrimitive.Portal>
+        <PopoverPrimitive.Content
           role="menu"
-          className="absolute right-0 top-full z-[var(--z-confirm)] mt-1 w-44 overflow-hidden rounded-xl border border-border bg-surface-card py-1 shadow-lg"
+          aria-label={t("actions.change_status", "Change status")}
+          align="end"
+          sideOffset={4}
+          collisionPadding={8}
+          style={{ zIndex: "var(--z-popover)" }}
+          className="w-44 overflow-hidden rounded-xl border border-border bg-surface-card py-1 shadow-lg"
         >
           {options.map((status) => {
             const isActive = status === currentStatus;
@@ -171,8 +163,8 @@ export function AssetStatusMenu({
                 : t("detail.cannot_maintain_deployed")}
             </p>
           )}
-        </div>
-      )}
-    </div>
+        </PopoverPrimitive.Content>
+      </PopoverPrimitive.Portal>
+    </PopoverPrimitive.Root>
   );
 }

@@ -138,6 +138,7 @@ export function ProductionCreateSheet({
               error={form.preview.error ?? null}
               outputProduct={form.selected}
               noRecipe={form.noRecipe}
+              requirements={form.requirements}
             />
           </section>
         </div>

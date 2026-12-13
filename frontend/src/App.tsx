@@ -176,12 +176,7 @@ let routerSeq = 0;
 function App({ initialEntries }: AppProps = {}) {
   const { checkAuth, isAuthenticated, isLoading, authUnavailable } =
     useAuthStore();
-  const {
-    enabledModules,
-    isLoading: isLoadingModules,
-    modulesError,
-    refreshModules,
-  } = useModules();
+  const { enabledModules, isLoading: isLoadingModules } = useModules();
 
   // The document's language follows the language on screen from the first
   // route, whatever route it is (see the hook).
@@ -318,14 +313,6 @@ function App({ initialEntries }: AppProps = {}) {
     (isAuthenticated && !modulesRegistered)
   ) {
     return <LoadingSpinner fullScreen />;
-  }
-
-  // The map of what this organization can do could not be read. Offering no
-  // work is the honest answer — the navigation stays empty and the screen
-  // names the outage, instead of a default install's module list standing in
-  // for an answer the backend never gave.
-  if (modulesError) {
-    return <ModulesUnavailable onRetry={refreshModules} />;
   }
 
   // Part of a module did not arrive. Say so and offer a reload: it fetches

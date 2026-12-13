@@ -635,6 +635,7 @@ def _register_module_events() -> None:
     )
     from app.modules.recipes.module import register_event_payloads as recipes
     from app.modules.rentals.events import register_event_payloads as rentals
+    from app.modules.sales.module import register_event_payloads as sales
     from app.modules.warehouse.module import register_event_payloads as warehouse
 
     for name, register in (
@@ -642,6 +643,7 @@ def _register_module_events() -> None:
         ('purchase_orders', purchase_orders),
         ('recipes', recipes),
         ('rentals', rentals),
+        ('sales', sales),
         ('warehouse', warehouse),
     ):
         with module_scope(name):

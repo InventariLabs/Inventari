@@ -33,7 +33,12 @@ from app.schemas.item import (
     ItemUpdate,
     _take_unit_confirmation,
 )
-from app.services.audit_service import audit_key, audit_value, log_action_async
+from app.services.audit_service import (
+    audit_key,
+    audit_value,
+    log_action_async,
+    quantity_unit_of,
+)
 
 from ._consumed_place import (
     bring_back_from_consumed_async,
@@ -832,6 +837,11 @@ async def _log_and_emit(
             db, {f: update_data.get(f, changed[f][1]) for f in changed}
         )
     )
+    # An amount reads as money only beside its currency, and an edit of the
+    # price alone does not move the currency, so it would not be named.
+    if 'purchase_price' in changed:
+        before['currency'] = old_values.get('currency', item.currency)
+        after['currency'] = item.currency
     # An update that changed nothing is not an event, on the card's history
     # or in the journal. Logging it anyway is how the log filled up with
     # entries whose every field read `x → x`, and a log nobody can read for
@@ -1018,6 +1028,7 @@ async def update_quantity(
                 'quantity': (str(old_quantity) if old_quantity is not None else '0')
             },
             'after': {'quantity': str(item.quantity)},
+            **quantity_unit_of(item),
         },
         reason=audit_reason,
         meta_data=audit_extras or None,

@@ -212,6 +212,7 @@
     "bulk_purged_one": "{{count}} asset permanently deleted",
     "bulk_purged_other": "{{count}} assets permanently deleted",
     "active_tab": "Active",
+    "archived_on": "Archived on {{date}}",
     "archived_tab": "Archived",
     "no_archived": "No archived assets",
     "no_archived_hint": "Assets you archive appear here. Archiving takes an asset off the list; you can restore it.",
@@ -346,6 +347,7 @@
     "home_location": "Returns to {{name}}"
   },
   "models": {
+    "modelNumberLine": "Model number: {{number}}",
     "title": "Equipment Models",
     "subtitle": "Predefined asset templates for quick asset registration.",
     "select_model": "Select model (optional)",
@@ -435,7 +437,7 @@
     "type_checkout": "Check out",
     "type_checkin": "Return",
     "type_maintenance": "Maintenance",
-    "checked_in_for": "Returned for {{name}} by {{operator}}",
+    "checked_in_for": "Returned from {{name}} by {{operator}}",
     "checked_in": "Returned",
     "issued_by": "Issued by",
     "status_changed": "Status changed",
@@ -486,10 +488,10 @@
       "notes": "Additional notes, assignment info…"
     },
     "hints": {
-      "labelCode": "Paste a code from a printed QR sticker to link it to this asset."
+      "labelCode": "Pick the code printed on the QR sticker, or generate a new one, to link it to this asset."
     },
     "labels": {
-      "noLabel": "No label assigned",
+      "noLabel": "Choose a free label",
       "generateNew": "Generate new label",
       "searchPool": "Search labels…",
       "emptyPool": "No free labels in pool",
@@ -532,12 +534,12 @@
       "item_name": "Asset name",
       "item_barcode": "Asset barcode",
       "category_name": "Category name",
-      "serial_number": "Serial number (from meta_data.equipment)",
-      "asset_tag": "Asset tag (from meta_data.equipment)",
-      "manufacturer": "Manufacturer (from meta_data.equipment)",
-      "model": "Model (from meta_data.equipment)",
+      "serial_number": "Serial number",
+      "asset_tag": "Asset tag",
+      "manufacturer": "Manufacturer",
+      "model": "Model",
       "manufacturer_model": "Manufacturer and model as one value, for the row that pairs them; the half nobody wrote down is left out rather than printed as a dash",
-      "custom_field": "A custom field of the asset category, by its key, read from meta_data.equipment — the keys this organization can use are listed by the placeholders endpoint",
+      "custom_field": "A custom field of the asset category, by its key — the keys your organization can use are listed here",
       "checkout_location_name": "Location the asset was checked out to; empty when the checkout went to a person",
       "assigned_to_name": "Person receiving the asset",
       "assigned_to_email": "Email of the person receiving the asset",
@@ -577,7 +579,7 @@
     "holding_other": "{{count}} records here",
     "cannotDeleteHolding_one": "Cannot delete: one record is standing here. Move it first.",
     "cannotDeleteHolding_other": "Cannot delete: {{count}} records are standing here. Move them first.",
-    "holdingHereAndBelow": "{{here}} here · {{below}} in the subtree",
+    "holdingHereAndBelow": "{{here}} here · {{below}} with the locations inside",
     "holdingTotal_one": "1 record here in total",
     "holdingTotal_other": "{{count}} records here in total",
     "view_assets": "Show the assets kept at this location"
@@ -589,8 +591,8 @@
     "confirmDelete": "Delete category \"{{name}}\"?",
     "confirmDeleteFields_one": "This permanently removes its {{count}} field definition.",
     "confirmDeleteFields_other": "This permanently removes its {{count}} field definitions.",
-    "confirmDeleteBlocked_one": "{{count}} asset is filed under it, so it cannot be deleted until that asset is moved to another category.",
-    "confirmDeleteBlocked_other": "{{count}} assets are filed under it, so it cannot be deleted until they are moved to another category.",
+    "confirmDeleteBlocked_one": "{{count}} asset is filed under \"{{name}}\", so the category cannot be deleted until that asset is moved to another one.",
+    "confirmDeleteBlocked_other": "{{count}} assets are filed under \"{{name}}\", so the category cannot be deleted until they are moved to another one.",
     "add": "Add Category",
     "empty": "No equipment categories yet",
     "emptyDescription": "Create the first category to group assets by type.",
@@ -752,6 +754,7 @@
       "withoutEmail_one": "{{count}} asset is checked out without an email address; its holder will not be asked.",
       "withoutEmail_other": "{{count}} assets are checked out without an email address; their holders will not be asked."
     },
+    "missingFields": "To create it, fill in: {{fields}}.",
     "createSubtitle": "Assignees in scope confirm the assets they hold.",
     "searchPlaceholder": "Search attestations…",
     "parametersTitle": "Attestation setup",
@@ -837,6 +840,7 @@
     "downloadFailed": "Failed to download QR label"
   },
   "bulk": {
+    "needsSerials": "Add at least one serial number to create assets.",
     "title": "Serial numbers",
     "pasteTab": "Paste list",
     "generateTab": "Generate",

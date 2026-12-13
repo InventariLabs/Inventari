@@ -402,6 +402,14 @@ async def set_ingredient_price(
         db, org_id, template_id, data.unit_price
     )
     template = await core_api.product_templates.get_async(db, org_id, template_id)
+    # What the two figures are in: a price without its currency and unit says
+    # nothing to whoever reads the journal.
+    org = await core_api.organizations.get_async(db, org_id)
+    uom = (
+        await core_api.uoms.get_async(db, template.uom_id, org_id)
+        if template is not None and template.uom_id is not None
+        else None
+    )
     await core_api.audit_log.log_action_async(
         db,
         organization_id=org_id,
@@ -413,6 +421,8 @@ async def set_ingredient_price(
             'name': template.name if template else None,
             'typed_unit_price_before': str(before) if before is not None else None,
             'typed_unit_price_after': str(price) if price is not None else None,
+            'price_currency': org.currency if org else None,
+            'price_unit': uom.symbol if uom else None,
         },
     )
     return IngredientPriceRead(product_template_id=template_id, unit_price=price)

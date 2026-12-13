@@ -4,6 +4,7 @@ import { RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useCanPurge } from "@/module-sdk";
 import { Badge } from "@/components/ui/Badge";
+import { Card } from "@/components/ui/Card";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { formatDate } from "@/utils/helpers";
 import type { ArchivedItem } from "@/types";
@@ -41,8 +42,8 @@ export const ArchivedAssetRow = memo(function ArchivedAssetRow({
   const purgeable = useCanPurge();
 
   return (
-    <div
-      className={`flex items-center gap-4 py-3 px-1 ${isSelected ? "bg-red-50/50 dark:bg-red-900/10" : ""}`}
+    <Card
+      className={`flex items-center gap-3 p-3 sm:gap-4 sm:p-4 ${isSelected ? "bg-red-50/50 dark:bg-red-900/10" : ""}`}
     >
       {selectable && purgeable && (
         <Checkbox
@@ -53,8 +54,8 @@ export const ArchivedAssetRow = memo(function ArchivedAssetRow({
         />
       )}
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <span className="font-medium text-sm text-on truncate">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="row-name font-medium text-sm text-on">
             {item.name}
           </span>
           {item.deletion_reason && (
@@ -63,9 +64,13 @@ export const ArchivedAssetRow = memo(function ArchivedAssetRow({
             </Badge>
           )}
         </div>
-        <div className="text-xs text-on-muted mt-0.5 flex items-center gap-3">
+        <div className="text-xs text-on-muted mt-0.5 flex flex-wrap items-center gap-x-3">
           {item.category && <span>{getCategoryLabel(t, item.category)}</span>}
-          {item.deleted_at && <span>{formatDate(item.deleted_at)}</span>}
+          {item.deleted_at && (
+            <span>
+              {t("list.archived_on", { date: formatDate(item.deleted_at) })}
+            </span>
+          )}
         </div>
         {item.deletion_notes && (
           <p className="mt-0.5 text-xs text-on-secondary [overflow-wrap:anywhere]">
@@ -101,6 +106,6 @@ export const ArchivedAssetRow = memo(function ArchivedAssetRow({
           )}
         </div>
       )}
-    </div>
+    </Card>
   );
 });

@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/Input";
 import type { ItemFormData } from "@/modules/inventory/hooks/useItemForm";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { RemovalStrategyChoice } from "../RemovalStrategyChoice";
+import { removalStrategyLabel } from "@/modules/inventory/lib/removalStrategy";
 
 interface StockThresholdSectionProps {
   formData: ItemFormData;
@@ -48,7 +49,6 @@ export function StockThresholdSection({
             onChange={(e) => onInputChange(e.target.name, e.target.value)}
             onWheel={(e) => e.currentTarget.blur()}
             placeholder={t("minQuantityPlaceholder")}
-            className="px-4 py-2.5 rounded-lg bg-surface-card border border-amber-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none font-medium text-on transition-all placeholder:text-on-muted"
           />
           {formData.uom_id && formData.uom && (
             <span className="text-sm font-medium text-on-secondary px-1">
@@ -69,7 +69,7 @@ export function StockThresholdSection({
             {t("removalStrategy.label")}
           </p>
           <p className="text-sm font-medium text-on">
-            {formData.removal_strategy || "FIFO"}
+            {removalStrategyLabel(t, formData.removal_strategy)}
           </p>
           <p className="text-xs text-on-muted">
             {t("removalStrategy.sharedProduct")}

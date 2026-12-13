@@ -189,12 +189,12 @@
   },
   "reconciliation": {
     "title": "Uzgodnienie stanu",
-    "subtitle_one": "Zmierzone przy otwarciu tego ekranu, na {{count}} rekordzie. Liczy się tu każdy rekord, także rekordy modułów, np. wyposażenia; Przegląd liczy tylko rekordy produktów.",
-    "subtitle_few": "Zmierzone przy otwarciu tego ekranu, na {{count}} rekordach. Liczy się tu każdy rekord, także rekordy modułów, np. wyposażenia; Przegląd liczy tylko rekordy produktów.",
-    "subtitle_many": "Zmierzone przy otwarciu tego ekranu, na {{count}} rekordach. Liczy się tu każdy rekord, także rekordy modułów, np. wyposażenia; Przegląd liczy tylko rekordy produktów.",
-    "subtitle_other": "Zmierzone przy otwarciu tego ekranu, na {{count}} rekordach. Liczy się tu każdy rekord, także rekordy modułów, np. wyposażenia; Przegląd liczy tylko rekordy produktów.",
+    "subtitle_one": "Sprawdzone przed chwilą, na {{count}} wpisie. Liczy się tu też wyposażenie i inne rzeczy z modułów; Przegląd liczy tylko produkty.",
+    "subtitle_few": "Sprawdzone przed chwilą, na {{count}} wpisach. Liczy się tu też wyposażenie i inne rzeczy z modułów; Przegląd liczy tylko produkty.",
+    "subtitle_many": "Sprawdzone przed chwilą, na {{count}} wpisach. Liczy się tu też wyposażenie i inne rzeczy z modułów; Przegląd liczy tylko produkty.",
+    "subtitle_other": "Sprawdzone przed chwilą, na {{count}} wpisach. Liczy się tu też wyposażenie i inne rzeczy z modułów; Przegląd liczy tylko produkty.",
     "tableCaption": "Dwa porównania par i co każde z nich znalazło",
-    "expectedGap": "Stała różnica jest tu z założenia; niepokoi ta, która rośnie.",
+    "expectedGap": "Różnica, która się nie zmienia, jest normalna; niepokoi ta, która rośnie.",
     "columns": {
       "pair": "Porównanie",
       "count": "Rozbieżności",
@@ -203,17 +203,17 @@
     "pairs": {
       "quantMove": {
         "name": "Półka a rejestr ruchów",
-        "meaning": "To, co sumują ruchy, wobec tego, co trzyma półka."
+        "meaning": "Czy wszystko, co doszło i ubyło, daje razem tyle, ile jest na stanie."
       },
       "layerQuant": {
         "name": "Historia kosztu a półka",
-        "meaning": "Jaka część półki nie ma pokrycia w warstwach kosztowych."
+        "meaning": "Ile z tego, co jest na stanie, nie ma zapisanej historii kosztu."
       }
     },
     "previousLine": "Poprzedni pomiar ({{when}}): {{howMany}} · {{howMuch}}",
     "grown": "urosło",
     "shrunk": "zmalało",
     "standing": "stoi",
-    "noPrevious": "Na razie nie ma z czym porównać tych liczb — zadanie okresowe zapisze pomiar, który pokaże, czy luka rośnie."
+    "noPrevious": "Na razie nie ma z czym porównać. Liczby są sprawdzane ponownie automatycznie i wtedy będzie widać, czy różnica rośnie."
   }
 }

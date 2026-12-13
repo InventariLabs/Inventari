@@ -130,7 +130,7 @@ function BatchRecordCosts({ record }: { record: BatchRecord }) {
             describedBy={gapId}
           />
         </Fact>
-        <Fact label={t("record.estimatedCost")}>
+        <Fact label={t("detail.card.estimatedAtCompletion")}>
           <CostFigure
             value={record.estimated_total_cost ?? null}
             priced={estimatePriced}

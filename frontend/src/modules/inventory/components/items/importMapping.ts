@@ -91,7 +91,14 @@ const RULES: {
       "default purchase price",
       "purchase_price",
     ],
-    startsWith: ["purchase price"],
+    startsWith: [
+      "purchase price",
+      "cena zakupu",
+      "einkaufspreis",
+      "prix d'achat",
+      "precio de compra",
+      "preço de compra",
+    ],
   },
   {
     field: "quantity",

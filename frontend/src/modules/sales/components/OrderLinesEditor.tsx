@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Trash2 } from "lucide-react";
 
-import { Button, Input, SearchableCombobox } from "@/module-sdk";
+import { Badge, Button, Input, SearchableCombobox } from "@/module-sdk";
 
 import { useProductSearch } from "../hooks/useSales";
-import { emptyLine, type LineDraft } from "../lib/lines";
+import { emptyLine, needsFixing, type LineDraft } from "../lib/lines";
 import { LineSupply } from "./LineSupply";
 
 const productFieldId = (key: number) => `sales-line-product-${key}`;
@@ -182,6 +182,7 @@ export function OrderLinesEditor({
                 onChange={(patch) => update(line.key, patch)}
               />
             ) : null}
+            {line.written !== undefined ? <FromMessage line={line} /> : null}
           </li>
         ))}
       </ul>
@@ -196,6 +197,23 @@ export function OrderLinesEditor({
         </Button>
       </div>
     </div>
+  );
+}
+
+/** What the message said on a drafted line, and what the line still lacks. */
+function FromMessage({ line }: { line: LineDraft }) {
+  const { t } = useTranslation("sales");
+  return (
+    <p className="m-0 flex w-full flex-wrap items-center gap-2 text-sm text-on-muted">
+      <span className="min-w-0 break-words">
+        {t("lines.written", { written: line.written })}
+      </span>
+      {needsFixing(line) ? (
+        <Badge variant="warning">
+          {line.product ? t("lines.noQuantity") : t("lines.unmatched")}
+        </Badge>
+      ) : null}
+    </p>
   );
 }
 

@@ -27,7 +27,6 @@
   },
   "unknown": "Unknown",
   "noCategory": "No category",
-  "noBrand": "No brand",
   "filterByCategory": "Filter by category",
   "categoryModuleWarning": "Choosing \"{{category}}\" files this record under the {{module}} module — it stops being counted as a product.",
   "carriedOver": {
@@ -319,6 +318,7 @@
     "bulkDeleteMore_one": "and one more",
     "bulkDeleteMore_other": "and {{count}} more"
   },
+  "itemVolume": "Net volume",
   "itemWeight": "Net weight",
   "addToShoppingList": "Add to shopping list",
   "locationSection": "Location & stock",
@@ -360,8 +360,8 @@
     "barcode": "Product code",
     "generateCode": "Generate code",
     "scanCode": "Scan product code",
-    "generateCodeHint": "“Generate code” gives an in-house code starting with 20, the range GS1 keeps for a company's own goods, so it cannot clash with a manufacturer's code. It is valid only inside the organization: goods resold through other shops' tills need a GTIN from GS1.",
-    "internalCodeHint": "A code starting with 20 is an in-house code, from the range GS1 keeps for a company's own goods. It is valid only inside the business that assigned it: goods resold through other shops' tills need a GTIN from GS1.",
+    "generateCodeHint": "“Generate code” gives an in-house code starting with 20, which no manufacturer uses. It is valid only inside the organization: goods that other shops resell need a code registered for sale.",
+    "internalCodeHint": "A code starting with 20 is an in-house code. It is valid only inside the business that assigned it: goods that other shops resell need a code registered for sale.",
     "sku": "SKU",
     "serial_number": "Serial Number",
     "purchasePriceUnitHint": "Per 1 {{unit}} — not the amount paid for the whole quantity.",
@@ -431,7 +431,7 @@
     "Centimeter": "Centimeter"
   },
   "stockManagement": "Stock Management",
-  "minStockLevel": "Alert if quantity below:",
+  "minStockLevel": "Alert if quantity below",
   "minStockHelp": "Set a threshold to see this product in the 'Running low' list.",
   "minQuantityPlaceholder": "e.g. 2",
   "configureStorageTitle": "Configure location",
@@ -553,6 +553,7 @@
     "virtualStorageHint": "{{location}}: the system filed this record here when its stock was emptied — it no longer counts toward stock. \"Move\" brings it back to a location, then \"Add\" restores the quantity.",
     "notFound": "This product no longer exists, or you have no access to it.",
     "inArchive": "This product is in the archive.",
+    "inArchiveNamed": "“{{name}}” is in the archive.",
     "inArchiveDesc": "Deleting a product is reversible — quantity, location and price come back when it is restored. Permanent deletion is the only irreversible one.",
     "openArchive": "Open the archive",
     "viewDetails": "Product details",
@@ -612,13 +613,13 @@
     "unpriced_other": "{{count}} positions have no cost on hand and are left out of the value.",
     "excludedCurrency_one": "{{count}} position is priced in {{currencies}}, not in the organization's currency ({{currency}}); amounts in another currency are not added to the total.",
     "excludedCurrency_other": "{{count}} positions are priced in {{currencies}}, not in the organization's currency ({{currency}}); amounts in another currency are not added to the total.",
-    "valueUnavailableUnderFilter": "The cost layers hold no value for a filtered slice — clear the filters to see the stock value.",
+    "valueUnavailableUnderFilter": "The stock value is shown for the whole list only — clear the filters to see it.",
     "volume": "{{volume}} l",
     "weight": "{{weight}} kg"
   },
   "unitChoice": {
-    "title": "Enter {{product}} in another unit?",
-    "message": "{{product}} is kept in {{template_unit}} — a quantity entered in {{chosen_unit}} is converted into {{template_unit}} when saved, and the choice is recorded in the product history.",
+    "title": "Enter “{{product}}” in another unit?",
+    "message": "“{{product}}” is kept in {{template_unit}} — a quantity entered in {{chosen_unit}} is converted into {{template_unit}} when saved, and the choice is recorded in the product history.",
     "keepChosen": "Enter in {{unit}}",
     "keepTemplate": "Keep {{unit}}"
   },
@@ -628,7 +629,9 @@
     "fifoHelp": "FIFO: what came in first leaves first.",
     "fefoHelp": "FEFO: what expires first leaves first, whenever it came in.",
     "sharedProduct": "This product comes from the shared catalogue, so the order its stock leaves in is the catalogue's and cannot be changed here.",
-    "openFirstHelp": "Either way, an opened pack leaves before a sealed one."
+    "openFirstHelp": "Either way, an opened pack leaves before a sealed one.",
+    "fifoValue": "Oldest received first",
+    "fefoValue": "Earliest expiry first"
   },
   "addStorage": "Add new location",
   "restoreItemNamed": "Restore {{name}}",

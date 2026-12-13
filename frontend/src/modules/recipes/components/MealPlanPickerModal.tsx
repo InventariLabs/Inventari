@@ -93,7 +93,7 @@ export function MealPlanPickerModal({
     isError: plansFailed,
     error: plansError,
     refetch: refetchPlans,
-  } = useMealPlans();
+  } = useMealPlans({ start_date: todayIso(), limit: 100 });
   const addEntry = useAddMealPlanEntry();
 
   const [planId, setPlanId] = useState("");
@@ -102,6 +102,11 @@ export function MealPlanPickerModal({
   const [submitting, setSubmitting] = useState(false);
 
   const plan = plans.find((p) => p.id === planId);
+  const planLabel = (p: (typeof plans)[number]) =>
+    `${p.name ?? t("meal_planner.unnamed_plan")} · ${formatDateRange(
+      p.start_date,
+      p.end_date,
+    )}`;
   const days = useMemo(
     () => (plan ? daysBetween(plan.start_date, plan.end_date) : []),
     [plan],
@@ -113,14 +118,20 @@ export function MealPlanPickerModal({
    * The modal opened on a single question — which plan — and only revealed
    * the day and the meal once it was answered, so on an installation with
    * one plan it asked the reader to choose from a list of one before it
-   * would say where the recipe was going. With the plan settled, today is
-   * the day if the plan covers it, and a plan running one meal has that
-   * meal picked too.
+   * would say where the recipe was going. The plan running today is the one
+   * meant most often, and a list of one has only one answer. With the plan
+   * settled, today is the day if the plan covers it, and a plan running one
+   * meal has that meal picked too.
    */
   useEffect(() => {
-    if (!open) return;
-    if (planId || plans.length !== 1) return;
-    setPlanId(plans[0].id);
+    if (!open || planId) return;
+    const today = todayIso();
+    const running = plans.find(
+      (p) => p.start_date <= today && today <= p.end_date,
+    );
+    const only = plans.length === 1 ? plans[0] : undefined;
+    const answer = running ?? only;
+    if (answer) setPlanId(answer.id);
   }, [open, planId, plans]);
 
   useEffect(() => {
@@ -191,7 +202,7 @@ export function MealPlanPickerModal({
               {t("meal_planner.no_plans_add_to_plan")}
             </p>
             <div className="flex justify-end gap-2">
-              <Button variant="ghost" onClick={onClose}>
+              <Button variant="outline" onClick={onClose}>
                 {t("common:actions.cancel")}
               </Button>
               <Button
@@ -218,6 +229,8 @@ export function MealPlanPickerModal({
                 setSlot("");
               }}
               data-testid="meal-plan-picker-plan"
+              // A closed list cuts a long name short; here it is whole.
+              description={plan ? planLabel(plan) : undefined}
             >
               <option value="">{t("meal_planner.select_plan")}</option>
               {/* Name and dates, because a plan's name is free text and
@@ -227,10 +240,7 @@ export function MealPlanPickerModal({
                   and this screen keeps it. */}
               {plans.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {`${p.name ?? t("meal_planner.unnamed_plan")} · ${formatDateRange(
-                    p.start_date,
-                    p.end_date,
-                  )}`}
+                  {planLabel(p)}
                 </option>
               ))}
             </NativeSelect>
@@ -275,7 +285,7 @@ export function MealPlanPickerModal({
             )}
 
             <div className="flex justify-end gap-2 pt-2">
-              <Button variant="ghost" onClick={onClose}>
+              <Button variant="outline" onClick={onClose}>
                 {t("common:actions.cancel")}
               </Button>
               <Button

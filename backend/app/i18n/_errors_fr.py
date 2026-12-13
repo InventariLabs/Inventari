@@ -639,6 +639,8 @@ ERRORS_FR: ErrorMessages = {
     'sales_line_in_warehouse': 'L’entrepôt retient cette marchandise et elle ne peut pas être modifiée maintenant : {why}',
     'sales_currency_rate_required': 'Indiquez le taux de change pour {currency}',
     'sales_price_missing': '{line} n’a pas de prix — saisissez-en un ou fixez un prix de base',
+    'sales_message_not_understood': 'La connexion IA n’a pas pu en tirer de commande — réessayez ou saisissez la commande',
+    'sales_message_no_lines': 'Aucun article commandé n’a été trouvé dans ce message',
     'sales_nothing_to_reserve': 'Rien à réserver sur l’étagère pour le moment',
     'sales_payment_amount_zero': 'Un paiement n’est pas nul',
     'sales_no_dispatch_location': 'Choisissez d’où la marchandise est expédiée',
@@ -654,6 +656,10 @@ ERRORS_FR: ErrorMessages = {
     'sales_import_customer_not_found': 'Aucun client nommé « {name} » — rapprochement par le nom',
     'sales_import_product_not_found': 'Aucun produit avec le code « {value} »',
     'sales_import_order_skipped': 'Cette commande n’a pas été créée car la ligne {row} est illisible',
+    'sales_invoice_record_not_found': 'Fiche de facturation introuvable',
+    'sales_invoice_number_required': 'Indiquez le numéro de facture',
+    'sales_invoice_reason_required': 'Un échec en donne la raison',
+    'sales_invoice_already_invoiced': 'Cette livraison est déjà facturée sous {number} — rouvrez-la avant de signaler autre chose',
     'rental_line_names_one_kind': 'Une ligne nomme un bien ou un modèle, pas les deux',
     'rental_asset_line_quantity': 'Une ligne de bien demande une unité',
     'rental_model_line_needs_model': 'Une ligne de modèle nomme un modèle',
@@ -812,12 +818,14 @@ ERRORS_FR: ErrorMessages = {
     'document_insufficient_stock': 'Stock insuffisant pour confirmer : {available} sur {needed} disponibles, {missing} manquants',
     'document_zone_split_needs_stock_unit': "La ligne de « {item_name} » est saisie dans une unité autre que l'unité de stock du produit et ne peut pas être répartie sur plusieurs emplacements ; saisissez-la dans l'unité de stock ou prélevez-la sur un seul emplacement",
     'document_record_stands_elsewhere': "L'enregistrement « {item_name} » est sur « {record_shelf} », mais le document prend sur « {document_shelf} » — visez « {record_shelf} » ou déplacez d'abord l'enregistrement",
+    'document_record_on_a_module_place': "L'enregistrement « {item_name} » est sur « {record_shelf} », mais le document prend sur « {document_shelf} ». Un document d'entrepôt ne peut pas prendre sur « {record_shelf} » — choisissez un emplacement d'entrepôt pour le document et déplacez-y d'abord l'enregistrement",
     'document_source_at_another_partner': "« {place} » est chez {partner} : ses marchandises ne partent que vers {partner}. Rapatriez-les d'abord par un transfert ou expédiez-les à {partner}",
     'partner_settlement_sold_or_left': "Indiquez pour chaque produit soit ce qui s'est vendu, soit ce qui reste, pas les deux",
     'partner_settlement_place_not_at_partner': "« {place} » n'est pas chez {partner}",
     'partner_settlement_more_left_than_there': "{left} de {product} restants, c'est plus que les {there} que le stock indique sur place",
     'partner_settlement_nothing_sold': "Rien de vendu : chaque produit est encore là en entier, il n'y a rien à régler",
     'document_insufficient_stock_record_elsewhere': "Stock insuffisant pour confirmer : {available} sur {needed} disponibles sur « {document_shelf} », {missing} manquants ; l'enregistrement « {item_name} » est sur « {record_shelf} » — visez cet emplacement ou déplacez d'abord l'enregistrement",
+    'document_insufficient_stock_record_on_a_module_place': "Stock insuffisant pour confirmer : {available} sur {needed} disponibles sur « {document_shelf} », {missing} manquants ; l'enregistrement « {item_name} » est sur « {record_shelf} », où un document d'entrepôt ne peut pas prendre — choisissez un emplacement d'entrepôt pour le document et déplacez-y d'abord l'enregistrement",
     'stock_would_go_negative': "Cela ferait passer le stock sous zéro. Quelqu'un a déplacé ces marchandises entre-temps — rechargez et réessayez.",
     'stock_reserved_over_quantity': "Cela réserverait plus de marchandises qu'il n'y en a en rayon. Libérez une réservation ou recomptez.",
     'document_exceeds_order_line': 'Réceptionner {quantity} dépasse la ligne de commande, sur laquelle il ne reste que {remaining} — au-delà de la tolérance de sur-réception de {tolerance} %, il faut une personne autorisée à recevoir au-delà de la tolérance',
@@ -1018,7 +1026,7 @@ ERRORS_FR: ErrorMessages = {
     'campaign_closed': 'Cette campagne d’attestation est clôturée — votre confirmation ne peut plus être enregistrée. Si vous détenez encore cet équipement, contactez votre organisation.',
     'assignment_already_returned': 'Cet équipement a déjà été confirmé comme retourné — aucune confirmation supplémentaire n’est nécessaire.',
     'equipment_still_assigned': (
-        "L'équipement est encore attribué à une personne. Enregistrez d'abord "
+        "L'équipement est encore attribué. Enregistrez d'abord "
         "son retour sur la page de l'actif."
     ),
     'equipment_still_assigned_by_removal_order': (

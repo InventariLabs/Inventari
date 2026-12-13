@@ -422,8 +422,13 @@ function RequestCard({ request }: { request: ApprovalRequest }) {
             <p className="flex items-center gap-1.5 text-sm font-medium text-on">
               <UserIcon size={14} className="text-on-muted" />
               <span>{t("dashboard.requestedBy", { name: requester })}</span>
-              <span className="text-xs font-normal text-on-muted">
-                · {createdAt}
+              <span className="whitespace-nowrap text-xs font-normal text-on-muted">
+                {/* A phone wraps this row, and the dot would be left
+                    alone beside the date it separates. */}
+                <span aria-hidden="true" className="hidden sm:inline">
+                  ·{" "}
+                </span>
+                {createdAt}
               </span>
             </p>
           )}

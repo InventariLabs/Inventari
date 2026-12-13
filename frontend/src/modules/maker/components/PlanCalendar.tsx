@@ -122,7 +122,9 @@ export function PlanCalendar({
                         order.output_uom_symbol,
                       )}
                     </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-1">
+                    {/* In a day column the button keeps its own line, so
+                        that no badge's length decides where it stands. */}
+                    <div className="mt-1 flex flex-wrap items-center gap-1 md:flex-col md:items-start">
                       <ProductionCoverageBadge coverage={order.coverage} />
                       {canWrite && (
                         <Button

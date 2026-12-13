@@ -337,6 +337,31 @@ describe("authStore", () => {
     expect(state.authUnavailable).toBe(false);
   });
 
+  it.each([
+    [401, "sessionEnded"],
+    [204, null],
+  ])(
+    "names the reason on a reload only for a session that existed (%i)",
+    async (status, reason) => {
+      useAuthStore.setState({ signOutReason: null });
+      tokenStore.clear();
+      const { server } = await import("../test/mocks/server");
+      const { http, HttpResponse } = await import("msw");
+      server.use(
+        http.post(
+          "/api/v1/auth/refresh",
+          () => new HttpResponse(null, { status }),
+        ),
+      );
+
+      await act(async () => {
+        await useAuthStore.getState().checkAuth();
+      });
+
+      expect(useAuthStore.getState().signOutReason).toBe(reason);
+    },
+  );
+
   it("keeps the session when /auth/me answers 500", async () => {
     // A backend that is down is not a signed-out user: clearing the token sent
     // the reader to a sign-in form that failed for the very same reason.

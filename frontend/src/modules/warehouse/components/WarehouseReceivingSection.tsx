@@ -7,6 +7,7 @@ import { QueryFailure } from "@/components/ui/QueryResult";
 import { usePageSavePart } from "@/module-sdk";
 import { useStoragesTree } from "@/hooks/queries/useStoragesTree";
 import { useShowModuleData } from "@/modules/settings/hooks/useOrganization";
+import { useDocumentProfile } from "@/modules/warehouse/hooks/useDocumentProfile";
 import {
   useReceivingModes,
   useSetReceivingMode,
@@ -20,7 +21,8 @@ type Pick = { twoStep?: boolean; freePlacement?: boolean };
  * How each warehouse receives: in one go, onto the shelf the rules choose,
  * or into its receiving area with the putaway left to somebody else as
  * tasks in To do. A warehouse is a top-level location; one that never chose
- * receives in one step.
+ * receives in one step. The place held goods are put in is top-level too,
+ * and receives nothing, so it is left out.
  *
  * Under a warehouse that puts away later, whether it keeps a place per
  * product: where it does (the default), putting goods away on a different
@@ -32,11 +34,13 @@ export function WarehouseReceivingSection({ canWrite }: { canWrite: boolean }) {
   const { t } = useTranslation("warehouse");
   const excludeModuleContexts = !useShowModuleData();
   // Only the warehouses (the top of the tree) are drawn here, and no number.
-  const { data: warehouses } = useStoragesTree(undefined, {
+  const { data: places } = useStoragesTree(undefined, {
     excludeModuleContexts,
     depth: 1,
     counts: false,
   });
+  const quarantineId = useDocumentProfile().data?.quarantine_location_id;
+  const warehouses = places?.filter((place) => place.id !== quarantineId);
   const { data: modes, isError, error, refetch } = useReceivingModes();
   const setMode = useSetReceivingMode();
 

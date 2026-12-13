@@ -643,6 +643,8 @@ ERRORS_DE: ErrorMessages = {
     'sales_line_in_warehouse': 'Das Lager hält diese Ware und sie lässt sich jetzt nicht ändern: {why}',
     'sales_currency_rate_required': 'Geben Sie den Wechselkurs für {currency} an',
     'sales_price_missing': '{line} hat keinen Preis — tragen Sie einen ein oder legen Sie einen Basispreis fest',
+    'sales_message_not_understood': 'Die KI-Verbindung konnte daraus keine Bestellung lesen – versuchen Sie es erneut oder geben Sie die Bestellung ein',
+    'sales_message_no_lines': 'In dieser Nachricht wurden keine bestellten Waren gefunden',
     'sales_nothing_to_reserve': 'Im Regal gibt es gerade nichts zu reservieren',
     'sales_payment_amount_zero': 'Eine Zahlung ist nicht null',
     'sales_no_dispatch_location': 'Wählen Sie, von wo die Ware versandt wird',
@@ -658,6 +660,10 @@ ERRORS_DE: ErrorMessages = {
     'sales_import_customer_not_found': 'Kein Kunde namens „{name}“ — Zuordnung über den Namen',
     'sales_import_product_not_found': 'Kein Produkt mit dem Code „{value}“',
     'sales_import_order_skipped': 'Dieser Auftrag wurde nicht angelegt, weil Zeile {row} nicht gelesen werden kann',
+    'sales_invoice_record_not_found': 'Rechnungsdatensatz nicht gefunden',
+    'sales_invoice_number_required': 'Geben Sie die Rechnungsnummer an',
+    'sales_invoice_reason_required': 'Ein Fehlschlag nennt den Grund',
+    'sales_invoice_already_invoiced': 'Diese Lieferung ist bereits als {number} abgerechnet — öffnen Sie sie erneut, bevor Sie etwas anderes melden',
     'rental_line_names_one_kind': 'Eine Position nennt ein Gerät oder ein Modell, nicht beides',
     'rental_asset_line_quantity': 'Eine Geräteposition fragt nach einem Stück',
     'rental_model_line_needs_model': 'Eine Modellposition nennt ein Modell',
@@ -816,12 +822,14 @@ ERRORS_DE: ErrorMessages = {
     'document_insufficient_stock': 'Nicht genügend Bestand zum Bestätigen: {available} von {needed} verfügbar, {missing} fehlen',
     'document_zone_split_needs_stock_unit': 'Die Position für "{item_name}" ist in einer anderen Einheit als der Lagerbestandseinheit des Produkts geschrieben und lässt sich nicht auf mehrere Regalplätze verteilen; schreiben Sie sie in der Lagerbestandseinheit oder entnehmen Sie sie aus einem einzigen Regalplatz',
     'document_record_stands_elsewhere': 'Der Datensatz „{item_name}“ liegt auf „{record_shelf}“, aber das Dokument nimmt von „{document_shelf}“ — richten Sie das Dokument auf „{record_shelf}“ aus oder verschieben Sie zuerst den Datensatz',
+    'document_record_on_a_module_place': 'Der Datensatz „{item_name}“ liegt auf „{record_shelf}“, aber das Dokument nimmt von „{document_shelf}“. Von „{record_shelf}“ kann ein Lagerdokument nicht entnehmen — wählen Sie für das Dokument einen Lagerplatz und verschieben Sie den Datensatz zuerst dorthin',
     'document_source_at_another_partner': '„{place}“ steht bei {partner}: die Ware von dort geht nur an {partner}. Holen Sie sie zuerst mit einer Umlagerung zurück oder liefern Sie sie an {partner}',
     'partner_settlement_sold_or_left': 'Geben Sie für jedes Produkt entweder an, was verkauft wurde, oder was übrig ist — nicht beides',
     'partner_settlement_place_not_at_partner': '„{place}“ steht nicht bei {partner}',
     'partner_settlement_more_left_than_there': '{left} von {product} übrig ist mehr als die {there}, die laut Bestand dort sind',
     'partner_settlement_nothing_sold': 'Nichts verkauft: jedes Produkt ist noch vollständig da, es gibt nichts abzurechnen',
     'document_insufficient_stock_record_elsewhere': 'Nicht genügend Bestand zum Bestätigen: {available} von {needed} auf „{document_shelf}“ verfügbar, {missing} fehlen; der Datensatz „{item_name}“ liegt auf „{record_shelf}“ — richten Sie das Dokument auf diesen Platz aus oder verschieben Sie zuerst den Datensatz',
+    'document_insufficient_stock_record_on_a_module_place': 'Nicht genügend Bestand zum Bestätigen: {available} von {needed} auf „{document_shelf}“ verfügbar, {missing} fehlen; der Datensatz „{item_name}“ liegt auf „{record_shelf}“, von wo ein Lagerdokument nicht entnehmen kann — wählen Sie für das Dokument einen Lagerplatz und verschieben Sie den Datensatz zuerst dorthin',
     'stock_would_go_negative': 'Damit läge der Bestand unter null. Inzwischen hat jemand diese Ware bewegt — neu laden und erneut versuchen.',
     'stock_reserved_over_quantity': 'Damit wäre mehr Ware reserviert, als im Regal liegt. Geben Sie eine Reservierung frei oder zählen Sie erneut.',
     'document_exceeds_order_line': 'Der Zugang von {quantity} überschreitet die Bestellposition, auf der nur noch {remaining} offen sind — jenseits der Überlieferungstoleranz von {tolerance} % wird jemand mit der Berechtigung zum Übererfassen benötigt',
@@ -1023,8 +1031,7 @@ ERRORS_DE: ErrorMessages = {
     'campaign_closed': 'Diese Attestierungskampagne wurde geschlossen — Ihre Bestätigung kann nicht mehr erfasst werden. Wenn Sie das Gerät noch haben, wenden Sie sich an Ihre Organisation.',
     'assignment_already_returned': 'Dieses Gerät wurde bereits als zurückgegeben bestätigt — eine weitere Bestätigung ist nicht erforderlich.',
     'equipment_still_assigned': (
-        'Das Gerät ist noch an eine Person ausgegeben. Geben Sie es zuerst '
-        'auf der Geräteseite zurück.'
+        'Das Gerät ist noch ausgegeben. Geben Sie es zuerst auf der Geräteseite zurück.'
     ),
     'equipment_still_assigned_by_removal_order': (
         'Die Entnahmereihenfolge nimmt zuerst das ausgegebene Gerät {asset}, '

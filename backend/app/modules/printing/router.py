@@ -13,6 +13,7 @@ sandbox's shelves and a few products, one A4 — renders here,
 """
 
 import io
+import json
 from collections.abc import Iterable
 from uuid import UUID
 
@@ -77,6 +78,22 @@ def _target_reads(payload: schemas.PrintJobCreate) -> tuple[str, ...]:
     if payload.item_ids or payload.lot_ids:
         return _PRODUCT_READS
     return _POOL_READS
+
+
+#: A response header holds only so much: the first names, each cut short and
+#: marked as cut. The count beside them says how many there are in all.
+_NAMED_AT_MOST = 5
+_NAME_LENGTH = 60
+
+
+def _header_names(names: list[str]) -> str:
+    """*names* as a header value: a JSON array, escaped down to ASCII."""
+    return json.dumps(
+        [
+            name if len(name) <= _NAME_LENGTH else f'{name[: _NAME_LENGTH - 1]}…'
+            for name in names[:_NAMED_AT_MOST]
+        ]
+    )
 
 
 def _require_read(user: UserContextDTO, permissions: Iterable[str]) -> None:
@@ -199,7 +216,8 @@ async def product_labels_png(
     """The products' barcode labels as one PNG, side by side.
 
     A product with no code to print is left out; ``X-Labels-Without-Code``
-    says how many were, so the screen can say so.
+    says how many were and ``X-Labels-Without-Code-Names`` which, so the
+    screen can say so.
     """
     from app.modules.printing.services.product_label_service import (
         DOWNLOAD_SHEET_COLUMNS,
@@ -212,7 +230,7 @@ async def product_labels_png(
     # only when some do.
     (
         labels,
-        without_code,
+        left_out,
         with_details,
         with_composition,
     ) = await queue.product_labels_async(
@@ -232,7 +250,8 @@ async def product_labels_png(
         io.BytesIO(png),
         media_type='image/png',
         headers={
-            'X-Labels-Without-Code': str(without_code),
+            'X-Labels-Without-Code': str(len(left_out)),
+            'X-Labels-Without-Code-Names': _header_names(left_out),
             'X-Labels-With-Details': str(with_details),
             'X-Labels-With-Composition': str(with_composition),
         },
