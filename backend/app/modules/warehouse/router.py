@@ -50,6 +50,7 @@ from ._router_home_shelf import router as home_shelf_router
 from ._router_occupancy import router as occupancy_router
 from ._router_partner_settlement import router as partner_settlement_router
 from ._router_putaway import router as putaway_router
+from ._status_words import status_word
 from ._work_items_router import router as work_items_router
 from .cost_variance_router import router as cost_variance_router
 from .document_filters import (
@@ -776,7 +777,9 @@ async def download_document_pdf(
     if not doc:
         raise NotFoundException('document', err_lang)
     if doc.status not in _PRINTABLE_STATUSES:
-        raise catalogue_refusal('document_pdf_requires_confirmed', status=doc.status)
+        raise catalogue_refusal(
+            'document_pdf_requires_confirmed', status=status_word(doc.status)
+        )
     profile = await services.get_or_create_profile(db, org_id)
     try:
         from .document_pdf_service import generate_pdf_async

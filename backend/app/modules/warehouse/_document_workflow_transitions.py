@@ -41,6 +41,7 @@ from ._lot_expiry_question import (
 )
 from ._lot_parts import split_lines_by_lot_async
 from ._order_side import order_side_async
+from ._status_words import status_word
 from ._stock_executor_deltas import require_correction_fits_records
 from ._stock_executor_outbound import refuse_another_partners_place
 from ._wms_line_utils import session_holds_document
@@ -387,7 +388,7 @@ async def confirm_document(
         return doc
     if doc.status != DocumentStatus.DRAFT.value:
         raise ServiceRejectionError(
-            'document_confirm_invalid_status', status=doc.status
+            'document_confirm_invalid_status', status=status_word(doc.status)
         )
 
     profile = await get_or_create_profile(db, org_id)
@@ -516,7 +517,7 @@ async def _post_the_stock_of(
         DocumentStatus.PENDING_APPROVAL.value,
     ):
         raise ServiceRejectionError(
-            'document_complete_invalid_status', status=doc.status
+            'document_complete_invalid_status', status=status_word(doc.status)
         )
 
     await _check_no_active_wms_sessions(db, org_id, doc_id, user_id)
