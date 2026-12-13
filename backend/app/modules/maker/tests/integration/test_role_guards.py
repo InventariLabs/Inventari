@@ -122,6 +122,35 @@ class TestMakerRoleGuards:
         )
         assert resp.status_code == 403
 
+    def test_user_cannot_edit_a_recipe_reference_price(
+        self,
+        client: TestClient,
+        h: Any,
+        mk_org: Organization,
+        mk_auth_headers: dict[str, str],
+        db_session: Session,
+    ) -> None:
+        output = _template(db_session, mk_org, name='Candle')
+        create_resp = client.post(
+            '/api/v1/maker/recipes',
+            headers=mk_auth_headers,
+            json={
+                'output_template_id': str(output.id),
+                'name': 'Candle formula',
+                'batch_yield_qty': '1',
+            },
+        )
+        assert create_resp.status_code == 201
+        recipe_id = create_resp.json()['id']
+
+        user = h.create_user(mk_org, email='price-editor@example.com', role='user')
+        resp = client.patch(
+            f'/api/v1/maker/recipes/{recipe_id}',
+            headers=h.get_auth_headers(user),
+            json={'reference_price': '7.50'},
+        )
+        assert resp.status_code == 403
+
     def test_user_cannot_edit_a_foreign_bom_line(
         self,
         client: TestClient,
