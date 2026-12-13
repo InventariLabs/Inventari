@@ -34,7 +34,7 @@ const LANGUAGES = [
     warning: /real data/,
     inbox: /public inbox anyone can read/,
     short: /wiped nightly\. No real data/,
-    scan: /scan a barcode with your phone/i,
+    scan: /product at hand\? scan its barcode with your phone/i,
     inboxLink: "Open the inbox",
     inboxLinkShort: "Public inbox",
     startOver: "Start over",
@@ -45,7 +45,7 @@ const LANGUAGES = [
     warning: /prawdziwych danych/,
     inbox: /publicznej skrzynki/,
     short: /czyszczone co noc\. Bez prawdziwych danych/,
-    scan: /zeskanuj kod telefonem/i,
+    scan: /produkt pod ręką\? zeskanuj jego kod telefonem/i,
     inboxLink: "Otwórz skrzynkę",
     inboxLinkShort: "Skrzynka publiczna",
     startOver: "Zacznij od nowa",
@@ -56,7 +56,7 @@ const LANGUAGES = [
     warning: /echten Daten/,
     inbox: /öffentlichen Postfach/,
     short: /jede Nacht gelöscht\. Keine echten Daten/,
-    scan: /barcode mit dem telefon scannen/i,
+    scan: /produkt zur hand\? barcode mit dem handy scannen/i,
     inboxLink: "Postfach öffnen",
     inboxLinkShort: "Öffentliches Postfach",
     startOver: "Neu beginnen",
@@ -67,7 +67,7 @@ const LANGUAGES = [
     warning: /vraies données/,
     inbox: /boîte publique/,
     short: /effacée chaque nuit\. Pas de vraies données/,
-    scan: /scannez le code-barres au téléphone/i,
+    scan: /scannez le code-barres du produit avec le mobile/i,
     inboxLink: "Ouvrir la boîte",
     inboxLinkShort: "Boîte publique",
     startOver: "Recommencer",
@@ -78,7 +78,7 @@ const LANGUAGES = [
     warning: /datos reales/,
     inbox: /buzón público/,
     short: /borrada cada noche\. Sin datos reales/,
-    scan: /escanee un código con el teléfono/i,
+    scan: /producto a mano\? escanee su código de barras con el teléfono/i,
     inboxLink: "Abrir el buzón",
     inboxLinkShort: "Buzón público",
     startOver: "Empezar de nuevo",
@@ -89,7 +89,7 @@ const LANGUAGES = [
     warning: /dados reais/,
     inbox: /caixa de entrada pública/,
     short: /apagada toda noite\. Sem dados reais/,
-    scan: /escaneie no celular/i,
+    scan: /escaneie o código de barras do produto no celular/i,
     inboxLink: "Abrir a caixa de entrada",
     inboxLinkShort: "E-mails públicos",
     startOver: "Recomeçar",
@@ -111,8 +111,10 @@ const VIEWPORTS = [
   // its 44 px row, so the strip is 116 px rather than the 108 px it was
   // without the invitation.
   { name: "a phone", width: 390, height: 844, strip: 116, lines: 2 },
-  // One row of 32 px buttons; a two-line sentence fits inside it.
-  { name: "a desktop", width: 1280, height: 800, strip: 40, lines: 2 },
+  // One row of 32 px buttons. The notice keeps the long sentence, the
+  // invitation to scan a product's barcode and the inbox sentence; the
+  // Portuguese one wraps to three 16 px lines, so the strip is 56 px.
+  { name: "a desktop", width: 1280, height: 800, strip: 56, lines: 3 },
 ];
 
 for (const viewport of VIEWPORTS) {

@@ -90,7 +90,9 @@ describe("DemoSandboxNotice", () => {
     // The label sheet is not the only way in: a product already on the desk
     // is scanned with the phone, as a shop's barcode is.
     expect(
-      await screen.findByText(/scan a barcode with your phone/i),
+      await screen.findByText(
+        /product at hand\? scan its barcode with your phone/i,
+      ),
     ).toBeInTheDocument();
   });
 
@@ -119,7 +121,7 @@ describe("DemoSandboxNotice", () => {
         await screen.findByText(/wiped nightly\. No real data/),
       ).toBeInTheDocument();
       expect(
-        screen.getByText(/scan a barcode with your phone/i),
+        screen.getByText(/product at hand\? scan its barcode with your phone/i),
       ).toBeInTheDocument();
       expect(screen.queryByText(/wiped every night/i)).not.toBeInTheDocument();
       expect(

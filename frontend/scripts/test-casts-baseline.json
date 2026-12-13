@@ -21,7 +21,6 @@
   "src/lib/api/aiConnections.test.ts": 1,
   "src/lib/api/invalidation.test.ts": 39,
   "src/lib/api/invalidationIntegrity.test.ts": 1,
-  "src/lib/api/labels.test.ts": 1,
   "src/lib/api/mutationFactory.test.tsx": 1,
   "src/lib/api/readOnlyPosts.test.ts": 2,
   "src/lib/api/stockLots.test.ts": 1,

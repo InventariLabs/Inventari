@@ -200,14 +200,21 @@ function scanAnswers(view: Partial<LabelScanView>) {
   } as unknown as LabelScanView);
 }
 
-/** A scan the API answers as "nothing matched this code". */
-function scanRefusesUnrecognized() {
+/** A scan the API answers as "nothing matched this code".
+ *
+ * `productCode` is what the server says a product would save the code as, or
+ * null for a code no product can carry. */
+function scanRefusesUnrecognized(productCode: string | null = "LBL-1") {
   vi.mocked(labelsApi.scan).mockRejectedValueOnce(
     new AxiosError("refused", "404", undefined, undefined, {
       status: 404,
       statusText: "",
       data: {
-        detail: { code: "SCAN_UNRECOGNIZED", message: "Nothing matches" },
+        detail: {
+          code: "SCAN_UNRECOGNIZED",
+          message: "Nothing matches",
+          product_code: productCode,
+        },
       },
       headers: {},
       config: {} as never,
@@ -384,6 +391,42 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
     expect(
       screen.getByRole("button", { name: "search code" }),
     ).toBeInTheDocument();
+  });
+
+  it("opens the form on the code the server says a product can save", async () => {
+    // The server normalizes a printed code — spaces folded out of an EAN —
+    // and the form must carry that form, or the saved row would not be the
+    // barcode the camera later reads.
+    scanRefusesUnrecognized("5901234567890");
+    mocks.lookupProduct.mockResolvedValue(null);
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "type code" }));
+    await user.click(
+      await screen.findByRole("button", { name: "add product" }),
+    );
+
+    expect(
+      await screen.findByRole("dialog", { name: "quick add" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("label 5901234567890")).toBeInTheDocument();
+    expect(mocks.lookupProduct).toHaveBeenCalledWith("5901234567890");
+  });
+
+  it("offers no add for a code no product can carry, and keeps the search", async () => {
+    scanRefusesUnrecognized(null);
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "type code" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("LBL-1");
+    expect(screen.queryByRole("button", { name: "add product" })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "search code" }),
+    ).toBeInTheDocument();
+    expect(mocks.lookupProduct).not.toHaveBeenCalled();
   });
 
   it("reuses an archived label for a new record, and closes back to the camera", async () => {

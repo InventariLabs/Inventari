@@ -275,7 +275,9 @@ export default function ScanPage() {
           code,
           tScan,
           navigate,
-          canWrite ? () => void openUnknownProduct(code) : undefined,
+          canWrite
+            ? (saveCode) => void openUnknownProduct(saveCode)
+            : undefined,
         ),
       );
       resumeCamera();

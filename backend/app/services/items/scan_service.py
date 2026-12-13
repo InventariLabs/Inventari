@@ -7,6 +7,7 @@ from uuid import UUID
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.barcode import normalize_product_code
 from app.core.contracts.dtos import UserContextDTO
 from app.core.datetimes import parse_iso_date
 from app.core.deps import require_org
@@ -46,8 +47,8 @@ async def _resolve_short_code(
     with no label of that name is still no label here: it stays a product
     code, as the scan that offered to add it had already answered.
     """
-    code = short_code.strip()
-    if not code or len(code) > 50:
+    code = normalize_product_code(short_code)
+    if code is None:
         raise ServiceRejectionError('short_code_invalid_format')
     if _LABEL_PATTERN.match(code):
         label = (
