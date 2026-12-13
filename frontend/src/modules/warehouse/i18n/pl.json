@@ -572,7 +572,7 @@
     "notFound": "Nie rozpoznano kodu",
     "notFoundDesc": "Ten kod nie pasuje do żadnego dokumentu, produktu, etykiety ani miejsca w tej organizacji.",
     "scanning": "Skanowanie…",
-    "aimText": "Najedź na kod kreskowy lub QR dokumentu",
+    "aimText": "Skieruj aparat na kod kreskowy lub QR dokumentu",
     "toggleTorch": "Przełącz latarkę",
     "numberHint": "Numer dokumentu, na przykład {{example}}, albo dowolny wydrukowany kod — rozpoznamy, co to jest."
   },
