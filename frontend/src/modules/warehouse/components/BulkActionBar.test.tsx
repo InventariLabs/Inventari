@@ -3,15 +3,34 @@ import { render, screen, fireEvent } from "@/test/utils";
 import { BulkActionBar } from "./BulkActionBar";
 
 const words: Record<string, string> = {
+  "bulk.clear": "Clear selection",
+  "bulk.exportCsv": "Export CSV",
   "bulk.printNone": "Print as one PDF",
-  "bulk.printNoneReason": "Nothing to print: only drafts are selected",
+  "bulk.printNoneReason":
+    "A printout exists once a document is confirmed. The selection holds only drafts.",
 };
 
-const t = (key: string, options?: Record<string, unknown>) =>
-  words[key.replace("warehouse:", "")] ??
-  (options?.count !== undefined
-    ? `${key.replace("warehouse:", "")}:${options.count}`
-    : key.replace("warehouse:", ""));
+const counted: Record<string, [one: string, other: string]> = {
+  "bulk.selectedCount": ["1 selected", "{{count}} selected"],
+  "bulk.draftsCount": ["1 draft", "{{count}} drafts"],
+  "bulk.print": ["Print 1 PDF", "Print {{count}} as one PDF"],
+  "bulk.confirmDrafts": ["Confirm 1 draft", "Confirm {{count}} drafts"],
+  "bulk.deleteDrafts": ["Delete 1 draft", "Delete {{count}} drafts"],
+  "bulk.pickSelected": ["Pick 1 selected", "Pick {{count}} selected"],
+};
+
+const t = (key: string, options?: Record<string, unknown>) => {
+  const name = key.replace("warehouse:", "");
+  const count = options?.count;
+  const forms = counted[name];
+  if (typeof count === "number" && forms) {
+    return (count === 1 ? forms[0] : forms[1]).replace(
+      "{{count}}",
+      String(count),
+    );
+  }
+  return words[name] ?? name;
+};
 
 function renderBar(
   overrides: Partial<React.ComponentProps<typeof BulkActionBar>> = {},
@@ -41,11 +60,11 @@ describe("BulkActionBar", () => {
   it("offers every action by name", () => {
     renderBar();
     for (const name of [
-      "bulk.exportCsv",
-      "bulk.print:1",
-      "bulk.confirmDrafts:2",
-      "bulk.deleteDrafts:2",
-      "bulk.clear",
+      "Export CSV",
+      "Print 1 PDF",
+      "Confirm 2 drafts",
+      "Delete 2 drafts",
+      "Clear selection",
     ]) {
       expect(screen.getByRole("button", { name })).toBeInTheDocument();
     }
@@ -54,13 +73,11 @@ describe("BulkActionBar", () => {
   it("keeps the clear button on the count's line", () => {
     renderBar();
     expect(
-      screen.getByRole("button", { name: "bulk.clear" }).parentElement,
-    ).toHaveTextContent("bulk.selectedCount:3");
+      screen.getByRole("button", { name: "Clear selection" }).parentElement,
+    ).toHaveTextContent("3 selected");
     expect(
-      screen.getByRole("button", { name: "bulk.clear" }).parentElement,
-    ).not.toContainElement(
-      screen.getByRole("button", { name: "bulk.exportCsv" }),
-    );
+      screen.getByRole("button", { name: "Clear selection" }).parentElement,
+    ).not.toContainElement(screen.getByRole("button", { name: "Export CSV" }));
   });
 
   it("never reads 'Print 0' when only drafts are ticked", () => {
@@ -69,24 +86,22 @@ describe("BulkActionBar", () => {
     expect(print).toBeDisabled();
     expect(print.parentElement).toHaveAttribute(
       "title",
-      "Nothing to print: only drafts are selected",
+      "A printout exists once a document is confirmed. The selection holds only drafts.",
     );
-    expect(screen.queryByText("bulk.print:0")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Print 0/)).not.toBeInTheDocument();
   });
 
   it("starts a pick session over the ticked dispatches, in list order", () => {
     const onPick = vi.fn();
     renderBar({ pickableIds: ["b", "a"], onPick });
-    fireEvent.click(
-      screen.getByRole("button", { name: "bulk.pickSelected:2" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Pick 2 selected" }));
     expect(onPick).toHaveBeenCalledWith(["b", "a"]);
   });
 
   it("offers no pick action when no confirmed dispatch is ticked", () => {
     renderBar();
     expect(
-      screen.queryByRole("button", { name: /pickSelected/ }),
+      screen.queryByRole("button", { name: /Pick/ }),
     ).not.toBeInTheDocument();
   });
 
@@ -95,11 +110,11 @@ describe("BulkActionBar", () => {
     // the bar nor its button group is a no-wrap row: with five actions the
     // buttons would otherwise run past a 375px screen.
     renderBar();
-    const bar = screen.getByText("bulk.selectedCount:3").closest(".sticky");
+    const bar = screen.getByText("3 selected").closest(".sticky");
     expect(bar).toHaveClass("flex-wrap");
     const group = screen
       .getByRole("button", {
-        name: "bulk.print:1",
+        name: "Print 1 PDF",
       })
       .closest(".flex-wrap");
     expect(group).toHaveClass("flex-wrap");
@@ -107,7 +122,7 @@ describe("BulkActionBar", () => {
 
   it("sticks below the app header, not under it", () => {
     renderBar();
-    const bar = screen.getByText("bulk.selectedCount:3").closest(".sticky");
+    const bar = screen.getByText("3 selected").closest(".sticky");
     expect(bar?.className).not.toContain("top-0");
     expect(bar?.className).toMatch(/top-\[calc\(3\.5rem\+/);
   });
@@ -120,23 +135,23 @@ describe("BulkActionBar", () => {
       screen.getByRole("button", { name: "Print as one PDF" }),
     ).toBeDisabled();
     expect(
-      screen.queryByRole("button", { name: /confirmDrafts/ }),
+      screen.queryByRole("button", { name: /Confirm/ }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /deleteDrafts/ }),
+      screen.queryByRole("button", { name: /Delete/ }),
     ).not.toBeInTheDocument();
   });
 
   it("leaves a reader only the actions that are not writes", () => {
     renderBar({ canWrite: false });
     expect(
-      screen.queryByRole("button", { name: /confirmDrafts/ }),
+      screen.queryByRole("button", { name: /Confirm/ }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /deleteDrafts/ }),
+      screen.queryByRole("button", { name: /Delete/ }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "bulk.print:1" }),
+      screen.getByRole("button", { name: "Print 1 PDF" }),
     ).toBeInTheDocument();
   });
 });

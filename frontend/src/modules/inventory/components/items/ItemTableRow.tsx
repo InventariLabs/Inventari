@@ -253,6 +253,22 @@ function removeOneBlocked(inFlight: boolean, quantity: number): boolean {
   return inFlight || quantity <= 0;
 }
 
+/** An opened package sits beside the sealed ones of the same product. */
+function OpenedBadge({
+  item,
+  t,
+}: {
+  item: Item;
+  t: ReturnType<typeof useTranslation>["t"];
+}) {
+  if (!isOpenedRecord(item)) return null;
+  return (
+    <Badge variant="info" className="px-1.5 py-0">
+      {t("items:stock.opened")}
+    </Badge>
+  );
+}
+
 function ItemTableRowBase({
   item,
   isSelected,
@@ -434,13 +450,7 @@ function ItemTableRowBase({
                 </span>
               )}
               <BatchName item={item} />
-              {/* An opened package sits beside the sealed ones of the same
-                  product, and without the word the two rows read alike. */}
-              {isOpenedRecord(item) && (
-                <Badge variant="info" className="px-1.5 py-0">
-                  {t("items:stock.opened")}
-                </Badge>
-              )}
+              <OpenedBadge item={item} t={t} />
               {getCategoryName(item.category_id, categories, t) && (
                 <span className="flex items-center gap-1.5 text-[10px] font-medium text-on-secondary bg-surface-raised px-1.5 py-0.5 rounded uppercase tracking-wider">
                   <span className="w-2 h-2 rounded-full bg-current opacity-50 shrink-0" />
