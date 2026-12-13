@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DocumentMetadataGrid } from "./DocumentMetadataGrid";
 import type { WarehouseDocument } from "../types";
+import { documentLine } from "@/test/factories/documents";
 
 const modules = vi.hoisted(() => ({ enabled: [] as string[] }));
 vi.mock("@/contexts/ModulesContext", async (importOriginal) => ({
@@ -232,7 +233,7 @@ describe("DocumentMetadataGrid place", () => {
 
 describe("DocumentMetadataGrid places", () => {
   const landed = (id: string, name: string) =>
-    ({ executed_location_id: id, executed_location_name: name }) as never;
+    documentLine({ executed_location_id: id, executed_location_name: name });
   const asked = { target_location_id: "b", target_location_name: "Rack B" };
 
   it("names where a receipt's goods landed, not the shelf it asked for", () => {

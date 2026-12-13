@@ -258,7 +258,7 @@
     "safety": "Safety stock",
     "minDescription": "Reorder when available stock drops below this amount.",
     "maxDescription": "Target stock level after replenishment.",
-    "safetyDescription": "Stock you want to keep in hand: an alert appears when available stock falls below it.",
+    "safetyDescription": "The amount you always want to have: an alert appears when available stock falls below it.",
     "preferredPartner": "Preferred supplier",
     "actions": "Actions",
     "none": "None",

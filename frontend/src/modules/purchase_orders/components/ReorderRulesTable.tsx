@@ -78,13 +78,15 @@ export function ReorderRulesTable({
       <EmptyState
         icon={RefreshCw}
         title={t("reorderRules.emptyTitle")}
-        description={t(
+        description={
           readOnly
-            ? "reorderRules.emptyDescriptionReadOnly"
-            : catalogEmpty
-              ? "reorderRules.emptyDescription"
-              : "reorderRules.emptyDescriptionWithProducts",
-        )}
+            ? t("reorderRules.emptyDescriptionReadOnly")
+            : t(
+                catalogEmpty
+                  ? "reorderRules.emptyDescription"
+                  : "reorderRules.emptyDescriptionWithProducts",
+              )
+        }
         primaryAction={
           // With no products the header's disabled button says it already.
           readOnly || catalogEmpty ? undefined : (
