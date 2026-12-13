@@ -362,7 +362,7 @@ function rejectingUndoMutation(message: string) {
   const axiosLike = {
     isAxiosError: true,
     response: {
-      status: 400,
+      status: 409,
       data: { detail: { code: "VALIDATION_ERROR", message } },
     },
   };
