@@ -1028,7 +1028,7 @@ describe("ImportModal (products)", () => {
     await reachMappingStep();
 
     expect(await screen.findByRole("note")).toHaveTextContent(
-      "Loan stock rows cannot be imported from a file",
+      "“Loan stock” rows cannot be imported from a file",
     );
     expect(screen.getByRole("note")).toHaveTextContent("Replacement Value");
   });

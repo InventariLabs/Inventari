@@ -348,7 +348,9 @@ export default function ImportModal({ onClose }: Props) {
               className="px-2 text-sm text-amber-700 dark:text-amber-400"
             >
               {t("items:import.unsupportedRequiredFields", {
-                categories: unsupported.categories.join(", "),
+                categories: unsupported.categories
+                  .map((name) => t("items:import.quotedName", { name }))
+                  .join(", "),
                 fields: unsupported.fields.join(", "),
               })}
             </p>

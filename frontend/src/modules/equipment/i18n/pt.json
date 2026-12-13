@@ -33,7 +33,7 @@
     "change_status": "Alterar status",
     "bulk_archive": "Arquivar selecionados",
     "archive": "Arquivar",
-    "bulk_return": "Devolver selecionados",
+    "bulk_return": "Receber devolução da seleção",
     "edit": "Editar equipamento",
     "bulk_print_labels": "Imprimir etiquetas",
     "select_page": "Selecionar página",
@@ -979,11 +979,11 @@
     "defaultUsefulLifeYearsDescription": "Período de depreciação usado para categorias sem padrão próprio."
   },
   "bulk_return": {
-    "title_one": "Devolver {{count}} equipamento selecionado?",
-    "title_other": "Devolver {{count}} equipamentos selecionados?",
+    "title_one": "Receber a devolução de {{count}} equipamento selecionado?",
+    "title_other": "Receber a devolução de {{count}} equipamentos selecionados?",
     "condition_label": "Condição dos equipamentos devolvidos",
     "notes_label": "Observações",
-    "submit": "Devolver",
+    "submit": "Receber devolução",
     "none_out": "Nenhum dos equipamentos selecionados está entregue no momento.",
     "only_out_one": "Um dos {{selected}} equipamentos selecionados está na prateleira; a devolução abrange os demais.",
     "only_out_other": "{{count}} dos {{selected}} equipamentos selecionados estão na prateleira; a devolução abrange os demais.",

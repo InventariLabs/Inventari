@@ -144,6 +144,7 @@
     "autoCreateLocations": "Créer automatiquement les emplacements manquants",
     "autoCreateCategories": "Créer automatiquement les catégories manquantes",
     "unsupportedRequiredFields": "Les lignes de {{categories}} ne s'importent pas depuis un fichier : une cellule ne peut pas contenir {{fields}}.",
+    "quotedName": "« {{name}} »",
     "added_one": "{{count}} produit ajouté.",
     "added_other": "{{count}} produits ajoutés.",
     "addedToExisting_one": "{{count}} enregistrement ajouté à un produit déjà existant. Il figure sur sa propre ligne sous le même nom.",

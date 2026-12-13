@@ -144,6 +144,7 @@
     "autoCreateLocations": "Criar automaticamente os locais que faltam",
     "autoCreateCategories": "Criar automaticamente as categorias que faltam",
     "unsupportedRequiredFields": "As linhas de {{categories}} não podem ser importadas de um arquivo: uma célula não comporta {{fields}}.",
+    "quotedName": "“{{name}}”",
     "added_one": "{{count}} produto adicionado.",
     "added_other": "{{count}} produtos adicionados.",
     "addedToExisting_one": "{{count}} registro adicionado a um produto que você já tinha. Ele aparece como uma linha própria com o mesmo nome.",

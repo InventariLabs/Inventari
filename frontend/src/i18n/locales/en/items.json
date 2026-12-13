@@ -144,6 +144,7 @@
     "autoCreateLocations": "Create missing locations automatically",
     "autoCreateCategories": "Create missing categories automatically",
     "unsupportedRequiredFields": "{{categories}} rows cannot be imported from a file: a cell cannot hold {{fields}}.",
+    "quotedName": "“{{name}}”",
     "added_one": "Added {{count}} product.",
     "added_other": "Added {{count}} products.",
     "addedToExisting_one": "{{count}} record added to a product you already had. It is listed as its own row under the same name.",

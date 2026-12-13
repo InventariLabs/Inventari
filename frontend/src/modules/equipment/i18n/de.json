@@ -979,8 +979,8 @@
     "defaultUsefulLifeYearsDescription": "Abschreibungszeitraum für Kategorien ohne eigenen Standardwert."
   },
   "bulk_return": {
-    "title_one": "{{count}} ausgewähltes Gerät zurücknehmen?",
-    "title_other": "{{count}} ausgewählte Geräte zurücknehmen?",
+    "title_one": "{{count}} ausgewähltes Gerät zurückgeben?",
+    "title_other": "{{count}} ausgewählte Geräte zurückgeben?",
     "condition_label": "Zustand der zurückgegebenen Geräte",
     "notes_label": "Notizen",
     "submit": "Zurückgeben",
