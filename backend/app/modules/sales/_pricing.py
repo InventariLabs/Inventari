@@ -118,7 +118,7 @@ async def resolve_price(
             )
         )
 
-    price_list = await _customer_list(db, org_id, partner_id)
+    price_list = await customer_list(db, org_id, partner_id)
     if price_list is not None and (price_list.currency or organization_currency) == (
         order_currency
     ):
@@ -141,7 +141,7 @@ async def resolve_price(
     return None
 
 
-async def _customer_list(
+async def customer_list(
     db: AsyncSession, org_id: UUID, partner_id: UUID | None
 ) -> SalesPriceList | None:
     if partner_id is None:

@@ -32,6 +32,7 @@ const HIDDEN_ON_PURPOSE: Record<string, string> = {
   // entry opens the first, and the row names the rest.
   "/sales/orders": "linked from the row of views on /sales",
   "/sales/prices": "linked from the row of views on /sales",
+  "/sales/report": "linked from the row of views on /sales",
   "/sales/import": "linked from the row of views on /sales",
 };
 

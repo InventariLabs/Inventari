@@ -8529,6 +8529,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales/partners/{partner_id}/held": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Held */
+        get: operations["held_api_v1_sales_partners__partner_id__held_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales/partners/{partner_id}/sales": {
         parameters: {
             query?: never;
@@ -8716,6 +8733,40 @@ export interface paths {
         };
         /** Last Rate */
         get: operations["last_rate_api_v1_sales_rate_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Report */
+        get: operations["report_api_v1_sales_report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/report.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Report Csv */
+        get: operations["report_csv_api_v1_sales_report_csv_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -18647,6 +18698,54 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * HeldLine
+         * @description One product at the partner's place.
+         */
+        HeldLine: {
+            /**
+             * Product Template Id
+             * Format: uuid
+             */
+            product_template_id: string;
+            /** Name */
+            name: string;
+            /** Unit */
+            unit: string | null;
+            /** On Record */
+            on_record: string;
+            /** Sold */
+            sold?: string | null;
+            /** Unit Price */
+            unit_price?: string | null;
+            /** Value */
+            value?: string | null;
+        };
+        /** HeldOut */
+        HeldOut: {
+            /** Places */
+            places: components["schemas"]["HeldPlace"][];
+            /** Location Id */
+            location_id: string | null;
+            /** Last Settled On */
+            last_settled_on?: string | null;
+            /** Price List Name */
+            price_list_name?: string | null;
+            /** Lines */
+            lines: components["schemas"]["HeldLine"][];
+            /** Total Net */
+            total_net: string;
+        };
+        /** HeldPlace */
+        HeldPlace: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
         };
         /**
          * HomeShelfOffer
@@ -29890,6 +29989,68 @@ export interface components {
             /** Lines */
             lines?: components["schemas"]["ReplenishmentMoveLineDTO"][];
         };
+        /** ReportCustomer */
+        ReportCustomer: {
+            /** Partner Id */
+            partner_id: string | null;
+            /** Name */
+            name: string | null;
+            /** Orders */
+            orders: number;
+            /** Sales */
+            sales: string;
+            /** Sales Without Cost */
+            sales_without_cost: string;
+            /** Margin */
+            margin: string | null;
+            /** Margin Percent */
+            margin_percent: string | null;
+        };
+        /** ReportProduct */
+        ReportProduct: {
+            /** Product Template Id */
+            product_template_id: string | null;
+            /** Name */
+            name: string;
+            /** Is Service */
+            is_service: boolean;
+            /** Quantity */
+            quantity: string;
+            /** Unit */
+            unit: string | null;
+            /** Sales */
+            sales: string;
+            /** Sales Without Cost */
+            sales_without_cost: string;
+            /** Cost */
+            cost: string | null;
+            /** Margin */
+            margin: string | null;
+            /** Margin Percent */
+            margin_percent: string | null;
+        };
+        /**
+         * ReportTotals
+         * @description Net amounts in the organization's currency.
+         */
+        ReportTotals: {
+            /** Sales */
+            sales: string;
+            /** Services */
+            services: string;
+            /** Without Cost */
+            without_cost: string;
+            /** Cost */
+            cost: string | null;
+            /** Margin */
+            margin: string | null;
+            /** Margin Percent */
+            margin_percent: string | null;
+            /** Owed Now */
+            owed_now: string;
+            /** Owing Customers */
+            owing_customers: number;
+        };
         /** RequestApproval */
         RequestApproval: {
             /** Target Type */
@@ -30216,6 +30377,26 @@ export interface components {
             price_source: string | null;
             /** Tax Rate */
             tax_rate: string | null;
+        };
+        /** SalesReportOut */
+        SalesReportOut: {
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Currency */
+            currency: string | null;
+            totals: components["schemas"]["ReportTotals"];
+            /** Products */
+            products: components["schemas"]["ReportProduct"][];
+            /** Customers */
+            customers: components["schemas"]["ReportCustomer"][];
         };
         /** SavingsOpportunity */
         SavingsOpportunity: {
@@ -51807,6 +51988,41 @@ export interface operations {
             };
         };
     };
+    held_api_v1_sales_partners__partner_id__held_get: {
+        parameters: {
+            query?: {
+                location_id?: string | null;
+                left?: string[];
+                price?: string[];
+            };
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeldOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     partner_sales_api_v1_sales_partners__partner_id__sales_get: {
         parameters: {
             query?: never;
@@ -52318,6 +52534,68 @@ export interface operations {
                         [key: string]: string | null;
                     };
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_api_v1_sales_report_get: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_csv_api_v1_sales_report_csv_get: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

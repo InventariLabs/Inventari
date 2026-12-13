@@ -10,6 +10,7 @@ const OrdersPage = lazy(() => import("./pages/OrdersPage"));
 const NewOrderPage = lazy(() => import("./pages/NewOrderPage"));
 const OrderDetailPage = lazy(() => import("./pages/OrderDetailPage"));
 const PricesPage = lazy(() => import("./pages/PricesPage"));
+const ReportPage = lazy(() => import("./pages/ReportPage"));
 const ImportPage = lazy(() => import("./pages/ImportPage"));
 const GuidePage = lazy(() => import("./pages/GuidePage"));
 
@@ -34,6 +35,7 @@ moduleRegistry.register({
       order: (index + 1) * 10,
       mobileBar: index === 0,
       showOnMobile: index === 0,
+      permission: "permission" in view ? view.permission : undefined,
     })),
   },
   routes: [
@@ -42,6 +44,7 @@ moduleRegistry.register({
     { path: "/sales/orders/new", component: NewOrderPage },
     { path: "/sales/orders/:id", component: OrderDetailPage },
     { path: "/sales/prices", component: PricesPage },
+    { path: "/sales/report", component: ReportPage },
     { path: "/sales/import", component: ImportPage },
     { path: "/sales/guide", component: GuidePage },
   ],

@@ -29,7 +29,8 @@
     "start": "Accueil",
     "orders": "Commandes",
     "prices": "Prix",
-    "import": "Import"
+    "import": "Import",
+    "report": "Ventes et marge"
   },
   "state": {
     "late": "En retard",
@@ -375,6 +376,14 @@
       "invoice": {
         "title": "Facturer dans votre logiciel",
         "body": "Chaque expédition laisse une fiche. Copiez-la ou prenez le CSV ou le JSON et reportez le numéro de facture, ou laissez une automatisation faire les deux."
+      },
+      "report": {
+        "title": "Consulter les ventes et la marge",
+        "body": "Ventes et marge montre une période par produit et par client, avec CSV. Il faut le droit de voir le coût et la marge."
+      },
+      "consignment": {
+        "title": "Régler avec un partenaire en dépôt-vente",
+        "body": "Dans l'onglet Ventes du partenaire, saisissez ce qui reste de la marchandise chez lui et appuyez sur « Régler les ventes ». La commande et son WZ sont créés aux prix du partenaire."
       }
     },
     "rulesTitle": "Bon à savoir",
@@ -385,7 +394,8 @@
       "approval": "Un bon de sortie retenu par les approbations apparaît réservé et en attente d'approbation.",
       "import": "Un import répond une fois : ce qui a été créé et refusé ; aucun e-mail par ligne.",
       "link": "Une commande venue du client vous attend ; rien n'est retenu avant votre confirmation.",
-      "message": "Une commande reçue par e-mail, SMS ou liste photographiée : avec une connexion IA choisie dans les réglages IA, « Depuis un message » prépare les lignes. Une ligne à laquelle ne correspond pas un seul produit le signale, et rien n’est enregistré tant que vous n’enregistrez pas la commande."
+      "message": "Une commande reçue par e-mail, SMS ou liste photographiée : avec une connexion IA choisie dans les réglages IA, « Depuis un message » prépare les lignes. Une ligne à laquelle ne correspond pas un seul produit le signale, et rien n’est enregistré tant que vous n’enregistrez pas la commande.",
+      "cost": "Une expédition au coût inconnu, ou dans une autre devise, compte dans les ventes mais pas dans la marge. Les services et les frais n'augmentent jamais la marge."
     },
     "csvTitle": "Le tableur pour importer des commandes",
     "csvIntro": "Un CSV ou tableur simple avec une ligne d'en-tête ; vous indiquez quelle colonne est quoi. Une ligne = une ligne de commande.",
@@ -412,7 +422,8 @@
         "failure": "Si le logiciel refuse, indiquez pourquoi. Quand réessayer ne servirait à rien, la commande demande à une personne de regarder."
       },
       "poll": "Pas d'adresse publique pour les webhooks ? Lancez le flux à intervalles réguliers et lisez GET /api/v1/sales/invoice-records, la liste de ce qui attend encore."
-    }
+    },
+    "reportCsv": "Colonnes du CSV du rapport : date, order_number, customer_name, description, is_service, quantity, unit, sales_net, cost_of_goods, margin, currency. Coût et marge restent vides quand le coût est inconnu."
   },
   "guardName": "Le formulaire de commande",
   "message": {
@@ -429,5 +440,54 @@
     "textPurposeDesc": "Lit un e-mail ou un SMS collé en un brouillon de commande.",
     "photoPurposeLabel": "Commandes depuis la photo d’une liste",
     "photoPurposeDesc": "Lit une liste photographiée, même manuscrite, en un brouillon de commande."
+  },
+  "report": {
+    "title": "Ventes et marge",
+    "subtitle": "Montants nets. Compte ce qui a quitté l'entrepôt pendant la période choisie.",
+    "period": "Période",
+    "lastTwelve": "12 derniers mois",
+    "csv": "Télécharger le CSV",
+    "sales": "Ventes",
+    "ofWithoutCost": "dont {{amount}} sans coût connu",
+    "ofServices": "dont {{amount}} de services",
+    "costOfGoods": "Coût des marchandises vendues",
+    "cost": "Coût",
+    "costNote": "des lots sortis par le WZ",
+    "margin": "Marge",
+    "marginNote": "sur les marchandises au coût connu, sans les services",
+    "owedNow": "Dû maintenant",
+    "customers_one": "{{count}} client",
+    "customers_many": "{{count}} clients",
+    "customers_other": "{{count}} clients",
+    "byProduct": "Par produit",
+    "byCustomer": "Par client",
+    "customer": "Client",
+    "service": "service",
+    "noCost": "pas de coût",
+    "orders_one": "{{count}} commande",
+    "orders_many": "{{count}} commandes",
+    "orders_other": "{{count}} commandes",
+    "footnote": "La marge d'un client se calcule sur les marchandises au coût connu ; les services ne l'augmentent pas.",
+    "empty": "Rien n'a été expédié sur cette période",
+    "emptyHint": "Les ventes apparaissent ici dès qu'un WZ de commande est terminé.",
+    "noAccess": "Vous n'avez pas accès à la marge",
+    "noAccessHint": "Ce rapport demande le droit de voir le coût et la marge."
+  },
+  "held": {
+    "title": "Marchandise chez le partenaire",
+    "place": "Emplacement",
+    "lastSettled": "dernier règlement le {{date}}",
+    "bring": "Apporter de la marchandise",
+    "onRecord": "Selon le stock",
+    "left": "Restant",
+    "leftOf": "Restant : {{name}}",
+    "sold": "Vendu",
+    "priceOf": "Prix : {{name}}",
+    "empty": "Le stock n'indique rien à cet emplacement.",
+    "total": "Total net",
+    "totalFromList": "Total net, liste de prix « {{name}} »",
+    "explain": "La marchandise sur l'étagère du partenaire est à vous et compte dans le stock. Le règlement crée une commande et sort le vendu de l'étagère par un WZ ; le reste demeure.",
+    "settle": "Régler les ventes",
+    "settled": "Les ventes sont réglées"
   }
 }

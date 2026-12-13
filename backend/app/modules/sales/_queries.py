@@ -17,7 +17,14 @@ from app.core.public_api import core_api
 
 from ._invoice import failed_records
 from ._reserve import available_for, dispatch_location, read_documents
-from ._state import is_late, order_money, shipping_state, stock_lines
+from ._state import (
+    OrderMoney,
+    in_organization_currency,
+    is_late,
+    order_money,
+    shipping_state,
+    stock_lines,
+)
 from ._view import order_row, partner_names
 from .models import SalesOrder, SalesOrderLine, SalesPayment
 from .schemas import OrderRow, StartCounts, StartOut, StartOwed, StartTodo
@@ -198,6 +205,22 @@ async def open_work(db: AsyncSession, org_id: UUID, today: date) -> list[Work]:
     return work
 
 
+async def owed_orders(
+    db: AsyncSession, org_id: UUID
+) -> list[tuple[SalesOrder, OrderMoney]]:
+    """The shipped orders something is still owed on, with their money as of now."""
+
+    shipped = await db.scalars(
+        select(SalesOrder).where(
+            SalesOrder.organization_id == org_id,
+            SalesOrder.status.in_(['CONFIRMED', 'CLOSED']),
+            SalesOrder.last_shipped_on.is_not(None),
+        )
+    )
+    money = [(order, order_money(order)) for order in shipped.all()]
+    return [(order, of) for order, of in money if of.owed_now > ZERO]
+
+
 async def invoice_failures(db: AsyncSession, org_id: UUID) -> list[Work]:
     """The shipments whose invoice failed for good: nothing moves until a person acts.
 
@@ -251,24 +274,11 @@ async def start(db: AsyncSession, org_id: UUID) -> StartOut:
         )
         for w in [*failures, *work]
     ]
-    shipped_orders = list(
-        (
-            await db.scalars(
-                select(SalesOrder).where(
-                    SalesOrder.organization_id == org_id,
-                    SalesOrder.status.in_(['CONFIRMED', 'CLOSED']),
-                    SalesOrder.last_shipped_on.is_not(None),
-                )
-            )
-        ).all()
-    )
     owed_rows: list[StartOwed] = []
     owed_total = ZERO
-    owed_names = await partner_names(db, org_id, {o.partner_id for o in shipped_orders})
-    for order in shipped_orders:
-        money = order_money(order)
-        if money.owed_now <= ZERO:
-            continue
+    owed = await owed_orders(db, org_id)
+    owed_names = await partner_names(db, org_id, {o.partner_id for o, _ in owed})
+    for order, money in owed:
         owed_rows.append(
             StartOwed(
                 order_id=order.id,
@@ -281,8 +291,9 @@ async def start(db: AsyncSession, org_id: UUID) -> StartOut:
                 currency=order.currency,
             )
         )
-        if order.currency in (None, own_currency):
-            owed_total += money.owed_now
+        owed_total += (
+            in_organization_currency(money.owed_now, order, own_currency) or ZERO
+        )
     owed_rows.sort(key=lambda row: (row.due_on or date.max, row.number))
     waiting = [
         w

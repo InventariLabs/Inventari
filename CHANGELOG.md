@@ -32,9 +32,14 @@ says what the release does rather than what changed since them.
   an API key for invoicing, then report the invoice's number, link and id, or
   why it failed. A confirmation can be taken as a PDF and sent by e-mail, orders come
   in from a sheet and are answered once, and the partner's page has a Sales
-  tab with "Order as last time". The module needs the warehouse, is switched
-  off on its own and ships in the six maintained languages with demo data
-  and a guide page.
+  tab with "Order as last time", which also shows the goods left at a partner
+  who sells on commission: type what remains and "Settle what sold" writes the
+  order and its WZ at the partner's prices. A Sales and margin report, for
+  those who may see margin, gives a period's sales, the cost of what was
+  shipped, the margin and what is owed, per product and per customer, with
+  CSV; goods whose cost is not known and services never raise the margin. The
+  module needs the warehouse, is switched off on its own and ships in the six
+  maintained languages with demo data and a guide page.
 - The Sales module drafts an order from a pasted e-mail or text message, or
   from a photo of a list, also a handwritten one. Each of the two has its own
   connection in the AI settings, and without one its way in is not shown. The

@@ -10,6 +10,7 @@ import {
   type SlotDataMap,
 } from "@/module-sdk";
 
+import { GoodsAtPartner } from "./GoodsAtPartner";
 import { OrderStateBadge } from "./OrderStateBadge";
 import { usePartnerSales, useTerms } from "../hooks/useSales";
 import { useMoney } from "../lib/money";
@@ -29,6 +30,7 @@ export function PartnerSales({ data }: { data: SlotDataMap["partner_tab"] }) {
 
   return (
     <div className="flex flex-col gap-4">
+      <GoodsAtPartner key={partner.id} partnerId={partner.id} />
       <QueryResult query={sales}>
         {(summary) => (
           <>
