@@ -802,19 +802,70 @@ test.describe("Phone layout — six visible faults", () => {
       .fill("http://192.168.1.20:8123/api/webhook/spizarnia");
     await page.getByRole("checkbox").first().check();
 
-    // Put the sheet where a thumb leaves it after filling the form: at the
-    // bottom, with the URL field above the scroll area.
-    const body = page.locator("form > div.overflow-y-auto").first();
-    await body.evaluate((element) => {
-      element.scrollTop = element.scrollHeight;
-    });
-    await page.getByRole("button", { name: "Save" }).click();
+    // Both widths the form is read at: the phone, where the field starts
+    // above the sheet's scroll area, and the desktop, where the QA walk saw
+    // the reason half cut under the dialog header.
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({
+        width,
+        height: width === 390 ? 844 : 900,
+      });
+      // Put the sheet where a thumb leaves it after filling the form: at the
+      // bottom, with the URL field above the scroll area.
+      const body = page.locator("form > div.overflow-y-auto").first();
+      await body.evaluate((element) => {
+        element.scrollTop = element.scrollHeight;
+      });
+      await page.getByRole("button", { name: "Save" }).click();
 
-    const refusal = page.getByRole("alert");
-    await expect(refusal).toBeVisible({ timeout: 15000 });
-    await expect(refusal).toBeInViewport();
-    await expect(page.getByLabel("Target URL")).toBeFocused();
-    await expect(page.getByLabel("Target URL")).toBeInViewport();
+      const refusal = page.getByRole("alert");
+      await expect(refusal, `${width}px`).toBeVisible({ timeout: 15000 });
+      await expect(refusal, `${width}px`).toBeInViewport();
+      await expect(page.getByLabel("Target URL"), `${width}px`).toBeFocused();
+      await expect(
+        page.getByLabel("Target URL"),
+        `${width}px`,
+      ).toBeInViewport();
+    }
+  });
+
+  test("a refused address in the edit sheet is scrolled into view and focused", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    void authenticatedPage;
+    const name = `${runTag} edit refusal`;
+    const webhook = await api.createWebhook(token, {
+      name,
+      url: "https://example.com/edit-refusal",
+      event_types: ["item.created"],
+      is_active: true,
+    });
+    try {
+      await page.goto("/settings/webhooks");
+      const edit = page.getByRole("button", { name: `Edit ${name}` });
+      await expect(edit).toBeVisible({ timeout: 15000 });
+      await edit.click();
+
+      const dialog = page.locator('[role="dialog"]');
+      await expect(dialog).toBeVisible({ timeout: 15000 });
+      const url = dialog.getByLabel("Target URL");
+      await url.fill("http://192.168.1.20:8123/api/webhook/spizarnia");
+
+      const body = dialog.locator("form > div.overflow-y-auto").first();
+      await body.evaluate((element) => {
+        element.scrollTop = element.scrollHeight;
+      });
+      await dialog.getByRole("button", { name: "Save" }).click();
+
+      const refusal = dialog.getByRole("alert");
+      await expect(refusal).toBeVisible({ timeout: 15000 });
+      await expect(refusal).toBeInViewport();
+      await expect(url).toBeFocused();
+      await expect(url).toBeInViewport();
+    } finally {
+      await api.deleteWebhook(token, webhook.id).catch(() => {});
+    }
   });
 
   test("the public attestation error screen's Home loads the application", async ({
