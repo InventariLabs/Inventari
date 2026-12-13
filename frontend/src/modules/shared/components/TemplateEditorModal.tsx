@@ -87,6 +87,10 @@ export function hasBalancedHtml(html: string): boolean {
   return stack.length === 0;
 }
 
+/** The look of a field's label, for the two headings that are not one. */
+const FIELD_LABEL =
+  "block text-xs font-medium uppercase text-on-secondary tracking-wide";
+
 interface HtmlBodyFieldProps {
   module: TemplateUrlSegment;
   bodyHtml: string;
@@ -118,9 +122,7 @@ function HtmlBodyField({
   return (
     <>
       <div className="flex items-center justify-between mb-1">
-        <p className="block text-xs font-medium text-on-muted">
-          {t("templates.html_body", "HTML Body")}
-        </p>
+        <p className={FIELD_LABEL}>{t("templates.html_body", "HTML Body")}</p>
         {previewSupported && (
           <Button
             size="content"
@@ -350,7 +352,7 @@ export function TemplateEditorModal({
             </div>
 
             <div className="lg:col-span-1 min-w-0">
-              <p className="block text-xs font-medium text-on-muted mb-1">
+              <p className={`${FIELD_LABEL} mb-1`}>
                 {t("common:templates.placeholders", "Placeholders")}
               </p>
               <div className="border border-border rounded-lg bg-surface-raised p-2 max-h-[400px] overflow-auto space-y-1">

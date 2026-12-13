@@ -539,7 +539,7 @@
       "labelCode": "Wybierz kod z wydrukowanej naklejki QR albo wygeneruj nowy, aby powiązać go z tym zasobem."
     },
     "labels": {
-      "noLabel": "Brak przypisanej etykiety",
+      "noLabel": "Wybierz wolną etykietę",
       "generateNew": "Wygeneruj nową etykietę",
       "searchPool": "Szukaj etykiet…",
       "emptyPool": "Brak wolnych etykiet w puli",

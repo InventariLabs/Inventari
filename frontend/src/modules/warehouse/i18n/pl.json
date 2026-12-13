@@ -1095,7 +1095,8 @@
     "title": "Szablony dokumentów",
     "subtitle": "Zarządzaj szablonami PDF dla dokumentów magazynowych",
     "confirm_delete": "Usunąć szablon „{{name}}”?",
-    "empty": "Dokumenty PDF drukują się z jednego z czterech wbudowanych układów — Układ standardowy, Układ PZ (PL), List pakowy albo Lista kompletacji. Skopiuj go, aby zmienić ich wygląd, albo napisz własny od zera.",
+    "empty": "Dokumenty PDF drukują się z jednego z czterech wbudowanych układów — Układ standardowy, Układ PZ (PL), List pakowy albo Lista kompletacji. Skopiuj je, aby zmienić ich wygląd, albo napisz własny układ od zera.",
+    "emptyReadOnly": "Dokumenty PDF drukują się z jednego z czterech wbudowanych układów — Układ standardowy, Układ PZ (PL), List pakowy albo Lista kompletacji.",
     "type_standard": "Standard",
     "type_pl_pz": "PL PZ (Polski)",
     "type_packing_slip": "List pakowy",
@@ -1123,6 +1124,7 @@
         "lines": "Pozycje, do {% for line in document.lines %} — każda ma name, quantity, done_quantity, uom i kolumny wartości"
       },
       "documents": "Tylko lista kompletacji: wydania na arkuszu — numer i jego kod Code128 (code128_img, code128_width_mm, code128_height_mm)",
+      "is_adjustment": "Prawda dla dokumentu, którym księguje się różnice z inwentaryzacji",
       "is_correction": "Prawda, gdy dokument jest korektą",
       "is_external": "Prawda dla dokumentów z kontrahentem (IN, PZ, OUT, WZ)",
       "is_external_in": "Prawda dla przyjęć (IN, PZ)",
@@ -1165,6 +1167,7 @@
       "target_location": "Nazwa miejsca docelowego (pusta przy wydaniach)",
       "tax_by_rate": "Netto, podatek i brutto pogrupowane według stawki podatku — [{rate, net, tax, gross}], od najwyższej stawki; puste, gdy podatek nie jest drukowany",
       "total_done": "Suma zrealizowanych ilości ze wszystkich pozycji",
+      "total_ordered": "Suma ilości zamówionych w pozycjach, które wskazują zamówienie; 0, gdy żadna go nie wskazuje",
       "total_expected": "Suma oczekiwanych ilości ze wszystkich pozycji",
       "totals_by_unit": "Sumy ilości według jednostki — [{symbol, expected, done}] — po jednej na jednostkę; ilości w różnych jednostkach nie mają wspólnej sumy, więc układ drukujący sumę drukuje te"
     }

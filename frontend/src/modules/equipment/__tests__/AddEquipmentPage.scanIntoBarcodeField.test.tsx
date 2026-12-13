@@ -144,7 +144,7 @@ describe("AddEquipmentPage — scanning into Barcode / EAN", () => {
     expect(barcode.value).toBe("");
     expect(barcode.value).not.toContain("/s/");
     // Nothing took the taken label's place either.
-    expect(screen.getByText(/no label assigned/i)).toBeInTheDocument();
+    expect(screen.getByText(/choose a free label/i)).toBeInTheDocument();
   });
 
   it("sends a blank label's code to the label field, not to Barcode / EAN", async () => {

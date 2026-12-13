@@ -245,6 +245,25 @@ function ProductStockRow({
   );
 }
 
+/**
+ * The weight of a line counted in pieces; one counted in kg or l says it in
+ * its quantity. A total in litres is a volume and is called one.
+ */
+function WeightField({ item, counted }: { item: Item; counted: boolean }) {
+  const { t } = useTranslation("items");
+  const unit = item.weight_unit ?? "kg";
+  return (
+    <Field label={unit === "l" ? t("items:itemVolume") : t("items:itemWeight")}>
+      {/* The weight is converted, not stored, and arrives with the scale of
+          the conversion — "1.600" for an item weighing 1.6 kg. The number of
+          digits is not a claim about the scale it was weighed on. */}
+      {item.weight != null && counted
+        ? formatQuantityLocalized(t, item.weight, unit)
+        : null}
+    </Field>
+  );
+}
+
 /** The record's purchase price, read per the unit people quote it in. */
 function PurchasePriceField({ item }: { item: Item }) {
   const { t } = useTranslation("items");
@@ -333,16 +352,7 @@ export default function ItemDetailOverview({
         <Field label={t("items:detail.removalStrategy")}>
           {removalStrategyText(t, item)}
         </Field>
-        <Field label={t("items:itemWeight")}>
-          {/* The weight is converted, not stored, and arrives with the
-              scale of the conversion — "1.600" for an item weighing 1.6 kg.
-              The number of digits is not a claim about the scale it was
-              weighed on. Only a line counted in pieces has a separate
-              weight; one counted in kg or l says it in its quantity. */}
-          {item.weight != null && !quantityIsMeasure
-            ? formatQuantityLocalized(t, item.weight, item.weight_unit ?? "kg")
-            : null}
-        </Field>
+        <WeightField item={item} counted={!quantityIsMeasure} />
         <Field label={t("items:itemExpiryDate")}>
           {effectiveExpiry(item) ? formatDate(effectiveExpiry(item)) : null}
         </Field>

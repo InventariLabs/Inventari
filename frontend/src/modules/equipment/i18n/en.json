@@ -491,7 +491,7 @@
       "labelCode": "Pick the code printed on the QR sticker, or generate a new one, to link it to this asset."
     },
     "labels": {
-      "noLabel": "No label assigned",
+      "noLabel": "Choose a free label",
       "generateNew": "Generate new label",
       "searchPool": "Search labels…",
       "emptyPool": "No free labels in pool",

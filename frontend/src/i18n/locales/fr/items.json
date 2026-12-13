@@ -27,7 +27,6 @@
   },
   "unknown": "Inconnu",
   "noCategory": "Aucune catégorie",
-  "noBrand": "Aucune marque",
   "filterByCategory": "Filtrer par catégorie",
   "categoryModuleWarning": "Choisir « {{category}} » classe cet enregistrement dans le module {{module}} — il cesse d'être compté comme produit.",
   "carriedOver": {
@@ -320,6 +319,7 @@
     "bulkDeleteMore_one": "et un autre",
     "bulkDeleteMore_other": "et {{count}} autres"
   },
+  "itemVolume": "Volume net",
   "itemWeight": "Poids net",
   "addToShoppingList": "Ajouter à la liste de courses",
   "locationSection": "Emplacement et stock",
@@ -619,8 +619,8 @@
     "weight": "{{weight}} kg"
   },
   "unitChoice": {
-    "title": "Saisir {{product}} dans une autre unité ?",
-    "message": "{{product}} est suivi en {{template_unit}} — une quantité saisie en {{chosen_unit}} est convertie en {{template_unit}} à l'enregistrement, et le choix est consigné dans l'historique du produit.",
+    "title": "Saisir « {{product}} » dans une autre unité ?",
+    "message": "« {{product}} » est suivi en {{template_unit}} — une quantité saisie en {{chosen_unit}} est convertie en {{template_unit}} à l'enregistrement, et le choix est consigné dans l'historique du produit.",
     "keepChosen": "Saisir en {{unit}}",
     "keepTemplate": "Garder {{unit}}"
   },

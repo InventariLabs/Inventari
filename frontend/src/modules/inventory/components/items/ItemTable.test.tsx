@@ -1046,6 +1046,20 @@ describe("ItemTable — row actions carry their words", () => {
 });
 
 describe("ItemTable — an account that cannot write", () => {
+  it("offers no rows to select, as nothing could be done with them", () => {
+    render(
+      <ItemTable {...baseProps} canWrite={false} items={[makeItem("1")]} />,
+    );
+
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(document.querySelectorAll("colgroup col")).toHaveLength(
+      document.querySelectorAll("thead th").length,
+    );
+    expect(document.querySelectorAll("tbody td")).toHaveLength(
+      document.querySelectorAll("thead th").length,
+    );
+  });
+
   it("shows the quantity but offers no stock alert", () => {
     render(
       <ItemTable

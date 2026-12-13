@@ -25,16 +25,16 @@ export function LabelPoolEmptyState({
   onShowAll,
 }: LabelPoolEmptyStateProps) {
   const { t } = useTranslation(["labels", "common"]);
+  // An account that may not generate labels is not told to.
+  const emptyPool = canWrite
+    ? t("status.noLabelsSubtitle")
+    : t("status.noLabelsReadOnlySubtitle");
 
   return (
     <EmptyState
       icon={QrCode}
       title={filtered ? t("status.noLabelsFiltered") : t("status.noLabels")}
-      description={
-        filtered
-          ? t("status.noLabelsFilteredSubtitle")
-          : t("status.noLabelsSubtitle")
-      }
+      description={filtered ? t("status.noLabelsFilteredSubtitle") : emptyPool}
       primaryAction={
         filtered ? (
           <EmptyStateAction

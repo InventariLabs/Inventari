@@ -10,7 +10,10 @@
     "templates": "Szablony",
     "settings": "Ustawienia",
     "pricelist": "Ceny dostawców",
-    "reorderRules": "Reguły uzupełniania"
+    "reorderRules": "Reguły uzupełniania",
+    "purchaseOrdersShort": "Zamówienia",
+    "pricelistShort": "Ceny dostawców",
+    "reorderRulesShort": "Uzupełnianie"
   },
   "createOrder": "Utwórz zamówienie",
   "guardName": "Formularz zamówienia",

@@ -41,6 +41,7 @@ moduleRegistry.register({
         path: "/purchase-orders",
         icon: Receipt,
         labelKey: "purchase_orders:navigation.purchaseOrders",
+        mobileLabelKey: "purchase_orders:navigation.purchaseOrdersShort",
         subtitleKey: "purchase_orders:subtitle",
         order: 10,
         // A phone shows the working screens in the bar and the rest under
@@ -69,6 +70,7 @@ moduleRegistry.register({
         path: "/purchase-orders/pricelist",
         icon: Coins,
         labelKey: "purchase_orders:navigation.pricelist",
+        mobileLabelKey: "purchase_orders:navigation.pricelistShort",
         titleKey: "purchase_orders:pricelist.pageTitle",
         subtitleKey: "purchase_orders:pricelist.pageSubtitle",
         order: 40,
@@ -78,6 +80,7 @@ moduleRegistry.register({
         path: "/purchase-orders/reorder-rules",
         icon: RefreshCw,
         labelKey: "purchase_orders:navigation.reorderRules",
+        mobileLabelKey: "purchase_orders:navigation.reorderRulesShort",
         titleKey: "purchase_orders:reorderRules.pageTitle",
         subtitleKey: "purchase_orders:reorderRules.pageSubtitle",
         order: 50,

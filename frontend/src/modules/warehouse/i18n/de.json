@@ -1004,6 +1004,7 @@
     "subtitle": "PDF-Vorlagen für Warenwirtschaftsdokumente verwalten",
     "confirm_delete": "Vorlage \"{{name}}\" löschen?",
     "empty": "PDF-Belege werden aus einem der vier integrierten Layouts gedruckt — Standardlayout, PL-PZ-Layout, Packliste oder Kommissionierliste. Kopieren Sie eines, um das Aussehen zu ändern, oder schreiben Sie ein eigenes.",
+    "emptyReadOnly": "PDF-Belege werden aus einem der vier integrierten Layouts gedruckt — Standardlayout, PL-PZ-Layout, Packliste oder Kommissionierliste.",
     "type_standard": "Standard",
     "type_pl_pz": "PL PZ (Polnisch)",
     "type_packing_slip": "Packliste",
@@ -1031,6 +1032,7 @@
         "lines": "Die Positionen, für {% for line in document.lines %} — jede hat name, quantity, done_quantity, uom und die Wertspalten"
       },
       "documents": "Nur Kommissionierliste: die Lieferungen auf dem Blatt — Nummer und ihr Code128 (code128_img, code128_width_mm, code128_height_mm)",
+      "is_adjustment": "Wahr für den Beleg, mit dem die Differenzen einer Inventur gebucht werden",
       "is_correction": "Wahr, wenn der Beleg eine Korrektur ist",
       "is_external": "Wahr für Belege mit Geschäftspartner (IN, PZ, OUT, WZ)",
       "is_external_in": "Wahr für Wareneingänge (IN, PZ)",
@@ -1073,6 +1075,7 @@
       "target_location": "Name des Ziellagerorts (leer bei Ausgängen)",
       "tax_by_rate": "Netto, Steuer und Brutto nach Steuersatz gruppiert — [{rate, net, tax, gross}], höchster Satz zuerst; leer, wenn keine Steuer gedruckt wird",
       "total_done": "Summe der erledigten Mengen aller Positionen",
+      "total_ordered": "Summe der bestellten Mengen aus den Positionen, die eine Bestellung nennen; 0, wenn keine eine nennt",
       "total_expected": "Summe der erwarteten Mengen aller Positionen",
       "totals_by_unit": "Mengensummen je Einheit — [{symbol, expected, done}] — ein Eintrag pro Einheit; Mengen in verschiedenen Einheiten haben keine gemeinsame Summe, also druckt ein Layout mit Summe diese"
     }

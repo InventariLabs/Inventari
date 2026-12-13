@@ -711,6 +711,16 @@ says what the release does rather than what changed since them.
   The bars of "My locations" and "Fleet by category" stop at a readable
   length with the count right beside them, instead of running across the whole
   card with the number at the far edge.
+- Labels and templates: a refused label delete keeps the question open with
+  the reason; the barcode sheet names the products it left out for want of a
+  code, its buttons no longer break their words on a phone, and a printed name
+  keeps a figure with its unit ("10 W"); the scan page of a label no longer
+  scrolls on a phone and prints no placeholder for a missing brand; a long
+  product name fits the attach-label list, and the free-label field asks for a
+  label. A read-only account gets no product checkboxes and is not told to
+  generate, create or copy. Volumes are labelled as volumes, the copies
+  suggestion reads in your language, two more template placeholders are
+  described, and the Purchase Orders bottom tabs fit a phone.
 
 ## v0.14.0 - 2026-12-09
 

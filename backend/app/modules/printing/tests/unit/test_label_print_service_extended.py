@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 import qrcode
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from app.core.scan_links import scan_url
 from app.modules.printing.services import label_print_service as lps
@@ -1237,3 +1237,26 @@ class TestBesideACaptionTheSquareTakesTheHeight:
                 held = self._render('Kiełbasa w słoiku')
 
         assert grown == held
+
+
+@pytest.mark.parametrize(
+    'name,kept',
+    [
+        ('Lampka nocna biała 10 W', '10 W'),
+        ('Przedłużacz ogrodowy 230 V', '230 V'),
+        ('Mąka pszenna typ 500 1 kg', '1 kg'),
+        ('Płyn do płukania tkanin 1,5 l', '1,5 l'),
+    ],
+)
+def test_a_figure_and_its_unit_stay_on_one_line(name: str, kept: str) -> None:
+    """A break never parts a figure from the unit after it, at any width."""
+    draw = ImageDraw.Draw(Image.new('L', (10, 10)))
+    font = lps._font(40)
+    narrowest = lps._text_width(draw, max(name.split(), key=len), font)
+    widest = lps._text_width(draw, name, font)
+
+    for width in range(narrowest, widest + 1, 5):
+        lines = lps._wrapped_lines(draw, name, font, width)
+
+        assert any(kept in line for line in lines), (width, lines)
+        assert ' '.join(lines) == name

@@ -33,6 +33,7 @@
     "noLabels": "No labels yet",
     "scans": "Label scans",
     "noLabelsSubtitle": "Generate labels to start marking your products, equipment and locations.",
+    "noLabelsReadOnlySubtitle": "Labels mark products, equipment and locations.",
     "generateFirst": "Generate the first labels",
     "itemInUse": "Product in use",
     "purposeInUse": "{{purpose}} in use",
@@ -179,8 +180,8 @@
     "title": "Product labels",
     "details": "Lot and expiry date",
     "noDetails": "The chosen products have no lot or expiry date, so there is nothing to add.",
-    "withoutCode_one": "{{count}} of the chosen products has no code and is left out. Generate one on its form.",
-    "withoutCode_other": "{{count}} of the chosen products have no code and are left out. Generate one on their form.",
+    "withoutCode_one": "{{count}} of the chosen products has no code and is left out: {{names}}. Generate one on its form.",
+    "withoutCode_other": "{{count}} of the chosen products have no code and are left out: {{names}}. Generate one on their form.",
     "previewAlt": "Preview of the product labels"
   },
   "batchLabel": {
@@ -202,6 +203,7 @@
   "openScanActions": "Open scan actions",
   "scanNotFound": "Label not found",
   "scanNotFoundDesc": "No label matches this code. Try a different code or create a new label.",
+  "scanNotFoundReadOnlyDesc": "No label matches this code. Try a different code.",
   "statusAssigned": "Assigned",
   "statusUnassigned": "Unassigned",
   "viewPool": "View label pool",

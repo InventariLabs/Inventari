@@ -10,7 +10,10 @@
     "templates": "Modelos",
     "settings": "Configurações",
     "pricelist": "Preços de fornecedores",
-    "reorderRules": "Regras de reposição"
+    "reorderRules": "Regras de reposição",
+    "purchaseOrdersShort": "Pedidos",
+    "pricelistShort": "Preços",
+    "reorderRulesShort": "Reposição"
   },
   "createOrder": "Criar pedido",
   "guardName": "O formulário do pedido",
