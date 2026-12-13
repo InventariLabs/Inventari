@@ -371,7 +371,7 @@
     "adding": "Hinzufügen…",
     "childPlaceholder": "Zutat suchen…",
     "treeToggle": "Formeln in Formeln",
-    "treeHint": "Zeigt eine Formel innerhalb einer anderen und lässt Sie eine Zutat unter eine andere verschieben. Nur nützlich, wenn eine Zutat eine eigene Formel hat.",
+    "treeHint": "Eine Formel kann in einer anderen stecken. Diese Ansicht zeigt, was in Zutaten steckt, die nach eigener Formel hergestellt werden, und wer eine Zutat auf eine andere zieht, verschiebt sie in die Formel dieser Zutat. Lohnt sich erst, wenn eine Zutat eine eigene Formel hat.",
     "childClear": "Leeren",
     "unitMustBeConvertible": "Zu {{unit}} passen nur die angebotenen Einheiten."
   },

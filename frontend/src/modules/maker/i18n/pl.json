@@ -379,7 +379,7 @@
     "adding": "Dodawanie…",
     "childPlaceholder": "Szukaj składnika…",
     "treeToggle": "Receptury w recepturze",
-    "treeHint": "Pokazuje recepturę, która siedzi w innej, i pozwala przenieść składnik pod inny. Przydaje się dopiero, gdy któryś składnik ma własną recepturę.",
+    "treeHint": "Receptura może siedzieć w innej. Ten widok pokazuje, z czego składają się składniki robione według własnej receptury, a przeciągnięcie składnika na inny przenosi go do receptury tamtego. Warto go otworzyć dopiero wtedy, gdy któryś składnik ma własną recepturę.",
     "childClear": "Wyczyść",
     "unitMustBeConvertible": "Do {{unit}} pasują tylko jednostki z tej listy."
   },

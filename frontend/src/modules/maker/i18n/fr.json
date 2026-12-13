@@ -371,7 +371,7 @@
     "adding": "Ajout…",
     "childPlaceholder": "Rechercher un ingrédient…",
     "treeToggle": "Formules dans les formules",
-    "treeHint": "Montre une formule imbriquée dans une autre et permet de déplacer un ingrédient sous un autre. Utile seulement quand un ingrédient a sa propre formule.",
+    "treeHint": "Une formule peut être imbriquée dans une autre. Cette vue montre ce qui entre dans les ingrédients préparés avec leur propre formule, et faire glisser un ingrédient sur un autre le déplace dans la formule de cet ingrédient. Utile seulement quand un ingrédient a sa propre formule.",
     "childClear": "Effacer",
     "unitMustBeConvertible": "Avec {{unit}} ne vont que les unités proposées."
   },

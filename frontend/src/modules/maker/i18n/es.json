@@ -371,7 +371,7 @@
     "adding": "Añadiendo…",
     "childPlaceholder": "Buscar ingrediente…",
     "treeToggle": "Fórmulas dentro de fórmulas",
-    "treeHint": "Muestra una fórmula dentro de otra y permite mover un ingrediente debajo de otro. Solo es útil cuando un ingrediente tiene su propia fórmula.",
+    "treeHint": "Una fórmula puede estar dentro de otra. Esta vista muestra qué llevan los ingredientes elaborados con su propia fórmula, y arrastrar un ingrediente sobre otro lo mueve a la fórmula de ese ingrediente. Solo es útil cuando un ingrediente tiene su propia fórmula.",
     "childClear": "Limpiar",
     "unitMustBeConvertible": "Con {{unit}} solo van las unidades que se ofrecen."
   },

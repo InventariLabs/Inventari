@@ -371,7 +371,7 @@
     "adding": "Adicionando…",
     "childPlaceholder": "Buscar ingrediente…",
     "treeToggle": "Listas dentro de listas",
-    "treeHint": "Mostra uma lista dentro de outra e permite mover um ingrediente para baixo de outro. Só é útil quando um ingrediente tem lista própria.",
+    "treeHint": "Uma lista de materiais pode estar aninhada dentro de outra. Esta vista mostra o que vai nos ingredientes feitos com a própria lista de materiais, e arrastar um ingrediente para cima de outro o move para a lista desse ingrediente. Só é útil quando um ingrediente tem uma lista de materiais própria.",
     "childClear": "Limpar",
     "unitMustBeConvertible": "Com {{unit}} só combinam as unidades oferecidas."
   },
