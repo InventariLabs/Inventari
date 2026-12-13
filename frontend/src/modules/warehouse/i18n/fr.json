@@ -528,6 +528,7 @@
     "executionSummary": "Fait {{done}} / Prévu {{expected}}",
     "executionSummaryShortOnLot": "Fait {{done}} / Prévu {{expected}} · manquant sur ce lot : {{short}}",
     "executionSummaryPerUnit": "Fait : {{progress}}",
+    "valuePlanned": "Valeur prévue",
     "correctionSummary": "Correction : +{{added}} / −{{removed}}",
     "correctionAddsToStock": "entre en stock",
     "correctionTakesFromStock": "sort du stock",
@@ -651,6 +652,7 @@
   "value": {
     "unpricedLines": "Les lignes sans prix n’ont pas de valeur, et ce stock n’a pas de coût enregistré.",
     "totalsTitle": "Totaux du document",
+    "totalsTitlePlanned": "Totaux prévus du document",
     "totalNet": "Total net",
     "totalTax": "Total taxes",
     "totalGross": "Total brut",

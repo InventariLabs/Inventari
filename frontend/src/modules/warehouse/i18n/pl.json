@@ -592,6 +592,7 @@
     "executionSummary": "Wykonano {{done}} / Plan {{expected}}",
     "executionSummaryShortOnLot": "Wykonano {{done}} / Plan {{expected}} · niedobór na tej partii: {{short}}",
     "executionSummaryPerUnit": "Wykonano: {{progress}}",
+    "valuePlanned": "Wartość planowana",
     "correctionSummary": "Korekta: +{{added}} / −{{removed}}",
     "correctionAddsToStock": "trafia na stan",
     "correctionTakesFromStock": "schodzi ze stanu",
@@ -727,6 +728,7 @@
   "value": {
     "unpricedLines": "Pozycje bez ceny nie mają wartości ani zapisanego kosztu.",
     "totalsTitle": "Podsumowanie wartości",
+    "totalsTitlePlanned": "Podsumowanie wartości planowanej",
     "totalNet": "Razem netto",
     "totalTax": "Razem VAT",
     "totalGross": "Razem brutto",

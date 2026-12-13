@@ -14,6 +14,7 @@ import {
   isRaisedTypedCount,
   getDocumentLineStatus,
   getDocumentLineStatusVariant,
+  linePrintsPlannedValue,
   shortfallOnLot,
 } from "@/modules/warehouse/lineStatus";
 import { unitLabel } from "@/lib/i18nHelpers";
@@ -206,6 +207,10 @@ export function DocumentDetailLinesCard({
                     const discrepancyLabel = line.discrepancy_code
                       ? t(`detail.discrepancyCodes.${line.discrepancy_code}`)
                       : null;
+                    const valueIsPlanned = linePrintsPlannedValue(
+                      document,
+                      line,
+                    );
 
                     return (
                       <tr
@@ -301,6 +306,11 @@ export function DocumentDetailLinesCard({
                                 line.line_gross,
                                 currency,
                                 i18n.language,
+                              )}
+                              {valueIsPlanned && (
+                                <div className="font-sans text-xs font-normal text-on-secondary">
+                                  {t("detail.valuePlanned")}
+                                </div>
                               )}
                             </td>
                           </>

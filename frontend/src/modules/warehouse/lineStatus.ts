@@ -12,6 +12,26 @@ type LineProgress = Pick<
   done_quantity?: number | string | null;
 };
 
+/** The quantity fields a line carries, as the wire sends them. */
+type LineQuantities = Pick<DocumentLine, "quantity"> & {
+  expected_quantity?: number | string | null;
+  done_quantity?: number | string | null;
+};
+
+/** The quantities a line prints, as numbers: a plan until the line moves. */
+function printedQuantities(line: LineQuantities, documentStatus: string) {
+  const expected = Number(line.expected_quantity ?? line.quantity);
+  // Quantities ride the wire as decimal strings; "3.000" < "10.000" is false
+  // lexicographically, so every comparison below is numeric.
+  const done = Number(
+    line.done_quantity ??
+      (documentStatus === "DRAFT" || documentStatus === "CANCELLED"
+        ? 0
+        : expected),
+  );
+  return { expected, done };
+}
+
 export function getDocumentLineStatus(
   line: LineProgress,
   documentStatus: string,
@@ -20,12 +40,9 @@ export function getDocumentLineStatus(
     return line.line_status;
   }
 
-  const expectedQuantity = Number(line.expected_quantity ?? line.quantity);
-  const doneQuantity = Number(
-    line.done_quantity ??
-      (documentStatus === "DRAFT" || documentStatus === "CANCELLED"
-        ? 0
-        : expectedQuantity),
+  const { expected: expectedQuantity, done: doneQuantity } = printedQuantities(
+    line,
+    documentStatus,
   );
 
   if (line.discrepancy_code) {
@@ -65,23 +82,33 @@ export function getDocumentLineStatusVariant(status: DocumentLineStatus) {
  */
 export function documentHasExecution(document: {
   status: string;
-  lines: Array<{
-    quantity: number | string;
-    expected_quantity?: number | string | null;
-    done_quantity?: number | string | null;
-  }>;
+  lines: LineQuantities[];
 }): boolean {
   if (document.status === "COMPLETED") return true;
-  return document.lines.some((line) => {
-    const expectedQuantity = Number(line.expected_quantity ?? line.quantity);
-    const doneQuantity = Number(
-      line.done_quantity ??
-        (document.status === "DRAFT" || document.status === "CANCELLED"
-          ? 0
-          : expectedQuantity),
-    );
-    return doneQuantity > 0;
-  });
+  return document.lines.some(
+    (line) => printedQuantities(line, document.status).done > 0,
+  );
+}
+
+/**
+ * True when the amount printed beside a line is its plan's, not the value of
+ * the quantity printed with it.
+ *
+ * Until the document is posted, its lines are worth what they plan — the
+ * figure the register and the approval threshold read. A line that has moved
+ * prints what was done beside it, and where that is not the plan the planned
+ * amount would otherwise read as the value of the goods on the screen. The
+ * label says which figure the reader is looking at. A posted document has its
+ * values recomputed from what was done, so it owes no label.
+ */
+export function linePrintsPlannedValue(
+  document: { status: string; lines: LineQuantities[] },
+  line: LineQuantities & Pick<DocumentLine, "unit_price">,
+): boolean {
+  if (document.status === "COMPLETED" || line.unit_price == null) return false;
+  if (!documentHasExecution(document)) return false;
+  const { expected, done } = printedQuantities(line, document.status);
+  return done !== expected;
 }
 
 /**

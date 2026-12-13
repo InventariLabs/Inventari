@@ -789,6 +789,58 @@ describe("DocumentDetailLinesCard — price and VAT columns", () => {
     expect(screen.getByText("Gross value")).toBeInTheDocument();
   });
 
+  it("calls the amount a short line prints the plan's", () => {
+    // Until the document is posted its lines are worth what they plan, while
+    // the quantity column prints what was picked: 75.60 beside 500 g read as
+    // the value of the 500 g. The table and the phone's cards both say which
+    // figure the amount is.
+    renderCard(
+      [
+        line({
+          expected_quantity: "800",
+          done_quantity: "500",
+          unit_price: "0.09",
+          line_value: "72.00",
+          line_tax: "3.60",
+          line_gross: "75.60",
+        }),
+      ],
+      { status: "CONFIRMED" },
+    );
+
+    expect(screen.getAllByText("Planned value")).toHaveLength(2);
+  });
+
+  it("stops calling the amount planned once the document is posted", () => {
+    // Posting recomputes the value from what was done, so 500 g is worth
+    // 45.00 and the label would name a figure this document has left behind.
+    renderCard(
+      [
+        line({
+          expected_quantity: "800",
+          done_quantity: "500",
+          unit_price: "0.09",
+          line_value: "45.00",
+          line_tax: "2.25",
+          line_gross: "47.25",
+        }),
+      ],
+      { status: "COMPLETED" },
+    );
+
+    expect(screen.queryByText("Planned value")).not.toBeInTheDocument();
+  });
+
+  it("leaves a line that matched its plan unlabelled", () => {
+    // The planned amount of a full line is the value of the quantity beside
+    // it; calling it planned would raise a doubt that is not there.
+    renderCard([
+      line({ done_quantity: "10", unit_price: "10.00", line_gross: "12.30" }),
+    ]);
+
+    expect(screen.queryByText("Planned value")).not.toBeInTheDocument();
+  });
+
   it("shows nothing of price or VAT on a transfer, whatever it holds", () => {
     // A move between shelves asks for no price, so nothing here quotes one
     // — the stored figures stay in the register, untouched.
