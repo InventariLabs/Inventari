@@ -473,7 +473,10 @@ async def order_missing(
     # An order carries one currency, so a supplier quoting in two gets two.
     by_partner: dict[tuple[UUID, str], list[tuple[NeedRow, _Offer]]] = {}
     unsupplied: list[NeedRow] = []
-    today = date.today()
+    # A price is active on the organization's day, not the server's: the
+    # offer that ended yesterday locally must not be ordered from this
+    # evening in a warehouse west of Greenwich.
+    today = await core_api.organizations.today_async(db, organization_id)
     org = await core_api.organizations.get_async(db, organization_id)
     house_currency = (org.currency if org else None) or 'USD'
     for row in to_buy:

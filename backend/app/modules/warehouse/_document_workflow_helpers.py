@@ -16,6 +16,7 @@ from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_error_message
 
 from . import document_types as dt
+from ._document_day import document_day_async
 from ._lot_parts import restate_lot_expiry
 from ._over_receipt import (
     SURPLUS_CODE,
@@ -136,18 +137,23 @@ async def _check_document_period_open(
     db: AsyncSession,
     org_id: UUID,
     doc: Document,
-) -> None:
+    *,
+    on: date | None = None,
+) -> date:
     """The month a document belongs to has to be open to act on it.
 
     A correction's date is not editable — its screen offers no field for it —
     so its refusal names the only way out there is, reopening the month, and
-    never a document date the reader cannot change.
+    never a document date the reader cannot change. The day is returned, so a
+    caller that refuses names the same month it checked.
     """
-    on = doc.scheduled_date or doc.created_at.date()
+    if on is None:
+        on = await document_day_async(db, org_id, doc)
     if doc.type == dt.CORRECTION:
         await check_period_for_a_correction_async(db, org_id, on)
     else:
         await check_period_not_closed_async(db, org_id, on)
+    return on
 
 
 def _build_partner_snapshot(partner: PartnerDTO) -> dict[str, Any]:

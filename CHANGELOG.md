@@ -74,6 +74,15 @@ says what the release does rather than what changed since them.
 - Recipes: the reference price on the cost tab is offered only to an account
   whose save the server accepts. A member who may run production but not
   change a formula no longer types a price and meets a refusal on save.
+- Dates read the organization's own day, not the server's UTC day: a product
+  added after local midnight in Warsaw is dated that day rather than
+  yesterday, one added in the evening in New York is not dated tomorrow, and
+  the rotation ages, a meal plan's first day, the supplier offer being
+  ordered from, the document, correction and opening-stock period guards, and
+  whether a batch has expired all agree with the calendar the reader is on.
+  A document written without a date is filed on the organization's day it was
+  written, so the register, the list and the period guard name the same
+  month.
 - Statistics and the overview: the total on Statistics matches Stock on date to
   the grosz, and a category keeps the spend of a record deleted later, so the
   rows add up to it; waste, costs and savings suggestions are in your language;

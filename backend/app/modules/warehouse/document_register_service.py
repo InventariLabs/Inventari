@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, tzinfo
 from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Date, case, func, null, select
+from sqlalchemy import ColumnElement, case, func, null, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ServiceRejectionError
@@ -13,6 +13,7 @@ from app.core.module_sdk import PaginatedResponse, paginate_async, rows_to_csv
 from app.core.public_api import core_api
 
 from . import document_types as dt
+from ._document_day import document_day_column, local_day, zone_name
 from .document_profile_service import get_profile
 from .models import Document, DocumentShipment, DocumentStatus
 from .schemas import (
@@ -72,6 +73,7 @@ def _window_conditions(
     status_filter: str | None,
     partner_id: UUID | None,
     location_id: UUID | None,
+    filed_on: ColumnElement[Any],
 ) -> list[Any]:
     effective_status = (
         status_filter.upper()
@@ -87,8 +89,8 @@ def _window_conditions(
 
     conditions: list[Any] = [
         Document.organization_id == org_id,
-        document_date_column() >= date_from,
-        document_date_column() <= date_to,
+        filed_on >= date_from,
+        filed_on <= date_to,
         Document.status == effective_status,
         *not_undone_conditions(),
     ]
@@ -104,18 +106,21 @@ def _window_conditions(
     return conditions
 
 
-def document_date_column() -> ColumnElement[Any]:
+def document_date_column(zone: str) -> ColumnElement[Any]:
     """The date a document is *for* — the one date the module files it under.
 
     ``scheduled_date`` is what the period guard closes on and what the cost
-    layers queue by; ``created_at`` is the moment somebody typed the document
-    in. The register used the second, so a delivery entered on 2 January and
+    layers queue by; an undated document falls back to the organization's day
+    of ``created_at``, the moment somebody typed it in. The register used the
+    server's UTC day for the second, so a delivery entered on 2 January and
     dated to 31 December belonged to December for the books and to January
-    for the register. One date, asked once, and the same one the guard asks
-    — and the same one the plain list filters and sorts by, so a range asked
-    of the list and of the register names the same documents.
+    for the register, and one typed after local midnight in Warsaw belonged
+    to the month before for the guard and the day after for the register.
+    One date, asked once, and the same one the guard asks — and the same one
+    the plain list filters and sorts by, so a range asked of the list and of
+    the register names the same documents.
     """
-    return func.coalesce(Document.scheduled_date, func.cast(Document.created_at, Date))
+    return document_day_column(zone)
 
 
 async def _partner_names_async(
@@ -182,6 +187,7 @@ def _group_column(
     group_by: str,
     partner_names: dict[UUID, str],
     location_names: dict[UUID, str],
+    filed_on: ColumnElement[Any],
 ) -> ColumnElement[Any]:
     """The SQL expression whose value is a group's key.
 
@@ -193,7 +199,7 @@ def _group_column(
     partner — the same order ``_row`` uses for its column.
     """
     if group_by == 'month':
-        return func.to_char(document_date_column(), 'YYYY-MM')
+        return func.to_char(filed_on, 'YYYY-MM')
     if group_by == 'partner':
         return func.coalesce(
             Document.partner_snapshot['name'].as_string(),
@@ -277,8 +283,17 @@ async def get_register_summary_async(
     if group_by not in _VALID_GROUP_BY:
         group_by = 'type'
 
+    tz = await core_api.organizations.timezone_async(db, org_id)
+    filed_on = document_date_column(zone_name(tz))
     conditions = _window_conditions(
-        org_id, date_from, date_to, doc_type, status_filter, partner_id, location_id
+        org_id,
+        date_from,
+        date_to,
+        doc_type,
+        status_filter,
+        partner_id,
+        location_id,
+        filed_on,
     )
     partner_names = (
         await _partner_names_async(db, org_id, conditions)
@@ -290,7 +305,7 @@ async def get_register_summary_async(
         if group_by == 'location'
         else {}
     )
-    group_col = _group_column(group_by, partner_names, location_names)
+    group_col = _group_column(group_by, partner_names, location_names, filed_on)
     direction_col = _direction_column()
 
     result = await db.execute(
@@ -444,12 +459,21 @@ async def get_register_rows_async(
     if group_by not in _VALID_GROUP_BY:
         group_by = 'type'
 
+    tz = await core_api.organizations.timezone_async(db, org_id)
+    filed_on = document_date_column(zone_name(tz))
     conditions = _window_conditions(
-        org_id, date_from, date_to, doc_type, status_filter, partner_id, location_id
+        org_id,
+        date_from,
+        date_to,
+        doc_type,
+        status_filter,
+        partner_id,
+        location_id,
+        filed_on,
     )
     partner_names = await _partner_names_async(db, org_id, conditions)
     location_names = await _location_names_async(db, org_id, conditions)
-    group_col = _group_column(group_by, partner_names, location_names)
+    group_col = _group_column(group_by, partner_names, location_names, filed_on)
     if group_key == _NO_VALUE_KEY and group_by in ('partner', 'location'):
         conditions.append(group_col.is_(None))
     else:
@@ -460,13 +484,13 @@ async def get_register_rows_async(
         .where(*conditions)
         # Oldest first by the date the register is about; the write time
         # breaks ties so a page boundary lands in the same place twice.
-        .order_by(document_date_column().asc(), Document.created_at.asc())
+        .order_by(filed_on.asc(), Document.created_at.asc())
     )
     docs, total = await paginate_async(db, rows_stmt, limit=limit, offset=offset)
     await attach_shipments_async(db, org_id, docs)
 
     return PaginatedResponse[RegisterDocumentRow].from_slice(
-        [_row(doc, partner_names, location_names) for doc in docs],
+        [_row(doc, partner_names, location_names, tz) for doc in docs],
         offset=offset,
         limit=limit,
         total=total,
@@ -477,6 +501,7 @@ def _row(
     doc: Document,
     partner_names: dict[UUID, str],
     location_names: dict[UUID, str],
+    tz: tzinfo,
 ) -> RegisterDocumentRow:
     partner_name: str | None = None
     if doc.partner_snapshot and isinstance(doc.partner_snapshot, dict):
@@ -493,7 +518,7 @@ def _row(
         status=doc.status,
         # The date it is filed under, so the row cannot show one outside
         # the window that returned it.
-        date=doc.scheduled_date or doc.created_at.date(),
+        date=doc.scheduled_date or local_day(doc.created_at, tz),
         partner_name=partner_name,
         source_location_id=doc.source_location_id,
         target_location_id=doc.target_location_id,
@@ -539,8 +564,17 @@ async def get_register_csv(
     """
     if date_from > date_to:
         raise ServiceRejectionError('register_date_from_after_date_to')
+    tz = await core_api.organizations.timezone_async(db, org_id)
+    filed_on = document_date_column(zone_name(tz))
     conditions = _window_conditions(
-        org_id, date_from, date_to, doc_type, status_filter, partner_id, location_id
+        org_id,
+        date_from,
+        date_to,
+        doc_type,
+        status_filter,
+        partner_id,
+        location_id,
+        filed_on,
     )
     partner_names = await _partner_names_async(db, org_id, conditions)
     location_names = await _location_names_async(db, org_id, conditions)
@@ -548,7 +582,7 @@ async def get_register_csv(
         select(
             Document.number,
             Document.type,
-            document_date_column().label('filed_on'),
+            filed_on.label('filed_on'),
             Document.partner_snapshot['name'].as_string().label('frozen_partner'),
             Document.partner_id,
             Document.source_location_id,
@@ -560,7 +594,7 @@ async def get_register_csv(
             Document.status,
         )
         .where(*conditions)
-        .order_by(document_date_column().asc(), Document.created_at.asc())
+        .order_by(filed_on.asc(), Document.created_at.asc())
     )
 
     return rows_to_csv(

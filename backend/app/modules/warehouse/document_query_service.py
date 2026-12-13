@@ -14,6 +14,7 @@ from app.core.db_utils import escape_ilike, in_ids, paginate_async
 from app.core.public_api import core_api
 
 from . import document_types as dt
+from ._document_day import zone_name
 from ._line_reversals import correctable_quantities_async
 from ._order_side import order_side_async
 from .document_register_service import document_date_column
@@ -676,7 +677,8 @@ async def list_documents(
     # guard and the cost layers read. The list used ``created_at`` — the
     # moment somebody typed the document in — so one range asked of the list
     # and of the register named two different sets of documents.
-    document_date = document_date_column()
+    tz = await core_api.organizations.timezone_async(db, org_id)
+    document_date = document_date_column(zone_name(tz))
     if date_from:
         conditions.append(document_date >= date_from)
     if date_to:

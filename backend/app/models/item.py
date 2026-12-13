@@ -244,6 +244,10 @@ class Item(Base):
     barcode: Mapped[str | None] = mapped_column(String(50), index=True)
     serial_number: Mapped[str | None] = mapped_column(String(100), index=True)
 
+    # The fallback for a row written outside the create path. Products added
+    # through it name the organization's own day, because the server's UTC
+    # day is the wrong day around midnight for organizations east or west
+    # of Greenwich.
     added_date: Mapped[date] = mapped_column(Date, default=date.today)
     # expiry_date: justified 3-vertical exception (food/pharma/cosmetics, indexed
     # for FEFO rotation). See backend/AGENTS.md §4, "Permitted exceptions on Item".
