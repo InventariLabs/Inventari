@@ -1146,10 +1146,21 @@ const dist = join(root, "dist");
  * others stand under theirs (app first paint 383.4 of 385, launcher 403.3 of
  * 405, start 517.0 of 530, receive 477.3 of 480, issue 479.3 of 480, history
  * 487.4 of 500, products 506.1 of 510, initial 199.4 of 245).
+ *
+ * Re-measured 2026-12-13 for the recipes import sheet keeping the address a
+ * reader typed when the AI settings answer late that no connection can read a
+ * page. The sheet lives in the App chunk, so its second conditional reaches
+ * every start: sign-in stands at 304.99 of 305 before the change, eleven bytes
+ * of room, and 305.00 after it. A ceiling that no edit fits fails the next one,
+ * so sign-in moves one step of five, to 310, beside the rest of the measurement
+ * (initial 199.4 of 245, app first paint 383.4 of 385, login 310.0 of 315,
+ * launcher 403.4 of 405, start 517.1 of 530, receive 477.3 of 480, issue 479.3
+ * of 480, history 487.5 of 500, products 506.1 of 510). No import walked into
+ * the start path: the bytes are one branch in a sheet already there.
  */
 const BUDGETS = {
   initial: 245,
-  signIn: 305,
+  signIn: 310,
   appFirstPaint: 385,
 };
 
