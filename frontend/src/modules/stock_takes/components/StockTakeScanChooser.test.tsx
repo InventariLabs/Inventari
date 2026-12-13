@@ -14,11 +14,10 @@ const row = (over: Partial<StockTakeItem>): StockTakeItem =>
     ...over,
   }) as StockTakeItem;
 
-const expiring = buildItem({
-  effective_expiry_date: new Date(Date.now() + 90 * 86_400_000)
-    .toISOString()
-    .slice(0, 10),
-});
+const inDays = (days: number) =>
+  new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+
+const expiring = buildItem({ effective_expiry_date: inDays(90) });
 
 describe("StockTakeScanChooser", () => {
   it("tells two batches of one product apart by the number on the pack", () => {
@@ -42,8 +41,8 @@ describe("StockTakeScanChooser", () => {
   it("lists the rows from the earliest expiry to the undated one", () => {
     const dated: Record<string, string | null> = {
       "item-none": null,
-      "item-late": "2027-09-01",
-      "item-soon": "2027-03-01",
+      "item-late": inDays(270),
+      "item-soon": inDays(90),
     };
     render(
       <StockTakeScanChooser

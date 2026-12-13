@@ -14,7 +14,7 @@ with the warehouse module off the count closes exactly as it always did.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from io import BytesIO
 from typing import Any, cast
@@ -355,6 +355,7 @@ class TestACountPostsItsDifferencesAsOneDocument:
         picked = {'stock_takes': {'discrepancy_reason_code': 'SYSTEM_ERROR'}}
         assert [line.meta_data for line in document.lines] == [picked, picked]
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_a_line_carries_the_expiry_date_of_the_record_it_corrects(
         self, client: TestClient, db_session: Session
     ) -> None:
@@ -371,7 +372,8 @@ class TestACountPostsItsDifferencesAsOneDocument:
             shelf,
             10,
         )
-        milk.expiry_date = date(2027, 3, 1)
+        expiry = date.today() + timedelta(days=90)
+        milk.expiry_date = expiry
         db_session.commit()
         take_id = _count(db_session, org, user, shelf, [(milk, 10, 8)])
 
@@ -379,7 +381,7 @@ class TestACountPostsItsDifferencesAsOneDocument:
 
         (document,) = _documents(db_session, org)
         assert [(line.expiry_date, line.meta_data) for line in document.lines] == [
-            (date(2027, 3, 1), None)
+            (expiry, None)
         ]
 
     def test_a_line_names_the_location_the_difference_was_counted_on(

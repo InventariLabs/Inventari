@@ -1117,6 +1117,9 @@ describe("StockTakeCountingPage — filter, notes and a product that was not lis
   it("tells a search hit apart by its place and expiry, and offers no plus for a listed row", async () => {
     const user = userEvent.setup();
     serveLocations([{ id: "shelf-b", name: "Shelf B" }]);
+    const expiry = new Date(Date.now() + 90 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
     server.use(
       http.get("/api/v1/items", () =>
         HttpResponse.json(
@@ -1125,7 +1128,7 @@ describe("StockTakeCountingPage — filter, notes and a product that was not lis
               id: "1",
               name: "Milk",
               location_id: "shelf-b",
-              effective_expiry_date: "2027-03-01",
+              effective_expiry_date: expiry,
             },
             { id: "9", name: "Milk powder" },
           ]),
@@ -1137,7 +1140,7 @@ describe("StockTakeCountingPage — filter, notes and a product that was not lis
     await user.type(screen.getByTestId("stock-take-counting-input"), "mil");
 
     const listed = await screen.findByRole("button", {
-      name: new RegExp(`Shelf B.*${formatDate("2027-03-01")}`),
+      name: new RegExp(`Shelf B.*${formatDate(expiry)}`),
     });
     expect(listed.querySelector("svg.lucide-plus")).toBeNull();
     expect(
