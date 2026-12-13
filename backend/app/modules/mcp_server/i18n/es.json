@@ -17,5 +17,7 @@
   "lot_not_found": "En este espacio de trabajo no hay ningún lote con id {lot_id}.",
   "reason_required": "Una corrección necesita un motivo: di por qué cambia la cantidad.",
   "quantity_not_negative": "La cantidad en existencias no puede ser negativa.",
-  "unit_not_found": "No existe ninguna unidad con el símbolo «{unit}» en este espacio de trabajo. Usa un símbolo del catálogo de unidades, por ejemplo g, kg, ml, l o pcs."
+  "unit_not_found": "No existe ninguna unidad con el símbolo «{unit}» en este espacio de trabajo. Usa un símbolo del catálogo de unidades, por ejemplo g, kg, ml, l o pcs.",
+  "allowed_host_invalid": "El host permitido en la línea {line}, '{value}', no es un nombre de host. Escribe solo el nombre tal como lo lleva la cabecera Host, por ejemplo magazyn.example.com.",
+  "allowed_origin_invalid": "La dirección web permitida en la línea {line}, '{value}', no es una dirección web. Escribe el protocolo y el host, por ejemplo https://example.com, sin ruta."
 }

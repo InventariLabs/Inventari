@@ -52,6 +52,7 @@ from ._identity import (
     bind_identity,
     reset_identity,
 )
+from ._settings import allowed_hosts, allowed_origins
 
 _WWW_AUTHENTICATE = {'WWW-Authenticate': 'Bearer realm="inventari-mcp"'}
 
@@ -95,13 +96,6 @@ def _auth_refusal(
     )
 
 
-def _string_list(value: object) -> list[str]:
-    """A stored allow-list, ignoring a malformed entry rather than unpacking it."""
-    if not isinstance(value, list):
-        return []
-    return [entry for entry in value if isinstance(entry, str) and entry]
-
-
 def _request_key(request: Request) -> str | None:
     """The key from its own header, or the Bearer form MCP clients default to."""
     own = request.headers.get(API_KEY_HEADER, '').strip()
@@ -136,8 +130,8 @@ async def _transport_security_refusal(
         )
     settings = TransportSecuritySettings(
         enable_dns_rebinding_protection=True,
-        allowed_hosts=[*_DEFAULT_HOSTS, *_string_list(hosts)],
-        allowed_origins=[*_DEFAULT_ORIGINS, *_string_list(origins)],
+        allowed_hosts=[*_DEFAULT_HOSTS, *allowed_hosts(hosts)],
+        allowed_origins=[*_DEFAULT_ORIGINS, *allowed_origins(origins)],
     )
     return await TransportSecurityMiddleware(settings).validate_request(
         request, is_post=request.method == 'POST'

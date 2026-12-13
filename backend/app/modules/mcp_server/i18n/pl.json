@@ -17,5 +17,7 @@
   "lot_not_found": "W tej przestrzeni nie ma partii o id {lot_id}.",
   "reason_required": "Korekta wymaga powodu: napisz, dlaczego ilość się zmienia.",
   "quantity_not_negative": "Ilość na stanie nie może być ujemna.",
-  "unit_not_found": "W tej przestrzeni nie ma jednostki o symbolu '{unit}'. Użyj symbolu z katalogu jednostek, np. g, kg, ml, l albo pcs."
+  "unit_not_found": "W tej przestrzeni nie ma jednostki o symbolu '{unit}'. Użyj symbolu z katalogu jednostek, np. g, kg, ml, l albo pcs.",
+  "allowed_host_invalid": "Dozwolony host w wierszu {line}, '{value}', nie jest nazwą hosta. Wpisz samą nazwę tak, jak niesie ją nagłówek Host, na przykład magazyn.example.com.",
+  "allowed_origin_invalid": "Dozwolony adres strony w wierszu {line}, '{value}', nie jest adresem strony. Wpisz protokół i host, na przykład https://example.com, bez ścieżki."
 }
