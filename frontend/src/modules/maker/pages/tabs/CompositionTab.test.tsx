@@ -345,6 +345,13 @@ describe("CompositionTab yield editing", () => {
   });
 });
 
+/** Picks the ingredient and, as nothing presets it, the line's unit. */
+function pickIngredient() {
+  fireEvent.click(screen.getByRole("button", { name: "pick-ingredient" }));
+  fireEvent.click(screen.getByRole("button", { name: /^(Unit|Jednostka)/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Kilogram/ }));
+}
+
 describe("CompositionTab ingredients", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -368,7 +375,7 @@ describe("CompositionTab ingredients", () => {
 
   it("adds an ingredient to this recipe, not to the product's default one", () => {
     renderTab();
-    fireEvent.click(screen.getByRole("button", { name: "pick-ingredient" }));
+    pickIngredient();
     fireEvent.change(screen.getByTestId("maker-composition-qty-input"), {
       target: { value: "1.5" },
     });
@@ -393,7 +400,7 @@ describe("CompositionTab ingredients", () => {
 
   it("sends yield loss and notes from the More section", () => {
     renderTab();
-    fireEvent.click(screen.getByRole("button", { name: "pick-ingredient" }));
+    pickIngredient();
     fireEvent.click(screen.getByTestId("maker-composition-more-toggle"));
     fireEvent.change(screen.getByTestId("maker-composition-yield-input"), {
       target: { value: "12" },
@@ -423,7 +430,7 @@ describe("CompositionTab ingredients", () => {
     renderTab();
     expect(screen.getByTestId("maker-composition-add-line")).toBeDisabled();
 
-    fireEvent.click(screen.getByRole("button", { name: "pick-ingredient" }));
+    pickIngredient();
     expect(screen.getByTestId("maker-composition-add-line")).toBeEnabled();
 
     fireEvent.change(screen.getByTestId("maker-composition-qty-input"), {
@@ -480,7 +487,7 @@ describe("CompositionTab ingredients", () => {
   it("takes a new line's quantity with the reader's decimal mark", async () => {
     await withLanguage("pl", () => {
       renderTab();
-      fireEvent.click(screen.getByRole("button", { name: "pick-ingredient" }));
+      pickIngredient();
       fireEvent.change(screen.getByTestId("maker-composition-qty-input"), {
         target: { value: "1,5" },
       });
@@ -794,6 +801,8 @@ describe("CompositionTab explains itself", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     drafts.items = [];
+    // Only a recipe with a sub-assembly is offered the nested view.
+    withRecipe.ids = [];
     // These hints sit inside the manager's editing affordances, so the
     // account that can edit is the one that reads them.
     signInWith(["maker:read", "maker:write", "maker:manage"]);
@@ -832,7 +841,8 @@ describe("CompositionTab explains itself", () => {
     expect(screen.queryByTestId("maker-composition-tree-toggle")).toBeNull();
   });
 
-  /** The sentence was already written — as a comment nobody on screen reads. */
+  /** The hint says how recipes nest and how a line is re-parented, and when
+   *  opening the view is worth it — not a list of gestures to find out. */
   it("says when the nested view is worth opening", () => {
     withRecipe.ids = ["tpl-oats"];
     renderTab({ lines: [line] });
@@ -840,8 +850,13 @@ describe("CompositionTab explains itself", () => {
       screen.getByTestId("maker-composition-tree-toggle"),
     );
 
-    expect(screen.getByTestId("maker-composition-tree-hint")).toHaveTextContent(
-      /nested inside another/i,
+    const hint = screen.getByTestId("maker-composition-tree-hint");
+    expect(hint).toHaveTextContent(/a recipe can be nested inside another/i);
+    expect(hint).toHaveTextContent(
+      /dragging one onto another moves it into that ingredient's recipe/i,
+    );
+    expect(hint).toHaveTextContent(
+      /worth opening only when an ingredient has a recipe of its own/i,
     );
   });
 

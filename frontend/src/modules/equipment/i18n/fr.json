@@ -498,7 +498,7 @@
       "labelCode": "Choisissez le code de l'autocollant QR imprimé ou générez-en un nouveau pour le lier à cet actif."
     },
     "labels": {
-      "noLabel": "Aucune étiquette attribuée",
+      "noLabel": "Choisir une étiquette libre",
       "generateNew": "Générer une nouvelle étiquette",
       "searchPool": "Rechercher des étiquettes…",
       "emptyPool": "Aucune étiquette libre dans le pool",

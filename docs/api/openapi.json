@@ -20653,7 +20653,7 @@
           "Label Printing"
         ],
         "summary": "Product Labels Png",
-        "description": "The products' barcode labels as one PNG, side by side.\n\nA product with no code to print is left out; ``X-Labels-Without-Code``\nsays how many were, so the screen can say so.",
+        "description": "The products' barcode labels as one PNG, side by side.\n\nA product with no code to print is left out; ``X-Labels-Without-Code``\nsays how many were and ``X-Labels-Without-Code-Names`` which, so the\nscreen can say so.",
         "operationId": "product_labels_png_api_v1_printing_product_labels_png_post",
         "requestBody": {
           "content": {

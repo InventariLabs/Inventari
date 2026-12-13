@@ -62,17 +62,11 @@ export default function ApiKeysPage() {
       subtitle: t("subtitle"),
       actions: canWrite ? (
         <div className="ml-auto">
-          {/* On a phone the label is hidden and only the icon remains, so
-              the button carries the name itself — otherwise the one way to
-              issue a key there is nameless to a screen reader. */}
           <Button
             leftIcon={<Plus size={16} />}
             onClick={() => setModal({ type: "create" })}
-            className="shrink-0"
-            aria-label={t("generateKey")}
-            title={t("generateKey")}
           >
-            <span className="hidden sm:inline">{t("generateKey")}</span>
+            {t("generateKey")}
           </Button>
         </div>
       ) : undefined,

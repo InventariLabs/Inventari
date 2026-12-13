@@ -55,6 +55,18 @@ class TestMealPlanCRUD:
         assert data['default_servings'] == 2
         assert data['entries'] == []
 
+    def test_two_unnamed_plans_for_the_same_days_get_different_names(
+        self, client: TestClient, auth_headers: dict[str, str]
+    ) -> None:
+        """A picker lists plans by name and dates, so the default names differ."""
+        payload = _plan_payload(name=None)
+        names = [
+            client.post(PLAN_URL, json=payload, headers=auth_headers).json()['name']
+            for _ in range(3)
+        ]
+
+        assert names == [names[0], f'{names[0]} (2)', f'{names[0]} (3)']
+
     def test_create_plan_exceeds_14_days_returns_400(
         self, client: TestClient, auth_headers: dict[str, str]
     ) -> None:
@@ -488,6 +500,25 @@ class TestMealPlanEntries:
             (today.isoformat(), 'LUNCH'),
             ((today + timedelta(days=1)).isoformat(), 'DINNER'),
         }
+
+    def test_two_copies_to_the_same_days_get_different_names(
+        self, client: TestClient, auth_headers: dict[str, str]
+    ) -> None:
+        plan_id, _ = self._create_plan_and_recipe(client, auth_headers)
+        start = date.today() + timedelta(days=7)
+        payload = {
+            'start_date': start.isoformat(),
+            'end_date': (start + timedelta(days=6)).isoformat(),
+        }
+
+        first, second = (
+            client.post(
+                f'{PLAN_URL}/{plan_id}/copy-to', json=payload, headers=auth_headers
+            ).json()['plan']['name']
+            for _ in range(2)
+        )
+
+        assert second == f'{first} (2)'
 
     def test_copy_plan_skips_out_of_range_entries(
         self, client: TestClient, auth_headers: dict[str, str]

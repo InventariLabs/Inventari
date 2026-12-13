@@ -896,6 +896,68 @@ describe("DocumentDetailPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows every stock-take difference, including those the history row leaves to the count", async () => {
+    // The history row names the first two products and counts the rest. The
+    // document it links to is where the reader sees every difference, so a
+    // three-line count must not hide the third product's number there.
+    showDocument(
+      buildDocument({
+        type: "ADJUSTMENT",
+        number: "ADJ/2026/001",
+        status: "COMPLETED",
+        stock_already_applied: true,
+        lines: [
+          documentLine({
+            id: "line-1",
+            document_id: "doc-1",
+            name: "Packing tape",
+            quantity: "-1",
+            expected_quantity: "-1",
+            done_quantity: "-1",
+            uom: { id: "u1", symbol: "pcs", name: "Piece", rounding: "1" },
+            line_number: 1,
+          }),
+          documentLine({
+            id: "line-2",
+            document_id: "doc-1",
+            name: "Coffee beans",
+            quantity: "-28",
+            expected_quantity: "-28",
+            done_quantity: "-28",
+            uom: { id: "u2", symbol: "g", name: "Gram", rounding: "0.001" },
+            line_number: 2,
+          }),
+          documentLine({
+            id: "line-3",
+            document_id: "doc-1",
+            name: "Stretch film",
+            quantity: "3",
+            expected_quantity: "3",
+            done_quantity: "3",
+            uom: { id: "u3", symbol: "pcs", name: "Piece", rounding: "1" },
+            line_number: 3,
+          }),
+        ],
+      }),
+    );
+
+    await renderWithRoute();
+
+    const linesTable = screen.getByRole("table");
+    const rowFor = (name: string) =>
+      within(linesTable).getByText(name).closest("tr") as HTMLTableRowElement;
+    const quantityOf = (name: string) => rowFor(name).cells[2];
+    const unitOf = (name: string) => rowFor(name).cells[3];
+
+    expect(quantityOf("Packing tape")).toHaveTextContent("-1");
+    expect(quantityOf("Coffee beans")).toHaveTextContent("-28");
+    expect(unitOf("Coffee beans")).toHaveTextContent("g");
+    expect(quantityOf("Stretch film")).toHaveTextContent("3");
+    // The phone cards carry the same three lines and their differences.
+    expect(screen.getAllByText("Coffee beans")).toHaveLength(2);
+    expect(screen.getAllByText("-28")).toHaveLength(2);
+  });
+
   it("names the kind under a number, and not again under a draft's name", async () => {
     showDocument(buildDocument());
     const { view } = await renderWithRoute();

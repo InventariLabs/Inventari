@@ -233,6 +233,7 @@
       "qty": "Qtd. consumida",
       "unitCost": "Preço",
       "lineCost": "Custo",
+      "otherCosts": "Mão de obra e custos fixos",
       "unknownLocation": "Local desconhecido",
       "qtyLabel": "Qtd. por lote",
       "yieldLabel": "Perda de rendimento %",
@@ -240,7 +241,7 @@
       "saveFailed": "Não foi possível atualizar a linha",
       "shortLabel": "faltam",
       "unmeasurableShort": "faltam — as unidades não podem ser comparadas com o estoque",
-      "shortfall": "{{quantity}} fora dos registros — pendente de contagem",
+      "shortfall": "{{quantity}} usados a mais do que havia no estoque — conte para corrigir o estoque",
       "estimated": "previsto {{amount}}",
       "priceEffect": "do preço {{amount}}",
       "qtyEffect": "da quantidade {{amount}}"
@@ -289,6 +290,12 @@
       "editReferencePrice": "Editar preço de venda",
       "referencePriceSaved": "Preço de venda salvo",
       "referencePriceSaveFailed": "Não foi possível salvar o preço de venda",
+      "shopPrice": "Preço na loja",
+      "editShopPrice": "Editar o preço na loja",
+      "shopPriceSaved": "Preço na loja salvo",
+      "shopPriceSaveFailed": "Não foi possível salvar o preço na loja",
+      "salePriceHint": "Por quanto você vende 1 {{unit}} — a margem é calculada a partir desse valor.",
+      "shopPriceHint": "Quanto custa 1 {{unit}} na loja. A economia é calculada a partir dele.",
       "kind": {
         "LABOR": "Mão de obra",
         "PACKAGING": "Embalagem",
@@ -371,7 +378,7 @@
     "adding": "Adicionando…",
     "childPlaceholder": "Buscar ingrediente…",
     "treeToggle": "Listas dentro de listas",
-    "treeHint": "Mostra uma lista dentro de outra e permite mover um ingrediente para baixo de outro. Só é útil quando um ingrediente tem lista própria.",
+    "treeHint": "Uma lista de materiais pode estar aninhada dentro de outra. Esta vista mostra o que vai nos ingredientes feitos com a própria lista de materiais, e arrastar um ingrediente para cima de outro o move para a lista desse ingrediente. Só é útil quando um ingrediente tem uma lista de materiais própria.",
     "childClear": "Limpar",
     "unitMustBeConvertible": "Com {{unit}} só combinam as unidades oferecidas."
   },
@@ -521,7 +528,9 @@
     "estimateCostIncomplete_other": "{{count}} ingredientes desta estimativa estão sem custo de compra registrado.",
     "unitCostOverproduced": "O último lote rendeu mais do que o previsto; este custo está distribuído por uma quantidade a que os ingredientes não chegaram.",
     "unitCostMissingPrices_one": "Sem preço para 1 ingrediente",
-    "unitCostMissingPrices_other": "Sem preço para {{count}} ingredientes"
+    "unitCostMissingPrices_other": "Sem preço para {{count}} ingredientes",
+    "unitCostMissingStockPrices_one": "Estoque usado sem preço em 1 ingrediente",
+    "unitCostMissingStockPrices_other": "Estoque usado sem preço em {{count}} ingredientes"
   },
   "settings": {
     "title": "Configurações de produção",

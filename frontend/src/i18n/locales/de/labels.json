@@ -33,6 +33,7 @@
     "noLabels": "Noch keine Etiketten",
     "scans": "Etikettenscans",
     "noLabelsSubtitle": "Erzeugen Sie Etiketten, um Ihre Produkte, Geräte und Lagerorte zu kennzeichnen.",
+    "noLabelsReadOnlySubtitle": "Etiketten kennzeichnen Produkte, Geräte und Lagerorte.",
     "generateFirst": "Erste Etiketten erzeugen",
     "itemInUse": "Produkt in Verwendung",
     "purposeInUse": "{{purpose}} in Verwendung",
@@ -179,8 +180,8 @@
     "title": "Produktetiketten",
     "details": "Charge und Ablaufdatum",
     "noDetails": "Die gewählten Produkte haben weder Charge noch Ablaufdatum, es gibt also nichts hinzuzufügen.",
-    "withoutCode_one": "{{count}} der gewählten Produkte hat keinen Code und wird ausgelassen. Erzeugen Sie einen im Produktformular.",
-    "withoutCode_other": "{{count}} der gewählten Produkte haben keinen Code und werden ausgelassen. Erzeugen Sie einen im Produktformular.",
+    "withoutCode_one": "{{count}} der gewählten Produkte hat keinen Code und wird ausgelassen: {{names}}. Erzeugen Sie einen im Produktformular.",
+    "withoutCode_other": "{{count}} der gewählten Produkte haben keinen Code und werden ausgelassen: {{names}}. Erzeugen Sie einen im Produktformular.",
     "previewAlt": "Vorschau der Produktetiketten"
   },
   "batchLabel": {
@@ -202,6 +203,7 @@
   "openScanActions": "Scan-Aktionen öffnen",
   "scanNotFound": "Etikett nicht gefunden",
   "scanNotFoundDesc": "Kein Etikett passt zu diesem Code. Versuchen Sie einen anderen Code oder erstellen Sie ein neues Etikett.",
+  "scanNotFoundReadOnlyDesc": "Kein Etikett passt zu diesem Code. Versuchen Sie einen anderen Code.",
   "statusAssigned": "Zugewiesen",
   "statusUnassigned": "Nicht zugewiesen",
   "viewPool": "Etikettenpool anzeigen",

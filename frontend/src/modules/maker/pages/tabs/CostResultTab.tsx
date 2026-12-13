@@ -12,8 +12,11 @@ import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { formatMoney, formatUnitPrice } from "@/utils/formatters";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { useBomCostEstimate } from "@/modules/maker/hooks/useBom";
-import { useUpdateMakerRecipe } from "@/modules/maker/hooks/useRecipes";
-import { useResultTerms } from "@/modules/maker/hooks/useResultTerms";
+import {
+  useMakerSettings,
+  useUpdateMakerRecipe,
+} from "@/modules/maker/hooks/useRecipes";
+import { resultTerms } from "@/modules/maker/hooks/useResultTerms";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
 import { BreakdownPieChart } from "@/modules/maker/components/BreakdownPieChart";
 import { CostLinesEditor } from "@/modules/maker/components/CostLinesEditor";
@@ -68,6 +71,29 @@ function unitCostOf(
   return Number(breakdown.total_cost) / planned;
 }
 
+/**
+ * What the recipe's typed price is called. The organization's reference
+ * direction decides what it is — what one unit sells for (margin) or what it
+ * costs in a shop (savings) — and the card asks for that by name.
+ */
+function priceWords(t: TFunction<"maker">, direction: string | undefined) {
+  return direction === "SAVINGS"
+    ? {
+        label: t("detail.cost.shopPrice"),
+        edit: t("detail.cost.editShopPrice"),
+        saved: t("detail.cost.shopPriceSaved"),
+        failed: t("detail.cost.shopPriceSaveFailed"),
+        hint: (unit: string) => t("detail.cost.shopPriceHint", { unit }),
+      }
+    : {
+        label: t("detail.cost.referencePrice"),
+        edit: t("detail.cost.editReferencePrice"),
+        saved: t("detail.cost.referencePriceSaved"),
+        failed: t("detail.cost.referencePriceSaveFailed"),
+        hint: (unit: string) => t("detail.cost.salePriceHint", { unit }),
+      };
+}
+
 export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
   // The reference price is a field on the recipe, so saving it is
   // `maker:write` — not the `maker:manage` the page above asks about, which
@@ -93,7 +119,9 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
     recipeId: recipe.id,
     qty: recipe.batch_yield_qty,
   });
-  const resultTerm = useResultTerms();
+  const direction = useMakerSettings().data?.reference_direction;
+  const resultTerm = resultTerms(t, direction);
+  const priceWord = priceWords(t, direction);
   const updateRecipe = useUpdateMakerRecipe();
 
   const [refPriceDraft, setRefPriceDraft] = useState<string | null>(null);
@@ -110,6 +138,9 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
   // again is how this tab and the recipe card came to disagree. The divisor
   // is what a run plans at, the same figure the new-batch sheet plans.
   const plannedYield = plannedYieldQty(recipe.batch_yield_qty);
+  const yieldUnit =
+    unitLabel(t, recipe.batch_yield_uom_symbol) ||
+    t("create.needs.unitFallback");
   const unitCost = unitCostOf(
     breakdown,
     priced,
@@ -138,16 +169,9 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
         data: { reference_price: value },
       });
       setRefPriceDraft(null);
-      toast.success(t("detail.cost.referencePriceSaved"));
+      toast.success(priceWord.saved);
     } catch (err) {
-      toast.error(
-        extractApiError(
-          err,
-          t("detail.cost.referencePriceSaveFailed", {
-            defaultValue: "Failed to save reference price",
-          }),
-        ),
-      );
+      toast.error(extractApiError(err, priceWord.failed));
     }
   }
 
@@ -181,9 +205,7 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
               unit. The caption names that unit and the {{qty}} it is per. */}
           <p className="text-xs text-on-muted mt-0.5">
             {t("detail.cost.perYieldUnit", {
-              unit:
-                unitLabel(t, recipe.batch_yield_uom_symbol) ||
-                t("create.needs.unitFallback"),
+              unit: yieldUnit,
               qty: formatQuantityLocalized(
                 t,
                 plannedYield,
@@ -215,7 +237,7 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
         <Card className="p-4">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs text-on-muted uppercase tracking-widest font-medium">
-              {t("detail.cost.referencePrice")}
+              {priceWord.label}
             </p>
             {refPriceDraft === null ? (
               canWrite && (
@@ -223,7 +245,7 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
                   size="sm"
                   variant="ghost"
                   onClick={() => setRefPriceDraft(recipe.reference_price ?? "")}
-                  aria-label={t("detail.cost.editReferencePrice")}
+                  aria-label={priceWord.edit}
                   data-testid="maker-ref-price-edit"
                 >
                   <Pencil size={14} />
@@ -239,7 +261,8 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
                   value={refPriceDraft}
                   onChange={(e) => setRefPriceDraft(e.target.value)}
                   className="h-8 text-sm"
-                  aria-label={t("detail.cost.referencePrice")}
+                  aria-label={priceWord.label}
+                  aria-describedby="maker-ref-price-hint"
                   data-testid="maker-ref-price-input"
                 />
                 <Button
@@ -269,6 +292,9 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
                 // grosz: 0.001 a gram is a price, not 0.00.
                 formatUnitPrice(recipe.reference_price, currency, i18n.language)
               : "—"}
+          </p>
+          <p id="maker-ref-price-hint" className="text-xs text-on-muted mt-0.5">
+            {priceWord.hint(yieldUnit)}
           </p>
           {result !== null && (
             <p

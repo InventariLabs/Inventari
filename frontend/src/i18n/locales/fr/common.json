@@ -691,6 +691,9 @@
         "shelf_life_days_after": "Durée de conservation après (jours)",
         "typed_unit_price_before": "Prix saisi avant",
         "typed_unit_price_after": "Prix saisi après",
+        "quantity_unit": "Unité",
+        "price_unit": "Prix par",
+        "price_currency": "Devise du prix",
         "done_on": "Fait le",
         "make_fresh": "Toujours fabriquer frais",
         "material_cost": "Coût des matières prélevées",
@@ -1266,7 +1269,7 @@
     "deactivateConfirmTitle": "Désactiver {{name}} ?",
     "declaredPrefix": "déclaré :",
     "degraded": "Limité",
-    "degradedHint": "Fonctionne sans quelque chose dont il a besoin : une partie reste indisponible tant que ce n'est pas configuré.",
+    "degradedHint": "Une partie de ce module n’a pas démarré : tout ne fonctionne donc pas. La raison figure dans le journal du serveur.",
     "filterActive": "Actif",
     "filterAll": "Tous",
     "filterAvailable": "Disponible",
@@ -1371,7 +1374,7 @@
     "sessionEndedReadUnsaved": "Votre session a pris fin, donc ce que vous avez saisi sur cet écran n'a pas été conservé. Reconnectez-vous et recommencez.",
     "imageFormatUnsupported": "Ce format d'image n'est pas pris en charge. Utilisez une image JPG, PNG, GIF ou WebP.",
     "modulesUnavailableTitle": "La liste des modules n'a pas pu être lue",
-    "modulesUnavailableBody": "La liste des modules activés de votre organisation n'a pas pu être lue, les espaces de travail ne peuvent donc pas être nommés. Rien n'est perdu — réessayez dans un instant ; si l'erreur persiste, prévenez l'administrateur de cette installation.",
+    "modulesUnavailableBody": "Les modules de votre organisation ne peuvent donc pas être affichés pour le moment. Rien n'est perdu — réessayez dans un instant ; si l'erreur persiste, prévenez l'administrateur de cette installation.",
     "modulesNotLoadedTitle": "Une partie de l'application ne s'est pas chargée",
     "modulesNotLoadedBody": "Un module utilisé par votre organisation n'a pas pu être chargé, ce qui arrive souvent juste après une mise à jour. Rien n'est perdu — rechargez la page ; si l'erreur persiste, prévenez l'administrateur de cette installation."
   },
@@ -1589,7 +1592,8 @@
     "unit": "Unité achetée",
     "rate": "= {{price}} / {{unit}}",
     "perUnit": "{{price}} / {{unit}}",
-    "amountInvalid": "Saisissez une quantité supérieure à zéro"
+    "amountInvalid": "Saisissez une quantité supérieure à zéro",
+    "chooseUnit": "Choisissez l'unité de la quantité."
   },
   "shoppingOverlap": {
     "toast": "Déjà sur une autre liste ouverte : {{where}}",

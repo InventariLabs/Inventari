@@ -349,18 +349,20 @@ function ItemTableRowBase({
 
   return (
     <tr data-testid="item-row" className="group">
-      {/* Checkbox */}
-      <td className={cell}>
-        <Checkbox
-          checked={isSelected}
-          onChange={() => onToggleSelect(item.id)}
-          className="w-4 h-4 text-accent-600 focus:ring-accent-500"
-          aria-label={t("items:actions.select", {
-            defaultValue: "Select {{name}}",
-            name: item.name,
-          })}
-        />
-      </td>
+      {/* Selecting leads to the bulk actions, and all of them write. */}
+      {canWrite && (
+        <td className={cell}>
+          <Checkbox
+            checked={isSelected}
+            onChange={() => onToggleSelect(item.id)}
+            className="w-4 h-4 text-accent-600 focus:ring-accent-500"
+            aria-label={t("items:actions.select", {
+              defaultValue: "Select {{name}}",
+              name: item.name,
+            })}
+          />
+        </td>
+      )}
 
       {/* Product Info — the row's primary target is a real button, so the
           product is reachable by keyboard. Its accessible name is computed

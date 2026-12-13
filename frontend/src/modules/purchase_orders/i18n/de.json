@@ -10,7 +10,10 @@
     "templates": "Vorlagen",
     "settings": "Einstellungen",
     "pricelist": "Lieferantenpreise",
-    "reorderRules": "Nachbestellregeln"
+    "reorderRules": "Nachbestellregeln",
+    "purchaseOrdersShort": "Bestellungen",
+    "pricelistShort": "Lieferantenpreise",
+    "reorderRulesShort": "Nachbestellregeln"
   },
   "createOrder": "Bestellung erstellen",
   "guardName": "Das Bestellformular",

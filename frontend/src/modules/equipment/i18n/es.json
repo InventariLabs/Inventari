@@ -498,7 +498,7 @@
       "labelCode": "Elija el código de la etiqueta QR impresa o genere uno nuevo para vincularlo a este activo."
     },
     "labels": {
-      "noLabel": "Sin etiqueta asignada",
+      "noLabel": "Elegir una etiqueta libre",
       "generateNew": "Generar nueva etiqueta",
       "searchPool": "Buscar etiquetas…",
       "emptyPool": "Sin etiquetas libres en el grupo",

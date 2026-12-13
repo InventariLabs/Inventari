@@ -470,6 +470,38 @@ describe("LabelPoolPage", () => {
     await waitFor(() => expect(deleted).toEqual(["1"]));
   });
 
+  it("keeps the question open, with the reason, when the delete is refused", async () => {
+    server.use(
+      http.delete("/api/v1/labels/pool/:id", () =>
+        HttpResponse.json(
+          { detail: { code: "X", message: "This label is in use." } },
+          { status: 409 },
+        ),
+      ),
+    );
+    render(
+      <PageHeaderContext.Provider
+        value={{ data: {}, setHeader: mockSetHeader }}
+      >
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter>
+            <LabelPoolPage />
+          </MemoryRouter>
+        </QueryClientProvider>
+      </PageHeaderContext.Provider>,
+    );
+
+    fireEvent.click((await screen.findAllByTestId("label-delete-btn"))[0]);
+    const question = await screen.findByRole("alertdialog");
+    fireEvent.click(within(question).getByRole("button", { name: "Delete" }));
+
+    expect(await within(question).findByRole("alert")).toHaveTextContent(
+      "This label is in use.",
+    );
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
   it("gives every icon button a name that says which label it acts on", async () => {
     // Fifty trash icons with no accessible name at all, and a header checkbox
     // that the products list calls "Select all" and this one called nothing.
@@ -682,6 +714,21 @@ describe("LabelPoolPage", () => {
         expect(last?.get("offset")).toBe("0");
       });
       expect(screen.queryByText("No labels with this status")).toBeNull();
+    });
+
+    it("does not tell a read-only account to generate labels", async () => {
+      useAuthStore.setState((s) => ({
+        user: s.user && { ...s.user, permissions: ["items:read"] },
+      }));
+      servePool(0, []);
+      renderPage();
+
+      expect(
+        await screen.findByText(
+          "Labels mark products, equipment and locations.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/generate/i)).toBeNull();
     });
 
     it("opens the generate form from the empty pool's own entry", async () => {

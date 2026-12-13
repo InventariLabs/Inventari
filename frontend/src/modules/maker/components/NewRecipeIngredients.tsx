@@ -73,10 +73,9 @@ export function NewRecipeIngredients({
             return;
           }
           setDuplicateId(null);
-          onChange([
-            ...rows,
-            { product, qty: "", uomId: product.uom_id ?? "" },
-          ]);
+          // The unit starts empty: preset to the stock unit, a "400" meant
+          // as grams is saved as 400 packs or kilograms.
+          onChange([...rows, { product, qty: "", uomId: "" }]);
         }}
       />
       {duplicate && (

@@ -377,8 +377,8 @@
     "confirm_unretire": "Przywrócić zasób?",
     "confirm_unretire_msg": "Nowy status: {{status}}.",
     "confirm_unretire_action": "Zmień status",
-    "cannot_maintain_deployed": "Nie można ustawić konserwacji — najpierw przyjmij zasób",
-    "cannot_maintain_deployed_holder": "Nie można ustawić konserwacji — najpierw zwróć zasób",
+    "cannot_maintain_deployed": "Nie można ustawić statusu „W serwisie” — najpierw przyjmij zasób",
+    "cannot_maintain_deployed_holder": "Nie można ustawić statusu „W serwisie” — najpierw zwróć zasób",
     "confirm_purge": "Trwale usunąć ten zasób?",
     "confirm_purge_named": "Trwale usunąć {{name}}?",
     "confirm_purge_msg": "Ta operacja jest nieodwracalna. Wszystkie dane zostaną trwale usunięte.",
@@ -539,7 +539,7 @@
       "labelCode": "Wybierz kod z wydrukowanej naklejki QR albo wygeneruj nowy, aby powiązać go z tym zasobem."
     },
     "labels": {
-      "noLabel": "Brak przypisanej etykiety",
+      "noLabel": "Wybierz wolną etykietę",
       "generateNew": "Wygeneruj nową etykietę",
       "searchPool": "Szukaj etykiet…",
       "emptyPool": "Brak wolnych etykiet w puli",

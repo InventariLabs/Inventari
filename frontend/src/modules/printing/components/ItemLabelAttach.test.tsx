@@ -52,7 +52,7 @@ describe("AttachLabelToExistingItemSheet — a product page, a free label", () =
 
     expect(screen.getByRole("button", { name: "Attach label" })).toBeDisabled();
 
-    fireEvent.click(screen.getByText("No label assigned"));
+    fireEvent.click(screen.getByText("Choose a free label"));
     fireEvent.click(await screen.findByText("STM-0007"));
     fireEvent.click(screen.getByRole("button", { name: "Attach label" }));
 
@@ -118,7 +118,7 @@ describe("ItemLabelAttachSlot — the product page's door", () => {
     wrap(<ItemLabelAttachSlot data={{ item }} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Attach a label" }));
-    fireEvent.click(await screen.findByText("No label assigned"));
+    fireEvent.click(await screen.findByText("Choose a free label"));
     fireEvent.click(await screen.findByText("STM-0007"));
     fireEvent.click(screen.getByRole("button", { name: "Attach label" }));
 

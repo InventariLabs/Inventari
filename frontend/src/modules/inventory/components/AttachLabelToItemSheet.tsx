@@ -131,13 +131,13 @@ export function AttachLabelToItemSheet({
                   <Button
                     variant="ghost"
                     size="content"
-                    className="w-full justify-start gap-3 py-2 text-left"
+                    className="w-full justify-start gap-3 py-2 text-left whitespace-normal"
                     disabled={assign.isPending}
                     onClick={() => attach(item.id, item.name)}
                   >
                     <Package size={16} className="text-on-muted shrink-0" />
-                    <span className="flex min-w-0 flex-col items-start">
-                      <span className="truncate">{item.name}</span>
+                    <span className="row-name flex flex-col items-start">
+                      <span>{item.name}</span>
                       <span className="text-sm text-on-secondary">
                         {text}
                         {twin && (
