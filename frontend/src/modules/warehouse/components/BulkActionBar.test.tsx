@@ -51,6 +51,18 @@ describe("BulkActionBar", () => {
     }
   });
 
+  it("keeps the clear button on the count's line", () => {
+    renderBar();
+    expect(
+      screen.getByRole("button", { name: "bulk.clear" }).parentElement,
+    ).toHaveTextContent("bulk.selectedCount:3");
+    expect(
+      screen.getByRole("button", { name: "bulk.clear" }).parentElement,
+    ).not.toContainElement(
+      screen.getByRole("button", { name: "bulk.exportCsv" }),
+    );
+  });
+
   it("never reads 'Print 0' when only drafts are ticked", () => {
     renderBar({ printableCount: 0 });
     const print = screen.getByRole("button", { name: "Print as one PDF" });
