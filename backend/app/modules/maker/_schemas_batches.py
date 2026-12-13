@@ -91,6 +91,9 @@ class IngredientBatchPlan(BaseModel):
     template_name: str | None = None
     uom_symbol: str | None = None
     needed: Decimal
+    #: The order the ingredient's stock leaves in, as its product card sets
+    #: it — FIFO or FEFO. ``plan`` is drawn in this order.
+    removal_strategy: str
     plan: list[IngredientBatchDraw] = Field(default_factory=list)
     batches: list[IngredientBatchOption] = Field(default_factory=list)
 

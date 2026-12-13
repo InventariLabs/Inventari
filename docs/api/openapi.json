@@ -66049,6 +66049,10 @@
             "type": "string",
             "title": "Needed"
           },
+          "removal_strategy": {
+            "type": "string",
+            "title": "Removal Strategy"
+          },
           "plan": {
             "items": {
               "$ref": "#/components/schemas/IngredientBatchDraw"
@@ -66067,7 +66071,8 @@
         "type": "object",
         "required": [
           "template_id",
-          "needed"
+          "needed",
+          "removal_strategy"
         ],
         "title": "IngredientBatchPlan",
         "description": "Which batches an ingredient of the run will be taken from.\n\n``plan`` is the draw the run makes when nobody chooses \u2014 the product's\nremoval order, earliest best-before first under FEFO \u2014 and ``batches``\nevery batch the person may choose instead. Held, recalled and expired\nbatches are in neither. Quantities are in the ingredient's stock unit."

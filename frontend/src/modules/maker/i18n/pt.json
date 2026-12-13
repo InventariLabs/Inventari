@@ -677,7 +677,7 @@
       "holdReason": "Por que está retido?"
     },
     "heading": "Lotes dos ingredientes",
-    "hint": "Cada ingrediente é retirado do lote com a validade mais próxima, a menos que você escolha outro. Escaneie a etiqueta de um lote para escolhê-lo.",
+    "hint": "Cada ingrediente é retirado de um lote segundo a sua própria ordem de saída, salvo se escolher outro. Escaneie a etiqueta de um lote para escolhê-lo.",
     "scanLabel": "Escaneie a etiqueta de um lote",
     "scanPlaceholder": "Código do lote",
     "scanMiss": "Nenhum ingrediente deste lote tem um lote {{code}} de onde retirar.",
@@ -685,7 +685,8 @@
     "noBatch": "sem lote",
     "ingredientLabel": "{{name}} — {{qty}}",
     "chosenShort": "Este lote tem menos livre do que o necessário.",
-    "defaultOrder": "Validade mais próxima primeiro: {{draw}}",
+    "defaultOrderFifo": "Primeiro o recebido há mais tempo: {{draw}}",
+    "defaultOrderFefo": "Validade mais próxima primeiro: {{draw}}",
     "option": "{{batch}} · validade {{date}} · {{qty}} livres",
     "bestBeforeLabel": "Validade",
     "bestBeforeFromShelfLife_one": "Proposta a partir da validade de {{count}} dia do produto.",

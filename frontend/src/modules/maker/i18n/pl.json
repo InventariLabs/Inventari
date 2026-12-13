@@ -756,7 +756,7 @@
   },
   "batches": {
     "heading": "Partie składników",
-    "hint": "Każdy składnik jest pobierany z partii z najbliższą datą „ważne do”, chyba że wybierzesz inną. Zeskanuj etykietę partii, żeby ją wybrać.",
+    "hint": "Każdy składnik jest pobierany z partii według swojej kolejności wydawania, chyba że wybierzesz inną. Zeskanuj etykietę partii, żeby ją wybrać.",
     "scanLabel": "Zeskanuj etykietę partii",
     "scanPlaceholder": "Kod partii",
     "scanMiss": "Żaden składnik tej produkcji nie ma partii {{code}}, z której można pobrać.",
@@ -764,7 +764,8 @@
     "noBatch": "bez partii",
     "ingredientLabel": "{{name}} — {{qty}}",
     "chosenShort": "Ta partia ma mniej wolnego zapasu, niż potrzeba.",
-    "defaultOrder": "Najpierw to, co ważne najkrócej: {{draw}}",
+    "defaultOrderFifo": "Najpierw najwcześniej przyjęte: {{draw}}",
+    "defaultOrderFefo": "Najpierw to, co ważne najkrócej: {{draw}}",
     "option": "{{batch}} · ważne do {{date}} · wolne {{qty}}",
     "bestBeforeLabel": "Ważne do",
     "bestBeforeFromShelfLife_one": "Zaproponowane z okresu przydatności produktu: {{count}} dzień.",
