@@ -263,7 +263,7 @@ function CapabilitiesLine({ capabilities }: { capabilities?: string[] }) {
     .map((c) => (c in CAPABILITY_LABELS ? t(CAPABILITY_LABELS[c]) : c))
     .join(", ");
   return (
-    <p className="text-[10px] text-on-secondary mt-0.5 truncate">
+    <p className="text-[10px] text-on-secondary mt-0.5 break-words">
       {t("appStore.capabilities", { list })}
     </p>
   );
@@ -338,7 +338,7 @@ export default function ModuleStoreCard({
             hasOverrides={hasOverrides}
           />
 
-          <p className="text-on-secondary text-xs mt-1 leading-snug line-clamp-2">
+          <p className="text-on-secondary text-xs mt-1 leading-snug">
             {t(`modules.${module.name}.description`, {
               ns: "modules",
               defaultValue: module.description,

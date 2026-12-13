@@ -435,6 +435,7 @@
     "documents": "Documentos",
     "approvalsQueue": "Para aprobar",
     "scan": "Escanear doc.",
+    "scanShort": "Documento",
     "history": "Historial",
     "start": "Inicio",
     "board": "Tablero",
@@ -644,7 +645,8 @@
     "executionSummaryDetailed": "Líneas {{doneLines}}/{{totalLines}} · Cantidad {{doneUnits}}/{{plannedUnits}}",
     "executionSummaryDetailedPerUnit": "Líneas {{doneLines}}/{{totalLines}} · Cantidad {{progress}}",
     "backToList": "Volver a la lista",
-    "plannedReceiving": "→ {{location}} · zona de recepción, ubicar más tarde"
+    "plannedReceiving": "→ {{location}} · zona de recepción, ubicar más tarde",
+    "approvalCheckFailed": "No se pudo comprobar si este documento necesita aprobación."
   },
   "value": {
     "unpricedLines": "Las líneas sin precio no tienen valor y esas existencias no tienen coste registrado.",
@@ -1352,7 +1354,7 @@
       "title": "Entrega de {{partner}}",
       "progress_one": "{{count}} de {{total}}",
       "progress_other": "{{count}} de {{total}}",
-      "scanPrompt": "Escanea productos en cualquier orden",
+      "scanPrompt": "Escanea cualquier producto",
       "scanLocation": "Escanea la etiqueta de la ubicación",
       "scanned": "Escaneado",
       "ordered": "Pendiente {{quantity}}",
@@ -2266,7 +2268,7 @@
     "errors": {
       "noLines": "Añade al menos una línea.",
       "noProduct": "Cada línea debe indicar un producto del catálogo.",
-      "noQuantity": "Cada línea necesita una cantidad mayor que cero.",
+      "noQuantity": "Cada línea necesita una cantidad mayor que cero. Quita la línea que no haya llegado.",
       "heldAboveReceived": "La mercancía dañada o retenida no puede superar lo que llegó.",
       "heldNeedsPost": "Un borrador no puede conservar mercancía apartada como dañada o retenida. Recibir la entrega ahora, o vaciar esa cantidad.",
       "noWarehouse": "Elige la ubicación de destino.",

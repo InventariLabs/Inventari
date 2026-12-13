@@ -86,4 +86,44 @@ describe("PickingView — the last pick finishes the sheet", () => {
       i18n.t("recipes:picking.session_complete"),
     );
   });
+
+  it("does not call a list with a missing ingredient collected", async () => {
+    const onClose = vi.fn();
+    server.use(
+      http.post("/api/v1/recipes/:id/picking/start", () =>
+        HttpResponse.json({
+          ...start,
+          items_to_pick: [
+            ...start.items_to_pick,
+            {
+              ...start.items_to_pick[0],
+              ingredient_id: "ing-2",
+              name: "Basil",
+              recommended_item_id: null,
+              status: "missing",
+            },
+          ],
+        }),
+      ),
+    );
+    await pickTheLastIngredient(onClose);
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledWith(true, "sess-1"));
+    expect(toast.success).toHaveBeenCalledWith(
+      "Picking finished: 1 of 2 ingredients taken",
+    );
+  });
+
+  it("does not speak of a scan when a tapped row fails", async () => {
+    server.use(
+      http.post("/api/v1/recipes/:id/picking/:sessionId/scan", () =>
+        HttpResponse.json({}, { status: 500 }),
+      ),
+    );
+    await pickTheLastIngredient(vi.fn());
+
+    expect(
+      await screen.findByText("The ingredient could not be taken. Try again."),
+    ).toBeInTheDocument();
+  });
 });

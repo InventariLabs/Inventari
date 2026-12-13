@@ -303,6 +303,11 @@ export default function RolesPage() {
                         <span className="block text-xs text-on-muted truncate mt-0.5">
                           {scopeOf(role)}
                         </span>
+                        <span className="block text-xs text-on-muted mt-0.5">
+                          {t("settings.rbac.membersCount", {
+                            count: role.member_count,
+                          })}
+                        </span>
                       </span>
                       <ChevronRight
                         size={16}

@@ -60,7 +60,7 @@ async function finishOnReceivingSession(page: Page) {
     (await session.getByText(/^LOC-/).first().textContent()) ?? ""
   ).trim();
   const scan = session.getByRole("textbox", {
-    name: /Scan the next product/,
+    name: /Scan any product/,
   });
   await scan.fill(code);
   await scan.press("Enter");

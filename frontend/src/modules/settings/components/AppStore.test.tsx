@@ -341,6 +341,54 @@ describe("AppStore refusals", () => {
   });
 });
 
+describe("AppStore order", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockAuthState.user = { role: "admin", is_superuser: false };
+    vi.spyOn(modulesCtx, "useModules").mockReturnValue({
+      enabledModules: [],
+      isModuleEnabled: () => false,
+      isLoading: false,
+      refreshModules: vi.fn(),
+      focusModule: null,
+      hiddenModules: [],
+    });
+    server.use(
+      http.get("/api/v1/modules/available", () =>
+        HttpResponse.json(
+          onePage(
+            ["maker", "warehouse"].map((name) => ({
+              name,
+              display_name: name,
+              description: "x",
+              icon: "box",
+              category: "business",
+              requires: [],
+              version: "1.0.0",
+              requires_api_key: false,
+            })),
+          ),
+        ),
+      ),
+    );
+  });
+
+  it("lists the modules by the names the reader's language shows", async () => {
+    await withLanguage("pl", async () => {
+      render(<AppStore />, { wrapper: Wrapper });
+      const mt = tFor("modules");
+      const production = await screen.findByText(mt("modules.maker.name"));
+      const warehouse = screen.getByText(mt("modules.warehouse.name"));
+
+      // "Magazyn" comes before "Produkcja", whatever order the server sent.
+      expect(
+        warehouse.compareDocumentPosition(production) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+  });
+});
+
 describe("AppStore taxonomy", () => {
   const t = tFor("common");
 

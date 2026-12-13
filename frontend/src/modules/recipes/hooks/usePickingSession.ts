@@ -20,6 +20,7 @@ const fallback = {
   complete: () => i18n.t("recipes:picking.errors.complete"),
   cancel: () => i18n.t("recipes:picking.errors.cancel"),
   scan: () => i18n.t("recipes:picking.errors.scan"),
+  pick: () => i18n.t("recipes:picking.errors.pick"),
   undo: () => i18n.t("recipes:picking.errors.undo"),
   refresh: () => i18n.t("recipes:picking.errors.refresh"),
 };
@@ -49,7 +50,8 @@ type PickingState =
       scanResult: PickingScanResponse;
       quantity?: string;
     }
-  | { phase: "complete"; sessionId: string }
+  /** `items` is the checklist as it stood when the session closed. */
+  | { phase: "complete"; sessionId: string; items: PickingItem[] }
   | { phase: "cancelled" };
 
 /** Scan outcomes that took nothing off the shelf. */
@@ -108,7 +110,7 @@ function afterLastPick(
   items: PickingItem[],
 ): PickingState {
   return closed
-    ? { phase: "complete", sessionId: session.picking_session_id }
+    ? { phase: "complete", sessionId: session.picking_session_id, items }
     : { phase: "active", session, items };
 }
 
@@ -360,7 +362,10 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
         }
         return result;
       } catch (e: unknown) {
-        setError(extractApiError(e, fallback.scan()));
+        // A tap on a row and a scanned label send the same request; the
+        // reader who tapped scanned nothing.
+        const failed = data.from_checklist ? fallback.pick : fallback.scan;
+        setError(extractApiError(e, failed()));
       } finally {
         setIsLoading(false);
       }
@@ -436,6 +441,7 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
         setState({
           phase: "complete",
           sessionId: session.picking_session_id,
+          items,
         });
       }
     } else {
@@ -504,6 +510,7 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
       setState({
         phase: "complete",
         sessionId: state.session.picking_session_id,
+        items: state.items,
       });
       return true;
     } catch (e: unknown) {

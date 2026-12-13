@@ -224,7 +224,7 @@
     "complete": "Zakończ",
     "cancel": "Anuluj",
     "cancelDocument": "Anuluj dokument",
-    "cancelNeedsManager": "Anulowanie zaakceptowanego dokumentu zwalnia zajęty przez niego stan — poproś kogoś, kto zarządza dokumentami.",
+    "cancelNeedsManager": "Anulowanie potwierdzonego dokumentu zwalnia zajęty przez niego stan — poproś kogoś, kto zarządza dokumentami.",
     "deleteNeedsManager": "Ten szkic może usunąć jego autor albo ktoś, kto zarządza dokumentami — poproś go, jeśli to pomyłka. Dopóki go nie zastosujesz, nie zmienia stanu.",
     "delete": "Usuń",
     "edit": "Edytuj",
@@ -495,6 +495,7 @@
     "documents": "Dokumenty",
     "approvalsQueue": "Do akceptacji",
     "scan": "Skan dokumentu",
+    "scanShort": "Dokument",
     "history": "Historia",
     "start": "Start",
     "board": "Tablica",
@@ -720,7 +721,8 @@
     "executionSummaryDetailed": "Pozycje {{doneLines}}/{{totalLines}} · Ilość {{doneUnits}}/{{plannedUnits}}",
     "executionSummaryDetailedPerUnit": "Pozycje {{doneLines}}/{{totalLines}} · Ilość {{progress}}",
     "backToList": "Wróć do listy",
-    "plannedReceiving": "→ {{location}} · strefa przyjęć, rozłożenie później"
+    "plannedReceiving": "→ {{location}} · strefa przyjęć, rozłożenie później",
+    "approvalCheckFailed": "Nie udało się sprawdzić, czy ten dokument wymaga akceptacji."
   },
   "value": {
     "unpricedLines": "Pozycje bez ceny nie mają wartości ani zapisanego kosztu.",
@@ -1474,7 +1476,7 @@
       "progress_few": "{{count}} z {{total}}",
       "progress_many": "{{count}} z {{total}}",
       "progress_other": "{{count}} z {{total}}",
-      "scanPrompt": "Skanuj produkty w dowolnej kolejności",
+      "scanPrompt": "Skanuj dowolny produkt",
       "scanLocation": "Zeskanuj etykietę miejsca",
       "scanned": "Zeskanowano",
       "ordered": "Pozostało {{quantity}}",
@@ -2442,7 +2444,7 @@
     "errors": {
       "noLines": "Dodaj co najmniej jedną pozycję.",
       "noProduct": "Każda pozycja musi wskazywać produkt z katalogu.",
-      "noQuantity": "Każda pozycja musi mieć ilość większą od zera.",
+      "noQuantity": "Każda pozycja musi mieć ilość większą od zera. Usuń pozycję, która nie dotarła.",
       "heldAboveReceived": "Uszkodzonego lub wstrzymanego towaru nie może być więcej, niż przyjechało.",
       "heldNeedsPost": "Szkic nie zachowa towaru odłożonego jako uszkodzony lub wstrzymany. Przyjmij dostawę teraz albo wyczyść tę ilość.",
       "noWarehouse": "Wybierz miejsce, do którego trafi towar.",

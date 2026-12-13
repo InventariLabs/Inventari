@@ -143,7 +143,7 @@ describe("Switching a workflow on", () => {
     const dialog = await screen.findByRole("alertdialog");
     expect(
       within(dialog).getByText(
-        "From now on, these will wait for approval: documents of type Goods Issue.",
+        "From now on, these will wait for approval: documents of type Delivery.",
       ),
     ).toBeInTheDocument();
     expect(
@@ -180,7 +180,7 @@ describe("Switching a workflow on", () => {
     renderPage();
     expect(
       await screen.findByText(
-        "Off — holds nothing. Once switched on: documents of type Goods Issue",
+        "Off — holds nothing. Once switched on: documents of type Delivery",
       ),
     ).toBeInTheDocument();
 
@@ -223,7 +223,7 @@ describe("Switching a workflow on", () => {
     await user.click(await screen.findByRole("button", { name: /^Activate / }));
     const dialog = await screen.findByRole("alertdialog");
     await within(dialog).findByText(
-      "From now on, these will wait for approval: documents of type Goods Issue.",
+      "From now on, these will wait for approval: documents of type Delivery.",
     );
     await user.click(within(dialog).getByRole("button", { name: "Switch on" }));
 

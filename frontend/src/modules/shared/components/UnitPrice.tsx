@@ -24,11 +24,16 @@ type InputProps = Omit<
   "type" | "value" | "onChange" | "suffix" | "step" | "min"
 >;
 
-/** A figure with at least the places its currency writes: 24.9 as 24.90. */
-function padToCurrency(figure: string, currency: string): string {
+/** A figure with at least the places its currency writes: 24.9 as 24.90.
+ *  `decimalMark` is the one a whole figure takes. */
+function padToCurrency(
+  figure: string,
+  currency: string,
+  decimalMark: string,
+): string {
   const parts = /^(\d+)(?:([.,])(\d*))?$/.exec(figure);
   if (!parts) return figure;
-  const [, whole, mark = ".", fraction = ""] = parts;
+  const [, whole, mark = decimalMark, fraction = ""] = parts;
   let places: number;
   try {
     places = currencyPlaces(currency);
@@ -97,7 +102,10 @@ export function UnitPriceInput({
           : stored;
       const figure =
         type === "text" ? decimalForInput(converted, 6) : converted;
-      return currency ? padToCurrency(figure, currency) : figure;
+      if (!currency) return figure;
+      // A number field reads a dot; a text one the reader's own mark.
+      const mark = type === "text" ? decimalForInput("0.5").charAt(1) : ".";
+      return padToCurrency(figure, currency, mark);
     },
     [base, shown, showsAnother, type, currency],
   );

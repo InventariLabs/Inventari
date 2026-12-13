@@ -69,12 +69,12 @@
       "approversAssigned_other": "{{count}} approvers assigned"
     },
     "docTypes": {
-      "IN": "Goods Receipt",
-      "OUT": "Goods Issue",
-      "INT": "Internal Transfer",
-      "INTERNAL_IN": "Internal Receipt",
-      "INTERNAL_OUT": "Internal Issue",
-      "CORRECTION": "Stock Correction",
+      "IN": "Receipt",
+      "OUT": "Delivery",
+      "INT": "Transfer",
+      "INTERNAL_IN": "Internal receipt",
+      "INTERNAL_OUT": "Internal issue",
+      "CORRECTION": "Correction",
       "SCRAP": "Scrap"
     },
     "locationRoute": "{{from}} → {{to}}",

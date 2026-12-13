@@ -69,13 +69,13 @@
       "approversAssigned_other": "{{count}} aprobadores asignados"
     },
     "docTypes": {
-      "IN": "Recepción de mercancías",
-      "OUT": "Salida de mercancías",
-      "INT": "Transferencia interna",
+      "IN": "Recepción",
+      "OUT": "Entrega",
+      "INT": "Transferencia",
       "INTERNAL_IN": "Recepción interna",
       "INTERNAL_OUT": "Salida interna",
-      "CORRECTION": "Corrección de stock",
-      "SCRAP": "Desguace"
+      "CORRECTION": "Corrección",
+      "SCRAP": "Desecho"
     },
     "locationRoute": "{{from}} → {{to}}",
     "emptyNoDecide": "No hay nada tuyo pendiente",

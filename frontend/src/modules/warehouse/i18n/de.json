@@ -435,6 +435,7 @@
     "documents": "Dokumente",
     "approvalsQueue": "Zur Genehmigung",
     "scan": "Beleg scannen",
+    "scanShort": "Beleg",
     "history": "Verlauf",
     "start": "Start",
     "board": "Board",
@@ -644,7 +645,8 @@
     "executionSummaryDetailed": "Positionen {{doneLines}}/{{totalLines}} · Menge {{doneUnits}}/{{plannedUnits}}",
     "executionSummaryDetailedPerUnit": "Positionen {{doneLines}}/{{totalLines}} · Menge {{progress}}",
     "backToList": "Zurück zur Liste",
-    "plannedReceiving": "→ {{location}} · Wareneingangszone, später einlagern"
+    "plannedReceiving": "→ {{location}} · Wareneingangszone, später einlagern",
+    "approvalCheckFailed": "Es konnte nicht geprüft werden, ob dieser Beleg eine Genehmigung braucht."
   },
   "value": {
     "unpricedLines": "Positionen ohne Preis haben keinen Wert, und für diesen Bestand sind keine Kosten erfasst.",
@@ -1352,7 +1354,7 @@
       "title": "Lieferung von {{partner}}",
       "progress_one": "{{count}} von {{total}}",
       "progress_other": "{{count}} von {{total}}",
-      "scanPrompt": "Produkte in beliebiger Folge scannen",
+      "scanPrompt": "Beliebiges Produkt scannen",
       "scanLocation": "Etikett des Lagerorts scannen",
       "scanned": "Gescannt",
       "ordered": "Noch offen {{quantity}}",
@@ -2266,7 +2268,7 @@
     "errors": {
       "noLines": "Mindestens eine Position hinzufügen.",
       "noProduct": "Jede Position braucht ein Katalogprodukt.",
-      "noQuantity": "Jede Position braucht eine Menge über null.",
+      "noQuantity": "Jede Position braucht eine Menge über null. Entfernen Sie eine Position, die nicht angekommen ist.",
       "heldAboveReceived": "Beschädigte oder gesperrte Ware kann nicht mehr sein, als angekommen ist.",
       "heldNeedsPost": "Ein Entwurf kann als beschädigt oder gesperrt beiseitegelegte Ware nicht behalten. Die Lieferung jetzt annehmen oder diese Menge leeren.",
       "noWarehouse": "Wählen Sie den Lagerort, in den die Ware geht.",

@@ -67,6 +67,18 @@ says what the release does rather than what changed since them.
   reversal was refused; Polish history sentences leave product names as they
   are catalogued; and phone packing and receiving no longer cut names or the
   scan prompt.
+- Receiving an order names the currency beside each price and writes it with
+  the language's decimal mark, and a line set to zero is answered with the way
+  out: remove it. A document draft whose approval check failed says so and
+  offers no posting until the check answers, and the approval queue calls a
+  document type by the name the document itself carries, asks for a rejection
+  reason under a visible label and keeps its buttons beside the request.
+- On a phone: a collection run shows whole names, says why an ingredient
+  cannot be taken and how many were taken when it ends; the warehouse bar's
+  document scan has a short name and its own icon; dialog buttons no longer
+  touch; and the roles list keeps its member counts. The module store shows
+  whole descriptions in alphabetical order, and only an administrator sees the
+  document issuer settings.
 - A list opened from a field, such as the one for moving a product, is titled
   after the field instead of a bare "Select…".
 - Closing a stock take over its tolerance or cap says how many of the listed

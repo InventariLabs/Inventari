@@ -34,6 +34,7 @@ interface Props {
   planChecking: boolean;
   showPrices: boolean;
   showTax: boolean;
+  currency: string | undefined;
   canWrite: boolean;
   /** The row a scan or paste just created: its count takes the focus. */
   focusLineKey: string | null;
@@ -60,6 +61,7 @@ export function ReceiveLineRow({
   planChecking,
   showPrices,
   showTax,
+  currency,
   canWrite,
   focusLineKey,
   shortLine,
@@ -220,10 +222,11 @@ export function ReceiveLineRow({
                 aria-label={t("receive.unitPriceLabel", { product: line.name })}
                 value={line.unitPrice}
                 uomId={line.uomId}
+                currency={currency}
                 {...refused.unitPrice}
                 disabled={!canWrite}
                 onChange={(unitPrice) => onUpdate(line.key, { unitPrice })}
-                wrapperClassName="w-28"
+                wrapperClassName="w-36"
                 className="text-right tabular-nums"
               />
               {showTax && (

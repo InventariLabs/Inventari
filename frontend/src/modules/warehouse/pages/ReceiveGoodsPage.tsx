@@ -39,6 +39,7 @@ import { useLocationOffer } from "@/module-sdk";
 import { useDocumentProfile } from "@/modules/warehouse/hooks/useDocumentProfile";
 import { ReceiptHomeShelves } from "@/modules/warehouse/components/todo/ReceiptHomeShelves";
 import { useShowDocumentValue } from "@/modules/warehouse/hooks/useShowDocumentValue";
+import { useDocumentCurrency } from "@/hooks/useDocumentCurrency";
 import {
   useConfirmDocument,
   useCreateDocument,
@@ -595,6 +596,21 @@ function PasteRefusedNotice({ refused }: { refused: RefusedPaste | null }) {
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * The money the sheet's prices are in, as the receipt will be written: the
+ * order's for a sheet that holds its lines, the warehouse's otherwise.
+ */
+function useSheetCurrency(
+  lines: ReceiveDraftLine[],
+  order: { currency: string | null } | null,
+) {
+  const { data: profile } = useDocumentProfile();
+  const fromOrder = lines.some((line) => line.sourcePoLineId !== null);
+  return useDocumentCurrency(
+    (fromOrder && order?.currency) || profile?.default_currency,
   );
 }
 
@@ -1300,6 +1316,7 @@ export default function ReceiveGoodsPage() {
   // does not mention: a line the reader removed did not arrive, and the order
   // still waits for it.
   const short = shortDelivery(lines, chosenOrder?.lines ?? []);
+  const currency = useSheetCurrency(lines, chosenOrder);
   const postNew = usePostNewDocument();
   const createDraft = useCreateDocument();
   const changeTarget = useCallback((next: string) => {
@@ -1529,6 +1546,7 @@ export default function ReceiveGoodsPage() {
             plans={plan.plansByKey}
             planFetching={plan.isFetching}
             showPrices={showPrices}
+            currency={currency}
             taxHandling={profile?.tax_handling ?? "NONE"}
             canWrite={canWrite}
             focusLineKey={focusLineKey}

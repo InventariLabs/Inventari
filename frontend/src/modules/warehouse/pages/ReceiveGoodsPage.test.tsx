@@ -969,6 +969,28 @@ describe("ReceiveGoodsPage", () => {
     expect(screen.getByText("Unit price")).toBeInTheDocument();
   });
 
+  it("names the order's money beside each price it loaded", async () => {
+    state.valueShown = true;
+    const dollars = order();
+    dollars.currency = "USD";
+    ordersHook.mockImplementation((partnerId: string | null) => ({
+      orders: partnerId ? [dollars] : [],
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    }));
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.selectOptions(screen.getByLabelText("From"), "partner-1");
+    const price = await screen.findByRole("textbox", {
+      name: "Unit price: Jasmine Rice",
+    });
+
+    expect(price).toHaveValue("6.20");
+    expect(screen.getByText("$")).toBeInTheDocument();
+  });
+
   it("asks a gram order's price by the kilogram and posts the gram rate", async () => {
     state.valueShown = true;
     ordersHook.mockImplementation((partnerId: string | null) => ({
@@ -986,8 +1008,8 @@ describe("ReceiveGoodsPage", () => {
     const price = screen.getByRole("textbox", {
       name: "Unit price: Jasmine Rice",
     });
-    expect(price).toHaveValue("78.9");
-    expect(screen.getByText("/ kg")).toBeInTheDocument();
+    expect(price).toHaveValue("78.90");
+    expect(screen.getByText("PLN / kg")).toBeInTheDocument();
 
     fireEvent.change(price, { target: { value: "78.91" } });
 
@@ -1386,7 +1408,9 @@ describe("ReceiveGoodsPage", () => {
     );
 
     expect(
-      await screen.findByText("Every line needs a quantity above zero."),
+      await screen.findByText(
+        "Every line needs a quantity above zero. Remove a line that did not arrive.",
+      ),
     ).toBeInTheDocument();
     await waitFor(() => expect(quantity).toHaveFocus());
     expect(state.postNew).not.toHaveBeenCalled();
@@ -2014,8 +2038,9 @@ describe("ReceiveGoodsPage", () => {
         await user.clear(field(key));
         await user.type(field(key), typed);
       }
-      // The field keeps what the reader typed.
-      expect(field("unitPriceLabel")).toHaveValue("12,5");
+      // The field keeps the reader's mark, with the places the money is
+      // written with.
+      expect(field("unitPriceLabel")).toHaveValue("12,50");
       expect(field("quantityLabel")).not.toBeInvalid();
 
       await user.keyboard("{Control>}{Enter}{/Control}");
@@ -2049,7 +2074,7 @@ describe("ReceiveGoodsPage", () => {
         );
       // 0,125 a gram is asked as 125 a kilogram; 0,01998 a millilitre as
       // 19,98 a litre.
-      expect(price("Saffron")).toHaveValue("125");
+      expect(price("Saffron")).toHaveValue("125,00");
       expect(price("Rose Water")).toHaveValue("19,98");
 
       await user.clear(price("Saffron"));
