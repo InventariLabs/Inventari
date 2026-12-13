@@ -1096,6 +1096,18 @@ const dist = join(root, "dist");
  * (app first paint 380.9 of 385, login 308.3 of 310, launcher 400.9 of 405,
  * receive 473.6 of 475, issue 476.4 of 480, history 495.5 of 500, products
  * 503.0 of 505).
+ *
+ * Re-measured 2026-12-13 on the branch that names a saved asset price's own
+ * currency beside the field, merged with the development line: the receive
+ * screen measures 475.0 KiB gz against its 475, where the line alone measures
+ * 474.9, so the room the last entry left is gone. The branch adds one sentence
+ * in six languages to the equipment catalogue every signed-in screen loads (a
+ * price whose record is in another currency is named in that currency), and no
+ * import walked into the screen. That phone budget moves a step of five, to
+ * 480, beside a fresh measurement (receive 6567 ms, 506.9 KiB on the wire);
+ * the others stand under theirs (app first paint 382.1 of 385, login 309.2 of
+ * 310, launcher 402.0 of 405, start 515.5 of 530, issue 477.8 of 480, history
+ * 486.0 of 500, products 504.5 of 505).
  */
 const BUDGETS = {
   initial: 245,
