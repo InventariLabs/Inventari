@@ -9,6 +9,20 @@ import re
 # Matches a string that is purely numeric and 8–14 digits long.
 _NUMERIC_BARCODE = re.compile(r'^\d{8,14}$')
 
+#: Whitespace between the groups of a printed number: an EAN typed as
+#: ``590 1234 567890`` is still the digits the camera reads.
+_WHITESPACE = re.compile(r'\s+')
+
+#: The characters a scanned code may carry: letters and digits, and the
+#: punctuation a package code, a SKU, an internal number or a scan address can
+#: hold. The scan registry and the product save read this one class, so a code
+#: the save accepts is a code the scanner reads back.
+SCAN_CODE_PATTERN = re.compile(r'^[\w\-.:/?=&%#+@ ]+$')
+
+#: The width of a product's barcode column (``String(50)``). A longer scan is
+#: a URL somebody pointed at, not a code a product can wear.
+PRODUCT_CODE_MAX_LENGTH = 50
+
 #: The GS1 prefix of the codes Inventari makes for products that carry none.
 #: 20–29 is GS1's restricted-circulation range: codes a company may assign
 #: inside its own walls, which no manufacturer's GTIN will ever take. 20 is
@@ -97,6 +111,15 @@ def normalize_barcode(barcode: str | None) -> str | None:
     if not cleaned:
         return None
 
+    # An EAN printed in groups is the digits, not the spaces: folding them
+    # here means a typed "590 1234 567890" and the camera's "5901234567890"
+    # are one barcode, and the saved row wears the form a scan reads back.
+    # Only standard GTIN lengths fold — a shorter number, or an internal code
+    # such as "LOT 2026 A", keeps the spaces it was given.
+    compact = _WHITESPACE.sub('', cleaned)
+    if compact.isdigit() and len(compact) in (8, 12, 13, 14):
+        cleaned = compact
+
     # Only normalize purely numeric barcodes
     if not _NUMERIC_BARCODE.match(cleaned):
         return cleaned
@@ -111,3 +134,19 @@ def normalize_barcode(barcode: str | None) -> str | None:
         return cleaned.zfill(13)
 
     return cleaned
+
+
+def normalize_product_code(code: str | None) -> str | None:
+    """The code a product would save, or ``None`` when it cannot carry one.
+
+    The scanner's character class, narrowed to the barcode column's width and
+    normalized the way a barcode is stored. The scan screen offers an unknown
+    code for adding exactly when this answers, so an offer and a save cannot
+    disagree about which codes are products.
+    """
+    normalized = normalize_barcode(code)
+    if normalized is None or len(normalized) > PRODUCT_CODE_MAX_LENGTH:
+        return None
+    if not SCAN_CODE_PATTERN.match(normalized):
+        return None
+    return normalized

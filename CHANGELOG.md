@@ -67,6 +67,10 @@ says what the release does rather than what changed since them.
   in Polish no longer assumes who closed a month was a man, the person assigned
   to a task on Start reads whole, and a missing rejection reason no longer
   pushes its buttons out of line.
+- Scanning: a product code nothing recognizes now offers to add the product,
+  with the code saved as its barcode and the name the catalogue knows already
+  filled in; searching for the code stays beside it. The public demo's banner
+  also invites visitors to scan an ordinary product barcode with a phone.
 - Settings, API keys and webhooks: an audit log entry made with an API key
   names the key by the name it was given, also after the key is revoked
   (`meta_data.actor.key_name`; entries written earlier keep the prefix

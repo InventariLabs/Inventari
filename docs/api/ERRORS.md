@@ -545,7 +545,6 @@ apart.
 | `ITEM_UNIT_NOT_CONVERTIBLE_TO_CARD` | {product} is kept in {template_unit}, and a quantity in {chosen_unit} cannot be converted into it. Enter the quantity in {template_unit} — or, for pieces, record on the product how much one piece weighs or holds. |
 | `LABEL_ALREADY_ASSIGNED` | Label already assigned |
 | `LABEL_IN_USE_BY_PRODUCT` | Cannot delete a label assigned to an active product. Free the label first — the product stays — and then delete it. |
-| `LABEL_NOT_FOUND` | Label not found |
 | `LABEL_SIZE_INVALID` | A label height and width must be > 0. |
 | `LEFTOVERS_AMOUNT_REQUIRED` | {product} is not counted in pieces, so say how much of it you are putting away |
 | `LEFTOVERS_LOCATION_HELD_BACK` | Goods only wait or are held back in that location. Choose the location the leftovers will be kept in |

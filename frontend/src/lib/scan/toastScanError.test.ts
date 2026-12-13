@@ -29,6 +29,38 @@ describe("scanFailure", () => {
     expect(navigate).toHaveBeenCalledWith("/inventory/items?search=590%20123");
   });
 
+  it("offers adding the normalized code the server answers, and nothing for a code it cannot carry", () => {
+    const add = vi.fn();
+    const addable = scanFailure(
+      refusal(404, {
+        detail: {
+          code: "SCAN_UNRECOGNIZED",
+          product_code: "5901234567890",
+        },
+      }),
+      "590 1234 567890",
+      i18n.t,
+      vi.fn(),
+      add,
+    );
+
+    addable.onAdd?.();
+    expect(add).toHaveBeenCalledWith("5901234567890");
+
+    const uncarriable = scanFailure(
+      refusal(404, {
+        detail: { code: "SCAN_UNRECOGNIZED", product_code: null },
+      }),
+      "https://example.test/too-long-to-be-a-barcode",
+      i18n.t,
+      vi.fn(),
+      add,
+    );
+
+    expect(uncarriable.onAdd).toBeUndefined();
+    expect(uncarriable.onSearch).toBeDefined();
+  });
+
   it("tells a scanner past the allowance to wait, with no search to offer", () => {
     const failure = scanFailure(
       refusal(429, { detail: "slow down" }),

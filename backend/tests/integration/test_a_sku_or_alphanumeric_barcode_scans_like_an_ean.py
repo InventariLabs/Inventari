@@ -5,7 +5,7 @@ small warehouse that prints its own Code 128 labels from the SKU scanned
 into ``SCAN_UNRECOGNIZED`` -- while the product search, a few taps away,
 found the very same code. One lookup now answers for the scan pages and for
 the picking and receiving sessions, and a code that matches nothing stays an
-unrecognized one so the screen can offer a search.
+unrecognized one so the screen can offer to add it or search for it.
 """
 
 from __future__ import annotations
