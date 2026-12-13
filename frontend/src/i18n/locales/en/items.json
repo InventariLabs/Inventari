@@ -531,6 +531,7 @@
   "ofProductsCount_one": "· {{count}} product",
   "ofProductsCount_other": "· {{count}} products",
   "stock": {
+    "opened": "Opened",
     "lowStock": "Low",
     "noUnitRecorded": "No unit of measure recorded for this product"
   },

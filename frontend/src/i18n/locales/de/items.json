@@ -531,6 +531,7 @@
   "ofProductsCount_one": "· {{count}} Produkt",
   "ofProductsCount_other": "· {{count}} Produkte",
   "stock": {
+    "opened": "Geöffnet",
     "lowStock": "Knapp",
     "noUnitRecorded": "Für dieses Produkt ist keine Maßeinheit hinterlegt"
   },

@@ -1017,3 +1017,19 @@ describe("ItemTable — an account that cannot write", () => {
     expect(screen.getByText("4")).toBeInTheDocument();
   });
 });
+
+describe("ItemTable — an opened package", () => {
+  it("is marked, so it does not read like the sealed row beside it", () => {
+    render(
+      <ItemTable
+        {...baseProps}
+        items={[
+          makeItem("1"),
+          makeItem("2", { metadata: { opened: { at: "2026-12-01" } } }),
+        ]}
+      />,
+    );
+
+    expect(screen.getAllByText("Opened")).toHaveLength(1);
+  });
+});

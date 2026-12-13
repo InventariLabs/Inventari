@@ -36,6 +36,7 @@ import {
 } from "@/utils/helpers";
 import { toAmount } from "@/utils/formatters";
 import { useAtPartnerName } from "@/module-sdk";
+import { isOpenedRecord } from "./ItemUseBy";
 import { oneUnitOf } from "../../hooks/useAddOneUnit";
 import type { Item, CategoryDTO, StorageLocationSummary } from "@/types";
 import { itemSku, productCode } from "@/types";
@@ -402,6 +403,13 @@ function ItemTableRowBase({
                   <Hash size={10} />
                   {item.serial_number}
                 </span>
+              )}
+              {/* An opened package sits beside the sealed ones of the same
+                  product, and without the word the two rows read alike. */}
+              {isOpenedRecord(item) && (
+                <Badge variant="info" className="px-1.5 py-0">
+                  {t("items:stock.opened")}
+                </Badge>
               )}
               {getCategoryName(item.category_id, categories, t) && (
                 <span className="flex items-center gap-1.5 text-[10px] font-medium text-on-secondary bg-surface-raised px-1.5 py-0.5 rounded uppercase tracking-wider">

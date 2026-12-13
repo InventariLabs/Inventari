@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Checkbox } from "@/components/ui/Checkbox";
 import Button from "@/components/ui/Button";
 import { Tooltip } from "@/components/ui/Tooltip";
+import { isOpenedRecord } from "./ItemUseBy";
 import { oneUnitOf } from "../../hooks/useAddOneUnit";
 import type { Item, CategoryDTO, StorageLocationSummary } from "@/types";
 import { itemSku, productCode } from "@/types";
@@ -417,6 +418,12 @@ export default memo(function ItemMobileCard({
                 <span className="w-2 h-2 rounded-full bg-current opacity-50 shrink-0" />
                 <span>{getCategoryName(item.category_id)}</span>
               </div>
+            )}
+
+            {isOpenedRecord(item) && (
+              <Badge variant="info" className="px-1.5 py-0">
+                {t("items:stock.opened")}
+              </Badge>
             )}
 
             <ExpiryChip item={item} compact />

@@ -532,6 +532,7 @@
   "ofProductsCount_one": "· {{count}} produit",
   "ofProductsCount_other": "· {{count}} produits",
   "stock": {
+    "opened": "Ouvert",
     "lowStock": "Bas",
     "noUnitRecorded": "Aucune unité de mesure enregistrée pour ce produit"
   },

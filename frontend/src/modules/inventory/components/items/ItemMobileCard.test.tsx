@@ -668,3 +668,20 @@ describe("ItemMobileCard — a place at a partner", () => {
     expect(screen.getByText("Stoisko · at Lipowa")).toBeInTheDocument();
   });
 });
+
+describe("ItemMobileCard — an opened package", () => {
+  it("is marked, unlike a sealed one", () => {
+    const { rerender } = render(
+      <ItemMobileCard item={makeItem()} {...baseProps()} />,
+    );
+    expect(screen.queryByText("Opened")).not.toBeInTheDocument();
+
+    rerender(
+      <ItemMobileCard
+        item={makeItem({ metadata: { opened: { at: "2026-12-01" } } })}
+        {...baseProps()}
+      />,
+    );
+    expect(screen.getByText("Opened")).toBeInTheDocument();
+  });
+});
