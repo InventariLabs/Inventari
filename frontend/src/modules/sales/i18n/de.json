@@ -484,7 +484,7 @@
     "empty": "Laut Bestand liegt an diesem Ort nichts.",
     "total": "Summe netto",
     "totalFromList": "Summe netto, Preisliste „{{name}}“",
-    "explain": "Die Ware im Regal des Partners gehört dir und zählt zum Bestand. Die Abrechnung legt einen Auftrag an und bucht das Verkaufte mit einem WZ aus dem Regal aus; der Rest bleibt.",
+    "explain": "Die Ware im Regal des Partners gehört Ihnen und zählt zum Bestand. Die Abrechnung legt einen Auftrag an und bucht das Verkaufte mit einem WZ aus dem Regal aus; der Rest bleibt.",
     "settle": "Verkauftes abrechnen",
     "settled": "Das Verkaufte ist abgerechnet"
   }
