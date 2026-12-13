@@ -1375,6 +1375,7 @@
     "newVersionBody": "The application was updated while this page was open. Reload the page to continue with the new version.",
     "generic": "Something went wrong",
     "actionFailed": "The action could not be completed.",
+    "staleRecord": "Could not refresh. What you see may be out of date.",
     "backendUnavailableTitle": "Cannot reach the server",
     "backendUnavailableBody": "Your session is still open — the server just did not answer. Try again in a moment; if it keeps failing, ask whoever runs this installation.",
     "fileTooLarge": "File too large. Maximum size: {{maxMB}} MB",

@@ -1375,6 +1375,7 @@
     "newVersionBody": "Die Anwendung wurde aktualisiert, während diese Seite geöffnet war. Laden Sie die Seite neu, um mit der neuen Version fortzufahren.",
     "generic": "Etwas ist schiefgelaufen",
     "actionFailed": "Die Aktion konnte nicht ausgeführt werden.",
+    "staleRecord": "Die Aktualisierung ist fehlgeschlagen. Die angezeigten Daten sind möglicherweise veraltet.",
     "backendUnavailableTitle": "Server nicht erreichbar",
     "backendUnavailableBody": "Ihre Sitzung ist weiterhin aktiv — nur der Server hat nicht geantwortet. Versuchen Sie es gleich noch einmal; bleibt der Fehler, wenden Sie sich an die Administration dieser Installation.",
     "fileTooLarge": "Datei zu groß. Maximale Größe: {{maxMB}} MB",

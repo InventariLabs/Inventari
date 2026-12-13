@@ -101,6 +101,9 @@ says what the release does rather than what changed since them.
   read in any of the six languages, a freeze date is offered only where
   something tracks one, a long choice in a drop-down stays on one line, and
   the phone's *More actions* sheet has a title and a close button.
+- Products: a failed refresh of a product whose edit sheet is open keeps the
+  sheet and what was typed in it, says the copy may be out of date and offers
+  to try again, instead of replacing it with *Product not found*.
 - Production: the batch section names the order each ingredient's own stock
   leaves in — oldest stock first for FIFO and earliest best-before first for
   FEFO — instead of always promising the nearest best-before.
