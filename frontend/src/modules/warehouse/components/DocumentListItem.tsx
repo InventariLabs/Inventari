@@ -105,6 +105,8 @@ interface ExecutionUnitProgress {
   unit: string | null;
   done: number;
   planned: number;
+  /** How many distinct products the summed quantity covers. */
+  productCount: number;
 }
 
 function buildExecutionProgress(
@@ -117,6 +119,7 @@ function buildExecutionProgress(
     unit: group.unit,
     planned: Number(group.planned),
     done: Number(group.done),
+    productCount: group.product_count,
   }));
   const planned = groups.reduce((sum, group) => sum + group.planned, 0);
   if (planned <= 0) return null;
@@ -132,23 +135,64 @@ function buildExecutionProgress(
 }
 
 /**
- * A single-unit document keeps its bar and its pair; a document of several
- * units gets one pair per unit and no bar, because a bar needs one
+ * A single-product document keeps its bar and its pair; a document of
+ * several units gets one pair per unit and no bar, because a bar needs one
  * denominator. A line with no unit recorded is a group of its own.
+ *
+ * A unit's summed quantity is one product's own measure only while the unit
+ * holds one product: two batches of the same product are still eight pieces
+ * of it. When several products share a unit their sum is a figure about no
+ * product ("80/76 pcs." for two products of 40), so that unit names the
+ * finished positions instead; a unit that still holds one product keeps its
+ * pair. Each product's own quantity stays on the document's line list.
  */
-function ExecutionProgress({ groups }: { groups: ExecutionUnitProgress[] }) {
+function ExecutionProgress({
+  groups,
+  lineCount,
+  doneLineCount,
+}: {
+  groups: ExecutionUnitProgress[];
+  lineCount: number;
+  doneLineCount: number;
+}) {
   const { t } = useTranslation("warehouse");
+  const withUnit = (figure: string, group: ExecutionUnitProgress) => {
+    const unit = unitLabel(t, group.unit);
+    return unit ? `${figure} ${unit}` : figure;
+  };
+  const pairOf = (group: ExecutionUnitProgress) =>
+    withUnit(
+      `${formatQuantityValue(group.done)}/${formatQuantityValue(group.planned)}`,
+      group,
+    );
+
+  const mixed = groups.some((group) => group.productCount > 1);
+  if (mixed) {
+    const label = t("detail.executionSummaryLines", {
+      doneLines: doneLineCount,
+      totalLines: lineCount,
+    });
+    const progress = groups
+      .filter((group) => group.productCount <= 1)
+      .map(pairOf)
+      .join(" · ");
+    return (
+      <div className="mt-1 text-[10px] text-on-muted tabular-nums">
+        <div title={label}>{label}</div>
+        {progress && (
+          <div
+            className="max-w-[8rem] sm:max-w-none"
+            title={t("detail.executionSummaryPerUnit", { progress })}
+          >
+            {progress}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   if (groups.length > 1) {
-    const progress = groups
-      .map((group) => {
-        const pair = `${formatQuantityValue(
-          group.done,
-        )}/${formatQuantityValue(group.planned)}`;
-        const unit = unitLabel(t, group.unit);
-        return unit ? `${pair} ${unit}` : pair;
-      })
-      .join(" · ");
+    const progress = groups.map(pairOf).join(" · ");
     return (
       <div
         className="mt-1 max-w-[8rem] text-[10px] text-on-muted tabular-nums sm:max-w-none"
@@ -163,7 +207,7 @@ function ExecutionProgress({ groups }: { groups: ExecutionUnitProgress[] }) {
   if (!single) return null;
   const label = t("detail.executionSummary", {
     done: formatQuantityValue(single.done),
-    expected: formatQuantityValue(single.planned),
+    expected: withUnit(formatQuantityValue(single.planned), single),
   });
   return (
     <div className="mt-1 flex items-center justify-end gap-1.5" title={label}>
@@ -183,7 +227,7 @@ function ExecutionProgress({ groups }: { groups: ExecutionUnitProgress[] }) {
         />
       </div>
       <span className="text-[10px] text-on-muted tabular-nums">
-        {single.done}/{single.planned}
+        {pairOf(single)}
       </span>
     </div>
   );
@@ -500,7 +544,7 @@ const DocumentListItem = memo(function DocumentListItem({
             {partnerName && (
               <span className="inline-flex items-center gap-1 min-w-0">
                 <Building2 size={13} className="text-on-muted shrink-0" />
-                <span className="truncate">{partnerName}</span>
+                <span className="min-w-0 break-words">{partnerName}</span>
               </span>
             )}
             <Route doc={doc} placeName={placeName} />
@@ -530,7 +574,13 @@ const DocumentListItem = memo(function DocumentListItem({
           {/* how far along a confirmed document is — the row carried
               the number, the status and the value, and said nothing about the
               one thing that changes while the document is open. */}
-          {execution && <ExecutionProgress groups={execution} />}
+          {execution && (
+            <ExecutionProgress
+              groups={execution}
+              lineCount={linesCount}
+              doneLineCount={doc.done_line_count}
+            />
+          )}
         </div>
 
         {actions.length > 0 && (

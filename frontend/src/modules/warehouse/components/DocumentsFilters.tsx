@@ -107,13 +107,18 @@ export function DocumentsFilters({
     (typeFilter !== "ALL" ? 1 : 0) +
     (statusFilter !== "ALL" ? 1 : 0) +
     activeFilterCount;
+  const filterToggleLabel =
+    mobileFilterCount > 0
+      ? `${t("warehouse:filters.title")} (${mobileFilterCount})`
+      : t("warehouse:filters.title");
 
   useEffect(() => {
     if (isNarrowed) setFiltersOpen(true);
   }, [isNarrowed]);
 
   const renderSelectFilters = (idSuffix: string) => (
-    <div className="flex flex-col gap-3">
+    // One under another on a phone; in one line where there is width for it.
+    <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
       {/* When the document was written. The register has had this range
           since it was built and the list request has always accepted it;
           only this screen never asked for it, which left "sometime in
@@ -138,7 +143,7 @@ export function DocumentsFilters({
         />
       </div>
 
-      <div className="flex-1 max-w-xs">
+      <div className="w-full max-w-xs md:w-64">
         <NativeSelect
           id={`documents-discrepancy-filter${idSuffix}`}
           label={t("warehouse:filters.discrepancyCode")}
@@ -160,7 +165,7 @@ export function DocumentsFilters({
         </NativeSelect>
       </div>
 
-      <div className="flex-1 max-w-xs">
+      <div className="w-full max-w-xs md:w-64">
         <NativeSelect
           id={`documents-sort${idSuffix}`}
           label={t("warehouse:sort.label")}
@@ -202,13 +207,23 @@ export function DocumentsFilters({
   return (
     <>
       {/* Type filter - tabs on desktop, stacked on mobile */}
-      <div className="hidden md:block">
+      <div className="hidden md:block space-y-2">
+        {/* Two bars: beside the search field the type tabs do not fit, and
+            the last of them is cut at the edge. */}
         <ListControlBar
           search={{
             value: search,
             onChange: setSearch,
             placeholder: t("warehouse:searchPlaceholder"),
           }}
+          // discrepancy + sort collapse behind the bar's filter
+          // button (with active-count) instead of a permanent extra row.
+          filterButton={{
+            activeCount: activeFilterCount,
+            onClick: () => setFiltersOpen((v) => !v),
+          }}
+        />
+        <ListControlBar
           primaryTabs={{
             // Both rows start with "All"; without the captions they read as one
             // filter in two states. The tabs name the type — `types`, which in
@@ -230,16 +245,8 @@ export function DocumentsFilters({
             active: statusFilter === s,
             onToggle: () => setStatusFilter(s),
           }))}
-          // discrepancy + sort collapse behind the bar's filter
-          // button (with active-count) instead of a permanent extra row.
-          filterButton={{
-            activeCount: activeFilterCount,
-            onClick: () => setFiltersOpen((v) => !v),
-          }}
         />
-        {filtersOpen && (
-          <div className="mt-3 max-w-sm">{renderSelectFilters("")}</div>
-        )}
+        {filtersOpen && <div className="mt-3">{renderSelectFilters("")}</div>}
       </div>
       <div className="block md:hidden space-y-3">
         <div className="flex gap-2">
@@ -254,18 +261,27 @@ export function DocumentsFilters({
               leftIcon={<Search size={15} />}
             />
           </div>
-          {/* one toggle folds type, status and the selects away;
-              the count says how many of them bite. */}
+          {/* One toggle folds type, status and the selects away; the count
+              says how many of them bite. The icon leaves the search hint the
+              width it needs to name the number, reference and partner. */}
           <Button
             variant="outline"
-            size="sm"
-            leftIcon={<SlidersHorizontal size={14} />}
+            size="icon"
+            leftIcon={<SlidersHorizontal size={18} />}
             onClick={() => setFiltersOpen((v) => !v)}
             aria-expanded={filtersOpen}
-            className="shrink-0"
+            aria-label={filterToggleLabel}
+            title={filterToggleLabel}
+            className="relative shrink-0"
           >
-            {t("warehouse:filters.title")}
-            {mobileFilterCount > 0 && ` (${mobileFilterCount})`}
+            {mobileFilterCount > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-700 px-1 text-[10px] font-medium leading-none text-primary-foreground dark:bg-primary-800"
+              >
+                {mobileFilterCount}
+              </span>
+            )}
           </Button>
         </div>
         {filtersOpen && (

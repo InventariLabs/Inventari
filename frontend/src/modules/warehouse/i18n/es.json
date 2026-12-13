@@ -5,7 +5,7 @@
     "description": "Con la cámara del teléfono recibe, entrega, mueve y cuenta existencias"
   },
   "subtitle": "Recepción, despacho, transferencias y registro",
-  "searchPlaceholder": "Buscar por número, referencia, socio…",
+  "searchPlaceholder": "Número, referencia, socio…",
   "filters": {
     "discrepancyCode": "Código de discrepancia",
     "allDiscrepancyCodes": "Todos los códigos de discrepancia",
@@ -387,7 +387,8 @@
     "postNowFailed": "Error al registrar el documento",
     "postConnectionLost": "Se cortó la conexión antes de que el servidor respondiera. Su lista se conserva: vuelva a pulsar el botón. Si la primera pulsación sí llegó, no se registrará dos veces.",
     "lineNeedsProduct": "Elija un producto de la lista o añada este nombre como producto nuevo",
-    "undoFailed": "No se pudo deshacer el documento"
+    "undoFailed": "No se pudo deshacer el documento",
+    "lineShort": "No hay suficiente en stock"
   },
   "toast": {
     "created": "Documento creado",
@@ -503,7 +504,7 @@
     "torchOn": "Linterna encendida",
     "torchOff": "Linterna apagada",
     "title": "Escanear documento",
-    "placeholder": "Número de documento o código escaneado…",
+    "placeholder": "Nº de documento o código…",
     "search": "Buscar",
     "emptyTitle": "Encontrar un documento",
     "emptyHint": "Toque el botón de cámara para escanear un código de barras, o escriba el número de documento abajo.",
@@ -511,10 +512,10 @@
     "noCameraHint": "Este dispositivo no tiene cámara o el acceso a la cámara está bloqueado. Escriba el número de documento abajo para buscarlo manualmente.",
     "notFound": "Código no reconocido",
     "notFoundDesc": "Este código no corresponde a ningún documento, producto, etiqueta ni ubicación de esta organización.",
-    "scanning": "Escaneando…",
     "aimText": "Apunte al código de barras o QR del documento",
     "toggleTorch": "Alternar linterna",
-    "numberHint": "Un número de documento como {{example}}, o cualquier código impreso: averiguamos qué es."
+    "numberHint": "Un número de documento como {{example}}, o cualquier código impreso: averiguamos qué es.",
+    "stopCamera": "Detener la cámara"
   },
   "detail": {
     "statusProgress": "Progreso del estado",
@@ -645,6 +646,7 @@
     "summaryRemaining_other": "{{count}} líneas aún necesitan atención. Excepciones: {{exceptions}}.",
     "executionSummaryDetailed": "Líneas {{doneLines}}/{{totalLines}} · Cantidad {{doneUnits}}/{{plannedUnits}}",
     "executionSummaryDetailedPerUnit": "Líneas {{doneLines}}/{{totalLines}} · Cantidad {{progress}}",
+    "executionSummaryLines": "Líneas {{doneLines}}/{{totalLines}}",
     "backToList": "Volver a la lista",
     "plannedReceiving": "→ {{location}} · zona de recepción, ubicar más tarde",
     "approvalCheckFailed": "No se pudo comprobar si este documento necesita aprobación."
@@ -960,7 +962,7 @@
     "skipped_undo": "Deshacer omisión",
     "skipped_backorder": "Pedido pendiente",
     "skipped_not_sent": "No enviado",
-    "skipped_note": "Una línea omitida no se prepara. Deshaga la omisión para prepararla, o indique en qué se convierte al completar el documento: Pedido pendiente la registra como faltante con el código Faltante y crea un borrador de pedido pendiente para ella; No enviado la registra con el código Otro y cierra la diferencia.",
+    "skipped_note": "Una línea omitida no está preparada. Deshaga o elija: Pedido pendiente crea un borrador de entrega, No enviado la cierra.",
     "skipped_decide": "Responda primero a cada línea omitida: Deshacer omisión, Pedido pendiente o No enviado.",
     "error": {
       "approval_required": "Este documento debe aprobarse antes de iniciar el picking. Solicitarla devuelve el documento a la espera de aprobación, donde permanece hasta que alguien la conceda.",
@@ -1471,15 +1473,15 @@
     "skip_confirm_title": "¿Omitir esta línea?",
     "skip_confirm_message": "{{product}} no se recibirá en esta sesión. Puede deshacer la omisión desde la lista.",
     "summary": {
-      "title": "Recepción completada",
+      "title": "Revise y contabilice la recepción",
       "total": "{{received}} de {{expected}} {{unit}} recibidas",
       "backToDocument": "Completar y registrar el stock",
       "bookingNote": "«{{action}}» completa el documento y contabiliza el stock. Salir de este resumen de otra forma deja el documento abierto, tal como se recibió.",
       "skippedUndo": "Deshacer omisión",
       "skippedBackorder": "Pedido pendiente",
       "skippedNotComing": "No llegará",
-      "skippedNote": "Una línea omitida no está recibida. Deshaga la omisión para recibirla, o diga en qué se convierte al completar el documento: Pedido pendiente la registra como faltante bajo Faltante y crea un borrador de pedido pendiente; No llegará la registra bajo Otro y cierra la diferencia.",
-      "skippedNoteOrder": "Una línea omitida no está recibida. Deshaga la omisión para recibirla. Pedido pendiente la registra como faltante bajo Faltante, No llegará bajo Otro; ninguna de las dos crea un borrador de pedido pendiente, y el pedido sigue esperando la cantidad.",
+      "skippedNote": "Una línea omitida no está recibida. Deshaga o elija: Pedido pendiente crea un borrador de entrega, No llegará la cierra.",
+      "skippedNoteOrder": "Una línea omitida no está recibida. Deshaga la omisión o indique si aún llegará; el pedido la sigue esperando en ambos casos.",
       "skippedDecide": "Responda primero a cada línea omitida: Deshacer omisión, Pedido pendiente o No llegará."
     },
     "error": {
@@ -1537,7 +1539,9 @@
     "nothingCountedTitle": "No se recibió nada. ¿Completar la recepción?",
     "nothingCountedMessage": "No se registrará nada: cada línea quedará como faltante. La mercancía sin pedido pasa a un pedido pendiente; la cantidad pedida sigue pendiente en su pedido.",
     "complete": "Completar y registrar el stock",
-    "leftOpen": "En pausa: todo lo escaneado hasta ahora se conserva. Cualquiera puede continuarla o completar el documento con lo escaneado."
+    "leftOpen": "En pausa: todo lo escaneado hasta ahora se conserva. Cualquiera puede continuarla o completar el documento con lo escaneado.",
+    "receivingOpen": "La recepción de este documento está en curso, líneas recibidas: {{done}}/{{total}}. Lo escaneado se conserva: continúela.",
+    "pickingOpen": "La preparación de este documento está en curso, líneas preparadas: {{done}}/{{total}}. Lo escaneado se conserva: continúela."
   },
   "newDocument": "Nuevo documento",
   "permissions": {
@@ -1782,7 +1786,7 @@
       "expectedAnon": "Recibir la entrega del pedido {{number}}",
       "ship": "Entregar el pedido de {{subject}}",
       "shipAnon": "Dar salida a la mercancía en {{number}}",
-      "transfer": "Trasladar la mercancía en {{number}}",
+      "transfer": "Trasladar la mercancía (documento {{number}})",
       "produce": "Fabricar {{subject}} × {{quantity}}",
       "approve": "Aprobar {{number}} de {{subject}}",
       "approveAnon": "Aprobar {{number}}",

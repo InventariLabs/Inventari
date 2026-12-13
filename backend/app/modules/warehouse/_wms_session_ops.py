@@ -32,6 +32,7 @@ from . import document_types as dt
 from ._lot_parts import forget_parts
 from ._over_receipt import SURPLUS_CODE, is_surplus
 from ._po_receipt_guard import assert_line_over_receipt_allowed_async
+from ._status_words import status_word
 from ._types import PickLineFields
 from ._wms_direction import PICKING, RECEIVING, WmsDirection
 from ._wms_line_utils import (
@@ -152,7 +153,9 @@ async def _refuse_unless_line_document_open_async(
     doc = await _line_document_async(db, session_id, line_id)
     if doc is not None and doc.status != DocumentStatus.CONFIRMED.value:
         raise ServiceRejectionError(
-            'wms_line_document_closed', number=doc.number, status=doc.status
+            'wms_line_document_closed',
+            number=doc.number,
+            status=status_word(doc.status),
         )
 
 

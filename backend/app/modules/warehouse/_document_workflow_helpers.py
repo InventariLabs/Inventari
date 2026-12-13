@@ -233,6 +233,13 @@ def _refuse_a_held_quantity_the_line_cannot_mean(
         raise ServiceRejectionError('document_held_quantity_needs_code')
 
 
+def _lines_in_words(lines: Iterable[tuple[int, str | None]]) -> str:
+    """Each line's number with its goods: a bare number reads as a count."""
+    return ', '.join(
+        f'{number} ({name})' if name else str(number) for number, name in lines
+    )
+
+
 def _require_every_line_answered(
     doc: Document, answered: Collection[UUID] = ()
 ) -> None:
@@ -259,14 +266,14 @@ def _require_every_line_answered(
         return (line.done_quantity or Decimal('0')) >= line.expected_quantity > 0
 
     unanswered = [
-        line.line_number
+        (line.line_number, line.name)
         for line in doc.lines
         if line.id not in answered and not line.discrepancy_code and not reached(line)
     ]
     if unanswered:
         raise ServiceRejectionError(
             'document_complete_unanswered_lines',
-            lines=', '.join(str(n) for n in unanswered),
+            lines=_lines_in_words(unanswered),
         )
 
 

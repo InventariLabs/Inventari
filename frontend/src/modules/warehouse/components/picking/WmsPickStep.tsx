@@ -196,7 +196,7 @@ export default function WmsPickStep({
           <Button
             type="button"
             variant="default"
-            size="sm"
+            size="md"
             className="flex-1 rounded-xl shadow-none"
             onClick={() => onScan()}
           >

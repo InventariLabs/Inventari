@@ -5,7 +5,7 @@
     "description": "Com a câmera do celular, receba, expeça, mova e conte o estoque"
   },
   "subtitle": "Recebimento, expedição, transferências e registro",
-  "searchPlaceholder": "Buscar por número, referência, parceiro…",
+  "searchPlaceholder": "Número, referência, parceiro…",
   "filters": {
     "discrepancyCode": "Código de divergência",
     "allDiscrepancyCodes": "Todos os códigos de divergência",
@@ -387,7 +387,8 @@
     "postNowFailed": "Falha ao lançar o documento",
     "postConnectionLost": "A conexão caiu antes de o servidor responder. Sua lista foi mantida: toque no botão novamente. Se o primeiro toque chegou a funcionar, o lançamento não será feito duas vezes.",
     "lineNeedsProduct": "Escolha um produto da lista ou adicione este nome como um novo produto",
-    "undoFailed": "Falha ao desfazer o documento"
+    "undoFailed": "Falha ao desfazer o documento",
+    "lineShort": "Estoque insuficiente"
   },
   "toast": {
     "created": "Documento criado",
@@ -503,7 +504,7 @@
     "torchOn": "Lanterna ligada",
     "torchOff": "Lanterna desligada",
     "title": "Escanear documento",
-    "placeholder": "Número do documento ou código escaneado…",
+    "placeholder": "Nº do documento ou código…",
     "search": "Buscar",
     "emptyTitle": "Buscar um documento",
     "emptyHint": "Toque no botão da câmera para escanear um código de barras, ou digite o número do documento abaixo.",
@@ -511,10 +512,10 @@
     "noCameraHint": "Este dispositivo não tem câmera, ou o acesso à câmera está bloqueado. Digite o número do documento abaixo para buscá-lo manualmente.",
     "notFound": "Código não reconhecido",
     "notFoundDesc": "Este código não corresponde a nenhum documento, produto, etiqueta ou local desta organização.",
-    "scanning": "Escaneando…",
     "aimText": "Aponte para o código de barras ou QR code do documento",
     "toggleTorch": "Alternar lanterna",
-    "numberHint": "Um número de documento como {{example}}, ou qualquer código impresso — nós descobrimos o que é."
+    "numberHint": "Um número de documento como {{example}}, ou qualquer código impresso — nós descobrimos o que é.",
+    "stopCamera": "Desligar a câmera"
   },
   "detail": {
     "statusProgress": "Andamento do status",
@@ -645,6 +646,7 @@
     "summaryRemaining_other": "{{count}} linhas ainda precisam de atenção. Exceções: {{exceptions}}.",
     "executionSummaryDetailed": "Linhas {{doneLines}}/{{totalLines}} concluídas · Quantidade {{doneUnits}}/{{plannedUnits}}",
     "executionSummaryDetailedPerUnit": "Linhas {{doneLines}}/{{totalLines}} concluídas · Quantidade {{progress}}",
+    "executionSummaryLines": "Linhas {{doneLines}}/{{totalLines}} concluídas",
     "backToList": "Voltar à lista",
     "plannedReceiving": "→ {{location}} · área de recebimento, guardar depois",
     "approvalCheckFailed": "Não foi possível verificar se este documento precisa de aprovação."
@@ -960,7 +962,7 @@
     "skipped_undo": "Desfazer",
     "skipped_backorder": "Pedido pendente",
     "skipped_not_sent": "Não enviado",
-    "skipped_note": "Uma linha ignorada não é separada. Desfaça para separá-la, ou diga o que ela vira quando o documento for concluído: Pedido pendente a registra como falta e cria um rascunho de pedido pendente para ela; Não enviado a registra em Outro e fecha a diferença.",
+    "skipped_note": "Uma linha pulada não foi separada. Desfaça ou escolha: Pedido pendente cria um rascunho de entrega, Não enviado a encerra.",
     "skipped_decide": "Responda a todas as linhas ignoradas primeiro: Desfazer, Pedido pendente ou Não enviado.",
     "error": {
       "approval_required": "Este documento exige aprovação antes de a separação começar. Solicitá-la devolve o documento ao estado de aguardando aprovação, onde ele fica até alguém aprová-lo.",
@@ -1471,15 +1473,15 @@
     "skip_confirm_title": "Ignorar esta linha?",
     "skip_confirm_message": "{{product}} não será recebido nesta sessão. Você pode desfazer o ato de ignorar pela lista.",
     "summary": {
-      "title": "Recebimento concluído",
+      "title": "Confira e lance o recebimento",
       "total": "{{received}} de {{expected}} {{unit}} recebidos",
       "backToDocument": "Concluir e lançar estoque",
       "bookingNote": "“{{action}}” conclui o documento e lança o estoque. Sair deste resumo de outra forma deixa o documento aberto, tal como recebido.",
       "skippedUndo": "Desfazer",
       "skippedBackorder": "Pedido pendente",
       "skippedNotComing": "Não chegará",
-      "skippedNote": "Uma linha ignorada não está recebida. Desfaça para recebê-la, ou diga o que ela se torna ao concluir o documento: Pedido pendente a registra como faltante em Falta e cria um rascunho de pedido pendente; Não chegará a registra em Outro e fecha a diferença.",
-      "skippedNoteOrder": "Uma linha ignorada não está recebida. Desfaça para recebê-la. Pedido pendente a registra como faltante em Falta, Não chegará em Outro; nenhuma das duas cria um rascunho de pedido pendente, e o pedido continua esperando a quantidade.",
+      "skippedNote": "Uma linha pulada não foi recebida. Desfaça ou escolha: Pedido pendente cria um rascunho de entrega, Não chegará a encerra.",
+      "skippedNoteOrder": "Uma linha pulada não foi recebida. Desfaça ou indique se ainda virá; o pedido continua aguardando nos dois casos.",
       "skippedDecide": "Responda a todas as linhas ignoradas primeiro: Desfazer, Pedido pendente ou Não chegará."
     },
     "error": {
@@ -1537,7 +1539,9 @@
     "nothingCountedTitle": "Nada foi recebido. Concluir o recebimento?",
     "nothingCountedMessage": "Nada será lançado: cada linha vira falta. A mercadoria sem pedido passa para um pedido pendente; a quantidade pedida continua pendente no pedido.",
     "complete": "Concluir e lançar estoque",
-    "leftOpen": "Em pausa — tudo o que foi escaneado até agora foi mantido. Qualquer pessoa pode continuar, ou concluir o documento com o que foi escaneado."
+    "leftOpen": "Em pausa — tudo o que foi escaneado até agora foi mantido. Qualquer pessoa pode continuar, ou concluir o documento com o que foi escaneado.",
+    "receivingOpen": "O recebimento deste documento está em andamento, linhas recebidas: {{done}}/{{total}}. O que foi lido é mantido — continue o recebimento.",
+    "pickingOpen": "A separação deste documento está em andamento, linhas separadas: {{done}}/{{total}}. O que foi lido é mantido — continue a separação."
   },
   "newDocument": "Novo documento",
   "permissions": {
@@ -1774,7 +1778,7 @@
       "expectedAnon": "Receber entrega do pedido {{number}}",
       "ship": "Entregar pedido de {{subject}}",
       "shipAnon": "Expedir mercadorias em {{number}}",
-      "transfer": "Mover mercadorias em {{number}}",
+      "transfer": "Mover mercadorias (documento {{number}})",
       "produce": "Produzir {{subject}} × {{quantity}}",
       "approve": "Aprovar {{number}} de {{subject}}",
       "approveAnon": "Aprovar {{number}}",

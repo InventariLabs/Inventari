@@ -29,6 +29,7 @@ from ._document_workflow_crud import (
     _unpin_the_lines,
 )
 from ._document_workflow_helpers import (
+    _lines_in_words,
     answer_lot_expiry,
     assert_receipt_lines_dated_async,
     assert_receipt_over_receipts_allowed_async,
@@ -41,6 +42,7 @@ from ._lot_expiry_question import (
 )
 from ._lot_parts import split_lines_by_lot_async
 from ._order_side import order_side_async
+from ._status_words import status_word
 from ._stock_executor_deltas import require_correction_fits_records
 from ._stock_executor_outbound import refuse_another_partners_place
 from ._wms_line_utils import session_holds_document
@@ -210,7 +212,7 @@ async def _refuse_unanswered_skips_async(
         for execution in (execution_data.lines if execution_data else [])
     }
     query = (
-        select(DocumentLine.id, DocumentLine.line_number)
+        select(DocumentLine.id, DocumentLine.line_number, DocumentLine.name)
         .join(WmsPickLine, WmsPickLine.document_line_id == DocumentLine.id)
         .join(WmsPickSession, WmsPickSession.id == WmsPickLine.session_id)
         .where(
@@ -225,15 +227,15 @@ async def _refuse_unanswered_skips_async(
         query = query.where(WmsPickSession.started_at >= doc.confirmed_at)
     waiting = sorted(
         {
-            number
-            for line_id, number in (await db.execute(query)).all()
+            (number, name)
+            for line_id, number, name in (await db.execute(query)).all()
             if line_id not in answered
         }
     )
     if waiting:
         raise ServiceRejectionError(
             'document_complete_skipped_lines',
-            lines=', '.join(str(number) for number in waiting),
+            lines=_lines_in_words(waiting),
         )
 
 
@@ -387,7 +389,7 @@ async def confirm_document(
         return doc
     if doc.status != DocumentStatus.DRAFT.value:
         raise ServiceRejectionError(
-            'document_confirm_invalid_status', status=doc.status
+            'document_confirm_invalid_status', status=status_word(doc.status)
         )
 
     profile = await get_or_create_profile(db, org_id)
@@ -516,7 +518,7 @@ async def _post_the_stock_of(
         DocumentStatus.PENDING_APPROVAL.value,
     ):
         raise ServiceRejectionError(
-            'document_complete_invalid_status', status=doc.status
+            'document_complete_invalid_status', status=status_word(doc.status)
         )
 
     await _check_no_active_wms_sessions(db, org_id, doc_id, user_id)

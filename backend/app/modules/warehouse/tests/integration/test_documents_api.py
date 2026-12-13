@@ -883,6 +883,98 @@ class TestDocumentWorkflow:
         # database's own scale is not the reader's ("5.000 of 10.000").
         assert '5 of 10 available' in message
         assert '5 missing' in message
+        # The refusal says which goods are short, and names the line's record
+        # and product so a screen can mark it before anything is saved.
+        assert doc_item.name.lower() in message
+        assert detail['lines'] == [
+            {'item_id': str(doc_item.id), 'product_template_id': str(template_id)}
+        ]
+
+    def test_a_shortage_says_its_unit_and_names_the_line(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_source_location: StorageLocation,
+        doc_partner: Partner,
+        doc_template_with_uom: ProductTemplate,
+        doc_org: Organization,
+        db_session: Session,
+        async_engine_fixture: AsyncEngine,
+    ) -> None:
+        """The figures carry the stock unit and the envelope names the line."""
+        record = _sow(
+            db_session,
+            async_engine_fixture,
+            doc_org,
+            doc_template_with_uom,
+            doc_source_location.id,
+            '2',
+        )
+        created = client.post(
+            '/api/v1/warehouse/documents',
+            headers=doc_auth_headers,
+            json={
+                'type': 'OUT',
+                'partner_id': str(doc_partner.id),
+                'source_location_id': str(doc_source_location.id),
+                'lines': [
+                    {
+                        'item_id': str(record.id),
+                        'product_template_id': str(doc_template_with_uom.id),
+                        'expected_quantity': 3,
+                    }
+                ],
+            },
+        )
+        assert created.status_code == status.HTTP_201_CREATED, created.text
+
+        resp = client.patch(
+            f'/api/v1/warehouse/documents/{created.json()["id"]}/confirm',
+            headers=doc_auth_headers,
+        )
+
+        assert resp.status_code == status.HTTP_400_BAD_REQUEST, resp.text
+        detail = resp.json()['detail']
+        assert detail['message'] == (
+            '"Rice 5kg": insufficient stock to confirm: 2 of 3 kg available, '
+            '1 kg missing'
+        )
+        assert detail['lines'] == [
+            {
+                'item_id': str(record.id),
+                'product_template_id': str(doc_template_with_uom.id),
+            }
+        ]
+
+    def test_a_refusal_names_the_status_in_the_readers_words(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_source_location: StorageLocation,
+        doc_partner: Partner,
+    ) -> None:
+        """A status is said as the screens say it, never as its stored code."""
+        created = client.post(
+            '/api/v1/warehouse/documents',
+            headers=doc_auth_headers,
+            json={
+                'type': 'IN',
+                'partner_id': str(doc_partner.id),
+                'target_location_id': str(doc_source_location.id),
+                'lines': [{'name': 'Crate', 'expected_quantity': 1}],
+            },
+        )
+        assert created.status_code == status.HTTP_201_CREATED, created.text
+
+        resp = client.patch(
+            f'/api/v1/warehouse/documents/{created.json()["id"]}/complete',
+            headers={**doc_auth_headers, 'Accept-Language': 'pl'},
+        )
+
+        assert resp.status_code == status.HTTP_400_BAD_REQUEST, resp.text
+        assert resp.json()['detail']['message'] == (
+            'Nie można zakończyć dokumentu w stanie „Szkic”'
+        )
 
     def test_confirm_out_full_stock_succeeds(
         self,
@@ -3456,7 +3548,7 @@ class TestDocumentPdfEndpoint:
         assert response.json()['detail']['code'] == 'DOCUMENT_PDF_REQUIRES_CONFIRMED'
         message = response.json()['detail']['message']
         assert 'confirmed or completed' in message
-        assert 'DRAFT' in message
+        assert '“Draft”' in message
 
     def test_download_pdf_not_found_returns_404(
         self,
