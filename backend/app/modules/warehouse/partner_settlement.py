@@ -34,6 +34,7 @@ from app.core.public_api import core_api
 from app.i18n.service import stated_quantity
 
 from . import document_types as dt
+from ._document_day import zone_name
 from ._document_workflow_crud import document_of_press
 from ._document_workflow_transitions import post_new_document
 from ._po_receipt_guard import quantity_in_unit_async
@@ -283,7 +284,8 @@ async def sold_at_partner_async(
     places = await core_api.locations.places_of_partner_async(db, org_id, partner_id)
     if not places:
         return sold
-    filed_on = document_date_column()
+    tz = await core_api.organizations.timezone_async(db, org_id)
+    filed_on = document_date_column(zone_name(tz))
     rows = (
         await db.execute(
             select(

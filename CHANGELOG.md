@@ -74,6 +74,9 @@ says what the release does rather than what changed since them.
   the rotation ages, a meal plan's first day, the supplier offer being
   ordered from, the document, correction and opening-stock period guards, and
   whether a batch has expired all agree with the calendar the reader is on.
+  A document written without a date is filed on the organization's day it was
+  written, so the register, the list and the period guard name the same
+  month.
 - Statistics and the overview: the total on Statistics matches Stock on date to
   the grosz, and a category keeps the spend of a record deleted later, so the
   rows add up to it; waste, costs and savings suggestions are in your language;

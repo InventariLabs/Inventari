@@ -1080,9 +1080,11 @@ async def post_new_document(
             return made
 
     # A caller that sends no date has no field for one: the document is dated
-    # today, and the refusal must not ask for another date.
+    # the organization's today, and the refusal must not ask for another date.
     if data.scheduled_date is None:
-        await check_stock_change_period_open_async(db, org_id, datetime.now(UTC).date())
+        await check_stock_change_period_open_async(
+            db, org_id, await core_api.organizations.today_async(db, org_id)
+        )
     doc = await create_document(
         db,
         org_id,
