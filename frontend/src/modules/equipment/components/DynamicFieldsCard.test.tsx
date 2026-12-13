@@ -182,6 +182,48 @@ describe("DynamicFieldsCard", () => {
     );
     expect(screen.getByText("Details")).toBeInTheDocument();
   });
+
+  // The core catalogue names built-in keys, but a category the organisation
+  // wrote may reuse such a key with its own name. The failure caught: a
+  // custom "Processor" field showing as the catalogue's "CPU".
+  it("keeps a custom category's own name for a built-in key", () => {
+    render(
+      <DynamicFieldsCard
+        visibleFields={[field({ key: "cpu", label: "Processor" })]}
+        activeCategory={
+          { id: "cat-ws", name: "Workstations", code: null } as CategoryDTO
+        }
+        formDynamic={{}}
+        onSetDynamic={vi.fn()}
+        t={t}
+      />,
+      { wrapper },
+    );
+    expect(screen.getByLabelText("Processor")).toBeInTheDocument();
+    expect(screen.queryByLabelText("CPU")).not.toBeInTheDocument();
+  });
+
+  it("names a built-in category's field from the catalogue", async () => {
+    await withLanguage("pl", () => {
+      render(
+        <DynamicFieldsCard
+          visibleFields={[
+            field({ key: "size_inches", label: "Screen Size (inches)" }),
+          ]}
+          activeCategory={
+            { id: "cat-mon", name: "Monitor", code: "MONITOR" } as CategoryDTO
+          }
+          formDynamic={{}}
+          onSetDynamic={vi.fn()}
+          t={i18n.getFixedT("pl", "equipment")}
+        />,
+        { wrapper },
+      );
+      expect(
+        screen.getByLabelText("Przekątna ekranu (cale)"),
+      ).toBeInTheDocument();
+    });
+  });
 });
 
 /**
