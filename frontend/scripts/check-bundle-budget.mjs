@@ -1146,10 +1146,22 @@ const dist = join(root, "dist");
  * others stand under theirs (app first paint 383.4 of 385, launcher 403.3 of
  * 405, start 517.0 of 530, receive 477.3 of 480, issue 479.3 of 480, history
  * 487.4 of 500, products 506.1 of 510, initial 199.4 of 245).
+ *
+ * Re-measured 2026-12-13 on the branch that refreshes the webhook catalogue
+ * when a module is switched: sign-in 305.005 against its 305, on a base that
+ * already measured 304.989. The catalogue needs a root of its own beside the
+ * language keys — the same shape the delivery pages use — and the switch's
+ * refresh of it is 16 bytes in the App chunk, not an import that walked into
+ * the entry. A ceiling with 11 bytes left fails the next honest change, so
+ * sign-in moves one step, 305 to 310. The other totals and the phone screens
+ * stand under theirs (initial 199.4 of 245, app first paint 383.4 of 385,
+ * login 310.0 of 315, launcher 403.4 of 405, start 517.1 of 530, receive
+ * 477.4 of 480, issue 479.4 of 480, history 487.5 of 500, products 506.1 of
+ * 510).
  */
 const BUDGETS = {
   initial: 245,
-  signIn: 305,
+  signIn: 310,
   appFirstPaint: 385,
 };
 

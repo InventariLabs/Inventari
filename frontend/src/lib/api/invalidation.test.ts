@@ -670,13 +670,21 @@ describe("invalidation helpers", () => {
       // silent. Both are the server's answer to "who is enabled", so a
       // switch must refresh them as well, or a form opened afterwards keeps
       // offering the old set.
-      const qc = makeClient();
+      const qc = new QueryClient();
+      qc.setQueryData(queryKeys.webhooks.all, []);
+      qc.setQueryData(queryKeys.webhooks.events("pl"), []);
+      qc.setQueryData(queryKeys.webhooks.events("en"), []);
       invalidation.modules(qc);
-      const keys = (qc.invalidateQueries as unknown as Mock).mock.calls.map(
-        (c) => (c[0] as { queryKey: unknown }).queryKey,
+      expect(qc.getQueryState(queryKeys.webhooks.all)?.isInvalidated).toBe(
+        true,
       );
-      expect(keys).toContainEqual(queryKeys.webhooks.all);
-      expect(keys).toContainEqual(queryKeys.webhooks.eventsAll);
+      // Every language the form may have asked in: the switch cannot know it.
+      expect(
+        qc.getQueryState(queryKeys.webhooks.events("pl"))?.isInvalidated,
+      ).toBe(true);
+      expect(
+        qc.getQueryState(queryKeys.webhooks.events("en"))?.isInvalidated,
+      ).toBe(true);
     });
   });
 
