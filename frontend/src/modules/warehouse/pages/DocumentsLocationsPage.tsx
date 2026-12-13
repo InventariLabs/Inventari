@@ -361,6 +361,9 @@ function useShelfScan({
     handle: async (result) => {
       const location = result.location;
       if (!location) return false;
+      // An archived place is still named by the shared offer; it is not a row
+      // whose settings this page can open.
+      if (result.action === "show_archived_info") return false;
       const page = await storagesApi.getPage({
         ids: [location.id],
         exclude_module_contexts: true,

@@ -66,6 +66,7 @@
     "product": "To jest produkt: {{name}}",
     "blankLabel": "To jest pusta etykieta: {{name}}",
     "archived": "To jest zarchiwizowany rekord: {{name}}",
+    "archivedLocation": "To jest zarchiwizowane miejsce: {{name}}",
     "storage": "To jest miejsce: {{name}}",
     "document": "To jest dokument {{name}}",
     "description": "Ten ekran obsługuje inny rodzaj kodu.",

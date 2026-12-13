@@ -244,6 +244,32 @@ describe("counting a stock take shelf by shelf", () => {
     expect(input).toHaveValue("");
   });
 
+  it("says a scanned shelf label is archived, not a code to search for", async () => {
+    const input = await renderPage();
+    vi.mocked(toast).mockClear();
+    vi.mocked(labelsApi.scan).mockResolvedValue({
+      status: "archived",
+      label_code: "LOC-KIG9",
+      action: "show_archived_info",
+      location: {
+        id: "hala",
+        name: "Hala B",
+        icon: "📦",
+        archived: true,
+      },
+    });
+
+    enter(input, "LOC-KIG9");
+
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        "That is an archived location: Hala B",
+        expect.anything(),
+      ),
+    );
+    expect(patches).toHaveLength(0);
+  });
+
   it("counts the current shelf's row without asking which one", async () => {
     const input = await renderPage();
     await standAt(input, "shelf-2", "Shelf 2");

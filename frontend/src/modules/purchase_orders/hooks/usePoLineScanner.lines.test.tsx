@@ -23,7 +23,10 @@ vi.mock("@/hooks/useScanCamera", () => ({
 }));
 
 type ResolverOptions = {
-  handle: (result: { action: string }, code: string) => Promise<boolean>;
+  handle: (
+    result: { action: string; [key: string]: unknown },
+    code: string,
+  ) => Promise<boolean>;
   acceptUnrecognized: () => boolean;
 };
 const resolver = vi.hoisted(() => ({
@@ -152,6 +155,33 @@ describe("usePoLineScanner — what a scan does to the order's lines", () => {
     });
     expect(handled).toEqual([false, false]);
     expect(lookupProductByBarcode).not.toHaveBeenCalled();
+  });
+
+  it("hands an archived location back instead of calling it unknown", async () => {
+    const onAdd = vi.fn();
+    renderHook(() => usePoLineScanner({ onAddOrIncrementLine: onAdd }));
+    let handled: boolean | undefined;
+    await act(async () => {
+      handled = await options().handle(
+        {
+          action: "show_archived_info",
+          status: "archived",
+          label_code: "LOC-KIG9",
+          location: {
+            id: "hala",
+            name: "Hala B",
+            icon: "shelf",
+            archived: true,
+          },
+        },
+        "LOC-KIG9",
+      );
+    });
+    // The resolver says the place is archived; the order must not go looking
+    // for a product behind the shelf's code.
+    expect(handled).toBe(false);
+    expect(lookupProductByBarcode).not.toHaveBeenCalled();
+    expect(toast).not.toHaveBeenCalledWith("form.scanUnknown");
   });
 
   it("toasts the failure when adding the line throws", async () => {

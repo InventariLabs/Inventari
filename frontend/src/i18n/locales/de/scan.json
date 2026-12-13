@@ -66,6 +66,7 @@
     "product": "Das ist ein Produkt: {{name}}",
     "blankLabel": "Das ist ein leeres Etikett: {{name}}",
     "archived": "Das ist ein archivierter Datensatz: {{name}}",
+    "archivedLocation": "Das ist ein archivierter Lagerort: {{name}}",
     "storage": "Das ist ein Lagerort: {{name}}",
     "document": "Das ist Beleg {{name}}",
     "description": "Dieser Bildschirm verarbeitet eine andere Art von Code.",

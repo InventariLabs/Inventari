@@ -66,6 +66,7 @@
     "product": "That is a product: {{name}}",
     "blankLabel": "That is a blank label: {{name}}",
     "archived": "That is an archived record: {{name}}",
+    "archivedLocation": "That is an archived location: {{name}}",
     "storage": "That is a location: {{name}}",
     "document": "That is document {{name}}",
     "description": "This screen handles a different kind of code.",

@@ -85,7 +85,12 @@ export function usePoLineScanner({
     everyReadCounts: true,
     handle: async (result, code) => {
       const kind = scanSubjectKind(result);
-      if (kind === "storage" || kind === "document") return false;
+      if (
+        kind === "storage" ||
+        kind === "archivedLocation" ||
+        kind === "document"
+      )
+        return false;
       await addScannedProduct(code);
       return true;
     },

@@ -6,7 +6,7 @@ import { labelsApi } from "@/lib/api/labels";
 import {
   hasHistoryToPop,
   useLocationOffer,
-  useOfferedLocations,
+  useLocationsById,
 } from "@/module-sdk";
 import type { LabelScanView } from "@/types";
 import type { ItemFormData } from "@/modules/inventory/hooks/useItemForm";
@@ -148,23 +148,37 @@ export default function ScanPage() {
   const { total: offeredStorages } = useLocationOffer({ purpose: "stock" });
   const hasNoStorages = offeredStorages === 0;
 
-  // The memory outlives the place it names: a shelf archived after it was
-  // scanned is still stored on the device. Ask the same offer the quick-add
-  // form asks, so this screen never shows a context that form would drop.
-  const contextOffer = useOfferedLocations([storageContext?.id], {
+  // The memory outlives the place it names: a shelf archived or removed after
+  // it was scanned is still stored on the device. Name the place itself —
+  // archived ones included — rather than asking a stock picker: a module's
+  // own place is a live place the quick-add form keeps, and only a place that
+  // is gone or archived is dropped.
+  const contextPlace = useLocationsById([storageContext?.id], {
     enabled: !!storageContext?.id,
   });
-  const contextStillOffered =
-    !storageContext ||
-    !contextOffer.data ||
-    contextOffer.data.includes(storageContext.id);
-  const activeStorageContext = contextStillOffered ? storageContext : null;
+  const contextStillLive = (() => {
+    if (!storageContext) return true;
+    // While the check is on its way, or it failed, nothing is known against
+    // the place; dropping the context is only for an answer that says so.
+    if (
+      contextPlace.isLoading ||
+      contextPlace.isPlaceholderData ||
+      contextPlace.isError
+    )
+      return true;
+    const place = contextPlace.byId.get(storageContext.id);
+    return (
+      !!place &&
+      !(place.settings as { archived?: boolean } | null | undefined)?.archived
+    );
+  })();
+  const activeStorageContext = contextStillLive ? storageContext : null;
 
   useEffect(() => {
-    if (storageContext && !contextStillOffered) {
+    if (storageContext && !contextStillLive) {
       setStorageContext(null);
     }
-  }, [storageContext, contextStillOffered, setStorageContext]);
+  }, [storageContext, contextStillLive, setStorageContext]);
 
   // Reading a label is a GET that asks for nothing beyond membership, so the
   // scanner itself stays: "what is this thing" is a fair question for an
