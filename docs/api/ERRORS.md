@@ -915,6 +915,7 @@ apart.
 | `STORAGE_NOT_FOUND` | Storage location not found |
 | `STORAGE_NO_SHORT_CODE` | Storage has no short code. Generate one first. |
 | `STORAGE_OWN_PARENT` | A location cannot be its own parent. |
+| `STORAGE_PARENT_ARCHIVED` | Cannot file a location under an archived location. Restore the parent first. |
 | `STORAGE_PARTNER_INTERNAL_ONLY` | Only a place of your own can stand at a partner; this one is set by the system. |
 | `STORAGE_RESTORE_PARENT_ARCHIVED` | Cannot restore into an archived parent location. Restore the parent first. |
 | `STORAGE_SHORT_CODE_CONFLICT` | Short code '{short_code}' is already in use by another location. |
