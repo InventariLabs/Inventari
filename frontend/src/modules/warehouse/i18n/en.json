@@ -1783,7 +1783,7 @@
       "expectedAnon": "Receive delivery for order {{number}}",
       "ship": "Deliver order for {{subject}}",
       "shipAnon": "Issue goods on {{number}}",
-      "transfer": "Move goods on {{number}}",
+      "transfer": "Move goods (document {{number}})",
       "produce": "Make {{subject}} × {{quantity}}",
       "approve": "Approve {{number}} from {{subject}}",
       "approveAnon": "Approve {{number}}",

@@ -1775,7 +1775,7 @@
       "expectedAnon": "Receber entrega do pedido {{number}}",
       "ship": "Entregar pedido de {{subject}}",
       "shipAnon": "Expedir mercadorias em {{number}}",
-      "transfer": "Mover mercadorias em {{number}}",
+      "transfer": "Mover mercadorias (documento {{number}})",
       "produce": "Produzir {{subject}} × {{quantity}}",
       "approve": "Aprovar {{number}} de {{subject}}",
       "approveAnon": "Aprovar {{number}}",

@@ -1913,7 +1913,7 @@
       "expectedAnon": "Przyjmij dostawę do zamówienia {{number}}",
       "ship": "Wydaj zamówienie dla {{subject}}",
       "shipAnon": "Wydaj towar na {{number}}",
-      "transfer": "Przenieś towar na {{number}}",
+      "transfer": "Przenieś towar (dokument {{number}})",
       "produce": "Zrób {{subject}} × {{quantity}}",
       "approve": "Zaakceptuj {{number}} od {{subject}}",
       "approveAnon": "Zaakceptuj {{number}}",

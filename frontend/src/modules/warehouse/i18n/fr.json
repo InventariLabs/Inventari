@@ -1783,7 +1783,7 @@
       "expectedAnon": "Réceptionner la livraison de la commande {{number}}",
       "ship": "Livrer la commande de {{subject}}",
       "shipAnon": "Sortir la marchandise sur {{number}}",
-      "transfer": "Déplacer la marchandise sur {{number}}",
+      "transfer": "Déplacer la marchandise (document {{number}})",
       "produce": "Fabriquer {{subject}} × {{quantity}}",
       "approve": "Approuver {{number}} de {{subject}}",
       "approveAnon": "Approuver {{number}}",

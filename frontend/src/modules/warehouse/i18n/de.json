@@ -1783,7 +1783,7 @@
       "expectedAnon": "Lieferung zur Bestellung {{number}} annehmen",
       "ship": "Bestellung für {{subject}} ausliefern",
       "shipAnon": "Ware auf {{number}} ausgeben",
-      "transfer": "Ware auf {{number}} umlagern",
+      "transfer": "Ware umlagern (Beleg {{number}})",
       "produce": "{{subject}} × {{quantity}} herstellen",
       "approve": "{{number}} von {{subject}} genehmigen",
       "approveAnon": "{{number}} genehmigen",
