@@ -69,7 +69,7 @@ import {
 } from "@/modules/warehouse/components/receive/ReceivePhoneStart";
 import {
   draftLineView,
-  draftProblem,
+  draftProblems,
   draftTotals,
   isHeld,
   partnerTypesFor,
@@ -155,22 +155,6 @@ function postLabel(t: TFunction, source: ReceiveSource): string {
   }
 }
 
-/**
- * A supplier that arrives after a refusal answers it: an order link names its
- * supplier a moment after the sheet opens, and a press in between left
- * "Choose the supplier." on a field that by then showed one.
- */
-function useSupplierAnswersRefusal(
-  partnerId: string,
-  setProblem: Dispatch<SetStateAction<ProblemKey | null>>,
-) {
-  useEffect(() => {
-    if (partnerId) {
-      setProblem((current) => (current === "noPartner" ? null : current));
-    }
-  }, [partnerId, setProblem]);
-}
-
 /** What an empty sheet can do: only a delivery may wait on an order. */
 function emptyHint(t: TFunction, source: ReceiveSource): string {
   return source === "supplier"
@@ -201,22 +185,25 @@ const FIELD_PROBLEMS: ReadonlySet<ProblemKey> = new Set([
 /** The refusal that belongs to `field`, for the field to wear. */
 function fieldProblem(
   t: TFunction,
-  problem: ProblemKey | null,
+  refusals: readonly Refusal[],
   source: ReceiveSource,
   field: "noWarehouse" | "noPartner",
 ): string | undefined {
-  return problem === field ? problemMessage(t, problem, source) : undefined;
+  return refusals.some((refusal) => refusal.problem === field)
+    ? problemMessage(t, field, source)
+    : undefined;
 }
 
 /** The refusal that no field wears, for the footer or the phone panel. */
 function looseProblem(
   t: TFunction,
-  problem: ProblemKey | null,
+  refusals: readonly Refusal[],
   source: ReceiveSource,
 ): string | null {
-  return problem && !FIELD_PROBLEMS.has(problem)
-    ? problemMessage(t, problem, source)
-    : null;
+  const loose = refusals.find(
+    (refusal) => !FIELD_PROBLEMS.has(refusal.problem),
+  );
+  return loose ? problemMessage(t, loose.problem, source) : null;
 }
 
 /** The sentence under the result: the count, and what the order still expects. */
@@ -804,8 +791,8 @@ function useSheetPresses(args: {
   result: PostedReceipt | null;
   submitting: { current: boolean };
   press: { current: Press | null };
-  budgetProblem: () => Refusal | null;
-  showProblem: (refusal: Refusal) => void;
+  budgetProblems: () => Refusal[];
+  showProblems: (refusals: Refusal[]) => void;
   /** The previous refusal belongs to the previous press. */
   clearRefusals: () => void;
   runBeforeSubmit: () => Promise<void>;
@@ -845,8 +832,8 @@ function useSheetPresses(args: {
     result,
     submitting,
     press,
-    budgetProblem,
-    showProblem,
+    budgetProblems,
+    showProblems,
     clearRefusals,
     runBeforeSubmit,
     payload,
@@ -871,9 +858,9 @@ function useSheetPresses(args: {
   const post = useCallback(
     async (confirmSurplus = false, dates: ChosenLotDate[] = []) => {
       if (!canWrite || result || submitting.current) return;
-      const refusal = budgetProblem();
-      if (refusal) {
-        showProblem(refusal);
+      const refusals = budgetProblems();
+      if (refusals.length > 0) {
+        showProblems(refusals);
         return;
       }
       clearRefusals();
@@ -907,7 +894,7 @@ function useSheetPresses(args: {
     [
       askLotDates,
       askSurplus,
-      budgetProblem,
+      budgetProblems,
       canWrite,
       clearRefusals,
       onPostError,
@@ -920,7 +907,7 @@ function useSheetPresses(args: {
       runBeforeSubmit,
       send,
       shortCount,
-      showProblem,
+      showProblems,
       submitting,
       t,
       totals,
@@ -931,9 +918,9 @@ function useSheetPresses(args: {
   const finishLater = useCallback(
     async (then?: AfterSave) => {
       if (!canWrite || submitting.current) return;
-      const refusal = budgetProblem();
-      if (refusal) {
-        showProblem(refusal);
+      const refusals = budgetProblems();
+      if (refusals.length > 0) {
+        showProblems(refusals);
         return;
       }
       // A draft keeps the count that arrived, not what was set aside from it:
@@ -966,7 +953,7 @@ function useSheetPresses(args: {
       }
     },
     [
-      budgetProblem,
+      budgetProblems,
       canWrite,
       clearRefusals,
       holdsGoods,
@@ -976,7 +963,7 @@ function useSheetPresses(args: {
       payload,
       runBeforeSubmit,
       save,
-      showProblem,
+      showProblems,
       submitting,
       t,
     ],
@@ -1027,10 +1014,9 @@ function useLineEntry(args: {
   lines: ReceiveDraftLine[];
   setLines: Dispatch<SetStateAction<ReceiveDraftLine[]>>;
   setFocusLineKey: (key: string | null) => void;
-  setProblem: (problem: ProblemKey | null) => void;
   scanRef: RefObject<HTMLInputElement>;
 }) {
-  const { lines, setLines, setFocusLineKey, setProblem, scanRef } = args;
+  const { lines, setLines, setFocusLineKey, scanRef } = args;
   const quantityEnter = useCallback(
     (index: number) => {
       const next = lines[index + 1];
@@ -1045,9 +1031,8 @@ function useLineEntry(args: {
       const result = withScannedProduct(lines, product);
       setLines(result.lines);
       setFocusLineKey(result.focusKey);
-      setProblem(null);
     },
-    [lines, setFocusLineKey, setLines, setProblem],
+    [lines, setFocusLineKey, setLines],
   );
 
   const goods: PhoneGoods = {
@@ -1250,8 +1235,10 @@ export default function ReceiveGoodsPage() {
   const [externalReference, setExternalReference] = useState("");
   const [lines, setLines] = useState<ReceiveDraftLine[]>([]);
   const [focusLineKey, setFocusLineKey] = useState<string | null>(null);
-  const [problem, setProblem] = useState<ProblemKey | null>(null);
-  useSupplierAnswersRefusal(partnerId, setProblem);
+  // The check runs once the reader asks to post, then follows the sheet:
+  // filling one field or adding a row clears its refusal without a second
+  // press.
+  const [attempted, setAttempted] = useState(false);
   const { postError, setPostError, postErrorFix } = usePostError(partnerId, t);
   const answers = useRowAnswers(lines, setPostError, showPrices);
   const [importOpen, setImportOpen] = useState(false);
@@ -1315,7 +1302,6 @@ export default function ReceiveGoodsPage() {
   const createDraft = useCreateDocument();
   const changeTarget = useCallback((next: string) => {
     setTargetLocationId(next);
-    setProblem(null);
   }, []);
 
   const changePartner = useCallback(
@@ -1325,7 +1311,6 @@ export default function ReceiveGoodsPage() {
       if (next === partnerId) return;
       setPartnerId(next);
       forgetOrder();
-      setProblem(null);
       setPostError(null);
       setLines(withoutOrderLines);
     },
@@ -1343,7 +1328,6 @@ export default function ReceiveGoodsPage() {
       setSource(next);
       setPartnerId("");
       forgetOrder();
-      setProblem(null);
       setPostError(null);
       setLines(withoutOrderLines);
       // The document number belonged to the previous source's paperwork.
@@ -1352,26 +1336,37 @@ export default function ReceiveGoodsPage() {
     [forgetOrder, setPostError, source],
   );
 
-  const budgetProblem = useCallback((): Refusal | null => {
+  const budgetProblems = useCallback((): Refusal[] => {
+    const refusals: Refusal[] = [];
     // An internal receipt names nobody outside the company.
     if (source !== "internal" && partnersEnabled && !partnerId) {
-      return { problem: "noPartner" };
+      refusals.push({ problem: "noPartner" });
     }
-    return draftProblem(lines, targetLocationId);
+    refusals.push(...draftProblems(lines, targetLocationId));
+    return refusals;
   }, [lines, partnerId, partnersEnabled, source, targetLocationId]);
+
+  // Every missing field and the sheet's own requirements are shown at once,
+  // as the issue and move screens show theirs, so fixing one does not hide
+  // the next refusal behind another press.
+  const refusals = useMemo(
+    () => (attempted ? budgetProblems() : []),
+    [attempted, budgetProblems],
+  );
 
   const clearRefusals = useCallback(() => {
     setPostError(null);
-    setProblem(null);
+    setAttempted(false);
     answers.clear();
   }, [setPostError, answers]);
 
-  const showProblem = useCallback((refusal: Refusal) => {
-    setProblem(refusal.problem);
+  const showProblems = useCallback((refusals: Refusal[]) => {
+    setAttempted(true);
     // A row's own count is the cause: the row's quantity takes the focus, as
     // it does after a scan or a paste. Everything else points at its field.
-    if (refusal.lineKey) setFocusLineKey(refusal.lineKey);
-    else focusProblem(refusal.problem, scanRef.current);
+    const first = refusals[0];
+    if (first.lineKey) setFocusLineKey(first.lineKey);
+    else focusProblem(first.problem, scanRef.current);
   }, []);
 
   const payload = useCallback(
@@ -1403,8 +1398,8 @@ export default function ReceiveGoodsPage() {
     result,
     submitting,
     press,
-    budgetProblem,
-    showProblem,
+    budgetProblems,
+    showProblems,
     clearRefusals,
     runBeforeSubmit: extensions.runBeforeSubmit,
     payload,
@@ -1427,7 +1422,6 @@ export default function ReceiveGoodsPage() {
     lines,
     setLines,
     setFocusLineKey,
-    setProblem,
     scanRef,
   });
 
@@ -1487,8 +1481,8 @@ export default function ReceiveGoodsPage() {
           onPartnerChange={changePartner}
           targetLocationId={targetLocationId}
           onTargetChange={changeTarget}
-          targetError={fieldProblem(t, problem, source, "noWarehouse")}
-          partnerError={fieldProblem(t, problem, source, "noPartner")}
+          targetError={fieldProblem(t, refusals, source, "noWarehouse")}
+          partnerError={fieldProblem(t, refusals, source, "noPartner")}
           locationsEmptyReason={emptyReason}
           locationsFailed={locationsFailed}
           externalReference={externalReference}
@@ -1522,7 +1516,7 @@ export default function ReceiveGoodsPage() {
           hasOrder={chosenOrder !== null}
           ordersLoading={orders.isLoading}
           goods={goods}
-          error={looseProblem(t, problem, source) ?? postError}
+          error={looseProblem(t, refusals, source) ?? postError}
         />
       ) : (
         <>
@@ -1568,7 +1562,7 @@ export default function ReceiveGoodsPage() {
             quantity={totalQuantity(totals)}
             shortCount={short.count}
             fromOrder={chosenOrder !== null}
-            problemText={looseProblem(t, problem, source)}
+            problemText={looseProblem(t, refusals, source)}
             postLabel={postLabel(t, source)}
             postError={postError}
             postErrorFix={postErrorFix}
