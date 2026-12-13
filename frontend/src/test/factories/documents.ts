@@ -141,6 +141,12 @@ export function documentRow(
     moved_line_count: doc.lines.filter(
       (line) => Number(line.done_quantity ?? 0) !== 0,
     ).length,
+    done_line_count: doc.lines.filter(
+      (line) =>
+        !line.discrepancy_code &&
+        Number(line.done_quantity ?? 0) >=
+          Number(line.expected_quantity ?? line.quantity ?? 0),
+    ).length,
     unit_progress: [...progress.values()].map((group) => ({
       unit: group.unit,
       planned: String(group.planned),

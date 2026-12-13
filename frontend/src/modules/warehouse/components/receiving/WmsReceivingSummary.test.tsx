@@ -89,10 +89,15 @@ describe("WmsReceivingSummary — the list accounts for every expected unit", ()
     expect(screen.getByText("0/10 pcs.")).toBeInTheDocument();
   });
 
-  it("counts the same set the list shows", () => {
+  it("counts finished positions when several products share a unit", () => {
+    // 8/10 plus 10/10 pieces is not "18 of 30 pieces" of one product, and a
+    // sum over two products names no progress. The finished positions do.
     renderSummary();
 
-    expect(screen.getByText("18 of 30 pcs. received")).toBeInTheDocument();
+    expect(screen.getByText("Lines 2/3 done")).toBeInTheDocument();
+    expect(
+      screen.queryByText("18 of 30 pcs. received"),
+    ).not.toBeInTheDocument();
   });
 
   it("prints a raised typed count as what arrived, never as X of Y expected", () => {
@@ -127,14 +132,13 @@ describe("WmsReceivingSummary — the list accounts for every expected unit", ()
     const mixed: WmsReceiveLine[] = [
       { ...lines[0], uom_symbol: "pcs" },
       { ...lines[1], uom_symbol: "kg", expected_quantity: 2.5 },
-      { ...lines[2], uom_symbol: "pcs" },
     ];
     renderSummary(mixed);
 
-    // 18 pieces and 0 kilograms, never "18 of 22.5 units".
-    expect(screen.getByText("18 of 20 pcs. received")).toBeInTheDocument();
+    // 8 pieces and 0 kilograms, never "8 of 12.5 units".
+    expect(screen.getByText("8 of 10 pcs. received")).toBeInTheDocument();
     expect(screen.getByText("0 of 2.5 kg received")).toBeInTheDocument();
-    expect(screen.queryByText(/22\.5/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/12\.5/)).not.toBeInTheDocument();
   });
 
   it("says how much of a received line is held back before the stock is booked", () => {

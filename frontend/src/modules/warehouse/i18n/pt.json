@@ -645,6 +645,7 @@
     "summaryRemaining_other": "{{count}} linhas ainda precisam de atenção. Exceções: {{exceptions}}.",
     "executionSummaryDetailed": "Linhas {{doneLines}}/{{totalLines}} concluídas · Quantidade {{doneUnits}}/{{plannedUnits}}",
     "executionSummaryDetailedPerUnit": "Linhas {{doneLines}}/{{totalLines}} concluídas · Quantidade {{progress}}",
+    "executionSummaryLines": "Linhas {{doneLines}}/{{totalLines}} concluídas",
     "backToList": "Voltar à lista",
     "plannedReceiving": "→ {{location}} · área de recebimento, guardar depois",
     "approvalCheckFailed": "Não foi possível verificar se este documento precisa de aprovação."

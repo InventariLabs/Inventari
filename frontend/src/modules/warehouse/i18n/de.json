@@ -645,6 +645,7 @@
     "summaryRemaining_other": "{{count}} Positionen benötigen noch Aufmerksamkeit. Abweichungen: {{exceptions}}.",
     "executionSummaryDetailed": "Positionen {{doneLines}}/{{totalLines}} · Menge {{doneUnits}}/{{plannedUnits}}",
     "executionSummaryDetailedPerUnit": "Positionen {{doneLines}}/{{totalLines}} · Menge {{progress}}",
+    "executionSummaryLines": "Positionen {{doneLines}}/{{totalLines}}",
     "backToList": "Zurück zur Liste",
     "plannedReceiving": "→ {{location}} · Wareneingangszone, später einlagern",
     "approvalCheckFailed": "Es konnte nicht geprüft werden, ob dieser Beleg eine Genehmigung braucht."

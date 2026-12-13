@@ -120,6 +120,7 @@ class TestTheRow:
 
         assert 'lines' not in row
         assert row['line_count'] == 4
+        assert row['done_line_count'] == 1
         assert [
             (group['unit'], Decimal(group['planned']), Decimal(group['done']))
             for group in row['unit_progress']
@@ -147,6 +148,8 @@ class TestTheRow:
 
         assert row['line_count'] == 4
         assert row['moved_line_count'] == 1
+        # Cable tie moved four of its five pieces: it is not finished.
+        assert row['done_line_count'] == 0
         assert [line['name'] for line in row['first_lines']] == [
             'Cable tie',
             'Hex bolt M6',

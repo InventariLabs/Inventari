@@ -132,11 +132,23 @@ function buildExecutionProgress(
 }
 
 /**
- * A single-unit document keeps its bar and its pair; a document of several
- * units gets one pair per unit and no bar, because a bar needs one
- * denominator. A line with no unit recorded is a group of its own.
+ * A single-product document keeps its bar and its pair; a document of
+ * several units gets one pair per unit and no bar, because a bar needs one
+ * denominator. A line with no unit recorded is a group of its own. When
+ * several products share one unit, their quantities are summed into a
+ * figure about no product ("80/76 pcs." for two lines of 40), so the row
+ * names the finished positions instead; each product's own quantity stays
+ * on the document's line list.
  */
-function ExecutionProgress({ groups }: { groups: ExecutionUnitProgress[] }) {
+function ExecutionProgress({
+  groups,
+  lineCount,
+  doneLineCount,
+}: {
+  groups: ExecutionUnitProgress[];
+  lineCount: number;
+  doneLineCount: number;
+}) {
   const { t } = useTranslation("warehouse");
   const withUnit = (figure: string, group: ExecutionUnitProgress) => {
     const unit = unitLabel(t, group.unit);
@@ -147,6 +159,21 @@ function ExecutionProgress({ groups }: { groups: ExecutionUnitProgress[] }) {
       `${formatQuantityValue(group.done)}/${formatQuantityValue(group.planned)}`,
       group,
     );
+
+  if (lineCount > groups.length) {
+    const label = t("detail.executionSummaryLines", {
+      doneLines: doneLineCount,
+      totalLines: lineCount,
+    });
+    return (
+      <div
+        className="mt-1 text-[10px] text-on-muted tabular-nums"
+        title={label}
+      >
+        {label}
+      </div>
+    );
+  }
 
   if (groups.length > 1) {
     const progress = groups.map(pairOf).join(" · ");
@@ -531,7 +558,13 @@ const DocumentListItem = memo(function DocumentListItem({
           {/* how far along a confirmed document is — the row carried
               the number, the status and the value, and said nothing about the
               one thing that changes while the document is open. */}
-          {execution && <ExecutionProgress groups={execution} />}
+          {execution && (
+            <ExecutionProgress
+              groups={execution}
+              lineCount={linesCount}
+              doneLineCount={doc.done_line_count}
+            />
+          )}
         </div>
 
         {actions.length > 0 && (

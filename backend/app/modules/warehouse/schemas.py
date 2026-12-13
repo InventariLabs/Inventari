@@ -667,6 +667,10 @@ class DocumentListRowSchema(BaseModel):
     #: The lines a quantity was done on. A completed document's first lines
     #: are these first.
     moved_line_count: int
+    #: The lines finished: their done quantity reaches the planned one, with
+    #: no discrepancy code. The list shows this instead of a quantity sum when
+    #: several products share one unit.
+    done_line_count: int
     unit_progress: list[DocumentUnitProgressSchema]
     first_lines: list[DocumentListLineSchema]
     module_lines: list[DocumentModuleLineSchema]

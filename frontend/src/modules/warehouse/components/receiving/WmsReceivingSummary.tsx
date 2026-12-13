@@ -67,25 +67,29 @@ export default function WmsReceivingSummary({
   // Every line the document expected stays on the list, skipped ones
   // included: the counter above sums all expected units, so a line absent
   // from the list would be a hole in exactly the record a stockkeeper
-  // files a claim from. The counter keeps one sentence per unit — pieces
-  // and kilograms added together are a number in no unit at all — and a
-  // line with no unit recorded counts under the generic word.
-  const totals = groupLinesByUnit(lines, (ln) => ln.uom_symbol).map(
-    (group) => ({
-      unit: group.unit,
-      received: group.lines.reduce((sum, ln) => sum + ln.received_quantity, 0),
-      // A typed count that was raised never was a plan: what arrived is
-      // the whole of it, as the closed receipt reads it.
-      expected: group.lines.reduce(
-        (sum, ln) =>
-          sum +
-          (isRaisedTypedCount(ln, ln.received_quantity, ln.expected_quantity)
-            ? ln.received_quantity
-            : ln.expected_quantity),
-        0,
-      ),
-    }),
-  );
+  // files a claim from. A quantity is only that line's own measure: when
+  // several products share one unit, their sum says "80 of 76 pieces" about
+  // no product, so the counter names the finished positions instead. The
+  // line list below keeps each product's own quantity.
+  const groups = groupLinesByUnit(lines, (ln) => ln.uom_symbol);
+  const mixedUnit = groups.some((group) => group.lines.length > 1);
+  const doneLines = lines.filter(
+    (ln) => ln.status === "received" || ln.status === "short",
+  ).length;
+  const totals = groups.map((group) => ({
+    unit: group.unit,
+    received: group.lines.reduce((sum, ln) => sum + ln.received_quantity, 0),
+    // A typed count that was raised never was a plan: what arrived is
+    // the whole of it, as the closed receipt reads it.
+    expected: group.lines.reduce(
+      (sum, ln) =>
+        sum +
+        (isRaisedTypedCount(ln, ln.received_quantity, ln.expected_quantity)
+          ? ln.received_quantity
+          : ln.expected_quantity),
+      0,
+    ),
+  }));
 
   return (
     <Sheet
@@ -110,17 +114,26 @@ export default function WmsReceivingSummary({
         </div>
 
         <div className="mt-2 space-y-0.5 text-sm text-on-secondary">
-          {totals.map((total) => (
-            <p key={total.unit ?? ""}>
-              {t("receiving.summary.total", {
-                received: formatQuantityValue(total.received),
-                expected: formatQuantityValue(total.expected),
-                unit: total.unit
-                  ? unitLabel(t, total.unit)
-                  : t("common:unitsLabel", { defaultValue: "units" }),
+          {mixedUnit ? (
+            <p>
+              {t("detail.executionSummaryLines", {
+                doneLines,
+                totalLines: lines.length,
               })}
             </p>
-          ))}
+          ) : (
+            totals.map((total) => (
+              <p key={total.unit ?? ""}>
+                {t("receiving.summary.total", {
+                  received: formatQuantityValue(total.received),
+                  expected: formatQuantityValue(total.expected),
+                  unit: total.unit
+                    ? unitLabel(t, total.unit)
+                    : t("common:unitsLabel", { defaultValue: "units" }),
+                })}
+              </p>
+            ))
+          )}
         </div>
 
         <div className="mt-4 space-y-1">

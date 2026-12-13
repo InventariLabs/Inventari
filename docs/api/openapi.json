@@ -60616,6 +60616,10 @@
             "type": "integer",
             "title": "Moved Line Count"
           },
+          "done_line_count": {
+            "type": "integer",
+            "title": "Done Line Count"
+          },
           "unit_progress": {
             "items": {
               "$ref": "#/components/schemas/DocumentUnitProgressSchema"
@@ -60658,6 +60662,7 @@
           "currency",
           "line_count",
           "moved_line_count",
+          "done_line_count",
           "unit_progress",
           "first_lines",
           "module_lines"

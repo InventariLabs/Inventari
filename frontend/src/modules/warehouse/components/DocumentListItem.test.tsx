@@ -336,10 +336,15 @@ describe("DocumentListItem — execution progress", () => {
     documentLine({ expected_quantity: "6", done_quantity: "2" }),
   ];
 
-  it("shows how far a confirmed document has been executed", () => {
+  it("shows how far a confirmed document with one product has been executed", () => {
     render(
       <DocumentListItem
-        doc={makeDoc({ status: "CONFIRMED", lines })}
+        doc={makeDoc({
+          status: "CONFIRMED",
+          lines: [
+            documentLine({ expected_quantity: "10", done_quantity: "3" }),
+          ],
+        })}
         {...baseProps}
       />,
     );
@@ -348,6 +353,27 @@ describe("DocumentListItem — execution progress", () => {
     expect(meter).toHaveAttribute("aria-valuenow", "3");
     expect(meter).toHaveAttribute("aria-valuemax", "10");
     expect(screen.getByText("3/10")).toBeInTheDocument();
+  });
+
+  it("names finished positions instead of a quantity sum when products share a unit", () => {
+    // Two products in pieces are not one measure: 4/4 plus 2/6 is not
+    // "6/10 pcs." of anything. The row counts the finished positions.
+    render(
+      <DocumentListItem
+        doc={makeDoc({
+          status: "CONFIRMED",
+          lines: [
+            documentLine({ expected_quantity: "4", done_quantity: "4" }),
+            documentLine({ expected_quantity: "6", done_quantity: "2" }),
+          ],
+        })}
+        {...baseProps}
+      />,
+    );
+
+    expect(screen.getByText("Lines 1/2 done")).toBeInTheDocument();
+    expect(screen.queryByRole("meter")).not.toBeInTheDocument();
+    expect(screen.queryByText("6/10")).not.toBeInTheDocument();
   });
 
   it("names the unit of a document counted in one", () => {
@@ -420,10 +446,15 @@ describe("DocumentListItem — execution progress", () => {
 
   it("shows what did not arrive on a completed document", () => {
     // A closed receipt printing its plans alone reads as a delivered
-    // order: "0/10" is a result, not noise.
+    // order: "3/10" is a result, not noise.
     render(
       <DocumentListItem
-        doc={makeDoc({ status: "COMPLETED", lines })}
+        doc={makeDoc({
+          status: "COMPLETED",
+          lines: [
+            documentLine({ expected_quantity: "10", done_quantity: "3" }),
+          ],
+        })}
         {...baseProps}
       />,
     );

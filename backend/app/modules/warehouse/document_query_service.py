@@ -17,7 +17,13 @@ from . import document_types as dt
 from ._line_reversals import correctable_quantities_async
 from ._order_side import order_side_async
 from .document_register_service import document_date_column
-from .models import Document, DocumentLine, DocumentRelation, DocumentStatus
+from .models import (
+    Document,
+    DocumentLine,
+    DocumentLineStatus,
+    DocumentRelation,
+    DocumentStatus,
+)
 from .schemas import (
     DocumentListLineSchema,
     DocumentListRowSchema,
@@ -106,6 +112,7 @@ _LIST_LINE_COLUMNS = (
     DocumentLine.quantity,
     DocumentLine.expected_quantity,
     DocumentLine.done_quantity,
+    DocumentLine.discrepancy_code,
     DocumentLine.uom_id,
     DocumentLine.batch_number,
     DocumentLine.meta_data,
@@ -123,6 +130,7 @@ def document_list_row(document: Document) -> DocumentListRowSchema:
     # receipt closed short keeps it, at nought) did nothing: the lines that
     # moved lead and are counted apart, so the sentence names what happened.
     moved = [line for line in lines if line.done_quantity]
+    done = [line for line in lines if line.line_status == DocumentLineStatus.DONE.value]
     named = (
         [*moved, *(line for line in lines if not line.done_quantity)]
         if document.status == DocumentStatus.COMPLETED.value
@@ -153,6 +161,7 @@ def document_list_row(document: Document) -> DocumentListRowSchema:
             ),
             'line_count': len(lines),
             'moved_line_count': len(moved),
+            'done_line_count': len(done),
             'unit_progress': list(progress.values()),
             'first_lines': [
                 DocumentListLineSchema.model_validate(line)
