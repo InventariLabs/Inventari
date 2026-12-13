@@ -38,7 +38,7 @@ from ._orders import (
     touch,
 )
 from ._pricing import apply_money, discounted_unit_price
-from ._reserve import recompute, release_all, reserve
+from ._reserve import line_meta, recompute, release_all, reserve
 from ._state import shipping_state
 from ._status_labels import order_status_label
 from .events import SalesEvent
@@ -66,6 +66,12 @@ async def _emit(
         )
     )
     await core_api.events.emit_transactional_async(db, event, payload)
+
+
+async def emit_confirmed(db: AsyncSession, order: SalesOrder) -> None:
+    """Announce an order that became confirmed, in the transaction that confirmed it."""
+
+    await _emit(db, SalesEvent.ORDER_CONFIRMED, order)
 
 
 async def confirm_order(
@@ -118,7 +124,7 @@ async def confirm_order(
     order.confirmed_at = datetime.now(UTC)
     touch(order)
     await db.flush()
-    await _emit(db, SalesEvent.ORDER_CONFIRMED, order)
+    await emit_confirmed(db, order)
     return order
 
 
@@ -420,12 +426,7 @@ async def _rewrite_price(
                     uom_id=line.uom_id,
                     unit_price=unit_price,
                     tax_rate=rate,
-                    meta_data={
-                        MODULE: {
-                            'order_line_id': str(line.id),
-                            'line_number': line.line_number,
-                        }
-                    },
+                    meta_data=line_meta(line),
                 )
                 for row in doc_rows
             ],

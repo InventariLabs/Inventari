@@ -29,7 +29,8 @@
     "start": "Start",
     "orders": "Zamówienia",
     "prices": "Ceny",
-    "import": "Import"
+    "import": "Import",
+    "report": "Sprzedaż i marża"
   },
   "state": {
     "late": "Spóźnione",
@@ -377,6 +378,14 @@
       "invoice": {
         "title": "Zafakturuj w swoim programie",
         "body": "Każda wysyłka zostawia jeden zapis. Skopiuj go albo pobierz CSV lub JSON i wpisz numer faktury, albo niech zrobi to automatyzacja."
+      },
+      "report": {
+        "title": "Sprawdź sprzedaż i marżę",
+        "body": "Sprzedaż i marża pokazuje wybrany okres według produktów i klientów, z eksportem CSV. Wymaga uprawnienia do kosztu i marży."
+      },
+      "consignment": {
+        "title": "Rozlicz partnera sprzedającego w komisie",
+        "body": "W karcie partnera, na zakładce Sprzedaż, wpisz, ile towaru u niego zostało, i naciśnij „Rozlicz sprzedane”. Powstanie zamówienie i jego WZ w cenach partnera."
       }
     },
     "rulesTitle": "Warto wiedzieć",
@@ -387,7 +396,8 @@
       "approval": "WZ wstrzymane przez zatwierdzanie widać jako zarezerwowane i czekające na zatwierdzenie.",
       "import": "Import odpowiada raz: co powstało i co odrzucono; żadna wiadomość nie idzie za każdy wiersz.",
       "link": "Zamówienie od klienta czeka na ciebie; nic nie jest dla niego trzymane, dopóki nie potwierdzisz.",
-      "message": "Zamówienie z e-maila, SMS-a lub sfotografowanej listy: gdy w ustawieniach AI wybrano dla tego połączenie, „Z wiadomości” przygotowuje pozycje. Pozycja, do której nie pasuje dokładnie jeden towar, mówi o tym, a nic się nie zapisuje, dopóki nie zapiszesz zamówienia."
+      "message": "Zamówienie z e-maila, SMS-a lub sfotografowanej listy: gdy w ustawieniach AI wybrano dla tego połączenie, „Z wiadomości” przygotowuje pozycje. Pozycja, do której nie pasuje dokładnie jeden towar, mówi o tym, a nic się nie zapisuje, dopóki nie zapiszesz zamówienia.",
+      "cost": "Wydanie, którego koszt jest nieznany albo w innej walucie, liczy się do sprzedaży, ale nie do marży. Usługi i opłaty nigdy nie podnoszą marży."
     },
     "csvTitle": "Arkusz do importu zamówień",
     "csvIntro": "Zwykły CSV lub arkusz z wierszem nagłówków; sam wskazujesz, która kolumna co znaczy. Jeden wiersz to jedna pozycja zamówienia.",
@@ -414,7 +424,8 @@
         "failure": "Gdy program odmówi, zgłoś przyczynę. Jeśli ponowienie nie pomoże, zamówienie poprosi człowieka o sprawdzenie."
       },
       "poll": "Nie masz publicznego adresu dla webhooków? Uruchamiaj przepływ co jakiś czas i czytaj GET /api/v1/sales/invoice-records, czyli listę tego, co jeszcze czeka."
-    }
+    },
+    "reportCsv": "Kolumny CSV raportu: date, order_number, customer_name, description, is_service, quantity, unit, sales_net, cost_of_goods, margin, currency. Koszt i marża są puste, gdy koszt nie jest znany."
   },
   "guardName": "Formularz zamówienia",
   "message": {
@@ -431,5 +442,56 @@
     "textPurposeDesc": "Odczytuje wklejony e-mail lub SMS do szkicu zamówienia.",
     "photoPurposeLabel": "Zamówienia ze zdjęcia listy",
     "photoPurposeDesc": "Odczytuje sfotografowaną listę, także odręczną, do szkicu zamówienia."
+  },
+  "report": {
+    "title": "Sprzedaż i marża",
+    "subtitle": "Kwoty netto. Liczy się to, co wyszło z magazynu w wybranym okresie.",
+    "period": "Okres",
+    "lastTwelve": "Ostatnie 12 miesięcy",
+    "csv": "Pobierz CSV",
+    "sales": "Sprzedaż",
+    "ofWithoutCost": "w tym {{amount}} bez znanego kosztu",
+    "ofServices": "w tym {{amount}} usług",
+    "costOfGoods": "Koszt sprzedanego",
+    "cost": "Koszt",
+    "costNote": "z partii, które wyszły na WZ",
+    "margin": "Marża",
+    "marginNote": "z towarów o znanym koszcie, bez usług",
+    "owedNow": "Do zapłaty teraz",
+    "customers_one": "{{count}} klient",
+    "customers_few": "{{count}} klientów",
+    "customers_many": "{{count}} klientów",
+    "customers_other": "{{count}} klienta",
+    "byProduct": "Według produktu",
+    "byCustomer": "Według klienta",
+    "customer": "Klient",
+    "service": "usługa",
+    "noCost": "brak kosztu",
+    "orders_one": "{{count}} zamówienie",
+    "orders_few": "{{count}} zamówienia",
+    "orders_many": "{{count}} zamówień",
+    "orders_other": "{{count}} zamówienia",
+    "footnote": "Marża klienta liczy się z towarów o znanym koszcie; usługi jej nie podnoszą.",
+    "empty": "W tym okresie nic nie wyszło",
+    "emptyHint": "Sprzedaż pojawi się tu po zatwierdzeniu WZ z zamówienia.",
+    "noAccess": "Nie masz dostępu do marży",
+    "noAccessHint": "Ten raport wymaga uprawnienia do kosztu i marży."
+  },
+  "held": {
+    "title": "Towar u partnera",
+    "place": "Miejsce",
+    "lastSettled": "ostatnie rozliczenie {{date}}",
+    "bring": "Dowieź towar",
+    "onRecord": "Wg nas",
+    "left": "Zostało",
+    "leftOf": "Zostało: {{name}}",
+    "sold": "Sprzedane",
+    "priceOf": "Cena: {{name}}",
+    "empty": "Według zapisów w tym miejscu nic nie ma.",
+    "total": "Razem netto",
+    "totalFromList": "Razem netto, cennik „{{name}}”",
+    "explain": "Towar na półce partnera jest Twój i liczy się do stanu. Rozliczenie zapisze zamówienie i wyda sprzedane z półki dokumentem WZ; reszta zostaje.",
+    "settle": "Rozlicz sprzedane",
+    "settled": "Sprzedane rozliczone"
   }
 }

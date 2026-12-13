@@ -249,6 +249,8 @@ when one is missing.
 | `change_document_lines_async` | experimental | change, remove and add the lines of a confirmed document your module created — `CROSS_MODULE_EXTENSION.md` Pattern 9; lowering releases, raising holds more or refuses naming the record, and a refusal (`DocumentChangeRefusedError`, with `reason` and `line_id`) changes nothing |
 | `cancel_document_async` | experimental | cancel a document your module created that is not completed, releasing what it holds |
 | `register_line_remainder_owner` | stable | keep the unshipped rest of your lines on your order instead of a backorder — the claim receives `DocumentLineToPostDTO` |
+| `register_partner_settlement_booker` | experimental | while your module is on for an organization, book what sold at a partner's place yourself: you are given the dispatch as the warehouse would post it and the call that posts it |
+| `records_at_partner_place_async` | experimental | what the records hold at a partner's place, per product, in a batch that may leave |
 | `create_document_draft_async` | experimental | the same, left as a draft |
 | `set_module_meta_data_async` | experimental | keep your module's own fields on a document or a line, under its name in `meta_data` — see `CROSS_MODULE_EXTENSION.md` Pattern 4 |
 | `create_receipt_from_po_async` | experimental | builds a receipt from `ReceiptLineFromPODTO`, returns the document row |
@@ -344,6 +346,7 @@ Stability classes are the ones above; a vector is listed with the file that owns
 | Work-item providers | adds tasks to To do and the work board | `backend/app/modules/warehouse/work_item_providers.py` (`warehouse_api.register_work_item_provider`); [CROSS_MODULE_EXTENSION.md](CROSS_MODULE_EXTENSION.md) Pattern 5 |
 | Pre-post checks | stops a posting, or parks the document for the module | `backend/app/modules/warehouse/pre_post_checks.py` (`warehouse_api.register_pre_post_check`); [CROSS_MODULE_EXTENSION.md](CROSS_MODULE_EXTENSION.md) Pattern 6 |
 | Line remainder owners | keeps the unshipped rest of a module's lines on its own order when a document completes short, instead of a backorder | `backend/app/modules/warehouse/line_remainder_owners.py` (`warehouse_api.register_line_remainder_owner`); [CROSS_MODULE_EXTENSION.md](CROSS_MODULE_EXTENSION.md) Pattern 9 |
+| Partner settlement bookers | books a settlement with a partner who sells on commission as the module's own record — the sales module writes an order — around the warehouse's dispatch | `backend/app/modules/warehouse/partner_settlement_bookers.py` (`warehouse_api.register_partner_settlement_booker`) |
 | Document filters | narrows the documents list (History) by the module's own line fields, on the server | `backend/app/modules/warehouse/document_filters.py` (`warehouse_api.register_document_filter`); the frontend half is `documentFilterContributors` in `docs/FRONTEND_MODULE_GUIDE.md` |
 | Document metadata | keeps a module's fields on a document or line under its own key | `backend/app/modules/warehouse/warehouse_api.py` (`set_module_meta_data_async`); [CROSS_MODULE_EXTENSION.md](CROSS_MODULE_EXTENSION.md) Pattern 4 |
 | Document columns and actions | adds columns to the documents list or buttons to a document's action row | `documentColumnContributors` and `documentActionContributors` in `frontend/src/lib/moduleRegistry/moduleInterfaces.ts` |

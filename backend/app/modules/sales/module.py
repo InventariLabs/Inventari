@@ -18,6 +18,7 @@ from app.modules.warehouse.warehouse_api import warehouse_api
 
 from ._events import read_back_document
 from ._reading import PHOTO_PURPOSE, TEXT_PURPOSE, photo_probe, text_probe
+from ._settlement import book_settlement
 from ._work_items import list_work_items_async
 from .events import SalesEvent, SalesInvoiceReadyPayload
 from .router import router
@@ -64,6 +65,9 @@ core_api.llm.register_purpose(
 
 _register_work_item_provider()
 _register_line_remainder_owner()
+# A settlement with a partner is an order here: the warehouse hands it over
+# while this module is enabled for the organization asking.
+warehouse_api.register_partner_settlement_booker('sales', book_settlement)
 
 # A key issued for invoicing (the automation tool that makes the invoices) reaches
 # the invoice records and nothing else. Registered at import: authentication runs

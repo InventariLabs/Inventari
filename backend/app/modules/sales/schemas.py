@@ -487,6 +487,81 @@ class PartnerSalesOut(BaseModel):
     last_order_id: UUID | None
 
 
+class ReportTotals(BaseModel):
+    """Net amounts in the organization's currency."""
+
+    sales: Money
+    #: The part of sales that is services and fees.
+    services: Money
+    #: The part of sales that is goods whose cost is not known.
+    without_cost: Money
+    #: Cost and margin of the goods whose cost is known; ``None`` when there are none.
+    cost: Money | None
+    margin: Money | None
+    margin_percent: Decimal | None
+    owed_now: Money
+    owing_customers: int
+
+
+class ReportProduct(BaseModel):
+    product_template_id: UUID | None
+    name: str
+    is_service: bool
+    quantity: Qty
+    unit: str | None
+    sales: Money
+    sales_without_cost: Money
+    cost: Money | None
+    margin: Money | None
+    margin_percent: Decimal | None
+
+
+class ReportCustomer(BaseModel):
+    partner_id: UUID | None
+    name: str | None
+    orders: int
+    sales: Money
+    sales_without_cost: Money
+    margin: Money | None
+    margin_percent: Decimal | None
+
+
+class SalesReportOut(BaseModel):
+    date_from: date
+    date_to: date
+    currency: str | None
+    totals: ReportTotals
+    products: list[ReportProduct]
+    customers: list[ReportCustomer]
+
+
+class HeldPlace(BaseModel):
+    id: UUID
+    name: str
+
+
+class HeldLine(BaseModel):
+    """One product at the partner's place."""
+
+    product_template_id: UUID
+    name: str
+    unit: str | None
+    on_record: Qty
+    #: Set once what is left is given.
+    sold: Qty | None = None
+    unit_price: Price | None = None
+    value: Money | None = None
+
+
+class HeldOut(BaseModel):
+    places: list[HeldPlace]
+    location_id: UUID | None
+    last_settled_on: date | None = None
+    price_list_name: str | None = None
+    lines: list[HeldLine]
+    total_net: Money
+
+
 class SendRequest(BaseModel):
     pass
 

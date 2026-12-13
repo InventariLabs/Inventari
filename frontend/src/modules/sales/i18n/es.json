@@ -29,7 +29,8 @@
     "start": "Inicio",
     "orders": "Pedidos",
     "prices": "Precios",
-    "import": "Importar"
+    "import": "Importar",
+    "report": "Ventas y margen"
   },
   "state": {
     "late": "Retrasado",
@@ -375,6 +376,14 @@
       "invoice": {
         "title": "Facturar en su programa",
         "body": "Cada envío deja un registro. Cópielo o descargue el CSV o el JSON y anote el número de factura, o deje que una automatización haga ambas cosas."
+      },
+      "report": {
+        "title": "Consulta ventas y margen",
+        "body": "Ventas y margen muestra un periodo por producto y por cliente, con CSV. Requiere el permiso de ver coste y margen."
+      },
+      "consignment": {
+        "title": "Liquida con un socio que vende en depósito",
+        "body": "En la pestaña Ventas del socio, escribe cuánto queda de la mercancía y pulsa «Liquidar lo vendido». Se crean el pedido y su WZ con los precios del socio."
       }
     },
     "rulesTitle": "Conviene saber",
@@ -385,7 +394,8 @@
       "approval": "Una salida retenida por aprobaciones aparece reservada y en espera de aprobación.",
       "import": "Una importación responde una vez con lo creado y lo rechazado; no se envía correo por fila.",
       "link": "Un pedido del cliente le espera; no se retiene nada hasta que confirme.",
-      "message": "Un pedido por correo, mensaje de texto o lista fotografiada: con una conexión de IA elegida para ello en los ajustes de IA, «Desde un mensaje» prepara las líneas. Una línea que no encaja con un único producto lo indica, y no se guarda nada hasta que guarde el pedido."
+      "message": "Un pedido por correo, mensaje de texto o lista fotografiada: con una conexión de IA elegida para ello en los ajustes de IA, «Desde un mensaje» prepara las líneas. Una línea que no encaja con un único producto lo indica, y no se guarda nada hasta que guarde el pedido.",
+      "cost": "Un envío de coste desconocido, o en otra moneda, cuenta en las ventas pero no en el margen. Los servicios y cargos nunca suben el margen."
     },
     "csvTitle": "La hoja para importar pedidos",
     "csvIntro": "Un CSV u hoja simple con fila de encabezado; usted indica qué columna es cuál. Una fila es una línea de pedido.",
@@ -412,7 +422,8 @@
         "failure": "Si el programa la rechaza, indique el motivo. Cuando reintentar no sirva, el pedido pide a una persona que lo revise."
       },
       "poll": "¿No tiene una dirección pública para webhooks? Ejecute el flujo periódicamente y lea GET /api/v1/sales/invoice-records, la lista de lo que aún espera."
-    }
+    },
+    "reportCsv": "Columnas del CSV del informe: date, order_number, customer_name, description, is_service, quantity, unit, sales_net, cost_of_goods, margin, currency. Coste y margen quedan vacíos cuando no se conoce el coste."
   },
   "guardName": "El formulario del pedido",
   "message": {
@@ -429,5 +440,54 @@
     "textPurposeDesc": "Lee un correo o mensaje pegado y prepara un borrador de pedido.",
     "photoPurposeLabel": "Pedidos desde la foto de una lista",
     "photoPurposeDesc": "Lee una lista fotografiada, también manuscrita, y prepara un borrador de pedido."
+  },
+  "report": {
+    "title": "Ventas y margen",
+    "subtitle": "Importes netos. Cuenta lo que salió del almacén en el periodo elegido.",
+    "period": "Periodo",
+    "lastTwelve": "Últimos 12 meses",
+    "csv": "Descargar CSV",
+    "sales": "Ventas",
+    "ofWithoutCost": "de ellas {{amount}} sin coste conocido",
+    "ofServices": "de ellas {{amount}} en servicios",
+    "costOfGoods": "Coste de lo vendido",
+    "cost": "Coste",
+    "costNote": "de los lotes que salieron en el WZ",
+    "margin": "Margen",
+    "marginNote": "sobre mercancía de coste conocido, sin servicios",
+    "owedNow": "Se debe ahora",
+    "customers_one": "{{count}} cliente",
+    "customers_many": "{{count}} clientes",
+    "customers_other": "{{count}} clientes",
+    "byProduct": "Por producto",
+    "byCustomer": "Por cliente",
+    "customer": "Cliente",
+    "service": "servicio",
+    "noCost": "sin coste",
+    "orders_one": "{{count}} pedido",
+    "orders_many": "{{count}} pedidos",
+    "orders_other": "{{count}} pedidos",
+    "footnote": "El margen de un cliente se calcula sobre mercancía de coste conocido; los servicios no lo suben.",
+    "empty": "No se envió nada en este periodo",
+    "emptyHint": "Las ventas aparecen aquí cuando se completa un WZ de un pedido.",
+    "noAccess": "No tienes acceso al margen",
+    "noAccessHint": "Este informe requiere el permiso de ver coste y margen."
+  },
+  "held": {
+    "title": "Mercancía en casa del socio",
+    "place": "Ubicación",
+    "lastSettled": "última liquidación {{date}}",
+    "bring": "Llevar mercancía",
+    "onRecord": "Según registros",
+    "left": "Queda",
+    "leftOf": "Queda: {{name}}",
+    "sold": "Vendido",
+    "priceOf": "Precio: {{name}}",
+    "empty": "Los registros no muestran nada en esta ubicación.",
+    "total": "Total neto",
+    "totalFromList": "Total neto, tarifa «{{name}}»",
+    "explain": "La mercancía en el estante del socio es tuya y cuenta como existencias. La liquidación crea un pedido y saca lo vendido del estante con un WZ; el resto se queda.",
+    "settle": "Liquidar lo vendido",
+    "settled": "Lo vendido está liquidado"
   }
 }

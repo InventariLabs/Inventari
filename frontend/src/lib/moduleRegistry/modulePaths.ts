@@ -184,6 +184,7 @@ export const MODULE_PATHS: Readonly<Record<string, ModulePaths>> = {
       "/sales/orders/new",
       "/sales/orders/:id",
       "/sales/prices",
+      "/sales/report",
       "/sales/import",
       "/sales/guide",
     ],

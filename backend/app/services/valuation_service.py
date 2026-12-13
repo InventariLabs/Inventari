@@ -23,6 +23,8 @@ from uuid import UUID
 from sqlalchemy import Date, Select, distinct, func, literal, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.contracts import DocumentLineCostDTO
+from app.core.db_utils import in_ids
 from app.core.exceptions import ServiceRejectionError
 from app.core.logging import get_logger
 from app.core.money import quantise
@@ -881,6 +883,46 @@ class ValuationService:
         for template_id, unit_cost in rows.all():
             rates[template_id] = unit_cost
         return rates
+
+    @staticmethod
+    async def get_document_line_costs_async(
+        db: AsyncSession,
+        organization_id: UUID,
+        document_line_ids: list[UUID],
+    ) -> dict[UUID, DocumentLineCostDTO]:
+        """What each dispatched line had cost, read from the outgoing layers it wrote.
+
+        A line with no layer is absent: nothing says what its goods cost. Where
+        any layer of a line carries no cost, or two are in different money,
+        the line's cost is unknown and its value ``None``.
+        """
+        if not document_line_ids:
+            return {}
+        rows = await db.execute(
+            select(
+                StockValuationLayer.document_line_id,
+                StockValuationLayer.total_value,
+                StockValuationLayer.currency,
+                StockValuationLayer.cost_basis,
+            ).where(
+                StockValuationLayer.organization_id == organization_id,
+                StockValuationLayer.direction == 'OUT',
+                in_ids(StockValuationLayer.document_line_id, document_line_ids),
+            )
+        )
+        costs: dict[UUID, DocumentLineCostDTO] = {}
+        for line_id, value, currency, basis in rows.all():
+            known = basis != CostBasis.UNKNOWN
+            seen = costs.get(line_id)
+            if seen is not None:
+                known = known and seen.value is not None and seen.currency == currency
+                value += seen.value or Decimal('0')
+            costs[line_id] = DocumentLineCostDTO(
+                value=value if known else None,
+                currency=currency,
+                cost_basis=basis if known else CostBasis.UNKNOWN,
+            )
+        return costs
 
     @staticmethod
     async def _post_delivery_async(

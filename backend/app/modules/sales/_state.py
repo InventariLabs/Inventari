@@ -96,6 +96,22 @@ def _sum(values: Iterable[Decimal | None]) -> Decimal:
     return quantise(sum((v for v in values if v is not None), ZERO))
 
 
+def in_organization_currency(
+    amount: Decimal, order: SalesOrder, currency: str | None
+) -> Decimal | None:
+    """An order's amount in the organization's *currency*, through the order's rate.
+
+    ``None`` for an order in other money that carries no rate: it has no figure in
+    the organization's.
+    """
+
+    if order.currency in (None, currency):
+        return amount
+    if order.exchange_rate is None:
+        return None
+    return quantise(amount * order.exchange_rate)
+
+
 def services_billed(order: SalesOrder) -> bool:
     """Non-stock lines are billed with the first shipment, or when the order closes."""
 

@@ -31477,6 +31477,102 @@
         }
       }
     },
+    "/api/v1/sales/partners/{partner_id}/held": {
+      "get": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Held",
+        "operationId": "held_api_v1_sales_partners__partner_id__held_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          },
+          {
+            "name": "location_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Location Id"
+            }
+          },
+          {
+            "name": "left",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[0-9a-f-]{36}:\\d{1,9}(\\.\\d{1,6})?$"
+              },
+              "default": [],
+              "title": "Left"
+            }
+          },
+          {
+            "name": "price",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[0-9a-f-]{36}:\\d{1,9}(\\.\\d{1,6})?$"
+              },
+              "default": [],
+              "title": "Price"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeldOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sales/partners/{partner_id}/sales": {
       "get": {
         "tags": [
@@ -32465,6 +32561,121 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales/report": {
+      "get": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Report",
+        "operationId": "report_api_v1_sales_report_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesReportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales/report.csv": {
+      "get": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Report Csv",
+        "operationId": "report_csv_api_v1_sales_report_csv_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -64584,6 +64795,160 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "HeldLine": {
+        "properties": {
+          "product_template_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Template Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "on_record": {
+            "type": "string",
+            "title": "On Record"
+          },
+          "sold": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sold"
+          },
+          "unit_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_template_id",
+          "name",
+          "unit",
+          "on_record"
+        ],
+        "title": "HeldLine",
+        "description": "One product at the partner's place."
+      },
+      "HeldOut": {
+        "properties": {
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/HeldPlace"
+            },
+            "type": "array",
+            "title": "Places"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
+          "last_settled_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Settled On"
+          },
+          "price_list_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price List Name"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/HeldLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "total_net": {
+            "type": "string",
+            "title": "Total Net"
+          }
+        },
+        "type": "object",
+        "required": [
+          "places",
+          "location_id",
+          "lines",
+          "total_net"
+        ],
+        "title": "HeldOut"
+      },
+      "HeldPlace": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "HeldPlace"
+      },
       "HomeShelfOffer": {
         "properties": {
           "kind": {
@@ -96060,6 +96425,242 @@
         "title": "ReplenishmentProposalDTO",
         "description": "The internal move an alert proposes: what, from where, and how much."
       },
+      "ReportCustomer": {
+        "properties": {
+          "partner_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "sales": {
+            "type": "string",
+            "title": "Sales"
+          },
+          "sales_without_cost": {
+            "type": "string",
+            "title": "Sales Without Cost"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "partner_id",
+          "name",
+          "orders",
+          "sales",
+          "sales_without_cost",
+          "margin",
+          "margin_percent"
+        ],
+        "title": "ReportCustomer"
+      },
+      "ReportProduct": {
+        "properties": {
+          "product_template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Template Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "is_service": {
+            "type": "boolean",
+            "title": "Is Service"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "sales": {
+            "type": "string",
+            "title": "Sales"
+          },
+          "sales_without_cost": {
+            "type": "string",
+            "title": "Sales Without Cost"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_template_id",
+          "name",
+          "is_service",
+          "quantity",
+          "unit",
+          "sales",
+          "sales_without_cost",
+          "cost",
+          "margin",
+          "margin_percent"
+        ],
+        "title": "ReportProduct"
+      },
+      "ReportTotals": {
+        "properties": {
+          "sales": {
+            "type": "string",
+            "title": "Sales"
+          },
+          "services": {
+            "type": "string",
+            "title": "Services"
+          },
+          "without_cost": {
+            "type": "string",
+            "title": "Without Cost"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "owed_now": {
+            "type": "string",
+            "title": "Owed Now"
+          },
+          "owing_customers": {
+            "type": "integer",
+            "title": "Owing Customers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sales",
+          "services",
+          "without_cost",
+          "cost",
+          "margin",
+          "margin_percent",
+          "owed_now",
+          "owing_customers"
+        ],
+        "title": "ReportTotals",
+        "description": "Net amounts in the organization's currency."
+      },
       "RequestApproval": {
         "properties": {
           "target_type": {
@@ -96895,6 +97496,58 @@
           "tax_rate"
         ],
         "title": "SalesProductHit"
+      },
+      "SalesReportOut": {
+        "properties": {
+          "date_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Date From"
+          },
+          "date_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Date To"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/ReportTotals"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/ReportProduct"
+            },
+            "type": "array",
+            "title": "Products"
+          },
+          "customers": {
+            "items": {
+              "$ref": "#/components/schemas/ReportCustomer"
+            },
+            "type": "array",
+            "title": "Customers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date_from",
+          "date_to",
+          "currency",
+          "totals",
+          "products",
+          "customers"
+        ],
+        "title": "SalesReportOut"
       },
       "SavingsOpportunity": {
         "properties": {
