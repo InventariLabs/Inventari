@@ -22,6 +22,7 @@ const t = (key: string) =>
     "warehouse:fields.externalReference": "Reference / related document",
     "warehouse:references.stockTake": "Stock take",
     "warehouse:references.recipeProduction": "Recipe production",
+    "warehouse:returns.listed": "Returns",
   })[key] ?? key;
 
 const ID = "3f2b8c1e-5d4a-4b6f-9e7d-1a2b3c4d5e6f";
@@ -186,5 +187,45 @@ describe("DocumentMetadataGrid references", () => {
     renderGrid(receipt({ external_reference: "stock_take:week 4" }));
 
     expect(screen.getByText("stock_take:week 4")).toBeVisible();
+  });
+});
+
+describe("DocumentMetadataGrid returns", () => {
+  it("links each return raised against the document", () => {
+    renderGrid(
+      receipt({
+        returns: [
+          { id: "ret-1", number: "OUT/2026/0004", type: "OUT" },
+          { id: "ret-2", number: "OUT/2026/0009", type: "OUT" },
+        ],
+      }),
+    );
+
+    expect(screen.getByRole("link", { name: "OUT/2026/0004" })).toHaveAttribute(
+      "href",
+      "/warehouse/documents/ret-1",
+    );
+    expect(screen.getByRole("link", { name: "OUT/2026/0009" })).toHaveAttribute(
+      "href",
+      "/warehouse/documents/ret-2",
+    );
+    expect(screen.getByText("Returns")).toBeInTheDocument();
+  });
+
+  it("says nothing of returns on a document nothing came back from", () => {
+    renderGrid(receipt({ returns: [] }));
+
+    expect(screen.queryByText("Returns")).not.toBeInTheDocument();
+  });
+});
+
+describe("DocumentMetadataGrid place", () => {
+  it.each([
+    ["ADJUSTMENT", "warehouse:fields.location"],
+    ["IN", "warehouse:fields.targetLocation"],
+  ] as const)("labels the place of a %s document", (type, label) => {
+    renderGrid(receipt({ type, target_location_name: "Main store" }));
+
+    expect(screen.getByText(label)).toBeInTheDocument();
   });
 });

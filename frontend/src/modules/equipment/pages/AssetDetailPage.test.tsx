@@ -17,6 +17,7 @@ import {
 import { onePage } from "@/test/mocks/page";
 
 import AssetDetailPage from "./AssetDetailPage";
+import { getRecentItems, RECENT_ITEMS_SCOPE } from "@/lib/recentItems";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
@@ -133,6 +134,27 @@ async function confirmIn(dialogButton: string) {
     within(dialog).getByRole("button", { name: dialogButton }),
   );
 }
+
+describe("AssetDetailPage — recently visited", () => {
+  it("stores the serial number, which tells two assets of one name apart", async () => {
+    localStorage.clear();
+    server.use(
+      http.get(`/api/v1/items/${ITEM_ID}`, () =>
+        HttpResponse.json({ ...assetWith({}), serial_number: "SN-123" }),
+      ),
+      http.get(`/api/v1/equipment/${ITEM_ID}/approval-status`, () =>
+        HttpResponse.json({ request_id: null, has_workflow: false }),
+      ),
+    );
+    renderDetail();
+
+    await waitFor(() =>
+      expect(getRecentItems("current-user", RECENT_ITEMS_SCOPE)).toEqual([
+        expect.objectContaining({ title: "HP EliteBook", detail: "SN-123" }),
+      ]),
+    );
+  });
+});
 
 /**
  * The header's destructive actions each ask first and then do one request.

@@ -21,7 +21,8 @@ import { useShowDocumentValue } from "@/modules/warehouse/hooks/useShowDocumentV
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 import { CorrectionDirection, CorrectionQuantity } from "./CorrectionQuantity";
 import { UnitPriceText } from "@/modules/shared/components/UnitPrice";
-import { formatDecimalQty, formatMoney } from "@/utils/formatters";
+import { formatDate, formatDecimalQty, formatMoney } from "@/utils/formatters";
+import { useAdjustmentLinePlaces } from "@/modules/warehouse/hooks/useAdjustmentLinePlaces";
 
 interface DocumentDetailLinesCardProps {
   document: WarehouseDocument;
@@ -45,6 +46,7 @@ export function DocumentDetailLinesCard({
   // value on a transfer is still stored and registered; this card just
   // does not print it.
   const showValue = useShowDocumentValue(document.type);
+  const placeOf = useAdjustmentLinePlaces(document);
 
   const hasValueColumns =
     showValue && document.lines.some((l) => l.unit_price != null);
@@ -217,6 +219,7 @@ export function DocumentDetailLinesCard({
                           <LineNameCell
                             document={document}
                             line={line}
+                            place={placeOf(line)}
                             discrepancyLabel={discrepancyLabel}
                             targetChangePending={targetChangePending}
                             onLineTargetChange={onLineTargetChange}
@@ -315,7 +318,9 @@ export function DocumentDetailLinesCard({
                           {line.batch_number ?? "—"}
                         </td>
                         <td className="px-4 py-3 text-on-secondary hidden sm:table-cell">
-                          {line.expiry_date ?? "—"}
+                          {line.expiry_date
+                            ? formatDate(line.expiry_date)
+                            : "—"}
                         </td>
                       </tr>
                     );
@@ -333,6 +338,8 @@ export function DocumentDetailLinesCard({
 interface LineNameCellProps {
   document: WarehouseDocument;
   line: WarehouseDocument["lines"][number];
+  /** The shelf an adjustment's line corrects. */
+  place: string | null;
   discrepancyLabel: string | null;
   targetChangePending?: boolean;
   onLineTargetChange?: (lineId: string, target: string | null) => void;
@@ -348,6 +355,7 @@ interface LineNameCellProps {
 function LineNameCell({
   document,
   line,
+  place,
   discrepancyLabel,
   targetChangePending,
   onLineTargetChange,
@@ -356,6 +364,11 @@ function LineNameCell({
   return (
     <>
       <div className="font-medium text-on">{line.name ?? "—"}</div>
+      {place && (
+        <div className="mt-1 text-xs text-on-secondary">
+          {t("detail.lineLocation", { location: place })}
+        </div>
+      )}
       <PlannedPutawayLine line={line} />
       {onLineTargetChange && (
         <LineTargetPicker

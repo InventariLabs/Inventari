@@ -58,7 +58,7 @@ export function ModelCatalog({
   if (models.length === 0) return <ModelsEmptyState />;
 
   return (
-    <>
+    <div className="space-y-6">
       <ListControlBar
         search={{
           value: search,
@@ -87,6 +87,6 @@ export function ModelCatalog({
           ))}
         </div>
       )}
-    </>
+    </div>
   );
 }

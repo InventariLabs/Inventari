@@ -129,6 +129,25 @@ describe("CostResultTab when nobody has priced the ingredients", () => {
   });
 });
 
+describe("CostResultTab's typed price", () => {
+  beforeEach(() => {
+    signInWith(["maker:read", "maker:write", "maker:manage"]);
+  });
+
+  afterEach(() => {
+    signOut();
+  });
+
+  it("is named for the reference direction and says what it is for", () => {
+    renderTab();
+
+    expect(screen.getByText("Shop price")).toBeInTheDocument();
+    expect(
+      screen.getByText(/costs in a shop\. The savings are worked out from it/),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("CostResultTab when some ingredients are priced", () => {
   beforeEach(() => {
     signInWith(["maker:read", "maker:write", "maker:manage"]);

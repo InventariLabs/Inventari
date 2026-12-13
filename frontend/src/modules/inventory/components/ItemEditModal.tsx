@@ -135,7 +135,7 @@ function ItemEditFooter({
       <FormSheetFooter
         isPending={isPending}
         lineCount={0}
-        cancelText={t("common:actions.close")}
+        cancelText={t("common:actions.cancel")}
         submitText={t("actions.save")}
         onCancel={onClose}
         onSubmit={onSubmit}

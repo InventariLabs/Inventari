@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
+  MapPin,
   Package,
   User,
   RotateCcw,
@@ -58,6 +59,8 @@ interface TimelineEvent {
   title: string;
   subtitle: string | null;
   details: string[];
+  /** Set where the kind's usual icon would say something untrue. */
+  icon?: React.ReactNode;
 }
 
 /** An equipment status value into the interface's vocabulary; a status the
@@ -115,7 +118,7 @@ function checkinTitle(event: AssetTimelineEvent, t: TimelineT): string {
   if (event.operator_name) {
     return t(
       "timeline.checked_in_for",
-      "Returned for {{name}} by {{operator}}",
+      "Returned from {{name}} by {{operator}}",
       { name: event.holder_name, operator: event.operator_name },
     );
   }
@@ -154,6 +157,7 @@ function eventFromServer(
       return {
         ...base,
         type: "CHECKOUT",
+        icon: placedIn ? <MapPin size={16} /> : undefined,
         title: placedIn
           ? t("timeline.placed_in", "Checked out to {{name}}", {
               name: event.holder_name,
@@ -312,7 +316,7 @@ export function AssetTimeline({ item }: AssetTimelineProps) {
                   TYPE_BG[event.type] ?? "bg-surface text-on-secondary",
                 )}
               >
-                {TYPE_ICONS[event.type] ?? <Package size={16} />}
+                {event.icon ?? TYPE_ICONS[event.type] ?? <Package size={16} />}
               </div>
 
               <div className="ml-3">

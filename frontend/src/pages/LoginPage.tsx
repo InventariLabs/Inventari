@@ -7,7 +7,7 @@ import {
   demoSandboxFailure,
   type DemoSandboxFailure,
 } from "@/lib/demoSandboxFailure";
-import { Mail, Lock, Inbox, KeyRound } from "lucide-react";
+import { Mail, Lock, Inbox, KeyRound, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -146,6 +146,16 @@ export default function LoginPage() {
               aria-hidden="true"
             />
             <p>{t("login.passwordChanged")}</p>
+          </div>
+        )}
+        {/* A session the server ended leaves the reader here unasked. */}
+        {signOutReason === "sessionEnded" && (
+          <div
+            role="status"
+            className="mb-6 flex items-start gap-2.5 rounded-lg bg-blue-50 px-3 py-2.5 text-sm text-on-info"
+          >
+            <LogOut size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <p>{t("common:errors.sessionEndedRead")}</p>
           </div>
         )}
         {awaitingStatus && <LoadingSpinner />}

@@ -83,8 +83,6 @@ function StatsBar({
   returned?: number;
 }) {
   const { t } = useTranslation("equipment");
-  if (total === 0) return null;
-
   const pct = (n: number) => Math.round((n / total) * 100);
 
   return (
@@ -369,10 +367,10 @@ function ResponsesCards({
         <li key={r.id} className="py-3 space-y-1">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <div className="font-medium text-on truncate">
+              <div className="row-name font-medium text-on">
                 {r.assignee_name}
               </div>
-              <div className="text-on-muted text-xs truncate">
+              <div className="row-name text-on-muted text-xs">
                 {r.assignee_email}
               </div>
             </div>
@@ -419,12 +417,18 @@ function ResponsesCards({
               <span>{r.item_name || "\u2014"}</span>
             )}
           </div>
-          <div className="text-xs text-on-secondary">
-            {formatDate(r.responded_at)}
-          </div>
-          <div className="text-xs text-on-secondary">
-            <ResponseNote response={r} />
-          </div>
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs text-on-secondary">
+            <dt className="text-on-muted">
+              {t("attestation.response.responded", "Responded")}
+            </dt>
+            <dd>{formatDate(r.responded_at)}</dd>
+            <dt className="text-on-muted">
+              {t("attestation.response.note", "Note")}
+            </dt>
+            <dd className="row-name">
+              <ResponseNote response={r} />
+            </dd>
+          </dl>
         </li>
       ))}
     </ul>
@@ -512,6 +516,9 @@ export default function CampaignDetailPage() {
   const canWrite = useCanWrite("equipment");
   const { data: organization } = useOrganization();
   const canSendEmail = organization?.can_send_email === true;
+  // Withheld only once the answer is "no mail": a read still on its way is not
+  // a reason to hide the button.
+  const offersReminders = organization?.can_send_email !== false;
 
   useEffect(() => {
     if (!campaign) return;
@@ -537,21 +544,23 @@ export default function CampaignDetailPage() {
         </Button>
       ) : campaign.status === "ACTIVE" ? (
         <div className="flex gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() =>
-              sendReminders(campaign.id, {
-                onSuccess: (run) => announceReminderRun(t, run),
-              })
-            }
-            disabled={isSendingReminders}
-          >
-            <Bell size={14} className="mr-1" />
-            {isSendingReminders
-              ? t("attestation.sending", "Sending...")
-              : t("attestation.sendReminders", "Send Reminders")}
-          </Button>
+          {offersReminders && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                sendReminders(campaign.id, {
+                  onSuccess: (run) => announceReminderRun(t, run),
+                })
+              }
+              disabled={isSendingReminders}
+            >
+              <Bell size={14} className="mr-1" />
+              {isSendingReminders
+                ? t("attestation.sending", "Sending...")
+                : t("attestation.sendReminders", "Send Reminders")}
+            </Button>
+          )}
           <Button
             size="sm"
             variant="outline"
@@ -585,6 +594,7 @@ export default function CampaignDetailPage() {
     completeAfterAsking,
     isCompletingCampaign,
     formatOrgDay,
+    offersReminders,
   ]);
 
   if (isLoading) return <LoadingSpinner />;
@@ -621,16 +631,18 @@ export default function CampaignDetailPage() {
         emailSubject={campaign.email_subject}
       />
 
-      {/* Stats */}
-      <Card className="p-4 mb-4">
-        <h2 className="text-sm font-semibold text-on mb-3">
-          {t(
-            "attestation.progressTitle",
-            "Response progress (counted by person)",
-          )}
-        </h2>
-        <StatsBar {...campaign.stats} />
-      </Card>
+      {/* Stats: a draft has nobody to count yet. */}
+      {campaign.stats.total > 0 && (
+        <Card className="p-4 mb-4">
+          <h2 className="text-sm font-semibold text-on mb-3">
+            {t(
+              "attestation.progressTitle",
+              "Response progress (counted by person)",
+            )}
+          </h2>
+          <StatsBar {...campaign.stats} />
+        </Card>
+      )}
 
       {/* Responses */}
       <Card className="p-4">

@@ -180,6 +180,13 @@ _READ_BEHIND_ANOTHER_GRANT = {
     ),
     # A machine's credential, not a person's.
     'GET /api/v1/printing/agent/jobs/{job_id}/image': 'the agent fetching its label',
+    # An invoicing key reads what it is to invoice and nothing else of sales, so
+    # its grant opens these beside sales:read.
+    'GET /api/v1/sales/invoice-records': 'sales:read or the invoicing key',
+    'GET /api/v1/sales/invoice-records/{record_id}': 'sales:read or the invoicing key',
+    'GET /api/v1/sales/invoice-records/{record_id}/csv': (
+        'sales:read or the invoicing key'
+    ),
 }
 
 _EXEMPT = {**_OPEN, **_READ_BEHIND_ANOTHER_GRANT}

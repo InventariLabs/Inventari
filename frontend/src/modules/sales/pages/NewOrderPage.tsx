@@ -18,16 +18,25 @@ import {
   usePartnerPicker,
 } from "@/module-sdk";
 
-import { salesApi, type OrderCreate } from "../api/sales";
+import { salesApi, type OrderCreate, type OrderDraft } from "../api/sales";
+import { MessageEntry } from "../components/MessageEntry";
 import { OrderLinesEditor } from "../components/OrderLinesEditor";
 import { PartnersOffNotice } from "../components/PartnersOffNotice";
 import { SalesTabs } from "../components/SalesTabs";
 import { useCreateOrder, useRate, useTerms } from "../hooks/useSales";
-import { draftsFrom, emptyLine, payloadOf, type LineDraft } from "../lib/lines";
+import {
+  draftsFrom,
+  draftsFromMessage,
+  emptyLine,
+  needsFixing,
+  payloadOf,
+  type LineDraft,
+} from "../lib/lines";
 
 /** Anything typed on a line counts as work; the sheet's first empty line does not. */
 function lineTouched(line: LineDraft): boolean {
   return (
+    line.written !== undefined ||
     line.product !== null ||
     line.name.trim() !== "" ||
     line.unitPrice.trim() !== "" ||
@@ -62,6 +71,41 @@ function draftIsDirty(fields: {
   ];
   if (typed.some((value) => value !== "")) return true;
   return fields.lines.length > 1 || fields.lines.some(lineTouched);
+}
+
+/** What the sheet says, with everything left empty kept out of the request. */
+function orderBody(
+  asOffer: boolean,
+  lines: OrderCreate["lines"],
+  typed: {
+    partnerId: string;
+    promised: string;
+    reference: string;
+    address: string;
+    termsDays: string;
+    note: string;
+    validUntil: string;
+    currency: string;
+    rate: string;
+    fromMessage: boolean;
+  },
+): OrderCreate {
+  const currency = typed.currency.trim().toUpperCase();
+  return {
+    partner_id: typed.partnerId,
+    as_offer: asOffer,
+    from_message: typed.fromMessage || undefined,
+    lines,
+    promised_date: typed.promised || undefined,
+    customer_reference: typed.reference.trim() || undefined,
+    delivery_address: typed.address.trim() || undefined,
+    payment_terms_days:
+      typed.termsDays === "" ? undefined : Number(typed.termsDays),
+    note: typed.note.trim() || undefined,
+    valid_until: asOffer && typed.validUntil ? typed.validUntil : undefined,
+    currency: currency || undefined,
+    exchange_rate: currency && typed.rate ? typed.rate : undefined,
+  };
 }
 
 export default function NewOrderPage() {
@@ -102,7 +146,8 @@ export default function NewOrderPage() {
     () => lines.map(payloadOf).filter((line) => line !== null),
     [lines],
   );
-  const ready = Boolean(partnerId) && payloads.length > 0;
+  const unfinished = lines.some(needsFixing);
+  const ready = Boolean(partnerId) && payloads.length > 0 && !unfinished;
 
   // The first empty line is the sheet's starting point, not work; a customer
   // or anything typed anywhere in the sheet is.
@@ -122,22 +167,35 @@ export default function NewOrderPage() {
   useFormGuard(dirty && !create.isSuccess, t("guardName"));
 
   const submit = (asOffer: boolean) => {
-    const body: OrderCreate = {
-      partner_id: partnerId,
-      as_offer: asOffer,
-      lines: payloads,
-      promised_date: promised || undefined,
-      customer_reference: reference.trim() || undefined,
-      delivery_address: address.trim() || undefined,
-      payment_terms_days: termsDays === "" ? undefined : Number(termsDays),
-      note: note.trim() || undefined,
-      valid_until: asOffer && validUntil ? validUntil : undefined,
-      currency: currency.trim() ? currency.trim().toUpperCase() : undefined,
-      exchange_rate: currency.trim() && shownRate ? shownRate : undefined,
-    };
+    const body = orderBody(asOffer, payloads, {
+      partnerId,
+      promised,
+      reference,
+      address,
+      termsDays,
+      note,
+      validUntil,
+      currency,
+      rate: shownRate,
+      fromMessage: lines.some((line) => line.written !== undefined),
+    });
     create.mutate(body, {
       onSuccess: (order) => navigate(`/sales/orders/${order.id}`),
     });
+  };
+
+  // A draft fills what is still empty and adds its lines after the typed ones:
+  // nothing the person entered is replaced.
+  const applyDraft = (draft: OrderDraft) => {
+    if (draft.partner_id && partnersEnabled)
+      setPartnerId((current) => current || (draft.partner_id as string));
+    setPromised((current) => current || (draft.promised_date ?? ""));
+    setReference((current) => current || (draft.customer_reference ?? ""));
+    setNote((current) => [current, draft.note].filter(Boolean).join("\n"));
+    setLines((current) => [
+      ...current.filter(lineTouched),
+      ...draftsFromMessage(draft.lines),
+    ]);
   };
 
   const loadLastTime = async () => {
@@ -161,8 +219,13 @@ export default function NewOrderPage() {
     <div className="flex flex-col gap-5">
       <SalesTabs />
       <ReadOnlyNotice module="sales" />
+      {lines.some((line) => line.written !== undefined) ? (
+        <p role="status" className="m-0 text-sm text-on-secondary">
+          {t("new.fromMessage")}
+        </p>
+      ) : null}
       <Card className="flex flex-col gap-4 p-4">
-        <h2 className="m-0 text-base font-semibold">{t("new.customer")}</h2>
+        <MessageEntry partnerId={partnerId} onDraft={applyDraft} />
         {partnersEnabled ? (
           <SearchableCombobox
             id="sales-new-customer"
@@ -259,7 +322,11 @@ export default function NewOrderPage() {
       <div className="flex flex-wrap items-center justify-end gap-3">
         {!ready ? (
           <p className="m-0 mr-auto text-sm text-on-muted">
-            {partnerId ? t("new.needLine") : t("new.needCustomer")}
+            {!partnerId
+              ? t("new.needCustomer")
+              : unfinished
+                ? t("new.fixLines")
+                : t("new.needLine")}
           </p>
         ) : null}
         <Button

@@ -8,6 +8,7 @@ Supports the schema surface we actually need:
 - minimum / maximum (integer + number)
 - minLength / maxLength (string)
 - format: "secret" (returns the path; encryption happens elsewhere)
+- nullable: true (an empty value is a value, not a missing one)
 - one level of nested objects
 - version: the settings shape version the schema declares (see
   ``settings_schema_version``)
@@ -219,6 +220,13 @@ def _validate_value(  # noqa: C901 - existing complexity/size
 
     dotted = '.'.join(path)
     named = _name_for_the_reader(schema, dotted)
+
+    # A nullable field treats an empty value as an answer of its own — the
+    # absence of a limit, a date nobody set — rather than as a missing key,
+    # which a partial write already means. Everything else refuses None in
+    # the type check below, in the reader's words.
+    if value is None and schema.get('nullable') is True:
+        return None
 
     if schema_type == 'string':
         if not isinstance(value, str):

@@ -225,6 +225,26 @@ describe("WmsReceivingView on a phone", () => {
     expect(held).not.toHaveClass("truncate");
   });
 
+  it("keeps a name's number on the line of its unit", async () => {
+    serveDocument();
+    server.use(
+      http.post(`${BASE}/start`, () =>
+        HttpResponse.json(
+          session([line("curd", "Cottage cheese 200 g, 4 in a tray")]),
+        ),
+      ),
+    );
+
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+
+    const card = await screen.findByRole("region", {
+      name: "Cottage cheese 200 g, 4 in a tray",
+    });
+    expect(within(card).getByRole("heading").textContent).toBe(
+      "Cottage cheese 200\u00a0g, 4\u00a0in a tray",
+    );
+  });
+
   it("records the count set with the buttons as the line's total and moves to the next item", async () => {
     serveDocument();
     let body: Record<string, unknown> | null = null;
@@ -858,7 +878,10 @@ describe("WmsReceivingView on a phone", () => {
     const choose = await within(card).findByRole("button", {
       name: "Choose a location",
     });
-    expect(within(card).queryByText(/Main Warehouse/)).not.toBeInTheDocument();
+    // The destination chosen on the document is where the line is booked.
+    expect(
+      within(card).getByText("→ Main Warehouse · destination"),
+    ).toBeInTheDocument();
 
     await user.click(choose);
     const picker = within(card).getByRole("combobox");
@@ -870,9 +893,7 @@ describe("WmsReceivingView on a phone", () => {
       await screen.findByRole("button", { name: /Aisle A, shelf 2/ }),
     ).toBeInTheDocument();
 
-    expect(
-      within(card).queryByText("Follow the plan (rule / document)"),
-    ).not.toBeInTheDocument();
+    expect(within(card).queryByText("Follow the plan")).not.toBeInTheDocument();
   });
 
   it("finishes without the rest with nothing counted: posts nothing and says so", async () => {

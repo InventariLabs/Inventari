@@ -146,7 +146,7 @@ describe("WebhookForm — every control says what it is", () => {
     expect(group).not.toHaveTextContent("item.created");
   });
 
-  it("lets an event row wrap inside its list and keeps the box its size", async () => {
+  it("stacks an event's words beside a box that keeps its size", async () => {
     server.use(
       http.get("*/webhooks/events", () =>
         HttpResponse.json([
@@ -164,10 +164,14 @@ describe("WebhookForm — every control says what it is", () => {
     const box = await screen.findByRole("checkbox", {
       name: /document.shipped/,
     });
-    // A phone row with the needs-module badge is wider than the list: it
-    // wraps onto a second line, and the checkbox is not squeezed to make room.
-    expect(box.closest("label")).toHaveClass("flex-wrap");
+    // On a phone the words and the needs-module badge take lines of their own
+    // in a column that may shrink, and the checkbox is not squeezed for them.
+    expect(box.nextElementSibling).toHaveClass("min-w-0");
     expect(box).toHaveClass("shrink-0");
+    // The sentence is what the reader picks by; the name stands under it.
+    expect(box.nextElementSibling?.firstElementChild).toHaveTextContent(
+      "A dispatch was completed",
+    );
   });
 
   it("keeps a withdrawn subscription visible and removable", async () => {
@@ -434,5 +438,35 @@ describe("WebhookForm — warnings and failures", () => {
         /part or all; the record's quantity in the payload is what is left/i,
       ),
     ).toBeInTheDocument();
+  });
+});
+
+describe("WebhookForm — the signing secret need not be invented", () => {
+  it("fills in a random one, shows it and saves it", async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    renderForm(undefined, onSave);
+    const field = screen.getByLabelText(/^secret/i);
+    expect(field).toHaveAttribute("type", "password");
+
+    fireEvent.click(screen.getByRole("button", { name: "Generate a secret" }));
+
+    // Shown, because the receiver has to be given the same value.
+    expect(field).toHaveAttribute("type", "text");
+    const secret = (field as HTMLInputElement).value;
+    expect(secret).toMatch(/^[0-9a-f]{64}$/);
+    expect(
+      screen.getByRole("button", { name: "Copy the secret" }),
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/name/i), {
+      target: { value: "Hook" },
+    });
+    fireEvent.change(screen.getByLabelText(/target url/i), {
+      target: { value: "https://example.test/hook" },
+    });
+    fireEvent.submit(field.closest("form") as HTMLFormElement);
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ secret })),
+    );
   });
 });

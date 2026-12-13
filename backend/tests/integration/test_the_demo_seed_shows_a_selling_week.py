@@ -14,7 +14,12 @@ from decimal import Decimal
 import pytest
 from sqlalchemy.orm import Session
 
-from app.modules.sales.models import SalesBasePrice, SalesOrder, SalesPriceList
+from app.modules.sales.models import (
+    SalesBasePrice,
+    SalesInvoiceRecord,
+    SalesOrder,
+    SalesPriceList,
+)
 from seed_demo_data import clean_seed_data
 from tests.integration._demo_world import ids, seeded_organization
 
@@ -58,6 +63,20 @@ class TestTheSellingWeek:
         closed = _orders(db_session, seeded)['D002']
         gross = sum((line.line_gross for line in closed.lines), Decimal('0'))
         assert sum((p.amount for p in closed.payments), Decimal('0')) == gross
+
+    def test_what_shipped_has_its_invoice_record(
+        self, db_session: Session, seeded: uuid.UUID
+    ) -> None:
+        orders = _orders(db_session, seeded)
+        records = {
+            row.order_id: row
+            for row in db_session.query(SalesInvoiceRecord).filter(
+                SalesInvoiceRecord.organization_id == seeded
+            )
+        }
+        assert records[orders['D001'].id].state == 'ready'
+        assert records[orders['D002'].id].state == 'invoiced'
+        assert records[orders['D002'].id].invoice_number
 
     def test_prices_and_a_list_are_there_for_the_prices_screen(
         self, db_session: Session, seeded: uuid.UUID

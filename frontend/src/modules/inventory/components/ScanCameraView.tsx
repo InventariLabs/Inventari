@@ -61,6 +61,7 @@ function ManualCodeEntry({
 }) {
   const { t: tScan } = useTranslation(["scan", "common"]);
   const [value, setValue] = useState("");
+  const [emptySubmitted, setEmptySubmitted] = useState(false);
   // A USB scanner at a desktop types into the field without a click first; on
   // a phone the focus would open a keyboard over the camera.
   const isDesktop = useMediaQuery("(min-width: 768px)");
@@ -71,7 +72,11 @@ function ManualCodeEntry({
 
   const submit = () => {
     const code = value.trim();
-    if (!code) return;
+    if (!code) {
+      setEmptySubmitted(true);
+      inputRef.current?.focus();
+      return;
+    }
     onSubmit(code);
     setValue("");
   };
@@ -84,13 +89,17 @@ function ManualCodeEntry({
           {tScan("manualInputLabel")}
         </div>
       )}
-      <div className="flex gap-2">
+      <div className="flex items-start gap-2">
         <Input
           type="text"
           aria-label={tScan("manualInputLabel")}
           data-testid="manual-barcode-input"
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={(e) => {
+            setValue(e.target.value);
+            setEmptySubmitted(false);
+          }}
+          error={emptySubmitted ? tScan("manualInputEmpty") : undefined}
           onKeyDown={(e) => {
             if (e.key === "Enter") submit();
           }}
@@ -108,7 +117,8 @@ function ManualCodeEntry({
       </p>
       {/* The view listens for a USB or Bluetooth scanner, so a code it reads
           needs no field at all. */}
-      <ScannerReadyHint className="mt-2 justify-center" />
+      {/* Not on a phone, where no scanner sits beside the screen. */}
+      <ScannerReadyHint className="mt-2 text-center max-md:hidden" />
     </div>
   );
 }
@@ -272,7 +282,7 @@ export default function ScanCameraView({
 
       {/* Desktop Mode / Camera Not Active Overlay */}
       {!isCameraActive && !scannerError && (
-        <div className="absolute inset-0 z-50 bg-surface flex flex-col items-center justify-center p-10 text-center animate-in fade-in">
+        <div className="absolute inset-0 z-50 bg-surface flex flex-col items-center overflow-y-auto [justify-content:safe_center] p-10 text-center animate-in fade-in">
           <div className="w-32 h-32 bg-surface-card text-primary-600 rounded-2xl flex items-center justify-center mb-10 shadow-md ring-1 ring-gray-100">
             <Camera size={64} strokeWidth={1.2} />
           </div>
@@ -296,7 +306,7 @@ export default function ScanCameraView({
 
       {/* Error Overlay */}
       {scannerError && (
-        <div className="absolute inset-0 z-50 bg-surface-card/95 backdrop-blur-xl flex flex-col items-center justify-center p-10 text-center animate-in fade-in">
+        <div className="absolute inset-0 z-50 bg-surface-card/95 backdrop-blur-xl flex flex-col items-center overflow-y-auto [justify-content:safe_center] p-10 text-center animate-in fade-in">
           <div className="w-20 h-20 bg-red-50 text-red-500 rounded-xl flex items-center justify-center mb-6 shadow-sm">
             <X size={40} />
           </div>
@@ -328,15 +338,15 @@ export default function ScanCameraView({
       {!scannerError && isCameraActive && (
         <div className="absolute inset-x-0 bottom-0 z-20 pointer-events-none flex flex-col items-center pb-8 px-4">
           <div className="flex flex-col items-center gap-4 animate-in fade-in slide-in-from-bottom-2 duration-1000">
-            <p
-              data-testid="scan-instructions"
-              className="text-white font-medium text-xs tracking-[0.3em] uppercase bg-black/40 backdrop-blur-xl px-8 py-4 rounded-full border border-white/10 shadow-lg"
-            >
-              {tScan("aimAtCode")}
-            </p>
-            <div className="flex items-center gap-2 text-white/40 text-[10px] font-medium uppercase tracking-widest">
-              <Info size={12} />
-              {tScan("supportedFormatsHint")}
+            {/* One backing for both lines: the video behind can be any brightness. */}
+            <div className="flex flex-col items-center gap-2 rounded-3xl border border-white/10 bg-black/60 px-6 py-4 text-center text-xs font-medium uppercase text-white shadow-lg backdrop-blur-xl">
+              <p data-testid="scan-instructions" className="tracking-[0.3em]">
+                {tScan("aimAtCode")}
+              </p>
+              <p className="flex items-center gap-2 tracking-widest">
+                <Info size={12} />
+                {tScan("supportedFormatsHint")}
+              </p>
             </div>
             {onManualCode && <TypeCodeFromCamera onCode={onManualCode} />}
           </div>

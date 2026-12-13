@@ -536,6 +536,8 @@ async def assert_receipt_over_receipts_allowed_async(
                 basis=line.expected_quantity,
                 may_exceed=may_exceed,
                 product=line.name,
+                product_template_id=line.product_template_id,
+                uom_id=line.uom_id,
             )
 
 

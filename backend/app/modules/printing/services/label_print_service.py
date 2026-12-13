@@ -31,6 +31,7 @@ when a switch is flipped.
 
 import io
 import math
+import re
 from collections.abc import Callable, Sequence
 from functools import lru_cache
 from typing import NamedTuple, Protocol
@@ -463,6 +464,11 @@ def _draw_code_under_qr(
     draw.text((left + (width - (bbox[2] - bbox[0])) // 2, top), text, fill=0, font=font)
 
 
+#: What a line break may not divide: a run without spaces, or a figure with
+#: the short unit after it ("10 W", "1,5 l", "230 V,").
+_WORD = re.compile(r'\S*\d\s+(?:[^\W\d_]{1,3}|%|°[CF])(?![^\s),.;:/])\S*|\S+')
+
+
 def _wrapped_lines(
     draw: ImageDraw.ImageDraw,
     text: str,
@@ -478,6 +484,9 @@ def _wrapped_lines(
     product name would invent a break that is not in it. ``_overflows`` is
     what stops that line from being accepted at a size where it does not fit.
 
+    A figure and its unit ("10 W") count as one word: parted by a break, the
+    unit reads as a stray letter.
+
     ``split_long_words`` is the last resort for when no size works at all: a
     single unbroken run of characters wider than the box at the smallest
     legible size. Then the choice is not between a break and no break, it is
@@ -486,7 +495,7 @@ def _wrapped_lines(
     """
     lines: list[str] = []
     current: list[str] = []
-    for word in text.split():
+    for word in (' '.join(found.split()) for found in _WORD.findall(text)):
         candidate = ' '.join([*current, word])
         bbox = draw.textbbox((0, 0), candidate, font=font)
         if bbox[2] - bbox[0] <= max_width:

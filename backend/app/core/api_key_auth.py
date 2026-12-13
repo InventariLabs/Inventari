@@ -6,11 +6,11 @@ has to accept them, but Core must not import a feature module.
 
 The module registers its resolver here; Core asks who the key belongs to and
 which key it is. Deliberately narrow: the registry hands back an
-:class:`ApiKeyIdentity` — the owner's id and the key's prefix — rather than
-letting a module ORM object cross the boundary, where it would become an
-implicit contract. The prefix is the key's own name, and the journal needs it
-for the one question the table cannot answer once a key is revoked: what did
-this key do.
+:class:`ApiKeyIdentity` — the owner's id, what the key may do, and the key's
+prefix and name — rather than letting a module ORM object cross the boundary,
+where it would become an implicit contract. The journal needs the prefix and
+the name for the one question the table cannot answer once a key is revoked:
+what did this key do.
 
 Absence is a no-op: with the module gone there are no API keys to honour, so
 resolution returns ``None`` and the caller rejects the credential as invalid.
@@ -41,6 +41,8 @@ class ApiKeyIdentity:
 
     user_id: UUID
     key_prefix: str
+    #: What its owner called the key, for the journal to name it by.
+    name: str = ''
     #: The permission keys the key was issued with — the whole of what it may
     #: do, whatever its owner may.
     permissions: frozenset[str] = field(default_factory=frozenset)

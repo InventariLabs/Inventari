@@ -12,7 +12,9 @@
     "manage": "Preise verwalten",
     "manageDesc": "Kann Basispreise, Preislisten und den Versandort ändern",
     "margin": "Kosten und Marge sehen",
-    "marginDesc": "Sieht, was die Ware kostet und was ein Verkauf einbringt"
+    "marginDesc": "Sieht, was die Ware kostet und was ein Verkauf einbringt",
+    "invoicing": "Daten zur Fakturierung übergeben",
+    "invoicingDesc": "Kann lesen, was zur Rechnung bereitsteht, und die Rechnung zurückmelden"
   },
   "common": {
     "cancel": "Abbrechen",
@@ -89,7 +91,8 @@
     "waiting": "{{who}}: wartet auf Ware",
     "ready": "{{who}}: versandbereit",
     "sent_back": "{{who}}: der Lieferschein kam aus der Genehmigung zurück",
-    "confirm": "{{who}}: ein Auftrag zu bestätigen"
+    "confirm": "{{who}}: ein Auftrag zu bestätigen",
+    "invoice_failed": "{{who}}: eine Rechnung wurde nicht erstellt"
   },
   "todoBadge": {
     "late": "Verspätet",
@@ -97,7 +100,8 @@
     "waiting": "Wartet",
     "ready": "Bereit",
     "sent_back": "Zurückgegeben",
-    "confirm": "Zu bestätigen"
+    "confirm": "Zu bestätigen",
+    "invoice_failed": "Rechnung fehlt"
   },
   "orders": {
     "title": "Aufträge",
@@ -144,7 +148,10 @@
     "needLine": "Fügen Sie mindestens eine Position mit Menge hinzu.",
     "needCustomer": "Wählen Sie zuerst den Kunden.",
     "saveOffer": "Als Angebot speichern",
-    "saveAndConfirm": "Speichern und bestätigen"
+    "saveAndConfirm": "Speichern und bestätigen",
+    "fromMessage": "Entwurf aus einer Nachricht. Prüfen Sie jede Position: Noch ist nichts gespeichert.",
+    "sender": "Die Nachricht ist von „{{name}}“ – prüfen Sie den Kunden.",
+    "fixLines": "Wählen Sie in jeder markierten Position Produkt und Menge oder entfernen Sie sie."
   },
   "lines": {
     "product": "Produkt",
@@ -173,7 +180,10 @@
     "editNamed": "Position {{name}} bearbeiten",
     "searchFailed": "Die Suche ist fehlgeschlagen",
     "needsPrice": "Dieser Kunde hat keinen Preis dafür — tragen Sie einen ein",
-    "priceOptional": "Leer lassen, um den heutigen Preis zu nehmen"
+    "priceOptional": "Leer lassen, um den heutigen Preis zu nehmen",
+    "written": "In der Nachricht: „{{written}}“",
+    "unmatched": "Keinem Produkt zugeordnet",
+    "noQuantity": "Keine Menge"
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} bereits geliefert: die Menge darf nicht darunter fallen.",
@@ -236,12 +246,30 @@
   },
   "invoice": {
     "title": "Rechnung",
-    "hint": "Die Rechnung stellen Sie in Ihrem Programm aus. Kopieren Sie die Daten oder laden Sie die CSV.",
+    "hint": "Die Rechnung stellen Sie in Ihrem Programm aus. Jede Lieferung hinterlässt einen Datensatz mit allem, was dafür nötig ist.",
     "number": "Rechnungsnummer",
     "copy": "Rechnungsdaten kopieren",
     "copied": "Kopiert",
     "csv": "CSV herunterladen",
-    "pdf": "Bestätigung herunterladen (PDF)"
+    "pdf": "Bestätigung herunterladen (PDF)",
+    "json": "JSON herunterladen",
+    "enterNumber": "Rechnungsnummer eintragen",
+    "numberHint": "Für eine selbst ausgestellte Rechnung.",
+    "reopen": "Wieder öffnen",
+    "reopenTitle": "Diesen Datensatz wieder öffnen?",
+    "reopenHint": "Die hier gespeicherte Rechnungsnummer wird gelöscht und der Datensatz ist wieder bereit. Ihre Automatisierung wird erneut benachrichtigt – stellen Sie sicher, dass daraus keine zweite Rechnung entsteht.",
+    "services": "Leistungen",
+    "notYet": "Ein Datensatz erscheint hier, wenn Ware geliefert wird oder ein reiner Leistungsauftrag abgeschlossen wird.",
+    "nothing": "Es wurde nichts geliefert, also gibt es nichts zu berechnen.",
+    "retryMayHelp": "Ihre Automatisierung kann es erneut versuchen.",
+    "needsYou": "Beheben Sie die Ursache und öffnen Sie den Datensatz wieder, oder stellen Sie die Rechnung selbst aus und tragen Sie die Nummer ein.",
+    "state": {
+      "ready": "Bereit zur Rechnung",
+      "sent": "Übergeben",
+      "invoiced": "Berechnet",
+      "failed": "Fehlgeschlagen",
+      "settled": "Von Hand erledigt"
+    }
   },
   "prices": {
     "title": "Preise",
@@ -347,7 +375,7 @@
       },
       "invoice": {
         "title": "In Ihrem Programm fakturieren",
-        "body": "Kopieren Sie die Auftragsdaten oder laden Sie die CSV, stellen Sie dort die Rechnung aus und tragen Sie die Nummer am Auftrag ein."
+        "body": "Jede Lieferung hinterlässt einen Datensatz. Kopieren Sie ihn oder laden Sie CSV oder JSON und tragen Sie die Rechnungsnummer ein, oder lassen Sie eine Automatisierung beides tun."
       },
       "report": {
         "title": "Umsatz und Marge ansehen",
@@ -366,6 +394,7 @@
       "approval": "Ein von Genehmigungen gehaltener Lieferschein erscheint als reserviert und wartet auf Genehmigung.",
       "import": "Ein Import antwortet einmal mit dem Angelegten und Abgelehnten; pro Zeile wird nichts gemailt.",
       "link": "Ein Auftrag vom Kunden wartet auf Sie; bis zur Bestätigung wird nichts für ihn gehalten.",
+      "message": "Eine Bestellung aus E-Mail, Textnachricht oder fotografierter Liste: Ist dafür in den KI-Einstellungen eine Verbindung gewählt, entwirft „Aus Nachricht“ die Positionen. Eine Position, zu der nicht genau ein Produkt passt, sagt das, und gespeichert wird erst, wenn Sie die Bestellung speichern.",
       "cost": "Ein Versand mit unbekannten Kosten oder in anderer Währung zählt zum Umsatz, aber nicht zur Marge. Leistungen und Gebühren erhöhen die Marge nie."
     },
     "csvTitle": "Die Tabelle für den Auftragsimport",
@@ -380,11 +409,38 @@
       "customer_order_number": "Bestellnummer des Kunden; Zeilen mit gleicher Nummer und gleichem Kunden bilden einen Auftrag",
       "promised_date": "zugesagter Termin, etwa 2026-12-24 oder 24.12.2026"
     },
-    "invoiceCsv": "Die CSV eines Auftrags hat eine Zeile je Position und diese Spalten in dieser Reihenfolge: order_number, customer_order_number, currency, customer_name, customer_tax_id, customer_email, customer_address, delivery_address, line, product_code, description, is_service, quantity_ordered, quantity_shipped, unit, unit_price_net, discount_percent, tax_rate_percent, line_net, line_tax, line_gross.",
+    "invoiceCsv": "Die CSV eines Datensatzes hat eine Zeile je Position und diese Spalten in dieser Reihenfolge: order_number, customer_order_number, shipment, shipment_date, payment_terms_days, currency, exchange_rate, customer_name, customer_tax_id, customer_email, customer_street, customer_postal_code, customer_city, customer_country, customer_private_person, delivery_address, line, product_code, description, is_service, quantity, unit, unit_price_net, tax_rate_percent, tax_zero_reason, line_net, line_tax, line_gross.",
     "open": "Verkauf öffnen",
+    "automation": {
+      "title": "Rechnungen mit n8n erstellen",
+      "intro": "Ein Automatisierungswerkzeug kann den Rechnungsentwurf für Sie anlegen. Erstellen Sie unter API-Schlüssel einen Schlüssel für die Fakturierung und legen Sie unter Webhooks einen Webhook für das Ereignis sales.invoice_ready mit Signaturgeheimnis an.",
+      "steps": {
+        "event": "Beginnen Sie den Ablauf mit einem Webhook-Knoten und tragen Sie seine Adresse im Inventari-Webhook ein. Prüfen Sie die Signatur im Header X-Inventari-Signature-256 mit Ihrem Geheimnis.",
+        "read": "Lesen Sie den im Ereignis genannten Datensatz mit einem HTTP-Request-Knoten. Fahren Sie nur fort, wenn sein Status ready ist: dasselbe Ereignis kann zweimal ankommen.",
+        "create": "Legen Sie aus dem Datensatz einen Rechnungsentwurf in Ihrem Programm an.",
+        "report": "Melden Sie die Nummer zurück. Der Auftrag zeigt sie mit dem Link zur Rechnung.",
+        "failure": "Lehnt das Programm ab, melden Sie den Grund. Hilft ein neuer Versuch nicht, bittet der Auftrag einen Menschen nachzusehen."
+      },
+      "poll": "Keine öffentliche Adresse für Webhooks? Führen Sie den Ablauf zeitgesteuert aus und lesen Sie GET /api/v1/sales/invoice-records: die Liste dessen, was noch wartet."
+    },
     "reportCsv": "Spalten der Berichts-CSV: date, order_number, customer_name, description, is_service, quantity, unit, sales_net, cost_of_goods, margin, currency. Kosten und Marge bleiben leer, wenn die Kosten unbekannt sind."
   },
   "guardName": "Das Auftragsformular",
+  "message": {
+    "button": "Aus Nachricht",
+    "title": "Bestellung aus einer Nachricht",
+    "hint": "Die KI-Verbindung liest sie und entwirft die Positionen zum Prüfen. Gespeichert wird erst, wenn Sie die Bestellung speichern.",
+    "text": "E-Mail oder Textnachricht",
+    "read": "Nachricht lesen",
+    "photo": "Liste fotografieren oder wählen",
+    "reading": "Bestellung wird gelesen…"
+  },
+  "ai": {
+    "textPurposeLabel": "Bestellungen aus Nachrichten",
+    "textPurposeDesc": "Liest eine eingefügte E-Mail oder Textnachricht in einen Bestellentwurf.",
+    "photoPurposeLabel": "Bestellungen aus dem Foto einer Liste",
+    "photoPurposeDesc": "Liest eine fotografierte, auch handgeschriebene Liste in einen Bestellentwurf."
+  },
   "report": {
     "title": "Umsatz und Marge",
     "subtitle": "Nettobeträge. Gezählt wird, was im gewählten Zeitraum das Lager verlassen hat.",

@@ -434,6 +434,7 @@ export default function AssetListPage() {
           onBulkRetire={() => setShowBulkRetireConfirm(true)}
           onBulkArchive={() => setShowBulkArchiveConfirm(true)}
           onBulkReturn={openBulkReturn}
+          canReturn={returnableCount > 0}
           onBulkPrintLabels={handleBulkPrintLabels}
           printTarget={selectedLabelTarget(items, selectedIds)}
           onBulkPurge={() => setShowBulkPurgeConfirm(true)}

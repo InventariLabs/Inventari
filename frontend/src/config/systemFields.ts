@@ -103,6 +103,8 @@ export const SYSTEM_FIELDS: Record<string, Partial<FieldDefinition>> = {
     // sent every such product to the calendar. The long ones land outside
     // the open month grid, which is what earns a shortcut its place.
     date_presets: [
+      "plus1Day",
+      "plus3Days",
       "plus1Week",
       "plus2Weeks",
       "plus1Month",

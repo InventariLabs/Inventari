@@ -104,6 +104,7 @@ async def _call_launch(
     # launch/reminders read the organization's clock for the printed
     # deadline day; UTC keeps those assertions reading as they always did.
     mock_core.organizations.timezone_async = AsyncMock(return_value=UTC)
+    mock_core.organizations.get_async = AsyncMock(return_value=None)
 
     # Patch the ``core_api`` reference INSIDE the consumer module so we
     # override the import-time binding captured by
@@ -143,6 +144,7 @@ async def _call_send_reminders(
     # launch/reminders read the organization's clock for the printed
     # deadline day; UTC keeps those assertions reading as they always did.
     mock_core.organizations.timezone_async = AsyncMock(return_value=tz)
+    mock_core.organizations.get_async = AsyncMock(return_value=None)
 
     with patch.object(ac, 'core_api', mock_core):
         if lang is None:
@@ -199,8 +201,8 @@ class TestReminderEmailPrintsTheOrgDay:
             tz=ZoneInfo('America/Los_Angeles'),
         )
 
-        assert '2026-09-30' in html
-        assert '2026-10-01' not in html
+        assert 'Sep 30, 2026' in html
+        assert 'Oct 1, 2026' not in html
 
 
 @pytest.mark.unit
@@ -427,8 +429,8 @@ class TestDeadlinePrintedInOrganizationDay:
             deadline_tz=ZoneInfo('America/New_York'),
         )
 
-        assert '2026-09-25' in html
-        assert '2026-09-26' not in html
+        assert 'Sep 25, 2026' in html
+        assert 'Sep 26, 2026' not in html
 
     def test_bare_utc_instant_prints_its_own_date(self) -> None:
         """Without a zone the builder prints the instant's own date — the
@@ -444,7 +446,7 @@ class TestDeadlinePrintedInOrganizationDay:
             custom_body=None,
         )
 
-        assert '2026-09-26' in html
+        assert 'Sep 26, 2026' in html
 
     async def test_launch_passes_the_organization_clock(self) -> None:
         """``launch_campaign`` reads the organization's timezone and hands it
@@ -467,6 +469,7 @@ class TestDeadlinePrintedInOrganizationDay:
         mock_core.organizations.timezone_async = AsyncMock(
             return_value=ZoneInfo('America/New_York')
         )
+        mock_core.organizations.get_async = AsyncMock(return_value=None)
 
         with patch.object(ac, 'core_api', mock_core):
             await ac.launch_campaign(
@@ -474,5 +477,33 @@ class TestDeadlinePrintedInOrganizationDay:
             )
 
         html = send_mock.call_args.kwargs['html_content']
-        assert '2026-09-25' in html
-        assert '2026-09-26' not in html
+        assert 'Sep 25, 2026' in html
+        assert 'Sep 26, 2026' not in html
+
+
+@pytest.mark.parametrize(
+    ('lang', 'country', 'printed'),
+    [
+        ('pl', 'PL', '18.12.2025'),
+        ('en', 'GB', '18 Dec 2025'),
+        ('en', 'US', 'Dec 18, 2025'),
+        ('de', 'DE', '18.12.2025'),
+    ],
+)
+def test_attestation_email_writes_the_deadline_as_the_screens_do(
+    lang: str, country: str, printed: str
+) -> None:
+    from app.modules.equipment._attestation_email import _build_email_html
+
+    html = _build_email_html(
+        assignee_name='Ann',
+        item_name='Laptop',
+        attestation_url='https://example.test/a',
+        deadline=datetime(2025, 12, 18, 12, 0, tzinfo=UTC),
+        custom_body=None,
+        lang=lang,
+        country=country,
+    )
+
+    assert printed in html
+    assert '2025-12-18' not in html

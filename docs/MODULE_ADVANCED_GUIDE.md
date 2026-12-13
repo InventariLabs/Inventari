@@ -175,7 +175,8 @@ A blob written before versioning existed has no stamp and reads as `0`.
 `on_upgrade` runs once per installation, but settings are saved once per
 organization — so a shape change needs a pass over every organization's
 copy, each migrated from the version *it* was saved against. That pass is
-`context.migrate_settings`, called from `on_upgrade_async`:
+`context.migrate_settings`, called from `on_upgrade_async`
+(`on_upgrade_async_hook=` in `define_module()` for a declarative module):
 
 ```python
 class MyModule(BaseModule):
@@ -227,6 +228,7 @@ The root schema must be `{"type": "object"}`. Supported keywords:
 | `additionalProperties` | object | `False` (default) refuses unknown keys, `True` lets them through |
 | `enum` | any (when no `type`) | the value must be one of the listed ones |
 | `minimum` / `maximum` | integer, number | inclusive numeric bounds |
+| `nullable` | any typed field | `True` means an empty value (`null`) is valid and is a value of its own, not a missing key; the form lets a number box stay blank |
 | `minLength` / `maxLength` | string | length bounds |
 | `items` | array | schema every element is validated against |
 | `format: "secret"` | string | the module-settings write path encrypts the value; reads mask it |

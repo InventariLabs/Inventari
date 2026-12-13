@@ -64,6 +64,30 @@ function headline(
   }
 }
 
+/** How much of a receipt was set aside in quarantine rather than stocked. */
+function heldShare(
+  lines: WarehouseDocument["lines"] | undefined,
+): "all" | "part" | null {
+  if (!holdsGoodsBack(lines)) return null;
+  const all = (lines ?? []).every(
+    (line) => Number(line.held_quantity ?? 0) >= Number(line.done_quantity),
+  );
+  return all ? "all" : "part";
+}
+
+/** The sentence about a receipt: where its goods are now. */
+function receiptOutcome(
+  t: (key: string, options?: Record<string, unknown>) => string,
+  waitingIn: string | null,
+  held: "all" | "part" | null,
+): string {
+  if (held === "all") return t("posted.receive.bodyHeldAll");
+  const stocked = waitingIn
+    ? t("posted.receive.bodyWaiting", { location: waitingIn })
+    : t("posted.receive.body");
+  return held ? `${stocked} ${t("posted.receive.heldPart")}` : stocked;
+}
+
 /** What happened to the stock, in a sentence that names the document. */
 function outcome(
   t: (key: string, options?: Record<string, unknown>) => string,
@@ -71,14 +95,13 @@ function outcome(
   pending: boolean,
   undone: boolean,
   waitingIn: string | null,
+  held: "all" | "part" | null,
 ): string {
   if (pending) return t("posted.pendingBody");
   if (undone) return t("posted.undoneBody");
   switch (action) {
     case "receive":
-      return waitingIn
-        ? t("posted.receive.bodyWaiting", { location: waitingIn })
-        : t("posted.receive.body");
+      return receiptOutcome(t, waitingIn, held);
     case "issue":
       return t("posted.issue.body");
     case "writeOff":
@@ -200,7 +223,14 @@ export function PostedActionResult({
             {headline(t, action, pending, count, undone)}
           </h2>
           <p className="text-sm text-on-secondary">
-            {outcome(t, action, pending, undone, waitingIn)}{" "}
+            {outcome(
+              t,
+              action,
+              pending,
+              undone,
+              waitingIn,
+              heldShare(document.lines),
+            )}{" "}
             {t("posted.documentIs")} {number}.
           </p>
           {/* The reversal owns the story once it exists: a sentence about the

@@ -350,6 +350,7 @@ class TestBuildSnapshot:
             'on_install_async_hook',
             'on_uninstall_hook',
             'on_upgrade_hook',
+            'on_upgrade_async_hook',
             'consumes_stock_quant',
             'settings_schema',
             'default_settings',

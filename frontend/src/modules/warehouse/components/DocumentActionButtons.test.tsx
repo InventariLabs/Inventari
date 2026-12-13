@@ -609,6 +609,9 @@ describe("DocumentActionButtons one-step posting", () => {
     expect(
       screen.getByRole("button", { name: "Receive stock" }),
     ).toBeInTheDocument();
+    // The menu closes the row, after every button of it.
+    const buttons = screen.getAllByRole("button");
+    expect(buttons[buttons.length - 1]).toHaveAccessibleName("More actions");
     await userEvent.click(screen.getByRole("button", { name: "More actions" }));
     // The menu, the dialog and the status all call this act "Confirm".
     const confirm = screen.getByRole("button", { name: "Confirm" });

@@ -26,7 +26,7 @@ export function SelectedProductCard({
       </p>
       <Card className="p-3 flex items-center justify-between bg-accent-50 border-accent-100">
         <div className="min-w-0">
-          <div className="font-medium truncate">{product.name}</div>
+          <div className="font-medium break-words">{product.name}</div>
           {readableSku(product.sku) && (
             <div className="text-xs text-on-muted font-mono">
               {readableSku(product.sku)}
@@ -36,6 +36,7 @@ export function SelectedProductCard({
         <Button
           size="sm"
           variant="ghost"
+          className="shrink-0"
           onClick={onChange}
           data-testid="maker-create-change-product"
         >

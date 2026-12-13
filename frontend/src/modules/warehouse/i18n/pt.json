@@ -2,7 +2,7 @@
   "title": "Documentos",
   "launcher": {
     "title": "Armazém",
-    "description": "Com a câmera do celular ou um leitor, receba, expeça, mova e conte o estoque; os documentos numerados são gerados em segundo plano, com regras de armazenagem."
+    "description": "Com a câmera do celular, receba, expeça, mova e conte o estoque"
   },
   "subtitle": "Recebimento, expedição, transferências e registro",
   "searchPlaceholder": "Buscar por número, referência, parceiro…",
@@ -75,7 +75,8 @@
     "lines": "Linhas",
     "linesCount_one": "{{count}} linha",
     "linesCount_other": "{{count}} linhas",
-    "reversedBy": "Estornado por"
+    "reversedBy": "Estornado por",
+    "location": "Local"
   },
   "lines": {
     "item": "Item",
@@ -113,8 +114,8 @@
     "discardConfirm": "Descartar",
     "discardCancel": "Continuar editando",
     "documentSectionEyebrow": "Configuração do documento",
-    "documentSectionHint": "Defina o fluxo, o parceiro, os locais e o agendamento antes de adicionar linhas.",
-    "linesSectionEyebrow": "Área de linhas",
+    "documentSectionHint": "Preencha os dados do documento e depois adicione as linhas.",
+    "linesSectionEyebrow": "Mercadorias do documento",
     "linesSectionHint": "Adicione, escaneie e ajuste as linhas do documento em um só lugar.",
     "selectPartner": "Selecionar parceiro (opcional)",
     "selectPartnerRequired": "Selecionar parceiro",
@@ -128,7 +129,7 @@
     "noLocationsAllClaimed": "Todos os locais pertencem a um módulo, então nenhum é oferecido aqui. Ative \"Mostrar dados dos módulos\" em Configurações ou adicione um local sem módulo.",
     "noOfferableLocations": "Não há aqui nenhum local que possa guardar estoque — adicione um primeiro.",
     "openModuleDataSettings": "Abrir configurações",
-    "createNewPartner": "+ Criar novo parceiro",
+    "createNewPartner": "Criar novo parceiro",
     "enablePartnersNotice": "Ative o módulo Parceiros para atribuir um fornecedor ou cliente.",
     "enablePartnersLink": "Ativar Parceiros",
     "selectSource": "Selecione o local de origem",
@@ -213,6 +214,8 @@
     "approvalPendingHint": "Aguardando aprovação — a execução fica bloqueada até que a solicitação seja resolvida.",
     "approvalRequiredHint": "A aprovação é obrigatória e não há solicitação aberta — solicite a aprovação primeiro.",
     "approvalNoWorkflowHint": "Este documento precisa de aprovação, mas ainda não há ninguém designado para a dar. Peça ao seu administrador que o configure.",
+    "approvalNoWorkflowAdminHint": "Este documento precisa de aprovação, mas ainda não há ninguém designado para a dar. Crie um fluxo de aprovação para documentos.",
+    "createApprovalWorkflow": "Criar fluxo",
     "postNowReceive": "Receber estoque",
     "postNowIssue": "Expedir estoque",
     "postNowMove": "Mover estoque",
@@ -245,6 +248,7 @@
     "confirmMessageApproval": "Ao confirmar, este documento será enviado para a fila de aprovação. Continuar?",
     "confirmMessageConditional": "Isto marcará o documento como pronto para execução no armazém — a menos que o limite de aprovação da sua organização o envie antes para a fila de aprovação. Continuar?",
     "confirmMessageNoWorkflow": "Este documento precisa de aprovação, mas ainda não há ninguém designado para a dar, por isso a confirmação será recusada. Peça ao seu administrador que o configure.",
+    "confirmMessageNoWorkflowAdmin": "Este documento precisa de aprovação, mas ainda não há ninguém designado para a dar, por isso a confirmação será recusada. Crie primeiro um fluxo de aprovação para documentos.",
     "requestApprovalMessage": "Solicitar aprovação devolve este documento ao estado de aguardando aprovação, onde ele fica até alguém aprová-lo.",
     "confirmMessageDeadEndNamed": "Este documento precisa de aprovação, mas ninguém poderia decidir: a etapa “{{stage}}” indica aprovadores que não conseguem ver aprovações. Confirmar ainda assim o envia para lá, e ele espera até que a solicitação seja retirada ou essas pessoas recebam acesso. Continuar?",
     "confirmMessageDeadEndNoApprover": "Este documento precisa de aprovação, mas ninguém poderia decidir: a etapa “{{stage}}” está aberta a qualquer pessoa com a permissão de aprovar, e ninguém nesta organização a possui. Confirmar ainda assim o envia para lá, e ele espera até que a solicitação seja retirada ou alguém receba a permissão. Continuar?",
@@ -289,6 +293,8 @@
     "template": "Modelo",
     "linesImported_one": "{{count}} linha importada",
     "linesImported_other": "{{count}} linhas importadas",
+    "moreMatched_one": "e mais {{count}}",
+    "moreMatched_other": "e mais {{count}}",
     "matched_one": "{{count}} correspondente",
     "matched_other": "{{count}} correspondentes",
     "unmatched_one": "{{count}} sem correspondência",
@@ -550,6 +556,7 @@
     "heldQuantitySummary": "Em quarentena: {{quantity}} {{unit}}",
     "landedElsewhere": "Guardado em {{location}}",
     "takenFrom": "Retirado de {{location}}",
+    "lineLocation": "Local: {{location}}",
     "plannedByRule": "→ {{location}} · regra: {{rule}}",
     "plannedBySerial": "→ {{location}} · número de série",
     "plannedByLine": "→ {{location}} · indicado na linha",
@@ -565,7 +572,7 @@
       "quarantine": "Uma regra correspondente aponta para o local de quarentena ({{rule}}) — não aplicada; a linha vai para {{location}}"
     },
     "lineTargetLabel": "Local da linha",
-    "lineTargetFollowPlan": "Seguir o plano (regra / documento)",
+    "lineTargetFollowPlan": "Seguir o plano",
     "lineTargetCurrent": "atual",
     "lineTargetPlanned": "planejado",
     "ruleMatchKeys": {
@@ -647,7 +654,8 @@
     "totalGross": "Total bruto",
     "scrapCost": "Custo da baixa",
     "byRateTitle": "Imposto por alíquota",
-    "byRateRate": "Alíquota"
+    "byRateRate": "Alíquota",
+    "otherCurrency": "Os valores em {{currencies}} ficam na moeda registrada no documento. Não são convertidos para {{currency}}, a moeda da organização."
   },
   "profile": {
     "guardName": "As configurações do perfil de documento",
@@ -748,7 +756,7 @@
     "confirmClose": "Fechar este período?",
     "confirmCloseMessage": "Documentos com data em {{month}} de {{year}} não poderão mais ser criados nem editados. Você pode reabrir o período depois.",
     "confirmReopen": "Reabrir este período?",
-    "confirmReopenMessage": "{{month}} de {{year}} voltará a aceitar documentos.",
+    "confirmReopenMessage": "O período de {{month}} de {{year}} voltará a aceitar documentos.",
     "closeAction": "Fechar período",
     "openDocuments_one": "{{count}} documento com data em {{month}} {{year}} não está concluído (rascunho, aguardando aprovação ou confirmado mas não concluído). Depois de encerrado o período, ele já não pode ser confirmado, concluído nem alterado.",
     "openDocuments_other": "{{count}} documentos com data em {{month}} {{year}} não estão concluídos (rascunhos, aguardando aprovação ou confirmados mas não concluídos). Depois de encerrado o período, já não podem ser confirmados, concluídos nem alterados.",
@@ -810,7 +818,8 @@
     "createButton": "Criar devolução ({{count}} linhas)",
     "createButton_one": "Criar devolução (1 linha)",
     "createButton_other": "Criar devolução ({{count}} linhas)",
-    "isReturnOf": "Devolução de"
+    "isReturnOf": "Devolução de",
+    "listed": "Devoluções"
   },
   "backorder": {
     "isBackorderOf": "Pedido pendente de",
@@ -836,7 +845,10 @@
     "totalDocuments": "Documentos",
     "totalNet": "Líquido",
     "totalNetWithScrap": "Líquido, com as baixas",
-    "summaryMixedTypes": "O líquido e o bruto somam todos os tipos de documento do período: recebimentos, entregas e devoluções contam todos no total.",
+    "directionIn": "Recebimentos",
+    "directionOut": "Entregas",
+    "directionOutWithScrap": "Entregas, com as baixas",
+    "directionOther": "Outros",
     "totalTax": "Imposto",
     "totalGross": "Bruto",
     "groupSum": "Total do grupo",
@@ -887,6 +899,8 @@
     "discrepancy": "Divergência",
     "discrepancy_note": "O que aconteceu",
     "discrepancy_note_placeholder": "Diga qual foi a divergência",
+    "discrepancy_choose": "Escolha um motivo…",
+    "discrepancy_required": "Escolha por que falta mercadoria",
     "discrepancy_note_required": "Diga o que aconteceu ou escolha outro motivo",
     "qty_required": "Informe quanto foi realmente separado",
     "qty_over_expected": "A quantidade separada não pode exceder a quantidade esperada",
@@ -992,7 +1006,8 @@
     "title": "Modelos de documento",
     "subtitle": "Gerencie os modelos de PDF dos documentos do armazém",
     "confirm_delete": "Excluir o modelo \"{{name}}\"?",
-    "empty": "Os documentos em PDF são impressos a partir de um dos dois layouts integrados — Layout padrão ou Layout PL PZ. Copie um para mudar a aparência, ou escreva o seu do zero.",
+    "empty": "Os documentos em PDF são impressos a partir de um dos quatro layouts integrados — Layout padrão, Layout PL PZ, Romaneio de embalagem ou Lista de separação. Copie um para mudar a aparência, ou escreva o seu do zero.",
+    "emptyReadOnly": "Os documentos em PDF são impressos a partir de um dos quatro layouts integrados — Layout padrão, Layout PL PZ, Romaneio de embalagem ou Lista de separação.",
     "type_standard": "Padrão",
     "type_pl_pz": "PL PZ (polonês)",
     "type_packing_slip": "Romaneio de embalagem",
@@ -1020,6 +1035,7 @@
         "lines": "As linhas, para {% for line in document.lines %} — cada uma traz name, quantity, done_quantity, uom e as colunas de valor"
       },
       "documents": "Apenas lista de separação: as expedições da folha — número e o seu Code128 (code128_img, code128_width_mm, code128_height_mm)",
+      "is_adjustment": "Verdadeiro para o documento em que se lançam as diferenças de uma contagem",
       "is_correction": "Verdadeiro quando o documento é uma correção",
       "is_external": "Verdadeiro para documentos com parceiro (IN, PZ, OUT, WZ)",
       "is_external_in": "Verdadeiro para recebimentos (IN, PZ)",
@@ -1062,6 +1078,7 @@
       "target_location": "Nome do local para onde o estoque vai (vazio nas expedições)",
       "tax_by_rate": "Líquido, imposto e bruto agrupados por taxa de imposto — [{rate, net, tax, gross}], taxa mais alta primeiro; vazio quando não se imprime imposto",
       "total_done": "Soma das quantidades executadas em todas as linhas",
+      "total_ordered": "Soma das quantidades pedidas nas linhas que indicam um pedido; 0 quando nenhuma indica",
       "total_expected": "Soma das quantidades esperadas em todas as linhas",
       "totals_by_unit": "Totais de quantidade agrupados por unidade — [{symbol, expected, done}] — uma entrada por unidade; quantidades em unidades diferentes não têm soma comum, então um layout que imprime um total imprime estes"
     }
@@ -1438,7 +1455,7 @@
     },
     "lotExpiry": {
       "title": "Lote e validade",
-      "hint": "Este produto sai pela validade mais próxima. Leia os dois na embalagem.",
+      "hint": "Este produto sai pela validade mais próxima. Leia na embalagem a data de validade e, se houver, o número do lote.",
       "lot": "Lote",
       "lotPlaceholder": "Número do lote (opcional)",
       "scanLot": "Escanear o número do lote",
@@ -1631,7 +1648,7 @@
     "overReceiptTolerance": "Tolerância de recebimento excedente (%)",
     "overReceiptToleranceDescription": "Quanto um recebimento pode passar da quantidade esperada — ou do que resta numa linha do pedido — sem a permissão de receber acima da tolerância. 0 significa sem tolerância: todo excedente exige a permissão.",
     "overReceiptCeiling": "Teto de recebimento excedente (%)",
-    "overReceiptCeilingDescription": "Quanto acima da mesma quantidade ninguém pode receber, nem quem pode receber acima da tolerância. 0 significa sem limite. Um limite definido não pode ser inferior à tolerância.",
+    "overReceiptCeilingDescription": "Quanto acima da mesma quantidade ninguém pode receber, nem quem pode receber acima da tolerância. 0 significa nenhum excedente: ninguém pode receber acima da quantidade esperada. Deixar o campo vazio significa sem limite. Um limite definido não pode ser inferior à tolerância.",
     "scanSessionIdleMinutes": "Liberar uma sessão de escaneamento parada após (minutos)",
     "scanSessionIdleMinutesDescription": "Uma sessão de separação ou recebimento em que ninguém escaneia há esse tempo deixa de reter o documento: o que foi escaneado é mantido, e qualquer pessoa pode continuar ou concluir o documento.",
     "moduleTitle": "Configuração",
@@ -1889,6 +1906,10 @@
         "title": "Registro de documentos",
         "hint": "Um resumo de um período, com totais, em CSV"
       },
+      "closedMonths": {
+        "title": "Meses fechados",
+        "hint": "Os meses cujos lançamentos ninguém mais altera"
+      },
       "closeMonth": {
         "title": "Fechar mês",
         "hint": "Depois de fechado, ninguém altera os lançamentos desse mês"
@@ -1954,6 +1975,10 @@
       "empty": "Nada foi movimentado hoje ainda.",
       "emptyWarehouse": "Nada foi movimentado aqui hoje.",
       "error": "Não foi possível carregar os lançamentos de hoje."
+    },
+    "readOnly": {
+      "title": "Trabalho de hoje",
+      "subtitle": "O que está pendente e o que aconteceu hoje."
     }
   },
   "surplusQuestion": {
@@ -2285,6 +2310,8 @@
       "title_other": "{{count}} linhas recebidas",
       "body": "As mercadorias estão em estoque.",
       "bodyWaiting": "A mercadoria aguarda em {{location}} e foi criada uma tarefa de armazenagem para levá-la à prateleira.",
+      "bodyHeldAll": "Tudo foi colocado em quarentena e não está disponível.",
+      "heldPart": "Uma parte foi colocada em quarentena e não está disponível.",
       "another": "Receber mais",
       "undoneTitle": "Recebimento desfeito"
     },
@@ -2314,7 +2341,7 @@
     "undoHintReceive": "Desfazer tira as mercadorias do estoque novamente e gera uma correção em {{number}}. Nada desaparece do histórico.",
     "undoHintIssue": "Desfazer devolve as mercadorias ao estoque e gera uma correção em {{number}}. Nada desaparece do histórico.",
     "undoHintMove": "Desfazer move as mercadorias de volta e gera uma devolução em {{number}}. Nada desaparece do histórico.",
-    "undoHeldGoods": "Desfazer não está disponível: parte deste recebimento foi retida em quarentena. Use Corrigir para alterar o que está em estoque e trate à parte as mercadorias retidas."
+    "undoHeldGoods": "Desfazer não está disponível: parte deste recebimento foi retida em quarentena. Para alterar o que está em estoque, use “Nova correção” no documento e trate à parte as mercadorias retidas."
   },
   "board": {
     "title": "Quadro de trabalho",

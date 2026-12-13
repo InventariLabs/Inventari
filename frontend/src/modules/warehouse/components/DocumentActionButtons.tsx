@@ -20,6 +20,7 @@ import {
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/Button";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
+import { useHasPermission } from "@/hooks/useHasPermission";
 import {
   UNDOABLE_DOCUMENT_TYPES,
   undoLabelKey,
@@ -72,13 +73,49 @@ function postNowLabelKeyFor(docType: string, stockAlreadyApplied = false) {
 // the supplier as a delivery, a delivery comes back as a receipt.
 const RETURNABLE_TYPES = new Set(["IN", "OUT", "INT"]);
 
+interface PlanMenuProps {
+  canWrite: boolean;
+  isDraft: boolean;
+  isCorrection: boolean;
+  isPlanned: boolean;
+  onConfirm: () => void;
+  t: (key: string, options?: Record<string, unknown>) => string;
+}
+
+/**
+ * The menu holding the plan step of a draft. It closes the action row: between
+ * two buttons it read as belonging to the one before it.
+ */
+function PlanMenu({
+  canWrite,
+  isDraft,
+  isCorrection,
+  isPlanned,
+  onConfirm,
+  t,
+}: PlanMenuProps) {
+  if (!canWrite || !isDraft || isCorrection || !isPlanned) return null;
+  return (
+    <ActionMenu
+      label={t("warehouse:actions.moreActions")}
+      actions={[
+        {
+          id: "plan",
+          label: t("warehouse:actions.plan"),
+          icon: <CalendarClock size={15} />,
+          onSelect: onConfirm,
+        },
+      ]}
+    />
+  );
+}
+
 interface DraftActionsProps {
   isCorrection: boolean;
   canManage: boolean;
   canDeleteDraft: boolean;
   docType: string;
   stockAlreadyApplied?: boolean;
-  isPlanned: boolean;
   approvalRequired: boolean;
   isPostNowPending: boolean;
   isCompletePending: boolean;
@@ -86,7 +123,6 @@ interface DraftActionsProps {
   onApplyCorrection: () => void;
   onEdit: () => void;
   onPostNow: () => void;
-  onConfirm: () => void;
   onCancel: () => void;
   onDelete: () => void;
   t: (key: string, options?: Record<string, unknown>) => string;
@@ -94,9 +130,9 @@ interface DraftActionsProps {
 
 /**
  * What a draft offers. The one-step verb is the primary action; the old
- * confirm step survives as "Confirm" (`warehouse:actions.plan`) in the row's
- * menu for a future-dated document, where a plan is the point, and for an
- * issue to be picked first.
+ * confirm step survives as "Confirm" (`warehouse:actions.plan`) in the menu
+ * that closes the row, for a future-dated document, where a plan is the
+ * point, and for an issue to be picked first.
  */
 function DraftActions({
   isCorrection,
@@ -104,7 +140,6 @@ function DraftActions({
   canDeleteDraft,
   docType,
   stockAlreadyApplied,
-  isPlanned,
   approvalRequired,
   isPostNowPending,
   isCompletePending,
@@ -112,7 +147,6 @@ function DraftActions({
   onApplyCorrection,
   onEdit,
   onPostNow,
-  onConfirm,
   onCancel,
   onDelete,
   t,
@@ -163,19 +197,6 @@ function DraftActions({
           ? t("warehouse:actions.sendForApproval")
           : t(postNowLabelKeyFor(docType, stockAlreadyApplied))}
       </Button>
-      {isPlanned && (
-        <ActionMenu
-          label={t("warehouse:actions.moreActions")}
-          actions={[
-            {
-              id: "plan",
-              label: t("warehouse:actions.plan"),
-              icon: <CalendarClock size={15} />,
-              onSelect: onConfirm,
-            },
-          ]}
-        />
-      )}
       {canManage && (
         <Button
           variant="outline"
@@ -355,10 +376,12 @@ export function DocumentActionButtons({
   const isCompleted = docStatus === "COMPLETED";
   // Execution the server would refuse says why instead of failing at the
   // last click.
+  const canConfigureApprovals = useHasPermission("approvals:configure");
   const gate = {
     hasPendingApproval,
     approvalRequiredNoRequest: !!approvalRequiredNoRequest,
     approvalWorkflowMissing: !!approvalWorkflowMissing,
+    canConfigureApprovals,
   };
   const blocked = executionBlocked(gate);
   const hintKey = executionHintKey(gate);
@@ -423,7 +446,6 @@ export function DocumentActionButtons({
           canDeleteDraft={canDeleteDraft}
           docType={docType}
           stockAlreadyApplied={stockAlreadyApplied}
-          isPlanned={isPlanned}
           approvalRequired={approvalRequired}
           isPostNowPending={isPostNowPending}
           isCompletePending={isCompletePending}
@@ -431,7 +453,6 @@ export function DocumentActionButtons({
           onApplyCorrection={onApplyCorrection}
           onEdit={onEdit}
           onPostNow={onPostNow}
-          onConfirm={onConfirm}
           onCancel={onCancel}
           onDelete={onDelete}
           t={t}
@@ -549,6 +570,14 @@ export function DocumentActionButtons({
           {t("warehouse:actions.duplicate")}
         </Button>
       )}
+      <PlanMenu
+        canWrite={canWrite}
+        isDraft={isDraft}
+        isCorrection={isCorrection}
+        isPlanned={isPlanned}
+        onConfirm={onConfirm}
+        t={t}
+      />
     </div>
   );
 }

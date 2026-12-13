@@ -23,6 +23,7 @@ from app.modules.warehouse.warehouse_api import (
     warehouse_api,
 )
 
+from ._invoice import write_shipment_records
 from ._orders import MODULE, touch
 from .models import SalesOrder, SalesOrderDocument, SalesOrderLine, SalesSettings
 
@@ -96,6 +97,8 @@ async def read_documents(
 async def recompute(db: AsyncSession, org_id: UUID, order: SalesOrder) -> None:
     """Shipped and reserved quantities from every WZ of the order, from scratch.
 
+    Each completed WZ that has no invoice record yet gets one.
+
     Called under the order's lock. A completed WZ ships what its lines did; one that
     still holds reserves what its lines plan; a cancelled or returned-to-draft WZ
     counts for nothing.
@@ -127,6 +130,7 @@ async def recompute(db: AsyncSession, org_id: UUID, order: SalesOrder) -> None:
         zone = await core_api.organizations.timezone_async(db, org_id)
         order.last_shipped_on = max(completed).astimezone(zone).date()
     await db.flush()
+    await write_shipment_records(db, order, rows)
 
 
 async def available_for(

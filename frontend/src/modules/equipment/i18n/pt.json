@@ -212,6 +212,7 @@
     "bulk_purged_one": "{{count}} equipamento excluído permanentemente",
     "bulk_purged_other": "{{count}} equipamentos excluídos permanentemente",
     "active_tab": "Ativos",
+    "archived_on": "Arquivado em {{date}}",
     "archived_tab": "Arquivados",
     "no_archived": "Nenhum equipamento arquivado",
     "no_archived_hint": "Os ativos que arquivar aparecem aqui. Arquivar tira um ativo da lista; pode restaurá-lo.",
@@ -487,10 +488,10 @@
       "notes": "Observações adicionais, informações de atribuição…"
     },
     "hints": {
-      "labelCode": "Cole um código de uma etiqueta QR impressa para vinculá-la a este equipamento."
+      "labelCode": "Escolha o código da etiqueta QR impressa ou gere um novo para vinculá-lo a este equipamento."
     },
     "labels": {
-      "noLabel": "Nenhuma etiqueta atribuída",
+      "noLabel": "Escolher uma etiqueta livre",
       "generateNew": "Gerar nova etiqueta",
       "searchPool": "Pesquisar etiquetas…",
       "emptyPool": "Nenhuma etiqueta livre disponível",
@@ -533,12 +534,12 @@
       "item_name": "Nome do equipamento",
       "item_barcode": "Código de barras do equipamento",
       "category_name": "Nome da categoria",
-      "serial_number": "Número de série (de meta_data.equipment)",
-      "asset_tag": "Etiqueta do equipamento (de meta_data.equipment)",
-      "manufacturer": "Fabricante (de meta_data.equipment)",
-      "model": "Modelo (de meta_data.equipment)",
+      "serial_number": "Número de série",
+      "asset_tag": "Etiqueta do equipamento",
+      "manufacturer": "Fabricante",
+      "model": "Modelo",
       "manufacturer_model": "Fabricante e modelo como um único valor, para a linha que os une; a metade que ninguém registrou é omitida em vez de impressa como um traço",
-      "custom_field": "Um campo personalizado da categoria do equipamento, pela sua chave, lido de meta_data.equipment — as chaves que esta organização pode usar estão listadas pelo endpoint de placeholders",
+      "custom_field": "Um campo personalizado da categoria do equipamento, pela sua chave — as chaves que a sua organização pode usar estão nesta lista",
       "checkout_location_name": "Local para onde o equipamento foi enviado; vazio quando a entrega foi para uma pessoa",
       "assigned_to_name": "Pessoa que recebe o equipamento",
       "assigned_to_email": "E-mail da pessoa que recebe o equipamento",
@@ -578,7 +579,7 @@
     "holding_other": "{{count}} registros aqui",
     "cannotDeleteHolding_one": "Não é possível excluir: há um registro neste local. Mova-o primeiro.",
     "cannotDeleteHolding_other": "Não é possível excluir: há {{count}} registros neste local. Mova-os primeiro.",
-    "holdingHereAndBelow": "{{here}} aqui · {{below}} nos subníveis",
+    "holdingHereAndBelow": "{{here}} aqui · {{below}} com os locais dentro",
     "holdingTotal_one": "1 registro aqui no total",
     "holdingTotal_other": "{{count}} registros aqui no total",
     "view_assets": "Mostrar os equipamentos guardados neste local"
@@ -590,8 +591,8 @@
     "confirmDelete": "Excluir a categoria \"{{name}}\"?",
     "confirmDeleteFields_one": "Isto remove permanentemente a sua {{count}} definição de campo.",
     "confirmDeleteFields_other": "Isto remove permanentemente as suas {{count}} definições de campo.",
-    "confirmDeleteBlocked_one": "{{count}} ativo está nela, então ela não pode ser excluída até que seja movido para outra categoria.",
-    "confirmDeleteBlocked_other": "{{count}} ativos estão nela, então ela não pode ser excluída até que sejam movidos para outra categoria.",
+    "confirmDeleteBlocked_one": "{{count}} ativo está em \"{{name}}\", então a categoria não pode ser excluída até que ele seja movido para outra.",
+    "confirmDeleteBlocked_other": "{{count}} ativos estão em \"{{name}}\", então a categoria não pode ser excluída até que sejam movidos para outra.",
     "add": "Adicionar categoria",
     "empty": "Nenhuma categoria de equipamento ainda",
     "emptyDescription": "Crie a primeira categoria para agrupar os equipamentos por tipo.",
@@ -753,6 +754,7 @@
       "withoutEmail_one": "{{count}} equipamento foi entregue sem endereço de e-mail; o responsável por ele não será consultado.",
       "withoutEmail_other": "{{count}} equipamentos foram entregues sem endereço de e-mail; os responsáveis por eles não serão consultados."
     },
+    "missingFields": "Para criar, preencha: {{fields}}.",
     "createSubtitle": "Os responsáveis confirmam os ativos que têm.",
     "searchPlaceholder": "Pesquisar atestações…",
     "parametersTitle": "Configuração da atestação",

@@ -8,6 +8,7 @@ import type {
 } from "@/modules/stock_takes/types/stock-takes";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { SCANNER_KEEP_ATTRIBUTE } from "@/hooks/useScannerInput";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { countedAmount } from "@/modules/stock_takes/countingQuantity";
 import { cn } from "@/lib/utils";
@@ -244,6 +245,15 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
               inputMode="decimal"
               value={counted}
               onChange={(e) => onQuantityChange(itemId, e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter") return;
+                e.preventDefault();
+                if (!saveIsDisabled(isSaved || isUpdatePending, counted))
+                  onSave(itemId);
+              }}
+              // Keys a scanner types here are the next product, not a
+              // quantity: the scan is taken and the box keeps what it held.
+              {...{ [SCANNER_KEEP_ATTRIBUTE]: "" }}
               className="h-11 text-center"
               aria-label={t("item.countFor", { name: productName })}
               {...malformedCountProps(

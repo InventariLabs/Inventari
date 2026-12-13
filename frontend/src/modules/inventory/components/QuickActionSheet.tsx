@@ -85,9 +85,9 @@ export default function QuickActionSheet({
               <h3 className="font-semibold text-lg text-on leading-tight">
                 {item.name}
               </h3>
-              <p className="text-on-secondary text-sm mt-0.5">
-                {item.brand || t("items:noBrand")}
-              </p>
+              {item.brand && (
+                <p className="text-on-secondary text-sm mt-0.5">{item.brand}</p>
+              )}
             </div>
           </div>
           <Button

@@ -14,6 +14,7 @@ with the warehouse module off the count closes exactly as it always did.
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 from decimal import Decimal
 from io import BytesIO
 from typing import Any, cast
@@ -313,8 +314,8 @@ class TestACountPostsItsDifferencesAsOneDocument:
         self, client: TestClient, db_session: Session
     ) -> None:
         # The document page prints a line's note as it stands, so a reason
-        # code there reads "SYSTEM_ERROR"; the reason stays on the count's
-        # report, which speaks the reader's language.
+        # code there reads "SYSTEM_ERROR"; the code travels under this
+        # module's key, which the page names in the reader's language.
         org, user = _org(db_session, _WITH_DOCUMENTS)
         headers = ModuleTestHelper(db_session).get_auth_headers(user)
         shelf = _shelf(db_session, org, user)
@@ -350,6 +351,37 @@ class TestACountPostsItsDifferencesAsOneDocument:
         assert sorted((line.name, line.notes) for line in document.lines) == [
             ('Oil', 'Two boxes behind the bin'),
             ('Rice', None),
+        ]
+        picked = {'stock_takes': {'discrepancy_reason_code': 'SYSTEM_ERROR'}}
+        assert [line.meta_data for line in document.lines] == [picked, picked]
+
+    @pytest.mark.usefixtures('frozen_clock')
+    def test_a_line_carries_the_expiry_date_of_the_record_it_corrects(
+        self, client: TestClient, db_session: Session
+    ) -> None:
+        # Records of one product differ by their dates, so without it the
+        # lines of one product read alike.
+        org, user = _org(db_session, _WITH_DOCUMENTS)
+        headers = ModuleTestHelper(db_session).get_auth_headers(user)
+        shelf = _shelf(db_session, org, user)
+        milk = _record(
+            client,
+            headers,
+            db_session,
+            ModuleTestHelper(db_session).create_template(org, name='Oat drink'),
+            shelf,
+            10,
+        )
+        expiry = date.today() + timedelta(days=90)
+        milk.expiry_date = expiry
+        db_session.commit()
+        take_id = _count(db_session, org, user, shelf, [(milk, 10, 8)])
+
+        _close(client, headers, take_id)
+
+        (document,) = _documents(db_session, org)
+        assert [(line.expiry_date, line.meta_data) for line in document.lines] == [
+            (expiry, None)
         ]
 
     def test_a_line_names_the_location_the_difference_was_counted_on(

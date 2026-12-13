@@ -3155,6 +3155,11 @@
         },
         {
           "kind": "KEYWORD_ONLY",
+          "name": "on_upgrade_async_hook",
+          "required": false
+        },
+        {
+          "kind": "KEYWORD_ONLY",
           "name": "consumes_stock_quant",
           "required": false
         },
@@ -4208,6 +4213,21 @@
           "kind": "POSITIONAL_OR_KEYWORD",
           "name": "name",
           "required": true
+        }
+      ]
+    },
+    "require_any_permission": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "VAR_POSITIONAL",
+          "name": "permissions",
+          "required": false
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "message_key",
+          "required": false
         }
       ]
     },

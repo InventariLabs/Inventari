@@ -103,6 +103,7 @@ async def get_public_response(
             ),
             'organization_country': organization.country if organization else None,
             'deadline_day': response.campaign.deadline.astimezone(tz).date(),
+            'campaign_description': response.campaign.description,
         }
     )
 

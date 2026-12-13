@@ -52,6 +52,8 @@ class ErrorMessages(TypedDict):
     sales_line_in_warehouse: str
     sales_currency_rate_required: str
     sales_price_missing: str
+    sales_message_not_understood: str
+    sales_message_no_lines: str
     sales_nothing_to_reserve: str
     sales_payment_amount_zero: str
     sales_no_dispatch_location: str
@@ -61,6 +63,10 @@ class ErrorMessages(TypedDict):
     sales_import_customer_not_found: str
     sales_import_product_not_found: str
     sales_import_order_skipped: str
+    sales_invoice_record_not_found: str
+    sales_invoice_number_required: str
+    sales_invoice_reason_required: str
+    sales_invoice_already_invoiced: str
 
     rental_line_names_one_kind: str
     rental_asset_line_quantity: str
@@ -660,6 +666,8 @@ class ErrorMessages(TypedDict):
     document_insufficient_stock: str
     document_zone_split_needs_stock_unit: str
     document_record_stands_elsewhere: str
+    document_record_on_a_module_place: str
+    document_insufficient_stock_record_on_a_module_place: str
     document_source_at_another_partner: str
     partner_settlement_sold_or_left: str
     partner_settlement_place_not_at_partner: str

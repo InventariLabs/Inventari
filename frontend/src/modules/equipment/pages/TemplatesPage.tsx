@@ -167,6 +167,9 @@ export default function TemplatesPage() {
 
   const seedMutate = seedMutation.mutate;
   const seedPending = seedMutation.isPending;
+  // With no template yet the empty state offers both actions itself, and the
+  // header would only repeat them.
+  const hasTemplates = (templates?.length ?? 0) > 0;
 
   const seedButton = useMemo(
     () => (
@@ -188,20 +191,21 @@ export default function TemplatesPage() {
       setHeader({
         title: t("templates.pageTitle"),
         subtitle: t("templates.subtitle"),
-        actions: canWrite ? (
-          <div className="flex items-center gap-2">
-            {seedButton}
-            <Button
-              leftIcon={<Plus size={16} />}
-              onClick={() => {
-                setEditingTemplate(undefined);
-                setEditorOpen(true);
-              }}
-            >
-              {t("common:templates.add", "Add template")}
-            </Button>
-          </div>
-        ) : undefined,
+        actions:
+          canWrite && hasTemplates ? (
+            <div className="flex items-center gap-2">
+              {seedButton}
+              <Button
+                leftIcon={<Plus size={16} />}
+                onClick={() => {
+                  setEditingTemplate(undefined);
+                  setEditorOpen(true);
+                }}
+              >
+                {t("common:templates.add", "Add template")}
+              </Button>
+            </div>
+          ) : undefined,
       });
     } else {
       setHeader({
@@ -220,7 +224,7 @@ export default function TemplatesPage() {
         ) : undefined,
       });
     }
-  }, [t, setHeader, activeTab, seedButton, canWrite]);
+  }, [t, setHeader, activeTab, seedButton, canWrite, hasTemplates]);
 
   const handleDelete = async (tpl: DocumentTemplate) => {
     const ok = await confirm({

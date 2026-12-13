@@ -12,7 +12,9 @@
     "manage": "Zarządzanie cenami",
     "manageDesc": "Może zmieniać ceny bazowe, cenniki i miejsce wydania",
     "margin": "Widok kosztu i marży",
-    "marginDesc": "Widzi, ile kosztuje towar i ile zarabia sprzedaż"
+    "marginDesc": "Widzi, ile kosztuje towar i ile zarabia sprzedaż",
+    "invoicing": "Przekazywanie danych do faktur",
+    "invoicingDesc": "Może odczytać, co czeka na fakturę, i zgłosić wystawioną fakturę"
   },
   "common": {
     "cancel": "Anuluj",
@@ -89,7 +91,8 @@
     "waiting": "{{who}}: czeka na towar",
     "ready": "{{who}}: gotowe do wysłania",
     "sent_back": "{{who}}: WZ wróciło z zatwierdzania",
-    "confirm": "{{who}}: zamówienie do potwierdzenia"
+    "confirm": "{{who}}: zamówienie do potwierdzenia",
+    "invoice_failed": "{{who}}: faktura nie powstała"
   },
   "todoBadge": {
     "late": "Spóźnione",
@@ -97,7 +100,8 @@
     "waiting": "Czeka",
     "ready": "Gotowe",
     "sent_back": "Wróciło",
-    "confirm": "Do potwierdzenia"
+    "confirm": "Do potwierdzenia",
+    "invoice_failed": "Błąd faktury"
   },
   "orders": {
     "title": "Zamówienia",
@@ -144,7 +148,10 @@
     "needLine": "Dodaj przynajmniej jedną pozycję z ilością.",
     "needCustomer": "Najpierw wybierz klienta.",
     "saveOffer": "Zapisz jako ofertę",
-    "saveAndConfirm": "Zapisz i potwierdź"
+    "saveAndConfirm": "Zapisz i potwierdź",
+    "fromMessage": "Szkic z wiadomości. Sprawdź każdą pozycję: nic jeszcze nie jest zapisane.",
+    "sender": "Wiadomość jest od „{{name}}” — sprawdź klienta.",
+    "fixLines": "W każdej oznaczonej pozycji wybierz towar i ilość albo ją usuń."
   },
   "lines": {
     "product": "Produkt",
@@ -173,7 +180,10 @@
     "editNamed": "Edytuj pozycję {{name}}",
     "searchFailed": "Wyszukiwanie nie powiodło się",
     "needsPrice": "Ten klient nie ma ceny na ten produkt — wpisz ją",
-    "priceOptional": "Zostaw puste, żeby wziąć dzisiejszą cenę"
+    "priceOptional": "Zostaw puste, żeby wziąć dzisiejszą cenę",
+    "written": "W wiadomości: „{{written}}”",
+    "unmatched": "Nie dopasowano towaru",
+    "noQuantity": "Brak ilości"
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} już wysłano: ilość nie może być mniejsza.",
@@ -238,12 +248,30 @@
   },
   "invoice": {
     "title": "Faktura",
-    "hint": "Fakturę wystawiasz w swoim programie. Skopiuj dane albo pobierz CSV.",
+    "hint": "Fakturę wystawiasz w swoim programie. Każda wysyłka zostawia jeden zapis ze wszystkim, czego trzeba.",
     "number": "Numer faktury",
     "copy": "Kopiuj dane do faktury",
     "copied": "Skopiowano",
     "csv": "Pobierz CSV",
-    "pdf": "Pobierz potwierdzenie (PDF)"
+    "pdf": "Pobierz potwierdzenie (PDF)",
+    "json": "Pobierz JSON",
+    "enterNumber": "Wpisz numer faktury",
+    "numberHint": "Dla faktury wystawionej samodzielnie.",
+    "reopen": "Otwórz ponownie",
+    "reopenTitle": "Otworzyć ten zapis ponownie?",
+    "reopenHint": "Zapisany numer faktury zostanie usunięty, a zapis znów będzie gotowy. Automatyzacja dostanie o nim nową wiadomość, więc upewnij się, że nie powstanie druga faktura.",
+    "services": "Usługi",
+    "notYet": "Zapis pojawi się po wysłaniu towaru albo po zamknięciu zamówienia na same usługi.",
+    "nothing": "Nic nie wysłano, więc nie ma czego fakturować.",
+    "retryMayHelp": "Automatyzacja może spróbować jeszcze raz.",
+    "needsYou": "Usuń przyczynę i otwórz zapis ponownie albo wystaw fakturę samodzielnie i wpisz jej numer.",
+    "state": {
+      "ready": "Gotowe do faktury",
+      "sent": "Przekazane",
+      "invoiced": "Zafakturowane",
+      "failed": "Nieudane",
+      "settled": "Rozliczone ręcznie"
+    }
   },
   "prices": {
     "title": "Ceny",
@@ -349,7 +377,7 @@
       },
       "invoice": {
         "title": "Zafakturuj w swoim programie",
-        "body": "Skopiuj dane zamówienia lub pobierz CSV, wystaw tam fakturę i wpisz jej numer przy zamówieniu."
+        "body": "Każda wysyłka zostawia jeden zapis. Skopiuj go albo pobierz CSV lub JSON i wpisz numer faktury, albo niech zrobi to automatyzacja."
       },
       "report": {
         "title": "Sprawdź sprzedaż i marżę",
@@ -368,6 +396,7 @@
       "approval": "WZ wstrzymane przez zatwierdzanie widać jako zarezerwowane i czekające na zatwierdzenie.",
       "import": "Import odpowiada raz: co powstało i co odrzucono; żadna wiadomość nie idzie za każdy wiersz.",
       "link": "Zamówienie od klienta czeka na ciebie; nic nie jest dla niego trzymane, dopóki nie potwierdzisz.",
+      "message": "Zamówienie z e-maila, SMS-a lub sfotografowanej listy: gdy w ustawieniach AI wybrano dla tego połączenie, „Z wiadomości” przygotowuje pozycje. Pozycja, do której nie pasuje dokładnie jeden towar, mówi o tym, a nic się nie zapisuje, dopóki nie zapiszesz zamówienia.",
       "cost": "Wydanie, którego koszt jest nieznany albo w innej walucie, liczy się do sprzedaży, ale nie do marży. Usługi i opłaty nigdy nie podnoszą marży."
     },
     "csvTitle": "Arkusz do importu zamówień",
@@ -382,11 +411,38 @@
       "customer_order_number": "numer zamówienia klienta; wiersze z tym samym numerem i klientem tworzą jedno zamówienie",
       "promised_date": "obiecany termin, np. 2026-12-24 lub 24.12.2026"
     },
-    "invoiceCsv": "CSV pobrany z zamówienia ma wiersz na pozycję i te kolumny, w tej kolejności: order_number, customer_order_number, currency, customer_name, customer_tax_id, customer_email, customer_address, delivery_address, line, product_code, description, is_service, quantity_ordered, quantity_shipped, unit, unit_price_net, discount_percent, tax_rate_percent, line_net, line_tax, line_gross.",
+    "invoiceCsv": "CSV pobrany z zapisu ma jeden wiersz na pozycję i te kolumny, w tej kolejności: order_number, customer_order_number, shipment, shipment_date, payment_terms_days, currency, exchange_rate, customer_name, customer_tax_id, customer_email, customer_street, customer_postal_code, customer_city, customer_country, customer_private_person, delivery_address, line, product_code, description, is_service, quantity, unit, unit_price_net, tax_rate_percent, tax_zero_reason, line_net, line_tax, line_gross.",
     "open": "Otwórz Sprzedaż",
+    "automation": {
+      "title": "Faktury przez n8n",
+      "intro": "Narzędzie do automatyzacji może za Ciebie utworzyć szkic faktury. Utwórz klucz API do fakturowania w sekcji Klucze API i dodaj w sekcji Webhooki webhook na zdarzenie sales.invoice_ready, z sekretem podpisu.",
+      "steps": {
+        "event": "Zacznij przepływ węzłem Webhook i podaj jego adres w webhooku Inventari. Sprawdź podpis z nagłówka X-Inventari-Signature-256 swoim sekretem.",
+        "read": "Odczytaj zapis wskazany w zdarzeniu węzłem HTTP Request. Idź dalej tylko, gdy jego stan to ready: to samo zdarzenie może przyjść dwa razy.",
+        "create": "Utwórz na podstawie zapisu szkic faktury w swoim programie.",
+        "report": "Odeślij numer. Zamówienie go pokaże, razem z linkiem do faktury.",
+        "failure": "Gdy program odmówi, zgłoś przyczynę. Jeśli ponowienie nie pomoże, zamówienie poprosi człowieka o sprawdzenie."
+      },
+      "poll": "Nie masz publicznego adresu dla webhooków? Uruchamiaj przepływ co jakiś czas i czytaj GET /api/v1/sales/invoice-records, czyli listę tego, co jeszcze czeka."
+    },
     "reportCsv": "Kolumny CSV raportu: date, order_number, customer_name, description, is_service, quantity, unit, sales_net, cost_of_goods, margin, currency. Koszt i marża są puste, gdy koszt nie jest znany."
   },
   "guardName": "Formularz zamówienia",
+  "message": {
+    "button": "Z wiadomości",
+    "title": "Zamówienie z wiadomości",
+    "hint": "Połączenie AI przeczyta ją i przygotuje pozycje do sprawdzenia. Nic się nie zapisze, dopóki nie zapiszesz zamówienia.",
+    "text": "E-mail lub SMS",
+    "read": "Odczytaj wiadomość",
+    "photo": "Sfotografuj lub wybierz listę",
+    "reading": "Odczytuję zamówienie…"
+  },
+  "ai": {
+    "textPurposeLabel": "Zamówienia z wiadomości",
+    "textPurposeDesc": "Odczytuje wklejony e-mail lub SMS do szkicu zamówienia.",
+    "photoPurposeLabel": "Zamówienia ze zdjęcia listy",
+    "photoPurposeDesc": "Odczytuje sfotografowaną listę, także odręczną, do szkicu zamówienia."
+  },
   "report": {
     "title": "Sprzedaż i marża",
     "subtitle": "Kwoty netto. Liczy się to, co wyszło z magazynu w wybranym okresie.",

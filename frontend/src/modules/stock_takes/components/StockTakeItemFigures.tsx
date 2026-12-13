@@ -43,7 +43,9 @@ export default function StockTakeItemFigures({
     savedCount === null ? null : savedCount - Number(expectedHere);
 
   return (
-    <div className="flex items-center gap-4 mt-2 text-sm tabular-nums">
+    // A narrow card moves a whole figure to the next line: "(-250" is never
+    // parted from its "g)".
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-sm tabular-nums *:whitespace-nowrap">
       <span className="text-on-secondary">
         {t("item.expected")}: <strong>{withUnit(expectedHere)}</strong>
       </span>

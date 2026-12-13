@@ -37,6 +37,7 @@ import type {
   WarehouseDocumentRow,
 } from "@/modules/warehouse/types";
 import { formatDate } from "@/utils/formatters";
+import { OtherCurrencyNote } from "@/modules/warehouse/components/OtherCurrencyNote";
 
 /** A cancel confirmation reads "Cancel document" beside "Keep document", never two buttons that begin with Cancel. */
 function confirmButtonLabels(
@@ -280,6 +281,11 @@ export default function DocumentsPage() {
             onPick={setPickingIds}
             canWrite={canWrite}
             t={t}
+          />
+          <OtherCurrencyNote
+            currencies={documents
+              .filter((doc) => doc.total_gross != null)
+              .map((doc) => doc.currency)}
           />
           {documents.map((doc) => (
             <DocumentListItem

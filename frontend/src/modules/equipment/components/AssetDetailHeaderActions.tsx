@@ -18,7 +18,12 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { AssetStatusMenu } from "@/modules/equipment/components/AssetStatusMenu";
 import type { EquipmentStatus } from "@/modules/equipment/components/AssetStatusBadge";
 import { checkoutOfferable } from "@/modules/equipment/components/assetUtils";
+import { cn } from "@/lib/utils";
 import type { EquipmentAssignment } from "@/modules/equipment/api/equipment";
+
+/** An icon button that also shows its word below `md`: a thumb gets no
+ *  tooltip, so an icon alone says nothing on a phone. */
+const WORDED_ON_PHONE = "w-auto px-3 text-xs md:w-10 md:px-2";
 
 /**
  * The one sentence a phone shows under the removal icons: both blocked reads
@@ -120,22 +125,28 @@ export function AssetDetailHeaderActions({
         <Button
           variant="ghost"
           size="icon"
+          className={WORDED_ON_PHONE}
           onClick={onRestore}
           aria-label={t("actions.restore")}
           title={t("actions.restore")}
         >
           <RotateCcw size={16} />
+          <span className="md:hidden">{t("actions.restore")}</span>
         </Button>
         {canPurge && (
           <Button
             variant="ghost"
             size="icon"
             onClick={onPurge}
-            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+            className={cn(
+              WORDED_ON_PHONE,
+              "text-red-600 hover:text-red-700 hover:bg-red-50",
+            )}
             aria-label={t("actions.purge")}
             title={t("actions.purge")}
           >
             <Trash2 size={16} />
+            <span className="md:hidden">{t("actions.purge")}</span>
           </Button>
         )}
       </div>
@@ -212,11 +223,15 @@ export function AssetDetailHeaderActions({
       />
       <Link
         to={`/equipment/${itemId}/edit`}
-        className={buttonVariants({ variant: "ghost", size: "icon" })}
+        className={cn(
+          buttonVariants({ variant: "ghost", size: "icon" }),
+          WORDED_ON_PHONE,
+        )}
         aria-label={t("actions.edit")}
         title={t("actions.edit")}
       >
         <Edit2 size={16} />
+        <span className="md:hidden">{t("common:actions.edit")}</span>
       </Link>
       {/* ui-pattern: destructive-as-neutral — retiring is a status change,
           not a deletion: the asset stays in the register and the amber this
@@ -226,11 +241,15 @@ export function AssetDetailHeaderActions({
         size="icon"
         disabled={cannotRetire}
         onClick={onRetire}
-        className="text-amber-600 hover:text-amber-700 hover:bg-amber-50 disabled:text-on-muted disabled:opacity-50"
+        className={cn(
+          WORDED_ON_PHONE,
+          "text-amber-600 hover:text-amber-700 hover:bg-amber-50 disabled:text-on-muted disabled:opacity-50",
+        )}
         aria-label={cannotRetire ? retireReason : t("actions.retire")}
         title={cannotRetire ? retireReason : t("actions.retire")}
       >
         <PowerOff size={16} />
+        <span className="md:hidden">{t("actions.retire")}</span>
       </Button>
       <Button
         variant="ghostDanger"
@@ -241,9 +260,13 @@ export function AssetDetailHeaderActions({
           cannotArchive ? archiveReason : t("actions.archive", "Archive")
         }
         title={cannotArchive ? archiveReason : t("actions.archive", "Archive")}
-        className="disabled:text-on-muted disabled:opacity-50"
+        className={cn(
+          WORDED_ON_PHONE,
+          "disabled:text-on-muted disabled:opacity-50",
+        )}
       >
         <Archive size={16} />
+        <span className="md:hidden">{t("actions.archive", "Archive")}</span>
       </Button>
       {/* A phone shows the reason too, on a line of its own below the icons:
           a disabled icon alone does not say why it is grey, and a tooltip

@@ -381,6 +381,19 @@ export function formatMoney(
 }
 
 /**
+ * The decimal places a currency writes: 2 for PLN, none for JPY. Throws on a
+ * code the runtime cannot format.
+ */
+export function currencyPlaces(currency: string, locale?: string): number {
+  return (
+    new Intl.NumberFormat(locale ?? i18next.language ?? "en", {
+      style: "currency",
+      currency,
+    }).resolvedOptions().minimumFractionDigits ?? 2
+  );
+}
+
+/**
  * The price of one unit — a gram, a millilitre, a piece — as money.
  *
  * An amount at or above one currency unit is money and keeps the currency's
@@ -407,11 +420,7 @@ export function formatUnitPrice(
       maximumFractionDigits: belowOne ? 6 : 2,
     }).format(n)} ?`;
   try {
-    const own =
-      new Intl.NumberFormat(resolvedLocale, {
-        style: "currency",
-        currency,
-      }).resolvedOptions().minimumFractionDigits ?? 2;
+    const own = currencyPlaces(currency, resolvedLocale);
     return new Intl.NumberFormat(resolvedLocale, {
       style: "currency",
       currency,

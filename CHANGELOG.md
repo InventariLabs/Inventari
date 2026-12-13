@@ -26,9 +26,11 @@ says what the release does rather than what changed since them.
   lists show gross. Shipping follows the WZ, in parts if need be, and what
   has shipped stays put. Payments are records, an advance is not an
   overpayment, a refund is a negative payment, and "owed now" is the shipped
-  value less payments. The invoice is made in your own program: the order
-  gives a copy of its data and a documented CSV, and keeps the invoice's
-  number. A confirmation can be taken as a PDF and sent by e-mail, orders come
+  value less payments. The invoice is made in your own program: each shipment
+  leaves one frozen, versioned record to copy or download as CSV or JSON, and
+  an automation tool can take it through the `sales.invoice_ready` webhook and
+  an API key for invoicing, then report the invoice's number, link and id, or
+  why it failed. A confirmation can be taken as a PDF and sent by e-mail, orders come
   in from a sheet and are answered once, and the partner's page has a Sales
   tab with "Order as last time", which also shows the goods left at a partner
   who sells on commission: type what remains and "Settle what sold" writes the
@@ -38,15 +40,180 @@ says what the release does rather than what changed since them.
   CSV; goods whose cost is not known and services never raise the margin. The
   module needs the warehouse, is switched off on its own and ships in the six
   maintained languages with demo data and a guide page.
+- The Sales module drafts an order from a pasted e-mail or text message, or
+  from a photo of a list, also a handwritten one. Each of the two has its own
+  connection in the AI settings, and without one its way in is not shown. The
+  draft fills the new order with the customer, when one customer answers to
+  the sender, and with lines matched to products and quantities; a line that
+  fits no single product says so and waits for you. Nothing is saved until you
+  save the order.
+- For a module: `app.core.module_sdk` exports `require_any_permission`, for a
+  route that more than one grant opens. A settings field may be `nullable`, so
+  an empty value is an answer of its own (the form saves null instead of
+  refusing the box), and `define_module(on_upgrade_async_hook=...)` runs a
+  per-organization settings migration without a `BaseModule` subclass.
 
 ### Fixed
 
+- Settings, API keys and webhooks: an audit log entry made with an API key
+  names the key by the name it was given, also after the key is revoked
+  (`meta_data.actor.key_name`; entries written earlier keep the prefix
+  alone); the webhook form offers events by their description, in one scroll
+  with the rest of the form, and can generate the signing secret; the new-key
+  form keeps its title and a close button in view; on a phone the button that
+  creates a key says so in words; the key texts speak of what you choose; an
+  empty webhooks page has one filled button; and the AI connections page no
+  longer speaks of a pool.
+- Receiving goods flags every missing field and the empty list in one press:
+  the supplier and the destination are marked together, and the sheet says it
+  has no lines, as issuing and moving goods already do.
+- Products: totals under the product list keep their grams and millilitres
+  (5.17 kg, not 5.2 kg); the *Low* badge no longer pushes a quantity out of
+  its column; the archived product's page names it; *Recently visited* says
+  where each of two same-named records stands; and deleting or restoring a
+  product shows in the stock movements as such, no longer as an issue and a
+  hand-made addition (movement sources `item_deletion` and `item_restore`;
+  movements written earlier keep theirs).
+- Scanning and imports: pressing *Scan* with no code says so; the import
+  preview marks a quantity or price that is not a number; and the product
+  export names the unit of its *Weight* column and drops the internal
+  `emptied_from` column.
+- Products, scanning and imports: a purchase price headed in your language
+  (*Cena zakupu*, *Einkaufspreis* and so on) is imported instead of silently
+  left out; a receipt held back for quarantine says so; the question about a
+  surplus delivery names the unit; a read-only account sees the notice on the
+  scan screen and is not offered *Add new product*; and Escape on the
+  nutrition scanner no longer also closes the product sheet beneath it. When
+  no AI connection is set up, a photo scan says that instead of blaming the
+  photo. Smaller fixes reach the archive list on a phone, unit plurals in
+  recipes, the recipe spice box, the Polish JSON example and the import dialog.
+  The scan screen fills the room below its title instead of running past the
+  bottom of a wide window.
+- Short pick opens with no reason chosen and asks for one, and both short
+  dialogs show the unit beside the quantity.
+- Adding an item to a shopping list keeps "Add" off until a unit is chosen.
+- An import names the products its rows matched, and the columns of the
+  paste example in every language are read as written there.
+- Label preparation shows the preview first on a phone, the label size keeps
+  its unit in lower case, and the label count lines up with the other fields.
+- On a phone the approval workflow editor shows the whole stage name, the
+  demo's module tiles no longer break a word, and buttons in the picking and
+  coverage views keep their text on one line.
+- Audit log and webhook screens use one name per thing in each language, and
+  the audit filter names a disabled module's records.
+- Smaller layout faults are gone from the scanner view, the receiving sheet,
+  location settings and the batch page, and a module tile without a colour of
+  its own no longer looks switched off.
+- Settings, webhooks and MCP: when the server cannot be reached, general
+  settings, API keys and document templates show one retry instead of a stack
+  of them, and receiving options that fail to load say so; a failed webhook
+  test says what happened, and a switched-off webhook is described in plain
+  words; the MCP page has a button that copies the address, which a phone now
+  shows whole; the stock levels an AI agent reads carry each product's name
+  and unit; price boxes on the product form name the currency; long product
+  names wrap in the product and low-stock sheets; the settings side bar runs
+  the length of the page; the quarantine place is no longer offered for
+  receiving steps.
+- Settings and integrations: the product and opening-stock imports name the
+  organization's currency over their price columns; the test e-mail is written
+  in your language; saving the mail server says what was saved; the audit log
+  names a role's permissions instead of showing their keys; a module settings
+  page that failed to load offers a retry; long organization, role and API key
+  names are shown whole, and the API key table fits a desktop screen with its
+  revoke buttons; the MCP setting once called *Allowed origins* is now
+  *Allowed web addresses*.
+- Counting stock: Enter saves a typed count, a picked reason is saved on a
+  counted line at once, and a scan into a count box counts the scanned product
+  instead of staying there as a number. A search result says where the product
+  stands and when it expires, and the codes offered by one scan are listed from
+  the earliest expiry.
+- The adjustment a count posts shows each line's place and expiry date and the
+  reason picked at the count. The document page writes expiry dates the way the
+  rest of the app does.
+- Batch screens underline the Stock tab, changing a batch's status asks in a
+  whole sentence, and the question about a lot no longer reads as if the lot
+  number were required.
+- A product's expiry date can be set to tomorrow or three days ahead with one
+  tap, and on a phone a new API key fits one line and the expiry choice is not
+  cut.
+- Production screens: a recipe's ingredient names are written whole on a
+  phone; finishing a batch with nothing on the shelf yet says what was
+  planned; the batch record calls the estimate what the batch's page calls it;
+  the new batch sheet says once what is still missing, and its search hint
+  fits a phone; "View item" on a finished batch opens the product's own page.
+- Production, amounts and prices: an ingredient's unit is no longer filled in
+  from the product's stock unit, on the recipe page, on a new recipe or in a
+  new ingredient price, so a "400" meant as grams is not saved as 400 kg. The
+  plan offers *New batch* also when the week holds one; the typed price on the
+  cost tab says what it is for, and is a shop price where savings are counted;
+  and the audit log gives quantities their units and a typed price its
+  currency (entries already written keep their bare numbers).
+- An empty approval queue's "Go to documents" opens the documents list instead
+  of the history of movements, so the way out lands where its label says.
+- The over-receipt ceiling in the warehouse configuration now reads 0 the way
+  the tolerance does: no surplus at all, permission or not. It used to mean
+  the opposite — no ceiling, an unlimited surplus — so a person who typed 0 to
+  forbid over-receipt silently allowed any amount. An empty field now means no
+  ceiling, and a saved 0 is carried over as that empty value, so an
+  organization that never set a limit keeps receiving as before.
 - Opening a product from a recipe line whose last stock has been removed no
   longer claims it still sits somewhere: the sheet says nothing of it is on
   hand, and its link opens the list's used-up records instead of a search that
   finds nothing.
+- Looking a partner up by e-mail no longer fails when the partner has an
+  address, which broke "My equipment" and a rental booking for that person.
+- A document that was partly or fully returned links to its returns.
+- A new document no longer warns about a missing price, or counts a line,
+  before anything is entered on it; a toast no longer lies over a dialog's
+  close button, and a place list keeps its names in one column.
+- A stored price is shown with its currency and its decimal places in the
+  product sheet, a sum under one kilogram or litre keeps its grams, and a
+  long product name or partner name is no longer cut where there is room.
+- The note about a receipt with held goods names the button the document
+  page offers, and receiving on a phone says where a line is booked when no
+  shelf is suggested for it.
+- A read-only account is no longer asked to choose what to do on the
+  warehouse start screen, and a number of phone and desktop layout faults on
+  the document, return, period, category, product and partner screens are
+  fixed. A place at a long-named partner keeps its cell to a few lines in
+  the product list, with the whole name in its tooltip.
+- Equipment screens: asset names are no longer cut while there is room; the
+  phone bulk bar labels its actions and offers a return only when something
+  is checked out; assigning several assets accepts a typed name; the asset
+  history says a return came from the holder rather than on their behalf;
+  the attestation window says what is still missing and does not ask for
+  e-mail settings where no mail is sent; the attestation page shows its
+  description to the person answering; and the attestation e-mail writes
+  the deadline in the reader's date format.
+- Equipment screens: a category that assets are filed under says it cannot be
+  deleted and no longer offers Delete; the colour picker shows no two
+  identical dots; the template editor and the protocol preview fit a phone; an
+  empty template list offers its two actions once; Cancel and Save stay in view
+  in the maintenance entry; and the status menu opens inside the screen.
+- Equipment notifications write the date the way your country does, say "1
+  day" for one day, and leave the serial number out when there is none.
+- The valuation by category names assets without a category in your language,
+  the audit log shows an asset's price with its currency, and an attestation
+  campaign's entry says what happened to it.
+- A transfer refused because the record stands on an equipment location now
+  gives advice that can be followed: an asset's location picker offers the
+  shared warehouse shelves a warehouse document can take from, and the
+  refusal names the two steps that make the transfer possible.
+- Sample data no longer gives a person's check-out a location, so the handover
+  protocol names the person and keeps the receiving signature.
+- The warehouse register no longer adds receipts and issues into one net, tax
+  and gross figure. When every type is shown, each money card states what came
+  in and what went out — with the write-offs marked in the issues line — and a
+  chosen type keeps its single figure. The three money figures share one
+  colour, so none stands out.
 - The small Net, Tax and Gross labels on the warehouse register's grouped
   cards are dark enough to read on a phone.
+- On a phone: a finishing dialog keeps the box that enables its button on
+  screen; long dialog buttons take a line each instead of breaking their
+  words; the warehouse settings show every section at once; a location's own
+  page no longer repeats the list's notice about hidden locations; the avatar
+  menu lines up; and Back after adding a product no longer opens the blank
+  form again. The close and reopen period questions read as sentences.
 - Places and put-away: reversing a receipt or a move now says what it does
   to the stock; scanning a line counted in millilitres, kilograms or another
   measure starts at what is still expected instead of 1; put-away no longer
@@ -98,6 +265,8 @@ says what the release does rather than what changed since them.
 - The preview of a built-in document or purchase order layout fills in its
   example partner, addresses and goods in your language rather than in
   English.
+- An empty Document templates screen names all four built-in layouts it
+  offers, instead of saying that two exist.
 - In Polish, the overview's location tile counts an expired record with the
   right word form.
 
@@ -346,9 +515,40 @@ says what the release does rather than what changed since them.
   its goods actually arrive or leave, so an issued delivery no longer reads
   together with an order that was never sent. The document count beside them
   keeps listing every document that has left draft unless it was cancelled.
+- The demo's loan desk lends only equipment that had already arrived, so an
+  asset's page dates its check-out and return on or after its arrival.
+- "Add to meal plan" offers only plans that have not ended, starts on the one
+  running today and writes the chosen plan's name in full; two unnamed plans
+  for the same days are numbered apart. The merge action for recipe tags
+  waits for a second tag, the empty colour circle is visible, and a colour
+  that could not be saved says so.
+- A logo file that is not a picture is refused by naming the accepted types.
+  When the list of modules cannot be read, the top bar and account menu stay
+  on screen and the message no longer speaks of workspaces.
+- Polish e-mails and notifications no longer address everyone as a man; the
+  Warehouse tile's description is shorter and shown whole; the stock
+  reconciliation is explained in everyday words; receiving on a phone lines
+  up the quantity box with its buttons; and a read-only account's History no
+  longer tells it to correct an entry or to close a month.
+- An account that may set up approvals is no longer told to ask its
+  administrator when a document has nobody to approve it: the notice, the
+  confirmation and the refusal lead it to the new workflow form.
+- A session ended by the server now says so on the sign-in screen.
+- A stock-take adjustment or a correction in the history states the
+  difference it wrote, product by product for those it names, and a closed
+  production run lists its labour and fixed costs under the ingredients, so
+  the lines add up to the total.
+- The warning on a partly started module says that a part did not start and
+  that the server log says why. "Recently visited" spells module names as the
+  rest of the screen does, and a few Polish texts read correctly.
 
 ### Added
 
+- Settling with a partner shows the money the priced sales come to before
+  they are booked, and names the currency at each price.
+- The document list, the register and a document say why an amount is in a
+  currency other than the organization's: it stays as written, and nothing
+  converts it.
 - Rentals announce what happens to a booking, so a webhook, a calendar or a
   chat can follow it: `rentals.booking_created`, `rentals.booking_cancelled`,
   `rentals.booking_extended` (with the old and the new end),
@@ -425,6 +625,13 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- The product page says in words which stock leaves first instead of FIFO
+  or FEFO, and the code hint no longer names the standards behind in-house
+  codes.
+- On a phone, the actions on an asset's page carry their names beside the
+  icons, and a location's tile says how many assets are on it and how many with
+  the locations inside it. A read-only account is told so on the equipment
+  overview.
 - **Breaking** (API clients): a name or an identifier that is already taken
   answers 409, as partners, storage locations and recipes do. Creating or
   renaming a category, a role, a storage type or a rental kit with a taken
@@ -527,6 +734,19 @@ says what the release does rather than what changed since them.
   The bars of "My locations" and "Fleet by category" stop at a readable
   length with the count right beside them, instead of running across the whole
   card with the number at the far edge.
+- Labels and templates: a refused label delete keeps the question open with
+  the reason; the barcode sheet names the products it left out for want of a
+  code, its buttons no longer break their words on a phone, and a printed name
+  keeps a figure with its unit ("10 W"); the scan page of a label no longer
+  scrolls on a phone and prints no placeholder for a missing brand; a long
+  product name fits the attach-label list, and the free-label field asks for a
+  label. A read-only account gets no product checkboxes and is not told to
+  generate, create or copy. Volumes are labelled as volumes, the copies
+  suggestion reads in your language, two more template placeholders are
+  described, and the Purchase Orders bottom tabs fit a phone.
+- The shopping list card on the overview keeps its progress bar to the same
+  readable length, with the count right beside it instead of at the card's
+  far edge.
 
 ## v0.14.0 - 2026-12-09
 

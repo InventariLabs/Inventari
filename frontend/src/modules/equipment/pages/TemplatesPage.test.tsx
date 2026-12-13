@@ -338,6 +338,21 @@ describe("TemplatesPage — the document templates", () => {
     await waitFor(() => expect(seeded).toHaveBeenCalledTimes(1));
   });
 
+  it("leaves the empty list to offer both actions, once", async () => {
+    server.use(
+      http.get("/api/v1/equipment/templates", () =>
+        HttpResponse.json(onePage([])),
+      ),
+    );
+    renderPage();
+
+    await screen.findByRole("button", { name: "Add your first template" });
+    expect(
+      screen.getAllByRole("button", { name: "Copy the built-in layouts" }),
+    ).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Add template" })).toBeNull();
+  });
+
   it("opens the editor on a template, and on a blank one from the header", async () => {
     const user = userEvent.setup();
     renderPage();

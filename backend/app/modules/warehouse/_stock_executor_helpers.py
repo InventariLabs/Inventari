@@ -7,8 +7,9 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import ItemDTO
+from app.core.contracts import ItemDTO, StorageDTO
 from app.core.exceptions import AppException, ServiceRejectionError
+from app.core.module_scope import get_claimed_context_tags
 from app.core.public_api import core_api
 
 from ._wms_line_utils import _line_template_id
@@ -456,6 +457,15 @@ def _price_per_stock_unit(
     if line_quantity == stock_quantity:
         return unit_cost
     return (line_quantity * unit_cost) / stock_quantity
+
+
+def stands_on_a_module_place(shelf: StorageDTO | None) -> bool:
+    """True when *shelf* is a place a module keeps for its own records.
+
+    Such a place is not offered as a document's source, so advice to point a
+    document there could not be followed: only moving the record can.
+    """
+    return shelf is not None and shelf.context_tag in get_claimed_context_tags()
 
 
 def line_source_shelf(

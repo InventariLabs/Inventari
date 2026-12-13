@@ -738,3 +738,13 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   background: var(--normal-bg-hover, var(--gray2));
   border-color: var(--normal-border-hover, var(--gray5));
 }
+
+/* A dialog keeps its close button in its top-right corner, which is where a
+   toast lands. While a dialog is open the toasts hold the top edge of the
+   window, above the panel: 14px leaves the toast's own 44px close box, which
+   hangs 13px over its corner, inside the window. `!important` outranks the
+   inline offset that clears the app bar. */
+body:has([role="dialog"][aria-modal="true"])
+  [data-sonner-toaster][data-y-position="top"] {
+  top: 14px !important;
+}
