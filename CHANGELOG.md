@@ -116,6 +116,9 @@ says what the release does rather than what changed since them.
 - Production: the batch section names the order each ingredient's own stock
   leaves in — oldest stock first for FIFO and earliest best-before first for
   FEFO — instead of always promising the nearest best-before.
+- Production: saving a ready part for a past day puts the day field back to
+  today with the rest of the form, so leaving or reloading the run no longer
+  asks about changes that were never made.
 - Warehouse: the correction form shows units and speaks of writing off when it
   corrects a write-off; a failed undo offers a correction only when the
   reversal was refused; Polish history sentences leave product names as they
