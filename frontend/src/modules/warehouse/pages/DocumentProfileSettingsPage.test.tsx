@@ -965,14 +965,12 @@ describe("DocumentProfileSettingsPage — after the one-Save rework", () => {
     ).not.toHaveTextContent(/not saved/i);
   });
 
-  it("brings the tab a ?section= link opens on into view", async () => {
-    const scrollIntoView = vi.fn();
-    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+  it("shows every section's tab at once on a phone", async () => {
     renderPage(vi.fn(), "/?section=numbering");
     await screen.findByDisplayValue(profile.numbering_format);
 
-    await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
-    const target = scrollIntoView.mock.instances.at(-1) as HTMLElement;
-    expect(target).toHaveTextContent("Numbering and prices");
+    // jsdom lays nothing out: the class is what breaks the row onto lines
+    // instead of letting it run off the screen.
+    expect(screen.getByRole("tablist")).toHaveClass("flex-wrap");
   });
 });

@@ -753,7 +753,7 @@
     "confirmClose": "Fechar este período?",
     "confirmCloseMessage": "Documentos com data em {{month}} de {{year}} não poderão mais ser criados nem editados. Você pode reabrir o período depois.",
     "confirmReopen": "Reabrir este período?",
-    "confirmReopenMessage": "{{month}} de {{year}} voltará a aceitar documentos.",
+    "confirmReopenMessage": "O período de {{month}} de {{year}} voltará a aceitar documentos.",
     "closeAction": "Fechar período",
     "openDocuments_one": "{{count}} documento com data em {{month}} {{year}} não está concluído (rascunho, aguardando aprovação ou confirmado mas não concluído). Depois de encerrado o período, ele já não pode ser confirmado, concluído nem alterado.",
     "openDocuments_other": "{{count}} documentos com data em {{month}} {{year}} não estão concluídos (rascunhos, aguardando aprovação ou confirmados mas não concluídos). Depois de encerrado o período, já não podem ser confirmados, concluídos nem alterados.",

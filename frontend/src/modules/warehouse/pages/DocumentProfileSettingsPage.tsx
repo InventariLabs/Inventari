@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { QueryError } from "@/components/ui/QueryResult";
@@ -151,15 +151,6 @@ function ConfigurationPage() {
     [...failedKeys].map((key) => SECTION_OF_PART[key]).filter(Boolean),
   );
 
-  // On a phone the section list scrolls sideways, and a `?section=` link
-  // opens on a tab past its right edge.
-  const tabsRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    tabsRef.current
-      ?.querySelector<HTMLElement>('[role="tab"][data-state="active"]')
-      ?.scrollIntoView?.({ block: "nearest", inline: "center" });
-  }, [section, isLoading]);
-
   useEffect(() => {
     setHeader({
       title: t("settings.moduleTitle"),
@@ -252,8 +243,10 @@ function ConfigurationPage() {
         className="md:flex md:items-start md:gap-6"
       >
         <TabsList
-          ref={tabsRef}
           aria-label={t("configuration.nav")}
+          // Every section named at once: a row that scrolled sideways on a
+          // phone ended cleanly, with nothing saying there was more.
+          wrap={!wide}
           className="w-full md:sticky md:top-2 md:w-64 md:shrink-0 md:flex-col md:items-stretch md:[justify-content:flex-start]"
         >
           {SECTIONS.map((key) => (

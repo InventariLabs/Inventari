@@ -125,6 +125,7 @@ describe("closing a run asks what it needs", () => {
     expect(notice).toHaveTextContent("one lid did not seal");
     expect(completeButton()).toBeDisabled();
 
+    expect(notice.closest(".overflow-y-auto")).toBeNull();
     fireEvent.click(screen.getByTestId("maker-complete-held-confirm"));
     expect(completeButton()).toBeEnabled();
   });

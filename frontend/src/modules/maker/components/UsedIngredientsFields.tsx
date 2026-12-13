@@ -10,6 +10,8 @@ interface UsedIngredientsFieldsProps {
   used: UsedIngredients;
   /** A run in progress: the fields start at what its start took. */
   finishing?: boolean;
+  /** The dialog places the tick itself, as `UsedConfirmation`. */
+  confirmationElsewhere?: boolean;
 }
 
 /**
@@ -22,6 +24,7 @@ interface UsedIngredientsFieldsProps {
 export function UsedIngredientsFields({
   used,
   finishing = false,
+  confirmationElsewhere = false,
 }: UsedIngredientsFieldsProps) {
   const { t } = useTranslation("maker");
   if (used.rows.length === 0) return null;
@@ -100,15 +103,36 @@ export function UsedIngredientsFields({
               </li>
             ))}
           </ul>
-          <Checkbox
-            label={t("used.confirm")}
-            checked={used.acknowledged}
-            onChange={(e) => used.acknowledge(e.target.checked)}
-            data-testid="maker-used-confirm"
-          />
+          {!confirmationElsewhere && <UsedCheckbox used={used} />}
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * The tick that changed quantities wait for, for a dialog that keeps it
+ * beside its buttons: under a long list it would be scrolled out of view
+ * while the confirm button stays disabled.
+ */
+export function UsedConfirmation({ used }: { used: UsedIngredients }) {
+  if (used.rule !== "WARN" || used.differences.length === 0) return null;
+  return (
+    <div className="shrink-0 rounded-lg bg-amber-50 px-3 py-2 text-sm text-on-warning">
+      <UsedCheckbox used={used} />
+    </div>
+  );
+}
+
+function UsedCheckbox({ used }: { used: UsedIngredients }) {
+  const { t } = useTranslation("maker");
+  return (
+    <Checkbox
+      label={t("used.confirm")}
+      checked={used.acknowledged}
+      onChange={(e) => used.acknowledge(e.target.checked)}
+      data-testid="maker-used-confirm"
+    />
   );
 }
 

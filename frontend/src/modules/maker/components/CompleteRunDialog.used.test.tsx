@@ -132,6 +132,11 @@ describe("closing a draft with what each ingredient really used", () => {
     expect(warning.textContent).not.toContain("Salt");
     expect(complete.disabled).toBe(true);
 
+    // Outside the fields' scroll layer, so never out of view while the
+    // button beside it is disabled.
+    expect(
+      screen.getByTestId("maker-used-confirm").closest(".overflow-y-auto"),
+    ).toBeNull();
     fireEvent.click(screen.getByTestId("maker-used-confirm"));
     expect(complete.disabled).toBe(false);
     await act(async () => {
