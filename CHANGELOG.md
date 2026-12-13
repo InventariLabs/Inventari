@@ -631,6 +631,10 @@ says what the release does rather than what changed since them.
   that fails keeps the "did it physically move?" question open, and a draft
   backorder is named as a draft rather than by its internal identifier.
 
+- Recipes: an address typed into the import sheet's URL tab stays in view when
+  the AI settings answer late that no connection can read a page, with the
+  explanation shown beneath the field instead of in its place.
+
 #### Accounts and access
 
 - A temporary account lock now starts a fresh allowance when it runs out:

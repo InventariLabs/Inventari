@@ -407,6 +407,16 @@ describe("ImportModal — URL tab refuses to offer what cannot work", () => {
     expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
   });
 
+  it("keeps a typed address in view under the notice", () => {
+    renderModal(aiBlockedProps);
+    expect(screen.getByLabelText("Recipe URL")).toHaveValue(
+      "https://example.com/recipe",
+    );
+    expect(
+      screen.getByText(aiBlockedProps.urlNeedsAiNotice),
+    ).toBeInTheDocument();
+  });
+
   it("leaves the JSON tab working — the paste path needs no connection", () => {
     renderModal({
       ...aiBlockedProps,

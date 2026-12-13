@@ -1147,14 +1147,21 @@ const dist = join(root, "dist");
  * 405, start 517.0 of 530, receive 477.3 of 480, issue 479.3 of 480, history
  * 487.4 of 500, products 506.1 of 510, initial 199.4 of 245).
  *
- * Re-measured 2026-12-13 on the development line: signIn measures 305.0 KiB
- * gz against its 305, a hundredth of a KiB under it, so the next copy change
- * crosses. What grew since the line was last weighed at 302.8 on 2026-12-11
- * is copy, not an import: the core Polish file the sign-in pages load gained
- * 1.2 KiB gz — document and audit field names, the mail server's refusals and
- * settings, role and sales copy, and the plural unit names — while the entry
- * gained 0.4 and the App tree 0.6, a small product-templates helper and
- * tenths of code. No file larger than half a KiB joined either closure. The
+ * Re-measured 2026-12-13 for the two changes that meet here: the development
+ * line's own copy, and the recipes import sheet keeping the address a reader
+ * typed when the AI settings answer late that no connection can read a page.
+ * The line measures signIn 305.0 KiB gz against its 305, a hundredth of a KiB
+ * under it, so the next copy change crosses. What grew since the line was
+ * last weighed at 302.8 on 2026-12-11 is copy, not an import: the core Polish
+ * file the sign-in pages load gained 1.2 KiB gz — document and audit field
+ * names, the mail server's refusals and settings, role and sales copy, and
+ * the plural unit names — while the entry gained 0.4 and the App tree 0.6, a
+ * small product-templates helper and tenths of code. The sheet lives in the
+ * App chunk too, so its second conditional reaches every start: sign-in
+ * stands at 304.99 of 305 before the change, eleven bytes of room, and 305.00
+ * after it. No file larger than half a KiB joined either closure, and no
+ * import walked into the start path: the bytes are one branch in a sheet
+ * already there. A ceiling that no edit fits fails the next one, so the
  * sign-in budget moves one step of five, to 310; the other totals and the
  * phone screens stand under theirs (initial 199.4 of 245, app first paint
  * 383.4 of 385, login 310.0 of 315, launcher 403.3 of 405, start 517.1 of
