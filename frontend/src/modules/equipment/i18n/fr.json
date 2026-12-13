@@ -33,7 +33,7 @@
     "change_status": "Changer le statut",
     "bulk_archive": "Archiver la sélection",
     "archive": "Archiver",
-    "bulk_return": "Restituer la sélection",
+    "bulk_return": "Retourner la sélection",
     "edit": "Modifier l'actif",
     "bulk_print_labels": "Imprimer les étiquettes",
     "select_page": "Sélectionner la page",
@@ -75,6 +75,8 @@
       "retired_total": "retirés : {{n}}"
     },
     "fleet": {
+      "more_categories_one": "{{count}} autre catégorie n'est pas affichée ici",
+      "more_categories_other": "{{count}} autres catégories ne sont pas affichées ici",
       "title": "Parc par catégorie",
       "link": "Actifs",
       "uncategorised": "Sans catégorie",
@@ -960,8 +962,8 @@
     "excluded_note_other": "Hors totaux : {{count}} actifs sans prix d'achat, dans une autre devise ou retirés",
     "not_configured": "Non configuré",
     "depreciation_off_note": "La valeur nette et l'amortissement apparaissent pour les actifs avec une date d'achat et une durée de vie",
-    "undepreciated_note_one": "{{count}} actif sans date d'achat ni durée de vie est compté uniquement à sa valeur d'achat",
-    "undepreciated_note_other": "{{count}} actifs sans date d'achat ni durée de vie sont comptés uniquement à leur valeur d'achat"
+    "undepreciated_note_one": "{{count}} actif sans date d'achat ni durée de vie est compté uniquement à sa valeur d'achat: {{amount}}",
+    "undepreciated_note_other": "{{count}} actifs sans date d'achat ni durée de vie sont comptés uniquement à leur valeur d'achat: {{amount}}"
   },
   "common": {
     "cancel": "Annuler",
@@ -989,11 +991,11 @@
     "defaultUsefulLifeYearsDescription": "Période d'amortissement des catégories sans valeur par défaut propre."
   },
   "bulk_return": {
-    "title_one": "Restituer {{count}} actif sélectionné ?",
-    "title_other": "Restituer {{count}} actifs sélectionnés ?",
-    "condition_label": "État des actifs restitués",
+    "title_one": "Retourner {{count}} actif sélectionné ?",
+    "title_other": "Retourner {{count}} actifs sélectionnés ?",
+    "condition_label": "État des actifs retournés",
     "notes_label": "Notes",
-    "submit": "Restituer",
+    "submit": "Retourner",
     "none_out": "Aucun des actifs sélectionnés n'est actuellement sorti.",
     "only_out_one": "Un des {{selected}} actifs sélectionnés est en stock ; le retour concerne les autres.",
     "only_out_other": "{{count}} des {{selected}} actifs sélectionnés sont en stock ; le retour concerne les autres.",

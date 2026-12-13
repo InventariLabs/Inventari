@@ -869,6 +869,7 @@ class TestPOApprovalFlow:
         assert summary['partner_name'] == approval_partner.name
         assert Decimal(summary['total_value']) == Decimal('300.00')
         assert summary['lines_count'] == 1
+        assert summary['line_names'] == [po['lines'][0]['name']]
 
     def test_the_queue_total_says_only_what_the_threshold_can_know(
         self,

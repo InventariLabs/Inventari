@@ -439,7 +439,7 @@ describe("useItemForm — changing the unit", () => {
     expect(message).not.toContain("items:");
   });
 
-  it("says nothing when the quantity survives the change", async () => {
+  it("says what the quantity was converted to", async () => {
     const { result } = renderItemForm({
       ...defaultProps,
       initialData: { name: "Sugar", quantity: "500", uom_id: GRAM },
@@ -451,7 +451,10 @@ describe("useItemForm — changing the unit", () => {
     });
 
     expect(result.current.formData.quantity).toBe("0.5");
-    expect(toast.info).not.toHaveBeenCalled();
+    expect(toast.info).toHaveBeenCalledExactlyOnceWith(
+      "Quantity converted to the new unit: 500 g = 0.5 kg",
+      { id: "quantity-converted" },
+    );
   });
 
   it("leaves an empty quantity empty", async () => {

@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { CheckSquare, FileDown, FileUp, Tag } from "lucide-react";
 
 import Button from "@/components/ui/Button";
-import { Sheet, SheetBody } from "@/components/ui/Sheet";
+import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { useExportPreparing } from "@/modules/shared/lib/exportProgress";
 
 interface ItemsMobileActionsSheetProps {
@@ -44,12 +44,11 @@ export function ItemsMobileActionsSheet({
   const { t } = useTranslation(["items", "common"]);
   const exporting = useExportPreparing("items-export");
 
+  const title = t("common:actions.more");
+
   return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      aria-label={t("common:actions.more", { defaultValue: "More actions" })}
-    >
+    <Sheet open={open} onClose={onClose} aria-label={title}>
+      <SheetHeader title={title} onClose={onClose} />
       <SheetBody className="flex flex-col gap-2 p-2">
         {canWrite && (
           <Button

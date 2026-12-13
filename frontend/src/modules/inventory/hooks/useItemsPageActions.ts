@@ -10,16 +10,15 @@ import { ReadableError, extractApiError } from "@/lib/errors";
 import {
   useDeleteItem,
   useDeleteItems,
-  useAddItemQuantity,
   type ItemDeleteFailure,
 } from "@/modules/inventory/hooks/useItemMutations";
 import type { TranslateFn } from "@/types/i18n";
 import { downloadBlob } from "@/utils/helpers";
 import { getTodayFilename } from "@/utils/formatters";
-import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import type { Item, StorageLocationSummary } from "@/types";
 import type { ItemAggregatesParams } from "./useItems";
 import { useStockExit } from "./useStockExit";
+import { useAddOneUnit } from "./useAddOneUnit";
 import type { SwipeExit } from "../components/items/useSwipeExit";
 
 /** How many refused rows a result names before counting the rest. */
@@ -194,30 +193,15 @@ export function useItemsPageActions({
     [bulk, t, deleteItems, deleteItemsPending],
   );
 
-  const addQuantityMutation = useAddItemQuantity();
+  const { addOne } = useAddOneUnit();
   /** The counterpart of "Remove 1 unit", offered beside it rather than one
    *  click deeper in the actions sheet. */
   const handleAddOne = useCallback(
     (id: string) => {
       if (!items.some((i) => i.id === id)) return;
-      addQuantityMutation.mutate(
-        { itemId: id, quantity: 1 },
-        {
-          onSuccess: (updated) =>
-            toast.success(
-              t("items:quickActions.addedOneSuccess", {
-                remaining: formatQuantityLocalized(
-                  t,
-                  updated.quantity,
-                  updated.uom?.symbol,
-                  updated.uom?.rounding,
-                ),
-              }),
-            ),
-        },
-      );
+      addOne(id);
     },
-    [items, addQuantityMutation, t],
+    [items, addOne],
   );
 
   // The params object is rebuilt every render; the page mounts this handler

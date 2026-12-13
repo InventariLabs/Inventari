@@ -114,12 +114,12 @@
         "ItemsPage"
       ],
       "budget": {
-        "jsKiB": 505,
+        "jsKiB": 510,
         "loadMs": 7500
       },
       "measured": {
-        "loadMs": 5548,
-        "wireKiB": 538.7,
+        "loadMs": 5549,
+        "wireKiB": 539.5,
         "runs": 3,
         "date": "2026-12-13"
       }

@@ -37,9 +37,12 @@ import {
 } from "@/utils/helpers";
 import { toAmount } from "@/utils/formatters";
 import { useAtPartnerName } from "@/module-sdk";
+import { isOpenedRecord } from "./ItemUseBy";
+import { oneUnitOf } from "../../hooks/useAddOneUnit";
 import type { Item, CategoryDTO, StorageLocationSummary } from "@/types";
 import { itemSku, productCode } from "@/types";
 
+import BatchName from "./BatchName";
 import ExpiryChip from "./ExpiryChip";
 
 interface ColumnContributorLike {
@@ -250,6 +253,22 @@ function removeOneBlocked(inFlight: boolean, quantity: number): boolean {
   return inFlight || quantity <= 0;
 }
 
+/** An opened package sits beside the sealed ones of the same product. */
+function OpenedBadge({
+  item,
+  t,
+}: {
+  item: Item;
+  t: ReturnType<typeof useTranslation>["t"];
+}) {
+  if (!isOpenedRecord(item)) return null;
+  return (
+    <Badge variant="info" className="px-1.5 py-0">
+      {t("items:stock.opened")}
+    </Badge>
+  );
+}
+
 function ItemTableRowBase({
   item,
   isSelected,
@@ -288,12 +307,13 @@ function ItemTableRowBase({
 
   // The row's icon actions say what they do in one place: these words are
   // the accessible name and the tooltip both, so the two cannot drift.
-  const consumeLabel = t("items:actions.consume1unit");
-  const addOneLabel = t("items:actions.addOneUnit");
+  const oneUnit = oneUnitOf(t, item);
+  const consumeLabel = t("items:actions.consume1unit", { amount: oneUnit });
+  const addOneLabel = t("items:actions.addOneUnit", { amount: oneUnit });
   const editLabel = t("items:actions.edit");
   // Every row carries the same three words, so the accessible name adds the
   // product; it still starts with the tooltip's text (WCAG 2.5.3).
-  const forProduct = { name: item.name };
+  const forProduct = { name: item.name, amount: oneUnit };
 
   // A real table, not a stack of cards: hairline row dividers via border-b,
   // no per-row boxes. The border lives on the cells because a `<tr>` cannot
@@ -429,6 +449,8 @@ function ItemTableRowBase({
                   {item.serial_number}
                 </span>
               )}
+              <BatchName item={item} />
+              <OpenedBadge item={item} t={t} />
               {getCategoryName(item.category_id, categories, t) && (
                 <span className="flex items-center gap-1.5 text-[10px] font-medium text-on-secondary bg-surface-raised px-1.5 py-0.5 rounded uppercase tracking-wider">
                   <span className="w-2 h-2 rounded-full bg-current opacity-50 shrink-0" />

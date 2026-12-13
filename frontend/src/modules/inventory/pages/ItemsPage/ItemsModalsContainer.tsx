@@ -2,7 +2,6 @@ import { lazy, Suspense } from "react";
 import type { Item } from "@/types";
 import { useSearchParams } from "react-router-dom";
 import ItemEditModal from "@/modules/inventory/components/ItemEditModal";
-import ThresholdQuickSetSheet from "@/modules/inventory/components/ThresholdQuickSetSheet";
 
 // Importing a file is a desk task, opened on request: its own chunk keeps the
 // import dialog (file upload, column mapping, the move from Grocy) off the
@@ -14,6 +13,10 @@ const ImportModal = lazy(
 // phone opens is the one on a screen budget.
 const BulkEditModal = lazy(
   () => import("@/modules/inventory/components/items/BulkEditModal"),
+);
+// Setting a low-stock level is an occasional step, asked for by name.
+const ThresholdQuickSetSheet = lazy(
+  () => import("@/modules/inventory/components/ThresholdQuickSetSheet"),
 );
 
 interface ItemsModalsContainerProps {
@@ -56,10 +59,12 @@ export default function ItemsModalsContainer({
       )}
 
       {thresholdItem && (
-        <ThresholdQuickSetSheet
-          item={thresholdItem}
-          onClose={() => setThresholdItem(null)}
-        />
+        <Suspense fallback={null}>
+          <ThresholdQuickSetSheet
+            item={thresholdItem}
+            onClose={() => setThresholdItem(null)}
+          />
+        </Suspense>
       )}
 
       {showBulkEdit && (

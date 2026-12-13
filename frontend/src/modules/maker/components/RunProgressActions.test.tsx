@@ -309,7 +309,14 @@ describe("FinishRunAction", () => {
     );
     fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
 
-    expect(screen.getByText(/they add up to: 1\.5/)).toBeInTheDocument();
+    const sentence = screen.getByText(/they add up to: 1\.5/);
+    // The number and its unit stay on one line, and the field, which names
+    // the unit beside it, holds the number alone.
+    expect(sentence.textContent).toContain("1.5\u00a0L");
+    expect(
+      screen.getByTestId<HTMLInputElement>("maker-finish-actual-qty-input")
+        .placeholder,
+    ).toBe("1.5");
     await act(async () => {
       fireEvent.click(
         within(screen.getByRole("alertdialog")).getByRole("button", {

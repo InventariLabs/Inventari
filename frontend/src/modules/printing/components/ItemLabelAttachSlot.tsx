@@ -27,6 +27,7 @@ export default function ItemLabelAttachSlot({
     <>
       <Button
         variant="outline"
+        className="mr-2 mb-2"
         onClick={() => setOpen(true)}
         leftIcon={<QrCode size={16} />}
       >

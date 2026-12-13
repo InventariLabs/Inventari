@@ -116,7 +116,6 @@
     "noLocations": "Aucun emplacement",
     "noLocationsHint": "Avant d'ajouter un produit, créez au moins un emplacement.",
     "configureStorages": "Configurer les emplacements",
-    "successTotal": "Produit ajouté — {{total}} au total",
     "scannedCode": "Code scanné",
     "visionHelpNoAi": "Aucune connexion IA n'est configurée pour l'instant : rien ne se remplira automatiquement. En configurer une permettrait de lire le nom, la marque et la date d'expiration depuis votre photo.",
     "visionSettingsLink": "Configurer dans les réglages",

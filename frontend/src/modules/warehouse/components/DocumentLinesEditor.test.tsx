@@ -151,6 +151,23 @@ describe("DocumentLinesEditor", () => {
     expect(onManualCode).toHaveBeenCalledWith("STM-0001");
   });
 
+  it.each([
+    [false, 1],
+    [true, 0],
+  ])(
+    "promises to keep a typed name only where the screen takes one (stock only: %s)",
+    async (needsStockRow, promises) => {
+      renderEditor({ needsStockRow });
+
+      await userEvent.type(screen.getByRole("combobox"), "x");
+
+      expect(await screen.findByText(/No items found/)).toBeInTheDocument();
+      expect(screen.queryAllByTestId("line-item-adhoc-hint")).toHaveLength(
+        promises,
+      );
+    },
+  );
+
   it("shows empty state when no lines", () => {
     renderEditor({ lines: [] });
     expect(screen.getByText(/search for existing items/i)).toBeInTheDocument();

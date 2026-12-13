@@ -121,6 +121,29 @@ describe("ImportModal (products)", () => {
     );
   });
 
+  it("offers a freeze date only where something asks for it", async () => {
+    analyzeImport.mockResolvedValue(priceSheet);
+    await reachMappingStep();
+    expect(screen.queryByText("Freeze date")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["a location asks for it", ["freeze_date"], ["Name", "Quantity"]],
+    ["the file has such a column", [], ["Name", "Freeze date"]],
+  ])("offers a freeze date when %s", async (_why, keys, headers) => {
+    storages.list = [
+      makeStorageSummary({
+        id: "chest",
+        field_definitions: keys.map((key) =>
+          makeLocationField(key, { type: "date", is_system: true }),
+        ),
+      }),
+    ];
+    analyzeImport.mockResolvedValue({ ...priceSheet, headers });
+    await reachMappingStep();
+    expect(screen.getAllByText("Freeze date").length).toBeGreaterThan(0);
+  });
+
   it("names the organization's currency over the previewed prices", async () => {
     // The cells are shown as the file writes them, so the column says what
     // currency the amounts are stored in.
@@ -1005,7 +1028,7 @@ describe("ImportModal (products)", () => {
     await reachMappingStep();
 
     expect(await screen.findByRole("note")).toHaveTextContent(
-      "Loan stock rows cannot be imported from a file",
+      "“Loan stock” rows cannot be imported from a file",
     );
     expect(screen.getByRole("note")).toHaveTextContent("Replacement Value");
   });

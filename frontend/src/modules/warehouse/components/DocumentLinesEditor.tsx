@@ -253,7 +253,8 @@ export function DocumentLinesEditor({
     removeLine: t("lines.removeLine"),
     clearProduct: t("common:actions.clear"),
     noResults: t("picker.noResults"),
-    noResultsAdHoc: t("picker.noResultsAdHoc"),
+    // A screen that moves stock refuses a typed name, so it promises nothing.
+    noResultsAdHoc: needsStockRow ? undefined : t("picker.noResultsAdHoc"),
     inStock: t("picker.inStock"),
     addedLabel: t("picker.added"),
     expiryLabel: t("lines.expiryDate"),

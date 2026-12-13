@@ -35,7 +35,7 @@
     "change_status": "Zmień status",
     "bulk_archive": "Archiwizuj zaznaczone",
     "archive": "Archiwizuj",
-    "bulk_return": "Zwróć zaznaczone",
+    "bulk_return": "Przyjmij zaznaczone",
     "edit": "Edytuj zasób",
     "bulk_print_labels": "Drukuj etykiety",
     "select_page": "Zaznacz stronę",
@@ -82,6 +82,10 @@
       "retired_total": "wycofanych: {{n}}"
     },
     "fleet": {
+      "more_categories_one": "Nie pokazano tu jeszcze {{count}} kategorii",
+      "more_categories_few": "Nie pokazano tu jeszcze {{count}} kategorii",
+      "more_categories_many": "Nie pokazano tu jeszcze {{count}} kategorii",
+      "more_categories_other": "Nie pokazano tu jeszcze {{count}} kategorii",
       "title": "Flota wg kategorii",
       "link": "Zasoby",
       "uncategorised": "Bez kategorii",
@@ -1055,10 +1059,10 @@
     "excluded_note_other": "Poza sumą: {{count}} zasobów bez ceny zakupu, w innej walucie albo wycofanych",
     "not_configured": "Brak konfiguracji",
     "depreciation_off_note": "Wartość księgowa i amortyzacja pojawiają się dla zasobów z datą zakupu i okresem użytkowania",
-    "undepreciated_note_one": "{{count}} zasób bez daty zakupu lub okresu użytkowania jest liczony tylko wartością zakupu",
-    "undepreciated_note_few": "{{count}} zasoby bez daty zakupu lub okresu użytkowania są liczone tylko wartością zakupu",
-    "undepreciated_note_many": "{{count}} zasobów bez daty zakupu lub okresu użytkowania jest liczonych tylko wartością zakupu",
-    "undepreciated_note_other": "{{count}} zasobów bez daty zakupu lub okresu użytkowania jest liczonych tylko wartością zakupu"
+    "undepreciated_note_one": "{{count}} zasób bez daty zakupu lub okresu użytkowania jest liczony tylko wartością zakupu: {{amount}}",
+    "undepreciated_note_few": "{{count}} zasoby bez daty zakupu lub okresu użytkowania są liczone tylko wartością zakupu: {{amount}}",
+    "undepreciated_note_many": "{{count}} zasobów bez daty zakupu lub okresu użytkowania jest liczonych tylko wartością zakupu: {{amount}}",
+    "undepreciated_note_other": "{{count}} zasobów bez daty zakupu lub okresu użytkowania jest liczonych tylko wartością zakupu: {{amount}}"
   },
   "common": {
     "cancel": "Anuluj",
@@ -1086,19 +1090,19 @@
     "defaultUsefulLifeYearsDescription": "Okres amortyzacji dla kategorii bez własnej wartości domyślnej."
   },
   "bulk_return": {
-    "title_one": "Zwrócić {{count}} zaznaczony zasób?",
-    "title_few": "Zwrócić {{count}} zaznaczone zasoby?",
-    "title_many": "Zwrócić {{count}} zaznaczonych zasobów?",
-    "title_other": "Zwrócić {{count}} zaznaczonych zasobów?",
+    "title_one": "Przyjąć {{count}} zaznaczony zasób?",
+    "title_few": "Przyjąć {{count}} zaznaczone zasoby?",
+    "title_many": "Przyjąć {{count}} zaznaczonych zasobów?",
+    "title_other": "Przyjąć {{count}} zaznaczonych zasobów?",
     "condition_label": "Stan zwracanych zasobów",
-    "notes_label": "Notatki",
-    "submit": "Zwróć",
+    "notes_label": "Uwagi",
+    "submit": "Przyjmij",
     "none_out": "Żaden z zaznaczonych zasobów nie jest teraz wydany.",
     "only_out_one": "Jeden z {{selected}} zaznaczonych zasobów leży na półce; zwrot obejmuje pozostałe.",
     "only_out_few": "{{count}} z {{selected}} zaznaczonych zasobów leżą na półce; zwrot obejmuje pozostałe.",
     "only_out_many": "{{count}} z {{selected}} zaznaczonych zasobów leży na półce; zwrot obejmuje pozostałe.",
     "only_out_other": "{{count}} z {{selected}} zaznaczonych zasobów leży na półce; zwrot obejmuje pozostałe.",
-    "condition_hint": "Stan dotyczy każdego zwracanego tu zasobu. Jeśli któryś różni się, zwróć go osobno.",
+    "condition_hint": "Stan dotyczy każdego zwracanego tu zasobu. Jeśli któryś różni się, przyjmij go osobno.",
     "own_place": "Każdy na swoje miejsce"
   },
   "permissions": {

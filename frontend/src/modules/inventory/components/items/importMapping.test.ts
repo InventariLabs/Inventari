@@ -332,6 +332,13 @@ describe("suggestMapping for another tool's export", () => {
     });
   });
 
+  it.each(["Uwagi", "Notizen", "Observaciones"])(
+    "reads a column headed %s as the description",
+    (header) => {
+      expect(suggested(["Name", header]).description).toBe(header);
+    },
+  );
+
   it("reads Homebox's export", () => {
     expect(
       suggested([

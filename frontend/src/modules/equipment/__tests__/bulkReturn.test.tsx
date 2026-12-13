@@ -6,6 +6,12 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen, fireEvent } from "@/test/utils";
 import { AssetBulkActionsBar } from "@/modules/equipment/components/AssetBulkActionsBar";
 import { BulkReturnModal } from "@/modules/equipment/components/BulkReturnModal";
+import de from "@/modules/equipment/i18n/de.json";
+import en from "@/modules/equipment/i18n/en.json";
+import es from "@/modules/equipment/i18n/es.json";
+import fr from "@/modules/equipment/i18n/fr.json";
+import pl from "@/modules/equipment/i18n/pl.json";
+import pt from "@/modules/equipment/i18n/pt.json";
 
 describe(" bulk return", () => {
   it("offers Return Selected in the active bulk bar", () => {
@@ -111,4 +117,16 @@ describe(" bulk return", () => {
       screen.getByText(/The condition applies to every asset returned here/),
     ).toBeInTheDocument();
   });
+});
+
+describe("the words of a return", () => {
+  it.each(Object.entries({ de, en, es, fr, pl, pt }))(
+    "are the same for one asset and for many (%s)",
+    (_language, words) => {
+      const single = words.assignments.checkin_modal;
+
+      expect(words.bulk_return.submit).toBe(single.submit);
+      expect(words.bulk_return.notes_label).toBe(single.notes);
+    },
+  );
 });
