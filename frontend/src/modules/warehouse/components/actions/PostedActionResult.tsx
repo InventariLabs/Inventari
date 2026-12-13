@@ -31,6 +31,10 @@ interface PostedActionResultProps {
   extraActions?: ReactNode;
   /** The receiving area the goods stand in, when they wait there for putaway. */
   waitingIn?: string | null;
+  /** A tap on the document's number, besides following the link: a sheet
+   * that covers that very document closes, so the page under it is what
+   * shows. */
+  onDocumentLinkClick?: () => void;
   /** Start the same action again on an empty screen. */
   onAnother: () => void;
 }
@@ -155,6 +159,7 @@ export function PostedActionResult({
   details,
   extraActions,
   waitingIn = null,
+  onDocumentLinkClick,
   onAnother,
 }: PostedActionResultProps) {
   const { t } = useTranslation(["warehouse", "common"]);
@@ -181,6 +186,7 @@ export function PostedActionResult({
   const number = (
     <Link
       to={`/warehouse/documents/${document.id}`}
+      onClick={onDocumentLinkClick}
       className="font-semibold text-on-primary hover:underline"
     >
       {document.number}
