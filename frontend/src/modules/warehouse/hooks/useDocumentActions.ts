@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
+  apiErrorStatus,
   extractApiError,
   extractApiErrorCode,
   extractApiErrorField,
@@ -63,7 +64,8 @@ async function duplicateDocument(
  *
  * A refusal means later movements used the stock up. The server's sentence
  * names what blocks it and points at a correction; the toast offers the form
- * that writes one.
+ * that writes one. A server failure, a lost connection or a missing
+ * permission is no reason to write a correction, so those offer nothing.
  */
 function undoDocument(
   id: string,
@@ -104,13 +106,16 @@ function undoDocument(
       );
     },
     onError: (err) => {
+      const status = apiErrorStatus(err);
+      const refused = status === 400 || status === 409;
       toast.error(extractApiError(err, context.t("errors.undoFailed")), {
-        action: context.onOpenCorrection
-          ? {
-              label: context.t("actions.correct"),
-              onClick: context.onOpenCorrection,
-            }
-          : undefined,
+        action:
+          refused && context.onOpenCorrection
+            ? {
+                label: context.t("actions.correct"),
+                onClick: context.onOpenCorrection,
+              }
+            : undefined,
       });
     },
   });

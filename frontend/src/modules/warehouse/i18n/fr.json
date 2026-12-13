@@ -778,6 +778,7 @@
     "warning": "Cela créera un nouveau document de correction. Les niveaux de stock seront ajustés une fois terminé.",
     "directionReceipt": "Une variation positive ajoute des articles au stock, une variation négative les retire.",
     "directionDispatch": "Une variation positive signifie que l’on a sorti davantage et retire les articles du stock ; une variation négative signifie que l’on a sorti moins et les remet en stock.",
+    "directionWriteOff": "Une variation positive signifie que l’on a mis davantage au rebut et retire les articles du stock ; une variation négative signifie que l’on en a mis moins au rebut et les remet en stock.",
     "executed": "Exécuté",
     "delta": "Écart",
     "minDelta": "Vous pouvez retirer au plus {{max}}",

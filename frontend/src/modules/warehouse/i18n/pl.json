@@ -858,6 +858,7 @@
     "warning": "Zostanie utworzony nowy dokument korekty. Stany magazynowe zostaną zaktualizowane po zakończeniu.",
     "directionReceipt": "Zmiana dodatnia dopisuje towar do stanu, ujemna zdejmuje go ze stanu.",
     "directionDispatch": "Zmiana dodatnia oznacza, że wydano więcej i towar schodzi ze stanu; ujemna – że wydano mniej i towar wraca na stan.",
+    "directionWriteOff": "Zmiana dodatnia oznacza, że zezłomowano więcej i towar schodzi ze stanu; ujemna – że zezłomowano mniej i towar wraca na stan.",
     "executed": "Wykonano",
     "delta": "Zmiana",
     "minDelta": "Możesz odjąć najwyżej {{max}}",
