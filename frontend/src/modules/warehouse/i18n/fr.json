@@ -503,7 +503,7 @@
     "torchOn": "Lampe marche",
     "torchOff": "Lampe arrêt",
     "title": "Scanner le document",
-    "placeholder": "Numéro de document ou code scanné…",
+    "placeholder": "N° de document ou code…",
     "search": "Rechercher",
     "emptyTitle": "Trouver un document",
     "emptyHint": "Appuyez sur la caméra pour scanner un code-barres, ou saisissez le numéro de document ci-dessous.",
@@ -511,10 +511,10 @@
     "noCameraHint": "Cet appareil n'a pas de caméra ou l'accès à la caméra est bloqué. Saisissez le numéro de document ci-dessous pour le rechercher manuellement.",
     "notFound": "Code non reconnu",
     "notFoundDesc": "Ce code ne correspond à aucun document, produit, étiquette ou emplacement de cette organisation.",
-    "scanning": "Scan en cours…",
     "aimText": "Viser le code-barres ou QR code du document",
     "toggleTorch": "Activer/désactiver la lampe",
-    "numberHint": "Un numéro de document tel que {{example}}, ou n'importe quel code imprimé — nous déterminons ce que c'est."
+    "numberHint": "Un numéro de document tel que {{example}}, ou n'importe quel code imprimé — nous déterminons ce que c'est.",
+    "stopCamera": "Arrêter la caméra"
   },
   "detail": {
     "statusProgress": "Progression du statut",

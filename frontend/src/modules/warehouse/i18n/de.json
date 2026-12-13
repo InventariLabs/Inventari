@@ -503,7 +503,7 @@
     "torchOn": "Lampe ein",
     "torchOff": "Lampe aus",
     "title": "Dokument scannen",
-    "placeholder": "Belegnummer oder gescannter Code…",
+    "placeholder": "Belegnummer oder Code…",
     "search": "Suchen",
     "emptyTitle": "Dokument suchen",
     "emptyHint": "Kamera antippen, um einen Barcode zu scannen, oder Dokumentnummer unten eintippen.",
@@ -511,10 +511,10 @@
     "noCameraHint": "Dieses Gerät hat keine Kamera oder der Kamerazugriff ist blockiert. Dokumentnummer unten eintippen, um es manuell zu suchen.",
     "notFound": "Code nicht erkannt",
     "notFoundDesc": "Dieser Code passt zu keinem Beleg, Produkt, Etikett oder Lagerort in dieser Organisation.",
-    "scanning": "Scannen …",
     "aimText": "Auf Dokument-Barcode oder QR-Code zielen",
     "toggleTorch": "Taschenlampe umschalten",
-    "numberHint": "Eine Belegnummer wie {{example}} oder ein beliebiger gedruckter Code — wir erkennen, worum es sich handelt."
+    "numberHint": "Eine Belegnummer wie {{example}} oder ein beliebiger gedruckter Code — wir erkennen, worum es sich handelt.",
+    "stopCamera": "Kamera ausschalten"
   },
   "detail": {
     "statusProgress": "Statusfortschritt",

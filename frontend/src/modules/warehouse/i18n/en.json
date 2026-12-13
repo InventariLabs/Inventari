@@ -503,7 +503,7 @@
     "torchOn": "Torch on",
     "torchOff": "Torch off",
     "title": "Scan document",
-    "placeholder": "Document number or scanned code…",
+    "placeholder": "Document number or code…",
     "search": "Find",
     "emptyTitle": "Find a document",
     "emptyHint": "Tap the camera button to scan a barcode, or type the document number below.",
@@ -511,10 +511,10 @@
     "noCameraHint": "This device has no camera, or camera access is blocked. Type the document number below to look it up manually.",
     "notFound": "Code not recognized",
     "notFoundDesc": "This code matches no document, product, label or location in this organization.",
-    "scanning": "Scanning…",
     "aimText": "Aim at document barcode or QR code",
     "toggleTorch": "Toggle torch",
-    "numberHint": "A document number such as {{example}}, or any printed code — we work out what it is."
+    "numberHint": "A document number such as {{example}}, or any printed code — we work out what it is.",
+    "stopCamera": "Stop camera"
   },
   "detail": {
     "statusProgress": "Status progress",

@@ -503,7 +503,7 @@
     "torchOn": "Lanterna ligada",
     "torchOff": "Lanterna desligada",
     "title": "Escanear documento",
-    "placeholder": "Número do documento ou código escaneado…",
+    "placeholder": "Nº do documento ou código…",
     "search": "Buscar",
     "emptyTitle": "Buscar um documento",
     "emptyHint": "Toque no botão da câmera para escanear um código de barras, ou digite o número do documento abaixo.",
@@ -511,10 +511,10 @@
     "noCameraHint": "Este dispositivo não tem câmera, ou o acesso à câmera está bloqueado. Digite o número do documento abaixo para buscá-lo manualmente.",
     "notFound": "Código não reconhecido",
     "notFoundDesc": "Este código não corresponde a nenhum documento, produto, etiqueta ou local desta organização.",
-    "scanning": "Escaneando…",
     "aimText": "Aponte para o código de barras ou QR code do documento",
     "toggleTorch": "Alternar lanterna",
-    "numberHint": "Um número de documento como {{example}}, ou qualquer código impresso — nós descobrimos o que é."
+    "numberHint": "Um número de documento como {{example}}, ou qualquer código impresso — nós descobrimos o que é.",
+    "stopCamera": "Desligar a câmera"
   },
   "detail": {
     "statusProgress": "Andamento do status",
