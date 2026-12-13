@@ -1,8 +1,9 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { render, screen, waitFor } from "@/test/utils";
-import { within } from "@testing-library/react";
+import { act, within } from "@testing-library/react";
+import i18n from "@/i18n/config";
 import { server } from "@/test/mocks/server";
 import { serveLocations } from "@/test/serveLocations";
 
@@ -743,6 +744,44 @@ describe("PutawayRuleEditorDialog on the rule's targets", () => {
         is_active: true,
       } as never,
     });
+  });
+
+  afterEach(async () => {
+    await act(() => i18n.changeLanguage("en"));
+  });
+
+  it("writes the limit's unit the way the reader's language does", async () => {
+    // The symbol on the limit is the catalogue's ("pcs"); the Polish screen
+    // must not print it beside two Polish numbers.
+    await act(() => i18n.changeLanguage("pl"));
+    servePutawayState({
+      capacity: [capRow("cap-1", "loc-1", "prod-1", "10", "pcs")],
+      cells: [
+        cell({
+          location_id: "loc-1",
+          entries: [
+            {
+              product_template_id: "prod-1",
+              product_template_name: "Damson Plums",
+              quantity: "3",
+              max_quantity: "10",
+              share: 30,
+            },
+          ],
+          status: "ok",
+          fill: 30,
+          capped_products: 1,
+        }),
+        cell({ location_id: "loc-2" }),
+      ],
+    });
+    renderDialog({ rule: ruleFixture() });
+
+    const items = within(await screen.findByRole("list")).getAllByRole(
+      "listitem",
+    );
+    await waitFor(() => expect(items[0]).toHaveTextContent("3 / 10 szt."));
+    expect(items[0]).not.toHaveTextContent("pcs");
   });
 
   it("shows the rule's product limit and fill on each target", async () => {

@@ -20,6 +20,7 @@ import { useCanWrite } from "@/hooks/useCanWrite";
 import { usePutawayTargetStates } from "@/modules/warehouse/hooks/usePutawayTargetStates";
 import type { PutawayTargetState } from "@/modules/warehouse/hooks/usePutawayTargetStates";
 import { formatQuantityLocale } from "@/utils/formatters";
+import { unitLabel } from "@/lib/i18nHelpers";
 import type { TranslateFn } from "@/types/i18n";
 import {
   ShelfSettingsSheet,
@@ -86,8 +87,10 @@ function targetSummary(
         limited: false,
       };
     }
-    const unit = state.limit.unit ? ` ${state.limit.unit}` : "";
-    const pair = `${formatQuantityLocale(state.used ?? "0")} / ${formatQuantityLocale(state.limit.max)}${unit}`;
+    // The symbol on the limit is the catalogue's ("pcs"); the reader's
+    // language writes it, and a unit nobody translated keeps its symbol.
+    const unit = unitLabel(t, state.limit.unit);
+    const pair = `${formatQuantityLocale(state.used ?? "0")} / ${formatQuantityLocale(state.limit.max)}${unit ? ` ${unit}` : ""}`;
     const gloss =
       state.status === "over"
         ? t("putaway.targets.over")
