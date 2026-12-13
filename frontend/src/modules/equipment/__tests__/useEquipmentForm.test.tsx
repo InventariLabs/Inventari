@@ -496,9 +496,7 @@ describe("useEquipmentForm — a stored price as the input holds it", () => {
       "edit-1",
       expect.objectContaining({ purchase_price: 4301 }),
     );
-    const payload = vi.mocked(itemsApi.update).mock.calls[0][1] as unknown as {
-      currency?: string;
-    };
+    const payload = vi.mocked(itemsApi.update).mock.calls[0][1];
     expect(payload).not.toHaveProperty("currency");
   });
 });
