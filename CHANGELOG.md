@@ -689,6 +689,9 @@ says what the release does rather than what changed since them.
 - A product's Movements tab and a batch's movement list and trace keep the
   rows they had when a re-read fails, with a note that they may be out of
   date, instead of replacing them with a connection error.
+- The public demo's rental borrowers carry a tag for their instance on their
+  e-mail address, so the mail catcher shows which sandbox a reminder came
+  from instead of stacking every sandbox's mail as duplicates.
 
 ### Added
 
