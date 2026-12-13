@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 
@@ -47,6 +47,25 @@ describe("MCP Server page", () => {
       "href",
       "/settings/api-keys",
     );
+  });
+
+  it("copies the whole endpoint address", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+    signInWith([]);
+    renderPage();
+
+    screen.getByRole("button", { name: "Copy address" }).click();
+
+    await waitFor(() =>
+      expect(writeText).toHaveBeenCalledWith(
+        `${window.location.origin}/api/v1/mcp-server/mcp`,
+      ),
+    );
+    Reflect.deleteProperty(navigator, "clipboard");
   });
 
   it("says which protocol revision a client is answered with", () => {

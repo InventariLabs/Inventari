@@ -331,14 +331,14 @@ describe("WebhooksPage", () => {
     // A visible sentence a phone shows before the tap, and the button
     // describes itself by it for a keyboard and a screen reader.
     expect(
-      screen.getByText(/A failed test counts toward the circuit breaker/),
+      screen.getByText(/A failed test counts toward switching the webhook off/),
     ).toBeVisible();
     expect(test).toHaveAccessibleDescription(
-      /A failed test counts toward the circuit breaker/,
+      /A failed test counts toward switching the webhook off/,
     );
     expect(test).not.toHaveAttribute(
       "title",
-      expect.stringContaining("breaker"),
+      expect.stringContaining("switching"),
     );
   });
 
@@ -717,6 +717,22 @@ describe("WebhooksPage row actions", () => {
     );
     await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
     expect(vi.mocked(toast.error).mock.calls[0][0]).toBe("Webhooks are off");
+  });
+
+  it("says the server failed the test when the request ends in a 500", async () => {
+    server.use(
+      http.post("/api/v1/webhooks/endpoints/abc-123/test", () =>
+        HttpResponse.json({ detail: "boom" }, { status: 500 }),
+      ),
+    );
+    render(<WebhooksPage />, { wrapper: Wrapper });
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Test Test Webhook/i }),
+    );
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(toast.error).mock.calls[0][0]).toMatch(
+      /server reported an error/,
+    );
   });
 
   it("reactivates from the card button and confirms; a refusal is reported", async () => {

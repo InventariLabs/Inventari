@@ -1,9 +1,10 @@
 {
   "title": "MCP Server",
   "description": "Connect an AI agent to this workspace with an API key, over the Model Context Protocol.",
-  "subtitle": "Where an AI agent connects to this workspace, the API key it sends, and the hosts the endpoint answers on.",
   "endpoint": {
     "label": "Endpoint",
+    "copy": "Copy address",
+    "copied": "Address copied",
     "hint": "Point your MCP client at this address.",
     "protocol": "Speaks protocol revision 2026-07-28, sent with every request; a client that opens with the initialize handshake negotiates 2025-11-25."
   },
@@ -28,8 +29,8 @@
   "settings": {
     "allowedHosts": "Allowed hosts",
     "allowedHostsDesc": "Host headers the MCP endpoint accepts, besides localhost. One value per line.",
-    "allowedOrigins": "Allowed origins",
-    "allowedOriginsDesc": "Origin headers the MCP endpoint accepts, besides localhost. One value per line.",
+    "allowedOrigins": "Allowed web addresses",
+    "allowedOriginsDesc": "Web pages that may call the MCP endpoint from a browser, besides pages on this computer (localhost). One address per line, for example https://example.com.",
     "open": "MCP Server settings"
   }
 }

@@ -84,6 +84,24 @@ says what the release does rather than what changed since them.
 - Smaller layout faults are gone from the scanner view, the receiving sheet,
   location settings and the batch page, and a module tile without a colour of
   its own no longer looks switched off.
+- Settings, webhooks and MCP: when the server cannot be reached, general
+  settings, API keys and document templates show one retry instead of a stack
+  of them, and receiving options that fail to load say so; a failed webhook
+  test says what happened, and a switched-off webhook is described in plain
+  words; the MCP page has a button that copies the address, which a phone now
+  shows whole; the stock levels an AI agent reads carry each product's name
+  and unit; price boxes on the product form name the currency; long product
+  names wrap in the product and low-stock sheets; the settings side bar runs
+  the length of the page; the quarantine place is no longer offered for
+  receiving steps.
+- Settings and integrations: the product and opening-stock imports name the
+  organization's currency over their price columns; the test e-mail is written
+  in your language; saving the mail server says what was saved; the audit log
+  names a role's permissions instead of showing their keys; a module settings
+  page that failed to load offers a retry; long organization, role and API key
+  names are shown whole, and the API key table fits a desktop screen with its
+  revoke buttons; the MCP setting once called *Allowed origins* is now
+  *Allowed web addresses*.
 - Opening a product from a recipe line whose last stock has been removed no
   longer claims it still sits somewhere: the sheet says nothing of it is on
   hand, and its link opens the list's used-up records instead of a search that

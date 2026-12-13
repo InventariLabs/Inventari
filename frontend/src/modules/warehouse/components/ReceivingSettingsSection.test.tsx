@@ -107,6 +107,20 @@ describe("ReceivingSettingsSection", () => {
     ).toBe(0);
   });
 
+  it("says so and offers a retry when the options cannot be read", async () => {
+    server.use(
+      http.get("/api/v1/modules/warehouse/settings", () =>
+        HttpResponse.json({ detail: "boom" }, { status: 500 }),
+      ),
+    );
+
+    renderSection();
+
+    expect(
+      await screen.findByRole("button", { name: /try again|retry/i }),
+    ).toBeInTheDocument();
+  });
+
   it("stays out of the way when the module has no schema", async () => {
     server.use(
       http.get("/api/v1/modules/warehouse/settings", () =>

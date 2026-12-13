@@ -1,9 +1,10 @@
 {
   "title": "MCP-Server",
   "description": "Verbinden Sie einen KI-Agenten über das Model Context Protocol mit diesem Arbeitsbereich.",
-  "subtitle": "Wo sich ein KI-Agent mit diesem Arbeitsbereich verbindet, welchen API-Schlüssel er sendet und auf welchen Hosts der Endpunkt antwortet.",
   "endpoint": {
     "label": "Endpunkt",
+    "copy": "Adresse kopieren",
+    "copied": "Adresse kopiert",
     "hint": "Richten Sie Ihren MCP-Client auf diese Adresse.",
     "protocol": "Spricht die Protokollrevision 2026-07-28, mit jeder Anfrage gesendet; ein Client, der mit dem initialize-Handshake beginnt, handelt 2025-11-25 aus."
   },
@@ -28,8 +29,8 @@
   "settings": {
     "allowedHosts": "Erlaubte Hosts",
     "allowedHostsDesc": "Host-Header, die der MCP-Endpunkt neben localhost akzeptiert. Ein Wert pro Zeile.",
-    "allowedOrigins": "Erlaubte Origins",
-    "allowedOriginsDesc": "Origin-Header, die der MCP-Endpunkt neben localhost akzeptiert. Ein Wert pro Zeile.",
+    "allowedOrigins": "Erlaubte Webadressen",
+    "allowedOriginsDesc": "Webseiten, die den MCP-Endpunkt aus dem Browser aufrufen dürfen, neben Seiten auf diesem Computer (localhost). Eine Adresse pro Zeile, zum Beispiel https://example.com.",
     "open": "MCP-Server-Einstellungen"
   }
 }

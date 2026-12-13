@@ -188,6 +188,29 @@ describe("DocumentProfileSettingsPage — a profile that failed", () => {
     expect(await screen.findByText("Over-receipt tolerance (%)")).toBeVisible();
     expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
   });
+
+  it("speaks once when the receiving options cannot be read either", async () => {
+    let settingsReads = 0;
+    const down = () => new HttpResponse(null, { status: 500 });
+    server.use(
+      http.get("*/warehouse/profile", down),
+      http.get("*/modules/warehouse/settings", () => {
+        settingsReads += 1;
+        return down();
+      }),
+    );
+    renderPage();
+
+    expect(
+      await screen.findByText("Failed to load document format settings"),
+    ).toBeVisible();
+    await waitFor(() => expect(settingsReads).toBeGreaterThan(0));
+    await waitFor(() =>
+      expect(screen.getAllByRole("button", { name: "Try again" })).toHaveLength(
+        1,
+      ),
+    );
+  });
 });
 
 describe("DocumentProfileSettingsPage — one Settings screen", () => {

@@ -73,6 +73,32 @@ describe("DocumentsTemplatesPage — built-in layouts that failed to load", () =
   });
 });
 
+describe("DocumentsTemplatesPage — neither read answered", () => {
+  it("shows one block, whose retry asks for both again", async () => {
+    let builtInReads = 0;
+    server.use(
+      http.get(
+        "*/api/v1/warehouse/templates",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+      http.get("*/api/v1/warehouse/templates/built-in", () => {
+        builtInReads += 1;
+        return new HttpResponse(null, { status: 500 });
+      }),
+    );
+    render(<DocumentsTemplatesPage />);
+
+    const retry = await screen.findByRole("button", {
+      name: /try again|retry/i,
+    });
+    await waitFor(() => expect(builtInReads).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getAllByRole("alert")).toHaveLength(1));
+    const before = builtInReads;
+    fireEvent.click(retry);
+    await waitFor(() => expect(builtInReads).toBeGreaterThan(before));
+  });
+});
+
 describe("DocumentsTemplatesPage — nothing written yet", () => {
   it("shows the built-in layout instead of only offering to copy it", async () => {
     // The screen said built-in templates "will be used" and, beside that,

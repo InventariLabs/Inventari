@@ -60,7 +60,7 @@ describe("SettingsAboutSection", () => {
     renderSection();
 
     expect(
-      await screen.findByText(/this version is the tag v0\.9\.0 there/),
+      await screen.findByText(/kept there under the tag v0\.9\.0/),
     ).toBeInTheDocument();
     expect(
       screen.getByText(

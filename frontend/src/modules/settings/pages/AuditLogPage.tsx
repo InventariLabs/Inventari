@@ -311,11 +311,12 @@ export default function AuditLogPage() {
    *
    * Anything else is an id this page has no name for, and it says so.
    */
-  // The catalogue is read only when a key's row is on the page: a reader who
-  // cannot issue keys would otherwise meet a refused request for a screen
-  // that has no key on it.
-  const showsApiKey = rows.some((row) => row.target_type === "api_key");
-  const permissionLabel = useListedPermissionLabel(showsApiKey);
+  // A key's row and a role's row both list permissions; the catalogue that
+  // names them is read only when such a row is on the page.
+  const showsPermissions = rows.some(
+    (row) => row.target_type === "api_key" || row.target_type === "role",
+  );
+  const permissionLabel = useListedPermissionLabel(showsPermissions);
   const resolveId = useMemo(() => {
     const namesByKind = new Map<string, Map<string, string>>();
     for (const row of rows) {

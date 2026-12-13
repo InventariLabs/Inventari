@@ -171,7 +171,8 @@
       "statusConfigured": "Sends mail",
       "statusNotConfigured": "Not configured",
       "demoNotice": "This is the public demo — the app sends no real email. Every message is caught in the demo inbox, which the nightly reset empties.",
-      "demoInboxLink": "Open the demo inbox"
+      "demoInboxLink": "Open the demo inbox",
+      "saved": "Mail server settings saved"
     },
     "organization": {
       "currency": "Organization currency",
@@ -226,7 +227,7 @@
         "custom": "Custom roles",
         "customBadge": "Custom"
       },
-      "ownRoleFixed": "This is you. Another administrator has to change your role — the server refuses the change you make to yourself, so an organization cannot be locked out of its own settings by one click.",
+      "ownRoleFixed": "This is you. Another administrator can change your role or remove you.",
       "inviteRole": "Role",
       "invitationsTitle": "Issued invitations",
       "noInvitations": "No invitation has been issued yet.",
@@ -762,7 +763,7 @@
         "production_run_reversed": "Production batch taken back",
         "production_run_unused": "Production batch — not used, put back",
         "package_opened": "Package opened",
-        "circuit_breaker": "Disabled by the circuit breaker after repeated delivery failures",
+        "circuit_breaker": "Switched off automatically after repeated delivery failures",
         "workflow deactivated": "Workflow deactivated",
         "workflow deleted": "Workflow deleted"
       },
@@ -900,7 +901,7 @@
         "EXTEND": "Extension",
         "CANCEL": "Cancellation"
       },
-      "reactivatedAfterBreaker": "Reactivated after the circuit breaker cut it off",
+      "reactivatedAfterBreaker": "Reactivated after being switched off automatically",
       "removedCollections": "Sub-collections removed: {{names}}",
       "poLine": {
         "tax": "{{rate}}% tax",
@@ -1038,7 +1039,7 @@
       "license_link": "Read the licence",
       "source_title": "Source code",
       "source_hint": "Everyone who uses this installation may have the source code of the version it runs.",
-      "source_tag_hint": "The link opens the repository's front page; this version is the tag v{{version}} there.",
+      "source_tag_hint": "The link opens the front page of the repository. The code of this installation’s version is kept there under the tag v{{version}}.",
       "source_link": "Get the source code",
       "third_party_title": "Third-party data",
       "open_food_facts": "Product data imported from Open Food Facts is made available under the Open Database License (ODbL) 1.0.",

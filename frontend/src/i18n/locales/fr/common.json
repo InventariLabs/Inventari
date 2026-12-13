@@ -171,7 +171,8 @@
       "statusConfigured": "Envoie des e-mails",
       "statusNotConfigured": "Non configuré",
       "demoNotice": "Ceci est la démo publique — l'application n'envoie aucun e-mail réel. Chaque message est capturé dans la boîte de réception de la démo, vidée par la réinitialisation nocturne.",
-      "demoInboxLink": "Ouvrir la boîte de réception de la démo"
+      "demoInboxLink": "Ouvrir la boîte de réception de la démo",
+      "saved": "Paramètres du serveur de messagerie enregistrés"
     },
     "organization": {
       "currency": "Devise de l'organisation",
@@ -226,7 +227,7 @@
         "custom": "Rôles personnalisés",
         "customBadge": "Personnalisé"
       },
-      "ownRoleFixed": "C'est vous. Un autre administrateur doit changer votre rôle — le serveur refuse qu'on modifie le sien, pour qu'une organisation ne se ferme pas ses propres réglages d'un clic.",
+      "ownRoleFixed": "C'est vous. Un autre administrateur peut changer votre rôle ou vous retirer.",
       "inviteRole": "Rôle",
       "invitationsTitle": "Invitations émises",
       "noInvitations": "Aucune invitation n'a encore été émise.",
@@ -762,7 +763,7 @@
         "production_run_reversed": "Lot de production annulé",
         "production_run_unused": "Lot de production — non utilisé, remis en stock",
         "package_opened": "Emballage ouvert",
-        "circuit_breaker": "Désactivé par le disjoncteur après des échecs de livraison répétés",
+        "circuit_breaker": "Désactivé automatiquement après des échecs de livraison répétés",
         "workflow deactivated": "Flux désactivé",
         "workflow deleted": "Flux supprimé"
       },
@@ -900,7 +901,7 @@
         "EXTEND": "Prolongation",
         "CANCEL": "Annulation"
       },
-      "reactivatedAfterBreaker": "Réactivé après la coupure du disjoncteur",
+      "reactivatedAfterBreaker": "Réactivé après la désactivation automatique",
       "removedCollections": "Sous-collections supprimées : {{names}}",
       "poLine": {
         "tax": "TVA {{rate}} %",
@@ -1038,7 +1039,7 @@
       "license_link": "Lire la licence",
       "source_title": "Code source",
       "source_hint": "Toute personne qui utilise cette installation peut obtenir le code source de la version qu’elle exécute.",
-      "source_tag_hint": "Le lien ouvre la page d’accueil du dépôt ; cette version y porte l’étiquette v{{version}}.",
+      "source_tag_hint": "Le lien ouvre la page d’accueil du dépôt. Le code de cette version y est marqué par l’étiquette v{{version}}.",
       "source_link": "Obtenir le code source",
       "third_party_title": "Données tierces",
       "open_food_facts": "Les données produit importées d’Open Food Facts sont mises à disposition sous l’Open Database License (ODbL) 1.0.",

@@ -171,7 +171,8 @@
       "statusConfigured": "Versendet E-Mail",
       "statusNotConfigured": "Nicht konfiguriert",
       "demoNotice": "Dies ist die öffentliche Demo — die App versendet keine echten E-Mails. Jede Nachricht wird im Demo-Posteingang aufgefangen, den der nächtliche Reset leert.",
-      "demoInboxLink": "Demo-Posteingang öffnen"
+      "demoInboxLink": "Demo-Posteingang öffnen",
+      "saved": "Einstellungen des E-Mail-Servers gespeichert"
     },
     "organization": {
       "currency": "Organisationswährung",
@@ -226,7 +227,7 @@
         "custom": "Eigene Rollen",
         "customBadge": "Eigene"
       },
-      "ownRoleFixed": "Das sind Sie. Ihre Rolle ändert ein anderer Administrator — der Server lehnt die Änderung der eigenen Rolle ab, damit sich eine Organisation nicht mit einem Klick aus ihren eigenen Einstellungen aussperrt.",
+      "ownRoleFixed": "Das sind Sie. Ein anderer Administrator kann Ihre Rolle ändern oder Sie entfernen.",
       "inviteRole": "Rolle",
       "invitationsTitle": "Ausgestellte Einladungen",
       "noInvitations": "Es wurde noch keine Einladung ausgestellt.",
@@ -762,7 +763,7 @@
         "production_run_reversed": "Produktionscharge zurückgenommen",
         "production_run_unused": "Produktionscharge — nicht verbraucht, zurückgelegt",
         "package_opened": "Packung geöffnet",
-        "circuit_breaker": "Durch den Schutzschalter nach wiederholten Zustellfehlern deaktiviert",
+        "circuit_breaker": "Nach wiederholten Zustellfehlern automatisch abgeschaltet",
         "workflow deactivated": "Workflow deaktiviert",
         "workflow deleted": "Workflow gelöscht"
       },
@@ -900,7 +901,7 @@
         "EXTEND": "Verlängerung",
         "CANCEL": "Stornierung"
       },
-      "reactivatedAfterBreaker": "Nach der Abschaltung durch den Schutzschalter wieder aktiviert",
+      "reactivatedAfterBreaker": "Nach der automatischen Abschaltung wieder aktiviert",
       "removedCollections": "Entfernte Unterkollektionen: {{names}}",
       "poLine": {
         "tax": "{{rate}} % Steuer",
@@ -1038,7 +1039,7 @@
       "license_link": "Lizenz lesen",
       "source_title": "Quellcode",
       "source_hint": "Wer diese Installation nutzt, kann den Quellcode der Version erhalten, die sie ausführt.",
-      "source_tag_hint": "Der Link öffnet die Startseite des Repositorys; diese Version ist dort das Tag v{{version}}.",
+      "source_tag_hint": "Der Link öffnet die Startseite des Repositorys. Der Code dieser Version ist dort mit dem Tag v{{version}} markiert.",
       "source_link": "Quellcode herunterladen",
       "third_party_title": "Daten Dritter",
       "open_food_facts": "Aus Open Food Facts importierte Produktdaten stehen unter der Open Database License (ODbL) 1.0.",

@@ -5,14 +5,14 @@
   "noWebhooks": "No webhooks configured",
   "noWebhooksDescription": "Add a webhook to send HTTP notifications when events occur.",
   "inactive": "Inactive",
-  "inactiveCircuitBreaker": "Inactive (circuit breaker)",
+  "inactiveCircuitBreaker": "Switched off after failures",
   "inactiveModuleDisabled": "Inactive (module disabled)",
   "unknownEvents": "Unknown event names",
   "failuresSinceSuccess_one": "1 failed delivery since the last successful one.",
   "failuresSinceSuccess_other": "{{count}} failed deliveries since the last successful one.",
   "consecutiveFailures": "Consecutive failures",
   "test": "Test",
-  "testHint": "“Test” sends a sample event now. A failed test counts toward the circuit breaker, like a real delivery.",
+  "testHint": "“Test” sends a sample event now. A failed test counts toward switching the webhook off, like a real delivery.",
   "reactivate": "Reactivate",
   "thresholdLink": "Set the failure threshold",
   "delete": "Delete",
@@ -63,7 +63,7 @@
     "abandonedByAppAnswered": "Abandoned by Inventari — it stopped retrying after the target's answer",
     "deliveryId": "Delivery ID",
     "abandon": {
-      "circuitBreaker": "The circuit breaker cut this endpoint off after repeated failures.",
+      "circuitBreaker": "This endpoint was switched off automatically after repeated failures.",
       "webhookDisabled": "The endpoint was switched off by an administrator.",
       "webhookDeleted": "The endpoint was deleted.",
       "moduleDisabled": "The webhooks module is switched off for this organization."
@@ -88,7 +88,8 @@
     "success": "Test ping sent successfully ({{status}})",
     "successStillOff": "Test ping passed ({{status}}), but this webhook is still off. Reactivate it to resume deliveries.",
     "failure": "Test ping failed: {{error}}",
-    "rejected": "Test ping failed: the receiver answered {{status}}. The full response is in the delivery log."
+    "rejected": "Test ping failed: the receiver answered {{status}}. The full response is in the delivery log.",
+    "serverFailed": "The test could not be run: the Inventari server reported an error. Try again in a moment."
   },
   "confirmDelete": "Delete webhook \"{{name}}\"?",
   "confirmDeleteDescription": "This will permanently delete the webhook and its delivery log.",
@@ -104,13 +105,13 @@
   "navigation": {
     "webhooks": "Webhooks"
   },
-  "circuitBreakerWarning_one": "This webhook was auto-disabled after 1 consecutive failure — the cause of the last attempt is named in the delivery log.",
-  "circuitBreakerWarning_other": "This webhook was auto-disabled after {{count}} consecutive failures — the cause of the last attempt is named in the delivery log.",
-  "eventsWhileOff": "Events that happen while it is off are not delivered, queued or logged, and Reactivate does not replay them. Deliveries still waiting for a retry when it went off are abandoned the same way — they stay in the delivery log as failed.",
+  "circuitBreakerWarning_one": "Switched off automatically after 1 failed attempt. The delivery log names its cause.",
+  "circuitBreakerWarning_other": "Switched off automatically after {{count}} failed attempts in a row. The delivery log names the cause of the last one.",
+  "eventsWhileOff": "Events that happen while it is off are not delivered, queued or logged, and Reactivate does not replay them. Deliveries still waiting for a retry when it went off are marked as failed.",
   "settings": {
     "logRetentionDays": "Log retention (days)",
     "logRetentionDaysDescription": "How long to keep entries in the webhook delivery log.",
-    "circuitBreakerThreshold": "Circuit breaker threshold",
+    "circuitBreakerThreshold": "Failures before switching off",
     "circuitBreakerThresholdDescription": "Auto-disable a webhook after this many consecutive failed attempts. Every attempt counts on its own — the first delivery, each retry and the Test button all feed the same tally."
   },
   "pagination": {

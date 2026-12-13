@@ -140,16 +140,17 @@ export const WebhookCard = memo(function WebhookCard({
                 </p>
                 {/* The breaker knows that deliveries stopped, not why they
                     did — a refused signing secret, a timeout and a 500 all
-                    land here. The cause of the last attempt is written on its
-                    own log row; prescribing the URL pointed administrators
-                    away from every cause but one. On a line of their own: run
-                    into the sentence, the log's name read twice in a row. */}
-                <div className="flex flex-wrap items-center gap-x-3">
+                    land here. The cause of the last attempt is written on
+                    its own log row; prescribing the URL pointed
+                    administrators away from every cause but one. The links
+                    stand on their own line: a touch-sized button inside the
+                    text pulled the sentences apart. */}
+                <div className="flex flex-wrap items-center gap-x-4">
                   <Button
                     variant="link"
                     size="contentSm"
                     onClick={onLogs}
-                    className="text-inherit underline font-medium px-0.5 min-h-11 md:min-h-0 min-w-11 md:min-w-0"
+                    className="text-inherit underline font-medium min-h-11 md:min-h-0 min-w-11 md:min-w-0"
                   >
                     {t("logs")}
                   </Button>
@@ -157,7 +158,7 @@ export const WebhookCard = memo(function WebhookCard({
                       screens away, and the card never said where. */}
                   <Link
                     to="/settings/modules/webhooks"
-                    className="underline font-medium"
+                    className="inline-flex items-center min-h-11 md:min-h-0 underline font-medium"
                   >
                     {t("thresholdLink")}
                   </Link>

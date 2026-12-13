@@ -444,7 +444,7 @@ export default function DocumentsTemplatesPage() {
       <ReadOnlyNotice module="warehouse" />
       {/* The built-in layouts feed the preview; without them its entry point
           silently disappears. */}
-      {builtInsFailed && (
+      {builtInsFailed && !isError && (
         <InlineQueryError
           error={builtInsError}
           onRetry={() => void refetchBuiltIns()}
@@ -454,7 +454,10 @@ export default function DocumentsTemplatesPage() {
         <QueryFailure
           error={error}
           message={t("errors.loadTemplatesFailed")}
-          onRetry={() => refetch()}
+          onRetry={() => {
+            void refetch();
+            if (builtInsFailed) void refetchBuiltIns();
+          }}
         />
       ) : isLoading ? (
         <LoadingSpinner />

@@ -6,7 +6,6 @@
   "noKeysDescription": "Generate an API key to allow scripts, Home Assistant, or other automations to connect.",
   "table": {
     "name": "Name",
-    "key": "Key",
     "created": "Created",
     "lastUsed": "Last used",
     "expires": "Expires",
