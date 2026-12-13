@@ -6,7 +6,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   User as UserIcon,
   Coins,
-  ListOrdered,
   ExternalLink,
   Barcode,
   SearchX,
@@ -28,6 +27,7 @@ import { useCanDecideApprovals } from "@/modules/approvals/hooks/useApprovalPerm
 import { ApprovalBadge } from "@/modules/approvals/components/ApprovalBadge";
 import { ApprovalStageStepper } from "@/modules/approvals/components/ApprovalStageStepper";
 import { ApprovalDecisionPanel } from "@/modules/approvals/components/ApprovalDecisionPanel";
+import { SummaryLines } from "@/modules/approvals/components/SummaryLines";
 import {
   targetDecisionApi,
   type ApprovalRequest,
@@ -460,20 +460,7 @@ function RequestCard({ request }: { request: ApprovalRequest }) {
                   })}
                 </span>
               )}
-              {summary.lines_count > 0 && (
-                <span className="inline-flex items-center gap-1.5">
-                  <ListOrdered size={14} className="text-on-muted" />
-                  {t("dashboard.targetSummary.linesCount", {
-                    count: summary.lines_count,
-                  })}
-                </span>
-              )}
-              {!!summary.line_names?.length && (
-                <span className="min-w-0 break-words text-on">
-                  {summary.line_names.join(", ")}
-                  {summary.lines_count > summary.line_names.length && ", …"}
-                </span>
-              )}
+              {summary.lines_count > 0 && <SummaryLines summary={summary} />}
               {showLocationRoute && (
                 <span className="inline-flex items-center gap-1.5 text-on-muted">
                   {t("dashboard.locationRoute", {
