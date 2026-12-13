@@ -1642,7 +1642,7 @@
     "overReceiptTolerance": "Tolérance de sur-réception (%)",
     "overReceiptToleranceDescription": "Jusqu'où une réception peut dépasser la quantité attendue — ou le reste d'une ligne de commande — sans la permission de recevoir au-delà de la tolérance. 0 signifie aucune tolérance : chaque surplus exige la permission.",
     "overReceiptCeiling": "Plafond de sur-réception (%)",
-    "overReceiptCeilingDescription": "Jusqu'où, au-delà de la même quantité, personne ne peut recevoir, pas même qui peut recevoir au-delà de la tolérance. 0 signifie aucun plafond. Un plafond défini ne peut pas être inférieur à la tolérance.",
+    "overReceiptCeilingDescription": "Jusqu'où, au-delà de la même quantité, personne ne peut recevoir, pas même qui peut recevoir au-delà de la tolérance. 0 signifie aucun excédent : personne ne peut recevoir au-delà de la quantité attendue. Un champ vide signifie aucun plafond. Un plafond défini ne peut pas être inférieur à la tolérance.",
     "scanSessionIdleMinutes": "Libérer une session de scan inactive après (minutes)",
     "scanSessionIdleMinutesDescription": "Une session de préparation ou de réception dans laquelle personne n'a scanné depuis ce délai ne bloque plus son document : ce qui a été scanné est conservé, et n'importe qui peut la poursuivre ou terminer le document.",
     "moduleTitle": "Configuration",

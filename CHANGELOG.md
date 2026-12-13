@@ -43,7 +43,10 @@ says what the release does rather than what changed since them.
   fits no single product says so and waits for you. Nothing is saved until you
   save the order.
 - For a module: `app.core.module_sdk` exports `require_any_permission`, for a
-  route that more than one grant opens.
+  route that more than one grant opens. A settings field may be `nullable`, so
+  an empty value is an answer of its own (the form saves null instead of
+  refusing the box), and `define_module(on_upgrade_async_hook=...)` runs a
+  per-organization settings migration without a `BaseModule` subclass.
 
 ### Fixed
 
@@ -135,6 +138,12 @@ says what the release does rather than what changed since them.
   fits a phone; "View item" on a finished batch opens the product's own page.
 - An empty approval queue's "Go to documents" opens the documents list instead
   of the history of movements, so the way out lands where its label says.
+- The over-receipt ceiling in the warehouse configuration now reads 0 the way
+  the tolerance does: no surplus at all, permission or not. It used to mean
+  the opposite — no ceiling, an unlimited surplus — so a person who typed 0 to
+  forbid over-receipt silently allowed any amount. An empty field now means no
+  ceiling, and a saved 0 is carried over as that empty value, so an
+  organization that never set a limit keeps receiving as before.
 - Opening a product from a recipe line whose last stock has been removed no
   longer claims it still sits somewhere: the sheet says nothing of it is on
   hand, and its link opens the list's used-up records instead of a search that

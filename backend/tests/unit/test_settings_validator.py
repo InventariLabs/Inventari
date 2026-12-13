@@ -68,6 +68,31 @@ def test_validates_number_with_min_max() -> None:
         validate_payload_against_schema({'x': 1.5}, schema)
 
 
+def test_a_nullable_number_takes_an_empty_value_as_a_value() -> None:
+    schema = {
+        'type': 'object',
+        'properties': {
+            'ceiling': {'type': 'number', 'nullable': True, 'minimum': 0},
+        },
+    }
+    assert validate_payload_against_schema({'ceiling': None}, schema) == {
+        'ceiling': None
+    }
+    # The bounds still judge a number that is there, 0 included.
+    assert validate_payload_against_schema({'ceiling': 0}, schema) == {'ceiling': 0}
+    with pytest.raises(SchemaValidationError):
+        validate_payload_against_schema({'ceiling': -1}, schema)
+
+
+def test_a_number_that_is_not_nullable_refuses_an_empty_value() -> None:
+    schema = {
+        'type': 'object',
+        'properties': {'ceiling': {'type': 'number', 'minimum': 0}},
+    }
+    with pytest.raises(SchemaValidationError):
+        validate_payload_against_schema({'ceiling': None}, schema)
+
+
 def test_validates_string() -> None:
     schema = {
         'type': 'object',

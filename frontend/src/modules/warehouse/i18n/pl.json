@@ -1770,7 +1770,7 @@
     "overReceiptTolerance": "Tolerancja nadwyżki przy przyjęciu (%)",
     "overReceiptToleranceDescription": "O ile ponad oczekiwaną ilość — lub ponad to, co zostało na pozycji zamówienia — można przyjąć bez uprawnienia do przyjęć ponad tolerancję. 0 oznacza brak tolerancji: każda nadwyżka wymaga uprawnienia.",
     "overReceiptCeiling": "Górny limit nadwyżki przy przyjęciu (%)",
-    "overReceiptCeilingDescription": "O ile ponad tę samą ilość nikt nie może przyjąć, nawet osoba z uprawnieniem do przyjęć ponad tolerancję. 0 oznacza brak limitu. Ustawiony limit nie może być niższy niż tolerancja.",
+    "overReceiptCeilingDescription": "O ile ponad tę samą ilość nikt nie może przyjąć, nawet osoba z uprawnieniem do przyjęć ponad tolerancję. 0 oznacza brak nadwyżki: nikt nie może przyjąć ponad oczekiwaną ilość. Puste pole oznacza brak limitu. Ustawiony limit nie może być niższy niż tolerancja.",
     "scanSessionIdleMinutes": "Zwolnij nieużywaną sesję skanowania po (minutach)",
     "scanSessionIdleMinutesDescription": "Sesja kompletacji lub przyjęcia, w której nikt nie skanował przez ten czas, przestaje blokować dokument: zeskanowane ilości zostają, a każdy może ją kontynuować albo zakończyć dokument.",
     "moduleTitle": "Konfiguracja",
