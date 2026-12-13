@@ -52,7 +52,11 @@ export function getFieldLabel(
   const camel = field.key.replace(/_([a-z0-9])/g, (_, c: string) =>
     c.toUpperCase(),
   );
-  return translate(t, `form.fields.${camel}`, field.label ?? field.key);
+  const own = translate(t, `form.fields.${camel}`, "");
+  if (own) return own;
+  // A built-in field the equipment catalogue does not name is named by the
+  // core item catalogue, which already carries every maintained language.
+  return translate(t, `items:fields.${field.key}`, field.label ?? field.key);
 }
 
 export function getEquipmentMeta(item: Item) {

@@ -152,7 +152,7 @@ export function useCompleteStockTakeFlow(
         }),
       );
       const left = rows.length - named.length;
-      if (left > 0) named.push(t("confirm.overCap.more", { count: left }));
+      if (left > 0) named.push(t("confirm.overCap.more", { total: left }));
       return named.join("; ").replace(/\.$/, "");
     };
 

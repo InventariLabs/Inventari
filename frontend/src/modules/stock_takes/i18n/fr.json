@@ -140,8 +140,7 @@
     "overCap": {
       "title": "Quantité comptée bien supérieure au système",
       "row": "{{name}} — compté {{counted}}, système {{system}}",
-      "more_one": "et {{count}} de plus",
-      "more_other": "et {{count}} de plus",
+      "more": "et {{total}} de plus",
       "confirmLabel": "Enregistrer les quantités comptées",
       "message_one": "Une quantité comptée dépasse largement le stock du système : {{rows}}. Enregistrer quand même le nombre compté ?",
       "message_other": "{{count}} quantités comptées dépassent largement le stock du système : {{rows}}. Enregistrer quand même les nombres comptés ?"

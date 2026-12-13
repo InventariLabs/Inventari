@@ -140,8 +140,7 @@
     "overCap": {
       "title": "Se contó mucho más de lo que hay en el sistema",
       "row": "{{name}} — contado {{counted}}, sistema {{system}}",
-      "more_one": "y {{count}} más",
-      "more_other": "y {{count}} más",
+      "more": "y {{total}} más",
       "confirmLabel": "Guardar cantidades contadas",
       "message_one": "Una cantidad contada está muy por encima del stock del sistema: {{rows}}. ¿Guardar igualmente el número contado?",
       "message_other": "{{count}} cantidades contadas están muy por encima del stock del sistema: {{rows}}. ¿Guardar igualmente los números contados?"

@@ -486,14 +486,7 @@
       "storageGb": "Almacenamiento (GB)",
       "os": "Sistema operativo",
       "groupTag": "Etiqueta de grupo / kit",
-      "usefulLifeYears": "Vida útil (años)",
-      "sizeInches": "Tamaño de pantalla (pulgadas)",
-      "resolution": "Resolución",
-      "phoneNumber": "Número de teléfono",
-      "ipAddress": "Dirección IP",
-      "macAddress": "Dirección MAC",
-      "rackPosition": "Posición en rack",
-      "equipmentStatus": "Estado"
+      "usefulLifeYears": "Vida útil (años)"
     },
     "placeholders": {
       "name": "ej. Dell Latitude 5540",
