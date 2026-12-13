@@ -28,10 +28,12 @@ from sqlalchemy import Engine, event
 from sqlalchemy.orm import Session
 
 from app.core.export_hygiene import defuse
+from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
-from app.modules.warehouse.models import Document
+from app.models.user import User
+from app.modules.warehouse.models import Document, DocumentStatus
 from app.modules.warehouse.tests.integration._documents import (
     complete_document,
     confirm_document,
@@ -918,6 +920,112 @@ class TestDocumentRegisterTotals:
         ).json()
         page_net = sum(Decimal(r['total_net']) for r in rows['items'] if r['total_net'])
         assert page_net >= Decimal('30.00')
+
+    def test_summary_splits_receipts_issues_and_other(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        doc_partner: Partner,
+        doc_org: Organization,
+        doc_user: User,
+        db_session: Session,
+    ) -> None:
+        """All types state what came in and what went out apart.
+
+        The flat total still equals the rows under it; the direction split
+        says which side each part belongs to. A write-off leaves stock, so it
+        counts with the issues; a transfer is neither side.
+        """
+        _enable_value_tracking(client, doc_auth_headers)
+        receipt = create_document(
+            client,
+            doc_auth_headers,
+            {
+                'type': 'IN',
+                'partner_id': str(doc_partner.id),
+                'target_location_id': str(doc_target_location.id),
+                'lines': [
+                    {
+                        'product_template_id': str(doc_template.id),
+                        'expected_quantity': 2,
+                        'done_quantity': 2,
+                        'unit_price': '10.00',
+                        'tax_rate': '23.00',
+                    }
+                ],
+            },
+        )
+        confirm_document(client, doc_auth_headers, receipt['id'])
+        complete_document(client, doc_auth_headers, receipt['id'])
+        today = date.today()
+        direct_docs = {
+            'issue': Document(
+                organization_id=doc_org.id,
+                type='OUT',
+                number='OUT/2026/001',
+                status=DocumentStatus.COMPLETED.value,
+                partner_id=doc_partner.id,
+                source_location_id=doc_target_location.id,
+                scheduled_date=today,
+                created_by=doc_user.id,
+                currency='USD',
+                total_net=Decimal('30.00'),
+                total_tax=Decimal('6.90'),
+                total_gross=Decimal('36.90'),
+            ),
+            'write-off': Document(
+                organization_id=doc_org.id,
+                type='SCRAP',
+                number='SCR/2026/001',
+                status=DocumentStatus.COMPLETED.value,
+                source_location_id=doc_target_location.id,
+                scheduled_date=today,
+                created_by=doc_user.id,
+                currency='USD',
+                total_net=Decimal('5.00'),
+                total_tax=Decimal('1.15'),
+                total_gross=Decimal('6.15'),
+            ),
+            'transfer': Document(
+                organization_id=doc_org.id,
+                type='INT',
+                number='INT/2026/001',
+                status=DocumentStatus.COMPLETED.value,
+                source_location_id=doc_target_location.id,
+                target_location_id=doc_target_location.id,
+                scheduled_date=today,
+                created_by=doc_user.id,
+            ),
+        }
+        db_session.add_all(direct_docs.values())
+        db_session.commit()
+
+        data = client.get(_summary_url(today, today), headers=doc_auth_headers).json()
+        summary = data['summary']
+        by_direction = {d['direction']: d for d in summary['totals_by_direction']}
+
+        assert summary['total_net'] == '55.00'
+        assert summary['total_tax'] == '12.65'
+        assert summary['total_gross'] == '67.65'
+        assert by_direction['in']['document_count'] == 1
+        assert by_direction['in']['total_net'] == '20.00'
+        assert by_direction['in']['total_gross'] == '24.60'
+        assert by_direction['out']['document_count'] == 2
+        assert by_direction['out']['total_net'] == '35.00'
+        assert by_direction['out']['total_gross'] == '43.05'
+        assert by_direction['other']['document_count'] == 1
+        assert by_direction['other']['total_net'] is None
+
+        # A chosen type shows one side only.
+        typed = client.get(
+            _summary_url(today, today, type='OUT'), headers=doc_auth_headers
+        ).json()
+        assert [d['direction'] for d in typed['summary']['totals_by_direction']] == [
+            'out'
+        ]
+        assert typed['summary']['total_net'] == '30.00'
 
 
 @pytest.mark.integration

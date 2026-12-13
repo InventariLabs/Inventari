@@ -168,6 +168,11 @@ says what the release does rather than what changed since them.
   refusal names the two steps that make the transfer possible.
 - Sample data no longer gives a person's check-out a location, so the handover
   protocol names the person and keeps the receiving signature.
+- The warehouse register no longer adds receipts and issues into one net, tax
+  and gross figure. When every type is shown, each money card states what came
+  in and what went out — with the write-offs marked in the issues line — and a
+  chosen type keeps its single figure. The three money figures share one
+  colour, so none stands out.
 - The small Net, Tax and Gross labels on the warehouse register's grouped
   cards are dark enough to read on a phone.
 - On a phone: a finishing dialog keeps the box that enables its button on
