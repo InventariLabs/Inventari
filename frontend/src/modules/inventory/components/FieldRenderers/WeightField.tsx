@@ -45,9 +45,8 @@ interface WeightFieldProps {
  * of three places or fewer, so a total here shows three; a Length unit such as
  * a centimetre is unreachable from this field.
  *
- * Until a unit is picked there is no unit to ask, and the total keeps the
- * quantity columns' own scale, the floor every other consumer of a step uses,
- * instead of printing whatever number of decimals the input carried.
+ * Until a unit is picked there is no total: a bare number beside a count says
+ * neither grams nor litres.
  *
  * One ceiling stands above all of this and is not the unit's: the formatter
  * trims to four decimal places before a step is applied at all. No unit in
@@ -75,12 +74,12 @@ export function WeightField({
 
   const perUnit = parseFloat(String(value ?? ""));
   const qty = parseFloat(String(quantity ?? ""));
-  const showTotal = !isNaN(perUnit) && !isNaN(qty) && qty > 1;
 
   // The total is grams for a weight and millilitres for a volume; without the
   // symbol the reader has to guess which, and half the time guesses wrong.
   const weightUom = findUom(uomCategories, weightUomId);
   const weightUomSymbol = unitLabel(t, weightUom?.symbol);
+  const showTotal = !!weightUom && !isNaN(perUnit) && !isNaN(qty) && qty > 1;
   // What to enter and what it adds up to describe the input itself.
   const hintId = useId();
   const totalId = useId();
@@ -140,7 +139,7 @@ export function WeightField({
             total: formatQuantity(
               perUnit * qty,
               weightUomSymbol,
-              weightUom?.rounding ?? QUANTITY_STEP,
+              weightUom.rounding ?? QUANTITY_STEP,
             ),
           })}
         </p>

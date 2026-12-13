@@ -253,9 +253,7 @@ describe("QuickActionSheet", () => {
       />,
     );
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "Remove 1 unit" }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Remove 1 kg" }));
 
     await waitFor(() => {
       expect(itemsApi.consume).toHaveBeenCalledWith(
@@ -294,9 +292,7 @@ describe("QuickActionSheet", () => {
       />,
     );
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "Remove 1 unit" }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Remove 1 kg" }));
     expect(itemsApi.consume).not.toHaveBeenCalled();
 
     const dialog = await screen.findByRole("alertdialog");

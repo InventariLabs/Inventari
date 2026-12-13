@@ -38,7 +38,7 @@ describe("ItemDetailActions", () => {
 
     expect(
       screen.getAllByRole("button").map((b) => b.textContent?.trim()),
-    ).toEqual(["Remove 1 unit", "Add 1 unit", "Move", "Edit", "Delete"]);
+    ).toEqual(["Remove 1", "Add 1", "Move", "Edit", "Delete"]);
   });
 
   it("stands the actions in two even columns on a phone", () => {

@@ -33,7 +33,7 @@
     "change_status": "Alterar status",
     "bulk_archive": "Arquivar selecionados",
     "archive": "Arquivar",
-    "bulk_return": "Devolver selecionados",
+    "bulk_return": "Receber devolução da seleção",
     "edit": "Editar equipamento",
     "bulk_print_labels": "Imprimir etiquetas",
     "select_page": "Selecionar página",
@@ -70,6 +70,8 @@
       "retired_total": "baixados: {{n}}"
     },
     "fleet": {
+      "more_categories_one": "Mais {{count}} categoria não é mostrada aqui",
+      "more_categories_other": "Mais {{count}} categorias não são mostradas aqui",
       "title": "Frota por categoria",
       "link": "Equipamentos",
       "uncategorised": "Sem categoria",
@@ -964,8 +966,8 @@
     "no_status_note_other": "{{count}} equipamentos avaliados não têm estado",
     "not_configured": "Não configurada",
     "depreciation_off_note": "O valor contábil e a depreciação aparecem para equipamentos com data de compra e vida útil",
-    "undepreciated_note_one": "{{count}} equipamento sem data de compra ou vida útil é contado apenas pelo valor de compra",
-    "undepreciated_note_other": "{{count}} equipamentos sem data de compra ou vida útil são contados apenas pelo valor de compra"
+    "undepreciated_note_one": "{{count}} equipamento sem data de compra ou vida útil é contado apenas pelo valor de compra: {{amount}}",
+    "undepreciated_note_other": "{{count}} equipamentos sem data de compra ou vida útil são contados apenas pelo valor de compra: {{amount}}"
   },
   "common": {
     "cancel": "Cancelar",
@@ -993,11 +995,11 @@
     "defaultUsefulLifeYearsDescription": "Período de depreciação usado para categorias sem padrão próprio."
   },
   "bulk_return": {
-    "title_one": "Devolver {{count}} equipamento selecionado?",
-    "title_other": "Devolver {{count}} equipamentos selecionados?",
+    "title_one": "Receber a devolução de {{count}} equipamento selecionado?",
+    "title_other": "Receber a devolução de {{count}} equipamentos selecionados?",
     "condition_label": "Condição dos equipamentos devolvidos",
     "notes_label": "Observações",
-    "submit": "Devolver",
+    "submit": "Receber devolução",
     "none_out": "Nenhum dos equipamentos selecionados está entregue no momento.",
     "only_out_one": "Um dos {{selected}} equipamentos selecionados está na prateleira; a devolução abrange os demais.",
     "only_out_other": "{{count}} dos {{selected}} equipamentos selecionados estão na prateleira; a devolução abrange os demais.",

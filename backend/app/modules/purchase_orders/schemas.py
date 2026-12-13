@@ -288,6 +288,8 @@ class PurchaseOrderTargetSummaryDTO(BaseModel):
     total_value: Decimal | None = None
     currency: str | None = None
     lines_count: int = 0
+    #: What the first lines order, in the order's own sequence.
+    line_names: list[str] = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)
 

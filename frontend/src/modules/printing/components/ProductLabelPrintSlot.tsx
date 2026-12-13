@@ -24,6 +24,7 @@ export default function ProductLabelPrintSlot({
     <>
       <Button
         variant="outline"
+        className="mr-2 mb-2"
         onClick={() => setOpen(true)}
         leftIcon={<Printer size={16} />}
       >

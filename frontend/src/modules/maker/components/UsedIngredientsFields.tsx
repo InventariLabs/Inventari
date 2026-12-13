@@ -1,9 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { Checkbox } from "@/module-sdk";
 import { Input } from "@/components/ui/Input";
-import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
+import { unitLabel } from "@/lib/i18nHelpers";
 import { decimalForInput } from "@/utils/formatters";
 import type { UsedIngredients } from "@/modules/maker/hooks/useUsedIngredients";
+import { quantityText } from "@/modules/maker/lib/quantityText";
 import { parseUsed, type UsedRow } from "@/modules/maker/lib/usedIngredients";
 
 interface UsedIngredientsFieldsProps {
@@ -54,7 +55,7 @@ export function UsedIngredientsFields({
         <ul className="space-y-1 text-sm text-on">
           {used.rows.map((row) => (
             <li key={row.templateId}>
-              {row.name}: {formatQuantityLocalized(t, row.taken, row.unit)}
+              {row.name}: {quantityText(t, row.taken, row.unit)}
             </li>
           ))}
         </ul>
@@ -96,8 +97,8 @@ export function UsedIngredientsFields({
               <li key={row.templateId}>
                 {t("used.warningLine", {
                   name: row.name,
-                  taken: formatQuantityLocalized(t, row.taken, row.unit),
-                  used: formatQuantityLocalized(t, qty, row.unit),
+                  taken: quantityText(t, row.taken, row.unit),
+                  used: quantityText(t, qty, row.unit),
                   change: change(t, row, qty),
                 })}
               </li>
@@ -138,12 +139,12 @@ function UsedCheckbox({ used }: { used: UsedIngredients }) {
 
 /** "+1 kg" or "−0.5 kg": what was typed against what the run takes. */
 function change(
-  t: Parameters<typeof formatQuantityLocalized>[0],
+  t: Parameters<typeof quantityText>[0],
   row: UsedRow,
   qty: number,
 ): string {
   const delta = qty - row.taken;
   const sign = delta > 0 ? "+" : "−";
   const size = Number(Math.abs(delta).toFixed(4));
-  return `${sign}${formatQuantityLocalized(t, size, row.unit)}`;
+  return `${sign}${quantityText(t, size, row.unit)}`;
 }

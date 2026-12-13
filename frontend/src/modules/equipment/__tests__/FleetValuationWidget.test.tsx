@@ -279,6 +279,8 @@ describe("FleetValuationWidget", () => {
       http.get("/api/v1/equipment/valuation", () =>
         HttpResponse.json({
           ...mockFleetValuation,
+          total_book_value: 3000,
+          total_depreciation: 1200,
           asset_count: 7,
           depreciable_count: 5,
         }),
@@ -290,7 +292,9 @@ describe("FleetValuationWidget", () => {
     await waitFor(() => {
       expect(
         screen.getByText(
-          "2 assets without a purchase date or useful life are counted at purchase value only",
+          // 5,000 bought, 3,000 on the books and 1,200 written off: 800 is in
+          // neither, and the note says so.
+          /^2 assets without a purchase date or useful life are counted at purchase value only: \D*800\.00$/,
         ),
       ).toBeInTheDocument();
     });
@@ -354,5 +358,25 @@ describe("FleetValuationWidget", () => {
     expect(screen.getAllByText("Not configured").length).toBeGreaterThanOrEqual(
       2,
     );
+  });
+
+  it("keeps two amounts readable on a phone by moving the count", async () => {
+    server.use(
+      http.get("/api/v1/equipment/valuation", () =>
+        HttpResponse.json(mockFleetValuation),
+      ),
+    );
+
+    render(<FleetValuationWidget />, { wrapper: createWrapper() });
+
+    expect(await screen.findByText("Valued")).toHaveClass(
+      "hidden",
+      "sm:table-cell",
+    );
+    expect(screen.getByText("Valued: 3")).toHaveClass("sm:hidden");
+    // A heading breaks between words only.
+    for (const heading of screen.getAllByRole("columnheader")) {
+      expect(heading).not.toHaveClass("hyphens-auto");
+    }
   });
 });

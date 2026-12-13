@@ -84,3 +84,14 @@ describe("AssignmentsTab — the note written at hand-out", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("AssignmentsTab — the hand-over buttons", () => {
+  it("draws the return with the icon the asset's header uses", async () => {
+    serve({ ...base, holder_name: "Ava Brennan" });
+
+    await screen.findByText("Ava Brennan");
+    expect(
+      screen.getByRole("button", { name: "Return" }).querySelector("svg"),
+    ).toHaveClass("lucide-log-in");
+  });
+});

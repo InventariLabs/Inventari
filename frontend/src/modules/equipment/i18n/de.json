@@ -70,6 +70,8 @@
       "retired_total": "ausgemustert: {{n}}"
     },
     "fleet": {
+      "more_categories_one": "{{count}} weitere Kategorie wird hier nicht angezeigt",
+      "more_categories_other": "{{count}} weitere Kategorien werden hier nicht angezeigt",
       "title": "Flotte nach Kategorie",
       "link": "Geräte",
       "uncategorised": "Ohne Kategorie",
@@ -960,8 +962,8 @@
     "no_status_note_other": "{{count}} bewertete Geräte haben keinen Status",
     "not_configured": "Nicht konfiguriert",
     "depreciation_off_note": "Buchwert und Abschreibung erscheinen für Geräte mit Anschaffungsdatum und Nutzungsdauer",
-    "undepreciated_note_one": "{{count}} Gerät ohne Anschaffungsdatum oder Nutzungsdauer wird nur mit dem Anschaffungswert gezählt",
-    "undepreciated_note_other": "{{count}} Geräte ohne Anschaffungsdatum oder Nutzungsdauer werden nur mit dem Anschaffungswert gezählt"
+    "undepreciated_note_one": "{{count}} Gerät ohne Anschaffungsdatum oder Nutzungsdauer wird nur mit dem Anschaffungswert gezählt: {{amount}}",
+    "undepreciated_note_other": "{{count}} Geräte ohne Anschaffungsdatum oder Nutzungsdauer werden nur mit dem Anschaffungswert gezählt: {{amount}}"
   },
   "common": {
     "cancel": "Abbrechen",
@@ -989,8 +991,8 @@
     "defaultUsefulLifeYearsDescription": "Abschreibungszeitraum für Kategorien ohne eigenen Standardwert."
   },
   "bulk_return": {
-    "title_one": "{{count}} ausgewähltes Gerät zurücknehmen?",
-    "title_other": "{{count}} ausgewählte Geräte zurücknehmen?",
+    "title_one": "{{count}} ausgewähltes Gerät zurückgeben?",
+    "title_other": "{{count}} ausgewählte Geräte zurückgeben?",
     "condition_label": "Zustand der zurückgegebenen Geräte",
     "notes_label": "Notizen",
     "submit": "Zurückgeben",

@@ -5,6 +5,7 @@ import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { isInVirtualPlace } from "@/modules/shared/lib/storageUsage";
 import { isEquipmentRecord } from "@/modules/shared/lib/equipmentRecord";
 import type { Item, StorageLocationSummary } from "@/types";
+import { oneUnitOf } from "../../hooks/useAddOneUnit";
 
 interface ItemActionsSheetProps {
   item: Item;
@@ -56,6 +57,7 @@ export default function ItemActionsSheet({
   canDelete = canWrite,
 }: ItemActionsSheetProps) {
   const { t } = useTranslation(["items", "common", "labels"]);
+  const oneUnit = oneUnitOf(t, item);
   // An asset, or a record a serial number names as one unit, takes no second
   // unit; the row's + is hidden for the same two reasons.
   const noAddedUnit =
@@ -82,7 +84,7 @@ export default function ItemActionsSheet({
                 onConsume(item.id);
               }}
             >
-              {t("items:actions.consume1unit")}
+              {t("items:actions.consume1unit", { amount: oneUnit })}
             </Button>
             {!noAddedUnit && (
               <Button
@@ -94,7 +96,7 @@ export default function ItemActionsSheet({
                   onAddOne(item.id);
                 }}
               >
-                {t("items:actions.addOneUnit")}
+                {t("items:actions.addOneUnit", { amount: oneUnit })}
               </Button>
             )}
             <Button

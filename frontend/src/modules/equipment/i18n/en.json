@@ -70,6 +70,8 @@
       "retired_total": "retired: {{n}}"
     },
     "fleet": {
+      "more_categories_one": "{{count}} more category is not shown here",
+      "more_categories_other": "{{count}} more categories are not shown here",
       "title": "Fleet by category",
       "link": "Assets",
       "uncategorised": "No category",
@@ -960,8 +962,8 @@
     "no_status_note_other": "{{count}} valued assets have no status",
     "not_configured": "Not configured",
     "depreciation_off_note": "Book value and depreciation appear for assets with a purchase date and useful life",
-    "undepreciated_note_one": "{{count}} asset without a purchase date or useful life is counted at purchase value only",
-    "undepreciated_note_other": "{{count}} assets without a purchase date or useful life are counted at purchase value only"
+    "undepreciated_note_one": "{{count}} asset without a purchase date or useful life is counted at purchase value only: {{amount}}",
+    "undepreciated_note_other": "{{count}} assets without a purchase date or useful life are counted at purchase value only: {{amount}}"
   },
   "common": {
     "cancel": "Cancel",

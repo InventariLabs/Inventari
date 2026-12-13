@@ -152,11 +152,11 @@ describe("ItemActionsSheet", () => {
     const props = baseProps();
     render(<ItemActionsSheet item={item} {...props} />);
 
-    await user.click(screen.getByRole("button", { name: /^remove 1 unit$/i }));
+    await user.click(screen.getByRole("button", { name: /^remove 1$/i }));
     expect(props.onConsume).toHaveBeenCalledWith("item-1");
     expect(props.onClose).toHaveBeenCalled();
 
-    await user.click(screen.getByRole("button", { name: /^add 1 unit$/i }));
+    await user.click(screen.getByRole("button", { name: /^add 1$/i }));
     expect(props.onAddOne).toHaveBeenCalledWith("item-1");
   });
 });
@@ -176,7 +176,7 @@ describe("ItemActionsSheet — a used-up record", () => {
     );
 
     expect(
-      screen.queryByRole("button", { name: "Add 1 unit" }),
+      screen.queryByRole("button", { name: "Add 1" }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Move/ })).toBeInTheDocument();
   });
@@ -197,7 +197,7 @@ describe("ItemActionsSheet — a record that cannot take a second unit", () => {
     );
 
     expect(
-      screen.queryByRole("button", { name: "Add 1 unit" }),
+      screen.queryByRole("button", { name: "Add 1" }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Move/ })).toBeInTheDocument();
   });
@@ -211,7 +211,7 @@ describe("ItemActionsSheet — a record that cannot take a second unit", () => {
     );
 
     expect(
-      screen.queryByRole("button", { name: "Add 1 unit" }),
+      screen.queryByRole("button", { name: "Add 1" }),
     ).not.toBeInTheDocument();
   });
 });

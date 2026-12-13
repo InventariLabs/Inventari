@@ -104,6 +104,19 @@ function productFields(
   return [...byKey.values()];
 }
 
+/** Whether any location or category asks its products for this field. */
+function tracksField(
+  key: string,
+  storages: StorageLocationSummary[] | undefined,
+  categories: CategoryDTO[] | undefined,
+): boolean {
+  return [...(storages ?? []), ...(categories ?? [])].some((owner) =>
+    ((owner.field_definitions ?? []) as FieldDefinition[]).some(
+      (f) => f.key === key,
+    ),
+  );
+}
+
 /**
  * The categories that ask for a money or file field. A cell carries neither,
  * so a row of such a category is refused whatever the file holds — said
@@ -197,9 +210,17 @@ export default function ImportModal({ onClose }: Props) {
   // Grocy writes no export: its tile reads Grocy's own database file and
   // reviews it in place of a sheet's columns.
   const grocy = useGrocySource(allCategories);
-  const offered = priceOffered
+  // A freeze date is a field a category or a location asks for. Where none
+  // does, it is offered only for a file that has such a column.
+  const [fileHasFreezeDate, setFileHasFreezeDate] = useState(false);
+  const freezeDateOffered =
+    fileHasFreezeDate || tracksField("freeze_date", storages, categories);
+  const priced = priceOffered
     ? MAPPING_FIELDS
     : MAPPING_FIELDS.filter((f) => f.key !== "purchase_price");
+  const offered = priced.filter(
+    (f) => f.key !== "freeze_date" || freezeDateOffered,
+  );
   // A cell carries no currency: the column says which one its prices are
   // stored in.
   const currency = useOrganizationCurrency();
@@ -266,13 +287,15 @@ export default function ImportModal({ onClose }: Props) {
         grocy.forget();
         return itemsApi.analyzeImport(file);
       }}
-      suggest={(headers) =>
-        suggestMapping(
+      suggest={(headers) => {
+        const mapping = suggestMapping(
           headers,
           ownFields,
-          Object.fromEntries(offered.map((f) => [f.key, t(f.labelKey)])),
-        )
-      }
+          Object.fromEntries(priced.map((f) => [f.key, t(f.labelKey)])),
+        );
+        setFileHasFreezeDate(Boolean(mapping.freeze_date));
+        return mapping;
+      }}
       run={(file, mapping, onProgress) =>
         importMutation.mutateAsync({
           file,
@@ -325,7 +348,9 @@ export default function ImportModal({ onClose }: Props) {
               className="px-2 text-sm text-amber-700 dark:text-amber-400"
             >
               {t("items:import.unsupportedRequiredFields", {
-                categories: unsupported.categories.join(", "),
+                categories: unsupported.categories
+                  .map((name) => t("items:import.quotedName", { name }))
+                  .join(", "),
                 fields: unsupported.fields.join(", "),
               })}
             </p>
