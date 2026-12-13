@@ -8,6 +8,7 @@ import { DateInput } from "@/components/ui/DateInput";
 import { Input } from "@/components/ui/Input";
 import { UnitPriceInput } from "@/modules/shared/components/UnitPrice";
 import { unitLabel } from "@/lib/i18nHelpers";
+import { formatQuantityLocale } from "@/utils/formatters";
 import { ShelfSelect } from "@/modules/warehouse/components/LineTargetPicker";
 import type { PutawayPreviewLine } from "@/modules/warehouse/api/putaway";
 import { PutawayPlanSentence } from "./PutawayPlanSentence";
@@ -160,7 +161,7 @@ export function ReceiveLineRow({
         <td className="whitespace-nowrap px-2 py-2.5 text-xs tabular-nums text-on-secondary">
           <div className="flex min-h-10 items-center">
             {line.ordered !== null
-              ? `${line.ordered} ${unitLabel(t, line.uomSymbol)}`.trim()
+              ? `${formatQuantityLocale(line.ordered)} ${unitLabel(t, line.uomSymbol)}`.trim()
               : "—"}
           </div>
         </td>

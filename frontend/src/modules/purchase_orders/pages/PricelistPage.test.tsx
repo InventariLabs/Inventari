@@ -93,6 +93,17 @@ async function pickSupplier() {
 }
 
 describe("PricelistPage", () => {
+  it("does not tell an account that only reads to edit a price list", async () => {
+    signInWith(["purchase_orders:read"]);
+    mockApi();
+    render(<PageHost />);
+
+    expect(
+      await screen.findByText("Choose a supplier above to see its price list."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/edit its price list/)).toBeNull();
+  });
+
   it("keeps the form's product search out of the comparison card", async () => {
     mockApi();
     render(<PageHost />);

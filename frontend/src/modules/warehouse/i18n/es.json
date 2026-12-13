@@ -195,6 +195,7 @@
     "cancel": "Cancelar",
     "cancelDocument": "Cancelar documento",
     "cancelNeedsManager": "Cancelar un documento confirmado libera el stock que retiene: pide ayuda a alguien que gestione documentos.",
+    "cancelNeedsManagerNothingHeld": "Solo alguien que gestione documentos puede cancelar un documento confirmado: pídele ayuda.",
     "deleteNeedsManager": "Solo la persona que escribió este borrador o quien gestiona los documentos puede eliminarlo; pídeselo si es un error. Mientras no lo apliques, no cambia el stock.",
     "delete": "Eliminar",
     "edit": "Editar",
@@ -743,6 +744,7 @@
     "layoutAuto": "Automático (según el país)",
     "layoutAutoRule": "Las organizaciones en Polonia imprimen el formulario polaco PZ; el resto de países, el diseño estándar. Las palabras y las fechas siguen el idioma de la impresión.",
     "issuerEmpty": "El NIF y la dirección de la organización están vacíos, así que los impresos salen sin bloque de emisor. Complételos en Ajustes → Emisor de documentos.",
+    "issuerEmptyAskAdmin": "El NIF y la dirección de la organización están vacíos, así que los impresos salen sin bloque de emisor. Un administrador puede completarlos en Ajustes → Emisor de documentos.",
     "issuerEmptyLink": "Abrir ajustes"
   },
   "periods": {
@@ -1095,6 +1097,7 @@
     "deleted": "Regla de ubicación eliminada",
     "empty_title": "Aún no hay reglas de almacenamiento",
     "empty_description": "Todavía no se enruta nada automáticamente. Añade una regla y las recepciones irán solas a la ubicación correcta, por producto, categoría o tipo de ubicación.",
+    "empty_description_readonly": "Todavía no se enruta nada automáticamente.",
     "fields": {
       "product_template": "Producto",
       "product_template_short": "Producto",

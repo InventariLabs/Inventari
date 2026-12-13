@@ -103,6 +103,24 @@ function offersPartnerPicker(doc: WarehouseDocument, isDraft: boolean) {
   );
 }
 
+/** A putaway rule can send a delivery elsewhere than the document asked: once
+ *  the receipt is booked, it names where the goods are. */
+function targetPlace(doc: WarehouseDocument): string | null | undefined {
+  const bookedReceipt =
+    doc.status === "COMPLETED" &&
+    (doc.type === "IN" || doc.type === "INTERNAL_IN");
+  const landed = new Set(
+    bookedReceipt
+      ? doc.lines.flatMap((line) =>
+          line.executed_location_id && line.executed_location_name
+            ? [line.executed_location_name]
+            : [],
+        )
+      : [],
+  );
+  return landed.size ? [...landed].join(", ") : doc.target_location_name;
+}
+
 /** An adjustment moves nothing to its place: it corrects what stands there. */
 function targetLabel(
   doc: WarehouseDocument,
@@ -298,6 +316,7 @@ export function DocumentMetadataGrid({
     (doc.partner_snapshot?.name as string | undefined) ??
     partners.find((p) => p.id === doc.partner_id)?.name;
   const pickingPartner = offersPartnerPicker(doc, isDraft);
+  const target = targetPlace(doc);
 
   // The form refused to save without a reason; a card that never showed it
   // asked the question and then hid the answer. Corrections name their
@@ -385,12 +404,12 @@ export function DocumentMetadataGrid({
             <p className="text-on break-words">{doc.source_location_name}</p>
           </div>
         )}
-        {doc.target_location_name && (
+        {target && (
           <div>
             <p className="text-xs text-on-muted mb-0.5">
               {targetLabel(doc, t)}
             </p>
-            <p className="text-on break-words">{doc.target_location_name}</p>
+            <p className="text-on break-words">{target}</p>
           </div>
         )}
         {workflowMoments(doc, t).map((moment) => (

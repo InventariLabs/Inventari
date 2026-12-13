@@ -195,6 +195,7 @@
     "cancel": "Cancel",
     "cancelDocument": "Cancel document",
     "cancelNeedsManager": "Cancelling a confirmed document releases the stock it holds — ask someone who can manage documents.",
+    "cancelNeedsManagerNothingHeld": "Only someone who can manage documents can cancel a confirmed document — ask them.",
     "deleteNeedsManager": "Only the person who wrote this draft or someone who manages documents can delete it — ask them if it is a mistake. Until you apply it, it changes no stock.",
     "delete": "Delete",
     "edit": "Edit",
@@ -743,6 +744,7 @@
     "layoutAuto": "Automatic (follows the country)",
     "layoutAutoRule": "Organizations in Poland print the Polish PZ form; every other country prints the standard layout. Words and dates follow the language of the printout.",
     "issuerEmpty": "Your organization's tax ID and address are empty, so printouts go out without an issuer block. Fill them in under Settings → Document issuer.",
+    "issuerEmptyAskAdmin": "Your organization's tax ID and address are empty, so printouts go out without an issuer block. An administrator can fill them in under Settings → Document issuer.",
     "issuerEmptyLink": "Open settings"
   },
   "periods": {
@@ -1095,6 +1097,7 @@
     "deleted": "Putaway rule removed",
     "empty_title": "No putaway rules yet",
     "empty_description": "Nothing is routed automatically yet. Add a rule and received goods will go to the right location by themselves — by product, category, or location type.",
+    "empty_description_readonly": "Nothing is routed automatically yet.",
     "fields": {
       "product_template": "Product",
       "product_template_short": "Product",

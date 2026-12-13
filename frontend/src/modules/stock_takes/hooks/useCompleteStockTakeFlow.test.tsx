@@ -168,6 +168,24 @@ describe("useCompleteStockTakeFlow", () => {
   });
 
   // Found on another location, a unit agrees in number and still moves.
+  it("asks calmly when no count differs from the system", async () => {
+    const { result } = renderHook(
+      () => useCompleteStockTakeFlow("1", lines, confirm),
+      { wrapper },
+    );
+
+    await act(async () => {
+      await result.current.handleComplete();
+    });
+
+    await waitFor(() => expect(asked.length).toBe(1));
+    expect(asked[0]).toMatchObject({ variant: "default" });
+    expect(asked[0].message).toContain(
+      "No counted number differs from the system, so completing changes no stock.",
+    );
+    expect(asked[0].message).not.toContain("overwrites");
+  });
+
   it("counts a unit found away from its record among the changes", async () => {
     const moved = [
       { ...lines[0], expected_location_id: "shelf-1" },

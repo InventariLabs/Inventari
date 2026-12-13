@@ -195,6 +195,7 @@
     "cancel": "Annuler",
     "cancelDocument": "Annuler le document",
     "cancelNeedsManager": "Annuler un document confirmé libère le stock qu’il retient — demandez à quelqu’un qui gère les documents.",
+    "cancelNeedsManagerNothingHeld": "Seule une personne qui gère les documents peut annuler un document confirmé : adressez-vous à elle.",
     "deleteNeedsManager": "Seule la personne qui a écrit ce brouillon ou une personne qui gère les documents peut le supprimer — demandez-leur s'il s'agit d'une erreur. Tant que vous ne l'appliquez pas, il ne change pas le stock.",
     "delete": "Supprimer",
     "edit": "Modifier",
@@ -743,6 +744,7 @@
     "layoutAuto": "Automatique (selon le pays)",
     "layoutAutoRule": "Les organisations en Pologne impriment le formulaire polonais PZ, tous les autres pays la mise en page standard. Les mots et les dates suivent la langue de l'impression.",
     "issuerEmpty": "Le numéro fiscal et l'adresse de l'organisation sont vides : les impressions sortent sans bloc émetteur. Renseignez-les dans Paramètres → Émetteur des documents.",
+    "issuerEmptyAskAdmin": "Le numéro fiscal et l'adresse de l'organisation sont vides : les impressions sortent sans bloc émetteur. Un administrateur peut les renseigner dans Paramètres → Émetteur des documents.",
     "issuerEmptyLink": "Ouvrir les paramètres"
   },
   "periods": {
@@ -1095,6 +1097,7 @@
     "deleted": "Règle de rangement supprimée",
     "empty_title": "Aucune règle de stockage",
     "empty_description": "Rien n'est encore acheminé automatiquement. Ajoutez une règle et les réceptions rejoindront d'elles-mêmes le bon emplacement — par produit, catégorie ou type d'emplacement.",
+    "empty_description_readonly": "Rien n'est encore acheminé automatiquement.",
     "fields": {
       "product_template": "Produit",
       "product_template_short": "Produit",

@@ -190,7 +190,7 @@ describe("ReorderRuleFormModal validation", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Safety stock kept in reserve; stock never falls below this.",
+        "Stock you want to keep in hand: an alert appears when available stock falls below it.",
       ),
     ).toBeInTheDocument();
   });

@@ -262,6 +262,7 @@
           {% if line.barcode %}<br/><span style="color:#555;font-size:9pt;font-weight:500;">EAN: {{ line.barcode }}</span>{% endif %}
           {% if line.batch_number %}<br/><span style="color:#888;font-size:8pt">{{ labels.batch }}: {{ line.batch_number }}</span>{% endif %}
           {% if line.expiry_date %}<br/><span style="color:#888;font-size:8pt">{{ labels.expiry }}: {{ line.expiry_date }}</span>{% endif %}
+          {% if line.held_quantity %}<br/><span style="color:#111;font-size:8pt;font-weight:600">{{ labels.held }}: {{ line.held_quantity | format_qty }}{% if line.uom %}&nbsp;{{ line.uom.symbol | unit_label }}{% endif %}</span>{% endif %}
         </td>
         {% if is_correction %}
         {% set qty_val = line.expected_quantity | format_qty %}

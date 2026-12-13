@@ -209,6 +209,25 @@ describe("PutawayRulesPage server error surfacing", () => {
   });
 });
 
+describe("PutawayRulesPage with no rules", () => {
+  it("does not tell an account that only reads to add one", async () => {
+    signInWith(["warehouse:read"]);
+    putawayRulesFixture.data = [];
+    server.use(
+      http.get("/api/v1/locations", () =>
+        HttpResponse.json(onePage([{ id: "loc-1", name: "Shelf" }])),
+      ),
+    );
+
+    await renderWithHeader(<PutawayRulesPage />);
+
+    expect(
+      await screen.findByText("Nothing is routed automatically yet."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Add a rule/)).toBeNull();
+  });
+});
+
 describe("PutawayRulesPage — inactive target mark", () => {
   it("marks a rule whose target can no longer take goods", async () => {
     putawayRulesFixture.data = [

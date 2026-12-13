@@ -527,6 +527,23 @@ describe("numbers typed on the sheet", () => {
     );
   });
 
+  it("opens an order's and a pasted row's figures as the reader writes them", async () => {
+    await i18n.changeLanguage("pl");
+    const open = { ...orderLine, outstanding: "12.5", taxRate: "23.00" };
+
+    const fromOrder = lineFromOrderLine(open);
+    expect(fromOrder).toMatchObject({ quantity: "12,5", taxRate: "23" });
+    const [pastedRow] = withImportedLines(
+      [],
+      [pasted({ quantity: "2.500", tax_rate: "8.50" })],
+    ).lines;
+    expect(pastedRow).toMatchObject({ quantity: "2,5", taxRate: "8,5" });
+    expect(sent(fromOrder)).toMatchObject({
+      expected_quantity: "12.5",
+      tax_rate: "23",
+    });
+  });
+
   it("leaves the comma that separates thousands alone", () => {
     // In English "1,250" is a thousand and more: read as 1.25 it would post a
     // wrong price without a word, so it goes as typed and the server refuses.

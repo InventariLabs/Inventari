@@ -25,6 +25,12 @@ vi.mock("@/modules/settings/hooks/useOrganization", () => ({
   useOrganization: () => ({ data: org.data }),
 }));
 
+const account = vi.hoisted(() => ({ admin: true }));
+
+vi.mock("@/hooks/useHasPermission", () => ({
+  useHasPermission: () => account.admin,
+}));
+
 const templates = vi.hoisted(() => ({ failed: false }));
 
 vi.mock("@/modules/shared/hooks/useDocumentTemplates", () => ({
@@ -83,6 +89,22 @@ describe("PrintLayoutSelector — the choice says what it reaches", () => {
         "/settings",
       );
     } finally {
+      org.data = { tax_id: "PL1234567890", address: { street: "Prosta 1" } };
+    }
+  });
+
+  it("sends nobody but an administrator to fill in the issuer", () => {
+    org.data = { tax_id: null, address: null };
+    account.admin = false;
+    try {
+      render(<PrintLayoutSelector />);
+
+      expect(screen.getByRole("status")).toHaveTextContent(
+        /an administrator can fill them in/i,
+      );
+      expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    } finally {
+      account.admin = true;
       org.data = { tax_id: "PL1234567890", address: { street: "Prosta 1" } };
     }
   });

@@ -93,7 +93,7 @@
     "addPartner": "Dodaj partnera"
   },
   "confirmDeactivateTitle": "Dezaktywuj partnera",
-  "confirmDeactivate": "Dezaktywować tego partnera? Nie będzie domyślnie widoczny w filtrach.",
+  "confirmDeactivate": "Dezaktywować partnera „{{name}}”? Nie będzie domyślnie widoczny w filtrach.",
   "status": {
     "inactive": "Nieaktywny"
   },

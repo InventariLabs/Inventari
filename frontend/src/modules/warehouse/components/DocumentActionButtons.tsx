@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/Button";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import {
+  cancelReleasesStock,
   UNDOABLE_DOCUMENT_TYPES,
   undoLabelKey,
 } from "@/modules/warehouse/types";
@@ -277,8 +278,15 @@ export function managerOnlyNoteKey(
   if (isCorrection && docStatus === "DRAFT" && !canDeleteDraft)
     return "warehouse:actions.deleteNeedsManager";
   if (cancelOffersItself(isCorrection, docStatus === "CONFIRMED", docStatus))
-    return "warehouse:actions.cancelNeedsManager";
+    return cancelNeedsManagerKey(docType, docStatus);
   return null;
+}
+
+/** Only a document that holds stock has any to give back by cancelling. */
+function cancelNeedsManagerKey(docType: string, docStatus: string) {
+  return cancelReleasesStock(docType, docStatus)
+    ? "warehouse:actions.cancelNeedsManager"
+    : "warehouse:actions.cancelNeedsManagerNothingHeld";
 }
 
 interface DocumentActionButtonsProps {
@@ -513,7 +521,7 @@ export function DocumentActionButtons({
             // Not a right this role holds, and saying so beats saying
             // nothing: the person reading this is the one holding the
             // stuck document.
-            <span title={t("warehouse:actions.cancelNeedsManager")}>
+            <span title={t(cancelNeedsManagerKey(docType, docStatus))}>
               <Button
                 variant="outline"
                 size="sm"

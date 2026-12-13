@@ -104,7 +104,9 @@ export function useCompleteStockTakeFlow(
     // "require full count" set refuses to close over exactly those rows,
     // with nothing on the screen explaining which ones.
     const message = [
-      t("confirm.complete.message", { count: adjustments }),
+      adjustments > 0
+        ? t("confirm.complete.message", { count: adjustments })
+        : t("confirm.complete.noDifference"),
       unsavedSentence,
     ]
       .filter(Boolean)
@@ -113,7 +115,10 @@ export function useCompleteStockTakeFlow(
     const proceed = await confirm({
       title: t("confirm.complete.title"),
       message,
-      variant: "danger",
+      // Red asks for a second look at what is overwritten or thrown away;
+      // a count that agrees with the system and has nothing unsaved does
+      // neither.
+      variant: adjustments > 0 || unsavedCount > 0 ? "danger" : "default",
       confirmLabel: t("confirm.complete.confirmLabel"),
     });
     if (!proceed) return;

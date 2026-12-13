@@ -195,6 +195,7 @@
     "cancel": "Cancelar",
     "cancelDocument": "Cancelar documento",
     "cancelNeedsManager": "Cancelar um documento confirmado libera o estoque que ele reserva — peça a alguém que possa gerenciar documentos.",
+    "cancelNeedsManagerNothingHeld": "Só quem pode gerenciar documentos pode cancelar um documento confirmado — peça a essa pessoa.",
     "deleteNeedsManager": "Apenas quem escreveu este rascunho ou quem gere os documentos o pode eliminar — peça-lhes se for um erro. Enquanto não o aplicar, não altera o stock.",
     "delete": "Excluir",
     "edit": "Editar",
@@ -743,6 +744,7 @@
     "layoutAuto": "Automático (segue o país)",
     "layoutAutoRule": "Organizações na Polônia imprimem o formulário PZ polonês; qualquer outro país imprime o layout padrão. Palavras e datas seguem o idioma da impressão.",
     "issuerEmpty": "O CNPJ/CPF e o endereço da sua organização estão vazios, então as impressões saem sem o bloco do emitente. Preencha-os em Configurações → Emitente do documento.",
+    "issuerEmptyAskAdmin": "O CNPJ/CPF e o endereço da sua organização estão vazios, então as impressões saem sem o bloco do emitente. Um administrador pode preenchê-los em Configurações → Emitente do documento.",
     "issuerEmptyLink": "Abrir configurações"
   },
   "periods": {
@@ -1095,6 +1097,7 @@
     "deleted": "Regra de armazenagem removida",
     "empty_title": "Nenhuma regra de armazenagem ainda",
     "empty_description": "Nada é encaminhado automaticamente ainda. Adicione uma regra e as mercadorias recebidas irão sozinhas para o local certo — por produto, categoria ou tipo de local.",
+    "empty_description_readonly": "Nada é encaminhado automaticamente ainda.",
     "fields": {
       "product_template": "Produto",
       "product_template_short": "Produto",

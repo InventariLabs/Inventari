@@ -217,7 +217,11 @@ export default function PutawayRulesPage() {
             {/* No inline fallback: the catalogs carry the sentence, and a
                 fallback copy is a second sentence to keep truthful — the
                 old one promised automation over an empty state. */}
-            {t("putaway.empty_description")}
+            {t(
+              canWrite
+                ? "putaway.empty_description"
+                : "putaway.empty_description_readonly",
+            )}
           </p>
           {canWrite && (
             <Button

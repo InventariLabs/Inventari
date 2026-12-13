@@ -166,66 +166,75 @@ export default function WmsPickingActive({
         />
       )}
 
-      {(nextLine || awaitingDestination) && (
-        <WmsPickStep
-          session={session}
-          line={nextLine ?? null}
-          awaitingDestination={awaitingDestination}
-          showDocument={isMultiDocument}
-          scanField={
-            <Input
-              ref={barcodeRef}
-              type="text"
-              aria-label={t(
-                nextLine ? "picking.scan_prompt" : "picking.destination_prompt",
+      {/* The step and the lines scroll as one: an open camera is taller than
+          what a phone leaves between the title and the footer, and the footer
+          stays on screen. */}
+      <div className="flex-1 min-h-0 overflow-y-auto">
+        {(nextLine || awaitingDestination) && (
+          <WmsPickStep
+            session={session}
+            line={nextLine ?? null}
+            awaitingDestination={awaitingDestination}
+            showDocument={isMultiDocument}
+            scanField={
+              <Input
+                ref={barcodeRef}
+                type="text"
+                aria-label={t(
+                  nextLine
+                    ? "picking.scan_prompt"
+                    : "picking.destination_prompt",
+                )}
+                placeholder={t(
+                  nextLine
+                    ? "picking.scan_prompt"
+                    : "picking.destination_prompt",
+                )}
+                className="w-full rounded-xl border border-border bg-surface-card px-3 py-2 text-sm placeholder:text-on-muted focus:outline-none focus:ring-2 focus:ring-primary-500"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") submitScan();
+                }}
+                data-scanner-input=""
+                data-scanner-whole=""
+                autoFocus
+              />
+            }
+            refusal={refusal ?? null}
+            lotRef={lotRef}
+            quantity={quantity.value}
+            onQuantityChange={quantity.set}
+            onScan={submitScan}
+            camera={camera}
+            cameraOpen={cameraOpen}
+            onCloseCamera={closeCamera}
+          />
+        )}
+
+        <div>
+          {/* Skipped lines stay: hidden, they could not be taken back. */}
+          {lines.map((ln) => (
+            <WmsPickLineRow
+              key={ln.id}
+              line={ln}
+              showDocument={isMultiDocument}
+              shelfState={shelfConfirmationState(
+                session,
+                ln.location_code ? ln.location_id : null,
               )}
-              placeholder={t(
-                nextLine ? "picking.scan_prompt" : "picking.destination_prompt",
-              )}
-              className="w-full rounded-xl border border-border bg-surface-card px-3 py-2 text-sm placeholder:text-on-muted focus:outline-none focus:ring-2 focus:ring-primary-500"
-              onKeyDown={(e) => {
-                if (e.key === "Enter") submitScan();
-              }}
-              data-scanner-input=""
-              data-scanner-whole=""
-              autoFocus
+              onFullPick={onFullPick}
+              onUndo={onUndoLine}
+              onShortPick={onShortPick}
+              onSkip={onSkipLine}
             />
-          }
-          refusal={refusal ?? null}
-          lotRef={lotRef}
-          quantity={quantity.value}
-          onQuantityChange={quantity.set}
-          onScan={submitScan}
-          camera={camera}
-          cameraOpen={cameraOpen}
-          onCloseCamera={closeCamera}
-        />
-      )}
+          ))}
+        </div>
+      </div>
 
       {error && (
         <div className="px-4 py-2 bg-red-50 text-sm text-red-600 shrink-0">
           {error}
         </div>
       )}
-
-      <div className="flex-1 overflow-y-auto">
-        {/* Skipped lines stay: hidden, they could not be taken back. */}
-        {lines.map((ln) => (
-          <WmsPickLineRow
-            key={ln.id}
-            line={ln}
-            showDocument={isMultiDocument}
-            shelfState={shelfConfirmationState(
-              session,
-              ln.location_code ? ln.location_id : null,
-            )}
-            onFullPick={onFullPick}
-            onUndo={onUndoLine}
-            onShortPick={onShortPick}
-            onSkip={onSkipLine}
-          />
-        ))}
-      </div>
 
       <SheetFooter>
         <SheetActions>
