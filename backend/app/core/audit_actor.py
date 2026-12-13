@@ -35,12 +35,17 @@ ACTOR_TYPE_API_KEY = 'api_key'
 _actor: ContextVar[dict[str, str] | None] = ContextVar('audit_actor', default=None)
 
 
-def set_api_key_actor(key_prefix: str) -> None:
+def set_api_key_actor(key_prefix: str, key_name: str = '') -> None:
     """Record that the request in flight authenticated with an API key.
 
-    Called once, where the key is resolved and its prefix is in hand.
+    Called once, where the key is resolved and its prefix and name are in hand.
+    The name is copied into the entry, so it reads there after the key is
+    revoked and has left the list of keys.
     """
-    _actor.set({'type': ACTOR_TYPE_API_KEY, 'key_prefix': key_prefix})
+    actor = {'type': ACTOR_TYPE_API_KEY, 'key_prefix': key_prefix}
+    if key_name:
+        actor['key_name'] = key_name
+    _actor.set(actor)
 
 
 def current_actor() -> dict[str, str] | None:

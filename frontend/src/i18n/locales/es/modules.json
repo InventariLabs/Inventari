@@ -101,7 +101,7 @@
     }
   },
   "config": {
-    "connectionsDescription": "Conjunto de conexiones LLM compartidas por todos los módulos. Asigne una a cada propósito abajo.",
+    "connectionsDescription": "Conexiones de IA que pueden usar todos los módulos. Asigne una a cada propósito abajo.",
     "addConnection": "Añadir conexión",
     "editConnection": "Editar conexión",
     "editConnectionNamed": "Editar conexión {{name}}",
@@ -112,7 +112,7 @@
     "cancel": "Cancelar",
     "save": "Guardar",
     "saving": "Guardando…",
-    "formDescription": "Configure un endpoint LLM. El conjunto se comparte entre todas las funciones de IA.",
+    "formDescription": "Indique dónde funciona el modelo de IA y cómo conectarse. Todas las funciones de IA pueden usar esta conexión.",
     "fieldName": "Nombre",
     "fieldNamePlaceholder": "p. ej. Modelo principal",
     "fieldProvider": "Proveedor",
