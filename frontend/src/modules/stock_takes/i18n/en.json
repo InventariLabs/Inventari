@@ -70,7 +70,7 @@
     "creating": "Creating…",
     "blindMode": "Blind mode (hide expected quantities)",
     "toleranceLabel": "Tolerance (% of the expected quantity, optional)",
-    "tolerancePlaceholder": "e.g. 2.0 to ignore differences up to 2%",
+    "tolerancePlaceholder": "e.g. 2 to ignore differences up to 2%",
     "requireFullCount": "Require full count (block completion until all items counted)"
   },
   "validation": {

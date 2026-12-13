@@ -70,7 +70,7 @@
     "creating": "Creando…",
     "blindMode": "Modo ciego (ocultar cantidades esperadas)",
     "toleranceLabel": "Tolerancia (% de la cantidad esperada, opcional)",
-    "tolerancePlaceholder": "ej. 2,0 para ignorar diferencias de hasta 2 %",
+    "tolerancePlaceholder": "ej. 2 para ignorar diferencias de hasta 2 %",
     "requireFullCount": "Requiere conteo completo (bloquea la finalización hasta contar todos los artículos)"
   },
   "validation": {
