@@ -29,6 +29,7 @@ const mocks = vi.hoisted(() => ({
   addToShoppingList: vi.fn(),
   consume: vi.fn(),
   addQuantity: vi.fn(),
+  lookupProduct: vi.fn(),
 }));
 
 vi.mock("react-router-dom", async (importOriginal) => {
@@ -47,6 +48,10 @@ vi.mock("@/contexts/ModulesContext", () => ({
 
 vi.mock("@/lib/api/labels", () => ({
   labelsApi: { scan: vi.fn() },
+}));
+
+vi.mock("@/modules/shared/lib/productLookup", () => ({
+  lookupProductByBarcode: mocks.lookupProduct,
 }));
 
 vi.mock("@/hooks/useScanCamera", () => ({
@@ -94,13 +99,24 @@ vi.mock("../components/ScanCameraView", () => ({
     onToggleTorch: () => void;
     onClearStorageContext: () => void;
     onManualCode: (code: string) => void;
-    lookupFailure?: { code: string; message: string } | null;
+    lookupFailure?: {
+      code: string;
+      message: string;
+      onSearch?: () => void;
+      onAdd?: () => void;
+    } | null;
     onDismissLookupFailure: () => void;
   }) => (
     <div>
       {props.lookupFailure && (
         <div role="alert">
           {props.lookupFailure.code}: {props.lookupFailure.message}
+          {props.lookupFailure.onAdd && (
+            <button onClick={props.lookupFailure.onAdd}>add product</button>
+          )}
+          {props.lookupFailure.onSearch && (
+            <button onClick={props.lookupFailure.onSearch}>search code</button>
+          )}
           <button onClick={props.onDismissLookupFailure}>dismiss</button>
         </div>
       )}
@@ -115,11 +131,13 @@ vi.mock("../components/ScanCameraView", () => ({
 vi.mock("@/modules/inventory/components/QuickAddModal", () => ({
   default: (props: {
     labelCode: string;
+    initialData?: { name?: string };
     onClose: () => void;
     onSuccess: () => void;
   }) => (
     <div role="dialog" aria-label="quick add">
       <span>label {props.labelCode}</span>
+      {props.initialData?.name && <span>name {props.initialData.name}</span>}
       <button onClick={props.onClose}>close quick add</button>
       <button onClick={props.onSuccess}>save quick add</button>
     </div>
@@ -180,6 +198,21 @@ function scanAnswers(view: Partial<LabelScanView>) {
     label_code: "LBL-1",
     ...view,
   } as unknown as LabelScanView);
+}
+
+/** A scan the API answers as "nothing matched this code". */
+function scanRefusesUnrecognized() {
+  vi.mocked(labelsApi.scan).mockRejectedValueOnce(
+    new AxiosError("refused", "404", undefined, undefined, {
+      status: 404,
+      statusText: "",
+      data: {
+        detail: { code: "SCAN_UNRECOGNIZED", message: "Nothing matches" },
+      },
+      headers: {},
+      config: {} as never,
+    }),
+  );
 }
 
 // `entries` with a second entry puts the scanner mid-history, as a reader who
@@ -269,6 +302,94 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
 
     await user.click(screen.getByRole("button", { name: "dismiss" }));
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("offers to add an unknown product, with the search beside it, and opens the form on what the catalogue knows", async () => {
+    scanRefusesUnrecognized();
+    mocks.lookupProduct.mockResolvedValue({
+      product_template_id: "template-1",
+      name: "Basmati rice",
+      brand: "Farm",
+      barcode: null,
+      sku: null,
+      uom_id: null,
+      uom_symbol: null,
+      image_url: null,
+      description: null,
+      weight_value: null,
+      source: "local",
+    });
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "type code" }));
+
+    const add = await screen.findByRole("button", { name: "add product" });
+    expect(
+      screen.getByRole("button", { name: "search code" }),
+    ).toBeInTheDocument();
+
+    await user.click(add);
+
+    expect(
+      await screen.findByRole("dialog", { name: "quick add" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("label LBL-1")).toBeInTheDocument();
+    expect(screen.getByText("name Basmati rice")).toBeInTheDocument();
+    expect(mocks.lookupProduct).toHaveBeenCalledWith("LBL-1");
+  });
+
+  it.each([
+    ["knows nothing", null],
+    ["fails", new Error("network")],
+  ])(
+    "still opens the form with the code alone when the lookup %s",
+    async (_case, answer) => {
+      scanRefusesUnrecognized();
+      if (answer === null) {
+        mocks.lookupProduct.mockResolvedValue(null);
+      } else {
+        mocks.lookupProduct.mockRejectedValue(answer);
+      }
+      const user = userEvent.setup();
+      renderPage();
+
+      await user.click(screen.getByRole("button", { name: "type code" }));
+      await user.click(
+        await screen.findByRole("button", { name: "add product" }),
+      );
+
+      expect(
+        await screen.findByRole("dialog", { name: "quick add" }),
+      ).toBeInTheDocument();
+      expect(screen.getByText("label LBL-1")).toBeInTheDocument();
+      expect(screen.queryByText(/^name /)).toBeNull();
+    },
+  );
+
+  it("offers add only to a reader who may create products", async () => {
+    scanRefusesUnrecognized();
+    const user = userEvent.setup();
+    const writer = renderPage();
+
+    await user.click(screen.getByRole("button", { name: "type code" }));
+    expect(
+      await screen.findByRole("button", { name: "add product" }),
+    ).toBeInTheDocument();
+    writer.unmount();
+
+    signOut();
+    signInWith(["items:read"]);
+    scanRefusesUnrecognized();
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "type code" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("LBL-1");
+    expect(screen.queryByRole("button", { name: "add product" })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "search code" }),
+    ).toBeInTheDocument();
   });
 
   it("reuses an archived label for a new record, and closes back to the camera", async () => {

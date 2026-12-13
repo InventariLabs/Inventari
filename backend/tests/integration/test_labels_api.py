@@ -524,6 +524,57 @@ class TestLabelsAPI:
             response.json()['id']
         ]
 
+    @pytest.mark.parametrize('code', ['BRGX2026123', 'UNK-2026'])
+    async def test_a_code_no_label_owns_is_saved_as_the_products_barcode(
+        self,
+        real_async_client,
+        real_async_db_session,
+        lbl_user,
+        lbl_org,
+        lbl_storage_location,
+        code: str,
+    ):
+        """A code that matched no label is still a product's code.
+
+        The scanner accepts a SKU or an alphanumeric barcode — even one shaped
+        like a label — so the form it offers for an unknown one has to be able
+        to save that code. The product wears it, and scanning it again answers
+        with the record just made instead of "nothing matched" a second time.
+        """
+        from sqlalchemy import select
+
+        from app.models.product_template import ProductTemplate
+
+        response = await real_async_client.post(
+            f'/api/v1/labels/scan/{code}/assign',
+            headers=auth_headers_for(lbl_user),
+            json={
+                'name': 'Bearing 6204',
+                'location_id': str(lbl_storage_location.id),
+                'quantity': 1,
+            },
+        )
+        assert response.status_code == status.HTTP_200_OK, response.text
+
+        template = (
+            await real_async_db_session.scalars(
+                select(ProductTemplate).where(
+                    ProductTemplate.organization_id == lbl_org.id,
+                    ProductTemplate.barcode == code,
+                )
+            )
+        ).first()
+        assert template is not None
+
+        rescan = await real_async_client.get(
+            f'/api/v1/labels/scan/{code}', headers=auth_headers_for(lbl_user)
+        )
+        assert rescan.status_code == status.HTTP_200_OK, rescan.text
+        assert rescan.json()['status'] == 'product_stock'
+        assert [i['id'] for i in rescan.json()['stock_summary']['items']] == [
+            response.json()['id']
+        ]
+
     async def test_assign_label_with_uom_eager_loaded(
         self,
         real_async_client,

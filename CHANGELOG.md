@@ -47,6 +47,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Scanning: a product code nothing recognizes now offers to add the product,
+  with the code saved as its barcode and the name the catalogue knows already
+  filled in; searching for the code stays beside it. The public demo's banner
+  also invites visitors to scan an ordinary product barcode with a phone.
 - Products: totals under the product list keep their grams and millilitres
   (5.17 kg, not 5.2 kg); the *Low* badge no longer pushes a quantity out of
   its column; the archived product's page names it; *Recently visited* says

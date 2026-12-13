@@ -486,7 +486,8 @@ class BarcodeScanProvider:
             if template is None:
                 # Digits are a package barcode nobody has registered yet: add
                 # the product. Any other text is no evidence of a product at
-                # all, so it stays unrecognized and the screen offers a search.
+                # all, so it stays unrecognized and the screen offers to add
+                # it, with a search beside that offer.
                 if not _DIGITS_BARCODE.match(code):
                     return None
                 return LabelScanResponse(

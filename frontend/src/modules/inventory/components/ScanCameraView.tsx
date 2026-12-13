@@ -44,6 +44,8 @@ export interface LookupFailure {
   message: string;
   /** Where the typed code can be searched for, when nothing recognized it. */
   onSearch?: () => void;
+  /** Adding the product for a code nothing recognized, when the reader may. */
+  onAdd?: () => void;
 }
 
 /**
@@ -185,7 +187,7 @@ export default function ScanCameraView({
   lookupFailure,
   onDismissLookupFailure,
 }: ScanCameraViewProps) {
-  const { t: tScan } = useTranslation(["scan", "common"]);
+  const { t: tScan } = useTranslation(["scan", "common", "items"]);
   const hasTorch = useTorchAvailable();
   // A hardware scanner's code takes the camera's path, from any state.
   useScannerInput((code) => onManualCode?.(code), {
@@ -366,8 +368,17 @@ export default function ScanCameraView({
           </p>
           <p className="text-sm text-on-secondary">{lookupFailure.message}</p>
           <div className="flex flex-wrap gap-2">
+            {lookupFailure.onAdd && (
+              <Button size="sm" onClick={lookupFailure.onAdd}>
+                {tScan("items:addProduct")}
+              </Button>
+            )}
             {lookupFailure.onSearch && (
-              <Button size="sm" onClick={lookupFailure.onSearch}>
+              <Button
+                size="sm"
+                variant={lookupFailure.onAdd ? "outline" : "primary"}
+                onClick={lookupFailure.onSearch}
+              >
                 {tScan("searchForCode")}
               </Button>
             )}

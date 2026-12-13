@@ -17,20 +17,35 @@ export function scanLookupError(
 }
 
 /**
- * Why a scan failed, as the scan page keeps it on screen, with the search as
- * the way on when nothing recognized the code. `t` is any translator; the keys
- * name their namespace.
+ * Why a scan failed, as the scan page keeps it on screen: the way on when
+ * nothing recognized the code — adding it as a new product, with the search
+ * beside it as the second choice. `t` is any translator; the keys name their
+ * namespace. `onAdd` is left out for a reader who may not create products.
  */
 export function scanFailure(
   error: unknown,
   code: string,
   t: TFunction,
   navigate: (to: string) => void,
-): { code: string; message: string; onSearch?: () => void } {
+  onAdd?: () => void,
+): {
+  code: string;
+  message: string;
+  onSearch?: () => void;
+  onAdd?: () => void;
+} {
+  const search = searchActionFor(
+    error,
+    code,
+    t("scan:searchForCode"),
+    navigate,
+  );
   return {
     code,
     message: scanLookupError(error, t("scan:errorScanning"), t),
-    onSearch: searchActionFor(error, code, t("scan:searchForCode"), navigate)
-      ?.onClick,
+    onSearch: search?.onClick,
+    // Only "nothing recognized this code" can be answered by making the
+    // product; a refused or failed lookup offers no such claim.
+    onAdd: search ? onAdd : undefined,
   };
 }

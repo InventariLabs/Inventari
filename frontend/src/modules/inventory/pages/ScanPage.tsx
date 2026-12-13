@@ -30,6 +30,8 @@ import { useEnabledModulesOptional } from "@/contexts/ModulesContext";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { documentScanTarget } from "@/lib/scan/scanSubject";
 import { scanFailure } from "@/lib/scan/toastScanError";
+import { lookupProductByBarcode } from "@/modules/shared/lib/productLookup";
+import type { ProductTemplateLookupResult } from "@/modules/shared/lib/productLookup";
 import type { TFunction } from "i18next";
 
 /** What a reader who may not create products is told about a scan that would
@@ -45,6 +47,27 @@ function readOnlyScanRefusal(
         product: data.message_params?.product,
       })
     : tCommon("common:access.readOnly");
+}
+
+/**
+ * What a code the catalogue knows, from a lookup that answered, looks like on
+ * the quick-add form. The code itself is the product's barcode; the name is
+ * what the reader checks before saving, and the rest is filled in when the
+ * lookup carried it.
+ */
+function prefillFromLookup(
+  match: ProductTemplateLookupResult,
+  code: string,
+): Partial<ItemFormData> {
+  return {
+    name: match.name,
+    brand: match.brand ?? "",
+    description: match.description ?? "",
+    image_url: match.image_url ?? undefined,
+    uom_id: match.uom_id ?? undefined,
+    sku: match.sku ?? "",
+    barcode: code,
+  };
 }
 
 /**
@@ -94,6 +117,13 @@ export default function ScanPage() {
     null,
   );
   const [showQuickAdd, setShowQuickAdd] = useState(false);
+  /** A code nothing recognized, opened in the same quick-add sheet. Kept
+   * apart from `scannedLabelData`: no label answered, so the form starts from
+   * what the catalogue lookup knows about the code instead. */
+  const [unknownProduct, setUnknownProduct] = useState<{
+    code: string;
+    initialData?: Partial<ItemFormData>;
+  } | null>(null);
   const [showQuickActions, setShowQuickActions] = useState(false);
   const [showArchivedInfo, setShowArchivedInfo] = useState(false);
   const [showStockActions, setShowStockActions] = useState(false);
@@ -159,6 +189,17 @@ export default function ScanPage() {
     }
   }, [searchParams]);
 
+  const openUnknownProduct = async (code: string) => {
+    // The form opens with the code alone when the lookup has nothing or
+    // fails: an unknown code is still a product the reader may add.
+    setLookupFailure(null);
+    const match = await lookupProductByBarcode(code).catch(() => null);
+    setUnknownProduct({
+      code,
+      initialData: match ? prefillFromLookup(match, code) : undefined,
+    });
+  };
+
   const handleLabelScan = async (code: string) => {
     if (!code) return;
     setLookupFailure(null);
@@ -221,8 +262,18 @@ export default function ScanPage() {
       // the API distinguishes an unrecognized code from a label-format
       // code with no label; surface its message instead of a generic one.
       // It stays on the page: a typed code that nothing matched is an answer
-      // to read, not a notification to miss.
-      setLookupFailure(scanFailure(error, code, tScan, navigate));
+      // to read, not a notification to miss. A reader who may add products is
+      // offered that first; the search stays beside it for a code the list
+      // might still know.
+      setLookupFailure(
+        scanFailure(
+          error,
+          code,
+          tScan,
+          navigate,
+          canWrite ? () => void openUnknownProduct(code) : undefined,
+        ),
+      );
       resumeCamera();
     }
   };
@@ -354,6 +405,21 @@ export default function ScanPage() {
           }}
           onSuccess={() => {
             setShowQuickAdd(false);
+            resumeCamera();
+          }}
+        />
+      )}
+      {unknownProduct && (
+        <QuickAddModal
+          labelCode={unknownProduct.code}
+          initialStorageId={selectedStorageId}
+          initialData={unknownProduct.initialData}
+          onClose={() => {
+            setUnknownProduct(null);
+            resumeCamera();
+          }}
+          onSuccess={() => {
+            setUnknownProduct(null);
             resumeCamera();
           }}
         />

@@ -84,6 +84,16 @@ describe("DemoSandboxNotice", () => {
     expect(screen.getByText(/no real data/i)).toBeInTheDocument();
   });
 
+  it("invites the visitor to scan an ordinary product barcode", async () => {
+    renderOn(true);
+
+    // The label sheet is not the only way in: a product already on the desk
+    // is scanned with the phone, as a shop's barcode is.
+    expect(
+      await screen.findByText(/scan a barcode with your phone/i),
+    ).toBeInTheDocument();
+  });
+
   it("says where the mail it sends lands and links to that inbox", async () => {
     renderOn(true, "https://demo.test/mailpit/");
 
@@ -106,7 +116,10 @@ describe("DemoSandboxNotice", () => {
       // The long sentence and the mail sentence are the desktop's: together
       // they took three lines above every screen of an 844px phone.
       expect(
-        await screen.findByText("Demo, wiped nightly. No real data."),
+        await screen.findByText(/wiped nightly\. No real data/),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/scan a barcode with your phone/i),
       ).toBeInTheDocument();
       expect(screen.queryByText(/wiped every night/i)).not.toBeInTheDocument();
       expect(
