@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { AxiosError } from "axios";
+import { AxiosError, type AxiosResponse } from "axios";
 import { createElement, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
@@ -139,10 +139,10 @@ describe("useDeleteWidget", () => {
 
 describe("a refused write reaches the reader", () => {
   const serverFailure = () =>
-    new AxiosError("Request failed", "ERR_BAD_RESPONSE", undefined, {}, {
+    new AxiosError("Request failed", "ERR_BAD_RESPONSE", undefined, undefined, {
       status: 500,
       data: { detail: "Internal Server Error" },
-    } as never);
+    } as AxiosResponse);
 
   it("says so when a quantity change fails", async () => {
     vi.mocked(api.patch).mockRejectedValueOnce(serverFailure());
@@ -161,12 +161,21 @@ describe("a refused write reaches the reader", () => {
 
   it("relays the server's own sentence when a create is refused", async () => {
     vi.mocked(api.post).mockRejectedValueOnce(
-      new AxiosError("Request failed", "ERR_BAD_REQUEST", undefined, {}, {
-        status: 409,
-        data: {
-          detail: { code: "WIDGET_EXISTS", message: "Widget already exists." },
-        },
-      } as never),
+      new AxiosError(
+        "Request failed",
+        "ERR_BAD_REQUEST",
+        undefined,
+        undefined,
+        {
+          status: 409,
+          data: {
+            detail: {
+              code: "WIDGET_EXISTS",
+              message: "Widget already exists.",
+            },
+          },
+        } as AxiosResponse,
+      ),
     );
 
     const { result } = renderHook(() => useCreateWidget(), {
