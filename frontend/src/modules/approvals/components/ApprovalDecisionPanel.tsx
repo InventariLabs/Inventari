@@ -121,7 +121,9 @@ export function ApprovalDecisionPanel({
       {/* Above the row, not inside it: a dead end is about the request, and
           the row is about who may act on it. */}
       <ApprovalDeadEndNotice subject={approval} request={approval} />
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      {/* The heading stays beside its buttons: pushed to opposite ends of a
+          wide screen they read as unrelated. */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:gap-4">
         <p className="text-[10px] font-medium uppercase tracking-widest text-on-muted">
           {heading}
         </p>

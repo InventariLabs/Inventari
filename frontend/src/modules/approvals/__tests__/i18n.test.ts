@@ -175,3 +175,20 @@ describe("approvals i18n parity", () => {
     expect(KNOWN_DEAD.size).toBeLessThan(20);
   });
 });
+
+describe("approvals — document type names", () => {
+  const read = (path: string) =>
+    JSON.parse(readFileSync(join(APPROVALS_DIR, path), "utf-8"));
+
+  // The queue and the page of the document it queues name it alike.
+  it.each(MAINTAINED_LANGUAGES)(
+    "%s: a document type is called what the document page calls it",
+    (language) => {
+      const queue = read(`i18n/${language}.json`).dashboard.docTypes;
+      const page = read(`../warehouse/i18n/${language}.json`).types;
+      for (const [code, name] of Object.entries(queue)) {
+        expect({ [code]: name }).toEqual({ [code]: page[code] });
+      }
+    },
+  );
+});

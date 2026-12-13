@@ -58,6 +58,16 @@ describe("PickingItemRow", () => {
     expect(screen.queryByText("Not linked")).not.toBeInTheDocument();
   });
 
+  it("says why a missing ingredient cannot be taken", () => {
+    renderRow({
+      ...baseItem,
+      recommended_item_id: null,
+      status: "missing",
+    });
+
+    expect(screen.getByText("Nothing usable in stock")).toBeInTheDocument();
+  });
+
   it("keeps an unlinked row pickable when its name found stock", () => {
     const onTap = vi.fn();
     const unlinkedButStocked: PickingItem = { ...baseItem, is_linked: false };

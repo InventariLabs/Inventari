@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { usePickingSession } from "../hooks/usePickingSession";
 import type {
   PickingItem,
@@ -7,11 +8,30 @@ import type {
   RecipeIngredient,
 } from "@/modules/recipes/types/core";
 import { toast } from "sonner";
-import { findCleanServings, COUNTABLE_UOMS } from "../utils";
+import {
+  findCleanServings,
+  isPickingItemPartial,
+  COUNTABLE_UOMS,
+} from "../utils";
 import PickingIdlePhase from "./PickingIdlePhase";
 import PickingActivePhase from "./PickingActivePhase";
 import { formatQuantityValue, toAmount } from "@/utils/formatters";
 import { unitLabel } from "@/lib/i18nHelpers";
+
+/** What a finished pick says: that everything was collected only when it
+ *  was, and otherwise how much of the list. */
+function finishedMessage(t: TFunction, items: PickingItem[]): string {
+  const wanted = items.filter((item) => item.status !== "skipped");
+  const taken = wanted.filter(
+    (item) => item.status === "picked" && !isPickingItemPartial(item),
+  );
+  return taken.length < wanted.length
+    ? t("picking.session_complete_partial", {
+        picked: taken.length,
+        count: wanted.length,
+      })
+    : t("picking.session_complete");
+}
 
 interface Props {
   recipeId: string;
@@ -170,10 +190,10 @@ export default function PickingView({
   // effect below may answer it beside the handler that asked for the close.
   const closed = useRef(false);
   const finishSheet = useCallback(
-    (completed: boolean, sessionId?: string) => {
+    (completed: boolean, sessionId?: string, items: PickingItem[] = []) => {
       if (closed.current) return;
       closed.current = true;
-      if (completed) toast.success(t("picking.session_complete"));
+      if (completed) toast.success(finishedMessage(t, items));
       else toast(t("picking.cancelled"));
       reset();
       onClose(completed, sessionId);
@@ -184,12 +204,11 @@ export default function PickingView({
   const handleComplete = async () => {
     // Capture before completeSession() drops the session from state — the
     // cook and the meal plan need the run the pick closed.
-    const sessionId =
-      state.phase === "active" ? state.session.picking_session_id : undefined;
+    const run = state.phase === "active" ? state : undefined;
     // A refused completion leaves the session open: no toast, no close, and
     // the error stays above the checklist for the retry.
     if (!(await completeSession())) return;
-    finishSheet(true, sessionId);
+    finishSheet(true, run?.session.picking_session_id, run?.items);
   };
 
   const handleCancel = async () => {
@@ -213,8 +232,9 @@ export default function PickingView({
   // carries the session id, or the cook offers to take the same ingredients a
   // second time and the meal plan asks nothing afterwards.
   useEffect(() => {
-    if (state.phase === "complete") finishSheet(true, state.sessionId);
-    else if (state.phase === "cancelled") finishSheet(false);
+    if (state.phase === "complete") {
+      finishSheet(true, state.sessionId, state.items);
+    } else if (state.phase === "cancelled") finishSheet(false);
   }, [state, finishSheet]);
 
   if (state.phase === "idle") {

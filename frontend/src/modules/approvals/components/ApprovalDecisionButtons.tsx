@@ -155,8 +155,17 @@ export function ApprovalDecisionButtons({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        {canDecide && (
+      {/* At the end of the panel's row; under the request's own status line
+          on a record, where "the end" of a narrow block sat mid-card. */}
+      <div
+        className={cn(
+          "flex flex-wrap items-center gap-2",
+          fullWidth && "justify-end",
+        )}
+      >
+        {/* A rejection being written is the decision in hand: the form below
+            asks for its reason, and Approve beside it read as a third step. */}
+        {canDecide && !showRejectInput && (
           <Button
             size="sm"
             variant="primary"
@@ -217,26 +226,27 @@ a hairline across a stack, a rule beside a row.
         )}
       </div>
       {showRejectInput && (
-        <div className="flex flex-col gap-1">
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            {/* The field carries aria-invalid and a message tied to it. `error`
-                gives all three at once (red border, role="alert" message,
-                aria-describedby), the same way every other form reports. */}
-            <Input
-              aria-label={t("request.rejectionReason")}
-              placeholder={t("request.rejectionReason")}
-              value={rejectNotes}
-              onChange={(e) => {
-                setRejectNotes(e.target.value);
-                if (showReasonError) setShowReasonError(false);
-              }}
-              error={
-                showReasonError
-                  ? t("request.rejectionReasonRequired")
-                  : undefined
-              }
-              wrapperClassName="w-auto min-w-0 flex-1 basis-56"
-            />
+        <div className="flex w-full flex-col gap-2 sm:w-96">
+          {/* The field carries aria-invalid and a message tied to it. `error`
+              gives all three at once (red border, role="alert" message,
+              aria-describedby), the same way every other form reports. */}
+          <Input
+            label={t("request.rejectionReason")}
+            value={rejectNotes}
+            onChange={(e) => {
+              setRejectNotes(e.target.value);
+              if (showReasonError) setShowReasonError(false);
+            }}
+            error={
+              showReasonError ? t("request.rejectionReasonRequired") : undefined
+            }
+          />
+          <div
+            className={cn(
+              "flex flex-wrap items-center gap-2",
+              fullWidth && "justify-end",
+            )}
+          >
             {/* ui-pattern: filled-destructive — this row is the confirmation
                 step itself rather than a dialog, so rejecting is what the row
                 exists for and the reason field beside it says so */}

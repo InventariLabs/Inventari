@@ -435,6 +435,7 @@
     "documents": "Documents",
     "approvalsQueue": "To approve",
     "scan": "Scan document",
+    "scanShort": "Document",
     "history": "History",
     "start": "Start",
     "board": "Board",
@@ -644,7 +645,8 @@
     "executionSummaryDetailed": "Lines {{doneLines}}/{{totalLines}} done · quantity {{doneUnits}}/{{plannedUnits}}",
     "executionSummaryDetailedPerUnit": "Lines {{doneLines}}/{{totalLines}} done · quantity {{progress}}",
     "backToList": "Back to list",
-    "plannedReceiving": "→ {{location}} · receiving area, put away later"
+    "plannedReceiving": "→ {{location}} · receiving area, put away later",
+    "approvalCheckFailed": "Could not check whether this document needs approval."
   },
   "value": {
     "unpricedLines": "Lines with no price are not in these totals, and that stock has no recorded cost.",
@@ -1351,7 +1353,7 @@
       "title": "Delivery from {{partner}}",
       "progress_one": "{{count}} of {{total}}",
       "progress_other": "{{count}} of {{total}}",
-      "scanPrompt": "Scan the next product, in any order",
+      "scanPrompt": "Scan any product",
       "scanLocation": "Scan the location label",
       "scanned": "Scanned",
       "ordered": "Still due {{quantity}}",
@@ -2265,7 +2267,7 @@
     "errors": {
       "noLines": "Add at least one line.",
       "noProduct": "Every line needs a catalogue product.",
-      "noQuantity": "Every line needs a quantity above zero.",
+      "noQuantity": "Every line needs a quantity above zero. Remove a line that did not arrive.",
       "heldAboveReceived": "Damaged or held goods cannot be more than what arrived.",
       "heldNeedsPost": "A draft cannot keep goods set aside as damaged or on hold. Receive the delivery now, or clear that quantity.",
       "noWarehouse": "Choose the location the goods go to.",

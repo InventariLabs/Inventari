@@ -152,6 +152,14 @@ describe("RolesPage", () => {
     expect(within(cards).getByText("Warehouse operator")).toBeInTheDocument();
   });
 
+  it("keeps on a phone's cards how many people hold each role", async () => {
+    withRoles([BUILTIN_VIEWER]);
+    renderPage();
+
+    const cards = await screen.findByTestId("roles-cards");
+    expect(within(cards).getByText("3 people")).toBeInTheDocument();
+  });
+
   it("marks a built-in role read-only and offers to view it", async () => {
     withRoles([SYSTEM_ROLE]);
     renderPage();
@@ -222,8 +230,11 @@ describe("RolesPage", () => {
 
     await screen.findByTestId("roles-table");
     expect(
-      screen.getByText(/Built-in levels cover most cases/i),
+      screen.getByText(/Most cases need no role of your own/i),
     ).toBeInTheDocument();
+    // Two paragraphs under the table, and only the first opens with the
+    // built-in levels.
+    expect(screen.getAllByText(/^Built-in levels/)).toHaveLength(1);
   });
 
   it("drops that advice once a custom role exists", async () => {
@@ -231,7 +242,9 @@ describe("RolesPage", () => {
     renderPage();
 
     await screen.findByTestId("roles-table");
-    expect(screen.queryByText(/Built-in levels cover most cases/i)).toBeNull();
+    expect(
+      screen.queryByText(/Most cases need no role of your own/i),
+    ).toBeNull();
   });
 
   it("says on the row itself why a built-in role cannot be changed", async () => {

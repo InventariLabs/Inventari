@@ -69,13 +69,13 @@
       "approversAssigned_other": "{{count}} approbateurs assignés"
     },
     "docTypes": {
-      "IN": "Réception de marchandises",
-      "OUT": "Sortie de marchandises",
-      "INT": "Transfert interne",
+      "IN": "Réception",
+      "OUT": "Livraison",
+      "INT": "Transfert",
       "INTERNAL_IN": "Réception interne",
       "INTERNAL_OUT": "Sortie interne",
-      "CORRECTION": "Correction de stock",
-      "SCRAP": "Mise au rebut"
+      "CORRECTION": "Correction",
+      "SCRAP": "Rebut"
     },
     "locationRoute": "{{from}} → {{to}}",
     "emptyNoDecide": "Rien de vôtre n'est en attente",

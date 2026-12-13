@@ -769,13 +769,14 @@ describe("AppShell — the phone's bar is the module's three working tabs", () =
     await userEvent.click(within(bar()).getByRole("button", { name: "More" }));
   }
 
-  it("shows Start, Scan document and History in the bar and Configuration under More", async () => {
+  it("shows Start, Document and History in the bar and Configuration under More", async () => {
     modulesState.enabledModules = ["warehouse"];
     renderShell("/warehouse/todo");
     const labels = within(bar())
       .getAllByRole("link")
       .map((link) => link.textContent);
-    expect(labels).toEqual(["Start", "Scan document", "History"]);
+    // The document scan under its phone name, short enough not to be cut.
+    expect(labels).toEqual(["Start", "Document", "History"]);
     await openMore();
     expect(within(bar()).getByText("Configuration")).toBeInTheDocument();
     // Desk views are not phone tabs.

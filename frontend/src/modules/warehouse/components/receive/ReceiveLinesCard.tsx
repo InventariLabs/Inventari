@@ -21,6 +21,8 @@ interface Props {
   plans: Map<string, PutawayPreviewLine>;
   planFetching: boolean;
   showPrices: boolean;
+  /** The money the prices are in, named beside each price box. */
+  currency: string | undefined;
   /** The profile's VAT handling: "NONE" hides the rate beside the price. */
   taxHandling: string;
   canWrite: boolean;
@@ -50,6 +52,7 @@ export function ReceiveLinesCard({
   plans,
   planFetching,
   showPrices,
+  currency,
   taxHandling,
   canWrite,
   focusLineKey,
@@ -151,6 +154,7 @@ export function ReceiveLinesCard({
                   planChecking={planFetching}
                   showPrices={showPrices}
                   showTax={showTax}
+                  currency={currency}
                   canWrite={canWrite}
                   focusLineKey={focusLineKey}
                   shortLine={shortKeys.has(line.key)}

@@ -75,13 +75,13 @@
       "approversAssigned_other": "Przypisano {{count}} akceptanta"
     },
     "docTypes": {
-      "IN": "Przyjęcie towaru",
-      "OUT": "Wydanie towaru",
-      "INT": "Przesunięcie międzymagazynowe",
-      "INTERNAL_IN": "Przyjęcie wewnętrzne",
-      "INTERNAL_OUT": "Rozchód wewnętrzny",
-      "CORRECTION": "Korekta stanu",
-      "SCRAP": "Złomowanie"
+      "IN": "Przyjęcie (PZ)",
+      "OUT": "Wydanie (WZ)",
+      "INT": "Przesunięcie (MM)",
+      "INTERNAL_IN": "Przyjęcie wewnętrzne (PW)",
+      "INTERNAL_OUT": "Rozchód wewnętrzny (RW)",
+      "CORRECTION": "Korekta (KOR)",
+      "SCRAP": "Złomowanie (ZL)"
     },
     "locationRoute": "{{from}} → {{to}}",
     "emptyNoDecide": "Nic Twojego nie czeka",

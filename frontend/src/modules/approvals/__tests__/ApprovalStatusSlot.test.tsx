@@ -234,7 +234,7 @@ describe("ApprovalStatusSlot", () => {
 
     const rejectButton = await screen.findByText("Reject");
     fireEvent.click(rejectButton);
-    fireEvent.change(screen.getByPlaceholderText("Rejection reason"), {
+    fireEvent.change(screen.getByLabelText("Rejection reason"), {
       target: { value: "missing lines" },
     });
     fireEvent.click(screen.getByText("Confirm Reject"));

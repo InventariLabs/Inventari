@@ -79,7 +79,7 @@ function SheetHeaderRow({
     <div className="flex items-center justify-between px-5 py-3.5 border-b border-border shrink-0">
       <div className="min-w-0">
         <div className="flex items-center gap-2 min-w-0">
-          <p className="text-base font-semibold text-on truncate">
+          <p className="min-w-0 text-base font-semibold text-on break-words">
             {t("picking.title", {
               recipe: session?.recipe_name ?? recipeName,
             })}

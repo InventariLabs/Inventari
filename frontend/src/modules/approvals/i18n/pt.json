@@ -69,12 +69,12 @@
       "approversAssigned_other": "{{count}} aprovadores designados"
     },
     "docTypes": {
-      "IN": "Entrada de mercadorias",
-      "OUT": "Saída de mercadorias",
-      "INT": "Transferência interna",
+      "IN": "Recebimento",
+      "OUT": "Entrega",
+      "INT": "Transferência",
       "INTERNAL_IN": "Entrada interna",
       "INTERNAL_OUT": "Saída interna",
-      "CORRECTION": "Correção de estoque",
+      "CORRECTION": "Correção",
       "SCRAP": "Baixa por perda"
     },
     "locationRoute": "{{from}} → {{to}}",

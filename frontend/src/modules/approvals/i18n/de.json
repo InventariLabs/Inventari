@@ -70,12 +70,12 @@
     },
     "docTypes": {
       "IN": "Wareneingang",
-      "OUT": "Warenausgang",
-      "INT": "Interner Transfer",
+      "OUT": "Auslieferung",
+      "INT": "Umlagerung",
       "INTERNAL_IN": "Interner Zugang",
       "INTERNAL_OUT": "Interner Abgang",
-      "CORRECTION": "Bestandskorrektur",
-      "SCRAP": "Verschrottung"
+      "CORRECTION": "Korrektur",
+      "SCRAP": "Ausschuss"
     },
     "locationRoute": "{{from}} → {{to}}",
     "emptyNoDecide": "Nichts von Ihnen wartet",

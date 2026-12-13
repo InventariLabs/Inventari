@@ -435,6 +435,7 @@
     "documents": "Documents",
     "approvalsQueue": "À approuver",
     "scan": "Scanner un document",
+    "scanShort": "Document",
     "history": "Historique",
     "start": "Démarrer",
     "board": "Tableau",
@@ -644,7 +645,8 @@
     "executionSummaryDetailed": "Lignes {{doneLines}}/{{totalLines}} · Quantité {{doneUnits}}/{{plannedUnits}}",
     "executionSummaryDetailedPerUnit": "Lignes {{doneLines}}/{{totalLines}} · Quantité {{progress}}",
     "backToList": "Retour à la liste",
-    "plannedReceiving": "→ {{location}} · zone de réception, rangement plus tard"
+    "plannedReceiving": "→ {{location}} · zone de réception, rangement plus tard",
+    "approvalCheckFailed": "Impossible de vérifier si ce document doit être approuvé."
   },
   "value": {
     "unpricedLines": "Les lignes sans prix n’entrent pas dans ces totaux, et ce stock n’a pas de coût enregistré.",
@@ -1351,7 +1353,7 @@
       "title": "Livraison de {{partner}}",
       "progress_one": "{{count}} sur {{total}}",
       "progress_other": "{{count}} sur {{total}}",
-      "scanPrompt": "Scannez le produit suivant, dans n'importe quel ordre",
+      "scanPrompt": "Scannez n'importe quel produit",
       "scanLocation": "Scannez l'étiquette de l'emplacement",
       "scanned": "Scanné",
       "ordered": "Reste {{quantity}}",
@@ -2265,7 +2267,7 @@
     "errors": {
       "noLines": "Ajoutez au moins une ligne.",
       "noProduct": "Chaque ligne doit désigner un produit du catalogue.",
-      "noQuantity": "Chaque ligne doit avoir une quantité supérieure à zéro.",
+      "noQuantity": "Chaque ligne doit avoir une quantité supérieure à zéro. Retirez une ligne qui n'est pas arrivée.",
       "heldAboveReceived": "La marchandise endommagée ou retenue ne peut pas dépasser ce qui est arrivé.",
       "heldNeedsPost": "Un brouillon ne peut pas conserver des marchandises mises de côté comme endommagées ou retenues. Réceptionner la livraison maintenant, ou vider cette quantité.",
       "noWarehouse": "Choisissez l’emplacement de destination.",

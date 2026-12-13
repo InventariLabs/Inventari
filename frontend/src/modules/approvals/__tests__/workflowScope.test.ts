@@ -61,7 +61,7 @@ describe("describeWorkflowScope", () => {
       ],
     };
     const sentence = describeWorkflowScope(t, "document", scope);
-    expect(sentence).toContain("Goods Issue, Scrap");
+    expect(sentence).toContain("Delivery, Scrap");
     expect(sentence).toContain("€100.00");
     expect(sentence).toContain("documents with no value");
   });
