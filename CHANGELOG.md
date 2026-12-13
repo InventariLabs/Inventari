@@ -672,6 +672,9 @@ says what the release does rather than what changed since them.
   The bars of "My locations" and "Fleet by category" stop at a readable
   length with the count right beside them, instead of running across the whole
   card with the number at the far edge.
+- The shopping list card on the overview keeps its progress bar to the same
+  readable length, with the count right beside it instead of at the card's
+  far edge.
 
 ## v0.14.0 - 2026-12-09
 

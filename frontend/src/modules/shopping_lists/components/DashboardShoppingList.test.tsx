@@ -86,6 +86,28 @@ describe("DashboardShoppingList", () => {
     );
   });
 
+  it("stops the bar at a readable length so the count sits beside it", () => {
+    render(
+      withRouter(
+        <DashboardShoppingList
+          activeShoppingList={{
+            id: "list-1",
+            name: "Groceries",
+            items: [
+              { id: "i1", name: "Milk", is_purchased: false } as never,
+              { id: "i2", name: "Bread", is_purchased: true } as never,
+            ],
+          }}
+          t={t}
+        />,
+      ),
+    );
+    const bar = screen.getByRole("img", { name: "1 of 2 bought" });
+    // An uncapped bar grows across the whole card, pushing the count to
+    // its far edge, a screen away from the name it belongs to.
+    expect(bar.parentElement).toHaveClass("sm:max-w-sm");
+  });
+
   it("draws an empty bar for a list with nothing bought yet", () => {
     const { container } = render(
       withRouter(
