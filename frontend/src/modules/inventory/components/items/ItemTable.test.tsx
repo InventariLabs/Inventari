@@ -564,10 +564,10 @@ describe("ItemTable — symmetric quantity actions", () => {
     );
 
     expect(
-      screen.getByRole("button", { name: "Remove 1 unit of Item 1" }),
+      screen.getByRole("button", { name: "Remove 1 of Item 1" }),
     ).toBeDisabled();
     expect(
-      screen.getByRole("button", { name: "Remove 1 unit of Item 2" }),
+      screen.getByRole("button", { name: "Remove 1 of Item 2" }),
     ).toBeEnabled();
   });
 
@@ -578,11 +578,9 @@ describe("ItemTable — symmetric quantity actions", () => {
     );
 
     expect(
-      screen.getByRole("button", { name: /^Remove 1 unit of Item / }),
+      screen.getByRole("button", { name: /^Remove 1 of Item / }),
     ).toBeInTheDocument();
-    await userEvent.click(
-      screen.getByRole("button", { name: /^Add 1 unit to / }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: /^Add 1 to / }));
 
     expect(onAddOne).toHaveBeenCalledWith("1");
   });
@@ -762,7 +760,7 @@ describe("ItemTable — the storage cell is one click target", () => {
       renderUsedUp();
 
       expect(
-        screen.queryByRole("button", { name: /^Add 1 unit to / }),
+        screen.queryByRole("button", { name: /^Add 1 to / }),
       ).not.toBeInTheDocument();
     });
   });
@@ -781,7 +779,7 @@ describe("ItemTable — the storage cell is one click target", () => {
       });
 
       expect(
-        screen.queryByRole("button", { name: /^Add 1 unit to / }),
+        screen.queryByRole("button", { name: /^Add 1 to / }),
       ).not.toBeInTheDocument();
     });
 
@@ -789,7 +787,7 @@ describe("ItemTable — the storage cell is one click target", () => {
       renderRecord({ serial_number: "SN-ONE-1" });
 
       expect(
-        screen.queryByRole("button", { name: /^Add 1 unit to / }),
+        screen.queryByRole("button", { name: /^Add 1 to / }),
       ).not.toBeInTheDocument();
     });
   });
@@ -953,8 +951,8 @@ describe("ItemTable — row actions carry their words", () => {
   // The tooltip carries the visible words; the accessible name starts with
   // them and adds the product, so each row's buttons tell apart (WCAG 2.5.3).
   const NAMES: [words: string, name: RegExp][] = [
-    ["Remove 1 unit", /^Remove 1 unit of Item 1$/],
-    ["Add 1 unit", /^Add 1 unit to Item 1$/],
+    ["Remove 1", /^Remove 1 of Item 1$/],
+    ["Add 1", /^Add 1 to Item 1$/],
     ["Edit", /^Edit Item 1$/],
     ["Delete", /^Delete Item 1$/],
   ];

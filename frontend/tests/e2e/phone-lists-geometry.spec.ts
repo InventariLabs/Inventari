@@ -43,7 +43,9 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
     labelCodes = labels.map((l) => l.short_code);
 
     storageId = (
-      await api.createStorage(token, { name: `Z_Test Phone ${Date.now()}-w${testInfo.workerIndex}` })
+      await api.createStorage(token, {
+        name: `Z_Test Phone ${Date.now()}-w${testInfo.workerIndex}`,
+      })
     ).id;
     archivedId = (
       await api.createItem(token, {
@@ -146,7 +148,7 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
         .getByPlaceholder(/search/i)
         .first()
         .fill(runTag);
-      const consume = page.getByRole("button", { name: "Remove 1 unit" });
+      const consume = page.getByRole("button", { name: "Remove 1" });
       await expect(consume).toHaveCount(names.length, { timeout: 15000 });
 
       // Both quick actions of every adjacent card: the boxes, their pairwise
@@ -155,7 +157,7 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
       // bottom bar -- and its box is kept in page coordinates.
       const buttons = page
         .getByRole("button", {
-          name: /^(Remove 1 unit( of .+)?|Product actions(: .+)?)$/,
+          name: /^(Remove 1\b.*|Product actions(: .+)?)$/,
         })
         .filter({ visible: true });
       await expect(buttons).toHaveCount(names.length * 2);

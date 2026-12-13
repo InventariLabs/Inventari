@@ -374,13 +374,7 @@ describe("ItemDetailPage", () => {
     const names = within(header)
       .getAllByRole("button")
       .map((button) => button.textContent?.trim());
-    expect(names).toEqual([
-      "Remove 1 unit",
-      "Add 1 unit",
-      "Move",
-      "Edit",
-      "Delete",
-    ]);
+    expect(names).toEqual(["Remove 1", "Add 1", "Move", "Edit", "Delete"]);
     const remove = within(header).getByRole("button", {
       name: "Delete",
     });

@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Checkbox } from "@/components/ui/Checkbox";
 import Button from "@/components/ui/Button";
 import { Tooltip } from "@/components/ui/Tooltip";
+import { oneUnitOf } from "../../hooks/useAddOneUnit";
 import type { Item, CategoryDTO, StorageLocationSummary } from "@/types";
 import { itemSku, productCode } from "@/types";
 
@@ -473,7 +474,8 @@ function ItemCardQuickActions({
   onOpenActions: (item: Item) => void;
 }) {
   const { t } = useTranslation("items");
-  const consumeLabel = t("items:actions.consume1unit");
+  const oneUnit = oneUnitOf(t, item);
+  const consumeLabel = t("items:actions.consume1unit", { amount: oneUnit });
   const actionsLabel = t("items:actions.itemActions");
   // Six cards give six buttons: the name each carries must tell them apart.
   // It still starts with the visible tooltip text (WCAG 2.5.3).
@@ -494,7 +496,10 @@ function ItemCardQuickActions({
           consumingId === item.id || (toAmount(item.quantity) ?? 0) <= 0
         }
         className="relative group/tooltip rounded-xl shadow-none bg-surface-raised text-on-secondary hover:bg-surface-inset hover:text-on"
-        aria-label={t("items:actions.consume1unitFor", { name: item.name })}
+        aria-label={t("items:actions.consume1unitFor", {
+          name: item.name,
+          amount: oneUnit,
+        })}
       >
         {consumingId === item.id ? (
           <span className="text-[10px] font-medium">…</span>

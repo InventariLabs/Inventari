@@ -139,7 +139,7 @@ describe("ItemMobileCard — quick actions keep their own touch targets", () => 
 
     expect(
       screen.getByRole("button", {
-        name: "Remove 1 unit of Rack 42U Open Frame",
+        name: "Remove 1 of Rack 42U Open Frame",
       }),
     ).toBeDisabled();
   });
@@ -153,7 +153,7 @@ describe("ItemMobileCard — quick actions keep their own touch targets", () => 
     render(<ItemMobileCard item={makeItem()} {...baseProps()} />);
 
     const remove = screen.getByRole("button", {
-      name: "Remove 1 unit of Rack 42U Open Frame",
+      name: "Remove 1 of Rack 42U Open Frame",
     });
     const more = screen.getByRole("button", {
       name: "Product actions: Rack 42U Open Frame",
@@ -525,7 +525,7 @@ describe("ItemMobileCard — quick actions carry their words", () => {
   // The tooltip carries the visible words; the accessible name may add to
   // them (here the product), and must start with them (WCAG 2.5.3).
   const NAMES = [
-    ["Remove 1 unit of Rack 42U Open Frame", "Remove 1 unit"],
+    ["Remove 1 of Rack 42U Open Frame", "Remove 1"],
     ["Product actions: Rack 42U Open Frame", "Product actions"],
   ];
 
