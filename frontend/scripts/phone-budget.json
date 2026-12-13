@@ -28,8 +28,8 @@
         "loadMs": 5500
       },
       "measured": {
-        "loadMs": 3538,
-        "wireKiB": 302.8,
+        "loadMs": 3535,
+        "wireKiB": 303,
         "runs": 3,
         "date": "2026-12-13"
       }
@@ -43,8 +43,8 @@
         "loadMs": 8500
       },
       "measured": {
-        "loadMs": 6066,
-        "wireKiB": 489.1,
+        "loadMs": 6048,
+        "wireKiB": 489.7,
         "runs": 3,
         "date": "2026-12-13"
       }
@@ -58,8 +58,8 @@
         "loadMs": 8000
       },
       "measured": {
-        "loadMs": 5556,
-        "wireKiB": 541.1,
+        "loadMs": 5522,
+        "wireKiB": 541.8,
         "runs": 3,
         "date": "2026-12-13"
       }
@@ -73,8 +73,8 @@
         "loadMs": 10000
       },
       "measured": {
-        "loadMs": 6660,
-        "wireKiB": 507.1,
+        "loadMs": 6531,
+        "wireKiB": 508.3,
         "runs": 3,
         "date": "2026-12-13"
       }
@@ -88,8 +88,8 @@
         "loadMs": 11000
       },
       "measured": {
-        "loadMs": 6655,
-        "wireKiB": 509.9,
+        "loadMs": 6521,
+        "wireKiB": 510.5,
         "runs": 3,
         "date": "2026-12-13"
       }
@@ -103,8 +103,8 @@
         "loadMs": 8000
       },
       "measured": {
-        "loadMs": 5562,
-        "wireKiB": 518.2,
+        "loadMs": 5507,
+        "wireKiB": 518.9,
         "runs": 3,
         "date": "2026-12-13"
       }
@@ -114,12 +114,12 @@
         "ItemsPage"
       ],
       "budget": {
-        "jsKiB": 505,
+        "jsKiB": 510,
         "loadMs": 7500
       },
       "measured": {
-        "loadMs": 5548,
-        "wireKiB": 538.7,
+        "loadMs": 5513,
+        "wireKiB": 539.4,
         "runs": 3,
         "date": "2026-12-13"
       }

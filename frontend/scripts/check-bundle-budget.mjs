@@ -1115,6 +1115,20 @@ const dist = join(root, "dist");
  * paint 382.2 of 385, login 309.2 of 310, launcher 402.1 of 405, start 515.6
  * of 530, issue 477.9 of 480, history 486.1 of 500, products 504.6 of 505,
  * initial 199.0 of 245).
+ *
+ * Re-measured 2026-12-13 for the merge of the equipment screens' small QA
+ * fixes with the line: the branch's new equipment copy — the hand-out note,
+ * the plural forms of an asset's useful life, the status hint and the three
+ * notes that name why a valuation leaves an asset out — rides the equipment
+ * catalogue every signed-in first paint loads, so the merged tree measures
+ * 0.2 KiB gz more on each screen than the line alone (products 504.9, under
+ * its 505, beside 505.1 merged). It is copy, not an import: the App chunk is
+ * unchanged and the equipment module's screens stay lazy. The products ceiling
+ * moves a step of five, to 510, beside a fresh measurement of the seven
+ * screens (products 5513 ms, 539.4 KiB on the wire, on a host at load 47.9);
+ * the others stand under theirs (app first paint 382.5 of 385, login 309.4 of
+ * 310, launcher 402.5 of 405, start 516.1 of 530, receive 476.2 of 480, issue
+ * 478.4 of 480, history 486.6 of 500, initial 199.1 of 245).
  */
 const BUDGETS = {
   initial: 245,
