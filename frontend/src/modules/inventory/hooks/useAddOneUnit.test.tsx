@@ -4,7 +4,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { itemsApi } from "@/lib/api/items";
-import type { Item } from "@/types";
+import { buildItem } from "@/test/factories/item";
 import { useAddOneUnit } from "./useAddOneUnit";
 
 vi.mock("sonner", () => ({
@@ -16,12 +16,18 @@ vi.mock("@/lib/api/items", () => ({
 }));
 
 const flour = (quantity: string, version = 4) =>
-  ({
+  buildItem({
     id: "item-1",
     quantity,
     version,
-    uom: { symbol: "kg", rounding: "0.001" },
-  }) as unknown as Item;
+    uom: {
+      id: "uom-kg",
+      symbol: "kg",
+      name: "Kilogram",
+      category_name: "Weight",
+      rounding: "0.001",
+    },
+  });
 
 const wrapper = ({ children }: { children: React.ReactNode }) => (
   <QueryClientProvider client={new QueryClient()}>

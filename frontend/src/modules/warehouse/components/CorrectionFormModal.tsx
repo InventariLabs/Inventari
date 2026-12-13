@@ -52,12 +52,16 @@ interface CorrectionFormModalProps {
   onClose: () => void;
 }
 
-/** A write-off issues nothing to anybody, so it has a sentence of its own. */
-function directionKey(originalType: string) {
-  if (originalType === "SCRAP") return "corrections.directionWriteOff";
+/**
+ * Which way a difference moves stock, in the words of the corrected document.
+ * A write-off issues nothing to anybody, so it has a sentence of its own.
+ */
+function DirectionHelp({ originalType }: { originalType: string }) {
+  const { t } = useTranslation("warehouse");
+  if (originalType === "SCRAP") return t("corrections.directionWriteOff");
   return correctionStockSign(originalType) < 0
-    ? "corrections.directionDispatch"
-    : "corrections.directionReceipt";
+    ? t("corrections.directionDispatch")
+    : t("corrections.directionReceipt");
 }
 
 export function CorrectionFormModal({
@@ -228,7 +232,7 @@ export function CorrectionFormModal({
           {t("corrections.warning")}{" "}
           {/* Which way a difference moves stock depends on the document it
               corrects: the banner says so before the reader types one. */}
-          {t(directionKey(document.type))}
+          <DirectionHelp originalType={document.type} />
         </p>
       </div>
 
