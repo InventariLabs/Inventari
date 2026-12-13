@@ -135,6 +135,16 @@ export function DocumentScanSessionNotice({
     !isPackedType(document.type) &&
     session.skippedLines === 0;
 
+  // The sentence offers the completion only where the button for it stands.
+  const sentence =
+    session.kind === "receiving"
+      ? canCompleteWithScans
+        ? t("scanSession.receiving", progress)
+        : t("scanSession.receivingOpen", progress)
+      : canCompleteWithScans
+        ? t("scanSession.picking", progress)
+        : t("scanSession.pickingOpen", progress);
+
   // Awaited, not fire-and-forget: the dialog stays open on a refusal and
   // shows the sentence, instead of closing on a click that changed nothing.
   const handleConfirmClose = async () => {
@@ -151,11 +161,7 @@ export function DocumentScanSessionNotice({
     >
       <div className="flex items-start gap-2">
         <ScanLine size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
-        <p className="font-medium">
-          {session.kind === "receiving"
-            ? t("scanSession.receiving", progress)
-            : t("scanSession.picking", progress)}
-        </p>
+        <p className="font-medium">{sentence}</p>
       </div>
       <div className="flex flex-wrap gap-2">
         <Button

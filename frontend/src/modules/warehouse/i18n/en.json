@@ -1536,7 +1536,9 @@
     "nothingCountedTitle": "Nothing was received. Complete the receipt?",
     "nothingCountedMessage": "Nothing will be booked: every line becomes a shortage. Goods with no order behind them move to a backorder; an ordered quantity stays expected on its order.",
     "complete": "Complete and post stock",
-    "leftOpen": "Paused — everything scanned so far is kept. Anyone can continue it, or complete the document with what was scanned."
+    "leftOpen": "Paused — everything scanned so far is kept. Anyone can continue it, or complete the document with what was scanned.",
+    "receivingOpen": "Receiving on this document is in progress, lines received: {{done}}/{{total}}. What was scanned is kept — continue it.",
+    "pickingOpen": "Picking on this document is in progress, lines picked: {{done}}/{{total}}. What was scanned is kept — continue it."
   },
   "newDocument": "New document",
   "permissions": {

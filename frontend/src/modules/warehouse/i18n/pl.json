@@ -1660,7 +1660,9 @@
     "nothingCountedTitle": "Nic nie przyjęto. Zakończyć przyjęcie?",
     "nothingCountedMessage": "Nic nie zostanie zaksięgowane: każda pozycja zostanie zapisana jako brak ilości. Towar bez zamówienia przejdzie do dostawy uzupełniającej, a ilość z zamówienia pozostanie w nim oczekiwana.",
     "complete": "Zakończ i zaksięguj stan",
-    "leftOpen": "Wstrzymano — wszystko, co zeskanowano, zostało zachowane. Każdy może to kontynuować albo zakończyć dokument z tym, co zeskanowano."
+    "leftOpen": "Wstrzymano — wszystko, co zeskanowano, zostało zachowane. Każdy może to kontynuować albo zakończyć dokument z tym, co zeskanowano.",
+    "receivingOpen": "Przyjęcie tego dokumentu jest w toku, przyjęte pozycje: {{done}}/{{total}}. Zeskanowane ilości są zachowane — kontynuuj przyjęcie.",
+    "pickingOpen": "Kompletacja tego dokumentu jest w toku, zebrane pozycje: {{done}}/{{total}}. Zeskanowane ilości są zachowane — kontynuuj kompletację."
   },
   "newDocument": "Nowy dokument",
   "permissions": {

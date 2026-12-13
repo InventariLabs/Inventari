@@ -1536,7 +1536,9 @@
     "nothingCountedTitle": "No se recibió nada. ¿Completar la recepción?",
     "nothingCountedMessage": "No se registrará nada: cada línea quedará como faltante. La mercancía sin pedido pasa a un pedido pendiente; la cantidad pedida sigue pendiente en su pedido.",
     "complete": "Completar y registrar el stock",
-    "leftOpen": "En pausa: todo lo escaneado hasta ahora se conserva. Cualquiera puede continuarla o completar el documento con lo escaneado."
+    "leftOpen": "En pausa: todo lo escaneado hasta ahora se conserva. Cualquiera puede continuarla o completar el documento con lo escaneado.",
+    "receivingOpen": "La recepción de este documento está en curso, líneas recibidas: {{done}}/{{total}}. Lo escaneado se conserva: continúela.",
+    "pickingOpen": "La preparación de este documento está en curso, líneas preparadas: {{done}}/{{total}}. Lo escaneado se conserva: continúela."
   },
   "newDocument": "Nuevo documento",
   "permissions": {
