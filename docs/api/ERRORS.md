@@ -357,10 +357,10 @@ apart.
 | `DOCUMENT_CHANGE_PACKED` | Document {number} is being packed; nothing was changed |
 | `DOCUMENT_CHANGE_REFUSED_BY_CHECK` | Document {number} cannot be changed: {detail} |
 | `DOCUMENT_CHANGE_UNKNOWN_LINE` | The change names a line that is not on document {number} |
-| `DOCUMENT_COMPLETE_INVALID_STATUS` | Cannot complete a document in {status} status |
-| `DOCUMENT_COMPLETE_SKIPPED_LINES` | Completing would book the skipped lines as picked or received in full, with nobody having said what became of them. Skipped lines: {lines}. Put each one back on the list, or answer it as short with a reason, before completing — complete_as_planned does not cover them |
-| `DOCUMENT_COMPLETE_UNANSWERED_LINES` | Completing without an answer for every line would book the unanswered ones as delivered in full. Unanswered lines: {lines}. Send their quantities, or set complete_as_planned=true to book them as planned |
-| `DOCUMENT_CONFIRM_INVALID_STATUS` | Cannot confirm a document in {status} status |
+| `DOCUMENT_COMPLETE_INVALID_STATUS` | Cannot complete a document in “{status}” status |
+| `DOCUMENT_COMPLETE_SKIPPED_LINES` | Completing would book the skipped lines as picked or received in full, with nobody having said what became of them. Skipped line numbers: {lines}. Put each one back on the list, or answer it as short with a reason, before completing |
+| `DOCUMENT_COMPLETE_UNANSWERED_LINES` | Completing without an answer for every line would book the unanswered ones as delivered in full. Unanswered line numbers: {lines}. Send their quantities, or ask explicitly for them to be booked as planned |
+| `DOCUMENT_CONFIRM_INVALID_STATUS` | Cannot confirm a document in “{status}” status |
 | `DOCUMENT_CORRECTION_ABOVE_EXPECTED` | A correction of {quantity} exceeds the expected quantity {expected} in absolute terms. |
 | `DOCUMENT_CORRECTION_BELOW_ZERO` | A correction of {delta} would take line {line} below zero — {left} of {done} is left to correct |
 | `DOCUMENT_CORRECTION_LINES_REFERENCE_ITEMS` | Correction document lines must reference existing items |
@@ -387,7 +387,7 @@ apart.
 | `DOCUMENT_HELD_QUANTITY_NEEDS_ONE_LOT` | This line arrived in several lots, so it cannot say which one is held back. Receive it, then put that lot on hold from its batch page |
 | `DOCUMENT_HELD_QUANTITY_NEEDS_RECEIPT` | Only a receipt can hold goods back. |
 | `DOCUMENT_HELD_QUANTITY_NEGATIVE` | The held quantity cannot be negative: {quantity}. |
-| `DOCUMENT_INSUFFICIENT_STOCK` | Insufficient stock to confirm: {available} of {needed} available, {missing} missing |
+| `DOCUMENT_INSUFFICIENT_STOCK` | "{product}": insufficient stock to confirm: {available} of {needed} available, {missing} missing |
 | `DOCUMENT_INSUFFICIENT_STOCK_RECORD_ELSEWHERE` | Insufficient stock to confirm: {available} of {needed} available on "{document_shelf}", {missing} missing; the record "{item_name}" stands on "{record_shelf}" — point the document at that shelf, or move the record first |
 | `DOCUMENT_INSUFFICIENT_STOCK_RECORD_ON_A_MODULE_PLACE` | Insufficient stock to confirm: {available} of {needed} available on "{document_shelf}", {missing} missing; the record "{item_name}" stands on "{record_shelf}", which a warehouse document cannot take from — choose a warehouse shelf for the document and move the record onto it first |
 | `DOCUMENT_LINES_NEED_STOCK_ROW` | A document of type {type} takes goods off a shelf, so every line has to name the stock it takes them from — lines {lines} name only a product |
@@ -399,7 +399,7 @@ apart.
 | `DOCUMENT_PARTNER_MUST_BE_CUSTOMER_OR_SUPPLIER` | An issue takes a customer or a supplier as its partner |
 | `DOCUMENT_PARTNER_MUST_BE_SUPPLIER_OR_MANUFACTURER` | A receipt takes a supplier, a manufacturer or a customer as its partner |
 | `DOCUMENT_PARTNER_TAX_ID_REQUIRED` | Partner "{name}" has no tax ID, and this organization's documents require one to confirm. Add the tax ID on the partner, mark the partner as a private person (consumer), or turn off "Require partner tax ID" under Warehouse → Configuration. |
-| `DOCUMENT_PDF_REQUIRES_CONFIRMED` | A PDF is produced from a confirmed or completed document. This one is {status}. |
+| `DOCUMENT_PDF_REQUIRES_CONFIRMED` | A PDF is produced from a confirmed or completed document. This one is “{status}”. |
 | `DOCUMENT_POST_ALREADY_POSTED` | This document has already been posted — nothing was posted a second time. |
 | `DOCUMENT_POST_CANCELLED` | This document was cancelled, so it cannot be posted. |
 | `DOCUMENT_POST_WAITING_FOR_APPROVAL` | This document is already waiting for approval; the stock moves once it is approved. |
@@ -414,7 +414,7 @@ apart.
 | `DOCUMENT_RETURN_QUANTITY_NOT_POSITIVE` | The quantity returned on line {line} must be greater than zero |
 | `DOCUMENT_RETURN_REQUIRES_COMPLETED` | A return can only be made against a completed document |
 | `DOCUMENT_RETURN_TYPE_NOT_ELIGIBLE` | Returns can only be made against receipts, issues and transfers |
-| `DOCUMENT_REWORK_WRONG_STATUS` | A document in {status} status cannot be reworked to draft; only a confirmed document or one awaiting approval can. |
+| `DOCUMENT_REWORK_WRONG_STATUS` | A document in “{status}” status cannot be reworked to draft; only a confirmed document or one awaiting approval can. |
 | `DOCUMENT_SCRAP_LINES_REFERENCE_ITEMS` | Scrap document lines must reference existing items |
 | `DOCUMENT_SCRAP_REASON_REQUIRED` | A scrap document says why the goods are written off: choose a reason, and with Other write it in the notes |
 | `DOCUMENT_SHIPMENT_DISPATCH_ONLY` | Only a dispatch records a shipment: a carrier takes goods that leave the warehouse. |
@@ -963,7 +963,7 @@ apart.
 | `WMS_CANNOT_COMPLETE_NO_LINES` | The session cannot be completed: it has no lines. |
 | `WMS_DOCUMENT_NOT_CONFIRMED` | The document was not found or is not confirmed. |
 | `WMS_DOCUMENT_TYPE_NOT_SUPPORTED` | This session does not handle documents of type {document_type}. |
-| `WMS_LINE_DOCUMENT_CLOSED` | Document {number} is {status}, so its lines in this session can no longer be changed. |
+| `WMS_LINE_DOCUMENT_CLOSED` | Document {number} is “{status}”, so its lines in this session can no longer be changed. |
 | `WMS_LINE_NOT_FOUND` | The session line was not found. |
 | `WMS_LINE_NOT_PENDING` | The session line was not found or is no longer pending. |
 | `WMS_LOT_PARTS_DO_NOT_ADD_UP` | The lots do not add up to the quantity received |

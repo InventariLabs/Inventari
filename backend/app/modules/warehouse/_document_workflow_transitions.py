@@ -29,6 +29,7 @@ from ._document_workflow_crud import (
     _unpin_the_lines,
 )
 from ._document_workflow_helpers import (
+    _lines_in_words,
     answer_lot_expiry,
     assert_receipt_lines_dated_async,
     assert_receipt_over_receipts_allowed_async,
@@ -211,7 +212,7 @@ async def _refuse_unanswered_skips_async(
         for execution in (execution_data.lines if execution_data else [])
     }
     query = (
-        select(DocumentLine.id, DocumentLine.line_number)
+        select(DocumentLine.id, DocumentLine.line_number, DocumentLine.name)
         .join(WmsPickLine, WmsPickLine.document_line_id == DocumentLine.id)
         .join(WmsPickSession, WmsPickSession.id == WmsPickLine.session_id)
         .where(
@@ -226,15 +227,15 @@ async def _refuse_unanswered_skips_async(
         query = query.where(WmsPickSession.started_at >= doc.confirmed_at)
     waiting = sorted(
         {
-            number
-            for line_id, number in (await db.execute(query)).all()
+            (number, name)
+            for line_id, number, name in (await db.execute(query)).all()
             if line_id not in answered
         }
     )
     if waiting:
         raise ServiceRejectionError(
             'document_complete_skipped_lines',
-            lines=', '.join(str(number) for number in waiting),
+            lines=_lines_in_words(waiting),
         )
 
 
