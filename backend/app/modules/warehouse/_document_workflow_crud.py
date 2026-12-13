@@ -380,7 +380,7 @@ async def _hold_line_on_shelf(
                 'document_insufficient_stock_record_elsewhere',
                 **_shortfall(available, needed, unit),
             )
-            raise StockShortageError(line, elsewhere.key, **elsewhere.kwargs)
+            raise StockShortageError(line, elsewhere)
         raise await _stock_shortage(
             db, doc, line, item, template_id, available=available, needed=needed
         )
@@ -394,8 +394,8 @@ class StockShortageError(ServiceRejectionError):
     move when an earlier line is split over shelves.
     """
 
-    def __init__(self, line: DocumentLine, key: str, /, **kwargs: Any) -> None:
-        super().__init__(key, **kwargs)
+    def __init__(self, line: DocumentLine, refusal: ServiceRejectionError) -> None:
+        super().__init__(refusal.key, **refusal.kwargs)
         self.line_ref = {
             'item_id': str(line.item_id) if line.item_id else None,
             'product_template_id': (
@@ -438,12 +438,12 @@ async def _stock_shortage(
 ) -> StockShortageError:
     """The refusal for a line the shelf cannot cover."""
     product, unit = await _product_and_unit(db, doc, item, template_id)
-    return StockShortageError(
-        line,
+    refusal = ServiceRejectionError(
         'document_insufficient_stock',
         product=product,
         **_shortfall(available, needed, unit),
     )
+    return StockShortageError(line, refusal)
 
 
 def _shortfall(available: Decimal, needed: Decimal, unit: str) -> Shortfall:
