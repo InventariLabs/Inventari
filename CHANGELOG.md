@@ -2227,6 +2227,12 @@ These are found and not fixed in this release; each goes out in 0.15.0.
   anything typed in a form over it, and says the copy may be out of date. A
   dropped connection while a correction was being saved replaced the whole
   page with an error and lost the correction's quantities and reason.
+- The other pages that show one record, from a purchase order, a stock count
+  and a booking to an asset, a recipe, a partner or a module's settings, do
+  the same: when a refresh fails they keep what was read and what is typed
+  over it, and offer to try again. A gate refuses a new record page that would
+  replace it, and modules get the same notice from the SDK as
+  `StaleRecordNotice`.
 - A delivery line added by scanning a product's code books the batch the
   picker took: the line names that batch and the stock leaves it, so a recall
   finds the customer and the batch left on the shelf holds the right count.

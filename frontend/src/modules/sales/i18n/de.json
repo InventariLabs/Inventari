@@ -211,6 +211,8 @@
     "expiredHint": "Dieses Angebot war gültig bis {{date}}. Tragen Sie ein neues Datum ein, um es zu bestätigen."
   },
   "detail": {
+    "notFound": "Auftrag nicht gefunden",
+    "backToList": "Zurück zu den Aufträgen",
     "addLines": "Positionen hinzufügen",
     "editHeader": "Angaben bearbeiten",
     "confirm": "Bestätigen",

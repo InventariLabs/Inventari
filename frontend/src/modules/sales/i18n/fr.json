@@ -211,6 +211,8 @@
     "expiredHint": "Cette offre était valable jusqu’au {{date}}. Indiquez une nouvelle date pour la confirmer."
   },
   "detail": {
+    "notFound": "Commande introuvable",
+    "backToList": "Retour aux commandes",
     "addLines": "Ajouter des lignes",
     "editHeader": "Modifier les informations",
     "confirm": "Confirmer",

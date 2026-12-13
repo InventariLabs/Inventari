@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { Hammer, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
-import { TypedSlot } from "@/module-sdk";
+import { TypedSlot, StaleRecordNotice } from "@/module-sdk";
 import { isNotFoundError } from "@/lib/errors";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
@@ -88,16 +88,21 @@ function UnderWay({
  */
 function OrderStockMoves({ orderId }: { orderId: string | undefined }) {
   const {
-    data: stockMoves = [],
+    data: stockMoves,
     isError,
     error,
     refetch,
   } = useOrderStockMoves(orderId);
-  if (isError) {
+  if (isError && !stockMoves) {
     return <InlineQueryError error={error} onRetry={() => void refetch()} />;
   }
-  if (stockMoves.length === 0) return null;
-  return <ProductionStockMovesTable stockMoves={stockMoves} />;
+  if (!stockMoves?.length) return null;
+  return (
+    <>
+      <StaleRecordNotice error={error} onRetry={() => void refetch()} />
+      <ProductionStockMovesTable stockMoves={stockMoves} />
+    </>
+  );
 }
 
 export default function ProductionDetailPage() {
@@ -168,7 +173,7 @@ export default function ProductionDetailPage() {
   // An order that was cancelled away and a request that failed are two
   // different answers: "failed to load" over a deleted order sends the reader
   // looking for a fault that is not there.
-  if (error && !isNotFoundError(error)) {
+  if (error && !isNotFoundError(error) && !order) {
     return <QueryError error={error} onRetry={() => void refetch()} />;
   }
 
@@ -214,6 +219,7 @@ export default function ProductionDetailPage() {
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <ReadOnlyNotice module="maker" />
+      <StaleRecordNotice error={error} onRetry={() => void refetch()} />
       <div className="flex flex-wrap items-start justify-between gap-4">
         {/* The page title names the product and the batch number. A run
             without a number is told apart by its id, shortened — the full

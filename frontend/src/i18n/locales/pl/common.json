@@ -1451,6 +1451,7 @@
     "newVersionBody": "Aplikacja została zaktualizowana, gdy ta strona była otwarta. Odśwież stronę, aby kontynuować w nowej wersji.",
     "generic": "Coś poszło nie tak",
     "actionFailed": "Nie udało się wykonać tej operacji.",
+    "staleRecord": "Nie udało się odświeżyć. Pokazane dane mogą być nieaktualne.",
     "backendUnavailableTitle": "Brak połączenia z serwerem",
     "backendUnavailableBody": "Sesja jest nadal otwarta — to serwer nie odpowiedział. Spróbuj ponownie za chwilę, a jeśli błąd się powtarza, zgłoś to administratorowi instalacji.",
     "fileTooLarge": "Plik jest za duży. Maksymalny rozmiar: {{maxMB}} MB",

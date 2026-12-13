@@ -9,7 +9,7 @@ import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { StatStrip } from "@/module-sdk";
+import { StatStrip, StaleRecordNotice } from "@/module-sdk";
 import { QueryError } from "@/components/ui/QueryResult";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { isNotFoundError } from "@/lib/errors";
@@ -194,7 +194,7 @@ export default function StockTakeReportPage() {
     return <LoadingSpinner />;
   }
 
-  if (isError && !isNotFoundError(error)) {
+  if (isError && !isNotFoundError(error) && !report) {
     return <QueryError error={error} onRetry={refetch} />;
   }
 
@@ -228,6 +228,7 @@ export default function StockTakeReportPage() {
 
   return (
     <div className="space-y-6">
+      <StaleRecordNotice error={error} onRetry={refetch} />
       {/* Summary */}
       <StatStrip
         items={[
