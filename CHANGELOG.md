@@ -147,6 +147,9 @@ says what the release does rather than what changed since them.
   Phone Number, IP Address, MAC Address, Rack Position and Status in your
   language, restoring an archived asset asks a question, and the Assignments
   tab shows a return note whole.
+- Equipment notifications: the warranty warning's *Details* opens the asset
+  it names instead of the plain overview, as the overdue-return and
+  maintenance warnings already do.
 - The issue and move screens drop a refusal once the list or a place changes,
   and a closed period no longer asks them to change a date they do not have.
 - A document with no totals no longer speaks of "these totals", the period list
