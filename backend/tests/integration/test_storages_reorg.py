@@ -67,6 +67,35 @@ class TestStorageReorg:
         after = self._get(client, auth_headers, site.id).json()
         assert after['parent_id'] is None
 
+    def test_move_under_an_archived_location_is_refused(
+        self, client, auth_headers, db_session, test_user
+    ):
+        """An archived place is off the lists and hides its subtree, so a live
+        place moved under it would disappear from every screen that lists it."""
+        archived = self._make_storage(db_session, test_user, 'Archived')
+        place = self._make_storage(db_session, test_user, 'Place')
+        client.post(
+            f'/api/v1/locations/{archived.id}/archive',
+            headers=auth_headers,
+            json={},
+        )
+
+        response = self._reorg(
+            client,
+            auth_headers,
+            [{'op': 'move', 'id': str(place.id), 'parent_id': str(archived.id)}],
+        )
+
+        assert response.status_code == status.HTTP_207_MULTI_STATUS
+        body = response.json()
+        assert body['applied'] is False
+        assert len(body['rejections']) == 1
+        rejection = body['rejections'][0]
+        assert rejection['index'] == 0
+        assert 'archived' in rejection['reason'].lower()
+        # Nothing changed in the database.
+        assert self._get(client, auth_headers, place.id).json()['parent_id'] is None
+
     def test_intermediate_cycle_with_legal_final_state_passes(
         self, client, auth_headers, db_session, test_user
     ):

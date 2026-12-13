@@ -390,6 +390,7 @@
     "titleOne": "Verschieben nach…",
     "searchPlaceholder": "Ziel suchen",
     "scanNotTarget": "„{{code}}“ wird verschoben oder liegt in einem verschobenen Lagerort und kann daher kein Ziel sein.",
+    "scanArchived": "„{{code}}“ ist archiviert und kann daher kein Ziel sein.",
     "targetsLabel": "Ziellagerorte",
     "moved_one": "Lagerort verschoben",
     "moved_other": "{{count}} Lagerorte verschoben",

@@ -396,6 +396,7 @@
     "titleOne": "Déplacer vers…",
     "searchPlaceholder": "Rechercher la destination",
     "scanNotTarget": "« {{code}} » est déplacé ou se trouve à l’intérieur de ce qui est déplacé ; il ne peut donc pas être la destination.",
+    "scanArchived": "« {{code}} » est archivé ; il ne peut donc pas être la destination.",
     "targetsLabel": "Emplacements de destination",
     "moved_one": "Emplacement déplacé",
     "moved_other": "{{count}} emplacements déplacés",

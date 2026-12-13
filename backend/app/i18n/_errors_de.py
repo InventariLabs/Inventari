@@ -1243,6 +1243,7 @@ ERRORS_DE: ErrorMessages = {
     'storage_archive_target_is_self': 'Artikel können nicht in den Lagerort verschoben werden, der gerade archiviert wird.',
     'storage_archive_target_archived': 'Artikel können nicht in einen archivierten Lagerort verschoben werden.',
     'storage_restore_parent_archived': 'Die Wiederherstellung in einen archivierten übergeordneten Lagerort ist nicht möglich. Stellen Sie zuerst den übergeordneten Lagerort wieder her.',
+    'storage_parent_archived': 'Ein Lagerort kann nicht unter einem archivierten Lagerort abgelegt werden. Stellen Sie zuerst den übergeordneten Lagerort wieder her.',
     'storage_delete_blocked_by_references': 'Der Lagerort kann nicht gelöscht werden: Andere Datensätze verweisen noch darauf (Constraint „{constraint}“). Archivieren Sie ihn stattdessen.',
     'storage_delete_concurrent_movements': 'Der Lagerort kann nicht gelöscht werden: Eine parallele Transaktion hat Lagerbewegungen erzeugt, die darauf verweisen. Versuchen Sie es erneut, um die Anzahl zu aktualisieren. Ursprünglicher Fehler: {error}',
     'sole_administrator_cannot_leave': 'Sie können die Organisation nicht als einziger Administrator verlassen. Bestimmen Sie zuerst einen weiteren Administrator.',

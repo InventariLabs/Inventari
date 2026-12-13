@@ -86,8 +86,13 @@ export function StorageMovePicker({
   const excluded = new Set(movingIds);
   const targets = pruneTree(nodes, excluded);
 
+  const isArchived = (row: StorageLocationSummary) =>
+    (row.settings as { archived?: boolean } | null | undefined)?.archived ===
+    true;
+
   const isDestination = (row: StorageLocationSummary) =>
     !excluded.has(row.id) &&
+    !isArchived(row) &&
     !isVirtualUsage(row.usage) &&
     !movingPaths.some((path) => isInsidePath(row.full_path, path));
 
@@ -118,7 +123,14 @@ export function StorageMovePicker({
       .then((page) => {
         const row = page.items[0];
         if (!row || !isDestination(row)) {
-          toast.error(t("locations:move.scanNotTarget", { code }));
+          toast.error(
+            t(
+              row && isArchived(row)
+                ? "locations:move.scanArchived"
+                : "locations:move.scanNotTarget",
+              { code },
+            ),
+          );
           return;
         }
         onPick(id);
