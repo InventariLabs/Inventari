@@ -124,12 +124,9 @@ export function StorageMovePicker({
         const row = page.items[0];
         if (!row || !isDestination(row)) {
           toast.error(
-            t(
-              row && isArchived(row)
-                ? "locations:move.scanArchived"
-                : "locations:move.scanNotTarget",
-              { code },
-            ),
+            row && isArchived(row)
+              ? t("locations:move.scanArchived", { code })
+              : t("locations:move.scanNotTarget", { code }),
           );
           return;
         }
