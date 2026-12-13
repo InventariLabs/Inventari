@@ -614,26 +614,34 @@ export interface DraftRefusal {
   lineKey?: string;
 }
 
-/** The first thing that stops the sheet from being posted, if anything. */
-export function draftProblem(
+/** Everything that stops the sheet from being posted: the place it goes to,
+ *  the missing lines, and the first row whose own value refuses it. */
+export function draftProblems(
   lines: ReceiveDraftLine[],
   targetLocationId: string,
-): DraftRefusal | null {
-  if (!targetLocationId) return { problem: "noWarehouse" };
-  if (lines.length === 0) return { problem: "noLines" };
+): DraftRefusal[] {
+  const problems: DraftRefusal[] = [];
+  if (!targetLocationId) problems.push({ problem: "noWarehouse" });
+  if (lines.length === 0) {
+    problems.push({ problem: "noLines" });
+    return problems;
+  }
   for (const line of lines) {
     if (!line.productTemplateId && !line.itemId) {
-      return { problem: "noProduct" };
+      problems.push({ problem: "noProduct" });
+      return problems;
     }
     const quantity = typedAmount(line.quantity);
     if (!Number.isFinite(quantity) || quantity <= 0) {
-      return { problem: "noQuantity", lineKey: line.key };
+      problems.push({ problem: "noQuantity", lineKey: line.key });
+      return problems;
     }
     if (typedAmount(line.heldQuantity) > quantity) {
-      return { problem: "heldAboveReceived", lineKey: line.key };
+      problems.push({ problem: "heldAboveReceived", lineKey: line.key });
+      return problems;
     }
   }
-  return null;
+  return problems;
 }
 
 /**

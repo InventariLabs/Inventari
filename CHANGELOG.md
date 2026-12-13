@@ -56,6 +56,9 @@ says what the release does rather than what changed since them.
   creates a key says so in words; the key texts speak of what you choose; an
   empty webhooks page has one filled button; and the AI connections page no
   longer speaks of a pool.
+- Receiving goods flags every missing field and the empty list in one press:
+  the supplier and the destination are marked together, and the sheet says it
+  has no lines, as issuing and moving goods already do.
 - Products: totals under the product list keep their grams and millilitres
   (5.17 kg, not 5.2 kg); the *Low* badge no longer pushes a quantity out of
   its column; the archived product's page names it; *Recently visited* says
