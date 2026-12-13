@@ -2,6 +2,7 @@ import { Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
 import { Input } from "@/components/ui/Input";
+import { useUomPrecisionBySymbol } from "@/hooks/useUomPrecision";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import type { LabelPool } from "@/types";
 import type { PrintSettings } from "./LabelPreviewModal";
@@ -109,13 +110,13 @@ function contentOf(settings: PrintSettings): LabelContent {
 const MAX_COPIES = 200;
 
 /**
- * The stock of the one product a label is on, when it is a count of things:
- * 1.2 kg is not a number of stickers.
+ * The stock of the one product a label is on, when it is a count of whole
+ * things: 1.2 kg and 750 g are not numbers of stickers.
  */
-function copiesSuggestion(labels: LabelPool[]) {
+function copiesSuggestion(labels: LabelPool[], countsWhole: boolean) {
   const [label] = labels;
   const quantity = labels.length === 1 ? label.assigned_item_quantity : null;
-  return quantity && Number.isInteger(quantity)
+  return countsWhole && quantity && Number.isInteger(quantity)
     ? { quantity, unit: label.assigned_item_unit }
     : null;
 }
@@ -133,7 +134,14 @@ export function LabelSettingsSidebar({
   setPrintSettings,
   t,
 }: LabelSettingsSidebarProps) {
-  const suggestion = copiesSuggestion(selectedLabels);
+  const singleLabel =
+    selectedLabels.length === 1 ? selectedLabels[0] : undefined;
+  // The unit's own step says whether its quantity counts whole things. A
+  // weight typed as a whole number (750 g) is still not a number of copies.
+  const unitPrecision = useUomPrecisionBySymbol(
+    singleLabel?.assigned_item_unit,
+  );
+  const suggestion = copiesSuggestion(selectedLabels, unitPrecision.isInteger);
   return (
     <div className="w-full md:w-96 md:shrink-0 bg-surface-card md:border-r md:border-border p-4 md:p-6 md:overflow-y-auto space-y-4">
       <div>
@@ -274,24 +282,35 @@ export function LabelSettingsSidebar({
           })}
         </p>
         {suggestion && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              setPrintSettings({
-                ...printSettings,
-                copiesPerLabel: Math.min(MAX_COPIES, suggestion.quantity),
-              })
-            }
-            className="w-full text-left justify-start"
-          >
-            ↑{" "}
-            {t("previewModal.copiesSuggest", {
-              ns: "labels",
-              defaultValue: "Set to product qty",
-            })}
-            : {formatQuantityLocalized(t, suggestion.quantity, suggestion.unit)}
-          </Button>
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                setPrintSettings({
+                  ...printSettings,
+                  copiesPerLabel: Math.min(MAX_COPIES, suggestion.quantity),
+                })
+              }
+              className="w-full text-left justify-start"
+            >
+              ↑{" "}
+              {t("previewModal.copiesSuggest", {
+                ns: "labels",
+                defaultValue: "Set to product qty",
+              })}
+              :{" "}
+              {formatQuantityLocalized(t, suggestion.quantity, suggestion.unit)}
+            </Button>
+            {suggestion.quantity > MAX_COPIES && (
+              <p className="text-[10px] text-on-muted leading-relaxed">
+                {t("previewModal.copiesCapped", {
+                  ns: "labels",
+                  max: MAX_COPIES,
+                })}
+              </p>
+            )}
+          </>
         )}
         <div className="flex items-center gap-2">
           <Button
