@@ -85,6 +85,12 @@ says what the release does rather than what changed since them.
   currency changed keeps its prices in the currency they were written in
   instead of relabelling them with the new one, and saving the lines of such
   a draft does the same; a new document still takes the current currency.
+- Recipes: a price typed on an ingredient keeps the currency it was typed in,
+  so after the organization changes currency the ingredient and the recipe's
+  cost stay in the old one instead of relabelling the amount; restating a saved
+  price per another amount or unit keeps it in its own currency, and a recipe
+  priced in two currencies says so rather than that no price is known. Existing
+  prices stored without a currency are named in their organization's currency.
 - Products: the add and remove buttons name the unit they move (*Add 1 kg*),
   adding one offers *Undo*, which corrects the quantity rather than counting
   it as used, and changing the unit of a typed quantity says what it became.

@@ -40,6 +40,10 @@ interface PriceForAmountInputProps {
   /** What the paid field starts with: a rate per `uomId`. Read once. */
   initialRate?: string;
   currency?: string;
+  /** The money the rate under the field is in, when it is not the one the
+   *  paid field names: a saved amount in a former currency, restated per
+   *  another amount or unit, stays in its own. Defaults to `currency`. */
+  rateCurrency?: string | null;
   /** The accessible name of the paid field. */
   label: string;
   onChange: (price: PriceForAmount) => void;
@@ -72,6 +76,7 @@ export function PriceForAmountInput({
   uomId,
   initialRate,
   currency,
+  rateCurrency,
   label,
   onChange,
   focusOnOpen,
@@ -192,7 +197,11 @@ export function PriceForAmountInput({
           data-testid="price-for-amount-rate"
         >
           {t("priceForAmount.rate", {
-            price: formatUnitPrice(rate, currency, i18n.language),
+            price: formatUnitPrice(
+              rate,
+              rateCurrency ?? currency,
+              i18n.language,
+            ),
             unit: unitLabel(t, unit.symbol),
           })}
         </p>

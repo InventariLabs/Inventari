@@ -686,6 +686,22 @@ describe("RecipeForm — an ingredient's price names its unit", () => {
     expect(ingredient.price).toBeNull();
     expect(ingredient.price_uom_id).toBeNull();
   });
+
+  it("sends a stored price back in the currency it was saved in", async () => {
+    // Changing the organization's currency converts nothing, so an untouched
+    // price keeps the currency it was typed in.
+    const user = userEvent.setup();
+    const onSubmit = await saved(
+      curingSalt({ price: "3.4900", price_currency: "PLN" }),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    const [ingredient] = onSubmit.mock.calls[0][0].ingredients;
+    expect(ingredient.price).toBe("3.49");
+    expect(ingredient.price_currency).toBe("PLN");
+  });
 });
 
 describe("RecipeForm — ingredient defaults are looked up once", () => {

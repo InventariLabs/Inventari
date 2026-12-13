@@ -149,6 +149,7 @@
     "ingredient_unlink": "Desvincular del inventario",
     "remove_ingredient": "Eliminar",
     "ingredient_price_label": "Precio",
+    "ingredient_price_currency_hint": "El precio guardado está en {{stored}}. Un precio introducido aquí se guarda en {{current}}: los importes no se convierten.",
     "kcal_placeholder": "0",
     "edit_kcal": "Editar kcal",
     "creating": "Guardando…",
