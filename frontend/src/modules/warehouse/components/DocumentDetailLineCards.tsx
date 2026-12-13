@@ -17,7 +17,8 @@ import { useShowDocumentValue } from "@/modules/warehouse/hooks/useShowDocumentV
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 import { CorrectionDirection, CorrectionQuantity } from "./CorrectionQuantity";
 import { UnitPriceText } from "@/modules/shared/components/UnitPrice";
-import { formatDecimalQty, formatMoney } from "@/utils/formatters";
+import { formatDate, formatDecimalQty, formatMoney } from "@/utils/formatters";
+import { useAdjustmentLinePlaces } from "@/modules/warehouse/hooks/useAdjustmentLinePlaces";
 
 interface DocumentDetailLineCardsProps {
   document: WarehouseDocument;
@@ -44,6 +45,7 @@ export function DocumentDetailLineCards({
   onLineTargetChange,
 }: DocumentDetailLineCardsProps) {
   const currency = useDocumentCurrency(document.currency);
+  const placeOf = useAdjustmentLinePlaces(document);
 
   return (
     <ul className="divide-y divide-border">
@@ -52,6 +54,7 @@ export function DocumentDetailLineCards({
           key={line.id}
           document={document}
           line={line}
+          place={placeOf(line)}
           formatQuantity={formatQuantity}
           currency={currency}
           targetChangePending={targetChangePending}
@@ -65,6 +68,8 @@ export function DocumentDetailLineCards({
 interface LineCardProps {
   document: WarehouseDocument;
   line: WarehouseDocument["lines"][number];
+  /** The shelf an adjustment's line corrects. */
+  place: string | null;
   formatQuantity: (value: number) => string;
   currency: string | undefined;
   targetChangePending?: boolean;
@@ -74,6 +79,7 @@ interface LineCardProps {
 function LineCard({
   document,
   line,
+  place,
   formatQuantity,
   currency,
   targetChangePending,
@@ -183,6 +189,12 @@ function LineCard({
         )}
       </div>
 
+      {place && (
+        <p className="text-xs text-on-secondary">
+          {t("detail.lineLocation", { location: place })}
+        </p>
+      )}
+
       <PlannedPutawayLine line={line} />
 
       {onLineTargetChange && (
@@ -231,7 +243,8 @@ function LineCardDetails({
     : null;
   const lotAndExpiry = [
     line.batch_number && `${t("lines.batchNumber")}: ${line.batch_number}`,
-    line.expiry_date && `${t("lines.expiryDate")}: ${line.expiry_date}`,
+    line.expiry_date &&
+      `${t("lines.expiryDate")}: ${formatDate(line.expiry_date)}`,
   ].filter(Boolean);
 
   return (

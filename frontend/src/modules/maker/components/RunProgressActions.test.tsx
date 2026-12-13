@@ -270,6 +270,29 @@ describe("FinishRunAction", () => {
     ).toBeDisabled();
   });
 
+  it.each([
+    ["planned by its output", null, "the plan was 10 L."],
+    [
+      "planned from its ingredients",
+      { method: "WEIGHT", batches: "1" },
+      "the estimate was 10 L.",
+    ],
+  ])(
+    "says what was expected while nothing is on the shelf (%s)",
+    (_, fromIngredients, expected) => {
+      render(
+        <FinishRunAction
+          order={
+            { ...order, from_ingredients: fromIngredients } as ProductionOrder
+          }
+        />,
+      );
+      fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+
+      expect(screen.getByRole("alertdialog")).toHaveTextContent(expected);
+    },
+  );
+
   it("leaves the quantity out after portions, saying it is what they add up to", async () => {
     render(
       <FinishRunAction

@@ -77,7 +77,8 @@
     "linesCount_few": "{{count}} pozycje",
     "linesCount_many": "{{count}} pozycji",
     "linesCount_other": "{{count}} pozycji",
-    "reversedBy": "Cofnięte przez"
+    "reversedBy": "Cofnięte przez",
+    "location": "Miejsce"
   },
   "lines": {
     "item": "Pozycja",
@@ -616,6 +617,7 @@
     "heldQuantitySummary": "W kwarantannie: {{quantity}} {{unit}}",
     "landedElsewhere": "Odłożono w: {{location}}",
     "takenFrom": "Pobranie z: {{location}}",
+    "lineLocation": "Miejsce: {{location}}",
     "plannedByRule": "→ {{location}} · reguła: {{rule}}",
     "plannedBySerial": "→ {{location}} · numer seryjny",
     "plannedByLine": "→ {{location}} · wskazane na linii",
@@ -1569,7 +1571,7 @@
     },
     "lotExpiry": {
       "title": "Partia i „ważne do”",
-      "hint": "Ten produkt schodzi z półki według najwcześniejszego terminu. Odczytaj oba z opakowania.",
+      "hint": "Ten produkt schodzi z półki według najwcześniejszego terminu. Przepisz z opakowania termin, a numer partii, jeśli na nim jest.",
       "lot": "Partia",
       "lotPlaceholder": "Numer partii (opcjonalnie)",
       "scanLot": "Zeskanuj numer partii",

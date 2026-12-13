@@ -116,6 +116,7 @@
     "countedPass": "Liczenie {{sequence}}: {{quantity}} ({{name}})",
     "someone": "ktoś",
     "noteFor": "Notatka o {{name}}",
+    "documentReason": "Powód różnicy: {{reason}}",
     "decreaseCountInUnit": "Jeden {{unit}} mniej: {{name}}",
     "increaseCountInUnit": "Jeden {{unit}} więcej: {{name}}",
     "lot": "Partia {{lot}}",

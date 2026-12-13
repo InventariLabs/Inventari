@@ -10,6 +10,18 @@ import { LotStatusDialog } from "./LotStatusDialog";
  * which says nothing about which change it was or whether it happened.
  */
 describe("LotStatusDialog", () => {
+  it("asks in one sentence, with the state written as the sentence needs it", () => {
+    render(
+      <LotStatusDialog
+        request={{ lotId: "lot-1", lotName: "L-2611", status: "held" }}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Mark L-2611 as held?")).toBeInTheDocument();
+  });
+
   it("names the status change when the server fails without a reason", async () => {
     const user = userEvent.setup();
     const onConfirm = vi.fn(() =>

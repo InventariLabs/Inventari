@@ -123,6 +123,12 @@ function expectedFigure(
     : t("receiving.phone.expected", { quantity });
 }
 
+/** A product name whose "200 g" does not end one line with the number and
+ * start the next with the unit. */
+function keepUnitsWithNumbers(name: string | null | undefined) {
+  return name?.replace(/(\d) (?=\p{L}{1,3}(?!\p{L}))/gu, "$1\u00a0");
+}
+
 /** The line under the product's name: its figure, and what was counted. */
 function lineFigures(
   t: (key: string, options?: Record<string, unknown>) => string,
@@ -646,7 +652,7 @@ export default function WmsReceivingPhone({
                   </p>
                 )}
                 <h3 className="text-xl font-semibold text-on [overflow-wrap:anywhere]">
-                  {line.product_name}
+                  {keepUnitsWithNumbers(line.product_name)}
                 </h3>
                 {lineFigures(t, line) && (
                   <p className="text-sm text-on-secondary">

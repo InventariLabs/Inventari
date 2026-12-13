@@ -210,7 +210,13 @@
     },
     "statusChanged": "Partia oznaczona jako: {{status}}",
     "reasonDialog": {
-      "title": "Oznaczyć partię {{name}} jako {{status}}?",
+      "title": {
+        "active": "Oznaczyć partię {{name}} jako aktywną?",
+        "quarantined": "Objąć partię {{name}} kwarantanną?",
+        "held": "Oznaczyć partię {{name}} jako wstrzymaną?",
+        "expired": "Oznaczyć partię {{name}} jako przeterminowaną?",
+        "recalled": "Oznaczyć partię {{name}} jako wycofaną?"
+      },
       "message": "Powód zostaje przy partii i jest widoczny obok jej statusu.",
       "label": "Dlaczego",
       "placeholder": "Zawiadomienie dostawcy 41/26 — szkło w słoiku 12",
