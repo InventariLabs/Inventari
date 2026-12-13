@@ -381,20 +381,20 @@
         "system": "Système"
       },
       "actions": {
-        "CREATE": "Créer",
-        "UPDATE": "Mettre à jour",
+        "CREATE": "Création",
+        "UPDATE": "Mise à jour",
         "QUANTITY_CHANGE": "Changement de quantité",
         "MOVE": "Déplacement",
         "USE": "Consommation",
         "DISPOSE": "Élimination",
         "RESTORE": "Restauration",
-        "SOFT_DELETE": "Archiver",
-        "PURGE": "Purger",
-        "HARD_DELETE": "Supprimer physiquement"
+        "SOFT_DELETE": "Archivage",
+        "PURGE": "Purge",
+        "HARD_DELETE": "Suppression physique"
       },
-      "revoked": "Révoquée",
-      "invitationAccepted": "Acceptée",
-      "removed": "Supprimé",
+      "revoked": "Révocation",
+      "invitationAccepted": "Acceptation",
+      "removed": "Suppression",
       "profileDefault": "Valeur par défaut du mode",
       "fields": {
         "address": "Adresse",

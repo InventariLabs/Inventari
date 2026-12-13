@@ -394,9 +394,9 @@
         "PURGE": "Trwałe usunięcie",
         "HARD_DELETE": "Fizyczne usunięcie"
       },
-      "revoked": "Cofnięte",
-      "invitationAccepted": "Przyjęte",
-      "removed": "Usunięte",
+      "revoked": "Odwołanie",
+      "invitationAccepted": "Przyjęcie",
+      "removed": "Usunięcie",
       "profileDefault": "Domyślne ustawienie trybu pracy",
       "fields": {
         "address": "Adres",

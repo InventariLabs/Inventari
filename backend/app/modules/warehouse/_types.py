@@ -179,6 +179,7 @@ class ImportedLine(TypedDict):
     barcode: str | None
     quantity: str
     product_template_id: str | None
+    product_name: str | None
     item_id: str | None
     uom_id: str | None
     unit_price: str | None

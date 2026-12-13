@@ -12,7 +12,7 @@ import {
   DOCUMENT_HELD_CODES,
 } from "@/modules/warehouse/discrepancyCodes";
 import type { WmsReceiveLine } from "@/modules/warehouse/api/documents_receiving";
-import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 
 /** The two codes that can hold received goods back, not only explain a gap. */
 function isHeldCode(code: string): boolean {
@@ -217,26 +217,19 @@ export default function WmsShortReceiveDialog({
         )}
 
         <div className="mt-4 space-y-3">
-          <div>
-            <label
-              htmlFor="short-receive-qty"
-              className="mb-1 block text-sm text-on-secondary"
-            >
-              {t("receiving.short.receivedQty")}
-            </label>
-            <QuantityInput
-              id="short-receive-qty"
-              uomSymbol={unitSymbol}
-              min={0}
-              data-testid="short-receive-qty"
-              value={quantity}
-              onChange={(e) => {
-                setQuantity(e.target.value);
-                setValidationError(null);
-              }}
-              autoFocus
-            />
-          </div>
+          <QuantityInput
+            label={t("receiving.short.receivedQty")}
+            suffix={unitLabel(t, unitSymbol)}
+            uomSymbol={unitSymbol}
+            min={0}
+            data-testid="short-receive-qty"
+            value={quantity}
+            onChange={(e) => {
+              setQuantity(e.target.value);
+              setValidationError(null);
+            }}
+            autoFocus
+          />
           {isBelowScanned && (
             <Checkbox
               id="short-receive-replace-scans"
@@ -249,14 +242,9 @@ export default function WmsShortReceiveDialog({
             />
           )}
           <div>
-            <label
-              htmlFor="short-receive-held"
-              className="mb-1 block text-sm text-on-secondary"
-            >
-              {t("detail.heldQuantityLabel")}
-            </label>
             <QuantityInput
-              id="short-receive-held"
+              label={t("detail.heldQuantityLabel")}
+              suffix={unitLabel(t, unitSymbol)}
               uomSymbol={unitSymbol}
               min={0}
               data-testid="short-receive-held"
@@ -313,24 +301,16 @@ export default function WmsShortReceiveDialog({
             </p>
           )}
           {showsDiscrepancy && effectiveCode === "OTHER" && (
-            <div>
-              <label
-                htmlFor="short-receive-note"
-                className="mb-1 block text-sm text-on-secondary"
-              >
-                {t("receiving.short.note")}
-              </label>
-              <Input
-                id="short-receive-note"
-                value={note}
-                onChange={(e) => {
-                  setNote(e.target.value);
-                  setValidationError(null);
-                }}
-                placeholder={t("receiving.short.notePlaceholder")}
-                data-testid="short-receive-note"
-              />
-            </div>
+            <Input
+              label={t("receiving.short.note")}
+              value={note}
+              onChange={(e) => {
+                setNote(e.target.value);
+                setValidationError(null);
+              }}
+              placeholder={t("receiving.short.notePlaceholder")}
+              data-testid="short-receive-note"
+            />
           )}
         </div>
 

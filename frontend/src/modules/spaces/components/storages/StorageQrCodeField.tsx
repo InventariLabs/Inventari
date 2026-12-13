@@ -1,7 +1,9 @@
 import { Loader2, QrCode, Download, Sparkles } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button";
+import { FIELD_LABEL_CLASS } from "@/module-sdk";
 import { Input } from "@/components/ui/Input";
+import { cn } from "@/lib/utils";
 
 interface StorageQrCodeFieldProps {
   shortCode: string;
@@ -30,7 +32,7 @@ export function StorageQrCodeField({
     <div>
       <label
         htmlFor="storage-qr-code"
-        className="block text-[10px] font-medium uppercase tracking-widest text-on-muted mb-1.5"
+        className={cn("block", FIELD_LABEL_CLASS, "mb-1.5")}
       >
         <span className="flex items-center gap-1.5">
           <QrCode size={11} />

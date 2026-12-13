@@ -328,6 +328,22 @@ describe("AuditLogPage", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("names a module's own records as the module catalogue does", async () => {
+    // A module journals under its own name, which printed as the key of the
+    // code. The log outlives the switch, so the module may well be off.
+    server.use(
+      http.get("/api/v1/audit-log/target-types", () =>
+        HttpResponse.json(["example_widgets"]),
+      ),
+    );
+
+    renderPage();
+
+    expect(
+      await screen.findByRole("option", { name: "Example Widgets" }),
+    ).toBeInTheDocument();
+  });
+
   it("asks the API for both ends of the range", async () => {
     const calls: URL[] = [];
     server.use(

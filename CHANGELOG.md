@@ -69,6 +69,21 @@ says what the release does rather than what changed since them.
   recipes, the recipe spice box, the Polish JSON example and the import dialog.
   The scan screen fills the room below its title instead of running past the
   bottom of a wide window.
+- Short pick opens with no reason chosen and asks for one, and both short
+  dialogs show the unit beside the quantity.
+- Adding an item to a shopping list keeps "Add" off until a unit is chosen.
+- An import names the products its rows matched, and the columns of the
+  paste example in every language are read as written there.
+- Label preparation shows the preview first on a phone, the label size keeps
+  its unit in lower case, and the label count lines up with the other fields.
+- On a phone the approval workflow editor shows the whole stage name, the
+  demo's module tiles no longer break a word, and buttons in the picking and
+  coverage views keep their text on one line.
+- Audit log and webhook screens use one name per thing in each language, and
+  the audit filter names a disabled module's records.
+- Smaller layout faults are gone from the scanner view, the receiving sheet,
+  location settings and the batch page, and a module tile without a colour of
+  its own no longer looks switched off.
 - Opening a product from a recipe line whose last stock has been removed no
   longer claims it still sits somewhere: the sheet says nothing of it is on
   hand, and its link opens the list's used-up records instead of a search that

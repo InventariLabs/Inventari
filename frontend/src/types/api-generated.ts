@@ -16892,6 +16892,8 @@ export interface components {
             quantity: string;
             /** Product Template Id */
             product_template_id?: string | null;
+            /** Product Name */
+            product_name?: string | null;
             /** Item Id */
             item_id?: string | null;
             /** Uom Id */

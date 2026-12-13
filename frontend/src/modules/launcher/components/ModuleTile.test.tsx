@@ -90,7 +90,30 @@ describe("ModuleTile phone label", () => {
     expect(labelOf("Zatwierdzenia")).toHaveClass("text-[10px]");
   });
 
+  it("steps a twelve-letter name down too", () => {
+    // It broke as "Wypożyczeni|a" on a 390px phone.
+    expect(labelOf("Wypożyczenia")).toHaveClass("text-[10px]");
+  });
+
   it("leaves a short name at the regular size", () => {
     expect(labelOf("Inventory")).toHaveClass("text-xs");
+  });
+});
+
+describe("ModuleTile of a module that names no colour", () => {
+  it("is filled like the others, so it does not read as switched off", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <ModuleTile module={module} />
+      </MemoryRouter>,
+    );
+
+    const icons = container.querySelectorAll("svg");
+    expect(icons).toHaveLength(2);
+    for (const icon of icons) {
+      expect(icon).toHaveClass("text-white");
+      expect(icon.parentElement).toHaveClass("bg-primary-600");
+    }
+    expect(screen.getAllByText("Inventory")[0]).toHaveClass("text-on");
   });
 });

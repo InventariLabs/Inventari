@@ -1,6 +1,6 @@
 {
   "title": "Webhooki",
-  "subtitle": "Wychodzące powiadomienia HTTP o zdarzeniach w obszarze roboczym.",
+  "subtitle": "Wychodzące powiadomienia HTTP o zdarzeniach w organizacji.",
   "addWebhook": "Dodaj webhook",
   "noWebhooks": "Brak skonfigurowanych webhooków",
   "noWebhooksDescription": "Dodaj webhook, aby wysyłać powiadomienia HTTP, gdy wystąpią zdarzenia.",
@@ -14,12 +14,12 @@
   "failuresSinceSuccess_other": "{{count}} nieudanej dostawy od ostatniej udanej.",
   "consecutiveFailures": "Kolejne błędy",
   "test": "Testuj",
-  "testHint": "Wysyła teraz przykładowe zdarzenie. Nieudany test liczy się do progu bezpiecznika tak samo jak prawdziwa wysyłka.",
+  "testHint": "„Testuj” wysyła od razu przykładowe zdarzenie. Nieudany test liczy się do progu bezpiecznika tak samo jak prawdziwa wysyłka.",
   "reactivate": "Reaktywuj",
   "thresholdLink": "Ustaw próg błędów",
   "delete": "Usuń",
   "edit": "Edytuj",
-  "logs": "Logi dostarczeń",
+  "logs": "Dziennik dostaw",
   "form": {
     "titleCreate": "Dodaj webhook",
     "titleEdit": "Edytuj webhook",
@@ -49,7 +49,7 @@
     "eventsSelected_other": "(wybrano {{count}})"
   },
   "delivery": {
-    "title": "Logi dostarczeń",
+    "title": "Dziennik dostaw",
     "empty": "Brak dostarczeń",
     "error": "Błąd",
     "success": "Sukces",
@@ -95,26 +95,27 @@
     "rejected": "Test ping nie powiódł się: odbiorca odpowiedział {{status}}. Pełna odpowiedź jest w dzienniku dostaw."
   },
   "confirmDelete": "Usunąć webhook „{{name}}”?",
-  "confirmDeleteDescription": "Spowoduje to trwałe usunięcie webhooka i wszystkich jego logów.",
+  "confirmDeleteDescription": "Spowoduje to trwałe usunięcie webhooka i jego dziennika dostaw.",
   "deleteSuccess": "Webhook usunięty",
   "reactivateSuccess": "Webhook reaktywowany",
   "createSuccess": "Webhook utworzony",
   "updateSuccess": "Webhook zaktualizowany",
-  "never": "Nigdy",
+  "never": "nigdy",
+  "lastSent": "Ostatnia wysyłka: {{when}}",
   "statusActive": "Aktywny",
   "statusFailing": "Z błędami",
   "unknownError": "Nieznany błąd",
   "navigation": {
     "webhooks": "Webhooki"
   },
-  "circuitBreakerWarning_one": "Ten webhook został automatycznie wyłączony po 1 kolejnym błędzie — przyczyna ostatniej próby jest zapisana w logach dostarczeń.",
-  "circuitBreakerWarning_few": "Ten webhook został automatycznie wyłączony po {{count}} kolejnych błędach — przyczyna ostatniej próby jest zapisana w logach dostarczeń.",
-  "circuitBreakerWarning_many": "Ten webhook został automatycznie wyłączony po {{count}} kolejnych błędach — przyczyna ostatniej próby jest zapisana w logach dostarczeń.",
-  "circuitBreakerWarning_other": "Ten webhook został automatycznie wyłączony po {{count}} kolejnych błędach — przyczyna ostatniej próby jest zapisana w logach dostarczeń.",
-  "eventsWhileOff": "Zdarzenia, które wystąpią, gdy webhook jest wyłączony, nie są dostarczane, kolejkowane ani zapisywane w logach, Reaktywuj ich nie odtwarza. Dostawy czekające na ponowienie w chwili wyłączenia są porzucane tak samo — zostają w logu dostaw jako nieudane.",
+  "circuitBreakerWarning_one": "Ten webhook został automatycznie wyłączony po 1 kolejnym błędzie — przyczyna ostatniej próby jest zapisana w dzienniku dostaw.",
+  "circuitBreakerWarning_few": "Ten webhook został automatycznie wyłączony po {{count}} kolejnych błędach — przyczyna ostatniej próby jest zapisana w dzienniku dostaw.",
+  "circuitBreakerWarning_many": "Ten webhook został automatycznie wyłączony po {{count}} kolejnych błędach — przyczyna ostatniej próby jest zapisana w dzienniku dostaw.",
+  "circuitBreakerWarning_other": "Ten webhook został automatycznie wyłączony po {{count}} kolejnych błędach — przyczyna ostatniej próby jest zapisana w dzienniku dostaw.",
+  "eventsWhileOff": "Zdarzenia, które wystąpią, gdy webhook jest wyłączony, nie są dostarczane, kolejkowane ani zapisywane w dzienniku, a „Reaktywuj” ich nie odtwarza. Dostawy czekające na ponowienie w chwili wyłączenia są porzucane tak samo — zostają w dzienniku dostaw jako nieudane.",
   "settings": {
-    "logRetentionDays": "Przechowywanie logów (dni)",
-    "logRetentionDaysDescription": "Jak długo przechowywać logi dostaw webhooków.",
+    "logRetentionDays": "Przechowywanie dziennika (dni)",
+    "logRetentionDaysDescription": "Jak długo przechowywać wpisy w dzienniku dostaw webhooków.",
     "circuitBreakerThreshold": "Próg wyłącznika",
     "circuitBreakerThresholdDescription": "Automatycznie wyłącz webhook po tej liczbie kolejnych nieudanych prób. Każda próba liczy się osobno — pierwsze doręczenie, każde ponowienie i przycisk Test zasilają ten sam licznik."
   },

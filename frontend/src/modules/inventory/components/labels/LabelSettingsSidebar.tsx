@@ -119,12 +119,12 @@ export function LabelSettingsSidebar({
   t,
 }: LabelSettingsSidebarProps) {
   return (
-    <div className="w-full md:w-72 bg-surface-card md:border-r md:border-border p-4 md:p-6 md:overflow-y-auto space-y-4 md:space-y-6">
+    <div className="w-full md:w-96 md:shrink-0 bg-surface-card md:border-r md:border-border p-4 md:p-6 md:overflow-y-auto space-y-4">
       <div>
         <p className="block text-[10px] font-medium text-on-muted uppercase tracking-widest mb-3">
           {t("previewModal.presets", { ns: "labels" })}
         </p>
-        <div className="grid grid-cols-2 md:grid-cols-1 gap-2">
+        <div className="grid grid-cols-2 gap-2">
           {presetsFor(contentOf(printSettings)).map((preset) => (
             <Button
               key={`${preset.width}×${preset.height}`}
@@ -154,7 +154,7 @@ export function LabelSettingsSidebar({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-4 md:gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-4">
         <div className="space-y-3">
           <p className="block text-[10px] font-medium text-on-muted uppercase tracking-widest">
             {t("previewModal.globalSettings", { ns: "labels" })}

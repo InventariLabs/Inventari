@@ -117,14 +117,6 @@ export default function WebhooksPage() {
         </Card>
       )}
 
-      {/* One visible line instead of a tooltip on every Test button: a
-          touch screen has no hover and a tooltip is not a control. */}
-      {isAdmin && webhooks.length > 0 && (
-        <p id={TEST_HINT_ID} className="text-sm text-on-secondary">
-          {t("testHint")}
-        </p>
-      )}
-
       {/* Webhook list */}
       <div className="space-y-3">
         {webhooks.map((wh) => (
@@ -188,6 +180,15 @@ export default function WebhooksPage() {
           />
         ))}
       </div>
+
+      {/* One visible line instead of a tooltip on every Test button: a
+          touch screen has no hover and a tooltip is not a control. Under the
+          cards it explains, not between the header and the first of them. */}
+      {isAdmin && webhooks.length > 0 && (
+        <p id={TEST_HINT_ID} className="text-sm text-on-secondary">
+          {t("testHint")}
+        </p>
+      )}
 
       {/* Create / Edit modal */}
       {(modal.type === "create" || modal.type === "edit") && (
