@@ -314,6 +314,75 @@ def test_reversing_a_gram_run_puts_the_ingredient_back_at_its_six_place_rate(
     assert Decimal(returned.total_value) == Decimal('8.98')
 
 
+def test_a_kilogram_bought_for_6_99_stays_6_99_on_the_line_and_on_the_way_back(
+    client: TestClient,
+    mk_auth_headers: dict[str, str],
+    mk_org: Organization,
+    mk_input_loc: StorageLocation,
+    mk_output_loc: StorageLocation,
+    db_session: Session,
+) -> None:
+    """1000 g of salt bought at 6.99 a kilogram is 0.00699 a gram everywhere.
+
+    At four places the line reads 0.0070 beside a 6.99 total, and the way
+    back posts the salt as a 7.00 layer, so the formula reads 7.00 a
+    kilogram again.
+    """
+    g = _uom(db_session, 'g')
+    output = _template(db_session, mk_org, 'Salt', uom_id=g.id)
+    salt = _template(db_session, mk_org, 'Sea salt', uom_id=g.id)
+    _recipe(
+        db_session,
+        mk_org,
+        output,
+        batch_yield_qty='1000',
+        lines=[(salt, '1000')],
+    )
+    post_on_shelf(
+        client,
+        mk_auth_headers,
+        salt,
+        mk_input_loc.id,
+        '2000',
+        purchase_price='0.00699',
+    )
+
+    draft = _order(
+        client,
+        mk_auth_headers,
+        {
+            'output_template_id': str(output.id),
+            'planned_qty': '1000',
+            'output_location_id': str(mk_output_loc.id),
+        },
+    )
+    completed = _complete(client, mk_auth_headers, draft['id'])
+    record = _record(client, mk_auth_headers, draft['id'])
+
+    [line] = record['ingredients']
+    assert Decimal(line['unit_cost']) == Decimal('0.00699')
+    assert Decimal(line['cost']) == Decimal('6.99')
+    assert Decimal(record['total_cost']) == Decimal('6.99')
+    assert Decimal(completed['unit_cost']) == Decimal('0.00699')
+
+    reversed_run = client.post(
+        f'{ORDERS}/{draft["id"]}/reverse', headers=mk_auth_headers
+    )
+    assert reversed_run.status_code == 200, reversed_run.text
+
+    db_session.expire_all()
+    returned = db_session.scalars(
+        select(StockValuationLayer).where(
+            StockValuationLayer.organization_id == mk_org.id,
+            StockValuationLayer.product_template_id == salt.id,
+            StockValuationLayer.direction == 'IN',
+            StockValuationLayer.quantity == Decimal('1000'),
+        )
+    ).one()
+    assert Decimal(returned.unit_cost) == Decimal('0.00699')
+    assert Decimal(returned.total_value) == Decimal('6.99')
+
+
 def test_a_correction_keeps_the_six_place_rate_on_the_merged_line(
     client: TestClient,
     mk_auth_headers: dict[str, str],
