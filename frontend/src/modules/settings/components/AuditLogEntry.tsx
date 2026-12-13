@@ -386,6 +386,15 @@ function stringMeta(row: AuditLogEntry, key: string): string | null {
 }
 
 /**
+ * The caller's own words, when the write asked for a reason — a correction
+ * carries why the number changed beside the source that asked for it. The
+ * Detail column prints it, and the CSV export keeps it for the auditor.
+ */
+export function reasonTextOf(row: AuditLogEntry): string | null {
+  return stringMeta(row, "reason_text");
+}
+
+/**
  * The document behind the entry, named and reachable.
  *
  * The number was written into `meta_data` from the day the executors started
@@ -466,6 +475,7 @@ export function AuditDetail({
 }) {
   const code = discrepancyCodeOf(row);
   const document = stringMeta(row, "document_number");
+  const reasonText = reasonTextOf(row);
   // A production run's reason is a code without a number; the run is named
   // beside it so two runs on one day do not read the same.
   const runNumber = stringMeta(row, "production_order_number");
@@ -488,6 +498,11 @@ export function AuditDetail({
         <span className="text-on-muted">
           {reasonLabel(row.reason, t)}
           {runNumber ? ` ${runNumber}` : ""}
+        </span>
+      )}
+      {reasonText && (
+        <span className="text-on-muted">
+          {t("common:settings.audit.fields.reason_text")}: {reasonText}
         </span>
       )}
       {document && <AuditDocumentReference row={row} t={t} />}
@@ -515,6 +530,7 @@ export function AuditDetail({
         !code &&
         !reactivated &&
         !document &&
+        !reasonText &&
         removedCollections.length === 0 && <>—</>}
     </div>
   );

@@ -199,6 +199,21 @@ describe("AuditDetail — the document behind the row", () => {
     expect(screen.getByText(/PR\/2026\/0001/)).toBeInTheDocument();
   });
 
+  it("names the MCP server and keeps the caller's reason", () => {
+    renderDetail({
+      ...quantityRow({ reason_text: "Exact weight after the count" }),
+      reason: "mcp_correction",
+    });
+
+    expect(
+      screen.getByText("Corrected through the MCP server"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Reason text: Exact weight after the count"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("mcp_correction")).toBeNull();
+  });
+
   it("links the number to the document when the reader may open it", () => {
     renderDetail(
       quantityRow({

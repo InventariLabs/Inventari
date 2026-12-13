@@ -103,7 +103,7 @@ development stack: 45 seconds on 2026-11-14, with the correction registered as
 | `get_stock_levels` | `items:read` | Quant rows or per-product shelf totals, with `total` and `has_more` |
 | `list_lots` | `items:read` | Batches, status and dates |
 | `get_expiring_soon` | `items:read` | The expiry window, the forecast and a shelf count |
-| `create_item` | `items:write` | A record in its unit, its opening movement and the `mcp_create` history reason |
+| `create_item` | `items:write` | A record in its unit, its opening movement and the `mcp_create` reason on its history and journal row |
 | `correct_stock` | `items:write` | A counted quantity, posted as an adjustment with a required reason |
 
 Two read-only resources answer workspace context:
@@ -135,11 +135,14 @@ Rules):
 3. the register's copy is written through
    `warehouse_api.record_count_differences_async`. It is `None` when Warehouse
    is off — the stock still moves and the answer says no document was kept.
-   A correction that changes nothing writes no document;
-4. `core_api.audit_log.log_action_async` adds the tool call to the
-   organization journal. Its actor is the key's prefix, set where the request
-   authenticated; the parameters are ids, numbers and the reason, never the
-   key or anything secret.
+   A correction that changes nothing writes no document. The document keeps
+   the call's UUID as its own reference; the journal row, like the printed
+   adjustment, leaves that machine key out;
+4. the Core writes the call's one organization-journal row: the reason
+   (`mcp_correction`) and the caller's reason text come from the same
+   `history_changes` the record history carries, and the call's UUID travels
+   in its `meta_data`. Its actor is the key's prefix, set where the request
+   authenticated; nothing secret is ever written.
 
 The write tools need `items:write`; the read tools need `items:read` (and
 `locations:read` where they name shelves). A key without `mcp_server:use`

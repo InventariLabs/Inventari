@@ -676,7 +676,9 @@ async def record_count_differences(
             'type': doc.type,
             'new_status': doc.status,
             'lines': len(differences),
-            'external_reference': reference,
+            # The reference is a count's or a tool's machine key
+            # (``stock_take:<id>``, ``mcp:<id>``) and says nothing a journal
+            # reader can follow; the document page names its source in words.
         },
         reason='document_completed',
     )

@@ -263,6 +263,22 @@ describe("auditChanges value dictionaries", () => {
     });
   });
 
+  it("reads an adjustment's type as the word the register uses", () => {
+    const changes = auditChanges(
+      { number: "ADJ/2026/003", type: "ADJUSTMENT" },
+      "CREATE",
+      undefined,
+      screenT,
+    );
+
+    expect(changes).toContainEqual({
+      path: "type",
+      from: null,
+      to: plCommon.settings.audit.values.ADJUSTMENT,
+    });
+    expect(JSON.stringify(changes)).not.toContain("ADJUSTMENT");
+  });
+
   it("names the person a task was given to, not their id", () => {
     const changes = auditChanges(
       {

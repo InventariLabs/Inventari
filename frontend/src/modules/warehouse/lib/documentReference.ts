@@ -2,13 +2,14 @@
  * What a document's reference means, when another module wrote it.
  *
  * A reference is free text a person types — a supplier's delivery note, an
- * invoice number — and the screens show it as it is. Two modules write one of
- * their own instead: a stock take names itself (`stock_take:<id>`) on the
- * adjustment it posts, and a recipe's cooking names the recipe
- * (`recipe:<id>`) on the issue it registers; issues registered before that
- * name the picking session (`picking:<id>`), which has no page of its own.
- * Read raw, those are an id nobody can follow; here each becomes words and,
- * where the app has a page for it and its module is on, the way to it.
+ * invoice number — and the screens show it as it is. A module writes one of
+ * its own instead: a stock take names itself (`stock_take:<id>`) on the
+ * adjustment it posts, a recipe's cooking names the recipe (`recipe:<id>`)
+ * on the issue it registers, an agent's correction names the MCP server
+ * (`mcp:<id>`), and issues registered before the recipe reference name the
+ * picking session (`picking:<id>`), which has no page of its own. Read raw,
+ * those are an id nobody can follow; here each becomes words and, where the
+ * app has a page for it and its module is on, the way to it.
  *
  * Only a known prefix followed by an id counts: "stock_take:week 4" typed by
  * a person stays their text.
@@ -44,6 +45,13 @@ const SOURCES: Record<string, (id: string) => ReferenceSource> = {
     labelKey: "warehouse:references.recipeProduction",
     path: null,
     module: "recipes",
+  }),
+  // An agent's correction: the caller is the MCP server, which has a settings
+  // page but no page for one call of it.
+  mcp: () => ({
+    labelKey: "warehouse:references.mcpServer",
+    path: null,
+    module: "mcp_server",
   }),
 };
 

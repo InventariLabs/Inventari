@@ -2425,7 +2425,8 @@
   },
   "references": {
     "stockTake": "Inventur",
-    "recipeProduction": "Rezeptproduktion"
+    "recipeProduction": "Rezeptproduktion",
+    "mcpServer": "MCP-Server"
   },
   "partnerTab": {
     "label": "Dokumente",

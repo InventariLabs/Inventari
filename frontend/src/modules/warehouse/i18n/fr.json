@@ -2425,7 +2425,8 @@
   },
   "references": {
     "stockTake": "Inventaire",
-    "recipeProduction": "Production de recette"
+    "recipeProduction": "Production de recette",
+    "mcpServer": "Serveur MCP"
   },
   "partnerTab": {
     "label": "Documents",

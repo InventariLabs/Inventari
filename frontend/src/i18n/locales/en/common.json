@@ -766,6 +766,8 @@
         "production_run_reversed": "Production batch taken back",
         "production_run_unused": "Production batch — not used, put back",
         "package_opened": "Package opened",
+        "mcp_create": "Created through the MCP server",
+        "mcp_correction": "Corrected through the MCP server",
         "circuit_breaker": "Switched off automatically after repeated delivery failures",
         "workflow deactivated": "Workflow deactivated",
         "workflow deleted": "Workflow deleted"
@@ -865,6 +867,7 @@
         "INTERNAL_IN": "Internal Receipt",
         "INTERNAL_OUT": "Internal Issue",
         "CORRECTION": "Correction",
+        "ADJUSTMENT": "Adjustment",
         "SCRAP": "Scrap",
         "wms_session_active": "In progress",
         "wms_session_paused": "Paused",

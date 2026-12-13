@@ -766,6 +766,8 @@
         "production_run_reversed": "Lote de produção desfeito",
         "production_run_unused": "Lote de produção — não usado, devolvido",
         "package_opened": "Embalagem aberta",
+        "mcp_create": "Criado pelo servidor MCP",
+        "mcp_correction": "Corrigido pelo servidor MCP",
         "circuit_breaker": "Desativado automaticamente após falhas repetidas de entrega",
         "workflow deactivated": "Fluxo desativado",
         "workflow deleted": "Fluxo excluído"
@@ -863,6 +865,7 @@
         "INTERNAL_IN": "Entrada interna",
         "INTERNAL_OUT": "Saída interna",
         "CORRECTION": "Correção",
+        "ADJUSTMENT": "Ajuste",
         "SCRAP": "Sucata",
         "wms_session_active": "Em andamento",
         "wms_session_paused": "Pausada",

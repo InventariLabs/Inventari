@@ -619,6 +619,13 @@ async def create_item_async(
     if post_the_change:
         await _create_stock_entry_async(db, item, user.id, move_reference_type)
 
+    # The caller's ``history_changes`` says why the record arrived — a receipt
+    # it bought, a tool that asked for it — and the organization journal
+    # carries that reason so a create through a document or an agent reads
+    # apart from one typed on the screen. The rest of the extras travel as
+    # meta_data, the same way a quantity change's do.
+    audit_extras = dict(history_changes or {})
+    audit_reason = audit_extras.pop('reason', None)
     await log_action_async(
         db,
         organization_id=org_id,
@@ -651,6 +658,8 @@ async def create_item_async(
             # journal names an asset an asset, not a product, from it.
             'module_name': item.module_name,
         },
+        reason=audit_reason,
+        meta_data=audit_extras or None,
     )
 
     # The confirmed choice is written down beside the creation it belongs to:
