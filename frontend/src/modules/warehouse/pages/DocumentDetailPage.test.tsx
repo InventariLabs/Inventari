@@ -701,15 +701,13 @@ describe("DocumentDetailPage", () => {
   });
 
   it("offers no Undo on a receipt that booked nothing", async () => {
-    const line = buildDocument({}).lines?.[0];
-    vi.mocked(documentHooks.useDocument).mockReturnValue({
-      data: buildDocument({
+    showDocument(
+      buildDocument({
         type: "IN",
         status: "COMPLETED",
-        lines: [{ ...line, id: "line-1", done_quantity: "0" }],
-      } as Parameters<typeof buildDocument>[0]),
-      isLoading: false,
-    } as unknown as ReturnType<typeof documentHooks.useDocument>);
+        lines: [documentLine({ done_quantity: "0" })],
+      }),
+    );
 
     await renderWithRoute();
 

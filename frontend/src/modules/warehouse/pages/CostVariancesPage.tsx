@@ -37,6 +37,11 @@ function VarianceLink({ item }: { item: CostVarianceList["items"][number] }) {
   );
 }
 
+function VarianceKind({ item }: { item: CostVarianceList["items"][number] }) {
+  const { t } = useTranslation("warehouse");
+  return <>{t(`extraCosts.kind.${item.kind}`, { defaultValue: item.kind })}</>;
+}
+
 /** A phone gets one card per variance: five columns do not fit its width. */
 function VarianceCards({ items, totals }: VarianceListProps) {
   const { t } = useTranslation("warehouse");
@@ -53,8 +58,7 @@ function VarianceCards({ items, totals }: VarianceListProps) {
               </span>
             </div>
             <p className="text-xs text-on-secondary">
-              {formatDate(item.occurred_on)} ·{" "}
-              {t(`extraCosts.kind.${item.kind}`, { defaultValue: item.kind })}
+              {formatDate(item.occurred_on)} · <VarianceKind item={item} />
             </p>
             <p className="break-words text-on">{item.reason}</p>
           </li>
@@ -115,9 +119,7 @@ function VarianceTable({ items, totals }: VarianceListProps) {
                 {money(Number(item.amount), item.currency)}
               </td>
               <td className="py-2 px-3 text-on">
-                {t(`extraCosts.kind.${item.kind}`, {
-                  defaultValue: item.kind,
-                })}
+                <VarianceKind item={item} />
               </td>
               <td className="py-2 px-3 text-on">{item.reason}</td>
             </tr>

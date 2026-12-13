@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { useLocation } from "react-router-dom";
 import { PackageCheck, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -111,9 +112,11 @@ export function usePackingStepShown(
 }
 
 /** What the step says of itself: to pack, to look at, or what was shipped. */
-function subtitleKey(open: boolean, canWrite: boolean) {
-  if (!open) return "packing.subtitleShipped";
-  return canWrite ? "packing.subtitle" : "packing.subtitleReadOnly";
+function subtitleText(t: TFunction, open: boolean, canWrite: boolean) {
+  if (!open) return t("warehouse:packing.subtitleShipped");
+  return canWrite
+    ? t("warehouse:packing.subtitle")
+    : t("warehouse:packing.subtitleReadOnly");
 }
 
 function PackingStepBody({ document, onComplete, isCompletePending }: Props) {
@@ -215,7 +218,7 @@ function PackingStepBody({ document, onComplete, isCompletePending }: Props) {
       <div>
         <h2 className="text-lg font-semibold text-on">{t("packing.title")}</h2>
         <p className="text-sm text-on-secondary mt-1">
-          {t(subtitleKey(view.editable, canWrite))}
+          {subtitleText(t, view.editable, canWrite)}
         </p>
       </div>
 

@@ -13,8 +13,9 @@ export function validityText(t: TFunction, entry: PartnerPricelist): string {
 
 /** How much has to be ordered for the price to apply. */
 export function minQuantityText(t: TFunction, entry: PartnerPricelist): string {
-  if (entry.min_quantity == null) return t("pricelist.anyQuantity");
-  return t("pricelist.fromQuantity", {
+  if (entry.min_quantity == null)
+    return t("purchase_orders:pricelist.anyQuantity");
+  return t("purchase_orders:pricelist.fromQuantity", {
     quantity: formatQuantityValue(entry.min_quantity),
     unit: unitLabel(t, entry.uom_symbol),
   }).trim();

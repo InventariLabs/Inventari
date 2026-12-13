@@ -85,7 +85,6 @@
     "modules/warehouse/components/receiving/WmsReceiveLineRow.tsx :: receiving.line.skipAction :: #1": 1,
     "modules/warehouse/components/receiving/WmsReceiveLineRow.tsx :: receiving.line.undoAction :: #1": 1,
     "modules/warehouse/components/shipping/TrackingLinksSection.tsx :: shipping.linkRemove :: #1": 1,
-    "modules/warehouse/pages/CostVariancesPage.tsx :: item.document_number ?? \"—\" :: #1": 1,
     "modules/warehouse/pages/DocumentRegisterPage.tsx :: register.all :: #1": 1,
     "modules/warehouse/pages/DocumentsBoardPage.tsx :: board.addOwn :: #1": 1,
     "modules/webhooks/components/WebhookCard.tsx :: logs :: #1": 1,
