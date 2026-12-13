@@ -2,7 +2,7 @@
   "title": "Documents",
   "launcher": {
     "title": "Warehouse",
-    "description": "Receive, issue, move and count stock by scanning"
+    "description": "Scan with your phone's camera to receive, issue, move and count stock"
   },
   "subtitle": "Goods receipt, dispatch, transfers & register",
   "searchPlaceholder": "Search by number, reference, partner…",
