@@ -21127,6 +21127,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Completed At */
+            completed_at?: string | null;
             /**
              * Holds Owed Goods
              * @default false

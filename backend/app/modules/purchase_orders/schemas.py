@@ -395,6 +395,8 @@ class LinkedReceiptSchema(BaseModel):
     type: str
     status: str
     created_at: datetime
+    #: When it was posted; none while it has not been.
+    completed_at: datetime | None = None
     #: A receipt one of whose lines still expects goods on an order line the
     #: order still owes. Only such a receipt speaks for part of what the
     #: order expects; a correction, or a draft for a product the order no

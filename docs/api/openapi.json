@@ -71674,6 +71674,18 @@
             "format": "date-time",
             "title": "Created At"
           },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
           "holds_owed_goods": {
             "type": "boolean",
             "title": "Holds Owed Goods",

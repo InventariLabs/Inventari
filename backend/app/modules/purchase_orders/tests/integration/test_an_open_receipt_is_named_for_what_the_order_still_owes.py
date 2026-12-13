@@ -148,3 +148,6 @@ def test_only_a_receipt_of_owed_goods_holds_what_the_order_owes(
     assert holds[coffee_draft] is True
     assert holds[tea_draft] is False, 'the order owes no tea'
     assert sum(holds.values()) == 1, 'the posted tea receipt holds nothing owed'
+    posted = {row['id']: row['completed_at'] for row in listed.json()['items']}
+    assert posted[coffee_draft] is None
+    assert [when for when in posted.values() if when], 'the posted receipt is dated'
