@@ -1,3 +1,4 @@
+import { addDays } from "date-fns";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@/test/utils";
 import { IngredientBatchPicker } from "@/modules/maker/components/IngredientBatchPicker";
@@ -19,8 +20,11 @@ const honey: IngredientBatchPlan = {
 
 /**
  * Black pepper is kept FIFO: an older undated stock record and a newer dated
- * batch, and the run's 60 g draw takes the undated stock first.
+ * batch, and the run's 60 g draw takes the undated stock first. The batch's
+ * best-before is set ahead of today, so the dated stock stays newer stock.
  */
+const newestExpiry = addDays(new Date(), 15).toISOString().slice(0, 10);
+const newestLot = `P-${newestExpiry}`;
 const pepper: IngredientBatchPlan = {
   template_id: "pepper",
   template_name: "Black pepper",
@@ -29,13 +33,13 @@ const pepper: IngredientBatchPlan = {
   removal_strategy: "FIFO",
   plan: [
     { lot_id: null, lot_name: null, quantity: "47.5" },
-    { lot_id: "dated", lot_name: "P-2026-12-28", quantity: "12.5" },
+    { lot_id: "dated", lot_name: newestLot, quantity: "12.5" },
   ],
   batches: [
     {
       lot_id: "dated",
-      lot_name: "P-2026-12-28",
-      expiry_date: "2026-12-28",
+      lot_name: newestLot,
+      expiry_date: newestExpiry,
       available: "100",
     },
   ],

@@ -209,11 +209,12 @@ def test_the_plan_names_a_fifo_ingredients_own_order_and_draws_its_oldest_stock(
             unit='g',
         )
     )
+    expiry = date.today() + timedelta(days=15)
     dated = StockLot(
         organization_id=mk_org.id,
         product_template_id=pepper.id,
-        name='P-2026-12-28',
-        expiry_date=date.today() + timedelta(days=15),
+        name=f'P-{expiry.isoformat()}',
+        expiry_date=expiry,
     )
     db_session.add(dated)
     db_session.commit()
@@ -249,7 +250,7 @@ def test_the_plan_names_a_fifo_ingredients_own_order_and_draws_its_oldest_stock(
     assert plan['removal_strategy'] == 'FIFO'
     assert [(p['lot_name'], Decimal(p['quantity'])) for p in plan['plan']] == [
         (None, Decimal('47.5')),
-        ('P-2026-12-28', Decimal('12.5')),
+        (dated.name, Decimal('12.5')),
     ]
 
 
