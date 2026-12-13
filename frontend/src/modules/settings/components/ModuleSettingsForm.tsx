@@ -112,13 +112,10 @@ function rangeError(
   t: (key: string, options?: Record<string, unknown>) => string,
 ): string | null {
   const isNumber = field.type === "integer" || field.type === "number";
-  // A number field hands over "" for a blank box and also for text the browser
-  // cannot read as a number (`1e`) — either way there is nothing to save.
-  // A nullable field is the exception: the empty box is the value it means
-  // (a ceiling nobody set), so the form sends null rather than refusing.
-  if (isNumber && value === "" && field.nullable) {
-    return null;
-  }
+  // A number field hands over "" for text the browser cannot read as a number
+  // (`5-`, `1e`), and there is nothing to save that way. A cleared box on a
+  // nullable field is the empty answer, and `FieldRow` hands that over as
+  // null, so it never reaches this check.
   if (isNumber && value === "") {
     return field.type === "integer"
       ? t("settings.moduleSettings.notWholeNumber")
@@ -446,9 +443,11 @@ function FieldRow({ path, field, value, onChange }: FieldRowProps) {
           if (inputType !== "number") {
             onChange(e.target.value);
           } else if (e.target.value === "") {
-            // Clearing a nullable number is how a person says "none"; a
-            // number that has no empty answer stays blank until it is fixed.
-            onChange(field.nullable ? null : "");
+            // Clearing a nullable number is how a person says "none". Text the
+            // browser cannot read (`5-`, `1e`) arrives as the same "", and only
+            // `badInput` tells the two apart: unreadable text is refused, not
+            // saved as the no-ceiling answer that accepts any surplus.
+            onChange(field.nullable && !e.target.validity.badInput ? null : "");
           } else {
             onChange(Number(e.target.value));
           }

@@ -553,6 +553,30 @@ describe("ModuleSettingsForm — a nullable number", () => {
       }),
     );
   });
+
+  it("refuses text the browser cannot read instead of saving no ceiling", async () => {
+    vi.clearAllMocks();
+    renderForm(
+      <ModuleSettingsForm
+        moduleName="warehouse"
+        schema={ceilingSchema}
+        initialValues={{ over_receipt_ceiling_percent: 50 }}
+      />,
+    );
+    const box = screen.getByTestId("field-over_receipt_ceiling_percent");
+    // `5-` and `1e` leave a number box empty with `badInput` set — the same ""
+    // a cleared box reports. jsdom does not parse numbers, so the flag that
+    // tells the two apart is stubbed here.
+    Object.defineProperty(box, "validity", {
+      configurable: true,
+      value: { badInput: true },
+    });
+    fireEvent.change(box, { target: { value: "" } });
+
+    expect(screen.getByText("Enter a number.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+    await waitFor(() => expect(updateSettings).not.toHaveBeenCalled());
+  });
 });
 
 describe("ModuleSettingsForm — a setting about another module", () => {
