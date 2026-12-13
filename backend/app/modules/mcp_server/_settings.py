@@ -27,6 +27,13 @@ from ._identity import MODULE_NAME
 _HOSTS_KEY = 'allowed_hosts'
 _ORIGINS_KEY = 'allowed_origins'
 
+#: The catalogue key each list's refusal raises, named in full so the
+#: catalogue of refusal codes can read them.
+_REFUSALS = {
+    _HOSTS_KEY: 'allowed_host_invalid',
+    _ORIGINS_KEY: 'allowed_origin_invalid',
+}
+
 #: A DNS label as a Host header carries it. Underscores appear in container
 #: and service names and match what a reverse proxy forwards.
 _LABEL = re.compile(r'^[a-z0-9_](?:[a-z0-9_-]*[a-z0-9_])?$')
@@ -207,11 +214,11 @@ def check_settings(settings: dict[str, object]) -> None:
     Runs on the settings as they would stand after a write, so a list that
     still carries an address is cleaned on the next save of any key.
     """
-    rules: tuple[tuple[str, Callable[[str], str | None], str], ...] = (
-        (_HOSTS_KEY, normalize_host, 'allowed_host_invalid'),
-        (_ORIGINS_KEY, normalize_origin, 'allowed_origin_invalid'),
+    rules: tuple[tuple[str, Callable[[str], str | None]], ...] = (
+        (_HOSTS_KEY, normalize_host),
+        (_ORIGINS_KEY, normalize_origin),
     )
-    for key, normalize, error_key in rules:
+    for key, normalize in rules:
         stored = settings.get(key)
         entries = stored if isinstance(stored, list) else []
         cleaned: dict[str, None] = {}
@@ -220,6 +227,8 @@ def check_settings(settings: dict[str, object]) -> None:
                 continue
             normalized = normalize(entry)
             if normalized is None:
-                raise _SettingsRefusalError(error_key, line=line_number, value=entry)
+                raise _SettingsRefusalError(
+                    _REFUSALS[key], line=line_number, value=entry
+                )
             cleaned.setdefault(normalized)
         settings[key] = list(cleaned)
