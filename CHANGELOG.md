@@ -739,6 +739,9 @@ says what the release does rather than what changed since them.
   generate, create or copy. Volumes are labelled as volumes, the copies
   suggestion reads in your language, two more template placeholders are
   described, and the Purchase Orders bottom tabs fit a phone.
+- The shopping list card on the overview keeps its progress bar to the same
+  readable length, with the count right beside it instead of at the card's
+  far edge.
 
 ## v0.14.0 - 2026-12-09
 

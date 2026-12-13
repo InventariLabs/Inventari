@@ -1,9 +1,9 @@
-import type { ReactNode } from "react";
+import { act, type ReactNode } from "react";
 import "@/modules/shopping_lists/module";
 import "@/modules/nutrition/module";
 import "@/modules/announcements/module";
 import { screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, it, expect } from "vitest";
+import { beforeAll, beforeEach, describe, it, expect } from "vitest";
 import { render } from "@/test/utils";
 import { withLanguage } from "@/test/mocks/i18n";
 import { DocumentDetailLinesCard } from "./DocumentDetailLinesCard";
@@ -168,6 +168,19 @@ function renderCard(
     />,
   );
 }
+
+// The counting module puts a lazily loaded slot on every line. Left to finish
+// on its own it lands inside whichever test happens to run next, and the
+// console gate fails that one with "a suspended resource finished loading
+// inside a test" — so which test failed depended on how fast the machine
+// was. Render one card here, outside act, and wait for the import to settle.
+beforeAll(async () => {
+  const { unmount } = renderCard([line({})]);
+  await act(async () => {
+    await vi.dynamicImportSettled();
+  });
+  unmount();
+});
 
 describe("DocumentDetailLinesCard — a correction's line", () => {
   it("reads in stock terms, like the summary above it", () => {
