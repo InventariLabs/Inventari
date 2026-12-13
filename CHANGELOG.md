@@ -48,12 +48,6 @@ says what the release does rather than what changed since them.
   `maker.batch_cancelled` beside `maker.batch_finished`;
   `purchase_orders_api` reads open order lines and announces
   `purchase_order.received_short`.
-
-### Fixed
-
-- A sales order or the sales Start screen opened earlier in the session now
-  follows a receipt, a production run or a purchase order that changed,
-  instead of showing the quantities from before it until a reload.
 - The Sales module drafts an order from a pasted e-mail or text message, or
   from a photo of a list, also a handwritten one. Each of the two has its own
   connection in the AI settings, and without one its way in is not shown. The
@@ -69,6 +63,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A sales order or the sales Start screen opened earlier in the session now
+  follows a receipt, a production run or a purchase order that changed,
+  instead of showing the quantities from before it until a reload.
 - Settings, API keys and webhooks: an audit log entry made with an API key
   names the key by the name it was given, also after the key is revoked
   (`meta_data.actor.key_name`; entries written earlier keep the prefix

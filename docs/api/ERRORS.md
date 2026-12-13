@@ -817,8 +817,13 @@ apart.
 | `SALES_PRICE_LIST_EXISTS` | A price list with this name already exists |
 | `SALES_PRICE_LIST_STALE` | Someone else changed this price list — reload it and try again |
 | `SALES_PRICE_MISSING` | {line} has no price — enter one or set a base price |
+| `SALES_PROMISE_NEEDS_CONFIRMED` | Goods are promised to a confirmed order only |
+| `SALES_PROMISE_OVER_LINE` | {line} waits for {quantity} only |
+| `SALES_PROMISE_OVER_SOURCE` | {number} has only {quantity} left to promise |
+| `SALES_PROMISE_SOURCE_GONE` | That run or delivery cannot be promised from any more — choose again |
 | `SALES_REFUSAL_NEEDS_REASON` | A refusal says why |
 | `SALES_RESERVATION_REFUSED` | The goods for {line} were taken meanwhile — check the shelf and confirm again |
+| `SALES_RUN_NEEDS_DAY` | Give the day the run is planned for |
 | `SALES_STATE_FORBIDS` | An order that is {status} cannot be changed this way |
 | `SALES_STOCK_LINE_NEEDS_PRODUCT` | A stock line names a product |
 | `SALES_TAX_ID_REQUIRED` | Add the tax id of {name} or mark the customer as a private person before confirming — the warehouse document needs one of them |
