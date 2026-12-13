@@ -81,6 +81,16 @@ describe("PurchaseNotesSection", () => {
     expect(screen.queryByText("PLN")).not.toBeInTheDocument();
     expect(screen.getByText(/The saved price is in USD/)).toBeVisible();
   });
+
+  it("lines the price and the date up although only the price has a note", async () => {
+    // jsdom has no layout, so this pins the two halves of the rule: the row
+    // is a field row, and the note under the price is marked as a note.
+    renderSection({ currency: "USD", purchase_price: "4300" });
+
+    const note = await screen.findByText(/The saved price is in USD/);
+    expect(note).toHaveAttribute("data-field-note");
+    expect(note.closest(".field-row")).not.toBeNull();
+  });
 });
 
 /**
