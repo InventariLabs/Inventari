@@ -5,7 +5,7 @@
     "description": "Aparatem telefonu przyjmuj, wydawaj, przenoś i licz towar"
   },
   "subtitle": "Przyjęcia, wydania, przesunięcia i rejestr",
-  "searchPlaceholder": "Numer lub kontrahent…",
+  "searchPlaceholder": "Numer, referencja, kontrahent…",
   "filters": {
     "discrepancyCode": "Kod różnicy",
     "allDiscrepancyCodes": "Wszystkie kody różnic",

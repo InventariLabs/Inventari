@@ -5,7 +5,7 @@
     "description": "Mit der Handykamera Ware annehmen, ausgeben, umlagern und zählen"
   },
   "subtitle": "Wareneingang, Versand, Umlagerungen & Register",
-  "searchPlaceholder": "Nummer oder Partner…",
+  "searchPlaceholder": "Nummer, Referenz, Partner…",
   "filters": {
     "discrepancyCode": "Differenzcode",
     "allDiscrepancyCodes": "Alle Differenzcodes",

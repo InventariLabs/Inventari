@@ -5,7 +5,7 @@
     "description": "Scan with your phone's camera to receive, issue, move and count stock"
   },
   "subtitle": "Goods receipt, dispatch, transfers & register",
-  "searchPlaceholder": "Number or partner…",
+  "searchPlaceholder": "Number, reference, partner…",
   "filters": {
     "discrepancyCode": "Discrepancy code",
     "allDiscrepancyCodes": "All discrepancy codes",

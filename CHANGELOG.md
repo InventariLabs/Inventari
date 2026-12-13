@@ -61,8 +61,9 @@ says what the release does rather than what changed since them.
   line, and refusals name a document's status in words and unfinished lines by
   number and goods; the receiving and picking summaries are shorter and fit a
   phone, and a phone's finished receipt stays finished when the window widens;
-  the documents list shows every type tab, partner name and unit and sets its
-  filters side by side; on a phone, scanning is the first button of a confirmed
+  the documents list shows every type tab, partner name and unit, sets its
+  filters side by side and names the number, reference and partner in its
+  search hint; on a phone, scanning is the first button of a confirmed
   delivery or receipt; a transfer's task no longer reads as if its number were
   the destination, a board card keeps the number whole, and a replenishment
   address opens the sheet only for someone who may post it.

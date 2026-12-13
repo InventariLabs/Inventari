@@ -5,7 +5,7 @@
     "description": "Con la cámara del teléfono recibe, entrega, mueve y cuenta existencias"
   },
   "subtitle": "Recepción, despacho, transferencias y registro",
-  "searchPlaceholder": "Número o socio…",
+  "searchPlaceholder": "Número, referencia, socio…",
   "filters": {
     "discrepancyCode": "Código de discrepancia",
     "allDiscrepancyCodes": "Todos los códigos de discrepancia",

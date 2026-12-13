@@ -107,6 +107,10 @@ export function DocumentsFilters({
     (typeFilter !== "ALL" ? 1 : 0) +
     (statusFilter !== "ALL" ? 1 : 0) +
     activeFilterCount;
+  const filterToggleLabel =
+    mobileFilterCount > 0
+      ? `${t("warehouse:filters.title")} (${mobileFilterCount})`
+      : t("warehouse:filters.title");
 
   useEffect(() => {
     if (isNarrowed) setFiltersOpen(true);
@@ -257,18 +261,27 @@ export function DocumentsFilters({
               leftIcon={<Search size={15} />}
             />
           </div>
-          {/* one toggle folds type, status and the selects away;
-              the count says how many of them bite. */}
+          {/* One toggle folds type, status and the selects away; the count
+              says how many of them bite. The icon leaves the search hint the
+              width it needs to name the number, reference and partner. */}
           <Button
             variant="outline"
-            size="sm"
-            leftIcon={<SlidersHorizontal size={14} />}
+            size="icon"
+            leftIcon={<SlidersHorizontal size={18} />}
             onClick={() => setFiltersOpen((v) => !v)}
             aria-expanded={filtersOpen}
-            className="shrink-0"
+            aria-label={filterToggleLabel}
+            title={filterToggleLabel}
+            className="relative shrink-0"
           >
-            {t("warehouse:filters.title")}
-            {mobileFilterCount > 0 && ` (${mobileFilterCount})`}
+            {mobileFilterCount > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-700 px-1 text-[10px] font-medium leading-none text-white dark:bg-primary-800"
+              >
+                {mobileFilterCount}
+              </span>
+            )}
           </Button>
         </div>
         {filtersOpen && (
