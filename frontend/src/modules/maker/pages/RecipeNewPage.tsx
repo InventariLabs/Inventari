@@ -83,6 +83,17 @@ function validLoss(loss: string): boolean {
   return n >= 0 && n < 100;
 }
 
+/** Why one ingredient row cannot be saved, each sentence under its field. */
+function ingredientIssues(
+  t: TFunction<"maker">,
+  row: DraftIngredient,
+): DraftIngredientError {
+  return {
+    qty: positive(row.qty) ? undefined : t("newRecipe.errors.qty"),
+    unit: row.uomId ? undefined : t("newRecipe.errors.unit"),
+  };
+}
+
 /** Every field the draft cannot be saved with, each with its sentence. */
 function validateDraft(t: TFunction<"maker">, draft: Draft): FormErrors {
   return {
@@ -96,10 +107,7 @@ function validateDraft(t: TFunction<"maker">, draft: Draft): FormErrors {
       draft.made === null || positive(draft.made)
         ? undefined
         : t("newRecipe.errors.made"),
-    ingredients: draft.rows.map((row) => ({
-      qty: positive(row.qty) ? undefined : t("newRecipe.errors.qty"),
-      unit: row.uomId ? undefined : t("newRecipe.errors.unit"),
-    })),
+    ingredients: draft.rows.map((row) => ingredientIssues(t, row)),
   };
 }
 
@@ -271,6 +279,12 @@ export default function RecipeNewPage() {
   const [errors, setErrors] = useState<FormErrors>(NO_ERRORS);
   const [saveError, setSaveError] = useState<string | null>(null);
   const productField = useRef<HTMLDivElement>(null);
+  // A save's row messages follow the rows as typed: choosing a unit takes
+  // "Pick a unit." away at once, not at the next save.
+  const ingredientErrors =
+    errors.ingredients.length > 0
+      ? rows.map((row) => ingredientIssues(t, row))
+      : [];
 
   useEffect(() => {
     setHeader({
@@ -461,7 +475,7 @@ export default function RecipeNewPage() {
         <NewRecipeIngredients
           rows={rows}
           onChange={setRows}
-          errors={errors.ingredients}
+          errors={ingredientErrors}
           outputTemplateId={product?.product_template_id ?? null}
         />
       </Card>

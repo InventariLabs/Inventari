@@ -293,6 +293,29 @@ describe("RecipeNewPage", () => {
     expect(create).not.toHaveBeenCalled();
   });
 
+  it("takes a row's message away as soon as its field can be saved", () => {
+    renderPage();
+    pickIn("maker-new-recipe-product-search", "Smoked bacon");
+    pickIn("maker-new-recipe-ingredient-search", "Pork belly");
+    fireEvent.click(screen.getByTestId("maker-new-recipe-save"));
+
+    expect(screen.getByText("Pick a unit.")).toBeInTheDocument();
+    expect(screen.getByText("Enter an amount above zero.")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("unit"), { target: { value: KG } });
+
+    expect(screen.queryByText("Pick a unit.")).not.toBeInTheDocument();
+    expect(screen.getByText("Enter an amount above zero.")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId("maker-new-recipe-qty-0"), {
+      target: { value: "400" },
+    });
+
+    expect(
+      screen.queryByText("Enter an amount above zero."),
+    ).not.toBeInTheDocument();
+  });
+
   it("refuses an ingredient without an amount at its own row", () => {
     renderPage();
     pickIn("maker-new-recipe-product-search", "Smoked bacon");
