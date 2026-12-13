@@ -240,7 +240,7 @@
       "saveFailed": "Failed to update the ingredient",
       "shortLabel": "short",
       "unmeasurableShort": "short — units cannot be compared with stock",
-      "shortfall": "{{quantity}} more was used than the stock held — count it to correct the stock",
+      "shortfall": "{{quantity}} more was used than was on hand — count it to correct the stock",
       "estimated": "planned {{amount}}",
       "priceEffect": "from price {{amount}}",
       "qtyEffect": "from quantity {{amount}}"
