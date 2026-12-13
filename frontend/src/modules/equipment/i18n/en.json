@@ -473,6 +473,7 @@
       "model": "Model",
       "purchaseDate": "Purchase Date",
       "purchasePrice": "Purchase Price",
+      "purchasePriceCurrencyHint": "The saved price is in {{stored}}. A price entered here is saved in {{current}} — amounts are not converted.",
       "warrantyUntil": "Warranty Until",
       "image": "Image",
       "ramGb": "RAM (GB)",

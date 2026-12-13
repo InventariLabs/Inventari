@@ -473,6 +473,7 @@
       "model": "Modelo",
       "purchaseDate": "Data de compra",
       "purchasePrice": "Preço de compra",
+      "purchasePriceCurrencyHint": "O preço guardado está em {{stored}}. Um preço introduzido aqui é guardado em {{current}} — os valores não são convertidos.",
       "warrantyUntil": "Garantia até",
       "image": "Imagem",
       "ramGb": "RAM (GB)",
