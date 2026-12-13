@@ -1,10 +1,11 @@
 import { useTranslation } from "react-i18next";
-import { formatDate } from "@/utils/formatters";
 import { Card, CardContent } from "@/components/ui/Card";
+import { TableOrCards } from "@/module-sdk";
 import { UnitPriceText } from "@/modules/shared/components/UnitPrice";
 import { ProductCombobox } from "@/components/ui/ProductCombobox";
 import type { CatalogueSearchResult } from "@/modules/warehouse/moduleApi";
 import type { PartnerPricelist } from "../api/pricelist";
+import { minQuantityText, validityText } from "./priceListText";
 
 interface PricelistComparisonCardProps {
   /** The product being compared, once one is picked. */
@@ -36,7 +37,7 @@ export function PricelistComparisonCard({
       <CardContent className="p-5">
         {/* Title, the control it belongs to, and what the card will show once
             it has an answer, in one block. */}
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <h2 className="text-sm font-medium text-on">
               {t("pricelist.comparisonTitle")}
@@ -53,7 +54,7 @@ export function PricelistComparisonCard({
           </div>
           <div className="w-full sm:w-72 sm:shrink-0">
             <ProductCombobox
-              label={t("productPicker.search")}
+              label={t("pricelist.product")}
               value={compareProduct}
               onSelect={onSelect}
               onClear={onClear}
@@ -68,55 +69,102 @@ export function PricelistComparisonCard({
           </p>
         )}
         {compareProduct && entries.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-surface-inset text-left text-xs uppercase tracking-wide text-on-muted">
-                  <th scope="col" className="px-4 py-2">
-                    {t("pricelist.supplier")}
-                  </th>
-                  <th scope="col" className="px-4 py-2">
-                    {t("pricelist.price")}
-                  </th>
-                  <th scope="col" className="px-4 py-2">
-                    {t("pricelist.validity")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {entries.map((entry) => {
-                  return (
-                    <tr
-                      key={entry.id}
-                      className="border-b border-surface-inset/60 last:border-0"
-                    >
-                      <td className="px-4 py-2">
-                        {supplierNames.get(entry.partner_id) ??
-                          entry.partner_id}
-                      </td>
-                      <td className="px-4 py-2 font-medium">
-                        <UnitPriceText
-                          amount={entry.unit_price}
-                          currency={entry.currency}
-                          uomId={entry.uom_id}
-                          uomSymbol={entry.uom_symbol}
-                          unitClassName="text-xs font-normal text-on-muted"
-                        />
-                      </td>
-                      <td className="px-4 py-2 text-on-secondary">
-                        {formatDate(entry.valid_from)}
-                        {entry.valid_to
-                          ? ` → ${formatDate(entry.valid_to)}`
-                          : ` → ${t("common:datePicker.empty")}`}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <TableOrCards
+            table={<OfferTable {...{ entries, supplierNames }} />}
+            cards={<OfferCards {...{ entries, supplierNames }} />}
+          />
         )}
       </CardContent>
     </Card>
+  );
+}
+
+type OfferListProps = Pick<
+  PricelistComparisonCardProps,
+  "entries" | "supplierNames"
+>;
+
+function OfferPrice({ entry }: { entry: PartnerPricelist }) {
+  return (
+    <UnitPriceText
+      amount={entry.unit_price}
+      currency={entry.currency}
+      uomId={entry.uom_id}
+      uomSymbol={entry.uom_symbol}
+      unitClassName="text-xs font-normal text-on-muted"
+    />
+  );
+}
+
+/** A phone gets one card per offer: the last columns did not fit its width. */
+function OfferCards({ entries, supplierNames }: OfferListProps) {
+  const { t } = useTranslation("purchase_orders");
+  return (
+    <ul className="divide-y divide-surface-inset/60 text-sm">
+      {entries.map((entry) => (
+        <li key={entry.id} className="space-y-1 py-3">
+          <div className="flex items-start justify-between gap-3">
+            <p className="row-name min-w-0 flex-1">
+              {supplierNames.get(entry.partner_id) ?? entry.partner_id}
+            </p>
+            <p className="shrink-0 font-medium">
+              <OfferPrice entry={entry} />
+            </p>
+          </div>
+          <p className="text-xs text-on-secondary">
+            {minQuantityText(t, entry)}
+          </p>
+          <p className="text-xs text-on-secondary">{validityText(t, entry)}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function OfferTable({ entries, supplierNames }: OfferListProps) {
+  const { t } = useTranslation("purchase_orders");
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-surface-inset text-left text-xs uppercase tracking-wide text-on-muted">
+            <th scope="col" className="px-4 py-2">
+              {t("pricelist.supplier")}
+            </th>
+            <th scope="col" className="px-4 py-2">
+              {t("pricelist.price")}
+            </th>
+            {/* Without it two quantity tiers of one supplier read alike. */}
+            <th scope="col" className="px-4 py-2">
+              {t("pricelist.minQuantity")}
+            </th>
+            <th scope="col" className="px-4 py-2">
+              {t("pricelist.validity")}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {entries.map((entry) => (
+            <tr
+              key={entry.id}
+              className="border-b border-surface-inset/60 last:border-0"
+            >
+              <td className="px-4 py-2">
+                {supplierNames.get(entry.partner_id) ?? entry.partner_id}
+              </td>
+              <td className="px-4 py-2 font-medium">
+                <OfferPrice entry={entry} />
+              </td>
+              <td className="px-4 py-2 text-on-secondary">
+                {minQuantityText(t, entry)}
+              </td>
+              <td className="px-4 py-2 text-on-secondary">
+                {validityText(t, entry)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

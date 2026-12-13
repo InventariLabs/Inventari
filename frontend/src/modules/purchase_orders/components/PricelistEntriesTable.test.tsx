@@ -1,9 +1,14 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { render, screen } from "@/test/utils";
+import { render, screen, within } from "@/test/utils";
 import { withLanguage } from "@/test/mocks/i18n";
 import { PricelistEntriesTable } from "./PricelistEntriesTable";
 import type { PartnerPricelist } from "../api/pricelist";
+
+const phone = vi.hoisted(() => ({ value: false }));
+vi.mock("@/hooks/useMediaQuery", () => ({
+  useMediaQuery: () => phone.value,
+}));
 
 /**
  * The validity column printed what the API sent and spelled the open end
@@ -143,5 +148,24 @@ describe("the pricelist's unit and quantity columns", () => {
       expect(await screen.findByText(/78,90\s*zł/)).toBeInTheDocument();
       expect(screen.getByText(/\/\s*kg/)).toBeInTheDocument();
     });
+  });
+});
+
+describe("the pricelist on a phone", () => {
+  afterEach(() => {
+    phone.value = false;
+  });
+
+  it("gives each price a card with its minimum and both actions", () => {
+    phone.value = true;
+    renderTable([entry({ min_quantity: "10" })]);
+
+    const card = screen.getByRole("listitem");
+    expect(card).toHaveTextContent("Mleko");
+    expect(card).toHaveTextContent(/From 10/);
+    expect(
+      within(card).getByRole("button", { name: "Delete Mleko" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("table")).toBeNull();
   });
 });
