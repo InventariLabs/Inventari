@@ -1046,4 +1046,7 @@ async def _the_record_on_the_shelf(
         history_changes=history,
         # Nothing to post: the record holds nothing until the count closes.
         post_the_change=False,
+        # The same goods as the record they were expected as, at the price
+        # and in the currency that record was written with.
+        currency_carried_from_record=True,
     )

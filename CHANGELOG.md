@@ -360,6 +360,12 @@ says what the release does rather than what changed since them.
   it was written in; the product sheet says which currency that is, and a
   price entered again is saved in the organization's current currency. The
   currency warning in Settings says what happens to priced products.
+- Stock priced before the organization changed currency can be moved again: a
+  partial transfer, an opened package and a count that finds the goods on
+  another shelf carry the amount and the currency the record was written with,
+  instead of refusing them against the organization's new one. Such a
+  document can be approved and completed, and a product entered anew is still
+  priced in the organization's current currency.
 - An asset's price kept in a currency other than the organization's is no
   longer labelled with the organization's currency in the edit form. The
   field names neither currency, and a note says which currency the saved

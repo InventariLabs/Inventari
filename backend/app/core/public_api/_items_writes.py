@@ -40,6 +40,7 @@ class CoreItemsWritesMixin:
         history_changes: dict[str, Any] | None = None,
         post_the_change: bool = True,
         unit_confirmed_over_template: bool = False,
+        currency_carried_from_record: bool = False,
     ) -> ItemDTO:
         """Create an item through the standard service pipeline.
 
@@ -62,6 +63,11 @@ class CoreItemsWritesMixin:
         unit gate unless the difference rides in confirmed, the same door
         the request body's own field opens (see ``ItemCreate``). A caller
         that says nothing gets the honest refusal.
+
+        ``currency_carried_from_record`` says the price and its currency are
+        read off an existing record, not stated in the organization's money:
+        a split remainder carries the amount its source was written with,
+        even after the organization changed currency.
         """
         if organization_id != user.organization_id:
             raise ContractViolationError(
@@ -91,6 +97,7 @@ class CoreItemsWritesMixin:
             history_changes=history_changes,
             post_the_change=post_the_change,
             unit_confirmed_over_template=unit_confirmed_over_template,
+            currency_carried_from_record=currency_carried_from_record,
             lot_id=lot_id,
             owner_id=owner_id,
         )
