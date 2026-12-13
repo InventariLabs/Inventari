@@ -117,6 +117,17 @@ function orderTotals(po: PurchaseOrder): LineAmounts {
   };
 }
 
+/** When the newest posted receipt was posted; none while nothing has been. */
+function lastPostedAt(
+  receipts: { status: string; completed_at?: string | null }[],
+): string | null {
+  const posted = receipts
+    .filter((receipt) => receipt.status === "COMPLETED")
+    .map((receipt) => receipt.completed_at ?? "")
+    .sort();
+  return posted[posted.length - 1] || null;
+}
+
 export default function PurchaseOrderDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -397,6 +408,7 @@ export default function PurchaseOrderDetailPage() {
           po={po}
           partnerName={partnerName}
           approval={latestApproval}
+          completedAt={lastPostedAt(linkedReceipts)}
         />
       </div>
 

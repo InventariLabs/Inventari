@@ -4,7 +4,11 @@ import { useHasPermission } from "@/module-sdk";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { formatMoney } from "@/utils/formatters";
 import type { PurchaseOrder } from "../types/purchase-orders";
-import { usePOApprovalRequirement, usePOSettings } from "./usePurchaseOrders";
+import {
+  usePOApprovalRequirement,
+  usePOApprovalWorkflowConfigured,
+  usePOSettings,
+} from "./usePurchaseOrders";
 
 const NAMED = "named_approvers_cannot_decide";
 const ONLY_REQUESTER = "only_the_requester_can_decide";
@@ -52,6 +56,41 @@ function deadEndSentence(
 }
 
 /**
+ * What happens to an order that needs an approval: it joins the queue, joins
+ * it with nobody able to decide, or is refused for want of a workflow.
+ */
+function queueSentence(
+  workflowMissing: boolean,
+  canConfigure: boolean,
+  requirement:
+    | {
+        approval_solvable?: boolean;
+        undecidable_reason?: string | null;
+        undecidable_stage?: string | null;
+      }
+    | undefined,
+  isAdmin: boolean,
+  t: TFunction<["purchase_orders", "approvals"]>,
+): string {
+  if (workflowMissing) {
+    return canConfigure
+      ? t("approvalWorkflowMissingForAdmin")
+      : t("confirmOrderNoWorkflow");
+  }
+  if (requirement?.approval_solvable === false) {
+    return deadEndSentence(
+      requirement,
+      isAdmin,
+      t,
+      t("confirmOrderDeadEndWaits", {
+        stage: requirement.undecidable_stage ?? "",
+      }),
+    );
+  }
+  return t("confirmOrderDescriptionApproval");
+}
+
+/**
  * What confirming THIS order will actually do, as a sentence.
  *
  * The dialog names what this organization configured, not a default with a
@@ -96,6 +135,9 @@ export function usePOConfirmMessage(po: PurchaseOrder | null): string {
   const isAdmin = useHasPermission("admin:access");
   const { data: settings } = usePOSettings();
   const requirement = usePOApprovalRequirement(po);
+  // With no workflow there is no queue to promise: the confirmation is refused.
+  const workflowMissing = usePOApprovalWorkflowConfigured() === false;
+  const canConfigure = useHasPermission("approvals:configure");
   const orgCurrency = useOrganizationCurrency();
 
   const threshold = settings?.approval_threshold ?? null;
@@ -111,17 +153,13 @@ export function usePOConfirmMessage(po: PurchaseOrder | null): string {
       (threshold != null && (crossCurrency || totalUnstatable)));
 
   if (queued) {
-    const consequence =
-      requirement?.approval_solvable === false
-        ? deadEndSentence(
-            requirement,
-            isAdmin,
-            t,
-            t("confirmOrderDeadEndWaits", {
-              stage: requirement.undecidable_stage ?? "",
-            }),
-          )
-        : t("confirmOrderDescriptionApproval");
+    const consequence = queueSentence(
+      workflowMissing,
+      canConfigure,
+      requirement,
+      isAdmin,
+      t,
+    );
     // Pricing the lines is a way out only where the missing price is what
     // sends the order to approval: the threshold is the one rule in play.
     return threshold != null &&

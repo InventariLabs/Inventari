@@ -201,7 +201,7 @@ function LinesTable({
                           the digits a fractional rate carries ("20,8%" for
                           20.75). */}
                       <div className="text-xs text-on-secondary">
-                        {formatPercentLocale(line.tax_rate, 1)}
+                        {formatPercentLocale(line.tax_rate)}
                       </div>
                     </>
                   ) : (
@@ -281,7 +281,7 @@ function LinesList({
               <div className="text-xs text-on-secondary tabular-nums">
                 {t("form.net", { ns: "purchase_orders" })} {money(figures.net)}{" "}
                 &middot; {t("form.taxAmount", { ns: "purchase_orders" })}{" "}
-                {formatPercentLocale(line.tax_rate, 1)} {money(figures.tax)}
+                {formatPercentLocale(line.tax_rate)} {money(figures.tax)}
               </div>
             )}
             {showReceived && <ReceivedProgress figures={figures} t={t} />}

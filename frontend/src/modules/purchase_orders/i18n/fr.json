@@ -67,6 +67,7 @@
   "cancelOrderAction": "Annuler la commande",
   "keepOrderAction": "Garder la commande",
   "approvalWorkflowMissingForAdmin": "Cette commande doit être approuvée, mais aucun flux d’approbation n’existe encore. Créez-en un, puis confirmez à nouveau la commande.",
+  "confirmOrderNoWorkflow": "Cette commande nécessite une approbation, mais aucun circuit d'approbation n'existe encore : elle ne peut donc pas être confirmée. Demandez à votre administrateur d'en créer un.",
   "receiveDelivery": "Réceptionner la livraison",
   "receiveDeliveryNoPartner": "La commande n’indique aucun fournisseur.",
   "details": "Détails de la commande",

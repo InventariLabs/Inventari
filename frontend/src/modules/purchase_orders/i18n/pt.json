@@ -67,6 +67,7 @@
   "cancelOrderAction": "Cancelar pedido",
   "keepOrderAction": "Manter pedido",
   "approvalWorkflowMissingForAdmin": "Este pedido precisa de aprovação, mas ainda não existe um fluxo de aprovação. Crie um e confirme o pedido novamente.",
+  "confirmOrderNoWorkflow": "Este pedido precisa de aprovação, mas ainda não existe um fluxo de aprovação, portanto não pode ser confirmado. Peça ao administrador que crie um.",
   "receiveDelivery": "Receber entrega",
   "receiveDeliveryNoPartner": "O pedido não indica um fornecedor.",
   "details": "Detalhes do pedido",

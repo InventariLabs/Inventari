@@ -145,3 +145,19 @@ describe("POStatusTimeline — the ladder keeps the rungs it climbed", () => {
     expect(labels.some((l) => l.includes("status.CANCELLED"))).toBe(true);
   });
 });
+
+describe("POStatusTimeline — a received order says when", () => {
+  it("dates the last rung by the receipt that completed the order", () => {
+    render(
+      <POStatusTimeline
+        po={order("COMPLETED", { confirmed_at: "2026-08-02T10:00:00Z" })}
+        completedAt="2026-08-05T12:00:00Z"
+        formatDate={(d) => d ?? "—"}
+      />,
+    );
+
+    expect(rungs().find((l) => l.includes("status.COMPLETED"))).toContain(
+      "2026-08-05T12:00:00Z",
+    );
+  });
+});

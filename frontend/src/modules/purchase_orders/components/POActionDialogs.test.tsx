@@ -19,12 +19,20 @@ const requirement = vi.hoisted(() => ({
 
 // The dialog reads the organization's own setting; the mock stands in for
 // GET /purchase-orders/settings so each side of the flag is exercisable.
+const workflow = vi.hoisted(() => ({
+  configured: undefined as boolean | undefined,
+}));
+afterEach(() => {
+  workflow.configured = undefined;
+});
+
 vi.mock("../hooks/usePurchaseOrders", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("../hooks/usePurchaseOrders")>();
   return {
     ...actual,
     usePOApprovalRequirement: () => requirement.answer,
+    usePOApprovalWorkflowConfigured: () => workflow.configured,
     usePOSettings: () => ({
       data: {
         approval_required: settingsFlag.approvalRequired,
@@ -381,5 +389,21 @@ describe("POActionDialogs", () => {
     expect(
       screen.queryByRole("button", { name: "Cancel" }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("POActionDialogs — an approval nothing can run", () => {
+  it("says confirming is refused instead of promising a queue", () => {
+    settingsFlag.approvalRequired = true;
+    settingsFlag.approvalThreshold = null;
+    workflow.configured = false;
+    permission.isAdmin = false;
+    renderDialogs();
+
+    expect(
+      screen.getByText(/no approval workflow exists yet/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/approval queue/)).not.toBeInTheDocument();
+    permission.isAdmin = true;
   });
 });

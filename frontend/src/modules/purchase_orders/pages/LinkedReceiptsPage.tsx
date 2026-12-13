@@ -91,11 +91,11 @@ export default function LinkedReceiptsPage() {
             {receipts.map((receipt) => (
               <div
                 key={receipt.id}
-                className="flex items-center justify-between py-3 border-b border-border last:border-0 cursor-pointer hover:bg-surface-raised/50 rounded-lg px-2"
+                className="flex items-center justify-between gap-3 py-3 border-b border-border last:border-0 cursor-pointer hover:bg-surface-raised/50 rounded-lg px-2"
                 onClick={() => navigate(`/warehouse/documents/${receipt.id}`)}
               >
                 <div className="min-w-0 flex-1">
-                  <div className="font-medium truncate">{receipt.number}</div>
+                  <div className="row-name font-medium">{receipt.number}</div>
                   <div className="text-xs text-on-secondary">
                     {formatDate(receipt.created_at)}
                   </div>
@@ -132,10 +132,10 @@ export default function LinkedReceiptsPage() {
             return (
               <div
                 key={line.id}
-                className="flex items-center justify-between py-3 border-b border-border last:border-0"
+                className="flex items-center justify-between gap-3 py-3 border-b border-border last:border-0"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="font-medium truncate">{line.name}</div>
+                  <div className="row-name font-medium">{line.name}</div>
                   <div className="text-xs text-on-secondary">
                     {/* The wire's "0.000 / 2.000" is the column's scale, not
                         the reader's number: the shared formatter strips the
@@ -157,7 +157,7 @@ export default function LinkedReceiptsPage() {
                     )}
                   </div>
                 </div>
-                <div className="w-32">
+                <div className="w-20 shrink-0 sm:w-32">
                   <div className="h-2 rounded-full bg-border overflow-hidden">
                     <div
                       className="h-full bg-accent-500 rounded-full transition-all"
