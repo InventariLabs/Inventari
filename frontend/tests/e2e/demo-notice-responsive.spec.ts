@@ -45,7 +45,7 @@ const LANGUAGES = [
     warning: /prawdziwych danych/,
     inbox: /publicznej skrzynki/,
     short: /czyszczone co noc\. Bez prawdziwych danych/,
-    scan: /produkt pod ręką\? zeskanuj jego kod telefonem/i,
+    scan: /masz produkt\? zeskanuj kod kreskowy telefonem/i,
     inboxLink: "Otwórz skrzynkę",
     inboxLinkShort: "Skrzynka publiczna",
     startOver: "Zacznij od nowa",
