@@ -20,6 +20,7 @@ import {
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/Button";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
+import { useHasPermission } from "@/hooks/useHasPermission";
 import {
   UNDOABLE_DOCUMENT_TYPES,
   undoLabelKey,
@@ -375,10 +376,12 @@ export function DocumentActionButtons({
   const isCompleted = docStatus === "COMPLETED";
   // Execution the server would refuse says why instead of failing at the
   // last click.
+  const canConfigureApprovals = useHasPermission("approvals:configure");
   const gate = {
     hasPendingApproval,
     approvalRequiredNoRequest: !!approvalRequiredNoRequest,
     approvalWorkflowMissing: !!approvalWorkflowMissing,
+    canConfigureApprovals,
   };
   const blocked = executionBlocked(gate);
   const hintKey = executionHintKey(gate);

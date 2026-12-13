@@ -209,11 +209,13 @@ function confirmFacts(
     | undefined,
   profile: { approval_threshold?: string | number | null } | undefined,
   approvalsEnabled: boolean,
+  canConfigureApprovals: boolean,
 ): ConfirmFacts {
   const threshold = profile?.approval_threshold;
   return {
     required: approvalsEnabled && (requirement?.approval_required ?? false),
     workflowConfigured: requirement?.workflow_configured ?? false,
+    canConfigureApprovals,
     hasThreshold: threshold != null && String(threshold).trim() !== "",
     approvalsEnabled,
     deadEnd:
@@ -259,6 +261,8 @@ function confirmDialogVariant(
 interface ConfirmFacts {
   required: boolean;
   workflowConfigured: boolean;
+  /** The reader may add the missing workflow. */
+  canConfigureApprovals?: boolean;
   hasThreshold: boolean;
   approvalsEnabled: boolean;
   /**
@@ -276,6 +280,17 @@ function undoDialogMessage(type: string, t: (key: string) => string): string {
     return t("confirmDialog.undoReceiveMessage");
   if (type === "INT") return t("confirmDialog.undoMoveMessage");
   return t("confirmDialog.undoMessage");
+}
+
+/** The refusal to come when nobody can give the approval, worded for whether
+ * the reader is the one who can change that. */
+function noWorkflowMessage(
+  facts: ConfirmFacts,
+  t: (key: string) => string,
+): string {
+  return facts.canConfigureApprovals
+    ? t("confirmDialog.confirmMessageNoWorkflowAdmin")
+    : t("confirmDialog.confirmMessageNoWorkflow");
 }
 
 /** The sentence the confirm dialog asks with, kept here so the page's render
@@ -307,7 +322,7 @@ export function confirmDialogMessage(
       // exactly as the confirm dialog says; promising the queue here was a
       // promise the server disproved.
       if (!facts.workflowConfigured) {
-        return t("confirmDialog.confirmMessageNoWorkflow");
+        return noWorkflowMessage(facts, t);
       }
       // Same verdict the confirm dialog reads: the press parks the document
       // either way, and the sentence must not call a dead end "the queue".
@@ -344,7 +359,7 @@ export function confirmDialogMessage(
       // approval nobody can give, so promising a place in the queue here
       // was a promise the next click disproved with a 400.
       if (!facts.workflowConfigured) {
-        return t("confirmDialog.confirmMessageNoWorkflow");
+        return noWorkflowMessage(facts, t);
       }
       // The same verdict the parked request would carry, asked before the
       // request exists: confirming parks the document either way, and the
@@ -608,6 +623,7 @@ export default function DocumentDetailPage() {
     approvalRequirement,
     documentProfile,
     isModuleEnabled("approvals"),
+    !!gate.canConfigureApprovals,
   );
   const { data: corrections, isError: correctionsFailed } =
     useDocumentCorrections(doc?.status === "COMPLETED" ? (id ?? "") : "");

@@ -195,6 +195,60 @@ describe("DocumentHistoryPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("names the difference a stock take wrote down, with its sign", () => {
+    answer([
+      doc({
+        id: "adj",
+        number: "ADJ/2026/001",
+        type: "ADJUSTMENT",
+        lines: [line("Coffee beans", "-28", "g")],
+      }),
+      doc({
+        id: "adj-up",
+        number: "ADJ/2026/002",
+        type: "ADJUSTMENT",
+        lines: [line("Stretch film", "3")],
+      }),
+    ]);
+    renderWithProviders(<DocumentHistoryPage />);
+
+    expect(
+      screen.getByText("Adjusted stock: Coffee beans by −28 g"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Adjusted stock: Stretch film by +3 pcs."),
+    ).toBeInTheDocument();
+  });
+
+  it("states each named product's difference on a stock take of several lines", () => {
+    answer([
+      doc({
+        id: "adj-many",
+        number: "ADJ/2026/003",
+        type: "ADJUSTMENT",
+        lines: [
+          line("Coffee beans", "-28", "g"),
+          line("Stretch film", "3"),
+          line("Packing tape", "-1"),
+        ],
+      }),
+    ]);
+    renderWithProviders(<DocumentHistoryPage />);
+
+    expect(screen.getByText("Adjusted stock: 3 products")).toBeInTheDocument();
+    expect(
+      screen.getByText("Coffee beans −28 g, Stretch film +3 pcs. and 1 other", {
+        exact: false,
+      }),
+    ).toBeInTheDocument();
+    // The rest of the count is one click away: the row's document number
+    // opens the page that lists every line and its difference.
+    expect(screen.getByRole("link", { name: "ADJ/2026/003" })).toHaveAttribute(
+      "href",
+      "/warehouse/documents/adj-many",
+    );
+  });
+
   it("shows the value only where value is tracked", () => {
     answer([
       doc({ total_gross: "1284.00", currency: "PLN", lines: [line("A", "1")] }),

@@ -233,6 +233,7 @@
       "qty": "Verbrauchte Menge",
       "unitCost": "Preis",
       "lineCost": "Kosten",
+      "otherCosts": "Arbeitszeit und Fixkosten",
       "unknownLocation": "Unbekannter Lagerort",
       "qtyLabel": "Menge pro Charge",
       "yieldLabel": "Ertragsverlust %",

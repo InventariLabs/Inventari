@@ -45,6 +45,7 @@ import {
   usePostNewDocument,
 } from "@/modules/warehouse/hooks/useDocuments";
 import { useAssignWorkItem } from "@/modules/warehouse/hooks/useWorkItems";
+import { useConfirmRefusalToast } from "@/modules/warehouse/hooks/useConfirmRefusalToast";
 import { useAuthStore } from "@/store/authStore";
 import { useDocumentMetaData } from "@/modules/warehouse/hooks/useDocumentMetaData";
 import { useDraftExtensions } from "@/modules/warehouse/hooks/useDraftExtensions";
@@ -740,6 +741,7 @@ function usePhoneDoor(
   const isPhone = useMediaQuery(PHONE_QUERY);
   const [starting, setStarting] = useState(false);
   const confirmReceipt = useConfirmDocument();
+  const toastConfirmRefusal = useConfirmRefusalToast();
   const userId = useAuthStore((state) => state.user?.id);
   const assign = useAssignWorkItem();
 
@@ -748,7 +750,7 @@ function usePhoneDoor(
       try {
         await confirmReceipt.mutateAsync(id);
       } catch (refused) {
-        toast.error(extractApiError(refused, t("receive.errors.startFailed")));
+        toastConfirmRefusal(refused, t("receive.errors.startFailed"));
         navigate(`/warehouse/documents/${id}`, { replace: true });
         return;
       }
@@ -766,7 +768,7 @@ function usePhoneDoor(
       }
       navigate(`/warehouse/documents/${id}#receive`, { replace: true });
     },
-    [assign, confirmReceipt, navigate, t, userId],
+    [assign, confirmReceipt, navigate, t, toastConfirmRefusal, userId],
   );
 
   if (!isPhone) return null;

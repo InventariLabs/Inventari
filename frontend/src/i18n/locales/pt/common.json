@@ -1270,7 +1270,7 @@
     "deactivateConfirmTitle": "Desativar {{name}}?",
     "declaredPrefix": "declarado:",
     "degraded": "Limitado",
-    "degradedHint": "Funciona sem algo de que precisa, então parte dele fica indisponível até isso ser configurado.",
+    "degradedHint": "Uma parte deste módulo não iniciou, por isso nem tudo funciona. O motivo está no registro do servidor.",
     "filterActive": "Ativos",
     "filterAll": "Todos",
     "filterAvailable": "Disponíveis",
