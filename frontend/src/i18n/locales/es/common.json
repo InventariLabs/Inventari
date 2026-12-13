@@ -258,6 +258,7 @@
       "timezoneHint": "Cuándo empieza un día para las fechas de caducidad, los períodos de inventario y los informes: el reloj de la organización, no el del servidor.",
       "loadFailed": "No se pudo cargar la organización",
       "loadFailedHint": "Los ajustes de la organización no se han podido leer ahora mismo, así que no se muestra nada en lugar de valores por defecto que nunca se guardaron. Inténtalo de nuevo.",
+      "staleNotice": "No se pudo actualizar la organización. Los datos mostrados pueden estar desactualizados.",
       "peopleTitle": "Personas",
       "inviteEmail": "Dirección de correo",
       "inviteEmailPlaceholder": "persona@example.com",

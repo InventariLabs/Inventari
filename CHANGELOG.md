@@ -214,6 +214,10 @@ says what the release does rather than what changed since them.
   names wrap in the product and low-stock sheets; the settings side bar runs
   the length of the page; the quarantine place is no longer offered for
   receiving steps.
+- General settings: when the organization has already loaded and a later
+  refresh fails, the page keeps what it read, says the copy may be out of
+  date and offers one retry, instead of a retry block for the members and
+  another for the invitations.
 - An MCP correction or creation leaves one quantity-change entry, not two
   that disagree: the quantity it shows is the one the record stores, the
   entry names the MCP server in your language and the shelf by its name, and

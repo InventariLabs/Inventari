@@ -258,6 +258,7 @@
       "timezoneHint": "Wann ein Tag für Mindesthaltbarkeitszeiträume, Inventarperioden und Berichte beginnt — die Uhr der Organisation, nicht die des Servers.",
       "loadFailed": "Die Organisation konnte nicht geladen werden",
       "loadFailedHint": "Die Einstellungen der Organisation konnten gerade nicht gelesen werden. Statt nie gespeicherter Standardwerte wird daher nichts angezeigt. Bitte erneut versuchen.",
+      "staleNotice": "Die Organisation konnte nicht aktualisiert werden. Die angezeigten Daten sind möglicherweise veraltet.",
       "peopleTitle": "Personen",
       "inviteEmail": "E-Mail-Adresse",
       "inviteEmailPlaceholder": "person@example.com",

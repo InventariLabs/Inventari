@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -58,13 +64,14 @@ function renderSettings() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  return render(
+  const view = render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
         <OrganizationSettings />
       </MemoryRouter>
     </QueryClientProvider>,
   );
+  return { ...view, queryClient };
 }
 
 beforeEach(() => {
@@ -523,6 +530,64 @@ describe("OrganizationSettings — organization read fails", () => {
     expect(screen.queryByLabelText(/organization name/i)).toBeNull();
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     expect(writes).toBe(0);
+  });
+});
+
+describe("OrganizationSettings — a later organization read fails", () => {
+  const down = () => new HttpResponse(null, { status: 500 });
+
+  it("keeps the loaded organization and offers one retry for the people lists", async () => {
+    const { queryClient } = renderSettings();
+    await screen.findByDisplayValue("Test Org");
+    expect(await screen.findByText("Members")).toBeInTheDocument();
+
+    server.use(
+      http.get("*/organizations/my", down),
+      http.get("*/organizations/my/members", down),
+      http.get("*/organizations/my/invitations", down),
+      http.get("*/auth/registration-requests", down),
+    );
+    await act(async () => {
+      await queryClient.invalidateQueries();
+    });
+
+    expect(
+      await screen.findByText(
+        "The organization could not be refreshed. What you see may be out of date.",
+      ),
+    ).toBeInTheDocument();
+    // The copy already read stays, rather than the page falling back to the
+    // full error state a first failed read shows.
+    expect(screen.getByDisplayValue("Test Org")).toBeInTheDocument();
+    // The people lists wait for the one retry instead of stacking their own.
+    expect(screen.queryByText("Members")).toBeNull();
+    expect(
+      screen.getAllByRole("button", { name: /try again|retry/i }),
+    ).toHaveLength(1);
+  });
+
+  it("brings the people lists back when the retry succeeds", async () => {
+    const { queryClient } = renderSettings();
+    await screen.findByDisplayValue("Test Org");
+    expect(await screen.findByText("Members")).toBeInTheDocument();
+
+    server.use(http.get("*/organizations/my", down));
+    await act(async () => {
+      await queryClient.invalidateQueries();
+    });
+
+    const retry = await screen.findByRole("button", {
+      name: /try again|retry/i,
+    });
+    server.use(http.get("*/organizations/my", () => HttpResponse.json(org)));
+    await userEvent.click(retry);
+
+    expect(await screen.findByText("Members")).toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        "The organization could not be refreshed. What you see may be out of date.",
+      ),
+    ).toBeNull();
   });
 });
 
