@@ -181,7 +181,7 @@
         "path": "Trennt Ebenen",
         "name": "Gehört zum Namen"
       },
-      "categoryPath": "Von einer Kategorie, die als Pfad geschrieben ist, etwa „All / Saleable / Food“, wird der letzte Teil genommen."
+      "categoryPath": "Von einer Kategorie, die als Pfad geschrieben ist, etwa „Werkzeug / Handwerkzeug / Hämmer“, wird der letzte Teil genommen."
     },
     "foundedLocations_one": "{{count}} Lagerort angelegt",
     "foundedLocations_other": "{{count}} Lagerorte angelegt",

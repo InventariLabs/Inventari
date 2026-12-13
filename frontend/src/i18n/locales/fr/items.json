@@ -181,7 +181,7 @@
         "path": "Sépare les niveaux",
         "name": "Fait partie du nom"
       },
-      "categoryPath": "D’une catégorie écrite comme un chemin, par exemple « All / Saleable / Food », seul le dernier niveau est retenu."
+      "categoryPath": "D’une catégorie écrite comme un chemin, par exemple « Outils / Outils à main / Marteaux », seul le dernier niveau est retenu."
     },
     "foundedLocations_one": "{{count}} emplacement créé",
     "foundedLocations_other": "{{count}} emplacements créés",

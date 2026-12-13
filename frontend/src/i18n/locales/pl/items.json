@@ -191,7 +191,7 @@
         "path": "Rozdziela poziomy",
         "name": "Jest częścią nazwy"
       },
-      "categoryPath": "Z kategorii zapisanej jako ścieżka, na przykład „All / Saleable / Food”, brany jest ostatni człon."
+      "categoryPath": "Z kategorii zapisanej jako ścieżka, na przykład „Narzędzia / Ręczne / Młotki”, brany jest ostatni człon."
     },
     "foundedLocations_one": "Utworzono {{count}} miejsce",
     "foundedLocations_few": "Utworzono {{count}} miejsca",

@@ -181,7 +181,7 @@
         "path": "Separa niveles",
         "name": "Es parte del nombre"
       },
-      "categoryPath": "De una categoría escrita como ruta, por ejemplo «All / Saleable / Food», se toma el último tramo."
+      "categoryPath": "De una categoría escrita como ruta, por ejemplo «Herramientas / Manuales / Martillos», se toma el último tramo."
     },
     "foundedLocations_one": "{{count}} ubicación creada",
     "foundedLocations_other": "{{count}} ubicaciones creadas",

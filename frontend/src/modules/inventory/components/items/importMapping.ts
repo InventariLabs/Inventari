@@ -127,11 +127,23 @@ const RULES: {
 ];
 
 /** Headers that feed a field only when no other column does: a bare "Price"
- *  is the selling price wherever a "Cost" stands beside it, and "Notes"
- *  describe a product only when nothing else does. */
+ *  is the selling price wherever a "Cost" stands beside it, and "Notes", in
+ *  any of the app's languages, describe a product only when nothing else does. */
 const FALLBACKS: { field: string; exact: string[] }[] = [
   { field: "purchase_price", exact: ["price", "cena"] },
-  { field: "description", exact: ["notes"] },
+  {
+    field: "description",
+    exact: [
+      "notes",
+      "uwagi",
+      "notatki",
+      "notizen",
+      "bemerkungen",
+      "notas",
+      "observaciones",
+      "observações",
+    ],
+  },
 ];
 
 /** A header as the rules read it; Homebox heads every column "HB.". */

@@ -181,7 +181,7 @@
         "path": "Separates levels",
         "name": "Part of the name"
       },
-      "categoryPath": "A category written as a path, such as “All / Saleable / Food”, takes its last step."
+      "categoryPath": "A category written as a path, such as “Tools / Hand tools / Hammers”, takes its last step."
     },
     "foundedLocations_one": "{{count}} location created",
     "foundedLocations_other": "{{count}} locations created",

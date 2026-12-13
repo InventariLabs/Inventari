@@ -119,6 +119,29 @@ describe("ImportModal (products)", () => {
     );
   });
 
+  it("offers a freeze date only where something asks for it", async () => {
+    analyzeImport.mockResolvedValue(priceSheet);
+    await reachMappingStep();
+    expect(screen.queryByText("Freeze date")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["a location asks for it", ["freeze_date"], ["Name", "Quantity"]],
+    ["the file has such a column", [], ["Name", "Freeze date"]],
+  ])("offers a freeze date when %s", async (_why, keys, headers) => {
+    storages.list = [
+      makeStorageSummary({
+        id: "chest",
+        field_definitions: keys.map((key) =>
+          makeLocationField(key, { type: "date", is_system: true }),
+        ),
+      }),
+    ];
+    analyzeImport.mockResolvedValue({ ...priceSheet, headers });
+    await reachMappingStep();
+    expect(screen.getAllByText("Freeze date").length).toBeGreaterThan(0);
+  });
+
   it("says the location fields could not be read, with a retry, instead of leaving their columns out unannounced", async () => {
     analyzeImport.mockResolvedValue(priceSheet);
     server.use(
