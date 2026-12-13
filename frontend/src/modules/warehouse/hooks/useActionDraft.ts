@@ -144,6 +144,23 @@ export function useActionDraft(initialType: DocumentType) {
     ? workspace.validateForm(picker.selectedPartnerOffered)
     : {};
 
+  const source = workspace.requiresSource ? sourceLocationId : "";
+  const target = workspace.requiresTarget ? workspace.targetLocationId : "";
+  const data = {
+    ...workspace.toCreatePayload(),
+    partner_id: docType === "OUT" ? partnerId || undefined : undefined,
+    source_location_id: source || undefined,
+    target_location_id: target || undefined,
+  };
+  const body = JSON.stringify(data);
+  // A refusal answers what was sent. Once a line is removed or a place
+  // changed it would be read as an answer about the new draft.
+  const [shownFor, setShownFor] = useState(body);
+  if (shownFor !== body) {
+    setShownFor(body);
+    setPostError(null);
+  }
+
   const submit = (onPosted: (document: WarehouseDocument) => void) => {
     if (preparing.current) return;
     setAttempted(true);
@@ -155,15 +172,6 @@ export function useActionDraft(initialType: DocumentType) {
       focusFirstInvalid();
       return;
     }
-    const source = workspace.requiresSource ? sourceLocationId : "";
-    const target = workspace.requiresTarget ? workspace.targetLocationId : "";
-    const data = {
-      ...workspace.toCreatePayload(),
-      partner_id: docType === "OUT" ? partnerId || undefined : undefined,
-      source_location_id: source || undefined,
-      target_location_id: target || undefined,
-    };
-    const body = JSON.stringify(data);
     if (press.current?.body !== body) {
       press.current = { key: crypto.randomUUID(), body };
     }

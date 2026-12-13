@@ -243,7 +243,9 @@ export function WorkItemRow({
             />
           </label>
         )}
-        <div className="flex-1 min-w-0">
+        {/* The basis keeps the sentence readable: a wide list of people moves
+            to the next line rather than squeeze it. */}
+        <div className="flex-1 min-w-0 basis-56">
           <div className="flex items-center gap-2 flex-wrap">
             <span
               className={`font-medium break-words ${done ? "line-through text-on-secondary" : "text-on"}`}
@@ -284,7 +286,8 @@ export function WorkItemRow({
         {canWrite && canAssign && !done && !onTake && (
           <NativeSelect
             aria-label={t("todo.assignTo", { task: sentence })}
-            wrapperClassName="w-full sm:w-44 sm:shrink-0"
+            // As wide as the longest name it offers, so the holder reads whole.
+            wrapperClassName="w-full sm:w-auto sm:min-w-44 sm:max-w-96 sm:shrink-0"
             value={item.assignee_id ?? ""}
             onChange={(e) => onAssign(item, e.target.value || null)}
           >

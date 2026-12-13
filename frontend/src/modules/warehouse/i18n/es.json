@@ -649,7 +649,7 @@
     "approvalCheckFailed": "No se pudo comprobar si este documento necesita aprobación."
   },
   "value": {
-    "unpricedLines": "Las líneas sin precio no entran en estos totales y esas existencias no tienen coste registrado.",
+    "unpricedLines": "Las líneas sin precio no tienen valor y esas existencias no tienen coste registrado.",
     "totalsTitle": "Totales del documento",
     "totalNet": "Total neto",
     "totalTax": "Total impuestos",
@@ -1159,7 +1159,7 @@
     },
     "errors": {
       "target_required": "La ubicación destino es obligatoria",
-      "match_key_required": "Se requiere al menos una clave de coincidencia",
+      "match_key_required": "Se requiere al menos una condición",
       "priority_invalid": "La prioridad debe ser un número no negativo",
       "save_failed": "Error al guardar la regla de ubicación"
     },

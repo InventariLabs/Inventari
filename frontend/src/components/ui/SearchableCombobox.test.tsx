@@ -51,6 +51,14 @@ describe("SearchableCombobox", () => {
     ).toBeInTheDocument();
   });
 
+  it("titles the open list after the field when no title is given", () => {
+    render(<SearchableCombobox {...baseProps} label="Location" />);
+    fireEvent.click(screen.getByRole("combobox", { name: "Location" }));
+    expect(
+      screen.getByRole("heading", { name: "Location" }),
+    ).toBeInTheDocument();
+  });
+
   it("renders selected option name in trigger when value is set", () => {
     render(<SearchableCombobox {...baseProps} value="2" />);
     expect(screen.getByText("Banana")).toBeInTheDocument();

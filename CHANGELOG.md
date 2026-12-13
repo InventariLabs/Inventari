@@ -62,6 +62,23 @@ says what the release does rather than what changed since them.
   touch; and the roles list keeps its member counts. The module store shows
   whole descriptions in alphabetical order, and only an administrator sees the
   document issuer settings.
+- A list opened from a field, such as the one for moving a product, is titled
+  after the field instead of a bare "Select…".
+- Closing a stock take over its tolerance or cap says how many of the listed
+  quantities it did not name.
+- The put-away rule editor no longer offers a receiving area or the quarantine
+  as a target, drops an old refusal once the form changes, sets its buttons
+  side by side on a phone and names its conditions in plain words.
+- The add, edit and batch forms of equipment name Screen Size, Resolution,
+  Phone Number, IP Address, MAC Address, Rack Position and Status in your
+  language, restoring an archived asset asks a question, and the Assignments
+  tab shows a return note whole.
+- The issue and move screens drop a refusal once the list or a place changes,
+  and a closed period no longer asks them to change a date they do not have.
+- A document with no totals no longer speaks of "these totals", the period list
+  in Polish no longer assumes who closed a month was a man, the person assigned
+  to a task on Start reads whole, and a missing rejection reason no longer
+  pushes its buttons out of line.
 - Settings, API keys and webhooks: an audit log entry made with an API key
   names the key by the name it was given, also after the key is revoked
   (`meta_data.actor.key_name`; entries written earlier keep the prefix
@@ -306,6 +323,11 @@ says what the release does rather than what changed since them.
   it was written in; the product sheet says which currency that is, and a
   price entered again is saved in the organization's current currency. The
   currency warning in Settings says what happens to priced products.
+- An asset's price kept in a currency other than the organization's is no
+  longer labelled with the organization's currency in the edit form. The
+  field names neither currency, and a note says which currency the saved
+  amount is in and that a price entered again is saved in the organization's
+  current currency.
 - A form in a sheet or dialog no longer throws away what you typed when you
   press Escape, tap beside it or press close: it asks first, and an untouched
   form still closes at once. This covers a role's permissions and the new-role

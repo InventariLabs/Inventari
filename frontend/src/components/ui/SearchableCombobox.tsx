@@ -427,13 +427,15 @@ function useComboboxText(given: {
   searchPlaceholder?: string;
   emptyMessage?: React.ReactNode;
   title?: string;
+  label?: string;
 }) {
   const { t } = useTranslation("common");
   return {
     placeholderText: given.placeholder ?? t("actions.select"),
     searchPlaceholderText: given.searchPlaceholder ?? t("actions.search"),
     emptyText: given.emptyMessage ?? t("noResults"),
-    titleText: given.title ?? t("actions.select"),
+    // The open list says which field it answers: "Select…" alone does not.
+    titleText: given.title ?? given.label ?? t("actions.select"),
   };
 }
 
@@ -473,7 +475,13 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
   // parameter is English in every language, and a caller that wants its own
   // wording still passes one.
   const { placeholderText, searchPlaceholderText, emptyText, titleText } =
-    useComboboxText({ placeholder, searchPlaceholder, emptyMessage, title });
+    useComboboxText({
+      placeholder,
+      searchPlaceholder,
+      emptyMessage,
+      title,
+      label,
+    });
 
   const isDesktop = useMediaQuery("(min-width: 640px)");
   const [open, setOpen] = React.useState(false);

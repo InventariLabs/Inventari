@@ -1097,18 +1097,23 @@ const dist = join(root, "dist");
  * receive 473.6 of 475, issue 476.4 of 480, history 495.5 of 500, products
  * 503.0 of 505).
  *
- * Re-measured 2026-12-13 on the merge of the label printing and label pool
- * fixes with the line: neither side is over alone (the line alone measures
- * receive 474.9 KiB gz against its 475, and the branch fits under the same
- * ceiling on its base), and together the receive screen measures 475.1. It is
- * copy, not an import: the merged tree adds 0.2 to every screen through the
- * language chunks it loads — the label, volume and unit-choice copy in the
- * core files and the equipment, warehouse and purchase-order module catalogs
- * — with the App chunk unchanged. That one phone budget moves a step of five,
- * to 480, beside a fresh measurement of the seven screens (receive 6660 ms,
- * 507.1 KiB on the wire); the others stand under theirs (app first paint
- * 382.2 of 385, login 309.2 of 310, launcher 402.1 of 405, start 515.6 of
- * 530, issue 477.9 of 480, history 486.1 of 500, products 504.6 of 505,
+ * Re-measured 2026-12-13 for the two changes that meet here: the merge of the
+ * label printing and label pool fixes with the line, and the branch that names
+ * a saved asset price's own currency beside the field. Neither side is over
+ * alone (the line alone measures receive 474.9 KiB gz against its 475, and the
+ * price note's branch fits under the same ceiling on its base), and together
+ * they leave that ceiling nothing: the merge of the label fixes already
+ * measures 475.1, and the price note's one sentence in six languages — a price
+ * whose record is in another currency is named in that currency — joins it. It
+ * is copy, not an import: the label, volume and unit-choice strings in the
+ * core files and the equipment, warehouse and purchase-order module catalogs,
+ * plus that sentence, ride the language chunks every signed-in screen loads,
+ * with the App chunk unchanged. That one phone budget moves a step of five, to
+ * 480, beside a fresh measurement of the seven screens (receive 6660 ms,
+ * 507.1 KiB on the wire, the development line's run kept as the heavier of
+ * the two recorded on this date); the others stand under theirs (app first
+ * paint 382.2 of 385, login 309.2 of 310, launcher 402.1 of 405, start 515.6
+ * of 530, issue 477.9 of 480, history 486.1 of 500, products 504.6 of 505,
  * initial 199.0 of 245).
  */
 const BUDGETS = {

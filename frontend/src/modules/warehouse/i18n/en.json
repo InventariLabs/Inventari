@@ -649,7 +649,7 @@
     "approvalCheckFailed": "Could not check whether this document needs approval."
   },
   "value": {
-    "unpricedLines": "Lines with no price are not in these totals, and that stock has no recorded cost.",
+    "unpricedLines": "Lines with no price have no value, and that stock has no recorded cost.",
     "totalsTitle": "Document totals",
     "totalNet": "Net total",
     "totalTax": "Tax total",
@@ -1159,7 +1159,7 @@
     },
     "errors": {
       "target_required": "To location is required",
-      "match_key_required": "At least one match key is required",
+      "match_key_required": "At least one match condition is required",
       "priority_invalid": "Priority must be a non-negative number",
       "save_failed": "Failed to save putaway rule"
     },
