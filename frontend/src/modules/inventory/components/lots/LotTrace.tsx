@@ -18,7 +18,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { QueryError } from "@/components/ui/QueryResult";
+import { InlineQueryError, QueryError } from "@/components/ui/QueryResult";
 import { extractApiError } from "@/lib/errors";
 import {
   formatDate,
@@ -253,10 +253,21 @@ export function LotTrace({ lotId }: { lotId: string }) {
       </p>
       {isLoading ? (
         <LoadingSpinner />
-      ) : isError || !trace ? (
+      ) : !trace ? (
         <QueryError error={loadError} onRetry={() => void refetch()} />
       ) : (
         <div className="space-y-4">
+          {/* The batch's own page keeps its record after a failed re-read;
+              the trace it was reading stays too, with the notice saying it
+              may be out of date. Only a read with nothing to show is an
+              error state on its own. */}
+          {isError && (
+            <InlineQueryError
+              error={loadError}
+              message={t("inventory:lot.trace.staleNotice")}
+              onRetry={() => void refetch()}
+            />
+          )}
           {trace.lots.map((lot) => (
             <LotSteps
               key={lot.lot_id}
