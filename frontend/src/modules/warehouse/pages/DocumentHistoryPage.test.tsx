@@ -217,6 +217,29 @@ describe("DocumentHistoryPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("states each named product's difference on a stock take of several lines", () => {
+    answer([
+      doc({
+        id: "adj-many",
+        number: "ADJ/2026/003",
+        type: "ADJUSTMENT",
+        lines: [
+          line("Coffee beans", "-28", "g"),
+          line("Stretch film", "3"),
+          line("Packing tape", "-1"),
+        ],
+      }),
+    ]);
+    renderWithProviders(<DocumentHistoryPage />);
+
+    expect(screen.getByText("Adjusted stock: 3 products")).toBeInTheDocument();
+    expect(
+      screen.getByText("Coffee beans −28 g, Stretch film +3 pcs. and 1 other", {
+        exact: false,
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("shows the value only where value is tracked", () => {
     answer([
       doc({ total_gross: "1284.00", currency: "PLN", lines: [line("A", "1")] }),

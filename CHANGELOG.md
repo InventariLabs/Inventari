@@ -401,9 +401,10 @@ says what the release does rather than what changed since them.
   administrator when a document has nobody to approve it: the notice, the
   confirmation and the refusal lead it to the new workflow form.
 - A session ended by the server now says so on the sign-in screen.
-- A stock-take adjustment in the history states the difference it wrote, and
-  a closed production run lists its labour and fixed costs under the
-  ingredients, so the lines add up to the total.
+- A stock-take adjustment or a correction in the history states the
+  difference it wrote, product by product for those it names, and a closed
+  production run lists its labour and fixed costs under the ingredients, so
+  the lines add up to the total.
 - The warning on a partly started module says that a part did not start and
   that the server log says why. "Recently visited" spells module names as the
   rest of the screen does, and a few Polish texts read correctly.

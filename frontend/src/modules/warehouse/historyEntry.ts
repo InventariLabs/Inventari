@@ -58,6 +58,38 @@ function linesOf(doc: WarehouseDocumentRow, completed: boolean): number {
     : doc.line_count;
 }
 
+type ListLine = WarehouseDocumentRow["first_lines"][number];
+
+/** A correction and an adjustment write a difference, which reads signed. */
+function writesDifference(doc: WarehouseDocumentRow): boolean {
+  return doc.type === "CORRECTION" || doc.type === "ADJUSTMENT";
+}
+
+/** What a line of one did to stock: "+3 pcs.", "−28 g". */
+function signedDifference(
+  doc: WarehouseDocumentRow,
+  line: ListLine,
+  completed: boolean,
+  t: TranslateFn,
+): string {
+  // A correction's line is a delta on the document it corrects, and the
+  // entry states what happened to stock, as the document's own summary
+  // does: −1 on an issue put one back, so it reads "+1". An adjustment's
+  // line is the stock's own delta, sign and all.
+  const sign =
+    doc.type === "ADJUSTMENT"
+      ? 1
+      : correctionStockSign(doc.corrects_document_type);
+  const delta = sign * Number(completed ? line.done_quantity : line.quantity);
+  const size = formatQuantityLocalized(
+    t,
+    Math.abs(delta),
+    line.uom?.symbol,
+    line.uom?.rounding,
+  );
+  return `${delta < 0 ? "−" : "+"}${size}`;
+}
+
 /** The contents of an entry: one product with its quantity, else a count. */
 function describeWhat(
   doc: WarehouseDocumentRow,
@@ -67,31 +99,15 @@ function describeWhat(
   const count = linesOf(doc, completed);
   const only = count === 1 ? doc.first_lines[0] : undefined;
   if (!only?.name) return t("warehouse:history.items", { count });
-  const quantity = completed ? only.done_quantity : only.quantity;
-  if (doc.type === "CORRECTION" || doc.type === "ADJUSTMENT") {
-    // A correction's line is a delta on the document it corrects, and the
-    // sentence states what happened to stock, as the document's own summary
-    // does: −1 on an issue put one back, so it reads "by +1". An
-    // adjustment's line is the stock's own delta, sign and all.
-    const sign =
-      doc.type === "ADJUSTMENT"
-        ? 1
-        : correctionStockSign(doc.corrects_document_type);
-    const delta = sign * Number(quantity);
-    const size = formatQuantityLocalized(
-      t,
-      Math.abs(delta),
-      only.uom?.symbol,
-      only.uom?.rounding,
-    );
+  if (writesDifference(doc)) {
     return t("warehouse:history.correctedBy", {
       name: only.name,
-      amount: `${delta < 0 ? "−" : "+"}${size}`,
+      amount: signedDifference(doc, only, completed, t),
     });
   }
   const amount = formatQuantityLocalized(
     t,
-    quantity,
+    completed ? only.done_quantity : only.quantity,
     only.uom?.symbol,
     only.uom?.rounding,
   );
@@ -114,10 +130,13 @@ function describeDetail(
   if (from && to) detail.push(`${from} → ${to}`);
   else if (from || to) detail.push(from ?? to ?? "");
   // The list row carries its first lines only — as many as this sentence
-  // names — and the count of all of them.
-  const names = doc.first_lines.flatMap((line) =>
-    line.name ? [line.name] : [],
-  );
+  // names — and the count of all of them. Products differ in unit, so a
+  // difference is stated per product, never summed.
+  const names = doc.first_lines.flatMap((line) => {
+    if (!line.name) return [];
+    if (!writesDifference(doc)) return [line.name];
+    return [`${line.name} ${signedDifference(doc, line, completed, t)}`];
+  });
   const count = linesOf(doc, completed);
   if (count > 1 && names.length > 0) {
     const shown = names.slice(0, NAMED_PRODUCTS_IN_SUB_LINE);
