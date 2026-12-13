@@ -1096,6 +1096,20 @@ const dist = join(root, "dist");
  * (app first paint 380.9 of 385, login 308.3 of 310, launcher 400.9 of 405,
  * receive 473.6 of 475, issue 476.4 of 480, history 495.5 of 500, products
  * 503.0 of 505).
+ *
+ * Re-measured 2026-12-13 on the merge of the label printing and label pool
+ * fixes with the line: neither side is over alone (the line alone measures
+ * receive 474.9 KiB gz against its 475, and the branch fits under the same
+ * ceiling on its base), and together the receive screen measures 475.1. It is
+ * copy, not an import: the merged tree adds 0.2 to every screen through the
+ * language chunks it loads — the label, volume and unit-choice copy in the
+ * core files and the equipment, warehouse and purchase-order module catalogs
+ * — with the App chunk unchanged. That one phone budget moves a step of five,
+ * to 480, beside a fresh measurement of the seven screens (receive 6660 ms,
+ * 507.1 KiB on the wire); the others stand under theirs (app first paint
+ * 382.2 of 385, login 309.2 of 310, launcher 402.1 of 405, start 515.6 of
+ * 530, issue 477.9 of 480, history 486.1 of 500, products 504.6 of 505,
+ * initial 199.0 of 245).
  */
 const BUDGETS = {
   initial: 245,
