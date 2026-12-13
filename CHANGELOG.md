@@ -62,6 +62,9 @@ says what the release does rather than what changed since them.
   read in any of the six languages, a freeze date is offered only where
   something tracks one, a long choice in a drop-down stays on one line, and
   the phone's *More actions* sheet has a title and a close button.
+- Production: the batch section names the order each ingredient's own stock
+  leaves in — oldest stock first for FIFO and earliest best-before first for
+  FEFO — instead of always promising the nearest best-before.
 - Warehouse: the correction form shows units and speaks of writing off when it
   corrects a write-off; a failed undo offers a correction only when the
   reversal was refused; Polish history sentences leave product names as they

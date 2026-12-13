@@ -19145,6 +19145,8 @@ export interface components {
             uom_symbol?: string | null;
             /** Needed */
             needed: string;
+            /** Removal Strategy */
+            removal_strategy: string;
             /** Plan */
             plan?: components["schemas"]["IngredientBatchDraw"][];
             /** Batches */

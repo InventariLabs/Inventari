@@ -9,10 +9,35 @@ const honey: IngredientBatchPlan = {
   template_name: "Honey",
   uom_symbol: "kg",
   needed: "6",
+  removal_strategy: "FEFO",
   plan: [{ lot_id: "early", lot_name: "H-EARLY", quantity: "6" }],
   batches: [
     { lot_id: "early", lot_name: "H-EARLY", available: "10" },
     { lot_id: "late", lot_name: "H-LATE", available: "4" },
+  ],
+};
+
+/**
+ * Black pepper is kept FIFO: an older undated stock record and a newer dated
+ * batch, and the run's 60 g draw takes the undated stock first.
+ */
+const pepper: IngredientBatchPlan = {
+  template_id: "pepper",
+  template_name: "Black pepper",
+  uom_symbol: "g",
+  needed: "60",
+  removal_strategy: "FIFO",
+  plan: [
+    { lot_id: null, lot_name: null, quantity: "47.5" },
+    { lot_id: "dated", lot_name: "P-2026-12-28", quantity: "12.5" },
+  ],
+  batches: [
+    {
+      lot_id: "dated",
+      lot_name: "P-2026-12-28",
+      expiry_date: "2026-12-28",
+      available: "100",
+    },
   ],
 };
 
@@ -37,6 +62,25 @@ describe("IngredientBatchPicker", () => {
     const select = screen.getByTestId("maker-batch-select-honey");
     expect(select).toHaveDisplayValue(/H-EARLY/);
     expect(screen.getByRole("option", { name: /H-LATE/ })).toBeInTheDocument();
+  });
+
+  it("names the earliest best-before first for a FEFO ingredient", () => {
+    render(<IngredientBatchPicker choice={choice()} />);
+
+    expect(screen.getByTestId("maker-batch-select-honey")).toHaveDisplayValue(
+      /earliest expiry first/i,
+    );
+  });
+
+  it("names the oldest stock first for a FIFO ingredient, never the nearest best-before", () => {
+    render(<IngredientBatchPicker choice={choice({ plans: [pepper] })} />);
+
+    const select = screen.getByTestId("maker-batch-select-pepper");
+    expect(select).toHaveDisplayValue(/oldest received first/i);
+    expect(select).not.toHaveDisplayValue(/expiry|expires/i);
+    expect(
+      screen.getByTestId("maker-ingredient-batches"),
+    ).not.toHaveTextContent(/expires first/i);
   });
 
   it("chooses the batch whose label is scanned", () => {
