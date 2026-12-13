@@ -8,10 +8,14 @@ import { AssetStatusMenu } from "@/modules/equipment/components/AssetStatusMenu"
  * bulk bar guards with a confirmation dialog.
  */
 describe("what the status menu may set", () => {
-  function open(currentStatus: "AVAILABLE" | "DEPLOYED" | "MAINTENANCE") {
+  function open(
+    currentStatus: "AVAILABLE" | "DEPLOYED" | "MAINTENANCE",
+    handedOut = false,
+  ) {
     render(
       <AssetStatusMenu
         currentStatus={currentStatus}
+        handedOut={handedOut}
         onChangeStatus={vi.fn()}
       />,
     );
@@ -44,5 +48,22 @@ describe("what the status menu may set", () => {
     const current = screen.getByRole("menuitemradio", { name: "Checked Out" });
     expect(current).toHaveAttribute("aria-checked", "true");
     expect(current).toBeDisabled();
+  });
+
+  it("offers nothing but where it stands while the asset is handed out", () => {
+    open("DEPLOYED", true);
+
+    const choices = screen
+      .getAllByRole("menuitemradio")
+      .map((item) => item.textContent?.trim());
+    expect(choices).toEqual(["Checked Out"]);
+  });
+
+  it("lets a deployed asset nobody holds be made available", () => {
+    open("DEPLOYED");
+
+    expect(
+      screen.getByRole("menuitemradio", { name: "Available" }),
+    ).toBeEnabled();
   });
 });

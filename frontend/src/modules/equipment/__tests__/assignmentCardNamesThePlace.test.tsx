@@ -70,6 +70,21 @@ describe("AssignmentsTab — a person's check-out that also names a place", () =
   });
 });
 
+describe("AssignmentsTab — the note written at hand-out", () => {
+  it("shows the note on the hand-out it belongs to", async () => {
+    serve({
+      ...base,
+      holder_name: "Ava Brennan",
+      assigned_to_name: "Ava Brennan",
+      checkout_notes: "Charger and dock included",
+    });
+
+    expect(
+      await screen.findByText("Notes: Charger and dock included"),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("AssignmentsTab — the hand-over buttons", () => {
   it("draws the return with the icon the asset's header uses", async () => {
     serve({ ...base, holder_name: "Ava Brennan" });

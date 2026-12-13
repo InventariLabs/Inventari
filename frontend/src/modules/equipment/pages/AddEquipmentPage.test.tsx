@@ -109,6 +109,7 @@ function renderPage(path = "/equipment/add") {
           <Routes>
             <Route path="/equipment/add" element={<AddEquipmentPage />} />
             <Route path="/equipment/:id/edit" element={<AddEquipmentPage />} />
+            <Route path="/equipment/:id" element={<p>the asset card</p>} />
             <Route path="/equipment/assets" element={<p>the asset list</p>} />
           </Routes>
         </PageHeaderHost>
@@ -219,6 +220,62 @@ describe("AddEquipmentPage — the form around the record", () => {
         screen.queryByRole("dialog", { name: "Add Location" }),
       ).not.toBeInTheDocument(),
     );
+  });
+
+  it("does not offer a refused status change on a checked-out asset", async () => {
+    // Saving AVAILABLE on a handed-out asset is refused by the server; the
+    // edit form must not offer it only to take the answer back. The category
+    // carries the status field, and the assignment read says it is open.
+    server.use(
+      http.get("/api/v1/categories", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              id: "cat-status",
+              name: "Laptops",
+              code: null,
+              context_tag: "equipment",
+              field_definitions: [
+                {
+                  key: "equipment_status",
+                  label: "Status",
+                  type: "select",
+                  visible: true,
+                  options: ["AVAILABLE", "DEPLOYED", "MAINTENANCE", "RETIRED"],
+                },
+              ],
+            },
+          ]),
+        ),
+      ),
+      http.get("/api/v1/items/eq-1", () =>
+        HttpResponse.json({
+          id: "eq-1",
+          name: "HP EliteBook",
+          barcode: null,
+          category_id: "cat-status",
+          location_id: "loc-1",
+          quantity: 1,
+          added_date: "2024-01-01T00:00:00Z",
+          created_at: "2024-01-01T00:00:00Z",
+          updated_at: "2024-01-01T00:00:00Z",
+          metadata: { equipment: { equipment_status: "DEPLOYED" } },
+        }),
+      ),
+      http.get("/api/v1/equipment/assignments/item/eq-1", () =>
+        HttpResponse.json(onePage([{ id: "a1", checked_in_at: null }])),
+      ),
+    );
+    renderPage("/equipment/eq-1/edit");
+
+    const status = await screen.findByLabelText("Status");
+    await waitFor(() => expect(status).toBeDisabled());
+    expect(
+      within(status).queryByRole("option", { name: "Available" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Cannot change the status — return the asset first"),
+    ).toBeInTheDocument();
   });
 });
 

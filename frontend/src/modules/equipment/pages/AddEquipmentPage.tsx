@@ -264,6 +264,7 @@ export default function AddEquipmentPage() {
     retryLoad,
     isDownloadingLabels,
     isEditMode,
+    handedOut,
     selectedModelId,
     currentImageUrl,
     bulkLabelResult,
@@ -539,6 +540,7 @@ export default function AddEquipmentPage() {
           activeCategory={activeCategory}
           formDynamic={form.dynamic}
           onSetDynamic={setDynamic}
+          handedOut={handedOut}
           errors={fieldErrors}
           t={t}
         />

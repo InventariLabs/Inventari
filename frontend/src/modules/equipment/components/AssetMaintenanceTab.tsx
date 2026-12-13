@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CheckCircle2, Plus, Trash2, Wrench } from "lucide-react";
+import { CheckCircle2, Pencil, Plus, Trash2, Wrench } from "lucide-react";
+import { MaintenanceLogModal } from "@/modules/equipment/components/MaintenanceLogModal";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -61,6 +63,8 @@ export function MaintenanceTab({
     refetch,
   } = useItemMaintenanceLogs(item.id);
   const deleteMutation = useDeleteMaintenanceLog();
+  // The entry open for correction: a cost is often learnt after the entry is.
+  const [editing, setEditing] = useState<MaintenanceLog | null>(null);
 
   // The trash icon must confirm before deleting an irreversible row. The
   // dialog waits for the request: a refused delete keeps the entry and the
@@ -230,6 +234,18 @@ export function MaintenanceTab({
                     </div>
                   )}
                 </div>
+                {canWrite && !archived && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="iconSm"
+                    onClick={() => setEditing(log)}
+                    className="text-on-muted hover:text-on transition-colors"
+                    aria-label={t("common:a11y.editNamed", { name: log.title })}
+                  >
+                    <Pencil size={14} />
+                  </Button>
+                )}
                 {canWrite && (
                   <Button
                     type="button"
@@ -249,6 +265,15 @@ export function MaintenanceTab({
             </Card>
           ))}
         </div>
+      )}
+
+      {editing && (
+        <MaintenanceLogModal
+          itemId={item.id}
+          itemName={item.name}
+          log={editing}
+          onClose={() => setEditing(null)}
+        />
       )}
 
       <ConfirmDialog

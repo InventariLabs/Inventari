@@ -16,6 +16,7 @@ import type { FieldDefinition, ItemCreate, ItemUpdate } from "@/types";
 import type { EquipmentFormData } from "@/modules/equipment/pages/AddEquipmentPage";
 import { useEquipmentImageUpload } from "@/modules/equipment/hooks/useEquipmentImageUpload";
 import { useEquipmentBulkCreate } from "@/modules/equipment/hooks/useEquipmentBulkCreate";
+import { useItemAssignmentHistory } from "@/modules/equipment/hooks/useEquipment";
 import { formatModelDisplayName } from "@/modules/equipment/components/assetUtils";
 import { useAllCategories } from "@/modules/shared/hooks/useCategories";
 import { formatDecimalQty } from "@/utils/formatters";
@@ -126,6 +127,12 @@ export function useEquipmentForm(
     allCategories.some((c) => c.context_tag === "equipment");
 
   const isEditMode = Boolean(editItemId);
+
+  // The status is the server's to change, and it refuses AVAILABLE while an
+  // assignment is open. Ask the same history the asset's card asks, so the
+  // edit form does not offer a choice the save would only refuse.
+  const { data: assignments } = useItemAssignmentHistory(editItemId ?? "");
+  const handedOut = Boolean(assignments?.some((a) => !a.checked_in_at));
 
   // Pre-fill form when editing an existing item
   useEffect(() => {
@@ -462,6 +469,7 @@ export function useEquipmentForm(
     retryLoad: () => setReloadToken((token) => token + 1),
     isDownloadingLabels: bulk.isDownloadingLabels,
     isEditMode,
+    handedOut,
     selectedModelId,
     currentImageUrl: image.currentImageUrl,
     bulkLabelResult: bulk.bulkLabelResult,

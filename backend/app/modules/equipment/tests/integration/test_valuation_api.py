@@ -355,6 +355,9 @@ class TestFleetValuationEndpoint:
         assert float(data['total_purchase_value']) == 1000
         assert data['asset_count'] == 1
         assert data['excluded_count'] == 1
+        assert data['excluded_currency_count'] == 1
+        assert data['excluded_unpriced_count'] == 0
+        assert data['excluded_retired_count'] == 0
 
     def test_fleet_valuation_covers_the_asset_under_no_category(
         self,
@@ -429,6 +432,8 @@ class TestFleetValuationEndpoint:
         assert float(data['total_purchase_value']) == 1200
         assert data['asset_count'] == 1
         assert data['excluded_count'] == 1
+        assert data['excluded_unpriced_count'] == 1
+        assert data['excluded_currency_count'] == 0
 
     def test_asset_valuation_inherits_category_useful_life(
         self,

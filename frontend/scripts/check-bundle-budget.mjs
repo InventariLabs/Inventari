@@ -1128,6 +1128,13 @@ const dist = join(root, "dist");
  * 385, login 309.5 of 310, launcher 402.5 of 405, start 516.2 of 530, receive
  * 476.2 of 480, issue 478.4 of 480, history 486.6 of 500, initial 199.3 of
  * 245).
+ *
+ * The equipment screens' small QA fixes join that merge: their hand-out note,
+ * the plural forms of an asset's useful life, the status hint and the three
+ * notes that name why a valuation leaves an asset out ride the equipment
+ * catalogue as well, adding 0.3 KiB gz to every signed-in screen — products
+ * 505.2 to 505.5 of the same 510 — with the App chunk unchanged and the
+ * module's screens still lazy.
  */
 const BUDGETS = {
   initial: 245,

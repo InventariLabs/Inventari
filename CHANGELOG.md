@@ -293,6 +293,16 @@ says what the release does rather than what changed since them.
   colour, so none stands out.
 - The small Net, Tax and Gross labels on the warehouse register's grouped
   cards are dark enough to read on a phone.
+- Equipment: a maintenance entry can be edited, so a cost learnt later goes
+  into the entry a return opened. The *Assignments* tab shows the note written
+  at hand-out, a handed-out asset is no longer offered *Available* only to be
+  refused it, the asset page states the useful life once and counts its years
+  correctly, the fleet valuation names why assets are left out of the sum, the
+  archived places stay under the equipment navigation, the two add buttons of
+  the asset form look alike, and the status menu stays on screen on a phone.
+- A category's creation in the audit log names the same fields its deletion
+  does, its module is named instead of its internal tag, and it draws the same
+  automatic symbol in the form's preview as in the lists.
 - On a phone: a finishing dialog keeps the box that enables its button on
   screen; long dialog buttons take a line each instead of breaking their
   words; the warehouse settings show every section at once; a location's own

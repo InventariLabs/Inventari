@@ -34,6 +34,7 @@ import { InlineQueryError } from "@/components/ui/QueryResult";
 import { useAllCategories } from "@/modules/shared/hooks/useCategories";
 import { useAssetImage } from "@/modules/equipment/hooks/useAssetImage";
 import { useLocationLabel } from "@/modules/equipment/hooks/useLocationLabel";
+import { useAssetValuation } from "@/modules/equipment/hooks/useValuation";
 import { itemsApi } from "@/lib/api/items";
 import { toast } from "sonner";
 import { formatDate } from "@/utils/helpers";
@@ -166,6 +167,7 @@ export function InfoTab({
   } = useAllCategories();
   const meta = getEquipmentMeta(item);
   const image = useAssetImage()(item);
+  const { data: valuation } = useAssetValuation(item.id);
 
   const handleDeleteImage = async () => {
     try {
@@ -220,7 +222,11 @@ export function InfoTab({
   const extraFields = (
     (category?.field_definitions ?? []) as FieldDefinition[]
   ).filter(
-    (f: FieldDefinition) => f.visible !== false && !HARDCODED_KEYS.has(f.key),
+    (f: FieldDefinition) =>
+      f.visible !== false &&
+      !HARDCODED_KEYS.has(f.key) &&
+      // The valuation card states the life it depreciates over.
+      !(f.key === "useful_life_years" && valuation?.is_depreciable),
   );
 
   return (

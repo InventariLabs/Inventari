@@ -28,8 +28,18 @@ const STATUS_LABEL_KEYS: Record<string, string> = {
  * picker must not propose them. A unit already carrying one keeps it as a
  * visible (but not re-selectable once left) option, so the form stays truthful
  * about what it is editing.
+ *
+ * An open checkout leaves nothing to choose: the server refuses AVAILABLE
+ * until the return, and MAINTENANCE would be a status the overview keeps
+ * counting as deployed. The current status stays listed, as it does in the
+ * asset's own status menu.
  */
-function statusOptions(options: string[], current: string): string[] {
+function statusOptions(
+  options: string[],
+  current: string,
+  handedOut: boolean,
+): string[] {
+  if (handedOut) return current ? [current] : [];
   const settable = options.filter(
     (opt) => !(CONSEQUENCE_STATUSES as string[]).includes(opt),
   );
@@ -45,6 +55,8 @@ interface DynamicFieldProps {
   field: FieldDefinition;
   value: DynamicValue;
   onChange: (v: DynamicValue) => void;
+  /** An open checkout: the status waits for the return, so none is offered. */
+  handedOut?: boolean;
   /** Shown by a select; the other field types take no refusal of their own. */
   error?: string;
   /** The field belongs to a category the equipment module declares. */
@@ -90,6 +102,7 @@ export function DynamicField({
   field,
   value,
   onChange,
+  handedOut = false,
   error,
   builtInCategory = true,
 }: DynamicFieldProps) {
@@ -113,7 +126,8 @@ export function DynamicField({
   );
 
   switch (field.type) {
-    case "select":
+    case "select": {
+      const statusLocked = field.key === "equipment_status" && handedOut;
       return (
         <div className="w-full space-y-1.5">
           {label}
@@ -122,13 +136,19 @@ export function DynamicField({
             value={toStr(value)}
             onChange={(e) => onChange(e.target.value)}
             required={field.required}
+            disabled={statusLocked}
             error={error}
+            description={
+              statusLocked
+                ? t("detail.cannot_change_status_deployed")
+                : undefined
+            }
           >
             <option value="">
               {field.placeholder ?? t("form.placeholders.select")}
             </option>
             {(field.key === "equipment_status"
-              ? statusOptions(field.options ?? [], toStr(value))
+              ? statusOptions(field.options ?? [], toStr(value), handedOut)
               : (field.options ?? [])
             ).map((opt) => (
               <option key={opt} value={opt}>
@@ -140,6 +160,7 @@ export function DynamicField({
           </NativeSelect>
         </div>
       );
+    }
     case "textarea":
       return (
         <div className="sm:col-span-2 w-full space-y-1.5">
@@ -281,6 +302,7 @@ interface DynamicFieldsCardProps {
   activeCategory: CategoryDTO | undefined;
   formDynamic: Record<string, DynamicValue>;
   onSetDynamic: (key: string, value: DynamicValue) => void;
+  handedOut?: boolean;
   /** Why the save was refused, under the select it is about. */
   errors?: Partial<Record<string, string>>;
   t: LabelTranslate;
@@ -291,6 +313,7 @@ export function DynamicFieldsCard({
   activeCategory,
   formDynamic,
   onSetDynamic,
+  handedOut = false,
   errors,
   t,
 }: DynamicFieldsCardProps) {
@@ -318,6 +341,7 @@ export function DynamicFieldsCard({
               error={errors?.[field.key]}
               builtInCategory={builtInCategory}
               onChange={(v) => onSetDynamic(field.key, v)}
+              handedOut={handedOut}
             />
           ))}
         </div>

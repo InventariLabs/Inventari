@@ -476,6 +476,9 @@ const VALUE_RESOLVERS: Record<
   focus_module: (t, code) => auditModuleName(t, code, ""),
   // The module a copied layout belongs to: the name its card carries.
   module: (t, code) => auditModuleName(t, code, ""),
+  // A category is tagged with the module it belongs to; a tag that names no
+  // module stays as written.
+  context_tag: (t, code) => auditModuleName(t, code, ""),
   equipment_status: (t, code) =>
     t(`equipment:status.${code.toLowerCase()}`, { defaultValue: "" }),
   // The condition an asset came back in: the words the return dialog offers.
@@ -1076,7 +1079,12 @@ function flatFields(
         value !== null &&
         value !== undefined &&
         value !== "" &&
-        !(typeof value === "number" && value === 0),
+        !(typeof value === "number" && value === 0) &&
+        !(
+          key === FIELD_DEFINITIONS_KEY &&
+          Array.isArray(value) &&
+          !value.length
+        ),
     )
     .map(([key, value]) => ({
       path: key,
@@ -1129,6 +1137,9 @@ function flatFields(
  */
 const NAMED_BY_THE_FORM: Record<string, string> = {
   shelf_location: "items:itemShelfLocation",
+  // Keyed by path where the same word names other records' fields too: an
+  // asset's notes read as the asset form and page call them.
+  "meta_data.equipment.notes": "equipment:form.sections.notes",
 };
 
 /**
@@ -1151,14 +1162,17 @@ export function auditFieldLabel(
   }
   return path
     .split(".")
-    .map(
-      (segment) =>
-        (NAMED_BY_THE_FORM[segment] &&
-          t(NAMED_BY_THE_FORM[segment], { defaultValue: "" })) ||
+    .map((segment, depth, segments) => {
+      const byForm =
+        NAMED_BY_THE_FORM[segments.slice(0, depth + 1).join(".")] ??
+        NAMED_BY_THE_FORM[segment];
+      return (
+        (byForm && t(byForm, { defaultValue: "" })) ||
         t(`settings.audit.fields.${segment}`, { defaultValue: "" }) ||
         seededFieldWord(segment, t) ||
-        segment,
-    )
+        segment
+      );
+    })
     .join(" › ");
 }
 

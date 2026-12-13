@@ -1950,6 +1950,44 @@ describe("the journal reads coded values in words", () => {
   });
 });
 
+describe("auditChanges equipment records", () => {
+  const screenT = namespacedT({
+    common: plCommon,
+    equipment: plEquipment,
+    modules: plModules,
+  });
+
+  it("names a category's module instead of its tag", () => {
+    const changes = auditChanges(
+      {
+        name: "Wiertarki",
+        context_tag: "equipment",
+        field_definitions: [],
+      },
+      "CREATE",
+      undefined,
+      screenT,
+    );
+
+    // An empty list of fields is not a line of its own.
+    expect(changes).toEqual([
+      {
+        path: "context_tag",
+        from: null,
+        to: plModules.modules.equipment.name,
+      },
+    ]);
+  });
+
+  it("calls an asset's notes what the asset form calls them", () => {
+    expect(auditFieldLabel("meta_data.equipment.notes", screenT)).toMatch(
+      / › Uwagi$/,
+    );
+    // Other records keep the journal's own word.
+    expect(auditFieldLabel("notes", catalogueT(plCommon))).toBe("Notatki");
+  });
+});
+
 describe("a price in the journal", () => {
   it("is written with the currency the entry carries", () => {
     const [price, ...rest] = auditChanges(
