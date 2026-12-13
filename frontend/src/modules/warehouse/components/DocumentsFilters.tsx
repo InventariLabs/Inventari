@@ -277,7 +277,7 @@ export function DocumentsFilters({
             {mobileFilterCount > 0 && (
               <span
                 aria-hidden="true"
-                className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-700 px-1 text-[10px] font-medium leading-none text-white dark:bg-primary-800"
+                className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-700 px-1 text-[10px] font-medium leading-none text-primary-foreground dark:bg-primary-800"
               >
                 {mobileFilterCount}
               </span>
