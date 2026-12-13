@@ -274,6 +274,24 @@ describe("ItemsPage — the phone's actions sheet", () => {
     );
   });
 
+  it("says what the sheet is and offers a way to close it", async () => {
+    const user = userEvent.setup();
+    renderWithHeader();
+    await screen.findAllByText(/Test Item/i);
+    const header = screen.getByTestId("page-header");
+
+    await user.click(within(header).getByRole("button", { name: /more/i }));
+    const sheet = await screen.findByRole("dialog", { name: /more/i });
+    expect(
+      within(sheet).getByRole("heading", { name: /more actions/i }),
+    ).toBeInTheDocument();
+
+    await user.click(within(sheet).getByRole("button", { name: /close/i }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: /more/i })).toBeNull(),
+    );
+  });
+
   it("asks how much to remove from a card, sends it, and closes on cancel", async () => {
     let body: Record<string, unknown> | null = null;
     server.use(

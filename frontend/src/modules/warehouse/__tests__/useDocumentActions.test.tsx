@@ -361,7 +361,10 @@ function resolvingUndoMutation(data: Partial<WarehouseDocument>) {
 function rejectingUndoMutation(message: string) {
   const axiosLike = {
     isAxiosError: true,
-    response: { data: { detail: { code: "VALIDATION_ERROR", message } } },
+    response: {
+      status: 400,
+      data: { detail: { code: "VALIDATION_ERROR", message } },
+    },
   };
   return {
     mutate: vi.fn(

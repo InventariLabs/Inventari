@@ -52,7 +52,8 @@ says what the release does rather than what changed since them.
   it as used, and changing the unit of a typed quantity says what it became.
   Opened packages are marked in the product list, a sheet's *Notes* column is
   read in any of the six languages, a freeze date is offered only where
-  something tracks one, and a long choice in a drop-down stays on one line.
+  something tracks one, a long choice in a drop-down stays on one line, and
+  the phone's *More actions* sheet has a title and a close button.
 - Warehouse: the correction form shows units and speaks of writing off when it
   corrects a write-off; a failed undo offers a correction only when the
   reversal was refused; Polish history sentences leave product names as they
