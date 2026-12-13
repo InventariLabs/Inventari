@@ -153,6 +153,7 @@ async function expectSheetFits(page: Page, label: string) {
   expect(sheet.bodyWidth, `${label} has no sideways sheet`).toBeLessThanOrEqual(
     sheet.innerWidth,
   );
+  return frame!;
 }
 
 test.describe("Phone layout — six visible faults", () => {
@@ -558,6 +559,56 @@ test.describe("Phone layout — six visible faults", () => {
     await page.getByRole("button", { name: "Show preview" }).click();
 
     await expectSheetFits(page, "the purchase-order layout");
+  });
+
+  test("the preview fits a Polish and a German phone", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    void authenticatedPage;
+    // The sheet is rendered in the reader's language, and its header and
+    // labels are longer in Polish and German than in English. The preview
+    // request carries the language; the account keeps its own, so the pages
+    // other tests read stay English.
+    const language = { current: "pl" as "pl" | "de" };
+    for (const path of [
+      "**/api/v1/warehouse/templates/preview",
+      "**/api/v1/purchase-orders/templates/preview",
+    ]) {
+      await page.route(path, (route) =>
+        route.continue({
+          headers: {
+            ...route.request().headers(),
+            "accept-language": language.current,
+          },
+        }),
+      );
+    }
+
+    await page.setViewportSize({ width: WIDTH, height: 844 });
+    for (const current of ["pl", "de"] as const) {
+      language.current = current;
+
+      await page.goto("/warehouse/templates");
+      await page
+        .getByRole("button", { name: "See the built-in layouts" })
+        .click();
+      const sheet = await expectSheetFits(
+        page,
+        `the ${current} built-in layout`,
+      );
+      // The frame answered in the language asked for, not the account's.
+      await expect(sheet.locator("body")).toContainText(
+        current === "pl" ? "Przyjęcie" : "Wareneingang",
+      );
+
+      await page.goto("/purchase-orders/templates");
+      await page
+        .getByRole("button", { name: `Edit ${poTemplateName}` })
+        .click();
+      await page.getByRole("button", { name: "Show preview" }).click();
+      await expectSheetFits(page, `the ${current} purchase-order layout`);
+    }
   });
 
   test("the batch page names its product, linked to the product's stock", async ({
