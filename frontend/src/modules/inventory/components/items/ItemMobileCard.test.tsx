@@ -685,3 +685,13 @@ describe("ItemMobileCard — an opened package", () => {
     expect(screen.getByText("Opened")).toBeInTheDocument();
   });
 });
+
+describe("ItemMobileCard — a record of a batch", () => {
+  it("names the batch", () => {
+    render(
+      <ItemMobileCard item={makeItem({ lot_name: "B-1" })} {...baseProps()} />,
+    );
+
+    expect(screen.getByText("Batch B-1")).toBeInTheDocument();
+  });
+});

@@ -1075,3 +1075,23 @@ describe("ItemTable — an opened package", () => {
     expect(screen.getAllByText("Opened")).toHaveLength(1);
   });
 });
+
+describe("ItemTable — two batches of one product", () => {
+  it("names the batch each row holds", () => {
+    render(
+      <ItemTable
+        {...baseProps}
+        items={[
+          makeItem("1", { lot_name: "B-1" }),
+          makeItem("2", { lot_name: "B-2" }),
+          makeItem("3", { lot_name: "SN-1", serial_number: "SN-1" }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("Batch B-1")).toBeInTheDocument();
+    expect(screen.getByText("Batch B-2")).toBeInTheDocument();
+    // A serial number is its own batch and is marked already.
+    expect(screen.queryByText("Batch SN-1")).not.toBeInTheDocument();
+  });
+});

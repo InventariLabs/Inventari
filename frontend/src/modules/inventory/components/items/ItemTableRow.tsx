@@ -42,6 +42,7 @@ import { oneUnitOf } from "../../hooks/useAddOneUnit";
 import type { Item, CategoryDTO, StorageLocationSummary } from "@/types";
 import { itemSku, productCode } from "@/types";
 
+import BatchName from "./BatchName";
 import ExpiryChip from "./ExpiryChip";
 
 interface ColumnContributorLike {
@@ -430,6 +431,7 @@ function ItemTableRowBase({
                   {item.serial_number}
                 </span>
               )}
+              <BatchName item={item} />
               {/* An opened package sits beside the sealed ones of the same
                   product, and without the word the two rows read alike. */}
               {isOpenedRecord(item) && (

@@ -429,6 +429,7 @@ def get_items(
             selectinload(Item.storage_location),
             selectinload(Item.uom),
             selectinload(Item.template),
+            selectinload(Item.lot),
         )
 
     query = _apply_item_filters(

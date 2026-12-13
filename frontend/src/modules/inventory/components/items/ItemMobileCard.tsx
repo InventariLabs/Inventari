@@ -25,6 +25,7 @@ import { oneUnitOf } from "../../hooks/useAddOneUnit";
 import type { Item, CategoryDTO, StorageLocationSummary } from "@/types";
 import { itemSku, productCode } from "@/types";
 
+import BatchName from "./BatchName";
 import ExpiryChip from "./ExpiryChip";
 import { toAmount } from "@/utils/formatters";
 import { useAtPartnerName } from "@/module-sdk";
@@ -419,6 +420,8 @@ export default memo(function ItemMobileCard({
                 <span>{getCategoryName(item.category_id)}</span>
               </div>
             )}
+
+            <BatchName item={item} />
 
             {isOpenedRecord(item) && (
               <Badge variant="info" className="px-1.5 py-0">
