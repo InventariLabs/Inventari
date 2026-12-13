@@ -17,7 +17,7 @@ import {
   useUpdateMakerRecipe,
 } from "@/modules/maker/hooks/useRecipes";
 import { resultTerms } from "@/modules/maker/hooks/useResultTerms";
-import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
+import { useCanManage } from "@/hooks/useCanWrite";
 import { BreakdownPieChart } from "@/modules/maker/components/BreakdownPieChart";
 import { CostLinesEditor } from "@/modules/maker/components/CostLinesEditor";
 import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
@@ -95,13 +95,11 @@ function priceWords(t: TFunction<"maker">, direction: string | undefined) {
 }
 
 export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
-  // The reference price is a field on the recipe, so saving it is
-  // `maker:write` — not the `maker:manage` the page above asks about, which
-  // guards the formula itself. Two rights, two questions, and the page's
-  // answer was never passed down here.
-  const canWrite = useCanWrite("maker");
-  // The composition offers its price editor to `maker:manage`, so the way
-  // there is only shown to an account that will find it.
+  // The reference price saves through the recipe PATCH, which asks
+  // `maker:manage` like the rest of the formula; offering the pencil under
+  // `maker:write` let a member do the work and meet the refusal on save.
+  // The composition offers its price editor under the same right, so the
+  // way there is only shown to an account that will find it.
   const canManage = useCanManage("maker");
   const currency = useOrganizationCurrency();
   const { t, i18n } = useTranslation("maker");
@@ -240,7 +238,7 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
               {priceWord.label}
             </p>
             {refPriceDraft === null ? (
-              canWrite && (
+              canManage && (
                 <Button
                   size="sm"
                   variant="ghost"

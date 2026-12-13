@@ -146,6 +146,24 @@ describe("CostResultTab's typed price", () => {
       screen.getByText(/costs in a shop\. The savings are worked out from it/),
     ).toBeInTheDocument();
   });
+
+  it("offers the price editor to an account whose save the server accepts", () => {
+    renderTab();
+
+    expect(screen.getByTestId("maker-ref-price-edit")).toBeInTheDocument();
+  });
+
+  it("does not offer the price editor to a member who may not save it", () => {
+    // The recipe PATCH asks maker:manage. Under maker:write alone the member
+    // got the pencil, typed 7,50 and met a 403 on save.
+    signInWith(["maker:read", "maker:write"]);
+    renderTab();
+
+    expect(
+      screen.queryByTestId("maker-ref-price-edit"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("Shop price")).toBeInTheDocument();
+  });
 });
 
 describe("CostResultTab when some ingredients are priced", () => {

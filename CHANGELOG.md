@@ -71,6 +71,9 @@ says what the release does rather than what changed since them.
 - Locations: choosing *Archive or delete…* in a tree row opens the archive
   question over the same screen instead of the location's Settings tab, where
   the action sat behind another menu.
+- Recipes: the reference price on the cost tab is offered only to an account
+  whose save the server accepts. A member who may run production but not
+  change a formula no longer types a price and meets a refusal on save.
 - Statistics and the overview: the total on Statistics matches Stock on date to
   the grosz, and a category keeps the spend of a record deleted later, so the
   rows add up to it; waste, costs and savings suggestions are in your language;
