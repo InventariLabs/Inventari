@@ -5,7 +5,12 @@ import { Plus, Trash2 } from "lucide-react";
 import { Badge, Button, Input, SearchableCombobox } from "@/module-sdk";
 
 import { useProductSearch } from "../hooks/useSales";
-import { emptyLine, needsFixing, type LineDraft } from "../lib/lines";
+import {
+  emptyLine,
+  needsFixing,
+  priceInCurrency,
+  type LineDraft,
+} from "../lib/lines";
 import { LineSupply } from "./LineSupply";
 
 const productFieldId = (key: number) => `sales-line-product-${key}`;
@@ -30,11 +35,14 @@ function focusQuantity(key: number) {
 export function OrderLinesEditor({
   lines,
   partnerId,
+  currency,
   onChange,
   supply,
 }: {
   lines: LineDraft[];
   partnerId: string;
+  /** The order's currency, so the picker resolves a price for it. */
+  currency?: string;
   onChange: (lines: LineDraft[]) => void;
   /** Set where a short line can be promised: the place the order ships from. */
   supply?: { dispatchLocationId: string | null };
@@ -84,6 +92,7 @@ export function OrderLinesEditor({
                 <ProductField
                   line={line}
                   partnerId={partnerId}
+                  currency={currency}
                   onPick={(product) => {
                     // A price typed for the product picked before belongs to it,
                     // not to the one picked now.
@@ -121,7 +130,9 @@ export function OrderLinesEditor({
                 />
               </div>
             ) : null}
-            {line.kind === "product" && line.product && !line.product.price ? (
+            {line.kind === "product" &&
+            line.product &&
+            !priceInCurrency(line.product, currency) ? (
               <div className="w-36">
                 <Input
                   label={t("lines.netPrice")}
@@ -220,20 +231,29 @@ function FromMessage({ line }: { line: LineDraft }) {
 function ProductField({
   line,
   partnerId,
+  currency,
   onPick,
   onAfterSelect,
 }: {
   line: LineDraft;
   partnerId: string;
+  currency?: string;
   onPick: (product: LineDraft["product"]) => void;
   onAfterSelect: () => void;
 }) {
   const { t } = useTranslation("sales");
   const [query, setQuery] = useState("");
-  const hits = useProductSearch(query, partnerId || undefined);
+  const hits = useProductSearch(query, partnerId || undefined, currency);
   const known = useRef(new Map<string, NonNullable<LineDraft["product"]>>());
   if (line.product) known.current.set(line.product.id, line.product);
-  for (const hit of hits.data?.items ?? []) known.current.set(hit.id, hit);
+  for (const hit of hits.data?.items ?? [])
+    known.current.set(hit.id, {
+      id: hit.id,
+      name: hit.name,
+      price: hit.price,
+      price_source: hit.price_source,
+      priceCurrency: currency ?? "",
+    });
 
   const options = (hits.data?.items ?? []).map((hit) => ({
     id: hit.id,

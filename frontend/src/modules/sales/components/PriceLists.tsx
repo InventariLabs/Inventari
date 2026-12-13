@@ -30,7 +30,10 @@ export function PriceLists({ canManage }: { canManage: boolean }) {
   const create = useCreatePriceList();
   const [name, setName] = useState("");
   const [percent, setPercent] = useState("");
-  useFormGuard(name.trim() !== "" || percent.trim() !== "", t("guardName"));
+  useFormGuard(
+    name.trim() !== "" || percent.trim() !== "",
+    t("prices.guardName"),
+  );
 
   return (
     <Card className="flex flex-col gap-3 p-4">
@@ -182,7 +185,7 @@ function RowForm({ listId }: { listId: string }) {
   const [price, setPrice] = useState("");
   useFormGuard(
     productId !== "" || price.trim() !== "" || quantity !== "1",
-    t("guardName"),
+    t("prices.guardName"),
   );
   const hits = useProductSearch(query);
   const options = (hits.data?.items ?? []).map((hit) => ({

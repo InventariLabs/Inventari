@@ -277,6 +277,7 @@
     }
   },
   "prices": {
+    "guardName": "Formularz cennika",
     "title": "Ceny",
     "print": "Drukuj",
     "scope": "Pokaż",

@@ -178,10 +178,15 @@ export default function NewOrderPage() {
   // The rate last used for this currency is the one the person starts from.
   const suggestedRate = lastRate.data?.exchange_rate ?? "";
   const shownRate = rate || suggestedRate;
+  const orderCurrency =
+    currency.trim().length === 3 ? currency.trim().toUpperCase() : undefined;
 
   const payloads = useMemo(
-    () => lines.map(payloadOf).filter((line) => line !== null),
-    [lines],
+    () =>
+      lines
+        .map((line) => payloadOf(line, orderCurrency))
+        .filter((line) => line !== null),
+    [lines, orderCurrency],
   );
   const runDayMissing = needsRunDay(lines);
   const unfinished = lines.some(needsFixing);
@@ -265,102 +270,111 @@ export default function NewOrderPage() {
           {t("new.fromMessage")}
         </p>
       ) : null}
-      <Card className="flex flex-col gap-4 p-4">
-        <MessageEntry partnerId={partnerId} onDraft={applyDraft} />
-        {partnersEnabled ? (
-          <SearchableCombobox
-            id="sales-new-customer"
-            label={t("new.customerLabel")}
-            options={picker.options}
-            onSearchChange={picker.setSearch}
-            loading={picker.loading}
-            value={partnerId}
-            onChange={setPartnerId}
-            placeholder={t("new.chooseCustomer")}
-            searchPlaceholder={t("new.searchCustomer")}
-            emptyMessage={t("new.noCustomer")}
-            title={t("new.customerLabel")}
-          />
-        ) : (
-          <PartnersOffNotice label={t("new.customerLabel")} />
-        )}
-        <div className="field-row grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <DateInput
-            label={t("new.promised")}
-            value={promised}
-            onChange={setPromised}
-          />
-          <Input
-            label={t("new.reference")}
-            value={reference}
-            onChange={(event) => setReference(event.target.value)}
-          />
-          <Input
-            label={t("new.terms")}
-            inputMode="numeric"
-            value={termsDays}
-            placeholder={
-              terms.data?.payment_terms_days != null
-                ? String(terms.data.payment_terms_days)
-                : undefined
-            }
-            onChange={(event) => setTermsDays(event.target.value)}
-          />
-          <DateInput
-            label={t("new.validUntil")}
-            value={validUntil}
-            onChange={setValidUntil}
-          />
-        </div>
-        <UrgentField checked={urgent} onChange={setUrgent} />
-        <Textarea
-          label={t("new.address")}
-          value={address}
-          placeholder={terms.data?.delivery_address ?? undefined}
-          onChange={(event) => setAddress(event.target.value)}
-        />
-        <Textarea
-          label={t("new.note")}
-          value={note}
-          onChange={(event) => setNote(event.target.value)}
-        />
-        <div className="field-row grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Input
-            label={t("new.currency")}
-            value={currency}
-            maxLength={3}
-            placeholder={t("new.currencyHint")}
-            onChange={(event) => setCurrency(event.target.value)}
-          />
-          {currency.trim().length === 3 ? (
-            <Input
-              label={t("new.rate")}
-              inputMode="decimal"
-              value={shownRate}
-              onChange={(event) => setRate(event.target.value)}
+      {/* One fieldset rather than a `disabled` on every control: while the
+          save is in flight the sheet cannot change, so what it shows is what
+          the order being written holds. */}
+      <fieldset
+        disabled={create.isPending}
+        className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0"
+      >
+        <Card className="flex flex-col gap-4 p-4">
+          <MessageEntry partnerId={partnerId} onDraft={applyDraft} />
+          {partnersEnabled ? (
+            <SearchableCombobox
+              id="sales-new-customer"
+              label={t("new.customerLabel")}
+              options={picker.options}
+              onSearchChange={picker.setSearch}
+              loading={picker.loading}
+              value={partnerId}
+              onChange={setPartnerId}
+              placeholder={t("new.chooseCustomer")}
+              searchPlaceholder={t("new.searchCustomer")}
+              emptyMessage={t("new.noCustomer")}
+              title={t("new.customerLabel")}
             />
-          ) : null}
-        </div>
-      </Card>
+          ) : (
+            <PartnersOffNotice label={t("new.customerLabel")} />
+          )}
+          <div className="field-row grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <DateInput
+              label={t("new.promised")}
+              value={promised}
+              onChange={setPromised}
+            />
+            <Input
+              label={t("new.reference")}
+              value={reference}
+              onChange={(event) => setReference(event.target.value)}
+            />
+            <Input
+              label={t("new.terms")}
+              inputMode="numeric"
+              value={termsDays}
+              placeholder={
+                terms.data?.payment_terms_days != null
+                  ? String(terms.data.payment_terms_days)
+                  : undefined
+              }
+              onChange={(event) => setTermsDays(event.target.value)}
+            />
+            <DateInput
+              label={t("new.validUntil")}
+              value={validUntil}
+              onChange={setValidUntil}
+            />
+          </div>
+          <UrgentField checked={urgent} onChange={setUrgent} />
+          <Textarea
+            label={t("new.address")}
+            value={address}
+            placeholder={terms.data?.delivery_address ?? undefined}
+            onChange={(event) => setAddress(event.target.value)}
+          />
+          <Textarea
+            label={t("new.note")}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+          />
+          <div className="field-row grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Input
+              label={t("new.currency")}
+              value={currency}
+              maxLength={3}
+              placeholder={t("new.currencyHint")}
+              onChange={(event) => setCurrency(event.target.value)}
+            />
+            {currency.trim().length === 3 ? (
+              <Input
+                label={t("new.rate")}
+                inputMode="decimal"
+                value={shownRate}
+                onChange={(event) => setRate(event.target.value)}
+              />
+            ) : null}
+          </div>
+        </Card>
 
-      <Card className="flex flex-col gap-4 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="m-0 text-base font-semibold">{t("new.lines")}</h2>
-          <Button
-            variant="outline"
-            disabled={!partnerId}
-            onClick={() => void loadLastTime()}
-          >
-            {t("new.asLastTime")}
-          </Button>
-        </div>
-        <OrderLinesEditor
-          lines={lines}
-          partnerId={partnerId}
-          onChange={setLines}
-          supply={{ dispatchLocationId: null }}
-        />
-      </Card>
+        <Card className="flex flex-col gap-4 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="m-0 text-base font-semibold">{t("new.lines")}</h2>
+            <Button
+              variant="outline"
+              disabled={!partnerId}
+              onClick={() => void loadLastTime()}
+            >
+              {t("new.asLastTime")}
+            </Button>
+          </div>
+          <OrderLinesEditor
+            lines={lines}
+            partnerId={partnerId}
+            currency={orderCurrency}
+            onChange={setLines}
+            supply={{ dispatchLocationId: null }}
+          />
+        </Card>
+      </fieldset>
 
       <div className="flex flex-wrap items-center justify-end gap-3">
         {!ready ? (

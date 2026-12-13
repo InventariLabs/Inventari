@@ -363,10 +363,14 @@ export function useSettle() {
   );
 }
 
-export function useProductSearch(q: string, partnerId?: string) {
+export function useProductSearch(
+  q: string,
+  partnerId?: string,
+  currency?: string,
+) {
   return useModuleQuery(MODULE, {
-    queryKey: queryKeys.sales.products(partnerId ?? "", q),
-    queryFn: () => salesApi.products(q, partnerId),
+    queryKey: queryKeys.sales.products(partnerId ?? "", q, currency ?? ""),
+    queryFn: () => salesApi.products(q, partnerId, currency),
     extraEnabled: q.trim().length > 0,
   });
 }
