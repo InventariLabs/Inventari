@@ -43,11 +43,11 @@
     "requestedBy": "przez {{name}}",
     "targetSummary": {
       "netAmount": "{{amount}} netto",
-      "linesCount": "{{count}} linia",
-      "linesCount_one": "{{count}} linia",
-      "linesCount_few": "{{count}} linie",
-      "linesCount_many": "{{count}} linii",
-      "linesCount_other": "{{count}} linii",
+      "linesCount": "{{count}} pozycja",
+      "linesCount_one": "{{count}} pozycja",
+      "linesCount_few": "{{count}} pozycje",
+      "linesCount_many": "{{count}} pozycji",
+      "linesCount_other": "{{count}} pozycji",
       "serialNumber": "Numer seryjny {{serial}}"
     },
     "viewDocument": "Otwórz dokument",

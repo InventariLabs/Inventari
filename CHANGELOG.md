@@ -502,7 +502,8 @@ says what the release does rather than what changed since them.
   value is outside book value and depreciation and fits its category table on
   a phone, and *Fleet by category* says how many categories it leaves out.
 - Warehouse: the phone's issue and move lines name their unit, an approval
-  card names the products of the request, the move and issue screens no
+  card names the products of the request and in Polish and German counts its
+  lines in the words of the document screens, the move and issue screens no
   longer promise to keep a line they would refuse, and the document
   register's clear button stays beside the count on a phone.
 - Production: a quantity and its unit stay on one line in the finish dialog,
