@@ -522,6 +522,22 @@ class TestCorrectStock:
         assert Decimal(str(lines[0].quantity)) == Decimal('-1')
         assert lines[0].notes == 'Counted four'
 
+        # The register copy's journal row is read by people: the call's
+        # machine key (``mcp:<uuid>``) stays on the document, where the page
+        # names it in words, and out of the row the reader sees.
+        entries = db_session.scalars(
+            select(AuditLog).where(
+                AuditLog.organization_id == mcp_org.id,
+                AuditLog.target_type == 'document',
+                AuditLog.target_id == document.id,
+            )
+        ).all()
+        assert len(entries) == 1
+        snapshot = entries[0].snapshot or {}
+        assert 'external_reference' not in snapshot
+        assert 'mcp:' not in str(snapshot)
+        assert str(payload['reference']) not in str(snapshot)
+
     def test_the_movement_names_the_register_document_as_its_reference(
         self,
         mcp_tool,

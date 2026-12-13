@@ -58,7 +58,11 @@ async function captureCsv(click: () => Promise<void>): Promise<string> {
   const originalBlob = globalThis.Blob;
   class CapturingBlob extends originalBlob {
     constructor(parts: BlobPart[], options?: BlobPropertyBag) {
-      written.push(parts.map(String).join(""));
+      // The API layer builds Blobs of its own; only the file this page hands
+      // the reader is the export, and only it may answer these assertions.
+      if (options?.type?.includes("text/csv")) {
+        written.push(parts.map(String).join(""));
+      }
       super(parts, options);
     }
   }
@@ -1691,6 +1695,52 @@ describe("AuditLogPage — a key's work", () => {
     });
 
     expect(csv).toContain("inv_live_b3be8b5830a");
+  });
+});
+
+/**
+ * The caller's own words live in `meta_data`, beside the reason code the
+ * badge reads. The table shows them; the export the auditor takes away has
+ * to carry them too, or a correction's explanation leaves with the screen.
+ */
+describe("AuditLogPage — the export keeps the caller's words", () => {
+  it("writes a correction's reason text into the file", async () => {
+    server.use(
+      http.get("/api/v1/audit-log", () =>
+        HttpResponse.json({
+          ...EMPTY_PAGE,
+          total: 1,
+          items: [
+            {
+              id: "a12",
+              organization_id: "o1",
+              user_id: "u1",
+              user_email: "admin@example.com",
+              action: "QUANTITY_CHANGE",
+              target_type: "item",
+              target_id: "cac73194-0000-0000-0000-000000000002",
+              snapshot: {
+                name: "Merino",
+                before: { quantity: "412.500" },
+                after: { quantity: "412.123" },
+              },
+              reason: "mcp_correction",
+              meta_data: { reason_text: "Exact weight after the count" },
+              created_at: "2026-12-05T15:09:00Z",
+            },
+          ],
+        }),
+      ),
+    );
+
+    const csv = await captureCsv(async () => {
+      renderPage();
+      await screen.findByText("Merino");
+      await exportCsv();
+    });
+
+    expect(csv).toContain("reason_text");
+    expect(csv).toContain("Exact weight after the count");
   });
 });
 

@@ -22,6 +22,7 @@ const t = (key: string) =>
     "warehouse:fields.externalReference": "Reference / related document",
     "warehouse:references.stockTake": "Stock take",
     "warehouse:references.recipeProduction": "Recipe production",
+    "warehouse:references.mcpServer": "MCP server",
     "warehouse:returns.listed": "Returns",
   })[key] ?? key;
 
@@ -169,6 +170,16 @@ describe("DocumentMetadataGrid references", () => {
     );
 
     expect(screen.getByText("Recipe production")).toBeVisible();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByText(new RegExp(ID))).toBeNull();
+  });
+
+  it("names an agent's adjustment as the MCP server, with no page to open", () => {
+    renderGrid(
+      receipt({ type: "ADJUSTMENT", external_reference: `mcp:${ID}` }),
+    );
+
+    expect(screen.getByText("MCP server")).toBeVisible();
     expect(screen.queryByRole("link")).toBeNull();
     expect(screen.queryByText(new RegExp(ID))).toBeNull();
   });

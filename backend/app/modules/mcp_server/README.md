@@ -135,7 +135,9 @@ Rules):
 3. the register's copy is written through
    `warehouse_api.record_count_differences_async`. It is `None` when Warehouse
    is off — the stock still moves and the answer says no document was kept.
-   A correction that changes nothing writes no document;
+   A correction that changes nothing writes no document. The document keeps
+   the call's UUID as its own reference; the journal row, like the printed
+   adjustment, leaves that machine key out;
 4. the Core writes the call's one organization-journal row: the reason
    (`mcp_correction`) and the caller's reason text come from the same
    `history_changes` the record history carries, and the call's UUID travels

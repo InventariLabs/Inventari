@@ -147,10 +147,13 @@ says what the release does rather than what changed since them.
   names wrap in the product and low-stock sheets; the settings side bar runs
   the length of the page; the quarantine place is no longer offered for
   receiving steps.
-- An MCP correction or creation leaves one journal entry, not two that
-  disagree: the quantity it shows is the one the record stores, the entry
-  names the MCP server in your language and the shelf by its name, and an
-  adjustment document's type reads as a word rather than a code.
+- An MCP correction or creation leaves one quantity-change entry, not two
+  that disagree: the quantity it shows is the one the record stores, the
+  entry names the MCP server in your language and the shelf by its name, and
+  an adjustment document's type reads as a word rather than a code. The
+  adjustment's journal row no longer prints the call's machine key, the
+  document names the MCP server in words, and the audit log's CSV export
+  keeps the caller's reason.
 - Settings and integrations: the product and opening-stock imports name the
   organization's currency over their price columns; the test e-mail is written
   in your language; saving the mail server says what was saved; the audit log

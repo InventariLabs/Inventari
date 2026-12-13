@@ -2396,7 +2396,8 @@
   },
   "references": {
     "stockTake": "Inventário",
-    "recipeProduction": "Produção de receita"
+    "recipeProduction": "Produção de receita",
+    "mcpServer": "Servidor MCP"
   },
   "taxRates": {
     "title": "Alíquotas de imposto",

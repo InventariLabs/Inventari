@@ -2423,7 +2423,8 @@
   },
   "references": {
     "stockTake": "Stock take",
-    "recipeProduction": "Recipe production"
+    "recipeProduction": "Recipe production",
+    "mcpServer": "MCP server"
   },
   "partnerTab": {
     "label": "Documents",
