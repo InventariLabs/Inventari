@@ -84,6 +84,11 @@ says what the release does rather than what changed since them.
   which counts only the locations that hold something; and records brought in
   from a file are shown as imported rather than added by hand (`reference_type`
   `import` in the movement ledger).
+- Statistics and the overview: a record left at quantity 0 on a shelf no
+  longer counts as expired or expiring soon — not in the tiles, the list each
+  one opens, or a place's own expiring line — and the smart alerts no longer
+  call it forgotten stock or about to go off. The products list still shows
+  the row, and its record count still counts it.
 - Example widgets: a refused create, quantity change or delete says why in the
   reader's language instead of leaving the screen as it was, so a press that
   did not go through no longer looks like one that registered.

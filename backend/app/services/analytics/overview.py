@@ -82,6 +82,10 @@ def _dated_counts_query(organization_id: UUID, today: date) -> Select[Any]:
         # read through its own index, so the count reads the dated records
         # near today instead of every record of the organization.
         or_(Item.expiry_date <= horizon, Item.meta_data.has_key(OPENED_KEY)),
+        # Both counts ask for stock still held (see the predicates), so a
+        # record left at 0 on a shelf is as absent here as it is from the
+        # forecast beside these tiles. The shelf's record count keeps it:
+        # the products list shows the row.
     )
 
 

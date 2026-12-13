@@ -208,6 +208,52 @@ class TestStatsAnalyticsService:
         assert len(forgotten_alerts) >= 1
         assert any('Forgotten Item' in a.get('item_name', '') for a in forgotten_alerts)
 
+    async def test_a_record_used_up_is_not_forgotten_stock(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_household: Organization,
+        async_test_storage_location: StorageLocation,
+        async_test_category: Category,
+    ) -> None:
+        """Nothing on the shelf cannot have been left at the back of it.
+
+        A record at quantity 0 is what was eaten, thrown away or written off;
+        the alert reads it the way the overview's expiry tiles do and names
+        only the record that still holds stock.
+        """
+        old_ts = datetime.combine(
+            date.today() - timedelta(days=75), datetime.min.time()
+        )
+
+        def record(name: str, quantity: Decimal) -> Item:
+            return Item(
+                organization_id=async_test_household.id,
+                storage_location_id=async_test_storage_location.id,
+                category_id=async_test_category.id,
+                name=name,
+                quantity=quantity,
+                added_date=old_ts.date(),
+                updated_at=old_ts,
+                created_at=old_ts,
+            )
+
+        real_async_db_session.add_all(
+            [
+                record('Emptied jar', Decimal('0')),
+                record('Jar at the back', Decimal('1')),
+            ]
+        )
+        await real_async_db_session.flush()
+
+        result = await get_smart_alerts_async(
+            real_async_db_session, async_test_household.id
+        )
+
+        forgotten = [
+            a['item_name'] for a in result['alerts'] if a['type'] == 'FORGOTTEN_ITEM'
+        ]
+        assert forgotten == ['Jar at the back']
+
     async def test_past_the_row_ceiling_the_stalest_records_are_the_ones_read(
         self,
         real_async_db_session: AsyncSession,
@@ -415,6 +461,53 @@ class TestStatsAnalyticsService:
         # The expiring milk is still its own alert, and not counted twice.
         soon = [a for a in result['alerts'] if a['type'] == 'EXPIRING_SOON']
         assert [a['item_name'] for a in soon] == ['Milk']
+
+    async def test_a_record_left_at_zero_raises_no_expiry_alert(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_household: Organization,
+        async_test_storage_location: StorageLocation,
+        async_test_category: Category,
+    ) -> None:
+        """The date of an empty row names nothing that is about to go off.
+
+        A record set to 0 and left where it stood is the same "nothing
+        there" as one consumed off the shelf, so the alert panel leaves it
+        out beside the overview's tiles.
+        """
+        today = await core_api.organizations.today_async(
+            real_async_db_session, async_test_household.id
+        )
+        real_async_db_session.add_all(
+            [
+                Item(
+                    organization_id=async_test_household.id,
+                    storage_location_id=async_test_storage_location.id,
+                    category_id=async_test_category.id,
+                    name='Emptied milk',
+                    quantity=Decimal('0'),
+                    expiry_date=today + timedelta(days=2),
+                ),
+                Item(
+                    organization_id=async_test_household.id,
+                    storage_location_id=async_test_storage_location.id,
+                    category_id=async_test_category.id,
+                    name='Milk',
+                    quantity=Decimal('1'),
+                    expiry_date=today + timedelta(days=2),
+                ),
+            ]
+        )
+        await real_async_db_session.flush()
+
+        result = await get_smart_alerts_async(
+            real_async_db_session, async_test_household.id
+        )
+
+        expiring = [
+            a['item_name'] for a in result['alerts'] if a['type'] == 'EXPIRING_SOON'
+        ]
+        assert expiring == ['Milk']
 
     @pytest.mark.parametrize(
         ('lang', 'pattern'), [('pl', '%d.%m.%Y'), ('fr', '%d/%m/%Y')]
