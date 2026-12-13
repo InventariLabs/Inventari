@@ -255,6 +255,38 @@ describe("AuditLogPage", () => {
     );
   });
 
+  it("names the key of an entry by what it was called, beside its prefix", async () => {
+    const entry = (id: string, actor: Record<string, string>) => ({
+      ...MAKER_RECIPE_ENTRY,
+      id,
+      meta_data: { actor: { type: "api_key", ...actor } },
+    });
+    server.use(
+      http.get("/api/v1/audit-log", () =>
+        HttpResponse.json({
+          ...EMPTY_PAGE,
+          total: 2,
+          items: [
+            entry("e-named", {
+              key_prefix: "inv_live_aaaaaa",
+              key_name: "Home Assistant",
+            }),
+            // An entry that recorded no name keeps the word and the prefix.
+            entry("e-bare", { key_prefix: "inv_live_bbbbbb" }),
+          ],
+        }),
+      ),
+    );
+    renderPage();
+
+    const named = (await screen.findAllByText("Home Assistant"))[0];
+    expect(named.parentElement).toHaveTextContent("inv_live_aaaaaa");
+    expect(named.parentElement).toHaveTextContent("API key");
+    expect(
+      screen.getAllByText("inv_live_bbbbbb")[0].parentElement,
+    ).toHaveTextContent("API key·inv_live_bbbbbb");
+  });
+
   it("says what the journal is instead of listing every action type", async () => {
     const header = renderPage();
 

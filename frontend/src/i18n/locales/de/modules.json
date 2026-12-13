@@ -101,7 +101,7 @@
     }
   },
   "config": {
-    "connectionsDescription": "Pool von LLM-Verbindungen, die von allen Modulen gemeinsam genutzt werden. Ordnen Sie unten jeweils eine einem Zweck zu.",
+    "connectionsDescription": "KI-Verbindungen, die alle Module nutzen können. Ordnen Sie unten jeweils eine einem Zweck zu.",
     "addConnection": "Verbindung hinzufügen",
     "editConnection": "Verbindung bearbeiten",
     "editConnectionNamed": "Verbindung {{name}} bearbeiten",
@@ -112,7 +112,7 @@
     "cancel": "Abbrechen",
     "save": "Speichern",
     "saving": "Speichern…",
-    "formDescription": "Konfigurieren Sie einen LLM-Endpunkt. Der Pool wird von allen KI-Funktionen gemeinsam genutzt.",
+    "formDescription": "Geben Sie an, wo das KI-Modell läuft und wie es erreichbar ist. Alle KI-Funktionen können diese Verbindung nutzen.",
     "fieldName": "Name",
     "fieldNamePlaceholder": "z. B. Hauptmodell",
     "fieldProvider": "Anbieter",

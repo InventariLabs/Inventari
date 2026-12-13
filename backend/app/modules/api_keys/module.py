@@ -55,6 +55,7 @@ async def _resolve_api_key(db: AsyncSession, raw_key: str) -> ApiKeyIdentity | N
     return ApiKeyIdentity(
         user_id=cast('UUID', api_key.user_id),
         key_prefix=cast('str', api_key.key_prefix),
+        name=cast('str', api_key.name),
         permissions=frozenset(cast('list[str]', api_key.permissions)) - withheld,
         scopes=tuple(cast('list[str]', api_key.scope_names)),
     )

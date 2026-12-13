@@ -47,6 +47,15 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Settings, API keys and webhooks: an audit log entry made with an API key
+  names the key by the name it was given, also after the key is revoked
+  (`meta_data.actor.key_name`; entries written earlier keep the prefix
+  alone); the webhook form offers events by their description, in one scroll
+  with the rest of the form, and can generate the signing secret; the new-key
+  form keeps its title and a close button in view; on a phone the button that
+  creates a key says so in words; the key texts speak of what you choose; an
+  empty webhooks page has one filled button; and the AI connections page no
+  longer speaks of a pool.
 - Products: totals under the product list keep their grams and millilitres
   (5.17 kg, not 5.2 kg); the *Low* badge no longer pushes a quantity out of
   its column; the archived product's page names it; *Recently visited* says

@@ -12,7 +12,7 @@
  * `/settings/api-keys` already uses.
  */
 import type { TFunction } from "i18next";
-import { Copy } from "lucide-react";
+import { Copy, KeyRound } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -139,6 +139,13 @@ export function apiKeyActor(row: AuditLogEntry): string | null {
   return type === "api_key" && typeof prefix === "string" && prefix !== ""
     ? prefix
     : null;
+}
+
+/** What the key was called, on the entries that recorded it. */
+function apiKeyName(row: AuditLogEntry): string | null {
+  const actor = row.meta_data?.actor as Record<string, unknown> | undefined;
+  const name = actor?.key_name;
+  return typeof name === "string" && name !== "" ? name : null;
 }
 
 /**
@@ -295,14 +302,15 @@ export function AuditTarget({
  *
  * The reader sorting a leak from a habit needs both halves on the row — the
  * person who owns the credential and which credential it was — and the key's
- * prefix is the half that still answers after the key has been revoked and
- * left the list of keys. A cut-off by the circuit breaker is the third actor:
+ * name and prefix on the entry still answer after the key has been revoked
+ * and left the list of keys. A cut-off by the circuit breaker is the third actor:
  * nobody's account to name, and "Unknown user" read like the act of someone
  * whose account was since deleted — the breaker itself is the actor, and the
  * row says so.
  */
 export function AuditActor({ row, t }: { row: AuditLogEntry; t: TFunction }) {
   const prefix = apiKeyActor(row);
+  const name = apiKeyName(row);
   const system = systemActor(row);
   const holder = holderActor(row);
   return (
@@ -315,8 +323,22 @@ export function AuditActor({ row, t }: { row: AuditLogEntry; t: TFunction }) {
             : t("common:settings.audit.unknownUser"))}
       </div>
       {prefix && (
-        <div className="text-on-muted flex items-center gap-1">
-          <span>{t("common:settings.audit.actor.key")}</span>
+        <div className="text-on-muted flex items-center gap-1 whitespace-nowrap">
+          {name ? (
+            <>
+              {/* The icon stands for the word, to leave the line to the
+                  name. */}
+              <KeyRound size={11} className="shrink-0" aria-hidden="true" />
+              <span className="sr-only">
+                {t("common:settings.audit.actor.key")}
+              </span>
+              <span className="min-w-0 max-w-[10rem] truncate" title={name}>
+                {name}
+              </span>
+            </>
+          ) : (
+            <span>{t("common:settings.audit.actor.key")}</span>
+          )}
           <span>·</span>
           <span className="font-mono">{prefix}</span>
         </div>

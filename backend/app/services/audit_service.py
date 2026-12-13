@@ -135,7 +135,7 @@ async def log_action_async(
     and put the deletion ``reason`` in the ``reason`` column.
 
     When the request authenticated with an API key, the entry gains
-    ``meta_data['actor'] = {'type': 'api_key', 'key_prefix': …}`` — the key,
+    ``meta_data['actor'] = {'type': 'api_key', 'key_prefix': …, 'key_name': …}`` — the key,
     not only its owner, is what the journal must be able to name. The rest of
     ``meta_data`` is the caller's and is kept: the actor is added to it, never
     in place of it.
