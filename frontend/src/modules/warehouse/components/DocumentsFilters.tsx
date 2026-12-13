@@ -113,7 +113,8 @@ export function DocumentsFilters({
   }, [isNarrowed]);
 
   const renderSelectFilters = (idSuffix: string) => (
-    <div className="flex flex-col gap-3">
+    // One under another on a phone; in one line where there is width for it.
+    <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
       {/* When the document was written. The register has had this range
           since it was built and the list request has always accepted it;
           only this screen never asked for it, which left "sometime in
@@ -138,7 +139,7 @@ export function DocumentsFilters({
         />
       </div>
 
-      <div className="flex-1 max-w-xs">
+      <div className="w-full max-w-xs md:w-64">
         <NativeSelect
           id={`documents-discrepancy-filter${idSuffix}`}
           label={t("warehouse:filters.discrepancyCode")}
@@ -160,7 +161,7 @@ export function DocumentsFilters({
         </NativeSelect>
       </div>
 
-      <div className="flex-1 max-w-xs">
+      <div className="w-full max-w-xs md:w-64">
         <NativeSelect
           id={`documents-sort${idSuffix}`}
           label={t("warehouse:sort.label")}
@@ -241,9 +242,7 @@ export function DocumentsFilters({
             onToggle: () => setStatusFilter(s),
           }))}
         />
-        {filtersOpen && (
-          <div className="mt-3 max-w-sm">{renderSelectFilters("")}</div>
-        )}
+        {filtersOpen && <div className="mt-3">{renderSelectFilters("")}</div>}
       </div>
       <div className="block md:hidden space-y-3">
         <div className="flex gap-2">
