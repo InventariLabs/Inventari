@@ -5,7 +5,9 @@ from typing import Any
 from fastapi import APIRouter
 
 from app.core.contracts.events import (
+    BatchCancelledPayload,
     BatchFinishedPayload,
+    BatchMovedPayload,
     BatchPortionAddedPayload,
     BatchStartedPayload,
 )
@@ -106,6 +108,8 @@ def _on_startup(_context: ModuleContext) -> None:
     core_api.events.register_payload('maker.batch_started', BatchStartedPayload)
     core_api.events.register_payload('maker.portion_added', BatchPortionAddedPayload)
     core_api.events.register_payload('maker.batch_finished', BatchFinishedPayload)
+    core_api.events.register_payload('maker.batch_moved', BatchMovedPayload)
+    core_api.events.register_payload('maker.batch_cancelled', BatchCancelledPayload)
 
 
 module = define_module(

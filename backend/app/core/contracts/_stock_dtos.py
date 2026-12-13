@@ -3,10 +3,43 @@ from __future__ import annotations
 from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
+
+
+class IncomingSupplyDTO(BaseModel):
+    """Goods on their way to the shelf: a planned run, or a purchase order line.
+
+    What production and purchasing answer a module that promises goods it does
+    not hold yet. Quantities are in the product's stock unit.
+    """
+
+    #: The run, or the purchase order line.
+    source_id: UUID
+    #: What the module's events name: the run, or the purchase order.
+    group_id: UUID
+    number: str | None = None
+    product_template_id: UUID
+    #: The day the goods are expected, when somebody said one.
+    day: date | None = None
+    #: ``open`` while goods are still to come, ``done`` once no more will,
+    #: ``cancelled`` when the run or the order was called off.
+    state: Literal['open', 'done', 'cancelled']
+    #: The whole quantity planned or ordered.
+    planned: Decimal
+    #: What of it has reached the shelf so far.
+    arrived: Decimal = Decimal('0')
+    #: Where it goes, or went.
+    location_id: UUID | None = None
+
+    @property
+    def expected(self) -> Decimal:
+        """What is still to come."""
+        if self.state != 'open':
+            return Decimal('0')
+        return max(self.planned - self.arrived, Decimal('0'))
 
 
 class StockQuantDTO(BaseModel):

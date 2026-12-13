@@ -92,6 +92,7 @@
     "ready": "{{who}}: gotowe do wysłania",
     "sent_back": "{{who}}: WZ wróciło z zatwierdzania",
     "confirm": "{{who}}: zamówienie do potwierdzenia",
+    "changed": "{{who}}: zmieniło się to, na co czeka zamówienie",
     "invoice_failed": "{{who}}: faktura nie powstała"
   },
   "todoBadge": {
@@ -101,6 +102,7 @@
     "ready": "Gotowe",
     "sent_back": "Wróciło",
     "confirm": "Do potwierdzenia",
+    "changed": "Zmiana",
     "invoice_failed": "Błąd faktury"
   },
   "orders": {
@@ -149,6 +151,7 @@
     "needCustomer": "Najpierw wybierz klienta.",
     "saveOffer": "Zapisz jako ofertę",
     "saveAndConfirm": "Zapisz i potwierdź",
+    "needRunDay": "Wybierz dzień zaplanowanej partii.",
     "fromMessage": "Szkic z wiadomości. Sprawdź każdą pozycję: nic jeszcze nie jest zapisane.",
     "sender": "Wiadomość jest od „{{name}}” — sprawdź klienta.",
     "fixLines": "W każdej oznaczonej pozycji wybierz towar i ilość albo ją usuń."
@@ -396,6 +399,8 @@
       "approval": "WZ wstrzymane przez zatwierdzanie widać jako zarezerwowane i czekające na zatwierdzenie.",
       "import": "Import odpowiada raz: co powstało i co odrzucono; żadna wiadomość nie idzie za każdy wiersz.",
       "link": "Zamówienie od klienta czeka na ciebie; nic nie jest dla niego trzymane, dopóki nie potwierdzisz.",
+      "promise": "Brakującą część pozycji można obiecać z partii produkcyjnej z datą albo z otwartego zamówienia zakupu. WZ powstaje sam, gdy towar przyjdzie, a przesunięte lub za małe źródło widać w zamówieniu i na ekranie Start.",
+      "urgent": "O tym, kto dostaje przychodzący towar, decyduje: pilne, potem termin dostawy, potem data zamówienia. Tego, co trzyma już WZ, nic nie zabiera.",
       "message": "Zamówienie z e-maila, SMS-a lub sfotografowanej listy: gdy w ustawieniach AI wybrano dla tego połączenie, „Z wiadomości” przygotowuje pozycje. Pozycja, do której nie pasuje dokładnie jeden towar, mówi o tym, a nic się nie zapisuje, dopóki nie zapiszesz zamówienia.",
       "cost": "Wydanie, którego koszt jest nieznany albo w innej walucie, liczy się do sprzedaży, ale nie do marży. Usługi i opłaty nigdy nie podnoszą marży."
     },
@@ -428,6 +433,53 @@
     "reportCsv": "Kolumny CSV raportu: date, order_number, customer_name, description, is_service, quantity, unit, sales_net, cost_of_goods, margin, currency. Koszt i marża są puste, gdy koszt nie jest znany."
   },
   "guardName": "Formularz zamówienia",
+  "supply": {
+    "failed": "Nie udało się odczytać stanu.",
+    "onShelf": "Dostępne {{available}} na stanie, rezerwuję {{quantity}} na to zamówienie.",
+    "short": "{{available}} dostępne, brakuje {{missing}}.",
+    "choices": "Skąd wziąć resztę: {{name}}",
+    "source": {
+      "run": "partia {{number}}, {{date}}",
+      "purchase": "zamówienie zakupu {{number}}, {{date}}"
+    },
+    "partNow": "{{now}} teraz, {{rest}} ze źródła: {{from}}",
+    "from": "{{rest}} ze źródła: {{from}}",
+    "leftover": "(pozostałe {{left}} jako zaległe)",
+    "planRun": "Zaplanuj partię",
+    "planRunNamed": "Zaplanuj partię: {{name}}",
+    "only": "Tylko {{available}}",
+    "backorder": "{{missing}} jako zaległe",
+    "runDay": "Dzień partii",
+    "onConfirm": "Zadziała po potwierdzeniu zamówienia; oferta niczego nie obiecuje."
+  },
+  "urgent": {
+    "label": "Pilne",
+    "hint": "Pilne zamówienia dostają przychodzący towar jako pierwsze, potem decyduje termin dostawy i data zamówienia. Nigdy nie zabiera tego, co trzyma już WZ innego zamówienia."
+  },
+  "promise": {
+    "from": {
+      "run": "{{quantity}} z partii {{number}}, {{date}}",
+      "purchase": "{{quantity}} z zamówienia zakupu {{number}}, {{date}}"
+    },
+    "option": {
+      "run": "Partia {{number}} · {{date}} · dostępne {{free}}",
+      "purchase": "Zamówienie zakupu {{number}} · {{date}} · dostępne {{free}}"
+    },
+    "moved": "Przesunięte: miało być {{date}}",
+    "short": "Za mało: przyjdzie o {{missing}} mniej, niż obiecano",
+    "cancelled": "{{number}} anulowane: {{missing}} bez źródła",
+    "broughtShort": "{{number}} dało o {{missing}} za mało: brak dla nich źródła",
+    "withdraw": "Wycofaj obietnicę",
+    "withdrawNamed": "Wycofaj obietnicę: {{name}}, {{number}}",
+    "dismiss": "Usuń informację",
+    "dismissNamed": "Usuń informację: {{name}}, {{number}}",
+    "find": "Znajdź źródło dla {{quantity}}",
+    "sheetTitle": "Źródło: {{name}}",
+    "sourceLabel": "Skąd",
+    "newRun": "Zaplanuj nową partię",
+    "none": "Nic nie jest w drodze i nie można zaplanować partii; pozycja zostaje zaległa.",
+    "save": "Obiecaj"
+  },
   "message": {
     "button": "Z wiadomości",
     "title": "Zamówienie z wiadomości",

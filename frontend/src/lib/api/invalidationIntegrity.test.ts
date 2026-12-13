@@ -25,9 +25,13 @@ const makeClient = () => {
 };
 
 const invalidatedKeys = (qc: QueryClient) =>
-  (qc.invalidateQueries as unknown as Mock).mock.calls.map(
-    (c) => (c[0] as { queryKey: unknown }).queryKey,
-  );
+  (qc.invalidateQueries as unknown as Mock).mock.calls
+    .map((c) => (c[0] as { queryKey?: unknown }).queryKey)
+    // A helper may select its entries by predicate alone when the keys live
+    // outside Core's registry (the sales module keeps its own). Those calls
+    // carry no queryKey to collect; the file's assertions are about the keys
+    // that are named.
+    .filter((key): key is unknown[] => Array.isArray(key));
 
 describe("invalidation.documents() — what a document write touches", () => {
   it("invalidates the stock a document moved, not only the document", () => {

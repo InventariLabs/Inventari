@@ -92,6 +92,7 @@
     "ready": "{{who}}: versandbereit",
     "sent_back": "{{who}}: der Lieferschein kam aus der Genehmigung zurück",
     "confirm": "{{who}}: ein Auftrag zu bestätigen",
+    "changed": "{{who}}: das Erwartete hat sich geändert",
     "invoice_failed": "{{who}}: eine Rechnung wurde nicht erstellt"
   },
   "todoBadge": {
@@ -101,6 +102,7 @@
     "ready": "Bereit",
     "sent_back": "Zurückgegeben",
     "confirm": "Zu bestätigen",
+    "changed": "Geändert",
     "invoice_failed": "Rechnung fehlt"
   },
   "orders": {
@@ -149,6 +151,7 @@
     "needCustomer": "Wählen Sie zuerst den Kunden.",
     "saveOffer": "Als Angebot speichern",
     "saveAndConfirm": "Speichern und bestätigen",
+    "needRunDay": "Wählen Sie den Tag der geplanten Charge.",
     "fromMessage": "Entwurf aus einer Nachricht. Prüfen Sie jede Position: Noch ist nichts gespeichert.",
     "sender": "Die Nachricht ist von „{{name}}“ – prüfen Sie den Kunden.",
     "fixLines": "Wählen Sie in jeder markierten Position Produkt und Menge oder entfernen Sie sie."
@@ -394,6 +397,8 @@
       "approval": "Ein von Genehmigungen gehaltener Lieferschein erscheint als reserviert und wartet auf Genehmigung.",
       "import": "Ein Import antwortet einmal mit dem Angelegten und Abgelehnten; pro Zeile wird nichts gemailt.",
       "link": "Ein Auftrag vom Kunden wartet auf Sie; bis zur Bestätigung wird nichts für ihn gehalten.",
+      "promise": "Eine fehlende Menge kann aus einer terminierten Produktionscharge oder einer offenen Bestellung zugesagt werden. Der WZ entsteht von selbst, wenn die Ware eintrifft; eine verschobene oder zu kleine Quelle erscheint in der Bestellung und auf Start.",
+      "urgent": "Wer eintreffende Ware bekommt, entscheiden: dringend, dann Liefertermin, dann Bestelldatum. Was ein WZ schon hält, wird nie weggenommen.",
       "message": "Eine Bestellung aus E-Mail, Textnachricht oder fotografierter Liste: Ist dafür in den KI-Einstellungen eine Verbindung gewählt, entwirft „Aus Nachricht“ die Positionen. Eine Position, zu der nicht genau ein Produkt passt, sagt das, und gespeichert wird erst, wenn Sie die Bestellung speichern.",
       "cost": "Ein Versand mit unbekannten Kosten oder in anderer Währung zählt zum Umsatz, aber nicht zur Marge. Leistungen und Gebühren erhöhen die Marge nie."
     },
@@ -426,6 +431,53 @@
     "reportCsv": "Spalten der Berichts-CSV: date, order_number, customer_name, description, is_service, quantity, unit, sales_net, cost_of_goods, margin, currency. Kosten und Marge bleiben leer, wenn die Kosten unbekannt sind."
   },
   "guardName": "Das Auftragsformular",
+  "supply": {
+    "failed": "Der Bestand konnte nicht gelesen werden.",
+    "onShelf": "{{available}} sind verfügbar, {{quantity}} werden reserviert.",
+    "short": "{{available}} verfügbar, es fehlen {{missing}}.",
+    "choices": "Woher der Rest von {{name}} kommt",
+    "source": {
+      "run": "Charge {{number}}, {{date}}",
+      "purchase": "Bestellung {{number}}, {{date}}"
+    },
+    "partNow": "{{now}} jetzt, {{rest}} aus: {{from}}",
+    "from": "{{rest}} aus: {{from}}",
+    "leftover": "(weitere {{left}} als Rückstand)",
+    "planRun": "Charge planen",
+    "planRunNamed": "Charge planen: {{name}}",
+    "only": "Nur {{available}}",
+    "backorder": "{{missing}} als Rückstand",
+    "runDay": "Tag der Charge",
+    "onConfirm": "Wirkt mit der Bestätigung der Bestellung; ein Angebot sagt nichts zu."
+  },
+  "urgent": {
+    "label": "Dringend",
+    "hint": "Dringende Bestellungen bekommen eintreffende Ware zuerst, danach zählen Liefertermin und Bestelldatum. Was der Lieferschein (WZ) einer anderen Bestellung schon hält, wird nie weggenommen."
+  },
+  "promise": {
+    "from": {
+      "run": "{{quantity}} aus Charge {{number}}, {{date}}",
+      "purchase": "{{quantity}} aus Bestellung {{number}}, {{date}}"
+    },
+    "option": {
+      "run": "Charge {{number}} · {{date}} · verfügbar {{free}}",
+      "purchase": "Bestellung {{number}} · {{date}} · verfügbar {{free}}"
+    },
+    "moved": "Verschoben: war für {{date}} vorgesehen",
+    "short": "Zu wenig: es kommen {{missing}} weniger als zugesagt",
+    "cancelled": "{{number}} wurde storniert: {{missing}} ohne Quelle",
+    "broughtShort": "{{number}} brachte {{missing}} zu wenig: ohne Quelle",
+    "withdraw": "Zusage zurückziehen",
+    "withdrawNamed": "Zusage zurückziehen: {{name}}, {{number}}",
+    "dismiss": "Ausblenden",
+    "dismissNamed": "Ausblenden: {{name}}, {{number}}",
+    "find": "Quelle für {{quantity}} suchen",
+    "sheetTitle": "Quelle für {{name}}",
+    "sourceLabel": "Woher",
+    "newRun": "Neue Charge planen",
+    "none": "Nichts ist unterwegs und keine Charge planbar; die Position bleibt ein Rückstand.",
+    "save": "Zusagen"
+  },
   "message": {
     "button": "Aus Nachricht",
     "title": "Bestellung aus einer Nachricht",

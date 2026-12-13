@@ -2,5 +2,6 @@
   "event.purchase_order.cancelled": "Eine Bestellung wurde storniert",
   "event.purchase_order.completed": "Eine Bestellung wurde abgeschlossen",
   "event.purchase_order.confirmed": "Eine Bestellung wurde bestätigt",
+  "event.purchase_order.received_short": "Ware eingegangen, eine Bestellung wartet noch auf den Rest",
   "event.receipt.created_from_po": "Aus einer Bestellung entstand ein Wareneingang"
 }

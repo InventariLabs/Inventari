@@ -23,6 +23,7 @@ import {
   PaymentStateBadge,
 } from "../components/OrderStateBadge";
 import { SalesTabs } from "../components/SalesTabs";
+import { UrgentBadge } from "../components/Urgent";
 import { useOrders } from "../hooks/useSales";
 import { useMoney } from "../lib/money";
 
@@ -155,6 +156,7 @@ export default function OrdersPage() {
                       {money(order.total_gross, order.currency)}
                     </span>
                     <span className="flex flex-wrap gap-1.5">
+                      {order.urgent ? <UrgentBadge /> : null}
                       <OrderStateBadge
                         state={order.shipping_state}
                         late={order.late}

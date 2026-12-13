@@ -47,6 +47,8 @@ const STEPS = [
 const RULES = [
   { id: "net", key: "guide.rules.net" },
   { id: "waits", key: "guide.rules.waits" },
+  { id: "promise", key: "guide.rules.promise" },
+  { id: "urgent", key: "guide.rules.urgent" },
   { id: "shipped", key: "guide.rules.shipped" },
   { id: "approval", key: "guide.rules.approval" },
   { id: "import", key: "guide.rules.import" },

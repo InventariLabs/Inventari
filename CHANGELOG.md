@@ -40,6 +40,19 @@ says what the release does rather than what changed since them.
   CSV; goods whose cost is not known and services never raise the margin. The
   module needs the warehouse, is switched off on its own and ships in the six
   maintained languages with demo data and a guide page.
+- Sales promises what is short. A line can take part now and the rest from a
+  dated production run or an open purchase order, or plan a run for it on the
+  spot; when the run or the delivery comes in, the WZ for the promised
+  quantity is made by itself. "Urgent", then the promised date, then the order
+  date decide who is served first, and no order loses goods its WZ already
+  holds. A run or delivery that is moved, cancelled or short is shown on the
+  order and on the sales Start screen. Without the production or purchase
+  order modules their choices are not offered.
+- For module authors: `maker_api` reads planned output by product and day and
+  what became of a run, and announces `maker.batch_moved` and
+  `maker.batch_cancelled` beside `maker.batch_finished`;
+  `purchase_orders_api` reads open order lines and announces
+  `purchase_order.received_short`.
 - The Sales module drafts an order from a pasted e-mail or text message, or
   from a photo of a list, also a handwritten one. Each of the two has its own
   connection in the AI settings, and without one its way in is not shown. The
@@ -100,6 +113,9 @@ says what the release does rather than what changed since them.
   with the code saved as its barcode and the name the catalogue knows already
   filled in; searching for the code stays beside it. The public demo's banner
   also invites visitors to scan an ordinary product barcode with a phone.
+- A sales order or the sales Start screen opened earlier in the session now
+  follows a receipt, a production run or a purchase order that changed,
+  instead of showing the quantities from before it until a reload.
 - Settings, API keys and webhooks: an audit log entry made with an API key
   names the key by the name it was given, also after the key is revoked
   (`meta_data.actor.key_name`; entries written earlier keep the prefix

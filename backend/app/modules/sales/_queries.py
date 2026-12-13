@@ -25,9 +25,16 @@ from ._state import (
     shipping_state,
     stock_lines,
 )
-from ._view import order_row, partner_names
+from ._view import line_promises, order_row, partner_names
 from .models import SalesOrder, SalesOrderLine, SalesPayment
-from .schemas import OrderRow, StartCounts, StartOut, StartOwed, StartTodo
+from .schemas import (
+    OrderRow,
+    PromiseOut,
+    StartCounts,
+    StartOut,
+    StartOwed,
+    StartTodo,
+)
 
 ZERO = Decimal('0')
 #: How many open orders Start reads: an organization with more than this has a
@@ -128,7 +135,8 @@ async def rows_for(
 @dataclass
 class Work:
     order: SalesOrder
-    #: ``late``, ``arrived``, ``waiting``, ``ready``, ``sent_back``, ``invoice_failed``.
+    #: ``late``, ``arrived``, ``waiting``, ``ready``, ``sent_back``, ``changed``,
+    #: ``invoice_failed``.
     kind: str
     document_id: UUID | None = None
     document_number: str | None = None
@@ -141,6 +149,12 @@ def _waits(order: SalesOrder) -> bool:
         line.quantity - line.quantity_shipped - line.quantity_reserved > ZERO
         for line in stock_lines(order)
     )
+
+
+def _awaited(order: SalesOrder) -> list[PromiseOut]:
+    """The promises of the lines that still wait."""
+
+    return [p for line in order.lines for p in line_promises(order, line)]
 
 
 async def open_work(db: AsyncSession, org_id: UUID, today: date) -> list[Work]:
@@ -160,7 +174,9 @@ async def open_work(db: AsyncSession, org_id: UUID, today: date) -> list[Work]:
                     SalesOrder.status == 'CONFIRMED',
                 )
                 .order_by(
-                    SalesOrder.promised_date.asc().nulls_last(), SalesOrder.number
+                    SalesOrder.urgent.desc(),
+                    SalesOrder.promised_date.asc().nulls_last(),
+                    SalesOrder.created_at,
                 )
                 .limit(OPEN_ORDERS_READ)
             )
@@ -186,6 +202,8 @@ async def open_work(db: AsyncSession, org_id: UUID, today: date) -> list[Work]:
                 item = Work(order, 'sent_back', sent_back.document_id, sent_back.number)
             elif arrived:
                 item = Work(order, 'arrived')
+            elif any(p.change for p in _awaited(order)):
+                item = Work(order, 'changed')
             elif not held:
                 item = Work(order, 'late' if late else 'waiting')
         if item is None and held:
@@ -269,8 +287,10 @@ async def start(db: AsyncSession, org_id: UUID) -> StartOut:
             partner_name=names.get(w.order.partner_id) if w.order.partner_id else None,
             kind=w.kind,
             promised_date=w.order.promised_date,
+            urgent=w.order.urgent,
             document_id=w.document_id,
             document_number=w.document_number,
+            promises=_awaited(w.order),
         )
         for w in [*failures, *work]
     ]
@@ -298,7 +318,7 @@ async def start(db: AsyncSession, org_id: UUID) -> StartOut:
     waiting = [
         w
         for w in work
-        if w.kind in {'waiting', 'arrived', 'sent_back'} or _waits(w.order)
+        if w.kind in {'waiting', 'arrived', 'sent_back', 'changed'} or _waits(w.order)
     ]
     awaiting = list(
         (
@@ -319,7 +339,7 @@ async def start(db: AsyncSession, org_id: UUID) -> StartOut:
             ready_to_ship=sum(
                 1
                 for w in work
-                if w.kind in {'ready', 'late'}
+                if w.kind in {'ready', 'late', 'changed'}
                 and any(line.quantity_reserved > ZERO for line in stock_lines(w.order))
             ),
             waiting_for_goods=len(waiting),

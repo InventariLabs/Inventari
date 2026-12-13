@@ -38,6 +38,7 @@ from ._orders import (
     touch,
 )
 from ._pricing import apply_money, discounted_unit_price
+from ._promises import release_promises, trim_promises
 from ._reserve import line_meta, recompute, release_all, reserve
 from ._state import shipping_state
 from ._status_labels import order_status_label
@@ -141,6 +142,8 @@ async def reserve_now(
         raise ServiceRejectionError('sales_state_forbids', status='shipped')
     if await reserve(db, org_id, order, user_id) == 0:
         raise ServiceRejectionError('sales_nothing_to_reserve')
+    trim_promises(order)
+    await db.flush()
     return order
 
 
@@ -174,6 +177,7 @@ async def end_order(
     else:
         refuse_unless(order, 'OFFER', 'AWAITING', 'CONFIRMED')
     await release_all(db, org_id, order, user_id)
+    release_promises(order)
     order.status = 'CLOSED' if close else 'CANCELLED'
     order.ended_by = ended_by
     order.ended_reason = reason
@@ -339,6 +343,8 @@ async def update_line(
             and line.quantity - line.quantity_shipped > line.quantity_reserved
         ):
             await reserve(db, org_id, order, user_id, only={line.id})
+        trim_promises(order)
+        await db.flush()
     return order
 
 
@@ -456,6 +462,7 @@ async def remove_line(
         await _lower_hold(
             db, org_id, order, line.name, user_id, rows, line.quantity_reserved
         )
+    release_promises(order, line.id)
     order.lines.remove(line)
     touch(order)
     await db.flush()

@@ -1,16 +1,59 @@
-"""Reading an order back when one of its WZs completes or is cancelled."""
+"""Reading orders back when a WZ of theirs, or a source they wait on, changes."""
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from uuid import UUID
 
 from app.core.contracts.events import EventPayload
 from app.core.module_sdk import ModuleContext, get_logger
 from app.core.public_api import core_api
 
+from ._promises import reread_source
 from ._workflow import on_document_change
 
 logger = get_logger(__name__)
+
+#: By their wire names, which are the neighbours' contract: the source each
+#: event speaks of, and the field of its payload that names it.
+SOURCE_EVENTS = {
+    'maker.batch_finished': ('run', 'batch_id'),
+    'maker.batch_moved': ('run', 'batch_id'),
+    'maker.batch_cancelled': ('run', 'batch_id'),
+    'purchase_order.cancelled': ('purchase', 'po_id'),
+    'purchase_order.completed': ('purchase', 'po_id'),
+    'purchase_order.received_short': ('purchase', 'po_id'),
+}
+
+
+def source_reader(
+    event: str, context: ModuleContext
+) -> Callable[[EventPayload], Awaitable[None]]:
+    """The handler that brings promises up to date when ``event`` is heard."""
+
+    source_type, field = SOURCE_EVENTS[event]
+
+    async def _read(payload: EventPayload) -> None:
+        org_id_text = getattr(payload, 'organization_id', None)
+        group_id = getattr(payload, field, None)
+        if not org_id_text or not group_id:
+            return
+        try:
+            async with context.tenant_session(org_id_text) as db:
+                await reread_source(
+                    db.raw_session,
+                    UUID(org_id_text),
+                    source_type,
+                    UUID(str(group_id)),
+                )
+                await db.commit()
+                await core_api.events.flush_pending_async(db.raw_session)
+        except Exception:  # EventBus swallows handler errors by design
+            logger.exception(
+                '[sales] could not update promises after %s of %s', event, group_id
+            )
+
+    return _read
 
 
 async def read_back_document(payload: EventPayload, context: ModuleContext) -> None:
