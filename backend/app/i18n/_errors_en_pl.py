@@ -1035,6 +1035,10 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
             'known evening to open on, so the first one can start on '
             '{first_day}.'
         ),
+        'stock_value_come_back': (
+            'Come back on {first_day}: the first value statement can be opened then. '
+            'The movement ledger starts on {starts_at}.'
+        ),
         'stock_value_period_reversed': (
             'The period ends before it starts. Pick an end date on or after the start date.'
         ),
@@ -2324,6 +2328,10 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
             'Rejestr ruchów zaczyna się {starts_at}. Zestawienie otwiera się '
             'stanem z wieczoru dnia poprzedniego, a ten musi być znany, więc '
             'pierwsze może zacząć się {first_day}.'
+        ),
+        'stock_value_come_back': (
+            'Zajrzyj tu {first_day} — wtedy otworzy się pierwsze zestawienie. '
+            'Rejestr ruchów zaczyna się {starts_at}.'
         ),
         'stock_value_period_reversed': (
             'Okres kończy się przed swoim początkiem. Wybierz datę końca nie wcześniejszą niż data początku.'

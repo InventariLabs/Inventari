@@ -42,6 +42,10 @@ from app.models.item_history import CARD_UNITS_PER_PREVIOUS_UNIT, ItemAction
 
 logger = get_logger(__name__)
 
+#: What a report calls the bucket of records with no category. It is a bucket,
+#: not a category of the catalogue: the screens say it in the reader's language.
+UNCATEGORIZED = 'Uncategorized'
+
 
 def rounded(value: Decimal | float | None, places: int = 2) -> float:
     """Round *value* the way the rest of the application rounds money.
@@ -573,16 +577,19 @@ async def stock_value_async(
     org_currency = await get_org_currency_async(db, org_id)
 
     if await org_uses_valuation_layers_async(db, org_id):
-        value = await db.scalar(
+        # Each product to the grosz and then the sum, as the stock-on-a-date
+        # report adds the rows it prints: the two screens state one total.
+        by_product = (
             select(
-                func.coalesce(
+                func.round(
                     func.sum(
                         StockValuationLayer.remaining_qty
                         * StockValuationLayer.unit_cost
                     ),
-                    0,
-                )
-            ).where(
+                    2,
+                ).label('value')
+            )
+            .where(
                 StockValuationLayer.organization_id == org_id,
                 StockValuationLayer.direction == 'IN',
                 StockValuationLayer.remaining_qty > 0,
@@ -591,7 +598,10 @@ async def stock_value_async(
                     StockValuationLayer.product_template_id, org_id, hidden_tags
                 ),
             )
+            .group_by(StockValuationLayer.product_template_id)
+            .subquery()
         )
+        value = await db.scalar(select(func.coalesce(func.sum(by_product.c.value), 0)))
         excluded = await db.scalar(
             select(func.count()).where(
                 StockValuationLayer.organization_id == org_id,

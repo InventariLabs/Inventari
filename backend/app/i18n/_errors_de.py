@@ -103,6 +103,10 @@ ERRORS_DE: ErrorMessages = {
         'braucht einen bekannten Abend als Anfang, die erste kann daher '
         'am {first_day} beginnen.'
     ),
+    'stock_value_come_back': (
+        'Schauen Sie am {first_day} wieder vorbei: Dann lässt sich die erste '
+        'Aufstellung öffnen. Das Bewegungsjournal beginnt am {starts_at}.'
+    ),
     'stock_value_period_reversed': (
         'Der Zeitraum endet vor seinem Beginn. Wählen Sie ein Enddatum, das nicht vor dem Startdatum liegt.'
     ),

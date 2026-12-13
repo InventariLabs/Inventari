@@ -29,6 +29,8 @@ function inboundPhrase(
 ): string {
   if (move.reference_type === "item")
     return t("common:dashboard.journal.inByHand", { quantity, to });
+  if (move.reference_type === "import")
+    return t("common:dashboard.journal.inByImport", { quantity, to });
   if (move.reference_type === "item_restore")
     return t("common:dashboard.journal.restored", { quantity, to });
   if (move.reference_type === "recipe_picking")

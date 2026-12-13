@@ -18,6 +18,8 @@ export interface ScrollRowProps extends React.HTMLAttributes<HTMLDivElement> {
  * has content behind it. The fade is a mask on the content, not a gradient
  * overlay, so the row works on any background.
  *
+ * A child marked `aria-current="page"` is scrolled into view.
+ *
  * The children stay focusable, so a keyboard reaches the off-screen items by
  * tabbing; the container deliberately does not add a tab stop of its own.
  *
@@ -34,6 +36,7 @@ export interface ScrollRowProps extends React.HTMLAttributes<HTMLDivElement> {
 export function ScrollRow({ className, children, ...rest }: ScrollRowProps) {
   const trackRef = React.useRef<HTMLDivElement>(null);
   const [edges, setEdges] = React.useState({ start: false, end: false });
+  const revealed = React.useRef<Element | null>(null);
 
   const measure = React.useCallback(() => {
     const el = trackRef.current;
@@ -54,6 +57,24 @@ export function ScrollRow({ className, children, ...rest }: ScrollRowProps) {
     observer.observe(el);
     for (const child of Array.from(el.children)) observer.observe(child);
     return () => observer.disconnect();
+  }, [measure, children]);
+
+  // The entry that says where the reader is comes into view when it becomes
+  // that entry, and only then: a later render leaves their own scrolling be.
+  // The track alone moves -- `scrollIntoView` would scroll the page too.
+  React.useEffect(() => {
+    const el = trackRef.current;
+    const current = el?.querySelector('[aria-current="page"]') ?? null;
+    if (!el || current === revealed.current) return;
+    revealed.current = current;
+    if (!current) return;
+    const track = el.getBoundingClientRect();
+    const box = current.getBoundingClientRect();
+    // Room for the edge fade, so the entry is not read through it.
+    const past = box.right + 24 - track.right;
+    if (past > 0) el.scrollLeft += past;
+    else if (box.left < track.left) el.scrollLeft -= track.left - box.left + 24;
+    measure();
   }, [measure, children]);
 
   const mask =

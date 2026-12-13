@@ -68,6 +68,16 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Statistics and the overview: the total on Statistics matches Stock on date to
+  the grosz, and a category keeps the spend of a record deleted later, so the
+  rows add up to it; waste, costs and savings suggestions are in your language;
+  on a phone the reconciliation figures, the health hint, the statistics tabs
+  and the stock-take report lines fit the screen; a failed statistics page keeps
+  its tabs and failed module settings
+  offer to try again; two locations of one name are told apart on the overview,
+  which counts only the locations that hold something; and records brought in
+  from a file are shown as imported rather than added by hand (`reference_type`
+  `import` in the movement ledger).
 - Products: the add and remove buttons name the unit they move (*Add 1 kg*),
   adding one offers *Undo*, which corrects the quantity rather than counting
   it as used, and changing the unit of a typed quantity says what it became.

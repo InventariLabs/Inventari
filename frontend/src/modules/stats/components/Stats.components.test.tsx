@@ -1458,6 +1458,17 @@ describe("PurchasePatternsGrid", () => {
     });
   });
 
+  it("names a seasonal peak month in words, not by its number", () => {
+    const data: PurchasePatterns = {
+      ...purchasePatterns,
+      seasonal_products: [
+        { ...purchasePatterns.seasonal_products[0], peak_month: "07" },
+      ],
+    };
+    render(<PurchasePatternsGrid data={data} t={t} />);
+    expect(screen.getByText(/July/)).toBeInTheDocument();
+  });
+
   it("renders empty state when no recurring products", () => {
     render(
       <PurchasePatternsGrid

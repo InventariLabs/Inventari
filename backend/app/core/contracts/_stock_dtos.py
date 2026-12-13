@@ -291,6 +291,8 @@ class StockMoveReferenceType(StrEnum):
         it, posted once by the archived ``openbal01`` migration and since by every door
         that adopts a card for a record that predates one
         (``reference_id`` is then that record)
+      - ``import``          — the stock a record brought in from a file arrived
+        with (``reference_id`` is that record)
       - ``location_relocation`` — a location that physically moved with the
         stock inside it: one movement per product, the shelf on both ends,
         quantity unchanged (``reference_id`` is the ``LocationRelocation``,
@@ -316,6 +318,7 @@ class StockMoveReferenceType(StrEnum):
     RECIPE_PICKING = 'recipe_picking'
     ITEM_HISTORY = 'item_history'
     OPENING_BALANCE = 'opening_balance'
+    IMPORT = 'import'
     LOCATION_RELOCATION = 'location_relocation'
     ITEM_DELETION = 'item_deletion'
     ITEM_RESTORE = 'item_restore'

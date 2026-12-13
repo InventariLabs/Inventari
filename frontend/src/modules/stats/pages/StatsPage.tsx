@@ -258,7 +258,12 @@ export default function StatsPage() {
   // The headline numbers; a failed half leaves the health card unable to say
   // anything true, so neither is allowed to render a zero over it.
   if (isHeadlineError) {
-    return <QueryError error={headlineError} onRetry={refetchHeadline} />;
+    return (
+      <div className="space-y-6">
+        <StatsTabs analyticsEnabled={analyticsEnabled} />
+        <QueryError error={headlineError} onRetry={refetchHeadline} />
+      </div>
+    );
   }
 
   return (

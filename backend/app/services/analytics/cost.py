@@ -37,6 +37,7 @@ from app.services.analytics._outflow_value import (
 from app.services.storage._queries import list_storage_ids_async
 
 from ._common import (
+    UNCATEGORIZED,
     born_as_a_purchase,
     bought_onto_standing_records,
     get_org_currency_async,
@@ -215,7 +216,7 @@ async def _compute_wasted_by_product_async(
             {
                 'name': name,
                 'category_id': record.category_id,
-                'category': record.category_name or 'Other',
+                'category': record.category_name or UNCATEGORIZED,
                 'category_code': record.category_code,
                 'wasted_amount': Decimal('0'),
             },
@@ -257,9 +258,12 @@ async def _compute_category_costs_async(
     not a second purchase. A module's own inflow counts when its history says
     ``purchase: true``, and the goods it moved or made stay out. It is an
     estimate, and need not add up to the ledger's total where a receipt's
-    freight or a birth's stated price is not on the record. A quantity raised
-    by hand is a correction of the record, not goods bought, and its receipt
-    layer is internal, so neither this figure nor the total counts it.
+    freight or a birth's stated price is not on the record. Each record is
+    rounded to the grosz before the category's sum, the way the ledger rounds
+    a receipt's layer; a raw sum rounded once would state a grosz less than
+    the total and the trend beside it. A quantity raised by hand is a
+    correction of the record, not goods bought, and its receipt layer is
+    internal, so neither this figure nor the total counts it.
 
     The rows say so (``value_source``) and count the records that carried no
     price, which are counted as well as summed — a category of ten unpriced
@@ -268,6 +272,12 @@ async def _compute_category_costs_async(
     Keyed by the category's id, not its name: two categories may share a
     name, and the code that names a seeded category in the reader's
     language belongs to one of them, not to the spelling.
+
+    A deleted record keeps its spend: deleting it archives the row and posts
+    the movement that empties it, but the money was still spent, and the
+    receipt layer it left in the ledger is what the total and the monthly
+    trend beside this breakdown count. Leaving deleted rows out here would
+    make the categories add up to less than the total on the same screen.
     """
     bought_in_window = and_(
         Item.created_at >= date_from, born_as_a_purchase(organization_id)
@@ -283,12 +293,17 @@ async def _compute_category_costs_async(
         ),
         else_=0,
     ) + func.coalesce(added.c.value, 0)
+    # Each record to the grosz, then the category's sum. The total and the
+    # trend add the ledger's layers, each rounded when it is written; a
+    # category summed raw and rounded once states a grosz less (40.79 beside
+    # a total of 40.80 for three goods at 13.598 each).
+    rounded_per_record = func.round(bought_value, 2)
     category_costs_result = await db.execute(
         select(
             Category.id.label('category_id'),
-            func.coalesce(Category.name, 'Other').label('category_name'),
+            func.coalesce(Category.name, UNCATEGORIZED).label('category_name'),
             Category.code.label('category_code'),
-            func.coalesce(func.sum(bought_value), 0).label('total_spent'),
+            func.coalesce(func.sum(rounded_per_record), 0).label('total_spent'),
             func.count(Item.id).label('items_count'),
             func.count(Item.id)
             .filter(Item.purchase_price.is_(None))
@@ -300,7 +315,6 @@ async def _compute_category_costs_async(
         .where(
             Item.organization_id == organization_id,
             off_hidden_places(organization_id, hidden_tags),
-            Item.is_deleted.is_(False),
             or_(
                 Item.currency == org_currency,
                 Item.currency.is_(None),

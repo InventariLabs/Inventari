@@ -1176,6 +1176,7 @@
       "out": "sorti {{quantity}} · {{from}}",
       "moved": "déplacé {{quantity}} · {{from}} → {{to}}",
       "inByHand": "ajouté à la main {{quantity}} · {{to}}",
+      "inByImport": "importé {{quantity}} · {{to}}",
       "deleted": "supprimé {{quantity}} · {{from}}",
       "restored": "restauré {{quantity}} · {{to}}",
       "cookingOut": "utilisé en cuisine {{quantity}} · {{from}}",

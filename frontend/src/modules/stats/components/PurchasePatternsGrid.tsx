@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { useMoney } from "@/hooks/useMoney";
 import { categoryLabel } from "@/lib/i18nHelpers";
 import {
+  formatMonthName,
   formatNumberLocale,
   formatPercentLocale,
   formatQuantityValue,
@@ -119,7 +120,8 @@ export default function PurchasePatternsGrid({
                       {t("common:analytics.patterns.peakMonth")}
                     </p>
                     <p className="font-semibold text-on">
-                      {product.peak_month}
+                      {/* "07" on the wire; any year names the month. */}
+                      {formatMonthName(2000, Number(product.peak_month))}
                     </p>
                   </div>
                   <div>

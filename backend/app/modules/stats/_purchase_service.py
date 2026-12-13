@@ -20,6 +20,7 @@ from app.models.category import Category
 from app.models.item import Item
 from app.models.organization import Organization
 from app.services.analytics._common import (
+    UNCATEGORIZED,
     born_as_a_purchase,
     bought_onto_standing_records,
     off_hidden_places,
@@ -158,7 +159,7 @@ async def get_purchase_patterns_async(
             select(
                 Item.name,
                 func.coalesce(Item.brand, '').label('brand'),
-                func.coalesce(Category.name, 'Other').label('category'),
+                func.coalesce(Category.name, UNCATEGORIZED).label('category'),
                 Category.code.label('category_code'),
                 func.sum(bought).label('total_quantity'),
                 func.sum(total_price).label('total_price'),
@@ -177,7 +178,7 @@ async def get_purchase_patterns_async(
                 Item.brand,
                 func.coalesce(Item.brand, ''),
                 Category.name,
-                func.coalesce(Category.name, 'Other'),
+                func.coalesce(Category.name, UNCATEGORIZED),
                 Category.code,
             )
             .limit(MAX_ANALYTICS_ROWS)

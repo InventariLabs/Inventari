@@ -835,6 +835,10 @@ ERRORS_PT: ErrorMessages = {
         'abrir numa noite conhecida, então a primeira pode começar em '
         '{first_day}.'
     ),
+    'stock_value_come_back': (
+        'Volte em {first_day}: então será possível abrir a primeira demonstração. '
+        'O registro de movimentações começa em {starts_at}.'
+    ),
     'stock_value_period_reversed': (
         'O período termina antes de começar. Escolha uma data final que não seja anterior à data inicial.'
     ),

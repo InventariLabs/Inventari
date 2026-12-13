@@ -29,7 +29,8 @@ export default function ModuleSettingsPage({
   const name = moduleName ?? params.name;
   const { t } = useTranslation("common");
   const { setHeader } = useModulePageHeader();
-  const { data, isLoading, isError, error, refetch } = useModuleSettings(name);
+  const { data, isLoading, isError, error, refetch, isFetching } =
+    useModuleSettings(name);
 
   // the header shows the module's display name from the registry
   // (translated), not the raw module identifier.
@@ -114,7 +115,11 @@ export default function ModuleSettingsPage({
         )}
         description={t("settings.moduleSettings.loadFailedHint")}
         primaryAction={
-          <Button variant="outline" onClick={() => void refetch()}>
+          <Button
+            variant="outline"
+            onClick={() => void refetch()}
+            disabled={isFetching}
+          >
             {t("actions.retry")}
           </Button>
         }
