@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/Tabs";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { QueryError } from "@/components/ui/QueryResult";
+import { QueryError, StaleRecordNotice } from "@/components/ui/QueryResult";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { extractApiError, isNotFoundError } from "@/lib/errors";
 import { TypedSlot, useCanPurge, useRecordVisit } from "@/module-sdk";
@@ -62,7 +62,7 @@ export default function AssetDetailPage() {
   const {
     data: item,
     isLoading,
-    isError,
+    isLoadingError,
     error,
     refetch,
   } = useEquipmentAsset(id ?? "");
@@ -218,7 +218,7 @@ export default function AssetDetailPage() {
     );
   }
 
-  if (isError && !isNotFoundError(error)) {
+  if (isLoadingError && !isNotFoundError(error)) {
     return (
       <QueryError
         error={error}
@@ -261,6 +261,7 @@ export default function AssetDetailPage() {
   return (
     <div className="space-y-6">
       <ReadOnlyNotice module="equipment" />
+      <StaleRecordNotice error={error} onRetry={() => void refetch()} />
       <Tabs defaultValue={initialTab}>
         <TabsList className="w-full mb-5">
           {TABS.map((tab) => (

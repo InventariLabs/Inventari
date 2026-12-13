@@ -19,6 +19,7 @@ import {
   useCanWrite,
   useModulePageHeader,
   useQueuedSearchParams,
+  StaleRecordNotice,
 } from "@/module-sdk";
 import PartnerFormModal from "@/modules/partners/components/PartnerFormModal";
 import {
@@ -86,7 +87,7 @@ export default function PartnerPage() {
 
   if (isLoading) return <LoadingSpinner />;
 
-  if (error && !isNotFoundError(error)) {
+  if (error && !isNotFoundError(error) && !partner) {
     return <QueryError error={error} onRetry={() => void refetch()} />;
   }
 
@@ -108,6 +109,7 @@ export default function PartnerPage() {
 
   return (
     <div className="space-y-6">
+      <StaleRecordNotice error={error} onRetry={() => void refetch()} />
       <Tabs defaultValue={DATA_TAB} value={tab} onValueChange={openTab}>
         <TabsList wrap className="w-full sm:w-auto">
           <TabsTrigger value={DATA_TAB} icon={<Building2 size={16} />}>

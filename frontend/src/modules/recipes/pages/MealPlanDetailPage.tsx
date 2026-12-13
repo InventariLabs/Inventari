@@ -17,7 +17,7 @@ import {
   extractApiErrorRows,
   isNotFoundError,
 } from "@/lib/errors";
-import { QueryError } from "@/components/ui/QueryResult";
+import { QueryError, StaleRecordNotice } from "@/components/ui/QueryResult";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -234,7 +234,7 @@ export default function MealPlanDetailPage() {
     return <LoadingSpinner />;
   }
 
-  if (isError && !isNotFoundError(error)) {
+  if (isError && !isNotFoundError(error) && !plan) {
     return <QueryError error={error} onRetry={() => void refetch()} />;
   }
 
@@ -402,6 +402,7 @@ export default function MealPlanDetailPage() {
   return (
     <div className="space-y-6 animate-in fade-in duration-300 motion-reduce:animate-none">
       <ReadOnlyNotice module="recipes" />
+      <StaleRecordNotice error={error} onRetry={() => void refetch()} />
       {showSettings && canWrite && (
         <div className="rounded-lg border border-border p-4 flex flex-col gap-2">
           <SlotConfigToggle

@@ -290,6 +290,7 @@ FRONTEND_CHECKS := \
 	"Checking every category query states its scope (baseline)...|docker compose exec frontend npm run check:category-scope" \
 	"Checking no failed or loading read renders as an answer (baseline)...|docker compose exec frontend npm run check:query-error-read" \
 	"Checking no dialog closes before the server accepted (baseline)...|docker compose exec frontend npm run check:dialog-close" \
+	"Checking no record page drops its record on a failed refetch...|docker compose exec frontend npm run check:record-refetch" \
 	"Checking every row action names its row (baseline)...|docker compose exec frontend npm run check:row-action-names" \
 	"Checking every mutateAsync refusal reaches the reader (baseline)...|docker compose exec frontend npm run check:mutate-async" \
 	"Checking no unit symbol reaches the screen unresolved (baseline)...|docker compose exec frontend npm run check:quantity-render" \
