@@ -272,6 +272,12 @@ async def _compute_category_costs_async(
     Keyed by the category's id, not its name: two categories may share a
     name, and the code that names a seeded category in the reader's
     language belongs to one of them, not to the spelling.
+
+    A deleted record keeps its spend: deleting it archives the row and posts
+    the movement that empties it, but the money was still spent, and the
+    receipt layer it left in the ledger is what the total and the monthly
+    trend beside this breakdown count. Leaving deleted rows out here would
+    make the categories add up to less than the total on the same screen.
     """
     bought_in_window = and_(
         Item.created_at >= date_from, born_as_a_purchase(organization_id)
@@ -309,7 +315,6 @@ async def _compute_category_costs_async(
         .where(
             Item.organization_id == organization_id,
             off_hidden_places(organization_id, hidden_tags),
-            Item.is_deleted.is_(False),
             or_(
                 Item.currency == org_currency,
                 Item.currency.is_(None),
