@@ -84,7 +84,7 @@ const mockCamera = (
 };
 
 const submit = (code: string) => {
-  const input = screen.getByPlaceholderText(/document number or scanned code/i);
+  const input = screen.getByPlaceholderText(/document number or code/i);
   fireEvent.change(input, { target: { value: code } });
   fireEvent.submit(input.closest("form")!);
 };
@@ -344,7 +344,7 @@ describe("DocumentScanPage", () => {
     const { unmount } = render(<DocumentScanPage />);
 
     expect(
-      screen.queryByRole("button", { name: "Scanning…" }),
+      screen.queryByRole("button", { name: "Stop camera" }),
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Scan document" }),
@@ -356,7 +356,7 @@ describe("DocumentScanPage", () => {
     render(<DocumentScanPage />);
 
     expect(
-      screen.getByRole("button", { name: "Scanning…" }),
+      screen.getByRole("button", { name: "Stop camera" }),
     ).toBeInTheDocument();
   });
 
@@ -452,9 +452,26 @@ describe("DocumentScanPage — the example number follows the profile", () => {
   // The line under the manual field — the only sentence carrying an example.
   const hint = () => screen.getByText(/A document number such as/);
 
+  it("names no example number while the profile cannot be read", async () => {
+    let asked = 0;
+    server.use(
+      http.get("*/warehouse/profile", () => {
+        asked += 1;
+        return new HttpResponse(null, { status: 500 });
+      }),
+    );
+    render(<DocumentScanPage />);
+
+    await waitFor(() => expect(asked).toBeGreaterThan(0));
+    expect(
+      screen.queryByText(/A document number such as/),
+    ).not.toBeInTheDocument();
+  });
+
   it("reads the number the default profile produces", async () => {
     render(<DocumentScanPage />);
 
+    await screen.findByText(/A document number such as/);
     const example = `IN/${new Date().getFullYear()}/001`;
     await waitFor(() => expect(hint()).toHaveTextContent(example));
     // Neither a type name nor a paperwork code stands where the number is.

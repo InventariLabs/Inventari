@@ -146,6 +146,16 @@ describe("DocumentScanSessionNotice", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("says nothing over a document somebody already completed", () => {
+    // The last session's answer stays cached while the completed document
+    // needs no continuation; the notice must not bring its doors back.
+    renderNotice("receiving", {}, { status: "COMPLETED" });
+
+    expect(
+      screen.queryByTestId("open-scan-session-notice"),
+    ).not.toBeInTheDocument();
+  });
+
   it.each([
     ["receiving", "lines received: 2/3"],
     ["picking", "lines picked: 2/3"],
@@ -268,6 +278,22 @@ describe("DocumentScanSessionNotice", () => {
         screen.queryByRole("button", { name: "Complete and post stock" }),
       ).not.toBeInTheDocument();
     });
+
+    it.each([
+      ["receiving", "IN", "active", 0],
+      ["receiving", "IN", "paused", 1],
+      ["picking", "INT", "active", 0],
+      ["picking", "OUT", "paused", 0],
+    ] as const)(
+      "promises no completion it does not offer (%s %s, %s, %i skipped)",
+      (kind, type, status, skippedLines) => {
+        renderNotice(kind, { status, skippedLines }, { type });
+
+        const notice = screen.getByTestId("open-scan-session-notice");
+        expect(notice).toHaveTextContent(/is in progress/);
+        expect(notice).not.toHaveTextContent(/complete the document/);
+      },
+    );
 
     it("asks before completing a receipt that received nothing", async () => {
       const { onComplete } = renderNotice("receiving", {

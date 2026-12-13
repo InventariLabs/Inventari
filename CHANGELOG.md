@@ -85,6 +85,21 @@ says what the release does rather than what changed since them.
 - Recipes: the reference price on the cost tab is offered only to an account
   whose save the server accepts. A member who may run production but not
   change a formula no longer types a price and meets a refusal on save.
+- Dates read the organization's own day, not the server's UTC day: a product
+  added after local midnight in Warsaw is dated that day rather than
+  yesterday, one added in the evening in New York is not dated tomorrow, and
+  the rotation ages, a meal plan's first day, the supplier offer being
+  ordered from, the document, correction and opening-stock period guards, and
+  whether a batch has expired all agree with the calendar the reader is on.
+  A document written without a date is filed on the organization's day it was
+  written, so the register, the list and the period guard name the same
+  month.
+- A page showing one record, from a purchase order, a stock count and a
+  booking to an asset, a recipe, a partner or a module's settings, stays on
+  screen when a refresh of it fails: it keeps what was read and what is typed
+  over it, says the copy may be out of date and offers to try again, as a
+  warehouse document does. Modules get the same notice from the SDK as
+  `StaleRecordNotice`.
 - Statistics and the overview: the total on Statistics matches Stock on date to
   the grosz, and a category keeps the spend of a record deleted later, so the
   rows add up to it; waste, costs and savings suggestions are in your language;
@@ -119,6 +134,22 @@ says what the release does rather than what changed since them.
 - Warehouse: a receipt finished on a phone shows its document when its number
   is tapped, also when the receipt was started from that document's own page,
   where the ending sheet used to stay in place.
+- Warehouse, documents, receiving and scanning: the scan screen's button says
+  that it stops the camera; a partner created while receiving is asked only for
+  what is still missing; a stock refusal names the goods and unit and marks the
+  line, and refusals name a document's status in words and unfinished lines by
+  number and goods; the receiving and picking summaries are shorter and fit a
+  phone, and a phone's finished receipt stays finished when the window widens;
+  the documents list shows every type tab, partner name and unit, sets its
+  filters side by side and names the number, reference and partner in its
+  search hint; scanning is the first button of a confirmed delivery or receipt
+  at every width; a transfer's task no longer reads as if its number were the
+  destination, a board card keeps the number whole, and a replenishment
+  address opens the sheet only for someone who may post it; a receipt whose
+  products share one unit shows how many positions are finished instead of
+  adding their quantities, on its summary and in the documents list, while
+  one product's own lines keep their sum and a completed receipt's stale
+  summary closes instead of offering to complete it again.
 - Products: the add and remove buttons name the unit they move (*Add 1 kg*),
   adding one offers *Undo*, which corrects the quantity rather than counting
   it as used, and changing the unit of a typed quantity says what it became.
@@ -616,6 +647,10 @@ says what the release does rather than what changed since them.
   chose, an expired replenishment proposal no longer offers to post, a move
   that fails keeps the "did it physically move?" question open, and a draft
   backorder is named as a draft rather than by its internal identifier.
+
+- Recipes: an address typed into the import sheet's URL tab stays in view when
+  the AI settings answer late that no connection can read a page, with the
+  explanation shown beneath the field instead of in its place.
 
 #### Accounts and access
 

@@ -42,6 +42,7 @@
     "check:category-scope": "node scripts/check-category-scope.mjs --baseline",
     "check:query-error-read": "node scripts/check-query-error-read.mjs --baseline",
     "check:query-error-read:baseline": "node scripts/check-query-error-read.mjs --write-baseline",
+    "check:record-refetch": "node scripts/check-record-refetch.mjs",
     "check:dialog-close": "node scripts/check-dialog-close-on-refusal.mjs --baseline",
     "check:dialog-close:baseline": "node scripts/check-dialog-close-on-refusal.mjs --write-baseline",
     "check:row-action-names": "node scripts/check-row-action-names.mjs --baseline",

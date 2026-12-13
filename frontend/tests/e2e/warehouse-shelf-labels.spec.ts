@@ -116,7 +116,7 @@ test.describe("Warehouse — shelf labels on the surface", () => {
     await page.goto("/warehouse/scan");
 
     await page
-      .getByPlaceholder("Document number or scanned code…")
+      .getByPlaceholder("Document number or code…")
       .fill(shelfCode);
     await page.keyboard.press("Enter");
 

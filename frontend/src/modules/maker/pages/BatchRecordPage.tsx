@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import { Printer } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { QueryError } from "@/components/ui/QueryResult";
+import { QueryError, StaleRecordNotice } from "@/components/ui/QueryResult";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import {
@@ -37,7 +37,7 @@ export default function BatchRecordPage() {
     });
   }, [batchNames, orderId, t, setHeader]);
 
-  if (error && isNotFoundError(error)) {
+  if (error && isNotFoundError(error) && !record) {
     return (
       <RecordNotFound
         title={t("detail.notFound")}
@@ -46,7 +46,7 @@ export default function BatchRecordPage() {
       />
     );
   }
-  if (error && isServerRefusal(error)) {
+  if (error && isServerRefusal(error) && !record) {
     // A draft has no record yet: the server says so, and asking again cannot
     // change the answer, so the sentence stands without a retry.
     return (
@@ -55,7 +55,7 @@ export default function BatchRecordPage() {
       </p>
     );
   }
-  if (error) {
+  if (error && !record) {
     return <QueryError error={error} onRetry={() => void refetch()} />;
   }
   if (isLoading || !record) {
@@ -68,6 +68,11 @@ export default function BatchRecordPage() {
 
   return (
     <div className="space-y-6">
+      <StaleRecordNotice
+        className="print:hidden"
+        error={error}
+        onRetry={() => void refetch()}
+      />
       <div className="flex justify-end print:hidden">
         <Button
           leftIcon={<Printer size={16} />}

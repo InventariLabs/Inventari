@@ -19,7 +19,7 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { QueryError } from "@/components/ui/QueryResult";
+import { QueryError, StaleRecordNotice } from "@/components/ui/QueryResult";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { isNotFoundError } from "@/lib/errors";
 import { formatDate } from "@/utils/formatters";
@@ -88,7 +88,7 @@ export default function StockLotPage() {
     lot?.locations.map((place) => place.location_id) ?? [],
   );
 
-  const requestFailed = isError && !isNotFoundError(error);
+  const requestFailed = isError && !isNotFoundError(error) && !lot;
   // A failed request keeps the page's frame — its name and the way back.
   useEffect(() => {
     if (!requestFailed) return;
@@ -144,6 +144,7 @@ export default function StockLotPage() {
 
   return (
     <div className="space-y-6">
+      <StaleRecordNotice error={error} onRetry={() => void refetch()} />
       <Card className="p-6 space-y-5">
         {/* The product is the page's subtitle only, and that subtitle is
             hidden below `sm`: a reader who arrived from a scan or a link on a

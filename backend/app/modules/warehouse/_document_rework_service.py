@@ -15,6 +15,7 @@ from ._document_workflow_crud import (
     _unpin_the_lines,
 )
 from ._document_workflow_helpers import build_document_event_payload
+from ._status_words import status_word
 from .events import DocumentEvent
 from .models import Document, DocumentStatus
 
@@ -58,7 +59,9 @@ async def rework_to_draft_after_reject(
         DocumentStatus.CONFIRMED.value,
         DocumentStatus.PENDING_APPROVAL.value,
     } or doc.held_by not in (None, module):
-        raise ServiceRejectionError('document_rework_wrong_status', status=doc.status)
+        raise ServiceRejectionError(
+            'document_rework_wrong_status', status=status_word(doc.status)
+        )
 
     # Release stock reservations (OUT/INT hold stock capacity for the
     # receiving/storage step). Same helper as the cancel transition.

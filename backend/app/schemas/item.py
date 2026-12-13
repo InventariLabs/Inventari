@@ -194,9 +194,8 @@ class ItemCreate(_QuantityAsNamed, ItemBase):
     image_url: str | None = None
     #: The receipt date of the goods, for a writer that knows it — a bulk
     #: import, or a split carrying stock off an older record. Left unset it
-    #: stays the record's birth day (the column default); an explicit
-    #: ``None`` means the same and is dropped before the row is built,
-    #: because the column is NOT NULL.
+    #: is the organization's own day, the day the product is added where the
+    #: organization is; an explicit ``None`` means the same.
     added_date: date | None = None
     #: ``True`` says the caller knows the unit it names differs from the
     #: matched product template's, and wants it anyway (AGENTS.md §4 —

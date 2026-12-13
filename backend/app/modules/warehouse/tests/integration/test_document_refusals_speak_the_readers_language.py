@@ -777,7 +777,7 @@ class TestReworkRefusals:
 
         _refused_in_polish(
             resp,
-            'Dokumentu o statusie COMPLETED nie można przywrócić do wersji '
+            'Dokumentu o statusie „Zakończone” nie można przywrócić do wersji '
             'roboczej; można to zrobić tylko z zatwierdzonego albo '
             'oczekującego na zatwierdzenie.',
         )

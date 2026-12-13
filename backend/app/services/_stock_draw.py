@@ -45,6 +45,7 @@ from app.services._stock_quant_query import (
     earliest_lot_date,
     owner_predicate,
 )
+from app.services.analytics._common import org_today_async
 from app.services.stock_strategy import resolve_removal_strategy
 
 #: Places (a product on a shelf) one statement asks about; the bind parameters
@@ -284,7 +285,11 @@ async def plan_draw_async(
         earliest_lot_date(Item.effective_expiry_date).label('expiry_date'),
     ).where(*place)
     if require_active_lot:
-        candidates = candidates.where(active_lot_predicate(Item.lot_id))
+        candidates = candidates.where(
+            active_lot_predicate(
+                Item.lot_id, await org_today_async(db, organization_id)
+            )
+        )
     else:
         # Only a door that names its batch may lift the demand, and then
         # only that batch's records are candidates.

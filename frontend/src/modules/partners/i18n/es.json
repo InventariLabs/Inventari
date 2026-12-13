@@ -142,5 +142,6 @@
     "quantity": "Cantidad",
     "value": "Valor",
     "total": "Valor total"
-  }
+  },
+  "inlineCreateSuccessAddress": "Socio «{{name}}» creado. Añada su dirección antes de emitir un documento con dirección."
 }

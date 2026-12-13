@@ -31,6 +31,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator, Iterable, Mapping, Sequence
 from contextlib import asynccontextmanager
+from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
@@ -43,6 +44,7 @@ from app.core.module_sdk import InterceptorError
 from app.core.public_api import core_api
 
 from . import document_types as dt
+from ._document_day import document_day_async
 from ._document_workflow_crud import (
     _apply_line_tax_rates,
     _check_document_period_open,
@@ -199,7 +201,9 @@ async def cancel_document_async(
         try:
             return await cancel_document(db, org_id, doc_id, user_id, module=module)
         except PeriodClosedError as exc:
-            raise _period_closed_refusal(doc) from exc
+            raise _period_closed_refusal(
+                doc, await document_day_async(db, org_id, doc)
+            ) from exc
 
 
 @asynccontextmanager
@@ -236,15 +240,15 @@ async def _owned_document_async(
             number=doc.number,
             module=module,
         )
+    on = await document_day_async(db, org_id, doc)
     try:
-        await _check_document_period_open(db, org_id, doc)
+        await _check_document_period_open(db, org_id, doc, on=on)
     except PeriodClosedError as exc:
-        raise _period_closed_refusal(doc) from exc
+        raise _period_closed_refusal(doc, on) from exc
     return doc
 
 
-def _period_closed_refusal(doc: Document) -> DocumentChangeRefusedError:
-    on = doc.scheduled_date or doc.created_at.date()
+def _period_closed_refusal(doc: Document, on: date) -> DocumentChangeRefusedError:
     return DocumentChangeRefusedError(
         'period_closed_for_correction'
         if doc.type == dt.CORRECTION

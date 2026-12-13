@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
+import { StaleRecordNotice } from "@/components/ui/QueryResult";
 import { useTranslation } from "react-i18next";
 import { Settings, ShieldAlert, SearchX } from "lucide-react";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
@@ -29,7 +30,7 @@ export default function ModuleSettingsPage({
   const name = moduleName ?? params.name;
   const { t } = useTranslation("common");
   const { setHeader } = useModulePageHeader();
-  const { data, isLoading, isError, error, refetch, isFetching } =
+  const { data, isLoading, error, refetch, isFetching } =
     useModuleSettings(name);
 
   // the header shows the module's display name from the registry
@@ -72,7 +73,7 @@ export default function ModuleSettingsPage({
     return <LoadingSpinner />;
   }
 
-  if (isError || !data) {
+  if (!data) {
     // No permission, no such module and a failed request each call for a
     // different next step, so the status decides which sentence is shown.
     const status = apiErrorStatus(error);
@@ -160,10 +161,17 @@ export default function ModuleSettingsPage({
   // No card, no second heading, no bottom link back to where the header's
   // own back arrow already goes.
   return (
-    <ModuleSettingsForm
-      moduleName={name}
-      schema={data.settings_schema}
-      initialValues={data.settings}
-    />
+    <>
+      <StaleRecordNotice
+        className="mb-4"
+        error={error}
+        onRetry={() => void refetch()}
+      />
+      <ModuleSettingsForm
+        moduleName={name}
+        schema={data.settings_schema}
+        initialValues={data.settings}
+      />
+    </>
   );
 }

@@ -228,6 +228,81 @@ function DraftActions({
   );
 }
 
+interface ConfirmedActionsProps {
+  docType: string;
+  blocked: boolean;
+  executionHint: string | undefined;
+  canStartReceiving: boolean;
+  canStartPicking: boolean;
+  onStartReceiving?: () => void;
+  onStartPicking?: () => void;
+  onExecute: () => void;
+  t: (key: string, options?: Record<string, unknown>) => string;
+}
+
+/**
+ * The ways to carry out a confirmed document: the walk that scans and the
+ * typed panel. The walk leads at every width — it is how the warehouse does
+ * the work — and the typed panel stands beside it.
+ */
+function ConfirmedActions({
+  docType,
+  blocked,
+  executionHint,
+  canStartReceiving,
+  canStartPicking,
+  onStartReceiving,
+  onStartPicking,
+  onExecute,
+  t,
+}: ConfirmedActionsProps) {
+  const scanLeads =
+    (canStartPicking && !!onStartPicking) ||
+    (canStartReceiving && !!onStartReceiving);
+  const scanVariant = "primary";
+  return (
+    <>
+      {canStartReceiving && onStartReceiving && (
+        <span title={executionHint}>
+          <Button
+            variant={scanVariant}
+            size="sm"
+            leftIcon={<ArrowDownToLine size={14} />}
+            onClick={onStartReceiving}
+            disabled={blocked}
+          >
+            {t("warehouse:receiving.start_receiving")}
+          </Button>
+        </span>
+      )}
+      {canStartPicking && onStartPicking && (
+        <span title={executionHint}>
+          <Button
+            variant={scanVariant}
+            size="sm"
+            leftIcon={<PackageSearch size={14} />}
+            onClick={onStartPicking}
+            disabled={blocked}
+          >
+            {t("warehouse:picking.start_picking")}
+          </Button>
+        </span>
+      )}
+      <span title={executionHint}>
+        <Button
+          variant={scanLeads ? "outline" : "primary"}
+          size="sm"
+          leftIcon={<Check size={14} />}
+          onClick={onExecute}
+          disabled={blocked}
+        >
+          {t(executeLabelKeyFor(docType))}
+        </Button>
+      </span>
+    </>
+  );
+}
+
 /** Whether the row offers Undo: a posted receipt, issue or move, when the
  * page says the stock is still there to take back. The type check is the
  * backend's own list — a correction or a stock take is corrected, not undone. */
@@ -397,7 +472,6 @@ export function DocumentActionButtons({
   const blocked = executionBlocked(gate);
   const hintKey = executionHintKey(gate);
   const executionHint = hintKey ? t(hintKey) : undefined;
-  const executeLabelKey = executeLabelKeyFor(docType);
   const canReturn = offersReturn(docType, isReversed, stockAlreadyApplied);
   // a correction whose first completion failed stays CONFIRMED —
   // keep the apply button available so the user can retry completion.
@@ -471,44 +545,17 @@ export function DocumentActionButtons({
         />
       )}
       {canWrite && isConfirmed && docType !== "CORRECTION" && (
-        <>
-          {canStartReceiving && onStartReceiving && (
-            <span title={executionHint}>
-              <Button
-                variant="outline"
-                size="sm"
-                leftIcon={<ArrowDownToLine size={14} />}
-                onClick={onStartReceiving}
-                disabled={blocked}
-              >
-                {t("warehouse:receiving.start_receiving")}
-              </Button>
-            </span>
-          )}
-          {canStartPicking && onStartPicking && (
-            <span title={executionHint}>
-              <Button
-                variant="outline"
-                size="sm"
-                leftIcon={<PackageSearch size={14} />}
-                onClick={onStartPicking}
-                disabled={blocked}
-              >
-                {t("warehouse:picking.start_picking")}
-              </Button>
-            </span>
-          )}
-          <span title={executionHint}>
-            <Button
-              size="sm"
-              leftIcon={<Check size={14} />}
-              onClick={onExecute}
-              disabled={blocked}
-            >
-              {t(executeLabelKey)}
-            </Button>
-          </span>
-        </>
+        <ConfirmedActions
+          docType={docType}
+          blocked={blocked}
+          executionHint={executionHint}
+          canStartReceiving={canStartReceiving}
+          canStartPicking={canStartPicking}
+          onStartReceiving={onStartReceiving}
+          onStartPicking={onStartPicking}
+          onExecute={onExecute}
+          t={t}
+        />
       )}
       {canCancelInPlace &&
         (canManage ? (

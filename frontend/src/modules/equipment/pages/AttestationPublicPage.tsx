@@ -10,6 +10,7 @@
 
 import { useState, useEffect } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
+import { StaleRecordNotice } from "@/components/ui/QueryResult";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import i18next from "i18next";
@@ -281,7 +282,7 @@ export default function AttestationPublicPage() {
     return <LoadFailedCard error={error} onRetry={() => void refetch()} />;
   }
 
-  if (error || !displayResponse) {
+  if (!displayResponse) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4">
         <Card className="w-full max-w-md p-8 text-center">
@@ -324,6 +325,11 @@ export default function AttestationPublicPage() {
       {/* The phone keeps a narrow sheet; from `sm` the card gets the width a
           40-character serial needs to stay on one line (F-46). */}
       <Card className="w-full max-w-md p-8 sm:max-w-lg">
+        <StaleRecordNotice
+          className="mb-4"
+          error={error}
+          onRetry={() => void refetch()}
+        />
         {/* Header */}
         <PageTitle
           organization={displayResponse.organization_name}

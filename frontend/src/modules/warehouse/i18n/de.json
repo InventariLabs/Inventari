@@ -5,7 +5,7 @@
     "description": "Mit der Handykamera Ware annehmen, ausgeben, umlagern und zählen"
   },
   "subtitle": "Wareneingang, Versand, Umlagerungen & Register",
-  "searchPlaceholder": "Suche nach Nummer, Referenz, Partner…",
+  "searchPlaceholder": "Nummer, Referenz, Partner…",
   "filters": {
     "discrepancyCode": "Differenzcode",
     "allDiscrepancyCodes": "Alle Differenzcodes",
@@ -387,7 +387,8 @@
     "postNowFailed": "Beleg konnte nicht gebucht werden",
     "postConnectionLost": "Die Verbindung wurde unterbrochen, bevor der Server geantwortet hat. Ihre Liste bleibt erhalten: Drücken Sie die Schaltfläche erneut. Ist der erste Versuch durchgegangen, wird nicht doppelt gebucht.",
     "lineNeedsProduct": "Wählen Sie ein Produkt aus der Liste oder legen Sie diesen Namen als neues Produkt an",
-    "undoFailed": "Der Beleg konnte nicht rückgängig gemacht werden"
+    "undoFailed": "Der Beleg konnte nicht rückgängig gemacht werden",
+    "lineShort": "Zu wenig auf Lager"
   },
   "toast": {
     "created": "Dokument erstellt",
@@ -503,7 +504,7 @@
     "torchOn": "Lampe ein",
     "torchOff": "Lampe aus",
     "title": "Dokument scannen",
-    "placeholder": "Belegnummer oder gescannter Code…",
+    "placeholder": "Belegnummer oder Code…",
     "search": "Suchen",
     "emptyTitle": "Dokument suchen",
     "emptyHint": "Kamera antippen, um einen Barcode zu scannen, oder Dokumentnummer unten eintippen.",
@@ -511,10 +512,10 @@
     "noCameraHint": "Dieses Gerät hat keine Kamera oder der Kamerazugriff ist blockiert. Dokumentnummer unten eintippen, um es manuell zu suchen.",
     "notFound": "Code nicht erkannt",
     "notFoundDesc": "Dieser Code passt zu keinem Beleg, Produkt, Etikett oder Lagerort in dieser Organisation.",
-    "scanning": "Scannen …",
     "aimText": "Auf Dokument-Barcode oder QR-Code zielen",
     "toggleTorch": "Taschenlampe umschalten",
-    "numberHint": "Eine Belegnummer wie {{example}} oder ein beliebiger gedruckter Code — wir erkennen, worum es sich handelt."
+    "numberHint": "Eine Belegnummer wie {{example}} oder ein beliebiger gedruckter Code — wir erkennen, worum es sich handelt.",
+    "stopCamera": "Kamera ausschalten"
   },
   "detail": {
     "statusProgress": "Statusfortschritt",
@@ -645,6 +646,7 @@
     "summaryRemaining_other": "{{count}} Positionen benötigen noch Aufmerksamkeit. Abweichungen: {{exceptions}}.",
     "executionSummaryDetailed": "Positionen {{doneLines}}/{{totalLines}} · Menge {{doneUnits}}/{{plannedUnits}}",
     "executionSummaryDetailedPerUnit": "Positionen {{doneLines}}/{{totalLines}} · Menge {{progress}}",
+    "executionSummaryLines": "Positionen {{doneLines}}/{{totalLines}}",
     "backToList": "Zurück zur Liste",
     "plannedReceiving": "→ {{location}} · Wareneingangszone, später einlagern",
     "approvalCheckFailed": "Es konnte nicht geprüft werden, ob dieser Beleg eine Genehmigung braucht."
@@ -960,7 +962,7 @@
     "skipped_undo": "Überspringen rückgängig",
     "skipped_backorder": "Nachlieferung",
     "skipped_not_sent": "Nicht versendet",
-    "skipped_note": "Eine übersprungene Position wird nicht kommissioniert. Machen Sie das Überspringen rückgängig, um sie zu kommissionieren, oder legen Sie fest, was beim Abschluss des Belegs aus ihr wird: Nachlieferung erfasst sie mit dem Code Fehlmenge und legt einen Entwurf für die Nachlieferung an; Nicht versendet erfasst sie mit dem Code Sonstige und schließt die Differenz.",
+    "skipped_note": "Übersprungen heißt nicht kommissioniert. Überspringen aufheben oder wählen: „Nachlieferung“ legt sie als Entwurf an, „Nicht versendet“ schließt die Position.",
     "skipped_decide": "Beantworten Sie zuerst jede übersprungene Position: Überspringen rückgängig, Nachlieferung oder Nicht versendet.",
     "error": {
       "approval_required": "Dieses Dokument muss erst genehmigt werden, bevor die Kommissionierung starten kann. Die Anforderung setzt das Dokument zurück auf „wartet auf Genehmigung“, wo es bleibt, bis jemand genehmigt.",
@@ -1471,15 +1473,15 @@
     "skip_confirm_title": "Diese Zeile überspringen?",
     "skip_confirm_message": "{{product}} wird in dieser Sitzung nicht eingebucht. Das Überspringen lässt sich in der Liste rückgängig machen.",
     "summary": {
-      "title": "Wareneingang abgeschlossen",
+      "title": "Prüfen und Wareneingang buchen",
       "total": "{{received}} von {{expected}} {{unit}} erhalten",
       "backToDocument": "Abschließen und Bestand buchen",
       "bookingNote": "„{{action}}“ schließt den Beleg ab und bucht den Bestand. Wer diese Zusammenfassung anders verlässt, lässt den Beleg offen, wie angenommen.",
       "skippedUndo": "Überspringen rückgängig",
       "skippedBackorder": "Nachlieferung",
       "skippedNotComing": "Kommt nicht",
-      "skippedNote": "Eine übersprungene Position ist nicht angenommen. Machen Sie das Überspringen rückgängig, um sie anzunehmen, oder legen Sie fest, was beim Abschluss des Belegs daraus wird: Nachlieferung bucht sie als fehlend unter Fehlmenge und legt einen Nachlieferungsentwurf an; Kommt nicht bucht sie unter Sonstige und schließt die Differenz.",
-      "skippedNoteOrder": "Eine übersprungene Position ist nicht angenommen. Machen Sie das Überspringen rückgängig, um sie anzunehmen. Nachlieferung bucht sie als fehlend unter Fehlmenge, Kommt nicht unter Sonstige; keine von beiden legt einen Nachlieferungsentwurf an, und die Bestellung erwartet die Menge weiterhin.",
+      "skippedNote": "Übersprungen heißt nicht angenommen. Überspringen aufheben oder wählen: „Nachlieferung“ legt sie als Entwurf an, „Kommt nicht“ schließt die Position.",
+      "skippedNoteOrder": "Übersprungen heißt nicht angenommen. Überspringen aufheben oder angeben, ob die Ware noch kommt; die Bestellung erwartet sie weiterhin.",
       "skippedDecide": "Beantworten Sie zuerst jede übersprungene Position: Überspringen rückgängig, Nachlieferung oder Kommt nicht."
     },
     "error": {
@@ -1537,7 +1539,9 @@
     "nothingCountedTitle": "Nichts wurde empfangen. Eingang abschließen?",
     "nothingCountedMessage": "Es wird nichts eingebucht: Jede Position wird als Fehlmenge erfasst. Ware ohne Bestellung geht in eine Nachlieferung; eine bestellte Menge bleibt in ihrer Bestellung erwartet.",
     "complete": "Abschließen und Bestand buchen",
-    "leftOpen": "Pausiert — alles bisher Gescannte bleibt erhalten. Jeder kann fortsetzen oder das Dokument mit dem Gescannten abschließen."
+    "leftOpen": "Pausiert — alles bisher Gescannte bleibt erhalten. Jeder kann fortsetzen oder das Dokument mit dem Gescannten abschließen.",
+    "receivingOpen": "Der Wareneingang zu diesem Dokument läuft, erfasste Positionen: {{done}}/{{total}}. Das Gescannte bleibt erhalten – setzen Sie ihn fort.",
+    "pickingOpen": "Die Kommissionierung zu diesem Dokument läuft, kommissionierte Positionen: {{done}}/{{total}}. Das Gescannte bleibt erhalten – setzen Sie sie fort."
   },
   "newDocument": "Neues Dokument",
   "permissions": {
@@ -1782,7 +1786,7 @@
       "expectedAnon": "Lieferung zur Bestellung {{number}} annehmen",
       "ship": "Bestellung für {{subject}} ausliefern",
       "shipAnon": "Ware auf {{number}} ausgeben",
-      "transfer": "Ware auf {{number}} umlagern",
+      "transfer": "Ware umlagern (Beleg {{number}})",
       "produce": "{{subject}} × {{quantity}} herstellen",
       "approve": "{{number}} von {{subject}} genehmigen",
       "approveAnon": "{{number}} genehmigen",

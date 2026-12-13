@@ -271,6 +271,33 @@ describe("PartnerInlineCreate", () => {
       'Partner "New Supplier" created. Add their tax ID and address before issuing a document with an address.',
     );
   });
+
+  it.each([
+    ["a typed tax ID", { tax_id: "PL5260001246", is_consumer: false }],
+    ["a private person", { tax_id: null, is_consumer: true }],
+  ])("asks only for the address after %s", async (_name, saved) => {
+    const user = userEvent.setup();
+    mockMutate.mockImplementationOnce(
+      (_data: unknown, options: { onSuccess: (p: object) => void }) => {
+        options.onSuccess({ id: "new-1", name: "New Supplier", ...saved });
+      },
+    );
+    render(
+      <PartnerInlineCreate
+        initialName="New Supplier"
+        onCreated={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    await act(async () => {
+      await user.click(getActionButton());
+    });
+
+    expect(toastSuccess).toHaveBeenCalledWith(
+      'Partner "New Supplier" created. Add their address before issuing a document with an address.',
+    );
+  });
 });
 
 describe("PartnerInlineCreate (nested-form guard)", () => {

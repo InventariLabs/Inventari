@@ -60833,6 +60833,10 @@
             "type": "integer",
             "title": "Moved Line Count"
           },
+          "done_line_count": {
+            "type": "integer",
+            "title": "Done Line Count"
+          },
           "unit_progress": {
             "items": {
               "$ref": "#/components/schemas/DocumentUnitProgressSchema"
@@ -60875,6 +60879,7 @@
           "currency",
           "line_count",
           "moved_line_count",
+          "done_line_count",
           "unit_progress",
           "first_lines",
           "module_lines"
@@ -62784,6 +62789,11 @@
           "done": {
             "type": "string",
             "title": "Done"
+          },
+          "product_count": {
+            "type": "integer",
+            "title": "Product Count",
+            "default": 1
           }
         },
         "type": "object",
@@ -62793,7 +62803,7 @@
           "done"
         ],
         "title": "DocumentUnitProgressSchema",
-        "description": "What a document's lines in one unit planned and did, summed.\n\nKept per unit: 20 pcs and 12.5 kg are not 32.5 of anything."
+        "description": "What a document's lines in one unit planned and did, summed.\n\nKept per unit: 20 pcs and 12.5 kg are not 32.5 of anything. A sum is only\none product's own measure when the unit holds one product; ``product_count``\nsays whether the figure adds several together and the reader has to show\nfinished positions instead."
       },
       "DocumentUpdate": {
         "properties": {

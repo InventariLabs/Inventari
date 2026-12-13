@@ -21,6 +21,7 @@ import {
   useFormGuard,
   useModulePageHeader,
   useOrganizationTimezone,
+  StaleRecordNotice,
 } from "@/module-sdk";
 
 import type { AssetOption, Booking, CalendarBar } from "../api/rentals";
@@ -345,7 +346,7 @@ export default function PickupPage() {
   }
 
   if (booking.isPending || booking.isLoading) return <LoadingSpinner />;
-  if (booking.isError && !isNotFoundError(booking.error)) {
+  if (booking.isError && !isNotFoundError(booking.error) && !booking.data) {
     return (
       <QueryError
         error={booking.error}
@@ -383,6 +384,10 @@ export default function PickupPage() {
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
       <ReadOnlyNotice module="rentals" />
+      <StaleRecordNotice
+        error={booking.error}
+        onRetry={() => void booking.refetch()}
+      />
       {assets.isError || kits.isError || calendarFailed ? (
         <p
           role="alert"

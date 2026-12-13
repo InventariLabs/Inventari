@@ -5,7 +5,7 @@
     "description": "Aparatem telefonu przyjmuj, wydawaj, przenoś i licz towar"
   },
   "subtitle": "Przyjęcia, wydania, przesunięcia i rejestr",
-  "searchPlaceholder": "Szukaj po numerze, referencji, kontrahencie…",
+  "searchPlaceholder": "Numer, referencja, kontrahent…",
   "filters": {
     "discrepancyCode": "Kod różnicy",
     "allDiscrepancyCodes": "Wszystkie kody różnic",
@@ -435,7 +435,8 @@
     "postNowFailed": "Nie udało się zaksięgować dokumentu",
     "postConnectionLost": "Połączenie zerwało się, zanim serwer odpowiedział. Twoja lista została: naciśnij przycisk jeszcze raz. Jeśli pierwsze naciśnięcie jednak przeszło, dokument nie zaksięguje się drugi raz.",
     "lineNeedsProduct": "Wybierz produkt z listy albo dodaj tę nazwę jako nowy produkt",
-    "undoFailed": "Nie udało się cofnąć dokumentu"
+    "undoFailed": "Nie udało się cofnąć dokumentu",
+    "lineShort": "Za mało na stanie"
   },
   "toast": {
     "created": "Dokument utworzony",
@@ -567,7 +568,7 @@
     "torchOn": "Latarka wł.",
     "torchOff": "Latarka wył.",
     "title": "Skanuj dokument",
-    "placeholder": "Numer dokumentu lub zeskanowany kod…",
+    "placeholder": "Numer dokumentu lub kod…",
     "search": "Szukaj",
     "emptyTitle": "Znajdź dokument",
     "emptyHint": "Kliknij przycisk kamery, aby zeskanować kod, lub wpisz numer dokumentu poniżej.",
@@ -575,10 +576,10 @@
     "noCameraHint": "To urządzenie nie ma kamery lub dostęp do niej jest zablokowany. Wpisz numer dokumentu poniżej, aby wyszukać ręcznie.",
     "notFound": "Nie rozpoznano kodu",
     "notFoundDesc": "Ten kod nie pasuje do żadnego dokumentu, produktu, etykiety ani miejsca w tej organizacji.",
-    "scanning": "Skanowanie…",
     "aimText": "Skieruj aparat na kod kreskowy lub QR dokumentu",
     "toggleTorch": "Przełącz latarkę",
-    "numberHint": "Numer dokumentu, na przykład {{example}}, albo dowolny wydrukowany kod — rozpoznamy, co to jest."
+    "numberHint": "Numer dokumentu, na przykład {{example}}, albo dowolny wydrukowany kod — rozpoznamy, co to jest.",
+    "stopCamera": "Wyłącz kamerę"
   },
   "detail": {
     "statusProgress": "Postęp statusu",
@@ -721,6 +722,7 @@
     "summaryRemaining_other": "{{count}} pozycji nadal wymaga uwagi. Wyjątki: {{exceptions}}.",
     "executionSummaryDetailed": "Pozycje {{doneLines}}/{{totalLines}} · Ilość {{doneUnits}}/{{plannedUnits}}",
     "executionSummaryDetailedPerUnit": "Pozycje {{doneLines}}/{{totalLines}} · Ilość {{progress}}",
+    "executionSummaryLines": "Pozycje {{doneLines}}/{{totalLines}}",
     "backToList": "Wróć do listy",
     "plannedReceiving": "→ {{location}} · strefa przyjęć, rozłożenie później",
     "approvalCheckFailed": "Nie udało się sprawdzić, czy ten dokument wymaga akceptacji."
@@ -1052,7 +1054,7 @@
     "skipped_undo": "Cofnij pominięcie",
     "skipped_backorder": "Dostawa uzupełniająca",
     "skipped_not_sent": "Nie wysyłamy",
-    "skipped_note": "Pominięta pozycja nie jest skompletowana. Cofnij pominięcie, aby ją skompletować, albo zdecyduj, czym stanie się przy zakończeniu dokumentu: Dostawa uzupełniająca zapisuje ją z niedoborem pod kodem Brak ilości i tworzy dla niej szkic dostawy uzupełniającej; Nie wysyłamy zapisuje ją pod kodem Inne i zamyka różnicę.",
+    "skipped_note": "Pominięta pozycja nie jest skompletowana. Cofnij pominięcie albo wybierz: Dostawa uzupełniająca tworzy jej szkic, Nie wysyłamy ją zamyka.",
     "skipped_decide": "Najpierw odpowiedz na każdą pominiętą pozycję: Cofnij pominięcie, Dostawa uzupełniająca albo Nie wysyłamy.",
     "error": {
       "approval_required": "Ten dokument wymaga akceptacji, zanim rozpocznie się kompletacja. Prośba cofnie go do stanu oczekiwania na akceptację i zostanie w nim, dopóki ktoś jej nie udzieli.",
@@ -1595,15 +1597,15 @@
     "skip_confirm_title": "Pominąć tę linię?",
     "skip_confirm_message": "Produkt {{product}} nie zostanie przyjęty w tej sesji. Pominięcie można cofnąć z listy.",
     "summary": {
-      "title": "Przyjmowanie zakończone",
+      "title": "Sprawdź i zaksięguj przyjęcie",
       "total": "Przyjęto {{received}} z {{expected}} {{unit}}",
       "backToDocument": "Zakończ i zaksięguj stan",
       "bookingNote": "„{{action}}” kończy dokument i księguje stan. Wyjście z podsumowania w inny sposób zostawia dokument otwarty, z przyjętym towarem.",
       "skippedUndo": "Cofnij pominięcie",
       "skippedBackorder": "Dostawa uzupełniająca",
       "skippedNotComing": "Nie dojdzie",
-      "skippedNote": "Pominięta pozycja nie jest przyjęta. Cofnij pominięcie, aby ją przyjąć, albo zdecyduj, czym stanie się przy zakończeniu dokumentu: Dostawa uzupełniająca zapisuje ją jako brakującą pod kodem Brak ilości i tworzy dla niej szkic dostawy uzupełniającej; Nie dojdzie zapisuje ją pod kodem Inne i zamyka różnicę.",
-      "skippedNoteOrder": "Pominięta pozycja nie jest przyjęta. Cofnij pominięcie, aby ją przyjąć. Dostawa uzupełniająca zapisuje ją jako brakującą pod kodem Brak ilości, Nie dojdzie pod kodem Inne; żadna z tych odpowiedzi nie tworzy szkicu dostawy uzupełniającej, a ilość pozostaje oczekiwana w zamówieniu.",
+      "skippedNote": "Pominięta pozycja nie jest przyjęta. Cofnij pominięcie albo wybierz: Dostawa uzupełniająca tworzy jej szkic, Nie dojdzie ją zamyka.",
+      "skippedNoteOrder": "Pominięta pozycja nie jest przyjęta. Cofnij pominięcie albo zaznacz, czy jeszcze dojdzie; zamówienie i tak nadal na nią czeka.",
       "skippedDecide": "Najpierw odpowiedz na każdą pominiętą pozycję: Cofnij pominięcie, Dostawa uzupełniająca albo Nie dojdzie."
     },
     "error": {
@@ -1661,7 +1663,9 @@
     "nothingCountedTitle": "Nic nie przyjęto. Zakończyć przyjęcie?",
     "nothingCountedMessage": "Nic nie zostanie zaksięgowane: każda pozycja zostanie zapisana jako brak ilości. Towar bez zamówienia przejdzie do dostawy uzupełniającej, a ilość z zamówienia pozostanie w nim oczekiwana.",
     "complete": "Zakończ i zaksięguj stan",
-    "leftOpen": "Wstrzymano — wszystko, co zeskanowano, zostało zachowane. Każdy może to kontynuować albo zakończyć dokument z tym, co zeskanowano."
+    "leftOpen": "Wstrzymano — wszystko, co zeskanowano, zostało zachowane. Każdy może to kontynuować albo zakończyć dokument z tym, co zeskanowano.",
+    "receivingOpen": "Przyjęcie tego dokumentu jest w toku, przyjęte pozycje: {{done}}/{{total}}. Zeskanowane ilości są zachowane — kontynuuj przyjęcie.",
+    "pickingOpen": "Kompletacja tego dokumentu jest w toku, zebrane pozycje: {{done}}/{{total}}. Zeskanowane ilości są zachowane — kontynuuj kompletację."
   },
   "newDocument": "Nowy dokument",
   "permissions": {
@@ -1912,7 +1916,7 @@
       "expectedAnon": "Przyjmij dostawę do zamówienia {{number}}",
       "ship": "Wydaj zamówienie dla {{subject}}",
       "shipAnon": "Wydaj towar na {{number}}",
-      "transfer": "Przenieś towar na {{number}}",
+      "transfer": "Przenieś towar (dokument {{number}})",
       "produce": "Zrób {{subject}} × {{quantity}}",
       "approve": "Zaakceptuj {{number}} od {{subject}}",
       "approveAnon": "Zaakceptuj {{number}}",

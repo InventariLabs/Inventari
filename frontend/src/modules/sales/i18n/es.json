@@ -211,6 +211,8 @@
     "expiredHint": "Esta oferta era válida hasta el {{date}}. Indica una fecha nueva para confirmarla."
   },
   "detail": {
+    "notFound": "Pedido no encontrado",
+    "backToList": "Volver a los pedidos",
     "addLines": "Añadir líneas",
     "editHeader": "Editar datos",
     "confirm": "Confirmar",

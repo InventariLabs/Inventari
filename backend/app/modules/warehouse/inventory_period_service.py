@@ -8,7 +8,7 @@ from datetime import UTC, date, datetime
 from uuid import UUID
 
 from babel.dates import format_date
-from sqlalchemy import Date, cast, desc, func, select
+from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import AuditAction, AuditTargetType
@@ -17,6 +17,7 @@ from app.core.exceptions import ConflictRejectionError, PeriodClosedError
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_error_message
 
+from ._document_day import document_day_column, zone_name
 from ._types import PeriodData
 from .models import Document, DocumentStatus, InventoryPeriod
 
@@ -174,7 +175,8 @@ async def open_documents_in_period(
     unable to be confirmed, completed, edited or cancelled, so the screen
     that closes asks before it does.
     """
-    dated = func.coalesce(Document.scheduled_date, cast(Document.created_at, Date))
+    tz = await core_api.organizations.timezone_async(db, org_id)
+    dated = document_day_column(zone_name(tz))
     first = date(year, month, 1)
     after = date(year + (month == 12), month % 12 + 1, 1)
     where = (
