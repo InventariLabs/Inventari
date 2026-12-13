@@ -1135,6 +1135,17 @@ const dist = join(root, "dist");
  * catalogue as well, adding 0.3 KiB gz to every signed-in screen — products
  * 505.2 to 505.5 of the same 510 — with the App chunk unchanged and the
  * module's screens still lazy.
+ *
+ * Re-measured 2026-12-13 on the merge of the development line with the branch
+ * that offers label copies only for a count and caps them in words. The line
+ * alone measures login at 309.97 KiB gz against its 310, and the branch
+ * passes on its own base; merged they measure 310.01. It is copy, not an
+ * import: the sentence that states the most copies a sheet takes, in the core
+ * labels file of each language. That one phone budget moves a step of five, to
+ * 315, beside a fresh measurement (login 3642 ms, 303.6 KiB on the wire); the
+ * others stand under theirs (app first paint 383.4 of 385, launcher 403.3 of
+ * 405, start 517.0 of 530, receive 477.3 of 480, issue 479.3 of 480, history
+ * 487.4 of 500, products 506.1 of 510, initial 199.4 of 245).
  */
 const BUDGETS = {
   initial: 245,
