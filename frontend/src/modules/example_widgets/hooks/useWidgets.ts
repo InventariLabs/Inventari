@@ -1,5 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/module-sdk";
+import { useQuery } from "@tanstack/react-query";
+import { api, useAppMutation } from "@/module-sdk";
 import type {
   Widget,
   WidgetCreateInput,
@@ -20,39 +20,36 @@ export function useWidgets() {
 }
 
 export function useCreateWidget() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (data: WidgetCreateInput) => {
+  return useAppMutation<Widget, WidgetCreateInput>(
+    async (data) => {
       const response = await api.post<Widget>("/example-widgets", data);
       return response.data;
     },
-    onSuccess: () => {
+    (queryClient) => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
-  });
+  );
 }
 
 export function useUpdateWidget() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: WidgetUpdate }) => {
+  return useAppMutation<Widget, { id: string; data: WidgetUpdate }>(
+    async ({ id, data }) => {
       const response = await api.patch<Widget>(`/example-widgets/${id}`, data);
       return response.data;
     },
-    onSuccess: () => {
+    (queryClient) => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
-  });
+  );
 }
 
 export function useDeleteWidget() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (id: string) => {
+  return useAppMutation<void, string>(
+    async (id) => {
       await api.delete(`/example-widgets/${id}`);
     },
-    onSuccess: () => {
+    (queryClient) => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
-  });
+  );
 }
