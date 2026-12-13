@@ -101,7 +101,7 @@
     }
   },
   "config": {
-    "connectionsDescription": "Réservoir de connexions LLM partagé entre les modules. Associez-en une à chaque objectif ci-dessous.",
+    "connectionsDescription": "Connexions IA que tous les modules peuvent utiliser. Associez-en une à chaque objectif ci-dessous.",
     "addConnection": "Ajouter une connexion",
     "editConnection": "Modifier la connexion",
     "editConnectionNamed": "Modifier la connexion {{name}}",
@@ -112,7 +112,7 @@
     "cancel": "Annuler",
     "save": "Enregistrer",
     "saving": "Enregistrement…",
-    "formDescription": "Configurez un point de terminaison LLM. Le réservoir est partagé entre toutes les fonctionnalités IA.",
+    "formDescription": "Indiquez où fonctionne le modèle d'IA et comment le joindre. Toutes les fonctions IA peuvent utiliser cette connexion.",
     "fieldName": "Nom",
     "fieldNamePlaceholder": "ex. : Modèle principal",
     "fieldProvider": "Fournisseur",

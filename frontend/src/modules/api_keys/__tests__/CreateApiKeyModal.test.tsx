@@ -50,6 +50,24 @@ function renderModal(onSubmit = vi.fn(), onCancel = vi.fn()) {
 }
 
 describe("CreateApiKeyModal", () => {
+  it("keeps the title and a way to close outside what scrolls", async () => {
+    server.use(
+      http.get("/api/v1/api-keys/capabilities", () =>
+        HttpResponse.json(capabilities([])),
+      ),
+    );
+    const onCancel = vi.fn();
+    renderModal(vi.fn(), onCancel);
+    await screen.findByRole("checkbox", { name: /delete/i });
+
+    const title = screen.getByRole("heading", { name: "Generate New API Key" });
+    const close = screen.getByRole("button", { name: "Close" });
+    expect(title.closest(".overflow-y-auto")).toBeNull();
+    expect(close.closest(".overflow-y-auto")).toBeNull();
+    await userEvent.click(close);
+    expect(onCancel).toHaveBeenCalled();
+  });
+
   it("issues a printing key when asked for one", async () => {
     server.use(
       http.get("/api/v1/api-keys/capabilities", () =>
@@ -233,7 +251,7 @@ describe("CreateApiKeyModal", () => {
     renderModal();
 
     expect(
-      await screen.findByText(/could not be loaded, so no key can be issued/i),
+      await screen.findByText(/could not be loaded, so no key can be created/i),
     ).toBeInTheDocument();
     await userEvent.type(screen.getByRole("textbox"), "blind");
     expect(
@@ -246,7 +264,7 @@ describe("CreateApiKeyModal", () => {
       await screen.findByRole("combobox", { name: /what the key is for/i }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByText(/could not be loaded, so no key can be issued/i),
+      screen.queryByText(/could not be loaded, so no key can be created/i),
     ).not.toBeInTheDocument();
   });
 

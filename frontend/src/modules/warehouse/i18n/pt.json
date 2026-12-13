@@ -2,7 +2,7 @@
   "title": "Documentos",
   "launcher": {
     "title": "Armazém",
-    "description": "Com a câmera do celular ou um leitor, receba, expeça, mova e conte o estoque; os documentos numerados são gerados em segundo plano, com regras de armazenagem."
+    "description": "Com a câmera do celular, receba, expeça, mova e conte o estoque"
   },
   "subtitle": "Recebimento, expedição, transferências e registro",
   "searchPlaceholder": "Buscar por número, referência, parceiro…",
@@ -1642,7 +1642,7 @@
     "overReceiptTolerance": "Tolerância de recebimento excedente (%)",
     "overReceiptToleranceDescription": "Quanto um recebimento pode passar da quantidade esperada — ou do que resta numa linha do pedido — sem a permissão de receber acima da tolerância. 0 significa sem tolerância: todo excedente exige a permissão.",
     "overReceiptCeiling": "Teto de recebimento excedente (%)",
-    "overReceiptCeilingDescription": "Quanto acima da mesma quantidade ninguém pode receber, nem quem pode receber acima da tolerância. 0 significa sem limite. Um limite definido não pode ser inferior à tolerância.",
+    "overReceiptCeilingDescription": "Quanto acima da mesma quantidade ninguém pode receber, nem quem pode receber acima da tolerância. 0 significa nenhum excedente: ninguém pode receber acima da quantidade esperada. Deixar o campo vazio significa sem limite. Um limite definido não pode ser inferior à tolerância.",
     "scanSessionIdleMinutes": "Liberar uma sessão de escaneamento parada após (minutos)",
     "scanSessionIdleMinutesDescription": "Uma sessão de separação ou recebimento em que ninguém escaneia há esse tempo deixa de reter o documento: o que foi escaneado é mantido, e qualquer pessoa pode continuar ou concluir o documento.",
     "moduleTitle": "Configuração",
@@ -1899,6 +1899,10 @@
       "register": {
         "title": "Registro de documentos",
         "hint": "Um resumo de um período, com totais, em CSV"
+      },
+      "closedMonths": {
+        "title": "Meses fechados",
+        "hint": "Os meses cujos lançamentos ninguém mais altera"
       },
       "closeMonth": {
         "title": "Fechar mês",

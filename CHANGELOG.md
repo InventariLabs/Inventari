@@ -43,10 +43,25 @@ says what the release does rather than what changed since them.
   fits no single product says so and waits for you. Nothing is saved until you
   save the order.
 - For a module: `app.core.module_sdk` exports `require_any_permission`, for a
-  route that more than one grant opens.
+  route that more than one grant opens. A settings field may be `nullable`, so
+  an empty value is an answer of its own (the form saves null instead of
+  refusing the box), and `define_module(on_upgrade_async_hook=...)` runs a
+  per-organization settings migration without a `BaseModule` subclass.
 
 ### Fixed
 
+- Settings, API keys and webhooks: an audit log entry made with an API key
+  names the key by the name it was given, also after the key is revoked
+  (`meta_data.actor.key_name`; entries written earlier keep the prefix
+  alone); the webhook form offers events by their description, in one scroll
+  with the rest of the form, and can generate the signing secret; the new-key
+  form keeps its title and a close button in view; on a phone the button that
+  creates a key says so in words; the key texts speak of what you choose; an
+  empty webhooks page has one filled button; and the AI connections page no
+  longer speaks of a pool.
+- Receiving goods flags every missing field and the empty list in one press:
+  the supplier and the destination are marked together, and the sheet says it
+  has no lines, as issuing and moving goods already do.
 - Products: totals under the product list keep their grams and millilitres
   (5.17 kg, not 5.2 kg); the *Low* badge no longer pushes a quantity out of
   its column; the archived product's page names it; *Recently visited* says
@@ -123,6 +138,12 @@ says what the release does rather than what changed since them.
   fits a phone; "View item" on a finished batch opens the product's own page.
 - An empty approval queue's "Go to documents" opens the documents list instead
   of the history of movements, so the way out lands where its label says.
+- The over-receipt ceiling in the warehouse configuration now reads 0 the way
+  the tolerance does: no surplus at all, permission or not. It used to mean
+  the opposite — no ceiling, an unlimited surplus — so a person who typed 0 to
+  forbid over-receipt silently allowed any amount. An empty field now means no
+  ceiling, and a saved 0 is carried over as that empty value, so an
+  organization that never set a limit keeps receiving as before.
 - Opening a product from a recipe line whose last stock has been removed no
   longer claims it still sits somewhere: the sheet says nothing of it is on
   hand, and its link opens the list's used-up records instead of a search that
@@ -489,6 +510,19 @@ says what the release does rather than what changed since them.
   keeps listing every document that has left draft unless it was cancelled.
 - The demo's loan desk lends only equipment that had already arrived, so an
   asset's page dates its check-out and return on or after its arrival.
+- "Add to meal plan" offers only plans that have not ended, starts on the one
+  running today and writes the chosen plan's name in full; two unnamed plans
+  for the same days are numbered apart. The merge action for recipe tags
+  waits for a second tag, the empty colour circle is visible, and a colour
+  that could not be saved says so.
+- A logo file that is not a picture is refused by naming the accepted types.
+  When the list of modules cannot be read, the top bar and account menu stay
+  on screen and the message no longer speaks of workspaces.
+- Polish e-mails and notifications no longer address everyone as a man; the
+  Warehouse tile's description is shorter and shown whole; the stock
+  reconciliation is explained in everyday words; receiving on a phone lines
+  up the quantity box with its buttons; and a read-only account's History no
+  longer tells it to correct an entry or to close a month.
 
 ### Added
 

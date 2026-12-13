@@ -101,7 +101,7 @@
     }
   },
   "config": {
-    "connectionsDescription": "Pula połączeń LLM współdzielona między modułami. Przypisz jedno do każdego celu poniżej.",
+    "connectionsDescription": "Połączenia z AI, z których mogą korzystać wszystkie moduły. Przypisz jedno do każdego celu poniżej.",
     "addConnection": "Dodaj połączenie",
     "editConnection": "Edytuj połączenie",
     "editConnectionNamed": "Edytuj połączenie {{name}}",
@@ -112,7 +112,7 @@
     "cancel": "Anuluj",
     "save": "Zapisz",
     "saving": "Zapisywanie…",
-    "formDescription": "Skonfiguruj punkt końcowy LLM. Pula jest współdzielona między funkcjami AI.",
+    "formDescription": "Podaj, gdzie działa model AI i jak się z nim połączyć. Z tego połączenia mogą korzystać wszystkie funkcje AI.",
     "fieldName": "Nazwa",
     "fieldNamePlaceholder": "np. Główny model",
     "fieldProvider": "Dostawca",

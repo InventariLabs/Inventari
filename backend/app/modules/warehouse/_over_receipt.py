@@ -14,11 +14,12 @@ completion, the order guard and a positive correction — asks this same
 question.
 
 The permission is not a blank cheque. Past an optional hard ceiling the
-organization sets, nobody may receive at all; and the doors where a person
-states the number — the receive screen and the receiving session — ask the
-holder to confirm a surplus past the tolerance before it is written, naming
-the surplus and the line it lands on (``OverReceiptRefusedError`` carries
-the question, the door asks it).
+organization sets, nobody may receive at all; an empty ceiling means none,
+while 0 means no surplus at all — the same 0 the tolerance reads. And the
+doors where a person states the number — the receive screen and the receiving
+session — ask the holder to confirm a surplus past the tolerance before it is
+written, naming the surplus and the line it lands on
+(``OverReceiptRefusedError`` carries the question, the door asks it).
 
 Quantities travel in the unit the caller works in; a caller that weighs
 against an order line converts its own side to the stock unit first, the
@@ -54,8 +55,14 @@ if TYPE_CHECKING:
 TOLERANCE_SETTING_KEY = 'over_receipt_tolerance_percent'
 
 #: The setting past which nobody may receive, permission or not, in percent
-#: over the same basis the tolerance is measured against. 0 means no ceiling.
+#: over the same basis the tolerance is measured against. 0 means no surplus
+#: at all; an empty value means no ceiling. The shape that read 0 as "no
+#: ceiling" is older than version 2 — ``migrate_ceiling_setting`` translates
+#: a blob written then.
 CEILING_SETTING_KEY = 'over_receipt_ceiling_percent'
+
+#: The settings shape from which 0 in the ceiling means "no surplus at all".
+CEILING_ZERO_MEANS_NONE_SINCE = 2
 
 #: The reason code every surplus line carries. A short line names why with a
 #: code; a surplus line does the same, and the screens render the code's own
@@ -218,15 +225,21 @@ async def _order_label_async(
 async def assert_under_ceiling_async(
     db: AsyncSession, org_id: UUID, *, quantity: Decimal, basis: Decimal
 ) -> None:
-    """Refuse *quantity* past the organization's hard ceiling, for anyone."""
+    """Refuse *quantity* past the organization's hard ceiling, for anyone.
+
+    An empty ceiling means none. A stored value that is not a number reads
+    as 0 — no surplus at all — the safe side of a hard limit.
+    """
     raw = await core_api.settings.get_async(
-        db, org_id, 'warehouse', CEILING_SETTING_KEY, default=0
+        db, org_id, 'warehouse', CEILING_SETTING_KEY, default=None
     )
+    if raw is None:
+        return
     try:
         ceiling = Decimal(str(raw))
     except (InvalidOperation, TypeError, ValueError):
-        return
-    if ceiling <= 0 or quantity <= over_receipt_ceiling(basis, ceiling):
+        ceiling = Decimal('0')
+    if quantity <= over_receipt_ceiling(basis, ceiling):
         return
     lang = get_current_lang()
     raise ServiceRejectionError(
@@ -241,20 +254,40 @@ def check_tolerance_below_ceiling(settings: dict[str, object]) -> None:
     """Refuse a tolerance above a ceiling that is set.
 
     The ceiling stops everyone, so a tolerance past it could never apply;
-    saving it without a word would leave the setting looking in force. A
-    ceiling of 0 means none, and then any tolerance stands.
+    saving it without a word would leave the setting looking in force. An
+    empty ceiling means none, and then any tolerance stands; 0 is a ceiling
+    like any other, and the only tolerance it admits is 0.
     """
+    raw_ceiling = settings.get(CEILING_SETTING_KEY)
     try:
         tolerance = Decimal(str(settings.get(TOLERANCE_SETTING_KEY) or 0))
-        ceiling = Decimal(str(settings.get(CEILING_SETTING_KEY) or 0))
+        ceiling = None if raw_ceiling is None else Decimal(str(raw_ceiling))
     except InvalidOperation:
         return
-    if ceiling > 0 and tolerance > ceiling:
+    if ceiling is not None and tolerance > ceiling:
         raise ServiceRejectionError(
             'over_receipt_tolerance_above_ceiling',
             tolerance=format(tolerance.normalize(), 'f'),
             ceiling=format(ceiling.normalize(), 'f'),
         )
+
+
+def migrate_ceiling_setting(
+    _organization_id: UUID, from_version: int, settings: dict[str, object]
+) -> dict[str, object] | None:
+    """Read a saved ceiling of 0 as the no-ceiling it meant.
+
+    The settings shape that read 0 as "no ceiling" is older than version 2,
+    where 0 now means no surplus at all. An organization that never set a
+    limit keeps receiving as it did: its 0 becomes the empty ceiling, which
+    still means none. A blob already at version 2 keeps its 0 as written.
+    """
+    if from_version >= CEILING_ZERO_MEANS_NONE_SINCE:
+        return None
+    raw = settings.get(CEILING_SETTING_KEY)
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)) or raw != 0:
+        return None
+    return {**settings, CEILING_SETTING_KEY: None}
 
 
 def over_receipt_ceiling(basis: Decimal, tolerance_percent: Decimal) -> Decimal:

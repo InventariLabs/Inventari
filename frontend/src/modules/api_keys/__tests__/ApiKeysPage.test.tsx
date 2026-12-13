@@ -189,7 +189,7 @@ describe("ApiKeysPage", () => {
     renderPage();
 
     expect(
-      await screen.findByText(/travels in the X-API-Key header/),
+      await screen.findByText(/Send the key in the X-API-Key header/),
     ).toBeInTheDocument();
     expect(screen.getByText(/Deprecation header/)).toBeInTheDocument();
     expect(

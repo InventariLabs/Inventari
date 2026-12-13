@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { toast } from "sonner";
@@ -94,7 +94,9 @@ describe("MealPlanPickerModal", () => {
   it("shows a hint when no plans exist yet", () => {
     mocks.useMealPlans.mockReturnValue({ data: [] });
     renderModal();
-    expect(screen.getByText(/Create a meal plan first/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/no current or upcoming meal plan/),
+    ).toBeInTheDocument();
     // "New Plan" places the recipe at once, so the hint must not promise
     // that it can be added later.
     expect(screen.getByText(/added to the first meal/)).toBeInTheDocument();
@@ -394,5 +396,62 @@ describe("MealPlanPickerModal — it answers what it can before asking", () => {
     expect(
       screen.queryByTestId("meal-plan-picker-day"),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("MealPlanPickerModal — which plans it offers", () => {
+  const week = (id: string, start: string, end: string): MealPlanListItem => ({
+    ...plans[0],
+    id,
+    name: `Plan ${id}`,
+    start_date: start,
+    end_date: end,
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 7, 13, 12, 0));
+    mocks.useAddMealPlanEntry.mockReturnValue({ mutateAsync: vi.fn() });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("asks only for plans that have not ended", () => {
+    mocks.useMealPlans.mockReturnValue({ data: plans });
+    renderModal();
+
+    expect(mocks.useMealPlans).toHaveBeenCalledWith({
+      start_date: "2026-08-13",
+      limit: 100,
+    });
+  });
+
+  it("starts on the plan that covers today among several", () => {
+    mocks.useMealPlans.mockReturnValue({
+      data: [
+        week("next", "2026-08-18", "2026-08-24"),
+        week("now", "2026-08-11", "2026-08-17"),
+      ],
+    });
+    renderModal();
+
+    expect(
+      screen.getByTestId<HTMLSelectElement>("meal-plan-picker-plan").value,
+    ).toBe("now");
+    expect(
+      screen.getByTestId<HTMLSelectElement>("meal-plan-picker-day").value,
+    ).toBe("2026-08-13");
+  });
+
+  it("writes the chosen plan out in full under the list", () => {
+    mocks.useMealPlans.mockReturnValue({ data: plans });
+    renderModal();
+
+    expect(
+      screen.getByTestId("meal-plan-picker-plan"),
+    ).toHaveAccessibleDescription("Week 30 · 11–17 Aug 2026");
   });
 });

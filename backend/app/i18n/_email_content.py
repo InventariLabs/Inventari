@@ -149,7 +149,7 @@ PASSWORD_RESET_EMAIL_CONTENT: dict[Language, PasswordResetEmailContent] = {
         'action': 'Kliknij poniższy przycisk, aby ustawić nowe hasło:',
         'button': 'Zresetuj hasło',
         'footer': 'Jeśli przycisk nie działa, skopiuj i wklej ten link do przeglądarki:',
-        'expiry': 'Link jest ważny przez 30 minut. Jeśli nie prosiłeś o reset, możesz zignorować tę wiadomość.',
+        'expiry': 'Link jest ważny przez 30 minut. Jeśli to nie Ty prosisz o nowe hasło, możesz zignorować tę wiadomość.',
         'auto_gen': 'Wiadomość wygenerowana automatycznie przez system Inventari.',
     },
     'de': {
