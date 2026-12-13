@@ -190,10 +190,14 @@ export default function ScanPage() {
   }, [searchParams]);
 
   const openUnknownProduct = async (code: string) => {
+    // The sheet is a scanner child like every other: the camera stops while it
+    // is open, and each way out hands it back. The card stays up until the
+    // lookup answers, so the reader keeps the code in sight meanwhile.
+    await pauseCamera();
     // The form opens with the code alone when the lookup has nothing or
     // fails: an unknown code is still a product the reader may add.
-    setLookupFailure(null);
     const match = await lookupProductByBarcode(code).catch(() => null);
+    setLookupFailure(null);
     setUnknownProduct({
       code,
       initialData: match ? prefillFromLookup(match, code) : undefined,

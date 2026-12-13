@@ -280,17 +280,7 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
   });
 
   it("keeps the refusal of a typed code on the page instead of a toast, until the next code or a dismiss", async () => {
-    vi.mocked(labelsApi.scan).mockRejectedValueOnce(
-      new AxiosError("refused", "404", undefined, undefined, {
-        status: 404,
-        statusText: "",
-        data: {
-          detail: { code: "SCAN_UNRECOGNIZED", message: "Nothing matches" },
-        },
-        headers: {},
-        config: {} as never,
-      }),
-    );
+    scanRefusesUnrecognized();
     const user = userEvent.setup();
     renderPage();
 
@@ -329,8 +319,12 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
       screen.getByRole("button", { name: "search code" }),
     ).toBeInTheDocument();
 
+    const pauses = mocks.camera.pauseCamera.mock.calls.length;
     await user.click(add);
 
+    // The sheet owns the camera while it is open, as every other sheet here
+    // does; the scan's own pause is not the last one.
+    expect(mocks.camera.pauseCamera).toHaveBeenCalledTimes(pauses + 1);
     expect(
       await screen.findByRole("dialog", { name: "quick add" }),
     ).toBeInTheDocument();
