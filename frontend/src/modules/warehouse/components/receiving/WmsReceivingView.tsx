@@ -473,8 +473,15 @@ export default function WmsReceivingView({
   // that the stock is booked. The phone's automatic ending belongs to the
   // deliveries that never showed a summary.
   const [summaryShown, setSummaryShown] = useState(false);
+  // Once the phone's ending has posted the document, the delivery ends on that
+  // screen: a window widened afterwards must not bring back a summary whose
+  // button would complete the document again.
+  const [postedOnPhone, setPostedOnPhone] = useState(false);
   useEffect(() => {
-    if (state.phase !== "completed") setSummaryShown(false);
+    if (state.phase !== "completed") {
+      setSummaryShown(false);
+      setPostedOnPhone(false);
+    }
   }, [state.phase]);
 
   const sessionError =
@@ -711,11 +718,16 @@ export default function WmsReceivingView({
     !summaryShown &&
     !arrivedCompleted &&
     !state.lines.some((l) => l.status === "skipped");
-  if (state.phase === "completed" && state.session && phoneDone) {
+  if (
+    state.phase === "completed" &&
+    state.session &&
+    (phoneDone || postedOnPhone)
+  ) {
     return (
       <WmsReceivingPhoneDone
         documentId={documentId}
         lines={state.lines}
+        onPosted={() => setPostedOnPhone(true)}
         // The document is completed by this screen already; closing it
         // books nothing more.
         onClose={() => {

@@ -37,16 +37,29 @@ vi.mock("@/hooks/useScanCamera", () => ({
 const DOC = "doc-1";
 const BASE = `/api/v1/warehouse/documents/${DOC}/receiving`;
 
+/** Turns the phone into a wide window, telling whoever watches the query. */
+let widen: () => void = () => undefined;
+
 beforeEach(() => {
   // A phone: the session is worked one item at a time.
+  let phone = true;
+  const listeners = new Set<() => void>();
+  widen = () => {
+    phone = false;
+    listeners.forEach((listener) => listener());
+  };
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-    matches: query === "(max-width: 639px)",
+    get matches() {
+      return phone && query === "(max-width: 639px)";
+    },
     media: query,
     onchange: null,
     addListener: vi.fn(),
     removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
+    addEventListener: (_type: string, listener: () => void) =>
+      listeners.add(listener),
+    removeEventListener: (_type: string, listener: () => void) =>
+      listeners.delete(listener),
     dispatchEvent: vi.fn(),
   }));
 });
@@ -636,6 +649,16 @@ describe("WmsReceivingView on a phone", () => {
       await screen.findByRole("heading", { name: "Received 1 line" }),
     ).toBeInTheDocument();
     expect(shortReceived).toBe(true);
+
+    // The phone is turned, or the window widened: the document is completed,
+    // so no summary comes back offering to complete it.
+    act(() => widen());
+    expect(
+      screen.getByRole("heading", { name: "Received 1 line" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Complete and post stock" }),
+    ).not.toBeInTheDocument();
   });
 
   it("names the shelf by its code, and offers one when the plan is the whole warehouse", async () => {
