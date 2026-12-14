@@ -6,6 +6,7 @@ import { isInVirtualPlace } from "@/modules/shared/lib/storageUsage";
 import { isEquipmentRecord } from "@/modules/shared/lib/equipmentRecord";
 import type { Item, StorageLocationSummary } from "@/types";
 import { oneUnitOf } from "../../hooks/useAddOneUnit";
+import { removeTriggerWords } from "../../lib/removeAmount";
 
 interface ItemActionsSheetProps {
   item: Item;
@@ -84,7 +85,7 @@ export default function ItemActionsSheet({
                 onConsume(item.id);
               }}
             >
-              {t("items:actions.consume1unit", { amount: oneUnit })}
+              {removeTriggerWords(t, item).label}
             </Button>
             {!noAddedUnit && (
               <Button

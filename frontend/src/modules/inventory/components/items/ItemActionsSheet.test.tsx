@@ -42,6 +42,38 @@ describe("ItemActionsSheet", () => {
     ).toBeInTheDocument();
   });
 
+  // The remove sheet opens empty for a record counted in grams, so the menu
+  // entry that opens it names no amount; a piece still reads "Remove 1".
+  it("promises one unit only where the remove sheet opens on one", () => {
+    const { unmount } = render(
+      <ItemActionsSheet
+        item={
+          {
+            ...item,
+            quantity: "800",
+            uom_id: "uom-g",
+            uom: {
+              id: "uom-g",
+              name: "g",
+              symbol: "g",
+              category_name: "Weight",
+              rounding: "0.001000",
+            },
+          } as Item
+        }
+        {...baseProps()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Remove" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Remove 1/ })).toBeNull();
+    unmount();
+
+    render(<ItemActionsSheet item={item} {...baseProps()} />);
+    expect(
+      screen.getByRole("button", { name: "Remove 1" }),
+    ).toBeInTheDocument();
+  });
+
   it("keeps naming and acting on the tapped row when two share a name", async () => {
     const user = userEvent.setup();
     const first = {

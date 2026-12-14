@@ -129,6 +129,7 @@
     "addOneUnit": "Añadir {{amount}}",
     "consume": "Retirar",
     "consume1unitFor": "Retirar {{amount}} de {{name}}",
+    "consumeFor": "Retirar parte de {{name}}",
     "addOneUnitFor": "Añadir {{amount}} a {{name}}",
     "editFor": "Editar {{name}}",
     "deleteFor": "Eliminar {{name}}"

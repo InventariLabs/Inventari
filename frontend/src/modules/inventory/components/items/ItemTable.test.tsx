@@ -571,6 +571,34 @@ describe("ItemTable — symmetric quantity actions", () => {
     ).toBeEnabled();
   });
 
+  // Its remove sheet opens empty for a record counted in grams, so the
+  // button that opens it must not promise one gram.
+  it("names no amount on the remove button of a record counted in grams", () => {
+    render(
+      <ItemTable
+        {...baseProps}
+        items={[
+          makeItem("1", {
+            quantity: "800",
+            uom_id: "uom-g",
+            uom: {
+              id: "uom-g",
+              name: "g",
+              symbol: "g",
+              category_name: "Weight",
+              rounding: "0.001000",
+            },
+          }),
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Remove some of Item 1" }),
+    ).toBeEnabled();
+    expect(screen.queryByRole("button", { name: /Remove 1/ })).toBeNull();
+  });
+
   it("offers +1 beside the button that removes 1", async () => {
     const onAddOne = vi.fn();
     render(

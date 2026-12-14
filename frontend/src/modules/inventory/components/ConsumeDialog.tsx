@@ -12,9 +12,7 @@ import {
 } from "@/modules/inventory/constants/stockReasons";
 import type { Item } from "@/types";
 import { unitLabel } from "@/lib/i18nHelpers";
-
-/** The units so small that one of them is nobody's portion. */
-const SMALL_MEASURES = new Set(["mg", "g", "ml"]);
+import { asksForRemoveAmount } from "../lib/removeAmount";
 
 interface ConsumeDialogProps {
   open: boolean;
@@ -45,7 +43,7 @@ export function ConsumeDialog({
   const [quantity, setQuantity] = useState<number | "">(() => {
     const available = Number(item?.quantity);
     if (available > 0 && available < 1) return available;
-    return SMALL_MEASURES.has(item?.uom?.symbol ?? "") ? "" : 1;
+    return asksForRemoveAmount(item) ? "" : 1;
   });
   const [reason, setReason] = useState("USED");
   const [notes, setNotes] = useState("");

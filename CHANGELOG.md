@@ -83,7 +83,7 @@ says what the release does rather than what changed since them.
 - Adding a product in a place that offers no purchase price box says how to get
   one.
 - Removing stock counted in grams or millilitres asks for the amount instead of
-  offering 1.
+  offering 1, and the product list's remove button no longer reads "Remove 1 g".
 - Webhooks: a test sent to a webhook that was switched off automatically no
   longer raises its failure count, so the card and the notice give the same
   number.
