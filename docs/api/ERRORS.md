@@ -223,13 +223,17 @@ data the screen needs next to it (for example `RECEIPT_EXPIRY_REQUIRED`,
 `SURPLUS_NEEDS_CONFIRMATION`); they are not in the table.
 
 The table is generated from the catalogue by
-`backend/scripts/generate_error_codes.py` and checked by the test suite, so it
-cannot drift from the catalogue. A refusal that chooses its key at run time
-is listed with every key it can choose. The message shown is the English one;
-`{name}` marks a value filled in at request time. A code the global handler
-builds — `EDIT_CONFLICT`, for an edit made on a copy the record has moved past
-— is named in the generator's page builder beside the keys the raises
-contribute, so regenerating the page keeps it.
+`backend/scripts/generate_error_codes.py` and checked by the pre-commit hook and
+the test suite, so it cannot drift from the catalogue. Regenerate it with:
+
+`docker compose exec -T backend uv run python scripts/generate_error_codes.py > /tmp/ERRORS.md && mv /tmp/ERRORS.md docs/api/ERRORS.md`
+
+A refusal that chooses its key at run time is listed with every key it can
+choose. The message shown is the English one; `{name}` marks a value filled in
+at request time. A code the global handler builds — `EDIT_CONFLICT`, for an
+edit made on a copy the record has moved past — is named in the generator's
+page builder beside the keys the raises contribute, so regenerating the page
+keeps it.
 
 Two families keep the lowercase codes they answered before the catalogue
 existed, and the table lists them as they appear on the wire: the focus-mode

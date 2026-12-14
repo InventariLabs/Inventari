@@ -74,6 +74,18 @@ repos:
         types: [python]
         pass_filenames: false
 
+      # The refusal table in docs/api/ERRORS.md is generated from what the
+      # backend raises and what a module's English catalogue holds; a key
+      # added without regenerating the page leaves the drift test red only in
+      # the full suite, so check the page here and name the regeneration
+      # command when it is stale.
+      - id: error-codes-page
+        name: refusal-code page matches the catalogue
+        entry: scripts/pre-commit-stack.sh docker compose exec -T backend uv run python scripts/generate_error_codes.py --check
+        language: system
+        files: '^(backend/.*\.py|backend/app/modules/[^/]+/i18n/en\.json|docs/api/ERRORS\.md)$'
+        pass_filenames: false
+
   # Frontend: prettier + eslint (check-only)
   - repo: local
     hooks:
