@@ -25,6 +25,7 @@ from .document_register_service import (
 from .document_todo_service import (
     awaiting_approval_documents_async,
     backorder_drafts_async,
+    own_drafts_async,
     quarantine_holds_async,
     todo_documents_async,
 )
@@ -141,8 +142,9 @@ async def get_documents_todo(
 
     ``work_items`` is the same work as one list of tasks, joined by what the
     documents do not hold: deliveries ordered but not yet received, planned
-    production and counts that have fallen due, and the tasks added by hand.
-    Each carries its assignee and the one action that moves it on.
+    production and counts that have fallen due, the tasks added by hand and
+    the reader's own unfinished drafts, which only their author sees. Each
+    carries its assignee and the one action that moves it on.
     """
     page = work_limit or limit
     location_ids = (
@@ -185,6 +187,9 @@ async def get_documents_todo(
     backorders, backorders_total = await backorder_drafts_async(
         db, org_id, limit=max(limit, reach), location_ids=location_ids
     )
+    drafts, drafts_total = await own_drafts_async(
+        db, org_id, current_user.id, limit=max(limit, reach), location_ids=location_ids
+    )
     approvals, approvals_total = await awaiting_approval_documents_async(
         db,
         org_id,
@@ -210,8 +215,13 @@ async def get_documents_todo(
         stage_updates=stage_updates,
         backorders=backorders,
         approvals=approvals,
+        drafts=drafts,
         documents_total=(
-            inbound_total + outbound_total + backorders_total + approvals_total
+            inbound_total
+            + outbound_total
+            + backorders_total
+            + drafts_total
+            + approvals_total
         ),
         location_ids=location_ids,
         location_epochs=location_epochs,

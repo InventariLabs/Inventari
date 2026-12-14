@@ -150,6 +150,50 @@ function StockCoverBadge({ cover }: { cover: WorkItem["stock_cover"] }) {
   }
 }
 
+/** Whether the desktop's person picker belongs on this row. */
+function canChooseAssignee(
+  item: WorkItem,
+  canWrite: boolean,
+  canAssign: boolean,
+  done: boolean,
+  onTake: unknown,
+): boolean {
+  return canWrite && canAssign && !done && item.kind !== "draft" && !onTake;
+}
+
+/** The way out of a draft the reader started: asks the page to confirm it. */
+function DraftDiscard({
+  item,
+  sentence,
+  canWrite,
+  onDiscard,
+}: {
+  item: WorkItem;
+  sentence: string;
+  canWrite: boolean;
+  onDiscard?: (item: WorkItem) => void;
+}) {
+  const { t } = useTranslation("warehouse");
+  if (!canWrite || item.kind !== "draft" || !onDiscard) return null;
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className="hidden h-5 w-px shrink-0 bg-border sm:block"
+      />
+      <Button
+        variant="ghostDanger"
+        className="max-sm:w-full"
+        leftIcon={<Trash2 size={16} />}
+        aria-label={t("todo.discardDraftAria", { task: sentence })}
+        onClick={() => onDiscard(item)}
+      >
+        {t("todo.discardDraft")}
+      </Button>
+    </>
+  );
+}
+
 /**
  * One task: the sentence, when it is due, who it is for, and the one button
  * that moves it on. Everything on it is read from the server's task; the row
@@ -165,6 +209,7 @@ export function WorkItemRow({
   onAssign,
   onToggleDone,
   onDelete,
+  onDiscard,
   onStartCount,
   onPutAway,
   onReplenish,
@@ -183,6 +228,8 @@ export function WorkItemRow({
   onAssign: (item: WorkItem, assigneeId: string | null) => void;
   onToggleDone: (item: WorkItem, done: boolean) => void;
   onDelete: (item: WorkItem) => void;
+  /** Asks to discard a draft the reader started; the page confirms it. */
+  onDiscard?: (item: WorkItem) => void;
   /** Begins a due count, which has no screen of its own to open yet. */
   onStartCount: (item: WorkItem) => void;
   /** Puts away goods waiting in a receiving area, on the page itself. */
@@ -283,7 +330,7 @@ export function WorkItemRow({
             )}
           </div>
         </div>
-        {canWrite && canAssign && !done && !onTake && (
+        {canChooseAssignee(item, canWrite, canAssign, done, onTake) && (
           <NativeSelect
             aria-label={t("todo.assignTo", { task: sentence })}
             // As wide as the longest name it offers, so the holder reads whole.
@@ -319,6 +366,12 @@ export function WorkItemRow({
             {verb}
           </Button>
         )}
+        <DraftDiscard
+          item={item}
+          sentence={sentence}
+          canWrite={canWrite}
+          onDiscard={onDiscard}
+        />
         {isCustom && canWrite && (
           <Button
             variant="ghost"

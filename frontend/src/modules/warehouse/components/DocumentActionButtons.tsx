@@ -215,7 +215,7 @@ function DraftActions({
           {t("warehouse:actions.cancelDocument")}
         </Button>
       )}
-      {canManage && (
+      {canDeleteDraft && (
         <Button
           variant="ghostDanger"
           size="sm"

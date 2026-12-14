@@ -31,6 +31,8 @@ export function actionLabel(t: TranslateFn, item: WorkItem): string | null {
       return t("warehouse:todo.decisionReviewApproval");
     case "open_draft":
       return t("warehouse:todo.decisionOpenDraft");
+    case "continue_draft":
+      return t("warehouse:todo.continueDraft");
     case "count":
       return t("warehouse:todo.count");
     case "put_away":
@@ -63,6 +65,9 @@ export function workItemTarget(item: WorkItem): string {
       // approvals card raises the request; opening the session there would
       // read as a start the rule has not allowed.
       return `/warehouse/documents/${id}`;
+    case "continue_draft":
+      // The draft's own page opens its edit form, where the reader left it.
+      return `/warehouse/documents/${id}#edit`;
     case "pack":
       return `/warehouse/documents/${id}#pack`;
     case "receive_delivery":
@@ -133,6 +138,8 @@ function leadSentence(
       return item.origin_number
         ? t("warehouse:todo.task.backorder", { origin: item.origin_number })
         : t("warehouse:todo.task.backorderAnon", { number });
+    case "draft":
+      return t("warehouse:todo.task.draft", { number });
     case "count":
       return item.source_kind === "location"
         ? countLocationSentence(t, item, subject)
