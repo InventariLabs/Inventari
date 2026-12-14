@@ -220,23 +220,34 @@ describe("DocumentActionButtons cancel reaches every status the API cancels", ()
     expect(screen.queryByText("Cancel document")).not.toBeInTheDocument();
   });
 
-  it("tells a write-only account who can do it instead", () => {
-    grant("warehouse:read", "warehouse:write");
-    render(
-      <DocumentActionButtons
-        {...baseProps}
-        isDraft={false}
-        isConfirmed={true}
-        docStatus="CONFIRMED"
-      />,
-    );
-    const button = screen.getByRole("button", { name: "Cancel document" });
-    expect(button).toBeDisabled();
-    expect(button.parentElement).toHaveAttribute(
-      "title",
+  // A delivery holds the stock it will issue; a receipt holds none.
+  it.each([
+    [
+      "OUT",
       "Cancelling a confirmed document releases the stock it holds \u2014 ask someone who can manage documents.",
-    );
-  });
+    ],
+    [
+      "IN",
+      "Only someone who can manage documents can cancel a confirmed document \u2014 ask them.",
+    ],
+  ])(
+    "tells a write-only account who can cancel a confirmed %s instead",
+    (docType, sentence) => {
+      grant("warehouse:read", "warehouse:write");
+      render(
+        <DocumentActionButtons
+          {...baseProps}
+          docType={docType}
+          isDraft={false}
+          isConfirmed={true}
+          docStatus="CONFIRMED"
+        />,
+      );
+      const button = screen.getByRole("button", { name: "Cancel document" });
+      expect(button).toBeDisabled();
+      expect(button.parentElement).toHaveAttribute("title", sentence);
+    },
+  );
 
   it("says nothing about it to an account that cannot write either", () => {
     grant("warehouse:read");

@@ -66,14 +66,6 @@ describe("DocumentExtraCostsSection", () => {
     expect(screen.getByText(/12[.,]00/)).toBeInTheDocument();
   });
 
-  it("writes the document's currency in the amount box", () => {
-    renderWithProviders(<DocumentExtraCostsSection documentId="doc-1" />);
-
-    // The receipt's currency, not the organization's (PLN here).
-    const box = screen.getByLabelText("Amount").parentElement!;
-    expect(box).toHaveTextContent("$");
-  });
-
   it("sends the cost the way the form was filled in", async () => {
     const user = userEvent.setup();
     renderWithProviders(<DocumentExtraCostsSection documentId="doc-1" />);
@@ -141,6 +133,9 @@ describe("DocumentExtraCostsSection", () => {
     expect(screen.getByText("€10.00")).toBeInTheDocument();
     expect(screen.getByText("€12.00")).toBeInTheDocument();
     expect(screen.queryByText(/PLN/)).toBeNull();
+    expect(screen.getByLabelText("Amount").parentElement).toHaveTextContent(
+      "€",
+    );
   });
 
   it("adds nothing to a posted receipt that never carried a cost", () => {

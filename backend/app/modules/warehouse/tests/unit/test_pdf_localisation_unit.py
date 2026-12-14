@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from decimal import Decimal
 from uuid import UUID
 
 import pytest
@@ -14,7 +15,7 @@ from app.modules.warehouse.document_pdf_service import (
     build_pdf_context,
     build_pick_list_context,
 )
-from app.modules.warehouse.models import Document
+from app.modules.warehouse.models import Document, DocumentLine
 from app.services.pdf_utils import register_pdf_filters
 
 _LANGS = MAINTAINED_LANGUAGES
@@ -172,6 +173,45 @@ class TestStandardSheetPrintsInTheDocumentLanguage:
         shared = _words(doc_type, 'en') & _words(doc_type, lang)
 
         assert shared - carried - _GENUINE_COGNATES[lang] == set()
+
+
+@pytest.mark.unit
+class TestTheHeldQuantityIsPrinted:
+    """A receipt that kept part of a line aside says how much on paper."""
+
+    @pytest.mark.parametrize(
+        ('template', 'lang', 'words'),
+        [
+            ('standard.html', 'en', 'Quarantined: 6'),
+            ('standard.html', 'de', 'In Quarantäne: 6'),
+            ('pl_pz.html', 'pl', 'W kwarantannie: 6'),
+        ],
+    )
+    @pytest.mark.parametrize('held', ('6.000', '0.000'))
+    def test_only_a_line_with_goods_held_back_says_so(
+        self, template: str, lang: str, words: str, held: str
+    ) -> None:
+        doc = Document(
+            organization_id=UUID('00000000-0000-0000-0000-000000000001'),
+            type='IN',
+            number='DOC/2026/001',
+            status='COMPLETED',
+            lines=[
+                DocumentLine(
+                    line_number=1,
+                    name='Allspice',
+                    expected_quantity=Decimal('50'),
+                    done_quantity=Decimal('50'),
+                    held_quantity=Decimal(held),
+                )
+            ],
+        )
+
+        html = _svc.render_filesystem_template(
+            template, build_pdf_context(doc, None, lang=lang)
+        )
+
+        assert (words in html) is (held == '6.000')
 
 
 @pytest.mark.unit

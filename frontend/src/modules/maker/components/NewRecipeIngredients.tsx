@@ -9,6 +9,8 @@ import type { ProductOption } from "@/modules/maker/api/products";
 
 /** One ingredient of a recipe not saved yet: what, how much, in what unit. */
 export interface DraftIngredient {
+  /** What tells this row from another that lists the same product. */
+  key: string;
   product: ProductOption;
   qty: string;
   uomId: string;
@@ -54,7 +56,7 @@ export function NewRecipeIngredients({
     <div className="space-y-3">
       {rows.map((row, index) => (
         <IngredientRow
-          key={row.product.product_template_id}
+          key={row.key}
           row={row}
           index={index}
           error={errors[index]}
@@ -75,7 +77,10 @@ export function NewRecipeIngredients({
           setDuplicateId(null);
           // The unit starts empty: preset to the stock unit, a "400" meant
           // as grams is saved as 400 packs or kilograms.
-          onChange([...rows, { product, qty: "", uomId: "" }]);
+          onChange([
+            ...rows,
+            { key: crypto.randomUUID(), product, qty: "", uomId: "" },
+          ]);
         }}
       />
       {duplicate && (

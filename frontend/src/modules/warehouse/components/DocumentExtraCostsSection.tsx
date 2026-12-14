@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { useMoney } from "@/hooks/useMoney";
+import { useOrganizationCurrency } from "@/module-sdk";
 import { extractApiError } from "@/lib/errors";
 import { currencySymbol, typedDecimal } from "@/utils/formatters";
 import {
@@ -38,6 +39,7 @@ export function DocumentExtraCostsSection({
 }) {
   const { t, i18n } = useTranslation(["warehouse", "common"]);
   const money = useMoney();
+  const orgCurrency = useOrganizationCurrency();
   const { data } = useExtraCosts(documentId);
   const add = useAddExtraCost(documentId);
   const remove = useRemoveExtraCost(documentId);
@@ -133,7 +135,10 @@ export function DocumentExtraCostsSection({
             label={t("warehouse:extraCosts.amountLabel")}
             wrapperClassName="w-full sm:w-32"
             inputMode="decimal"
-            suffix={currencySymbol(data.currency, i18n.language)}
+            suffix={
+              currencySymbol(data.currency ?? orgCurrency, i18n.language) ||
+              undefined
+            }
             value={amount}
             onChange={(event) => setAmount(event.target.value)}
           />

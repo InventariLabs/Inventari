@@ -95,7 +95,7 @@
     "addPartner": "Add Partner"
   },
   "confirmDeactivateTitle": "Deactivate partner",
-  "confirmDeactivate": "Deactivate this partner? They will no longer appear in filters by default.",
+  "confirmDeactivate": "Deactivate “{{name}}”? This partner will no longer appear in filters by default.",
   "status": {
     "inactive": "Inactive"
   },

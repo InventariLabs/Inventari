@@ -225,6 +225,7 @@
     "cancel": "Anuluj",
     "cancelDocument": "Anuluj dokument",
     "cancelNeedsManager": "Anulowanie potwierdzonego dokumentu zwalnia zajęty przez niego stan — poproś kogoś, kto zarządza dokumentami.",
+    "cancelNeedsManagerNothingHeld": "Potwierdzony dokument może anulować tylko ktoś, kto zarządza dokumentami — poproś taką osobę.",
     "deleteNeedsManager": "Ten szkic może usunąć jego autor albo ktoś, kto zarządza dokumentami — poproś go, jeśli to pomyłka. Dopóki go nie zastosujesz, nie zmienia stanu.",
     "delete": "Usuń",
     "edit": "Edytuj",
@@ -827,6 +828,7 @@
     "layoutAuto": "Automatyczny (według kraju)",
     "layoutAutoRule": "Organizacje w Polsce drukują polski druk PZ, w pozostałych krajach drukuje się układ standardowy. Słowa i daty wynikają z języka wydruku.",
     "issuerEmpty": "NIP i adres organizacji są puste, więc wydruki wychodzą bez danych wystawcy. Uzupełnij je w Ustawieniach → Wystawca dokumentów.",
+    "issuerEmptyAskAdmin": "NIP i adres organizacji są puste, więc wydruki wychodzą bez danych wystawcy. Administrator może je uzupełnić w Ustawieniach → Wystawca dokumentów.",
     "issuerEmptyLink": "Otwórz ustawienia"
   },
   "periods": {
@@ -1194,6 +1196,7 @@
     "deleted": "Usunięto regułę rozmieszczenia",
     "empty_title": "Brak reguł rozmieszczania",
     "empty_description": "Jeszcze nic nie jest kierowane automatycznie. Dodaj regułę, a przyjęte towary będą same trafiać do właściwego miejsca — po produkcie, kategorii albo typie miejsca.",
+    "empty_description_readonly": "Jeszcze nic nie jest kierowane automatycznie.",
     "fields": {
       "product_template": "Produkt",
       "product_template_short": "Produkt",

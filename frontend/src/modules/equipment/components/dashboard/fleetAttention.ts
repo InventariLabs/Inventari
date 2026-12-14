@@ -23,10 +23,10 @@ function unitTitle(name: string, identifier: string | null) {
 }
 
 /**
- * The equipment overview's attention rows. Sources are taken most urgent
- * first and an asset is counted once, under the first reason it turns up
- * with: a late return, then an ending warranty, then a stay in service, and
- * a warranty already over last — a fact to know, not a thing to do today.
+ * The equipment overview's attention rows. An asset is counted once, under
+ * the first reason it turns up with: a late return, then an ending warranty,
+ * then a stay in service, then a warranty already over. The card orders the
+ * rows by severity, so a warranty already over reads above one about to end.
  */
 export function toFleetAttention(
   sources: FleetAttentionSources,
@@ -85,7 +85,7 @@ export function toFleetAttention(
   for (const w of sources.warrantyExpired) {
     add({
       id: w.item_id,
-      severity: "info",
+      severity: "expired",
       title: unitTitle(w.item_name, w.serial_number),
       reason: t("equipment:dashboard.attention.warranty_ended", {
         date: formatDate(w.warranty_until),

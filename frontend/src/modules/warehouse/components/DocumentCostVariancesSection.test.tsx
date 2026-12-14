@@ -85,6 +85,14 @@ describe("DocumentCostVariancesSection", () => {
     ).toBeTruthy();
   });
 
+  it("names the receipt's currency in the amount box", () => {
+    renderWithProviders(<DocumentCostVariancesSection documentId="doc-1" />);
+
+    expect(screen.getByLabelText(/^Amount/).parentElement).toHaveTextContent(
+      "$",
+    );
+  });
+
   it("sends the variance with the reason the form was given", async () => {
     const user = userEvent.setup();
     renderWithProviders(<DocumentCostVariancesSection documentId="doc-1" />);

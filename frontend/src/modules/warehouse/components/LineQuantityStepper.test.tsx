@@ -91,6 +91,17 @@ describe("LineQuantityStepper", () => {
     expect(alert.parentElement?.className).toContain("[&>[role=alert]]:w-0");
   });
 
+  it("keeps '+' beside a field that names no unit", () => {
+    render(
+      <LineQuantityStepper value={1} onChange={vi.fn()} label="Quantity" />,
+    );
+
+    // The field's box is as narrow as the field, not the row's free space.
+    const field = screen.getByRole("spinbutton", { name: "Quantity" });
+    expect(field.parentElement?.parentElement).toHaveClass("w-24");
+    expect(field.parentElement?.parentElement).not.toHaveClass("w-full");
+  });
+
   it("names the field and both buttons", () => {
     render(
       <LineQuantityStepper value={0} onChange={vi.fn()} label="Quantity" />,

@@ -390,9 +390,9 @@ async def _shortages_async(
             in_flight_by_template.get(rule.product_template_id, {}),
             layout,
         )
-        # The rule promises stock never falls below the safety stock, and
-        # the form says so in every language: the threshold the alert
-        # fires on is whichever of the two stands higher.
+        # The form promises an alert when available stock falls below the
+        # safety stock, so the threshold the alert fires on is whichever of
+        # the two levels stands higher.
         threshold = _threshold(rule)
         if total_available >= threshold:
             continue

@@ -17,8 +17,14 @@ import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { useCanManage } from "@/hooks/useCanWrite";
 import { useMoney } from "@/hooks/useMoney";
+import { useOrganizationCurrency } from "@/module-sdk";
 import { extractApiError } from "@/lib/errors";
-import { formatDate, todayIso, typedDecimal } from "@/utils/formatters";
+import {
+  currencySymbol,
+  formatDate,
+  todayIso,
+  typedDecimal,
+} from "@/utils/formatters";
 import {
   useAddCostVariance,
   useExtraCosts,
@@ -33,8 +39,9 @@ export function DocumentCostVariancesSection({
 }: {
   documentId: string;
 }) {
-  const { t } = useTranslation(["warehouse", "common"]);
+  const { t, i18n } = useTranslation(["warehouse", "common"]);
   const money = useMoney();
+  const orgCurrency = useOrganizationCurrency();
   const canManage = useCanManage("warehouse");
   const { data } = useExtraCosts(documentId);
   const add = useAddCostVariance(documentId);
@@ -151,6 +158,10 @@ export function DocumentCostVariancesSection({
             label={t("warehouse:extraCosts.amountLabel")}
             wrapperClassName="w-full sm:w-32"
             inputMode="decimal"
+            suffix={
+              currencySymbol(data.currency ?? orgCurrency, i18n.language) ||
+              undefined
+            }
             aria-required
             value={amount}
             onChange={(event) => setAmount(event.target.value)}

@@ -22,7 +22,7 @@ export function usePartnerToggleActive() {
     if (partner.is_active) {
       const ok = await confirm({
         title: t("confirmDeactivateTitle"),
-        message: t("confirmDeactivate"),
+        message: t("confirmDeactivate", { name: partner.name }),
         variant: "danger",
         confirmLabel: t("actions.deactivate"),
       });

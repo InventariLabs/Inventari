@@ -292,7 +292,11 @@ export default function PricelistPage() {
         <EmptyState
           icon={Store}
           title={t("pricelist.noSupplierTitle")}
-          description={t("pricelist.noSupplierDescription")}
+          description={t(
+            canWrite
+              ? "pricelist.noSupplierDescription"
+              : "pricelist.noSupplierDescriptionReadOnly",
+          )}
         />
       )}
 
