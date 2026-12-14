@@ -195,7 +195,7 @@ describe("ApprovalActions with PENDING approval", () => {
       { wrapper: createWrapper() },
     );
     fireEvent.click(screen.getByText("Reject"));
-    const input = await screen.findByPlaceholderText("Rejection reason");
+    const input = await screen.findByLabelText("Rejection reason");
     fireEvent.change(input, { target: { value: "Not ready" } });
     fireEvent.click(screen.getByText("Confirm Reject"));
     await waitFor(() => expect(receivedBody).not.toBeNull());
@@ -228,7 +228,7 @@ describe("ApprovalActions with PENDING approval", () => {
       { wrapper: createWrapper() },
     );
     fireEvent.click(screen.getByText("Reject"));
-    await screen.findByPlaceholderText("Rejection reason");
+    await screen.findByLabelText("Rejection reason");
     fireEvent.click(screen.getByText("Confirm Reject"));
     // Wait a tick for any pending mutation. Wrapped in act() so background
     // queries settling during the wait (e.g. useOrgMembers) stay act-scoped.
@@ -246,14 +246,12 @@ describe("ApprovalActions with PENDING approval", () => {
       { wrapper: createWrapper() },
     );
     fireEvent.click(screen.getByText("Reject"));
-    const input = await screen.findByPlaceholderText("Rejection reason");
+    const input = await screen.findByLabelText("Rejection reason");
     fireEvent.change(input, { target: { value: "draft" } });
     fireEvent.click(screen.getByText("Cancel"));
     // After cancel, the Reject button must be back, the input gone.
     expect(screen.getByText("Reject")).toBeInTheDocument();
-    expect(
-      screen.queryByPlaceholderText("Rejection reason"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Rejection reason")).not.toBeInTheDocument();
   });
 });
 

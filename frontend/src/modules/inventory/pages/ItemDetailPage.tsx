@@ -2,7 +2,7 @@ import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Archive } from "lucide-react";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { QueryError } from "@/components/ui/QueryResult";
+import { QueryError, StaleRecordNotice } from "@/components/ui/QueryResult";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { extractApiErrorCode, isNotFoundError } from "@/lib/errors";
 import { useLocationsById, useRecordVisit } from "@/module-sdk";
@@ -48,7 +48,7 @@ export default function ItemDetailPage() {
     },
   );
   const { setHeader } = useModulePageHeader();
-  const requestFailed = isError && !isNotFoundError(error);
+  const requestFailed = isError && !isNotFoundError(error) && !item;
   const isArchived = isError && extractApiErrorCode(error) === "ITEM_ARCHIVED";
   const { data: archived } = useArchivedItem(id ?? "", isArchived);
 
@@ -100,5 +100,14 @@ export default function ItemDetailPage() {
     );
   }
 
-  return <ItemDetailContent item={item} />;
+  return (
+    <>
+      <StaleRecordNotice
+        className="mb-4"
+        error={error}
+        onRetry={() => void refetch()}
+      />
+      <ItemDetailContent item={item} />
+    </>
+  );
 }

@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, screen, fireEvent } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { AxiosError } from "axios";
 import { createElement } from "react";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import { signInWith, signOut } from "@/test/auth";
@@ -94,31 +93,6 @@ afterEach(() => {
 });
 
 describe("WidgetsPage", () => {
-  it("shows the server's sentence when a create is refused", () => {
-    setupHooks([]);
-    const refusal = new AxiosError(
-      "Request failed",
-      "ERR_BAD_REQUEST",
-      undefined,
-      {},
-      {
-        status: 409,
-        data: {
-          detail: { code: "WIDGET_EXISTS", message: "Widget already exists." },
-        },
-      } as never,
-    );
-    vi.mocked(useCreateWidget).mockReturnValue({
-      mutate: vi.fn(),
-      isError: true,
-      error: refusal,
-    } as never);
-    renderPage();
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Widget already exists.",
-    );
-  });
-
   it("shows the same spinner as the rest of the app while loading", () => {
     setupHooks(undefined, { isLoading: true });
     renderPage();

@@ -10,7 +10,9 @@ Public entry points:
 
 from ._base import EventPayload, EventValidationError, TenantEventPayload
 from ._payloads import (
+    BatchCancelledPayload,
     BatchFinishedPayload,
+    BatchMovedPayload,
     BatchPortionAddedPayload,
     BatchStartedPayload,
     CategoryCreatedPayload,
@@ -36,6 +38,7 @@ from ._payloads import (
     PurchaseOrderCancelledPayload,
     PurchaseOrderCompletedPayload,
     PurchaseOrderConfirmedPayload,
+    PurchaseOrderReceivedShortPayload,
     ReceiptCreatedFromPOPayload,
     RecipeCreatedPayload,
     RecipeMealPlanGeneratedPayload,
@@ -65,7 +68,9 @@ from ._registry import (
 
 __all__ = [
     'EVENT_PAYLOAD_TYPES',
+    'BatchCancelledPayload',
     'BatchFinishedPayload',
+    'BatchMovedPayload',
     'BatchPortionAddedPayload',
     'BatchStartedPayload',
     'CategoryCreatedPayload',
@@ -93,6 +98,7 @@ __all__ = [
     'PurchaseOrderCancelledPayload',
     'PurchaseOrderCompletedPayload',
     'PurchaseOrderConfirmedPayload',
+    'PurchaseOrderReceivedShortPayload',
     'SalesOrderCancelledPayload',
     'SalesOrderConfirmedPayload',
     'ReceiptCreatedFromPOPayload',

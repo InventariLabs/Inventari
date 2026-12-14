@@ -141,6 +141,7 @@
     "overCap": {
       "title": "Counted much more than the system holds",
       "row": "{{name}} — counted {{counted}}, system {{system}}",
+      "more": "and {{total}} more",
       "confirmLabel": "Save counted numbers",
       "message_one": "One counted quantity is far above the system stock: {{rows}}. Save the counted number anyway?",
       "message_other": "{{count}} counted quantities are far above the system stock: {{rows}}. Save the counted numbers anyway?"

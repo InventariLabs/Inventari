@@ -79,3 +79,4 @@ rentals/module.py::_run_reminder_pass
 # in a session of its own, opened for the tenant the event names; nothing
 # shared with it is committed here.
 sales/_events.py::read_back_document
+sales/_events.py::source_reader_read

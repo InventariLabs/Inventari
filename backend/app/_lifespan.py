@@ -211,7 +211,7 @@ async def _initialize_modules(logger: Logger, event_bus) -> list[str]:
                         f'Failed to initialize module {module.metadata.name}: {exc}'
                     )
                     failed_modules.append(module.metadata.name)
-                    module_registry.mark_degraded(module.metadata.name)
+                    module_registry.mark_degraded(module.metadata.name, 'startup')
             await db.commit()
         except Exception:  # rolled back, then re-raised
             await db.rollback()
@@ -233,7 +233,7 @@ async def _initialize_modules(logger: Logger, event_bus) -> list[str]:
                     f'Failed to run ready hook for module {module.metadata.name}: {exc}'
                 )
                 failed_modules.append(module.metadata.name)
-                module_registry.mark_degraded(module.metadata.name)
+                module_registry.mark_degraded(module.metadata.name, 'ready')
     return failed_modules
 
 

@@ -325,6 +325,43 @@ class TestTheEndpoint:
             'records': 0,
         }
 
+    def test_a_record_created_at_zero_needs_nothing(
+        self, client, auth_headers, test_storage_location
+    ) -> None:
+        """Zero written through the API is a record of nothing on the shelf.
+
+        The row keeps its date and stays in the products list, which shows
+        the record; the attention numbers, and the list behind each one,
+        speak about stock and leave it out.
+        """
+        today = date.today()
+        created = client.post(
+            '/api/v1/items',
+            headers=auth_headers,
+            json={
+                'name': 'Emptied packet',
+                'location_id': str(test_storage_location.id),
+                'quantity': '0',
+                'expiry_date': (today + timedelta(days=1)).isoformat(),
+            },
+        )
+        assert created.status_code == 201, created.text
+
+        counts = client.get('/api/v1/items/attention-counts', headers=auth_headers)
+        listed = client.get('/api/v1/items', headers=auth_headers)
+        expiring = client.get(
+            '/api/v1/items', headers=auth_headers, params={'expiring_days': 7}
+        )
+
+        assert counts.json() == {
+            'expired': 0,
+            'expiring_soon': 0,
+            'low_stock': 0,
+            'records': 0,
+        }
+        assert [i['name'] for i in listed.json()['items']] == ['Emptied packet']
+        assert expiring.json()['items'] == []
+
     def test_the_rows_endpoint_walks_the_same_filter_as_the_heading(
         self, client, auth_headers, db_session, test_user, test_storage_location
     ) -> None:

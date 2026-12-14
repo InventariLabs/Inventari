@@ -50,6 +50,7 @@ from ._router_home_shelf import router as home_shelf_router
 from ._router_occupancy import router as occupancy_router
 from ._router_partner_settlement import router as partner_settlement_router
 from ._router_putaway import router as putaway_router
+from ._status_words import status_word
 from ._work_items_router import router as work_items_router
 from .cost_variance_router import router as cost_variance_router
 from .document_filters import (
@@ -205,9 +206,10 @@ async def duplicate_document(
 ) -> DocumentSchema:
     """Create a new DRAFT document as a copy of ``doc_id``.
 
-    Copies type, partner, locations, notes, external_reference, a scrap's or
-    a return's reason, and all lines (expected_quantity, template,
-    name/brand/barcode, uom, batch, serial, expiry, unit_price, tax_rate).
+    Copies type, partner, locations, notes, external_reference, the currency
+    the prices were written in, a scrap's or a return's reason, and all lines
+    (expected_quantity, template, name/brand/barcode, uom, batch, serial,
+    expiry, unit_price, tax_rate).
     The duplicate always starts in DRAFT with an identifier of its own — even
     if the source is COMPLETED or CANCELLED — and takes a number when it is
     confirmed. Done quantities are NOT copied. A copy of a return is a return
@@ -776,7 +778,9 @@ async def download_document_pdf(
     if not doc:
         raise NotFoundException('document', err_lang)
     if doc.status not in _PRINTABLE_STATUSES:
-        raise catalogue_refusal('document_pdf_requires_confirmed', status=doc.status)
+        raise catalogue_refusal(
+            'document_pdf_requires_confirmed', status=status_word(doc.status)
+        )
     profile = await services.get_or_create_profile(db, org_id)
     try:
         from .document_pdf_service import generate_pdf_async

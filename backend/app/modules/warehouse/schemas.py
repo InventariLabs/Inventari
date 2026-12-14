@@ -595,12 +595,17 @@ class DocumentListLineSchema(BaseModel):
 class DocumentUnitProgressSchema(BaseModel):
     """What a document's lines in one unit planned and did, summed.
 
-    Kept per unit: 20 pcs and 12.5 kg are not 32.5 of anything.
+    Kept per unit: 20 pcs and 12.5 kg are not 32.5 of anything. A sum is only
+    one product's own measure when the unit holds one product; ``product_count``
+    says whether the figure adds several together and the reader has to show
+    finished positions instead.
     """
 
     unit: str | None
     planned: Decimal
     done: Decimal
+    #: Distinct products among the lines measured in this unit.
+    product_count: int = 1
 
 
 class DocumentModuleLineSchema(BaseModel):
@@ -667,6 +672,10 @@ class DocumentListRowSchema(BaseModel):
     #: The lines a quantity was done on. A completed document's first lines
     #: are these first.
     moved_line_count: int
+    #: The lines finished: their done quantity reaches the planned one, with
+    #: no discrepancy code. The list shows this instead of a quantity sum when
+    #: several products share one unit.
+    done_line_count: int
     unit_progress: list[DocumentUnitProgressSchema]
     first_lines: list[DocumentListLineSchema]
     module_lines: list[DocumentModuleLineSchema]
@@ -873,6 +882,9 @@ class DocumentTargetSummaryDTO(BaseModel):
     total_value: Decimal | None = None
     currency: str | None = None
     lines_count: int = 0
+    #: What the first lines carry, in document order, so a card can say what
+    #: it is about.
+    line_names: list[str] = Field(default_factory=list)
     source_location_name: str | None = None
     target_location_name: str | None = None
     #: True when the document was submitted through the one-step action, whose

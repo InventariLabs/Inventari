@@ -1,9 +1,9 @@
 import { lazy } from "react";
 import {
   CalendarCheck,
-  Camera,
   Columns3,
   FileCheck,
+  FileScan,
   FileText,
   Gauge,
   History,
@@ -161,8 +161,10 @@ moduleRegistry.register({
       },
       {
         path: "/warehouse/scan",
-        icon: Camera,
+        // Not a camera: a one-module phone keeps the product scan beside it.
+        icon: FileScan,
         labelKey: "warehouse:navigation.scan",
+        mobileLabelKey: "warehouse:navigation.scanShort",
         order: 40,
         mobileOrder: 20,
         mobileBar: true,

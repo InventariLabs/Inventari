@@ -146,11 +146,11 @@ export function BasicInfoSection({
               variant="outline"
               size="icon"
               onClick={onShowAddLocation}
-              className="border-dashed shrink-0"
+              className="shrink-0"
               title={t("locations.addTitle", "Add Location")}
               aria-label={t("locations.addTitle", "Add Location")}
             >
-              <Plus size={18} />
+              <Plus size={16} />
             </Button>
           </div>
         </div>

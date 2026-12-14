@@ -6,9 +6,13 @@ import {
   Badge,
   Button,
   Card,
-  QueryResult,
+  LoadingSpinner,
+  QueryError,
   ReadOnlyNotice,
+  RecordNotFound,
+  StaleRecordNotice,
   formatDateTime,
+  isNotFoundError,
   useCanWrite,
   useModulePageHeader,
 } from "@/module-sdk";
@@ -31,7 +35,9 @@ import {
   PriceSource,
   ReserveLabel,
 } from "../components/OrderStateBadge";
+import { LinePromises, PromiseSheet } from "../components/Promises";
 import { SalesTabs } from "../components/SalesTabs";
+import { UrgentBadge } from "../components/Urgent";
 import {
   useConfirmOrder,
   useOrder,
@@ -47,18 +53,35 @@ type Dialog =
   | { kind: "addLines" }
   | { kind: "confirm" }
   | { kind: "line"; line: OrderLine }
+  | { kind: "promise"; line: OrderLine; quantity: number }
   | { kind: "end"; action: "cancel" | "close" | "refuse" };
 
 export default function OrderDetailPage() {
   const { id } = useParams();
+  const { t } = useTranslation("sales");
   const order = useOrder(id);
+  const retry = () => void order.refetch();
   return (
     <div className="flex flex-col gap-5">
       <SalesTabs />
       <ReadOnlyNotice module="sales" />
-      <QueryResult query={order}>
-        {(data) => <OrderBody order={data} />}
-      </QueryResult>
+      <StaleRecordNotice
+        error={order.data ? order.error : null}
+        onRetry={retry}
+      />
+      {order.data ? (
+        <OrderBody order={order.data} />
+      ) : order.isLoading ? (
+        <LoadingSpinner />
+      ) : order.isError && !isNotFoundError(order.error) ? (
+        <QueryError error={order.error} onRetry={retry} />
+      ) : (
+        <RecordNotFound
+          title={t("detail.notFound")}
+          backTo="/sales/orders"
+          backLabel={t("detail.backToList")}
+        />
+      )}
     </div>
   );
 }
@@ -143,6 +166,14 @@ function OrderBody({ order }: { order: Order }) {
       ) : null}
       {dialog?.kind === "confirm" ? (
         <ConfirmSheet order={order} onClose={() => setDialog(null)} />
+      ) : null}
+      {dialog?.kind === "promise" ? (
+        <PromiseSheet
+          order={order}
+          line={dialog.line}
+          quantity={dialog.quantity}
+          onClose={() => setDialog(null)}
+        />
       ) : null}
       {dialog?.kind === "line" ? (
         <LineSheet
@@ -237,6 +268,7 @@ function StateCard({ order }: { order: Order }) {
   return (
     <Card className="flex flex-wrap items-center gap-3 p-4">
       <OrderStateBadge state={order.shipping_state} late={order.late} />
+      {order.urgent ? <UrgentBadge /> : null}
       {order.status === "CONFIRMED" || order.status === "CLOSED" ? (
         <PaymentStateBadge state={order.money.payment_state} />
       ) : null}
@@ -368,6 +400,14 @@ function LinesCard({
                 ) : null}
               </span>
             ) : null}
+            <LinePromises
+              order={order}
+              line={line}
+              canWrite={canWrite}
+              onFind={(quantity) =>
+                onDialog({ kind: "promise", line, quantity })
+              }
+            />
           </li>
         ))}
       </ul>

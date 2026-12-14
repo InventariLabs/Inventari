@@ -45,6 +45,29 @@ export const invalidation = {
         query.queryKey[1] === "available" ||
         query.queryKey[3] === "availability",
     });
+    // A sales order and the Start screen count the same shelf and what is on
+    // its way, so a stock write changes their answers too. An order opened
+    // before a receipt or a run kept the quantities from before it for the
+    // global five-minute staleTime, and there is no refetch on focus to
+    // shorten that.
+    this.sales(queryClient);
+  },
+
+  /** Invalidate the sales module's answers: orders, the Start screen, the
+   * shelf and what is on its way to a line.
+   *
+   * The module keeps its key registry beside its hooks
+   * (`modules/sales/queryKeys.ts`), as the module guide asks, so Core cannot
+   * name its prefix from `queryKeys`; the guide fixes every key's first part
+   * as the module name, and this predicate follows that one root. An entry
+   * already invalidated is left alone: a document write also names a
+   * purchase order, and the second helper in the same chain must not cancel
+   * and restart a fetch the first one just started. */
+  sales(queryClient: QueryClient) {
+    queryClient.invalidateQueries({
+      predicate: (query) =>
+        query.queryKey[0] === "sales" && !query.state.isInvalidated,
+    });
   },
 
   /** Invalidate item-related caches, optionally scoped to storage or detail. */
@@ -233,6 +256,10 @@ export const invalidation = {
         queryKey: queryKeys.purchaseOrders.detail(poId),
       });
     }
+    // An order that is cancelled, moved or received short is what a sales
+    // line is promised from: the order and the Start screen read that change
+    // from this event.
+    this.sales(queryClient);
   },
 
   /** Invalidate equipment caches. */

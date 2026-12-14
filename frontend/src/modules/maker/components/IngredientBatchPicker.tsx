@@ -17,12 +17,13 @@ interface IngredientBatchPickerProps {
 /**
  * Which batch each ingredient is taken from, before the run closes.
  *
- * Each ingredient kept in batches shows the draw the run makes by default —
- * earliest best-before first — and offers every batch with stock free to
- * take; scanning a batch label (or typing its code) picks that batch for the
- * ingredient it belongs to. Ingredients kept without batches are named once,
- * with nothing to choose. A run none of whose ingredients is kept in batches
- * shows nothing here.
+ * Each ingredient kept in batches shows the draw the run makes by default in
+ * its own removal order — oldest stock first under FIFO, earliest best-before
+ * first under FEFO — and offers every batch with stock free to take; scanning
+ * a batch label (or typing its code) picks that batch for the ingredient it
+ * belongs to. Ingredients kept without batches are named once, with nothing
+ * to choose. A run none of whose ingredients is kept in batches shows
+ * nothing here.
  */
 export function IngredientBatchPicker({ choice }: IngredientBatchPickerProps) {
   const { t } = useTranslation("maker");
@@ -135,6 +136,10 @@ function IngredientBatchRow({
         )}`,
     )
     .join(", ");
+  const order =
+    plan.removal_strategy === "FEFO"
+      ? t("batches.defaultOrderFefo", { draw: defaultDraw || "—" })
+      : t("batches.defaultOrderFifo", { draw: defaultDraw || "—" });
   return (
     <NativeSelect
       label={t("batches.ingredientLabel", {
@@ -146,9 +151,7 @@ function IngredientBatchRow({
       error={short ? t("batches.chosenShort") : undefined}
       data-testid={`maker-batch-select-${plan.template_id}`}
     >
-      <option value="">
-        {t("batches.defaultOrder", { draw: defaultDraw || "—" })}
-      </option>
+      <option value="">{order}</option>
       {(plan.batches ?? []).map((batch) => (
         <option key={batch.lot_id} value={batch.lot_id}>
           {t("batches.option", {

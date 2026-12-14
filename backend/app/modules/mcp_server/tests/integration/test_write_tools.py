@@ -116,12 +116,16 @@ class TestCreateItem:
         assert changes['reason'] == 'mcp_create'
         assert changes['mcp_request_id']
 
-        call = next(
+        create_rows = [
             row
             for row in _audit_rows(db_session, mcp_org, record.id)
-            if (row.meta_data or {}).get('tool') == 'create_item'
-        )
+            if row.action == 'CREATE'
+        ]
+        assert len(create_rows) == 1, 'one create leaves one journal row'
+        call = create_rows[0]
         assert call.reason == 'mcp_create'
+        assert call.snapshot is not None
+        assert call.snapshot['storage_location_name'] == shelf.name
         meta = _meta(call)
         assert meta['actor'] == {
             'type': 'api_key',
@@ -408,7 +412,7 @@ class TestCorrectStock:
         call = next(
             row
             for row in _audit_rows(db_session, mcp_org, item.id)
-            if (row.meta_data or {}).get('tool') == 'correct_stock'
+            if row.action == 'QUANTITY_CHANGE'
         )
         assert call.reason == 'mcp_correction'
         meta = _meta(call)
@@ -418,6 +422,47 @@ class TestCorrectStock:
             'key_name': 'MCP test key',
         }
         assert meta['mcp_request_id'] == str(reference)
+
+    def test_a_correction_with_more_decimals_than_the_unit_keeps_reads_one_stored_quantity(
+        self,
+        mcp_tool,
+        db_session: Session,
+        mcp_org: Organization,
+        mcp_write_key: str,
+        item: Item,
+    ) -> None:
+        """One journal row, showing the number the record stores.
+
+        A quantity keeps three decimals. A correction sent with more is
+        stored rounded, and the journal reads that same number once — not
+        the argument beside the stored value on a second row.
+        """
+        result = mcp_tool(
+            mcp_write_key,
+            'correct_stock',
+            {
+                'item_id': str(item.id),
+                'quantity': '412.1234567',
+                'reason': 'Exact weight after the count',
+            },
+        )
+
+        payload = _structured(result)
+        db_session.expire_all()
+        stored = Decimal(str(_record(db_session, item.id).quantity))
+        assert stored == Decimal('412.123')
+        assert Decimal(str(payload['quantity'])) == stored
+
+        rows = [
+            row
+            for row in _audit_rows(db_session, mcp_org, item.id)
+            if row.action == 'QUANTITY_CHANGE'
+        ]
+        assert len(rows) == 1, 'one correction leaves one quantity row'
+        snapshot = rows[0].snapshot
+        assert snapshot is not None
+        assert Decimal(snapshot['before']['quantity']) == Decimal('5')
+        assert Decimal(snapshot['after']['quantity']) == stored
 
     def test_the_register_copy_is_absent_while_warehouse_is_off(
         self,
@@ -476,6 +521,22 @@ class TestCorrectStock:
         assert lines[0].item_id == item.id
         assert Decimal(str(lines[0].quantity)) == Decimal('-1')
         assert lines[0].notes == 'Counted four'
+
+        # The register copy's journal row is read by people: the call's
+        # machine key (``mcp:<uuid>``) stays on the document, where the page
+        # names it in words, and out of the row the reader sees.
+        entries = db_session.scalars(
+            select(AuditLog).where(
+                AuditLog.organization_id == mcp_org.id,
+                AuditLog.target_type == 'document',
+                AuditLog.target_id == document.id,
+            )
+        ).all()
+        assert len(entries) == 1
+        snapshot = entries[0].snapshot or {}
+        assert 'external_reference' not in snapshot
+        assert 'mcp:' not in str(snapshot)
+        assert str(payload['reference']) not in str(snapshot)
 
     def test_the_movement_names_the_register_document_as_its_reference(
         self,
@@ -697,7 +758,7 @@ class TestCorrectStock:
         call = next(
             row
             for row in _audit_rows(db_session, mcp_org, item.id)
-            if (row.meta_data or {}).get('tool') == 'correct_stock'
+            if row.action == 'QUANTITY_CHANGE' and row.reason == 'mcp_correction'
         )
         assert call.snapshot is not None
         assert Decimal(call.snapshot['before']['quantity']) == Decimal('7')

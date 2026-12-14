@@ -720,7 +720,7 @@
   },
   "batches": {
     "heading": "Ingredient batches",
-    "hint": "Each ingredient is taken from the batch that expires first unless you choose another. Scan a batch label to choose it.",
+    "hint": "Each ingredient is taken from a batch in its own removal order, unless you choose another. Scan a batch label to choose it.",
     "scanLabel": "Scan a batch label",
     "scanPlaceholder": "Batch code",
     "scanMiss": "No ingredient here has a batch {{code}} to take from.",
@@ -728,7 +728,8 @@
     "noBatch": "no batch",
     "ingredientLabel": "{{name}} — {{qty}}",
     "chosenShort": "This batch has less free than needed.",
-    "defaultOrder": "Earliest expiry first: {{draw}}",
+    "defaultOrderFifo": "Oldest received first: {{draw}}",
+    "defaultOrderFefo": "Earliest expiry first: {{draw}}",
     "option": "{{batch}} · expires {{date}} · {{qty}} free",
     "bestBeforeLabel": "Expiry date",
     "bestBeforeFromShelfLife_one": "Proposed from the product’s shelf life of {{count}} day.",

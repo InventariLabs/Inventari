@@ -1,7 +1,7 @@
 import { useHoldsAssignment } from "@/modules/equipment/hooks/useHoldsAssignment";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { User, RotateCcw, FileText, MapPin } from "lucide-react";
+import { User, FileText, MapPin, LogIn, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -97,7 +97,7 @@ export function AssignmentsTab({
           (offerCheckout && !active ? (
             <Button
               size="sm"
-              leftIcon={<User size={16} />}
+              leftIcon={<LogOut size={16} />}
               onClick={onCheckout}
             >
               {t("assignments.checkout")}
@@ -106,7 +106,7 @@ export function AssignmentsTab({
             <Button
               size="sm"
               variant="outline"
-              leftIcon={<RotateCcw size={16} />}
+              leftIcon={<LogIn size={16} />}
               onClick={() => onCheckin(active)}
             >
               {holdsIt
@@ -158,6 +158,12 @@ export function AssignmentsTab({
                           : {a.checkout_location_name}
                         </div>
                       )}
+                    {a.checkout_notes && (
+                      <div className="mt-1 text-xs text-on-secondary whitespace-pre-wrap break-words">
+                        {t("assignments.checkout_modal.notes")}:{" "}
+                        {a.checkout_notes}
+                      </div>
+                    )}
                     <div className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-on-muted">
                       <span>
                         {t("assignments.checked_out_at")}:{" "}
@@ -175,6 +181,13 @@ export function AssignmentsTab({
                         </span>
                       )}
                     </div>
+                    {/* Whole: it says what came back broken or missing, and
+                        a phone has no hover to read the rest of it. */}
+                    {a.checked_in_at && a.checkin_notes && (
+                      <p className="mt-1 whitespace-pre-line break-words text-xs text-on-secondary">
+                        {a.checkin_notes}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -197,14 +210,6 @@ export function AssignmentsTab({
                         `assignments.condition_${a.checkin_condition.toLowerCase()}`,
                       )}
                     </Badge>
-                  )}
-                  {a.checked_in_at && a.checkin_notes && (
-                    <span
-                      className="text-xs text-on-muted max-w-[120px] truncate"
-                      title={a.checkin_notes}
-                    >
-                      {a.checkin_notes}
-                    </span>
                   )}
                 </div>
                 {/* The document, on every row and under its own name. One control,

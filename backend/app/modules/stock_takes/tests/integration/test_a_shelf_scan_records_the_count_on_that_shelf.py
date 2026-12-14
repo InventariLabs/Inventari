@@ -214,6 +214,45 @@ class TestGoodsFoundOnAnotherShelf:
         assert expected.storage_location_id == shelf_one.id
         assert expected.quantity == Decimal('5')
 
+    def test_a_find_after_a_currency_change_keeps_the_stored_price(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        db_session: Session,
+        org: Organization,
+        rack: StorageLocation,
+        shelf_one: StorageLocation,
+        shelf_two: StorageLocation,
+        goods: ProductTemplate,
+    ) -> None:
+        """The row opened where the goods were found is the same goods.
+
+        Changing the organization's currency converts nothing, so a count's
+        twin on the shelf they stand on carries the amount and the currency
+        the expected record was written with, not the organization's new one.
+        """
+        record = post_on_shelf(
+            client,
+            headers,
+            goods,
+            shelf_one.id,
+            5,
+            purchase_price='8.90',
+            currency='USD',
+        )
+        org.currency = 'PLN'
+        db_session.commit()
+        count = _open_count(client, headers, rack)
+
+        response = _found_on(client, headers, count['id'], record['id'], shelf_two)
+
+        assert response.status_code == status.HTTP_201_CREATED, response.text
+        db_session.expire_all()
+        found = db_session.get(Item, UUID(response.json()['item_id']))
+        assert found is not None
+        assert found.currency == 'USD'
+        assert found.purchase_price == Decimal('8.90')
+
     def test_a_second_find_on_that_shelf_names_the_row_it_already_has(
         self,
         client: TestClient,

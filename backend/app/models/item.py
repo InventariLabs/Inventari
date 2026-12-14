@@ -42,6 +42,7 @@ if TYPE_CHECKING:
     from app.models.organization import Organization
     from app.models.partner import Partner
     from app.models.product_template import ProductTemplate
+    from app.models.stock_lot import StockLot
     from app.models.storage_location import StorageLocation
     from app.models.uom import Uom
     from app.modules.stock_takes.models import StockTakeItem
@@ -243,6 +244,10 @@ class Item(Base):
     barcode: Mapped[str | None] = mapped_column(String(50), index=True)
     serial_number: Mapped[str | None] = mapped_column(String(100), index=True)
 
+    # The fallback for a row written outside the create path. Products added
+    # through it name the organization's own day, because the server's UTC
+    # day is the wrong day around midnight for organizations east or west
+    # of Greenwich.
     added_date: Mapped[date] = mapped_column(Date, default=date.today)
     # expiry_date: justified 3-vertical exception (food/pharma/cosmetics, indexed
     # for FEFO rotation). See backend/AGENTS.md §4, "Permitted exceptions on Item".
@@ -366,6 +371,9 @@ class Item(Base):
         ForeignKey('stock_lots.id', ondelete='SET NULL'),
         nullable=True,
     )
+    #: Read-only, for showing the batch's name: the column above is what a
+    #: stock path writes.
+    lot: Mapped['StockLot | None'] = relationship(viewonly=True)
     owner_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('partners.id', ondelete='SET NULL'),
         nullable=True,

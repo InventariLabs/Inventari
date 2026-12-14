@@ -87,6 +87,20 @@ describe("ValuationCard", () => {
     });
   });
 
+  it("counts the years of useful life in the reader's grammar", async () => {
+    await withLanguage("pl", async () => {
+      server.use(
+        http.get("/api/v1/equipment/item-1/valuation", () =>
+          HttpResponse.json({ ...mockValuation, useful_life_years: 4 }),
+        ),
+      );
+
+      render(<ValuationCard itemId="item-1" />, { wrapper: createWrapper() });
+
+      expect(await screen.findByText("4 lata")).toBeInTheDocument();
+    });
+  });
+
   it("renders nothing when not depreciable", async () => {
     server.use(
       http.get("/api/v1/equipment/item-2/valuation", () =>

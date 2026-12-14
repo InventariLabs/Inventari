@@ -219,7 +219,7 @@ export function StorageMovePicker({
               onSelect={(id) => onPick(id)}
               canWrite={false}
               onMoveTo={() => undefined}
-              onOpenSettings={() => undefined}
+              onArchive={() => undefined}
               onDragMove={() => undefined}
               label={t("locations:move.targetsLabel")}
             />

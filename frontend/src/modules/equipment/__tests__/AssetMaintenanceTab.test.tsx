@@ -222,3 +222,48 @@ describe("maintenance total cost", () => {
     expect(screen.queryByTestId("maintenance-total-cost")).toBeNull();
   });
 });
+
+describe("correcting a maintenance entry", () => {
+  it("adds a cost learnt later to the entry a return opened", async () => {
+    let put: Record<string, unknown> | null = null;
+    const opened = {
+      ...maintenanceLog,
+      title: "Returned damaged",
+      cost: null,
+      performed_by: null,
+    };
+    server.use(
+      http.get("/api/v1/equipment/maintenance/item/:itemId", () =>
+        HttpResponse.json(onePage([opened])),
+      ),
+      http.put("/api/v1/equipment/maintenance/log-1", async ({ request }) => {
+        put = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({ ...opened, cost: "80.00" });
+      }),
+    );
+
+    render(<MaintenanceTab item={makeItem()} onAdd={vi.fn()} />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Edit Returned damaged" }),
+    );
+
+    expect(screen.getByDisplayValue("Returned damaged")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText("PLN")).toBeInTheDocument();
+    });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Cost" }), {
+      target: { value: "80" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+
+    await waitFor(() => expect(put).not.toBeNull());
+    expect(put).toMatchObject({
+      title: "Returned damaged",
+      maintenance_type: "REPAIR",
+      performed_at: "2026-08-01",
+      cost: 80,
+      currency: "PLN",
+      performed_by: null,
+    });
+  });
+});

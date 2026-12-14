@@ -4,7 +4,12 @@ from fastapi import APIRouter, Body, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_current_admin_user
-from app.core.contracts import AuditAction, AuditTargetType, UserContextDTO
+from app.core.contracts import (
+    AuditAction,
+    AuditTargetType,
+    SystemPermission,
+    UserContextDTO,
+)
 from app.core.db_utils import after_commit
 from app.core.deps import get_async_db, get_current_user_context, require_org
 from app.core.exceptions import (
@@ -119,7 +124,9 @@ def _effective_always_on() -> list[str]:
     return [name for name in ALWAYS_ON_MODULES if is_always_on(name)]
 
 
-def get_available_modules_list() -> list[ModuleInfo]:
+def get_available_modules_list(
+    *, include_degraded_parts: bool = False
+) -> list[ModuleInfo]:
     # Imported inside the function on purpose: the tracking file is read at
     # call time, and the tests that describe what the store shows replace
     # this function at its source.
@@ -199,6 +206,11 @@ def get_available_modules_list() -> list[ModuleInfo]:
                 safety_warnings=module_registry.get_safety_warnings(m.metadata.name),
                 requires_api_key=m.metadata.requires_api_key,
                 degraded=module_registry.is_degraded(m.metadata.name),
+                degraded_parts=(
+                    module_registry.get_degraded_parts(m.metadata.name)
+                    if include_degraded_parts
+                    else []
+                ),
                 frontend_state=_frontend_state_of(m.metadata.name, tracked),
                 **_signature_of(m.metadata.name, tracked),
             )
@@ -250,7 +262,11 @@ async def get_available_modules(
             await db.rollback()
             allowed_list = []
 
-    modules = get_available_modules_list()
+    modules = get_available_modules_list(
+        include_degraded_parts=current_user.has_permission(
+            SystemPermission.ADMIN_ACCESS
+        )
+    )
 
     # Filter premium modules that are not unlocked for this org
     if allowed_list is not None:

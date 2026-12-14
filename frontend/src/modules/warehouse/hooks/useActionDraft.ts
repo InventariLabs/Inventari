@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { apiErrorStatus, extractApiError } from "@/lib/errors";
+import {
+  apiErrorStatus,
+  extractApiError,
+  extractApiErrorCode,
+  extractApiErrorRows,
+} from "@/lib/errors";
 import { useModules } from "@/contexts/ModulesContext";
 import { useStoragesTree } from "@/hooks/queries/useStoragesTree";
 import { useOfferedLocations } from "@/module-sdk";
@@ -40,6 +45,31 @@ function defaultSource(
 function answerWasLost(error: unknown): boolean {
   const status = apiErrorStatus(error);
   return status === null || status === 502 || status === 503 || status === 504;
+}
+
+/**
+ * The draft lines a stock refusal is about, marked on their quantity: the
+ * server names a line by its stock record, else by its product.
+ */
+function shortLineErrors(
+  error: unknown,
+  lines: ReturnType<typeof useDocumentWorkspaceState>["lines"],
+): Record<string, string> {
+  if (!extractApiErrorCode(error)?.startsWith("DOCUMENT_INSUFFICIENT_STOCK")) {
+    return {};
+  }
+  const refused = extractApiErrorRows(error, "lines") ?? [];
+  const isRefused = (line: (typeof lines)[number]) =>
+    refused.some((row) =>
+      line.item_id
+        ? row.item_id === line.item_id
+        : row.product_template_id === line.product_template_id,
+    );
+  return Object.fromEntries(
+    lines
+      .filter(isRefused)
+      .map((line) => [`line.${line._key}.quantity`, "errors.lineShort"]),
+  );
 }
 
 /** Move focus to the first field the check refused, so the way to fix it is where the reader is. */
@@ -87,6 +117,7 @@ export function useActionDraft(initialType: DocumentType) {
   const picker = useDocumentPartnerOptions({ type: docType }, partnerId);
   const [attempted, setAttempted] = useState(false);
   const [postError, setPostError] = useState<string | null>(null);
+  const [shortLines, setShortLines] = useState<Record<string, string>>({});
   // "No lines" is a fact about the list, not a failed post: it holds only
   // while the list is empty, and goes the moment a line exists.
   const [noLinesAsked, setNoLinesAsked] = useState(false);
@@ -140,14 +171,34 @@ export function useActionDraft(initialType: DocumentType) {
   const entered = workspace.lines.filter(
     (line) => !!line.item_id || !!line.name.trim(),
   );
-  const errors = attempted
-    ? workspace.validateForm(picker.selectedPartnerOffered)
-    : {};
+  const errors: Record<string, string> = {
+    ...shortLines,
+    ...(attempted ? workspace.validateForm(picker.selectedPartnerOffered) : {}),
+  };
+
+  const source = workspace.requiresSource ? sourceLocationId : "";
+  const target = workspace.requiresTarget ? workspace.targetLocationId : "";
+  const data = {
+    ...workspace.toCreatePayload(),
+    partner_id: docType === "OUT" ? partnerId || undefined : undefined,
+    source_location_id: source || undefined,
+    target_location_id: target || undefined,
+  };
+  const body = JSON.stringify(data);
+  // A refusal answers what was sent. Once a line is removed or a place
+  // changed it would be read as an answer about the new draft.
+  const [shownFor, setShownFor] = useState(body);
+  if (shownFor !== body) {
+    setShownFor(body);
+    setPostError(null);
+    setShortLines({});
+  }
 
   const submit = (onPosted: (document: WarehouseDocument) => void) => {
     if (preparing.current) return;
     setAttempted(true);
     setPostError(null);
+    setShortLines({});
     setNoLinesAsked(entered.length === 0);
     if (entered.length === 0) return;
     const refused = workspace.validateForm(picker.selectedPartnerOffered);
@@ -155,20 +206,12 @@ export function useActionDraft(initialType: DocumentType) {
       focusFirstInvalid();
       return;
     }
-    const source = workspace.requiresSource ? sourceLocationId : "";
-    const target = workspace.requiresTarget ? workspace.targetLocationId : "";
-    const data = {
-      ...workspace.toCreatePayload(),
-      partner_id: docType === "OUT" ? partnerId || undefined : undefined,
-      source_location_id: source || undefined,
-      target_location_id: target || undefined,
-    };
-    const body = JSON.stringify(data);
     if (press.current?.body !== body) {
       press.current = { key: crypto.randomUUID(), body };
     }
     const key = press.current.key;
     const fail = (error: unknown) => {
+      setShortLines(shortLineErrors(error, workspace.lines));
       setPostError(
         answerWasLost(error)
           ? t("errors.postConnectionLost")

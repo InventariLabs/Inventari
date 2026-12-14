@@ -203,6 +203,7 @@ export function AssetDetailHeaderActions({
           else onChangeStatus(next);
         }}
         disabled={bulkEditPending}
+        handedOut={Boolean(activeAssignment)}
         heldByViewer={holdsIt}
       />
       <ConfirmDialog

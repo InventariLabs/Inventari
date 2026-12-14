@@ -14,6 +14,7 @@ export type {
 export type {
   MaintenanceLog,
   MaintenanceLogCreate,
+  MaintenanceLogUpdate,
 } from "./equipment_maintenance";
 
 export type {

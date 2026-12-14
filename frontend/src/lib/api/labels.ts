@@ -76,7 +76,10 @@ export const labelsApi = {
 
   /** Creates a record or adds to one, so it is sent through `writeOnce`. */
   assign: async (shortCode: string, data: LabelAssignRequest): Promise<Item> =>
-    writeOnce.post<Item>(`/labels/scan/${shortCode}/assign`, data),
+    writeOnce.post<Item>(
+      `/labels/scan/${encodeURIComponent(shortCode)}/assign`,
+      data,
+    ),
 
   unassign: async (shortCode: string): Promise<void> => {
     await api.post(`/labels/pool/${shortCode}/unassign`);

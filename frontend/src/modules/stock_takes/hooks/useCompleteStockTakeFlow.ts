@@ -146,18 +146,20 @@ export function useCompleteStockTakeFlow(
     // an abbreviation ends in a full stop ("pcs.", "szt."), and the message
     // adds one after the rows — "2 pcs.." — so the last row gives its dot up.
     // Presentation only: the unit dictionary the cards read stays as it is.
-    const namedRows = (rows: Record<string, unknown>[]) =>
-      rows
-        .slice(0, ROWS_SHOWN)
-        .map((row) =>
-          t("confirm.overCap.row", {
-            name: String(row.item_name ?? ""),
-            counted: figure(row.counted_quantity, row.item_id),
-            system: figure(row.system_quantity, row.item_id),
-          }),
-        )
-        .join("; ")
-        .replace(/\.$/, "");
+    // A list cut short says how much it left out: the sentence opens with the
+    // full count, and three names under "6 quantities" would read as all.
+    const namedRows = (rows: Record<string, unknown>[]) => {
+      const named = rows.slice(0, ROWS_SHOWN).map((row) =>
+        t("confirm.overCap.row", {
+          name: String(row.item_name ?? ""),
+          counted: figure(row.counted_quantity, row.item_id),
+          system: figure(row.system_quantity, row.item_id),
+        }),
+      );
+      const left = rows.length - named.length;
+      if (left > 0) named.push(t("confirm.overCap.more", { total: left }));
+      return named.join("; ").replace(/\.$/, "");
+    };
 
     const askAboutOverCap = async (rows: Record<string, unknown>[]) =>
       confirm({

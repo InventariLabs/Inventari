@@ -49,6 +49,12 @@ class ModuleInfo(BaseModel):
     is_configured: bool = True
     is_premium: bool = False
     degraded: bool = False
+    #: Which of the module's startup steps failed, for the people who can act
+    #: on it. The store withholds the list from everyone else: an ordinary
+    #: member gets the general "part of it is unavailable" sentence instead of
+    #: a technical step name they cannot do anything with. Empty when the
+    #: failure could not be named or the module is healthy.
+    degraded_parts: list[str] = []
     #: Whether this installation has screens for the module.
     #: 'present'    — it does (everything in the tree, and every complete install)
     #: 'headless'   — the module ships none and never claimed to

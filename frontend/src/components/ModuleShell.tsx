@@ -8,7 +8,9 @@ import {
   type ModuleNavItem,
 } from "@/lib/moduleRegistry";
 import { useModules } from "@/contexts/ModulesContext";
+import { holdsPermission } from "@/hooks/useHasPermission";
 import { useRoleCheck } from "@/hooks/useHasRole";
+import { useAuthStore } from "@/store/authStore";
 import { makeTDynamic } from "@/lib/i18nHelpers";
 import { isNopadRoute } from "@/lib/nopadRoutes";
 import { cn } from "@/lib/utils";
@@ -34,6 +36,7 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
   const [headerData, setHeaderData] = useState<PageHeaderData>({});
   const { enabledModules, focusModule } = useModules();
   const canSee = useRoleCheck();
+  const user = useAuthStore((s) => s.user);
   // A form holding unsaved work asks before the module tabs throw it away.
   // The back arrow is guarded inside PageHeader.
   const { guardClick, confirmDialogProps } = useNavLeaveGuard();
@@ -96,12 +99,15 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
     return applyNavOverrides(items, navOverrides)
       .filter((item) => canSee(item.roles))
       .filter(
+        (item) => !item.permission || holdsPermission(user, item.permission),
+      )
+      .filter(
         (item) =>
           !item.requiresModules ||
           item.requiresModules.some((name) => enabledModules.includes(name)),
       )
       .sort((a, b) => (a.order ?? 100) - (b.order ?? 100));
-  }, [moduleNav, mod, focusModule, navOverrides, canSee, enabledModules]);
+  }, [moduleNav, mod, focusModule, navOverrides, canSee, user, enabledModules]);
 
   const desktopItems = useMemo(
     () => sortedItems.filter((item) => item.showOnDesktop !== false),

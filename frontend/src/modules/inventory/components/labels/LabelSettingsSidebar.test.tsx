@@ -17,6 +17,23 @@ vi.mock("@/modules/shared/hooks/usePrintQueue", () => ({
   usePrintAgents: () => ({ data: [] }),
 }));
 
+// The unit catalogue's own step says whether a unit counts whole things. What
+// is under test here is the sidebar, so the lookup is answered from the
+// symbol: pcs counts whole, a measured unit does not.
+vi.mock("@/hooks/useUomPrecision", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useUomPrecisionBySymbol: (symbol: string | null | undefined) => {
+    const isInteger = symbol === "pcs" || symbol === "pack";
+    return {
+      stepString: isInteger ? "1" : "0.001",
+      step: isInteger ? 1 : 0.001,
+      min: isInteger ? 1 : 0.001,
+      isInteger,
+      decimalPlaces: isInteger ? 0 : 3,
+    };
+  },
+}));
+
 const settings = {
   width: 50,
   height: 24,
@@ -365,7 +382,11 @@ describe("what the sidebar writes back", () => {
 });
 
 describe("copies to match the product's quantity", () => {
-  const renderFor = (quantity: number, setPrintSettings = vi.fn()) =>
+  const renderFor = (
+    quantity: number,
+    setPrintSettings = vi.fn(),
+    unit = "pcs",
+  ) =>
     render(
       <LabelSettingsSidebar
         selectedLabels={[
@@ -373,7 +394,7 @@ describe("copies to match the product's quantity", () => {
             id: "l-1",
             short_code: "STM-0001",
             assigned_item_quantity: quantity,
-            assigned_item_unit: "pcs",
+            assigned_item_unit: unit,
           } as LabelPool,
         ]}
         printSettings={settings}
@@ -392,9 +413,22 @@ describe("copies to match the product's quantity", () => {
     });
   });
 
+  it("sets a count that fits the field", () => {
+    const setPrintSettings = vi.fn();
+    renderFor(12, setPrintSettings);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /set to product qty/i }),
+    );
+
+    expect(setPrintSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ copiesPerLabel: 12 }),
+    );
+  });
+
   it("asks for no more copies than the field takes", () => {
     const setPrintSettings = vi.fn();
-    renderFor(500, setPrintSettings);
+    renderFor(540, setPrintSettings);
 
     fireEvent.click(
       screen.getByRole("button", { name: /set to product qty/i }),
@@ -405,8 +439,24 @@ describe("copies to match the product's quantity", () => {
     );
   });
 
-  it("is not offered for a quantity that is not a count of things", () => {
-    renderFor(1.2);
+  it("says the field takes the maximum when the count is above it", () => {
+    renderFor(540);
+
+    expect(
+      screen.getByText(/at most 200 copies fit in the field/i),
+    ).toBeInTheDocument();
+  });
+
+  it("is not offered for a weight in kilograms", () => {
+    renderFor(1.2, vi.fn(), "kg");
+
+    expect(
+      screen.queryByRole("button", { name: /set to product qty/i }),
+    ).toBeNull();
+  });
+
+  it("is not offered for a weight in grams typed as a whole number", () => {
+    renderFor(750, vi.fn(), "g");
 
     expect(
       screen.queryByRole("button", { name: /set to product qty/i }),

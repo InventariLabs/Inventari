@@ -189,6 +189,27 @@ describe("PriceForAmountInput — what was paid, for how much", () => {
     expect(unitField()).toHaveValue("u-g");
   });
 
+  it("restates a saved amount in its own currency while the field names none", () => {
+    // A saved amount in a former currency wears no symbol (it is not the
+    // current one), but the rate it is restated to is still in it.
+    const { onChange } = renderInput({
+      currency: undefined,
+      rateCurrency: "EUR",
+      initialRate: "4",
+      uomId: "u-kg",
+    });
+
+    fireEvent.change(amountField(), { target: { value: "2" } });
+
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ rate: "2" }),
+    );
+    expect(screen.getByTestId("price-for-amount-rate")).toHaveTextContent(
+      "= €2.00 / kg",
+    );
+    expect(screen.getByText("for")).toBeInTheDocument();
+  });
+
   it("refuses an amount of nothing instead of dropping the price", () => {
     const { onChange } = renderInput();
 

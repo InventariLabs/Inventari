@@ -87,7 +87,7 @@ const CATEGORY_LABEL_KEY: Record<ModuleCategory, string> = {
  * Admin-only: lists all available modules with activate/deactivate controls.
  */
 export default function AppStore() {
-  const { t } = useTranslation(["common", "modules"]);
+  const { t, i18n } = useTranslation(["common", "modules"]);
   const { isModuleEnabled, refreshModules, hiddenModules = [] } = useModules();
   const {
     data: allAvailableModules = [],
@@ -262,7 +262,12 @@ export default function AppStore() {
     ),
   ];
 
-  const filteredModules = availableModules.filter((mod) => {
+  // In the order of the names as the tiles show them, which the server's
+  // order is not in any language but its own.
+  const byShownName = [...availableModules].sort((a, b) =>
+    moduleLabel(a).name.localeCompare(moduleLabel(b).name, i18n.language),
+  );
+  const filteredModules = byShownName.filter((mod) => {
     const isEnabled = isModuleEnabled(mod.name);
 
     // Text search: the translated label/description come first — that is what

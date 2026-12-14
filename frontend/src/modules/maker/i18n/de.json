@@ -720,7 +720,7 @@
   },
   "batches": {
     "heading": "Chargen der Zutaten",
-    "hint": "Jede Zutat wird aus der Charge mit dem frühesten Haltbarkeitsdatum genommen, außer Sie wählen eine andere. Scannen Sie ein Chargenetikett, um sie zu wählen.",
+    "hint": "Jede Zutat wird in ihrer eigenen Ausgabereihenfolge aus einer Charge genommen, außer Sie wählen eine andere. Scannen Sie ein Chargenetikett, um sie zu wählen.",
     "scanLabel": "Chargenetikett scannen",
     "scanPlaceholder": "Chargencode",
     "scanMiss": "Keine Zutat dieser Charge hat eine Charge {{code}}, aus der entnommen werden kann.",
@@ -728,7 +728,8 @@
     "noBatch": "ohne Charge",
     "ingredientLabel": "{{name}} — {{qty}}",
     "chosenShort": "Diese Charge hat weniger frei als benötigt.",
-    "defaultOrder": "Zuerst, was früher abläuft: {{draw}}",
+    "defaultOrderFifo": "Ältester Eingang zuerst: {{draw}}",
+    "defaultOrderFefo": "Zuerst, was früher abläuft: {{draw}}",
     "option": "{{batch}} · haltbar bis {{date}} · {{qty}} frei",
     "bestBeforeLabel": "Haltbar bis",
     "bestBeforeFromShelfLife_one": "Vorgeschlagen aus der Haltbarkeit des Produkts von {{count}} Tag.",

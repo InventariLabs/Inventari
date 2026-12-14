@@ -25,8 +25,32 @@ export type InvoiceRecord = components["schemas"]["InvoiceRecordOut"];
 export type InvoiceOutcome = components["schemas"]["InvoiceOutcomeIn"];
 export type OrderImportResult = components["schemas"]["OrderImportResult"];
 export type SalesSettings = components["schemas"]["SettingsOut"];
+export type Supply = components["schemas"]["SupplyOut"];
+export type SupplySource = components["schemas"]["SupplySourceOut"];
+export type LinePromise = components["schemas"]["PromiseOut"];
+export type PromiseChoice = components["schemas"]["PromiseInput-Input"];
+export type PromiseRequest = components["schemas"]["PromiseRequest"];
 export type OrderDraft = components["schemas"]["OrderDraft"];
 export type OrderDraftLine = components["schemas"]["OrderDraftLine"];
+
+export type SalesReport = components["schemas"]["SalesReportOut"];
+export type ReportProduct = components["schemas"]["ReportProduct"];
+export type ReportCustomer = components["schemas"]["ReportCustomer"];
+export type Held = components["schemas"]["HeldOut"];
+export type HeldLine = components["schemas"]["HeldLine"];
+export type SettlementCreate = components["schemas"]["PartnerSettlementCreate"];
+
+export interface ReportPeriod {
+  date_from: string;
+  date_to: string;
+}
+
+export interface HeldParams {
+  location_id?: string;
+  /** `<product id>:<figure>` for each product a count or a price was typed for. */
+  left?: string[];
+  price?: string[];
+}
 
 export interface OrderListParams {
   status?: string;
@@ -104,6 +128,42 @@ export const salesApi = {
   ): Promise<Order> =>
     (
       await api.delete<Order>(`/sales/orders/${id}/lines/${lineId}`, {
+        params: { version },
+      })
+    ).data,
+
+  supply: async (
+    productId: string,
+    dispatchLocationId?: string | null,
+  ): Promise<Supply> =>
+    (
+      await api.get<Supply>("/sales/supply", {
+        params: {
+          product_template_id: productId,
+          dispatch_location_id: dispatchLocationId ?? undefined,
+        },
+      })
+    ).data,
+
+  addPromise: async (
+    id: string,
+    lineId: string,
+    data: PromiseRequest,
+  ): Promise<Order> =>
+    (
+      await api.post<Order>(
+        `/sales/orders/${id}/lines/${lineId}/promises`,
+        data,
+      )
+    ).data,
+
+  removePromise: async (
+    id: string,
+    promiseId: string,
+    version?: number,
+  ): Promise<Order> =>
+    (
+      await api.delete<Order>(`/sales/orders/${id}/promises/${promiseId}`, {
         params: { version },
       })
     ).data,
@@ -208,6 +268,33 @@ export const salesApi = {
 
   removePriceRow: async (id: string, rowId: string): Promise<void> => {
     await api.delete(`/sales/price-lists/${id}/rows/${rowId}`);
+  },
+
+  report: async (period: ReportPeriod): Promise<SalesReport> =>
+    (await api.get<SalesReport>("/sales/report", { params: period })).data,
+
+  reportCsv: async (period: ReportPeriod): Promise<Blob> =>
+    (
+      await api.get<Blob>("/sales/report.csv", {
+        params: period,
+        responseType: "blob",
+      })
+    ).data,
+
+  held: async (partnerId: string, params: HeldParams): Promise<Held> =>
+    (
+      await api.get<Held>(`/sales/partners/${partnerId}/held`, {
+        params,
+        // `left=a&left=b`, the way the server reads a repeated parameter.
+        paramsSerializer: { indexes: null },
+      })
+    ).data,
+
+  /** The warehouse's own door; with sales on it writes the order and its WZ. */
+  settle: async (data: SettlementCreate, press: string): Promise<void> => {
+    await api.post("/warehouse/partner-settlements", data, {
+      headers: { "Idempotency-Key": press },
+    });
   },
 
   terms: async (partnerId: string): Promise<Terms | null> =>

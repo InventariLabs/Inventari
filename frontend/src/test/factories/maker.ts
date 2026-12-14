@@ -102,6 +102,7 @@ export function ingredientBatchPlan(
     template_name: "Ingredient",
     uom_symbol: "kg",
     needed: "1",
+    removal_strategy: "FIFO",
     plan: [],
     batches: [],
     ...overrides,

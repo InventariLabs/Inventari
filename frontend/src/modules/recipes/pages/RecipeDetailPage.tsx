@@ -28,7 +28,7 @@ import { RecipeCookingFlow } from "../components/RecipeCookingFlow";
 import { RecipePrintView } from "../components/RecipePrintView";
 import { Card } from "@/components/ui/Card";
 import { isNotFoundError } from "@/lib/errors";
-import { QueryError } from "@/components/ui/QueryResult";
+import { QueryError, StaleRecordNotice } from "@/components/ui/QueryResult";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { webLinkOrNull } from "@/lib/utils";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
@@ -244,7 +244,7 @@ export default function RecipeDetailPage() {
   // answers: the first one is worth retrying, the second one never is. The
   // error branch takes everything except a 404, and the not-found branch below
   // answers for the recipe that is gone.
-  if (recipeQuery.isError && !isNotFoundError(recipeQuery.error)) {
+  if (recipeQuery.isError && !isNotFoundError(recipeQuery.error) && !recipe) {
     return (
       <QueryError
         error={recipeQuery.error}
@@ -271,6 +271,10 @@ export default function RecipeDetailPage() {
           no spacing with it. */}
       <div className="flex flex-col gap-6 pb-28 print:hidden animate-in fade-in duration-300 motion-reduce:animate-none">
         <ReadOnlyNotice module="recipes" />
+        <StaleRecordNotice
+          error={recipeQuery.error}
+          onRetry={() => void recipeQuery.refetch()}
+        />
         {/* Hero image card */}
         <RecipeHeroCard
           canWrite={canWrite}

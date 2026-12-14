@@ -263,6 +263,22 @@ describe("auditChanges value dictionaries", () => {
     });
   });
 
+  it("reads an adjustment's type as the word the register uses", () => {
+    const changes = auditChanges(
+      { number: "ADJ/2026/003", type: "ADJUSTMENT" },
+      "CREATE",
+      undefined,
+      screenT,
+    );
+
+    expect(changes).toContainEqual({
+      path: "type",
+      from: null,
+      to: plCommon.settings.audit.values.ADJUSTMENT,
+    });
+    expect(JSON.stringify(changes)).not.toContain("ADJUSTMENT");
+  });
+
   it("names the person a task was given to, not their id", () => {
     const changes = auditChanges(
       {
@@ -1947,6 +1963,44 @@ describe("the journal reads coded values in words", () => {
     );
 
     expect(change.to).toBe(plCommon.settings.audit.fieldDefinitions.reordered);
+  });
+});
+
+describe("auditChanges equipment records", () => {
+  const screenT = namespacedT({
+    common: plCommon,
+    equipment: plEquipment,
+    modules: plModules,
+  });
+
+  it("names a category's module instead of its tag", () => {
+    const changes = auditChanges(
+      {
+        name: "Wiertarki",
+        context_tag: "equipment",
+        field_definitions: [],
+      },
+      "CREATE",
+      undefined,
+      screenT,
+    );
+
+    // An empty list of fields is not a line of its own.
+    expect(changes).toEqual([
+      {
+        path: "context_tag",
+        from: null,
+        to: plModules.modules.equipment.name,
+      },
+    ]);
+  });
+
+  it("calls an asset's notes what the asset form calls them", () => {
+    expect(auditFieldLabel("meta_data.equipment.notes", screenT)).toMatch(
+      / › Uwagi$/,
+    );
+    // Other records keep the journal's own word.
+    expect(auditFieldLabel("notes", catalogueT(plCommon))).toBe("Notatki");
   });
 });
 

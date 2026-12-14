@@ -160,7 +160,11 @@ const SimpleSelect = React.forwardRef<HTMLButtonElement, SimpleSelectProps>(
             className,
           )}
         >
-          <SelectPrimitive.Value placeholder={placeholderText} />
+          {/* A button centres its text, and a long value wrapped out of the
+              control: one line, from the left. */}
+          <span className="min-w-0 flex-1 truncate text-left">
+            <SelectPrimitive.Value placeholder={placeholderText} />
+          </span>
           {error && (
             <span className="text-xs text-red-600 font-medium">{error}</span>
           )}

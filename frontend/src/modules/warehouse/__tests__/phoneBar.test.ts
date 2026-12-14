@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { Camera } from "lucide-react";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 import "../module";
 import warehouseEn from "../i18n/en.json";
@@ -113,6 +114,22 @@ describe("the two scan tabs of a one-module phone", () => {
     es: inventoryEs,
     pt: inventoryPt,
   };
+
+  it("draws the document scan unlike the camera of the product scan", () => {
+    const tab = items.find((item) => item.path === "/warehouse/scan");
+    expect(tab?.icon).not.toBe(Camera);
+    expect(tab?.mobileLabelKey).toBe("warehouse:navigation.scanShort");
+  });
+
+  // Six tabs share 390 px, which leaves each about ten characters.
+  it.each(Object.keys(warehouse) as (keyof typeof warehouse)[])(
+    "%s: the document scan tab's phone label fits its place",
+    (language) => {
+      const label = warehouse[language].navigation.scanShort;
+      expect(label.length).toBeLessThanOrEqual(10);
+      expect(label).not.toBe(inventory[language].nav.scan);
+    },
+  );
 
   it.each(Object.keys(warehouse) as (keyof typeof warehouse)[])(
     "%s: the document scan tab is not labelled like the product scan tab",

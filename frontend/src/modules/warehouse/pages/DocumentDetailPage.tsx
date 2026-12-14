@@ -6,7 +6,11 @@ import { ListChecks } from "lucide-react";
 import { toast } from "sonner";
 import { todayIso } from "@/utils/formatters";
 import { Card } from "@/components/ui/Card";
-import { InlineQueryError, QueryError } from "@/components/ui/QueryResult";
+import {
+  InlineQueryError,
+  QueryError,
+  StaleRecordNotice,
+} from "@/components/ui/QueryResult";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { extractApiError, isNotFoundError } from "@/lib/errors";
 import { makeTDynamic } from "@/lib/i18nHelpers";
@@ -37,6 +41,7 @@ import { DocumentStatusBadge } from "@/modules/warehouse/components/DocumentStat
 import { managerOnlyNoteKey } from "@/modules/warehouse/components/DocumentActionButtons";
 import {
   executionPanelVisible,
+  requirementUnknown,
   useApprovalGate,
   workingStatus,
 } from "@/modules/warehouse/components/documentApprovalGate";
@@ -181,6 +186,28 @@ function DocumentApprovalSlot({
           await rejectDocument.mutateAsync({ docId, notes });
         },
       }}
+    />
+  );
+}
+
+/** Why a draft's posting is held back, with the way to ask again. */
+function ApprovalCheckFailed({
+  isDraft,
+  unknown,
+  query,
+}: {
+  isDraft: boolean;
+  unknown: boolean;
+  query: ReturnType<typeof useDocumentApprovalRequirement>;
+}) {
+  const { t } = useTranslation("warehouse");
+  if (!isDraft || !unknown) return null;
+  return (
+    <InlineQueryError
+      // Null while a retry is in flight: the plain failure line stays.
+      error={query.error}
+      message={t("detail.approvalCheckFailed")}
+      onRetry={() => void query.refetch()}
     />
   );
 }
@@ -406,27 +433,6 @@ function DocumentLoadFailed({
   );
 }
 
-/** The document is still on screen after a failed read: say its copy may be
- * out of date and offer to read it again, without taking the page away from
- * what the reader is doing over it. */
-function StaleDocumentNotice({
-  error,
-  onRetry,
-}: {
-  error: unknown;
-  onRetry: () => void;
-}) {
-  const { t } = useTranslation("warehouse");
-  if (error == null) return null;
-  return (
-    <InlineQueryError
-      error={error}
-      message={t("errors.staleDocument")}
-      onRetry={onRetry}
-    />
-  );
-}
-
 /** The line under the title: the document's kind, unless the title already
  * names it, as a draft's does. */
 function headerSubtitle(
@@ -611,9 +617,14 @@ export default function DocumentDetailPage() {
   // neither, an active approval workflow for documents. The page asks the
   // server for that answer rather than recomputing the workflow half from the
   // approvals module's list, which would be a second definition of one rule.
-  const { data: approvalRequirement } = useDocumentApprovalRequirement(id, {
+  const requirementQuery = useDocumentApprovalRequirement(id, {
     enabled: isModuleEnabled("approvals"),
   });
+  const approvalRequirement = requirementQuery.data;
+  const approvalUnknown = requirementUnknown(
+    isModuleEnabled("approvals"),
+    requirementQuery,
+  );
   const { data: documentProfile } = useDocumentProfile();
   const status = doc ? workingStatus(doc) : undefined;
   const gate = useApprovalGate(status, approvalRequirement, approval);
@@ -693,6 +704,7 @@ export default function DocumentDetailPage() {
           isPostNowPending={postDocumentNow.isPending}
           isPlanned={mayBePlanned(doc.type, doc.scheduled_date, todayIso())}
           approvalRequired={facts.required}
+          approvalUnknown={approvalUnknown}
           isPdfDownloading={isPdfDownloading}
           // any active (non-terminal) approval request blocks
           // execution — PENDING alone missed IN_PROGRESS requests.
@@ -727,6 +739,7 @@ export default function DocumentDetailPage() {
     postDocumentNow.isPending,
     duplicateMutation.isPending,
     facts.required,
+    approvalUnknown,
     canUndo,
     isUndoPending,
     handleApplyCorrection,
@@ -786,7 +799,11 @@ export default function DocumentDetailPage() {
   return (
     <div className="space-y-6">
       <ReadOnlyNotice module="warehouse" />
-      <StaleDocumentNotice error={error} onRetry={() => void refetch()} />
+      <StaleRecordNotice
+        error={error}
+        message={t("errors.staleDocument")}
+        onRetry={() => void refetch()}
+      />
       <DocumentStateNotes doc={doc} />
       {approval && approval.status === "REJECTED" && (
         <DocumentApprovalRejectedBanner
@@ -819,6 +836,11 @@ export default function DocumentDetailPage() {
         </DocumentApprovalCard>
       )}
       <ApprovalRequiredNotice gate={gate} />
+      <ApprovalCheckFailed
+        isDraft={isDraft}
+        unknown={approvalUnknown}
+        query={requirementQuery}
+      />
 
       {/* The session is open over the document: say so where the reader
           lands, with the two ways out — the same two the scanning sheet

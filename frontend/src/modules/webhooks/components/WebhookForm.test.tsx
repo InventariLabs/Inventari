@@ -32,6 +32,14 @@ const LEGACY_ENDPOINT: WebhookEndpoint = {
   updated_at: "2026-08-01T10:00:00Z",
 };
 
+const SAVED_ENDPOINT: WebhookEndpoint = {
+  ...LEGACY_ENDPOINT,
+  id: "wh-saved",
+  name: "Home Assistant",
+  event_types: ["item.created"],
+  events_unknown: false,
+};
+
 function renderForm(
   webhook?: WebhookEndpoint,
   onSave = vi.fn(),
@@ -410,6 +418,42 @@ describe("WebhookForm — warnings and failures", () => {
     // The message appears under the field, which sits above the sheet's
     // scroll area on a phone; without scrolling to it and focusing the
     // field, Save looks like it did nothing.
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Private network addresses are not allowed",
+    );
+    await waitFor(() => expect(url).toHaveFocus());
+    expect(url.scrollIntoView).toHaveBeenCalled();
+  });
+
+  it("brings a refused address into view in the edit sheet too", async () => {
+    const onSave = vi.fn().mockRejectedValue(
+      new AxiosError(
+        "Request failed",
+        "ERR_BAD_REQUEST",
+        undefined,
+        undefined,
+        {
+          status: 422,
+          statusText: "Unprocessable Content",
+          headers: {},
+          config: { headers: new AxiosHeaders() },
+          data: {
+            detail: {
+              field: "url",
+              code: "WEBHOOK_URL_PRIVATE",
+              message: "Private network addresses are not allowed",
+            },
+          },
+        },
+      ),
+    );
+    renderForm(SAVED_ENDPOINT, onSave);
+    const url = await screen.findByLabelText(/target url/i);
+    fireEvent.change(url, {
+      target: { value: "http://192.168.1.20:8123/api/webhook" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Private network addresses are not allowed",
     );

@@ -134,6 +134,9 @@ async def _split_one_unit_async(
         # of what was bought leaves it out.
         history_changes={'reason': 'package_opened'},
         post_the_change=False,
+        # The opened unit is the same goods at the price the record was
+        # written with, whichever currency the organization uses today.
+        currency_carried_from_record=True,
         lot_id=item.lot_id,
         owner_id=item.owner_id,
     )

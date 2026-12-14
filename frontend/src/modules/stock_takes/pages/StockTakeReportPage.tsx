@@ -9,7 +9,7 @@ import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { StatStrip } from "@/module-sdk";
+import { StatStrip, StaleRecordNotice } from "@/module-sdk";
 import { QueryError } from "@/components/ui/QueryResult";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { isNotFoundError } from "@/lib/errors";
@@ -194,7 +194,7 @@ export default function StockTakeReportPage() {
     return <LoadingSpinner />;
   }
 
-  if (isError && !isNotFoundError(error)) {
+  if (isError && !isNotFoundError(error) && !report) {
     return <QueryError error={error} onRetry={refetch} />;
   }
 
@@ -228,6 +228,7 @@ export default function StockTakeReportPage() {
 
   return (
     <div className="space-y-6">
+      <StaleRecordNotice error={error} onRetry={refetch} />
       {/* Summary */}
       <StatStrip
         items={[
@@ -293,7 +294,9 @@ export default function StockTakeReportPage() {
               className="p-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4"
             >
               <div className="flex-1 min-w-0">
-                <p className="font-medium text-on truncate">{item.item_name}</p>
+                <p className="font-medium text-on break-words">
+                  {item.item_name}
+                </p>
                 {item.shelf_location && (
                   <p className="text-xs text-on-muted">
                     {t("report.location")}: {item.shelf_location}
@@ -338,8 +341,10 @@ export default function StockTakeReportPage() {
                   </p>
                 )}
               </div>
-              <div className="flex items-center gap-3 text-sm shrink-0">
-                <span className="text-on-secondary">
+              {/* A phone takes the figures on two lines, never a number on
+                  one and its unit on the next. */}
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm sm:shrink-0">
+                <span className="text-on-secondary whitespace-nowrap">
                   {t("item.expected")}:{" "}
                   <strong>
                     {withUnit(
@@ -350,7 +355,7 @@ export default function StockTakeReportPage() {
                     )}
                   </strong>
                 </span>
-                <span className="text-on-secondary">
+                <span className="text-on-secondary whitespace-nowrap">
                   {t("item.counted")}:{" "}
                   <strong>
                     {withUnit(
@@ -378,9 +383,10 @@ export default function StockTakeReportPage() {
                           ? "info"
                           : "warning"
                       }
-                      className="text-[10px]"
+                      className="text-[10px] whitespace-nowrap"
                     >
-                      {item.is_discrepancy === 0 && t("report.withinTolerance")}
+                      {item.is_discrepancy === 0 &&
+                        `${t("report.withinTolerance")} `}
                       {difference > 0 ? "+" : ""}
                       {withUnit(t, difference, unit, item.uom_rounding)}
                     </Badge>

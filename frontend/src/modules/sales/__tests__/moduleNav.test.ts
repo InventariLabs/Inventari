@@ -6,13 +6,22 @@ import "../module";
 describe("sales navigation", () => {
   const items = moduleRegistry.getModuleNav("sales")?.items ?? [];
 
-  it("puts the four views in the shell's module bar", () => {
+  it("puts its views in the shell's module bar", () => {
     expect(items.map((item) => item.path)).toEqual([
       "/sales",
       "/sales/orders",
       "/sales/prices",
+      "/sales/report",
       "/sales/import",
     ]);
+  });
+
+  it("offers the margin report to the margin permission alone", () => {
+    expect(
+      items
+        .filter((item) => item.permission)
+        .map((i) => [i.path, i.permission]),
+    ).toEqual([["/sales/report", "sales:margin"]]);
   });
 
   it("leaves a phone's bottom bar to the pages' own row of views", () => {

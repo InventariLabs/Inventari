@@ -39,20 +39,44 @@ export function getCategoryLabel(
   return key ? translate(t, key, category.name) : category.name;
 }
 
+/** Whether the category is one the equipment module declares itself.
+ *
+ * A category the organisation added has no code (or one the module does not
+ * know), and the names it gives its fields are its own.
+ */
+export function isBuiltInCategory(category: { code?: string | null }): boolean {
+  return Boolean(
+    category.code &&
+    Object.prototype.hasOwnProperty.call(CATEGORY_CODE_KEYS, category.code),
+  );
+}
+
 /** A category field's label in the interface language.
  *
  * The declaration stores an English literal alongside its key. The built-in
  * fields carry a translated label under `form.fields.<camelCaseKey>`; a
- * field the organization added keeps the label it was given.
+ * field the organisation added keeps the label it was given.
+ *
+ * A built-in field the equipment catalogue does not name is named by the
+ * core item catalogue, which carries every maintained language. That
+ * fallback belongs to the module's own categories only: an organisation
+ * that adds a field with a built-in key keeps the name it typed.
  */
 export function getFieldLabel(
   t: LabelTranslate,
   field: { key: string; label?: string | null },
+  builtInCategory = true,
 ): string {
   const camel = field.key.replace(/_([a-z0-9])/g, (_, c: string) =>
     c.toUpperCase(),
   );
-  return translate(t, `form.fields.${camel}`, field.label ?? field.key);
+  const own = translate(t, `form.fields.${camel}`, "");
+  if (own) return own;
+  if (builtInCategory) {
+    const core = translate(t, `items:fields.${field.key}`, "");
+    if (core) return core;
+  }
+  return field.label ?? field.key;
 }
 
 export function getEquipmentMeta(item: Item) {

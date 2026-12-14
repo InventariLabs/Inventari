@@ -8423,6 +8423,23 @@ export interface paths {
         patch: operations["update_line_api_v1_sales_orders__order_id__lines__line_id__patch"];
         trace?: never;
     };
+    "/api/v1/sales/orders/{order_id}/lines/{line_id}/promises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Promise */
+        post: operations["promise_api_v1_sales_orders__order_id__lines__line_id__promises_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales/orders/{order_id}/payments": {
         parameters: {
             query?: never;
@@ -8453,6 +8470,23 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/orders/{order_id}/promises/{promise_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Withdraw Promise */
+        delete: operations["withdraw_promise_api_v1_sales_orders__order_id__promises__promise_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -8521,6 +8555,23 @@ export interface paths {
          * @description The lines of the customer's last order, to be priced again today.
          */
         get: operations["as_last_time_api_v1_sales_partners__partner_id__as_last_time_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/partners/{partner_id}/held": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Held */
+        get: operations["held_api_v1_sales_partners__partner_id__held_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8724,6 +8775,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Report */
+        get: operations["report_api_v1_sales_report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/report.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Report Csv */
+        get: operations["report_csv_api_v1_sales_report_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales/settings": {
         parameters: {
             query?: never;
@@ -8751,6 +8836,26 @@ export interface paths {
         };
         /** Start */
         get: operations["start_api_v1_sales_start_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/supply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Supply
+         * @description The shelf now and the dated runs and deliveries with goods to promise.
+         */
+        get: operations["supply_api_v1_sales_supply_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10352,9 +10457,10 @@ export interface paths {
          * Duplicate Document
          * @description Create a new DRAFT document as a copy of ``doc_id``.
          *
-         *     Copies type, partner, locations, notes, external_reference, a scrap's or
-         *     a return's reason, and all lines (expected_quantity, template,
-         *     name/brand/barcode, uom, batch, serial, expiry, unit_price, tax_rate).
+         *     Copies type, partner, locations, notes, external_reference, the currency
+         *     the prices were written in, a scrap's or a return's reason, and all lines
+         *     (expected_quantity, template, name/brand/barcode, uom, batch, serial,
+         *     expiry, unit_price, tax_rate).
          *     The duplicate always starts in DRAFT with an identifier of its own — even
          *     if the source is COMPLETED or CANCELLED — and takes a number when it is
          *     confirmed. Done quantities are NOT copied. A copy of a return is a return
@@ -17292,6 +17398,8 @@ export interface components {
             line_count: number;
             /** Moved Line Count */
             moved_line_count: number;
+            /** Done Line Count */
+            done_line_count: number;
             /** Unit Progress */
             unit_progress: components["schemas"]["DocumentUnitProgressSchema"][];
             /** First Lines */
@@ -17833,7 +17941,10 @@ export interface components {
          * DocumentUnitProgressSchema
          * @description What a document's lines in one unit planned and did, summed.
          *
-         *     Kept per unit: 20 pcs and 12.5 kg are not 32.5 of anything.
+         *     Kept per unit: 20 pcs and 12.5 kg are not 32.5 of anything. A sum is only
+         *     one product's own measure when the unit holds one product; ``product_count``
+         *     says whether the figure adds several together and the reader has to show
+         *     finished positions instead.
          */
         DocumentUnitProgressSchema: {
             /** Unit */
@@ -17842,6 +17953,11 @@ export interface components {
             planned: string;
             /** Done */
             done: string;
+            /**
+             * Product Count
+             * @default 1
+             */
+            product_count: number;
         };
         /** DocumentUpdate */
         DocumentUpdate: {
@@ -18048,6 +18164,8 @@ export interface components {
             use_by_date?: string | null;
             /** Effective Expiry Date */
             effective_expiry_date?: string | null;
+            /** Lot Name */
+            lot_name?: string | null;
             /**
              * Is Deleted
              * @default false
@@ -18526,6 +18644,21 @@ export interface components {
              */
             excluded_count: number;
             /**
+             * Excluded Retired Count
+             * @default 0
+             */
+            excluded_retired_count: number;
+            /**
+             * Excluded Unpriced Count
+             * @default 0
+             */
+            excluded_unpriced_count: number;
+            /**
+             * Excluded Currency Count
+             * @default 0
+             */
+            excluded_currency_count: number;
+            /**
              * No Status Count
              * @default 0
              */
@@ -18647,6 +18780,54 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * HeldLine
+         * @description One product at the partner's place.
+         */
+        HeldLine: {
+            /**
+             * Product Template Id
+             * Format: uuid
+             */
+            product_template_id: string;
+            /** Name */
+            name: string;
+            /** Unit */
+            unit: string | null;
+            /** On Record */
+            on_record: string;
+            /** Sold */
+            sold?: string | null;
+            /** Unit Price */
+            unit_price?: string | null;
+            /** Value */
+            value?: string | null;
+        };
+        /** HeldOut */
+        HeldOut: {
+            /** Places */
+            places: components["schemas"]["HeldPlace"][];
+            /** Location Id */
+            location_id: string | null;
+            /** Last Settled On */
+            last_settled_on?: string | null;
+            /** Price List Name */
+            price_list_name?: string | null;
+            /** Lines */
+            lines: components["schemas"]["HeldLine"][];
+            /** Total Net */
+            total_net: string;
+        };
+        /** HeldPlace */
+        HeldPlace: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
         };
         /**
          * HomeShelfOffer
@@ -19044,6 +19225,8 @@ export interface components {
             uom_symbol?: string | null;
             /** Needed */
             needed: string;
+            /** Removal Strategy */
+            removal_strategy: string;
             /** Plan */
             plan?: components["schemas"]["IngredientBatchDraw"][];
             /** Batches */
@@ -19820,6 +20003,8 @@ export interface components {
             use_by_date?: string | null;
             /** Effective Expiry Date */
             effective_expiry_date?: string | null;
+            /** Lot Name */
+            lot_name?: string | null;
             /**
              * Is Deleted
              * @default false
@@ -21034,6 +21219,8 @@ export interface components {
             goods_available?: string | null;
             /** Locked Reason */
             locked_reason?: string | null;
+            /** Promises */
+            promises?: components["schemas"]["PromiseOut"][];
         };
         /**
          * LineRestatementSchema
@@ -21985,6 +22172,11 @@ export interface components {
              */
             degraded: boolean;
             /**
+             * Degraded Parts
+             * @default []
+             */
+            degraded_parts: string[];
+            /**
              * Frontend State
              * @default present
              * @enum {string}
@@ -22426,6 +22618,8 @@ export interface components {
             dispatch_location_id?: string | null;
             /** As Offer */
             as_offer?: boolean;
+            /** Urgent */
+            urgent?: boolean;
             /** From Message */
             from_message?: boolean;
             /** Lines */
@@ -22514,6 +22708,7 @@ export interface components {
             promised_date?: string | null;
             /** Note */
             note?: string | null;
+            promise?: components["schemas"]["PromiseInput-Input"] | null;
         };
         /**
          * OrderLineInput
@@ -22543,6 +22738,7 @@ export interface components {
             promised_date?: string | null;
             /** Note */
             note?: string | null;
+            promise?: components["schemas"]["PromiseInput-Output"] | null;
         };
         /**
          * OrderMissingRead
@@ -22574,6 +22770,8 @@ export interface components {
             number: string;
             /** Status */
             status: string;
+            /** Urgent */
+            urgent: boolean;
             /** Shipping State */
             shipping_state: string;
             /** Origin */
@@ -22642,6 +22840,8 @@ export interface components {
             number: string;
             /** Status */
             status: string;
+            /** Urgent */
+            urgent: boolean;
             /** Shipping State */
             shipping_state: string;
             /** Payment State */
@@ -22681,6 +22881,8 @@ export interface components {
             partner_id?: string | null;
             /** Keep Terms */
             keep_terms?: boolean;
+            /** Urgent */
+            urgent?: boolean;
             /** Promised Date */
             promised_date?: string | null;
             /** Customer Reference */
@@ -27216,6 +27418,95 @@ export interface components {
             organization?: components["schemas"]["OrganizationDTO"] | null;
         };
         /**
+         * PromiseInput
+         * @description Where the rest of a line comes from, and how much of it.
+         */
+        "PromiseInput-Input": {
+            /**
+             * Source Type
+             * @enum {string}
+             */
+            source_type: "run" | "purchase" | "new_run";
+            /** Source Id */
+            source_id?: string | null;
+            /** Quantity */
+            quantity: number | string;
+            /** Day */
+            day?: string | null;
+        };
+        /**
+         * PromiseInput
+         * @description Where the rest of a line comes from, and how much of it.
+         */
+        "PromiseInput-Output": {
+            /**
+             * Source Type
+             * @enum {string}
+             */
+            source_type: "run" | "purchase" | "new_run";
+            /** Source Id */
+            source_id?: string | null;
+            /** Quantity */
+            quantity: string;
+            /** Day */
+            day?: string | null;
+        };
+        /** PromiseOut */
+        PromiseOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Line Id
+             * Format: uuid
+             */
+            line_id: string;
+            /** Source Type */
+            source_type: string;
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /**
+             * Source Group Id
+             * Format: uuid
+             */
+            source_group_id: string;
+            /** Source Number */
+            source_number: string | null;
+            /** Quantity */
+            quantity: string;
+            /** Expected Date */
+            expected_date: string | null;
+            /** Status */
+            status: string;
+            /** Change */
+            change: string | null;
+            /** Previous Date */
+            previous_date: string | null;
+            /** Missing */
+            missing: string | null;
+        };
+        /** PromiseRequest */
+        PromiseRequest: {
+            /**
+             * Source Type
+             * @enum {string}
+             */
+            source_type: "run" | "purchase" | "new_run";
+            /** Source Id */
+            source_id?: string | null;
+            /** Quantity */
+            quantity: number | string;
+            /** Day */
+            day?: string | null;
+            /** Version */
+            version?: number | null;
+        };
+        /**
          * PurchaseOrderApprovalRequirement
          * @description What confirming this order would do, for the person asking.
          *
@@ -29890,6 +30181,68 @@ export interface components {
             /** Lines */
             lines?: components["schemas"]["ReplenishmentMoveLineDTO"][];
         };
+        /** ReportCustomer */
+        ReportCustomer: {
+            /** Partner Id */
+            partner_id: string | null;
+            /** Name */
+            name: string | null;
+            /** Orders */
+            orders: number;
+            /** Sales */
+            sales: string;
+            /** Sales Without Cost */
+            sales_without_cost: string;
+            /** Margin */
+            margin: string | null;
+            /** Margin Percent */
+            margin_percent: string | null;
+        };
+        /** ReportProduct */
+        ReportProduct: {
+            /** Product Template Id */
+            product_template_id: string | null;
+            /** Name */
+            name: string;
+            /** Is Service */
+            is_service: boolean;
+            /** Quantity */
+            quantity: string;
+            /** Unit */
+            unit: string | null;
+            /** Sales */
+            sales: string;
+            /** Sales Without Cost */
+            sales_without_cost: string;
+            /** Cost */
+            cost: string | null;
+            /** Margin */
+            margin: string | null;
+            /** Margin Percent */
+            margin_percent: string | null;
+        };
+        /**
+         * ReportTotals
+         * @description Net amounts in the organization's currency.
+         */
+        ReportTotals: {
+            /** Sales */
+            sales: string;
+            /** Services */
+            services: string;
+            /** Without Cost */
+            without_cost: string;
+            /** Cost */
+            cost: string | null;
+            /** Margin */
+            margin: string | null;
+            /** Margin Percent */
+            margin_percent: string | null;
+            /** Owed Now */
+            owed_now: string;
+            /** Owing Customers */
+            owing_customers: number;
+        };
         /** RequestApproval */
         RequestApproval: {
             /** Target Type */
@@ -30216,6 +30569,26 @@ export interface components {
             price_source: string | null;
             /** Tax Rate */
             tax_rate: string | null;
+        };
+        /** SalesReportOut */
+        SalesReportOut: {
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Currency */
+            currency: string | null;
+            totals: components["schemas"]["ReportTotals"];
+            /** Products */
+            products: components["schemas"]["ReportProduct"][];
+            /** Customers */
+            customers: components["schemas"]["ReportCustomer"][];
         };
         /** SavingsOpportunity */
         SavingsOpportunity: {
@@ -30941,10 +31314,17 @@ export interface components {
             kind: string;
             /** Promised Date */
             promised_date: string | null;
+            /**
+             * Urgent
+             * @default false
+             */
+            urgent: boolean;
             /** Document Id */
             document_id?: string | null;
             /** Document Number */
             document_number?: string | null;
+            /** Promises */
+            promises?: components["schemas"]["PromiseOut"][];
         };
         /**
          * StatsConfig
@@ -32719,6 +33099,45 @@ export interface components {
             expiry_urgency_score: number;
             /** Score */
             score: number;
+        };
+        /**
+         * SupplyOut
+         * @description What a short line can be given: the shelf now, and what is on its way.
+         */
+        SupplyOut: {
+            /** Available */
+            available: string;
+            /** Sources */
+            sources: components["schemas"]["SupplySourceOut"][];
+            /** Can Plan Run */
+            can_plan_run: boolean;
+        };
+        /**
+         * SupplySourceOut
+         * @description A dated source that still has goods nobody was promised.
+         */
+        SupplySourceOut: {
+            /** Source Type */
+            source_type: string;
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /**
+             * Group Id
+             * Format: uuid
+             */
+            group_id: string;
+            /** Number */
+            number: string | null;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Free */
+            free: string;
         };
         /**
          * TagColorRequest
@@ -51577,6 +51996,42 @@ export interface operations {
             };
         };
     };
+    promise_api_v1_sales_orders__order_id__lines__line_id__promises_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+                line_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromiseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_payments_api_v1_sales_orders__order_id__payments_get: {
         parameters: {
             query?: {
@@ -51663,6 +52118,40 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_promise_api_v1_sales_orders__order_id__promises__promise_id__delete: {
+        parameters: {
+            query?: {
+                version?: number | null;
+            };
+            header?: never;
+            path: {
+                order_id: string;
+                promise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -51794,6 +52283,41 @@ export interface operations {
                     "application/json": {
                         [key: string]: components["schemas"]["OrderLineInput-Output"][];
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    held_api_v1_sales_partners__partner_id__held_get: {
+        parameters: {
+            query?: {
+                location_id?: string | null;
+                left?: string[];
+                price?: string[];
+            };
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeldOut"];
                 };
             };
             /** @description Validation Error */
@@ -52330,6 +52854,68 @@ export interface operations {
             };
         };
     };
+    report_api_v1_sales_report_get: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_csv_api_v1_sales_report_csv_get: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_settings_api_v1_sales_settings_get: {
         parameters: {
             query?: never;
@@ -52399,6 +52985,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StartOut"];
+                };
+            };
+        };
+    };
+    supply_api_v1_sales_supply_get: {
+        parameters: {
+            query: {
+                product_template_id: string;
+                dispatch_location_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

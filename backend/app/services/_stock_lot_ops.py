@@ -33,6 +33,7 @@ from app.models.stock_quants_from_records import stock_quants_from_records
 from app.models.storage_location import StorageLocation
 from app.models.uom import Uom
 from app.models.user import User
+from app.services.analytics._common import org_today_async
 from app.services.audit_service import log_action_async
 
 
@@ -410,7 +411,7 @@ async def get_lot_detail_async(
     ]
 
     detail = StockLotDetailDTO.model_validate(lot)
-    detail.status = lot.effective_status
+    detail.status = lot.effective_status_at(await org_today_async(db, organization_id))
     detail.product_name = product_name
     detail.uom_symbol = uom_symbol
     detail.locations = locations
@@ -495,6 +496,7 @@ async def list_lot_rows_async(
     ``locations`` is left empty here: a page of two hundred batches would
     need two hundred breakdowns, and the batch's own screen already has it.
     """
+    today = await org_today_async(db, organization_id)
     conditions = [StockLot.organization_id == organization_id]
     if product_template_id is not None:
         conditions.append(StockLot.product_template_id == product_template_id)
@@ -502,7 +504,7 @@ async def list_lot_rows_async(
         # The date, not just the column: a status the page can show but not
         # narrow to is how "Expired" stayed an empty tab over a shelf of
         # month-old batches.
-        conditions.append(effective_status_expression() == status)
+        conditions.append(effective_status_expression(today) == status)
 
     total = (
         await db.scalar(select(func.count()).select_from(StockLot).where(*conditions))
@@ -538,7 +540,7 @@ async def list_lot_rows_async(
     rows: list[StockLotDetailDTO] = []
     for lot, product_name, uom_symbol, quantity in (await db.execute(stmt)).all():
         detail = StockLotDetailDTO.model_validate(lot)
-        detail.status = lot.effective_status
+        detail.status = lot.effective_status_at(today)
         detail.product_name = product_name
         detail.uom_symbol = uom_symbol
         detail.on_hand = quantity or Decimal('0')

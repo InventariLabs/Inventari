@@ -18,7 +18,7 @@ from app.core.public_api import core_api
 from ._queries import invoice_failures, open_work
 from ._view import partner_names
 
-_KINDS = {'arrived', 'sent_back', 'late'}
+_KINDS = {'arrived', 'sent_back', 'late', 'changed'}
 
 
 async def list_work_items_async(
@@ -67,6 +67,14 @@ def _due(promised: date | None, today: date) -> date:
 
 
 _SENTENCE: dict[str, dict[str, str]] = {
+    'changed': {
+        'en': 'The run or delivery an order waits for has changed',
+        'pl': 'Zmieniła się produkcja lub dostawa, na którą czeka zamówienie',
+        'de': 'Die Produktion oder Lieferung, auf die ein Auftrag wartet, hat sich geändert',
+        'fr': "La production ou la livraison attendue d'une commande a changé",
+        'es': 'Cambió la producción o la entrega que espera un pedido',
+        'pt': 'A produção ou a entrega que um pedido espera mudou',
+    },
     'invoice_failed': {
         'en': 'The invoice for a shipment could not be made',
         'pl': 'Nie udało się wystawić faktury za wysyłkę',

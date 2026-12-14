@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Scale } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
+import { useMediaQuery } from "@/module-sdk";
 import { formatDateTime, formatQuantityValue } from "@/utils/formatters";
 import type { Reconciliation } from "@/modules/stats/types/analytics";
 
@@ -64,6 +65,9 @@ export default function StockReconciliationPanel({
   data: Reconciliation;
 }) {
   const { t } = useTranslation(["stats", "common"]);
+  // Three columns do not fit a phone: the text column was a few words wide and
+  // the total stood off the screen. There the two figures go under the text.
+  const isPhone = useMediaQuery("(max-width: 639px)");
 
   // The keys are written out, not built from `pair.key`: a template literal
   // makes the catalogue's own gate blind to them, and the price of that is an
@@ -162,18 +166,22 @@ export default function StockReconciliationPanel({
                 >
                   {t("stats:reconciliation.columns.pair")}
                 </th>
-                <th
-                  scope="col"
-                  className="text-right px-4 py-2.5 text-[10px] font-medium text-on-muted uppercase tracking-widest"
-                >
-                  {t("stats:reconciliation.columns.count")}
-                </th>
-                <th
-                  scope="col"
-                  className="text-right px-4 py-2.5 text-[10px] font-medium text-on-muted uppercase tracking-widest"
-                >
-                  {t("stats:reconciliation.columns.total")}
-                </th>
+                {!isPhone && (
+                  <>
+                    <th
+                      scope="col"
+                      className="text-right px-4 py-2.5 text-[10px] font-medium text-on-muted uppercase tracking-widest"
+                    >
+                      {t("stats:reconciliation.columns.count")}
+                    </th>
+                    <th
+                      scope="col"
+                      className="text-right px-4 py-2.5 text-[10px] font-medium text-on-muted uppercase tracking-widest"
+                    >
+                      {t("stats:reconciliation.columns.total")}
+                    </th>
+                  </>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -220,13 +228,37 @@ export default function StockReconciliationPanel({
                         </p>
                       );
                     })()}
+                    {isPhone && (
+                      <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                        <div className="flex gap-1.5">
+                          <dt className="text-on-secondary">
+                            {t("stats:reconciliation.columns.count")}:
+                          </dt>
+                          <dd className="font-mono tabular-nums text-on">
+                            {figure(pair.count)}
+                          </dd>
+                        </div>
+                        <div className="flex gap-1.5">
+                          <dt className="text-on-secondary">
+                            {t("stats:reconciliation.columns.total")}:
+                          </dt>
+                          <dd className="font-mono tabular-nums text-on">
+                            {figure(pair.total)}
+                          </dd>
+                        </div>
+                      </dl>
+                    )}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono tabular-nums align-top text-on">
-                    {figure(pair.count)}
-                  </td>
-                  <td className="px-4 py-3 text-right font-mono tabular-nums align-top text-on">
-                    {figure(pair.total)}
-                  </td>
+                  {!isPhone && (
+                    <>
+                      <td className="px-4 py-3 text-right font-mono tabular-nums align-top text-on">
+                        {figure(pair.count)}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono tabular-nums align-top text-on">
+                        {figure(pair.total)}
+                      </td>
+                    </>
+                  )}
                 </tr>
               ))}
             </tbody>

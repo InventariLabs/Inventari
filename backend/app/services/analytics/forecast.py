@@ -26,6 +26,7 @@ from app.models.item import Item
 from app.models.stock_valuation_layer import StockValuationLayer, layer_dated_at
 
 from ._common import (
+    UNCATEGORIZED,
     born_as_a_purchase,
     bought_onto_standing_records,
     get_org_currency_async,
@@ -117,7 +118,7 @@ async def _get_top_cost_drivers_async(
         else_=0,
     ) + func.coalesce(added.c.value, 0)
     spent = func.sum(bought_value)
-    category_name = func.coalesce(Category.name, 'Other')
+    category_name = func.coalesce(Category.name, UNCATEGORIZED)
 
     rows = (
         await db.execute(

@@ -11,6 +11,7 @@ from decimal import Decimal
 from uuid import uuid4
 
 import pytest
+import time_machine
 from fastapi import status
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -145,6 +146,50 @@ class TestDocumentsPurgeBlocker:
         closed = [b for b in blocks if b['type'] == 'closed_period_movements']
         assert closed, f'expected closed_period_movements blocker, got {blocks}'
         assert str(doc.id) in closed[0]['ids']
+
+    def test_an_undated_document_is_read_on_the_organizations_day(
+        self,
+        client: TestClient,
+        db_session: Session,
+        h: ModuleTestHelper,
+        doc_org: Organization,
+        doc_user: User,
+        doc_item: Item,
+        frozen_clock: time_machine.Traveller,
+    ) -> None:
+        """Half past midnight in Warsaw is still 30 June on the server, and
+        June is closed there. The document was written in July where the
+        organization is, so it is a posted document, not a movement in a
+        closed month."""
+        frozen_clock.move_to(datetime(2026, 6, 30, 22, 30, tzinfo=UTC))
+        doc_org.timezone = 'Europe/Warsaw'
+        headers = h.get_auth_headers(doc_user)
+        db_session.add(
+            InventoryPeriod(
+                organization_id=doc_org.id,
+                year=2026,
+                month=6,
+                closed_at=datetime.now(UTC),
+            )
+        )
+        db_session.commit()
+        doc = _document_with_item_line(
+            h,
+            db_session,
+            doc_org,
+            doc_user,
+            doc_item,
+            status=DocumentStatus.COMPLETED.value,
+        )
+
+        _archive_item(client, headers, doc_item)
+
+        resp = client.delete(f'/api/v1/items/{doc_item.id}/purge', headers=headers)
+        assert resp.status_code == status.HTTP_409_CONFLICT
+        blocks = resp.json()['detail']['blocks']
+        posted = [b for b in blocks if b['type'] == 'posted_document_lines']
+        assert posted, f'expected posted_document_lines blocker, got {blocks}'
+        assert str(doc.id) in posted[0]['ids']
 
     def test_draft_document_line_does_not_block_purge(
         self,

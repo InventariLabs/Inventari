@@ -29,6 +29,7 @@
   "moves": {
     "title": "Stock movements",
     "subtitle": "What came in, what left, and what moved between your own locations",
+    "staleNotice": "These movements could not be refreshed. What you see may be out of date.",
     "outsideFrom": "outside",
     "expires": "Expires {{date}}",
     "outsideTo": "outside",
@@ -54,6 +55,7 @@
       "maker_production": "Production",
       "item_history": "Historical record",
       "opening_balance": "Opening balance",
+      "import": "Import",
       "recipe_picking": "Cooking",
       "location_relocation": "Moved with location",
       "item_deletion": "Deletion",
@@ -139,6 +141,7 @@
     "trace": {
       "heading": "Trace for a recall",
       "caption": "Who supplied this batch and who it went to, with dates and quantities. Moves between your own locations are left out; a production run leads to the batch it made.",
+      "staleNotice": "This trace could not be refreshed. What you see may be out of date.",
       "cameIn": "Came in",
       "wentOut": "Went out",
       "nothingCameIn": "Nothing came in under this batch from outside.",

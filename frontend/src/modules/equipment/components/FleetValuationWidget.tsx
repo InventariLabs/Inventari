@@ -8,7 +8,11 @@ import { StatStrip } from "@/module-sdk";
 import { useFleetValuation } from "@/modules/equipment/hooks/useValuation";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { getCategoryLabel } from "@/modules/equipment/components/assetUtils";
+import { cn } from "@/lib/utils";
 import { formatMoney } from "@/utils/formatters";
+import type { components } from "@/types/api-generated";
+
+type FleetValuation = components["schemas"]["FleetValuation"];
 
 export function FleetValuationWidget() {
   const { t, i18n } = useTranslation("equipment");
@@ -29,6 +33,12 @@ export function FleetValuationWidget() {
   // named and a category with none shows a dash, not 0.00.
   const showFinance = val.depreciable_count > 0;
   const unconfigured = val.asset_count - val.depreciable_count;
+  // Their share of the purchase value, which neither of the two financial
+  // totals holds: with it the three totals add up.
+  const unconfiguredValue =
+    Number(val.total_purchase_value) -
+    Number(val.total_book_value) -
+    Number(val.total_depreciation);
 
   return (
     // min-w-0 lets the card take the zero-min grid track's width on a phone
@@ -55,14 +65,13 @@ export function FleetValuationWidget() {
             </ul>
           </div>
         )}
-        {val.excluded_count > 0 && (
-          <p className="text-xs text-on-muted mb-3">
-            {t("valuation.excluded_note", { count: val.excluded_count })}
-          </p>
-        )}
+        <ExcludedNotes valuation={val} />
         {showFinance && unconfigured > 0 && (
           <p className="text-xs text-on-muted mb-3">
-            {t("valuation.undepreciated_note", { count: unconfigured })}
+            {t("valuation.undepreciated_note", {
+              count: unconfigured,
+              amount: formatMoney(unconfiguredValue, currency, lang),
+            })}
           </p>
         )}
         {!showFinance && (
@@ -105,9 +114,10 @@ export function FleetValuationWidget() {
             <div className="text-xs font-medium text-on-muted uppercase tracking-wider">
               {t("valuation.by_category", "By Category")}
             </div>
-            {/* The card fits the phone; the table scrolls inside it. The
-                cells also carry horizontal padding so two right-aligned
-                numbers can never share an edge and read as one amount. */}
+            {/* The card fits the phone; amounts too long for it scroll the
+                table inside the card. The cells also carry horizontal
+                padding so two right-aligned numbers can never share an edge
+                and read as one amount. */}
             {/* `relative` contains the sr-only spans the dash cells carry:
                 `sr-only` is absolute, and without a positioned scroller it
                 escapes the card and widens the page. */}
@@ -118,7 +128,14 @@ export function FleetValuationWidget() {
                     <th className="text-left py-1 px-1 sm:px-2 first:pl-0">
                       {t("valuation.category", "Category")}
                     </th>
-                    <th className="text-right py-1 px-1 sm:px-2 last:pr-0 break-words hyphens-auto">
+                    <th
+                      className={cn(
+                        "text-right py-1 px-1 sm:px-2 last:pr-0",
+                        // A phone has no room for it beside two amounts;
+                        // the count moves under the category's name.
+                        showFinance && "hidden sm:table-cell",
+                      )}
+                    >
                       {/* "Valued", not "Count": this column counts the assets
                           that carry value here — retired, priceless and
                           foreign-currency ones are left out, and the register's
@@ -127,10 +144,10 @@ export function FleetValuationWidget() {
                     </th>
                     {showFinance && (
                       <>
-                        <th className="text-right py-1 px-1 sm:px-2 break-words hyphens-auto">
+                        <th className="text-right py-1 px-1 sm:px-2">
                           {t("valuation.book_value", "Book Value")}
                         </th>
-                        <th className="text-right py-1 px-1 sm:px-2 last:pr-0 break-words hyphens-auto">
+                        <th className="text-right py-1 px-1 sm:px-2 last:pr-0">
                           {t("valuation.depreciation", "Depreciation")}
                         </th>
                       </>
@@ -150,8 +167,18 @@ export function FleetValuationWidget() {
                               name: cat.category_name,
                             })
                           : t("dashboard.fleet.uncategorised")}
+                        {showFinance && (
+                          <span className="block text-on-muted sm:hidden">
+                            {t("valuation.countValued")}: {cat.asset_count}
+                          </span>
+                        )}
                       </td>
-                      <td className="py-1.5 px-1 sm:px-2 text-right text-on-secondary tabular-nums">
+                      <td
+                        className={cn(
+                          "py-1.5 px-1 sm:px-2 text-right text-on-secondary tabular-nums",
+                          showFinance && "hidden sm:table-cell",
+                        )}
+                      >
                         {cat.asset_count}
                       </td>
                       {showFinance && (
@@ -191,6 +218,33 @@ export function FleetValuationWidget() {
         )}
       </CardContent>
     </Card>
+  );
+}
+
+/** Why assets are left out of the sum: one line for each reason that holds. */
+function ExcludedNotes({ valuation }: { valuation: FleetValuation }) {
+  const { t } = useTranslation("equipment");
+  const unpriced = valuation.excluded_unpriced_count;
+  const foreign = valuation.excluded_currency_count;
+  const retired = valuation.excluded_retired_count;
+  return (
+    <>
+      {unpriced > 0 && (
+        <p className="text-xs text-on-muted mb-3">
+          {t("valuation.excluded_unpriced_note", { count: unpriced })}
+        </p>
+      )}
+      {foreign > 0 && (
+        <p className="text-xs text-on-muted mb-3">
+          {t("valuation.excluded_currency_note", { count: foreign })}
+        </p>
+      )}
+      {retired > 0 && (
+        <p className="text-xs text-on-muted mb-3">
+          {t("valuation.excluded_retired_note", { count: retired })}
+        </p>
+      )}
+    </>
   );
 }
 

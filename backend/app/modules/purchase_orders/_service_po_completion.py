@@ -17,7 +17,10 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts.events import PurchaseOrderCompletedPayload
+from app.core.contracts.events import (
+    PurchaseOrderCompletedPayload,
+    PurchaseOrderReceivedShortPayload,
+)
 from app.core.public_api import core_api
 from app.core.scoped_session import AsyncModuleScopedSession
 from app.modules.warehouse.warehouse_api import warehouse_api
@@ -88,6 +91,42 @@ async def recalculate_po_quantities(
         elif not all_received and po.status == 'COMPLETED':
             po.status = 'CONFIRMED'
     await db.flush()
+
+
+async def announce_short_receipts(
+    db: AsyncSession | AsyncModuleScopedSession,
+    org_id: UUID,
+    po_line_ids: list[UUID],
+) -> None:
+    """Announce the orders a completed receipt left still waiting for goods.
+
+    Run by this module's own ``document.completed`` handler, after the count:
+    the event is this module's, and the count the receipt makes inside its own
+    transaction runs as the warehouse's.
+    """
+    session = db.raw_session if hasattr(db, 'raw_session') else db
+    orders = await session.execute(
+        select(PurchaseOrder.id, PurchaseOrder.number)
+        .join(
+            PurchaseOrderLine,
+            PurchaseOrderLine.purchase_order_id == PurchaseOrder.id,
+        )
+        .where(
+            PurchaseOrderLine.id.in_(po_line_ids),
+            PurchaseOrder.organization_id == org_id,
+            # Confirmed after the count: some line is still short.
+            PurchaseOrder.status == 'CONFIRMED',
+        )
+        .distinct()
+    )
+    for po_id, number in orders.all():
+        await core_api.events.emit_transactional_async(
+            session,
+            PurchaseOrderEvent.RECEIVED_SHORT,
+            PurchaseOrderReceivedShortPayload(
+                po_id=str(po_id), po_number=number, organization_id=str(org_id)
+            ),
+        )
 
 
 async def _emit_po_completed(

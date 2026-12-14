@@ -144,5 +144,6 @@
     "quantity": "Quantidade",
     "value": "Valor",
     "total": "Valor total"
-  }
+  },
+  "inlineCreateSuccessAddress": "Parceiro \"{{name}}\" criado. Adicione o endereço antes de emitir um documento com endereço."
 }

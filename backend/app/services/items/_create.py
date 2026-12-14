@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.context import build_module_context
-from app.core.contracts import UserContextDTO
+from app.core.contracts import StockMoveReferenceType, UserContextDTO
 from app.core.db_utils import hit_constraint
 from app.core.events import SystemEvent, TenantEventPayload, event_bus
 from app.core.exceptions import (
@@ -29,6 +29,7 @@ from app.models.storage_location import StorageLocation
 from app.models.uom import Uom
 from app.schemas._common import keyed_by_column
 from app.schemas.item import ItemCreate, _take_unit_confirmation
+from app.services.analytics._common import org_today_async
 from app.services.audit_service import log_action_async, quantity_unit_of
 
 from ._loaded import read_back_a_new_record, settle_category
@@ -358,6 +359,7 @@ async def _create_stock_entry_async(
     db: AsyncSession,
     item: Item,
     user_id: UUID | None = None,
+    move_reference_type: str = StockMoveReferenceType.ITEM,
 ) -> None:
     await apply_quantity_change_async(
         db,
@@ -366,6 +368,7 @@ async def _create_stock_entry_async(
         old_quantity=Decimal('0'),
         unit_cost=item.purchase_price,
         user_id=user_id,
+        move_reference_type=move_reference_type,
     )
 
 
@@ -467,6 +470,8 @@ async def create_item_async(
     label_code: str | None = None,
     lot_id: UUID | None = None,
     owner_id: UUID | None = None,
+    move_reference_type: str = StockMoveReferenceType.ITEM,
+    currency_carried_from_record: bool = False,
 ) -> Item:
     """Create one record, with its unit settled and accounted for.
 
@@ -475,6 +480,12 @@ async def create_item_async(
     than a request: an importer whose sheet column named a unit is making
     that choice itself, so it says so here. A caller that says nothing gets
     the honest refusal when the unit differs from the matched template's.
+
+    ``currency_carried_from_record`` says the price and its currency are
+    read off an existing record rather than stated in the organization's
+    current money — a split remainder, an opened package, a count's twin on
+    another shelf — so a currency the organization has since left is written
+    as it stands. A caller that says nothing gets the plain create's rule.
 
     ``history_action`` and ``label_code`` are the door's own identity, and
     they travel here rather than as a second create sequence: a scan is one
@@ -486,7 +497,8 @@ async def create_item_async(
     moment they are written.
 
     ``lot_id`` and ``owner_id`` name the batch and owner the record's stock
-    is in, for a caller that knows them.
+    is in, for a caller that knows them. ``move_reference_type`` is the source
+    the register names for the stock the record arrives with.
     """
     if user.organization_id is None:
         raise ServiceRejectionError('user_has_no_organization')
@@ -503,12 +515,14 @@ async def create_item_async(
     item_data = keyed_by_column(item_in.model_dump(exclude_unset=True))
     if 'metadata' in item_data:
         item_data['meta_data'] = item_data.pop('metadata')
-    # An added_date nobody named is the record's birth day — the column
-    # default — not a NULL: the core DTO carries the field on every call,
-    # so a None here means "not said" and must leave the payload for the
-    # column's default to fire (the column is NOT NULL).
+    # An added_date nobody named is the record's birth day, and that day is
+    # the one the organization is on: the column's own default is the
+    # server's UTC day, which dates a product added after local midnight in
+    # Warsaw to yesterday, and one added in the evening in New York to
+    # tomorrow. A None here means "not said" (the core DTO carries the field
+    # on every call), not a NULL: the column is NOT NULL.
     if item_data.get('added_date') is None:
-        item_data.pop('added_date', None)
+        item_data['added_date'] = await org_today_async(db, org_id)
 
     # Route legacy top-level date fields (freeze_date) into meta_data namespaces.
     from app.services.items._date_meta import fold_legacy_dates_into_meta
@@ -587,7 +601,11 @@ async def create_item_async(
         item.label_code = label_code
 
     org_currency = await _resolve_org_currency_async(db, org_id)
-    _ensure_item_currency_sync(item, org_currency)
+    _ensure_item_currency_sync(
+        item,
+        org_currency,
+        currency_carried_from_record=currency_carried_from_record,
+    )
 
     await _lock_record_group_async(db, org_id, item)
     await _insert_the_record_async(db, item)
@@ -602,8 +620,15 @@ async def create_item_async(
     )
 
     if post_the_change:
-        await _create_stock_entry_async(db, item, user.id)
+        await _create_stock_entry_async(db, item, user.id, move_reference_type)
 
+    # The caller's ``history_changes`` says why the record arrived — a receipt
+    # it bought, a tool that asked for it — and the organization journal
+    # carries that reason so a create through a document or an agent reads
+    # apart from one typed on the screen. The rest of the extras travel as
+    # meta_data, the same way a quantity change's do.
+    audit_extras = dict(history_changes or {})
+    audit_reason = audit_extras.pop('reason', None)
     await log_action_async(
         db,
         organization_id=org_id,
@@ -636,6 +661,8 @@ async def create_item_async(
             # journal names an asset an asset, not a product, from it.
             'module_name': item.module_name,
         },
+        reason=audit_reason,
+        meta_data=audit_extras or None,
     )
 
     # The confirmed choice is written down beside the creation it belongs to:
@@ -675,9 +702,23 @@ async def create_item_async(
     return item
 
 
-def _ensure_item_currency_sync(item: Item, org_currency: str | None) -> None:
+def _ensure_item_currency_sync(
+    item: Item,
+    org_currency: str | None,
+    *,
+    currency_carried_from_record: bool = False,
+) -> None:
+    """Settle a new record's currency against the organization's.
+
+    A record's own create is a statement of new money: the price typed into
+    the form is in the organization's current currency, and any other is
+    refused. A caller that opens a record *from an existing one* is not
+    making that statement — it carries the price the source holds and the
+    currency it was written in, which may be one the organization has since
+    left — and says so with ``currency_carried_from_record``.
+    """
     if item.currency and org_currency:
-        if item.currency != org_currency:
+        if item.currency != org_currency and not currency_carried_from_record:
             raise ServiceRejectionError(
                 'item_currency_mismatch',
                 item_currency=item.currency,

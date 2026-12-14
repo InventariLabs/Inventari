@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from "react";
-import { TableOrCards } from "@/module-sdk";
+import { TableOrCards, StaleRecordNotice } from "@/module-sdk";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Bell, CheckCheck, Link2, Rocket } from "lucide-react";
@@ -598,7 +598,7 @@ export default function CampaignDetailPage() {
   ]);
 
   if (isLoading) return <LoadingSpinner />;
-  if (isError && !isNotFoundError(error)) {
+  if (isError && !isNotFoundError(error) && !campaign) {
     return (
       <QueryError
         error={error}
@@ -623,6 +623,7 @@ export default function CampaignDetailPage() {
   return (
     <div className="space-y-6">
       <ReadOnlyNotice module="equipment" />
+      <StaleRecordNotice error={error} onRetry={() => void refetch()} />
       <CampaignParameters
         scopeType={campaign.scope_type}
         scopeFilterId={campaign.scope_filter_id}

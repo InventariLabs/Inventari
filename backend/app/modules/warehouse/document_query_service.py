@@ -14,10 +14,17 @@ from app.core.db_utils import escape_ilike, in_ids, paginate_async
 from app.core.public_api import core_api
 
 from . import document_types as dt
+from ._document_day import zone_name
 from ._line_reversals import correctable_quantities_async
 from ._order_side import order_side_async
 from .document_register_service import document_date_column
-from .models import Document, DocumentLine, DocumentRelation, DocumentStatus
+from .models import (
+    Document,
+    DocumentLine,
+    DocumentLineStatus,
+    DocumentRelation,
+    DocumentStatus,
+)
 from .schemas import (
     DocumentListLineSchema,
     DocumentListRowSchema,
@@ -103,9 +110,12 @@ _LIST_LINE_COLUMNS = (
     DocumentLine.document_id,
     DocumentLine.line_number,
     DocumentLine.name,
+    DocumentLine.item_id,
+    DocumentLine.product_template_id,
     DocumentLine.quantity,
     DocumentLine.expected_quantity,
     DocumentLine.done_quantity,
+    DocumentLine.discrepancy_code,
     DocumentLine.uom_id,
     DocumentLine.batch_number,
     DocumentLine.meta_data,
@@ -123,12 +133,17 @@ def document_list_row(document: Document) -> DocumentListRowSchema:
     # receipt closed short keeps it, at nought) did nothing: the lines that
     # moved lead and are counted apart, so the sentence names what happened.
     moved = [line for line in lines if line.done_quantity]
+    done = [line for line in lines if line.line_status == DocumentLineStatus.DONE.value]
     named = (
         [*moved, *(line for line in lines if not line.done_quantity)]
         if document.status == DocumentStatus.COMPLETED.value
         else lines
     )
     progress: dict[str | None, DocumentUnitProgressSchema] = {}
+    #: One identity per product, so a unit's count can say whether its summed
+    #: quantity is one product's own measure or an addition across several.
+    #: Two lines of one product (one per batch) share the identity.
+    products: dict[str | None, set[object]] = {}
     for line in lines:
         # The screen's own grouping: a blank symbol is no unit.
         unit = (line.uom.symbol or '').strip() or None if line.uom else None
@@ -138,6 +153,11 @@ def document_list_row(document: Document) -> DocumentListRowSchema:
         )
         group.planned += line.expected_quantity
         group.done += line.done_quantity or Decimal(0)
+        products.setdefault(unit, set()).add(
+            line.product_template_id or line.item_id or line.name or line.id
+        )
+    for unit, group in progress.items():
+        group.product_count = len(products[unit])
     return DocumentListRowSchema.model_validate(
         {
             **{
@@ -153,6 +173,7 @@ def document_list_row(document: Document) -> DocumentListRowSchema:
             ),
             'line_count': len(lines),
             'moved_line_count': len(moved),
+            'done_line_count': len(done),
             'unit_progress': list(progress.values()),
             'first_lines': [
                 DocumentListLineSchema.model_validate(line)
@@ -656,7 +677,8 @@ async def list_documents(
     # guard and the cost layers read. The list used ``created_at`` — the
     # moment somebody typed the document in — so one range asked of the list
     # and of the register named two different sets of documents.
-    document_date = document_date_column()
+    tz = await core_api.organizations.timezone_async(db, org_id)
+    document_date = document_date_column(zone_name(tz))
     if date_from:
         conditions.append(document_date >= date_from)
     if date_to:

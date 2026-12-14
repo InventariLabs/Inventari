@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { quantityText } from "@/modules/maker/lib/quantityText";
 import { formatDecimalQty } from "@/utils/formatters";
 
 /**
@@ -12,15 +12,11 @@ export function weight(
 ): string {
   const value = Number(grams ?? 0);
   if (Math.abs(value) >= 1000) {
-    return formatQuantityLocalized(
-      t,
-      formatDecimalQty(String(value / 1000), 2),
-      "kg",
-    );
+    return quantityText(t, formatDecimalQty(String(value / 1000), 2), "kg");
   }
   const shown =
     Math.abs(value) >= 10
       ? String(Math.round(value))
       : formatDecimalQty(String(value), 1);
-  return formatQuantityLocalized(t, shown, "g");
+  return quantityText(t, shown, "g");
 }

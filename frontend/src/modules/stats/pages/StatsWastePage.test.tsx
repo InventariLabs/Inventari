@@ -127,6 +127,22 @@ describe("the waste report", () => {
     expect(screen.getByText("Showing 2 of 3 products.")).toBeInTheDocument();
   });
 
+  it("says nothing is left out of a sum where no sum stands", async () => {
+    serve(
+      report({
+        products: [product({ weight_kg: null })],
+        weight_kg: null,
+        unmeasured_count: 1,
+      }),
+    );
+    renderPage();
+
+    await screen.findByText("Yoghurt");
+    expect(
+      screen.queryByText(/no known weight or volume/),
+    ).not.toBeInTheDocument();
+  });
+
   it("asks for the period the reader picks", async () => {
     serve(report({ products: [], product_count: 0 }));
     renderPage();

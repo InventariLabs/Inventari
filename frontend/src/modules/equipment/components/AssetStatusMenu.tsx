@@ -19,6 +19,8 @@ interface AssetStatusMenuProps {
   onChangeStatus: (status: EquipmentStatus) => void;
   /** Disables interaction (e.g. while a request is in flight). */
   disabled?: boolean;
+  /** An open checkout: the status waits for the return, so none is offered. */
+  handedOut?: boolean;
   /** The viewer holds the checked-out asset: the hint speaks of handing it
    *  back, not of receiving it. */
   heldByViewer?: boolean;
@@ -32,11 +34,10 @@ interface AssetStatusMenuProps {
  * deployed with nobody holding it, and a retirement one click away with no
  * confirmation — the same operation the bulk bar guards with a dialog.
  *
- * MAINTENANCE on a checked-out asset is the third such case: the
- * holder still has the thing and the overview deliberately keeps counting it
- * as deployed (dashboard_service rewrites the count), so the menu must not
- * hand out a status that two screens believe and the planner screen ignores.
- * The way into maintenance is checkin → AVAILABLE → MAINTENANCE.
+ * An open checkout leaves nothing to choose. The server refuses AVAILABLE
+ * until the return, and MAINTENANCE would be a status two screens believe
+ * while the overview keeps counting the asset as deployed (dashboard_service
+ * rewrites the count). The way into either is the checkin.
  */
 
 const VARIANT_DOT: Record<
@@ -55,24 +56,20 @@ const VARIANT_DOT: Record<
  * A ghost icon-button (RefreshCw, matching the list-page bulk "Status" action)
  * opens a small dropdown and passes the selected status to the parent. The
  * current status is always listed, even when it is one the menu cannot set,
- * so the reader can see where they stand.
+ * so the reader can see where they stand. The dropdown is a popover so that
+ * it stays on screen wherever the header wraps its button to.
  */
 export function AssetStatusMenu({
   currentStatus,
   onChangeStatus,
   disabled,
+  handedOut,
   heldByViewer,
 }: AssetStatusMenuProps) {
   const { t } = useTranslation("equipment");
   const [open, setOpen] = useState(false);
 
-  // On a checked-out asset MAINTENANCE is not offered (see the comment
-  // above the component): it is a status the overview refuses to
-  // count while someone holds the thing.
-  const selectable =
-    currentStatus === "DEPLOYED"
-      ? SELECTABLE_STATUSES.filter((s) => s !== "MAINTENANCE")
-      : SELECTABLE_STATUSES;
+  const selectable = handedOut ? [] : SELECTABLE_STATUSES;
 
   // The current status is always listed, even when it is one the menu
   // cannot set, so the reader can see where they stand — unless there is
@@ -153,14 +150,13 @@ export function AssetStatusMenu({
               </Button>
             );
           })}
-          {/* The missing row explains itself, the way the retire action does:
-              without it, Maintenance simply absent from the menu read as a
-              status nobody can set, not as one waiting on the return. */}
-          {currentStatus === "DEPLOYED" && (
+          {/* The missing rows explain themselves, the way the retire action
+              does: they wait on the return. */}
+          {handedOut && (
             <p className="mt-1 border-t border-border px-3 pb-1 pt-2 text-xs text-on-muted">
               {heldByViewer
-                ? t("detail.cannot_maintain_deployed_holder")
-                : t("detail.cannot_maintain_deployed")}
+                ? t("detail.cannot_change_status_deployed_holder")
+                : t("detail.cannot_change_status_deployed")}
             </p>
           )}
         </PopoverPrimitive.Content>

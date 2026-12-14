@@ -125,6 +125,14 @@ beforeEach(() => {
     http.get("/api/v1/partners", () => HttpResponse.json(onePage([PARTNER]))),
     http.get("/api/v1/partners/:id", () => HttpResponse.json(PARTNER)),
     http.get("/api/v1/sales/partners/:id/terms", () => HttpResponse.json(null)),
+    // A drafted line with a product asks what is on its way for it.
+    http.get("/api/v1/sales/supply", () =>
+      HttpResponse.json({
+        available: "0.000",
+        sources: [],
+        can_plan_run: false,
+      }),
+    ),
     http.get("/api/v1/sales/products/search", () =>
       HttpResponse.json(
         onePage([

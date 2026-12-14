@@ -17,7 +17,7 @@ import pandas as pd
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import UserContextDTO
+from app.core.contracts import StockMoveReferenceType, UserContextDTO
 from app.core.exceptions import ServiceRejectionError, refusal_row
 from app.core.import_sheet import SheetColumns, explained_row, read_rows
 from app.core.import_sheet import cell_text as _cell_text
@@ -952,5 +952,9 @@ async def _file_the_record(ctx: _ImportContext, item_in: ItemCreate) -> None:
     # history only where it actually differs from the matched template's unit —
     # a flag spent on a row that agrees is not a choice and writes no row.
     await create_item_async(
-        ctx.db, item_in, ctx.user, unit_confirmed_over_template=True
+        ctx.db,
+        item_in,
+        ctx.user,
+        unit_confirmed_over_template=True,
+        move_reference_type=StockMoveReferenceType.IMPORT,
     )

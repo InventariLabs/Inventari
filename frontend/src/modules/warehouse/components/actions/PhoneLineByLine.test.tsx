@@ -9,6 +9,10 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { server } from "@/test/mocks/server";
+import { onePage } from "@/test/mocks/page";
+import type { ReceiptDraftLine } from "@/modules/warehouse/components/documentFormShared";
 import { PhoneLineByLine } from "./PhoneLineByLine";
 
 // The phone's line names the warehouse record, which may be an opened
@@ -63,13 +67,13 @@ vi.mock("@/hooks/useScanCamera", () => ({
   },
 }));
 
-function renderEntry() {
+function renderEntry(lines: ReceiptDraftLine[] = []) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return render(
     <PhoneLineByLine
-      lines={[]}
+      lines={lines}
       stockLocationId={null}
       merge={false}
       wholeRecord={false}
@@ -157,5 +161,30 @@ describe("PhoneLineByLine", () => {
     expect(
       screen.getByLabelText(/How many.*Goods AAA/, { selector: "input" }),
     ).toHaveDisplayValue("1");
+  });
+
+  it("names the unit beside a listed line's quantity", async () => {
+    server.use(
+      http.get("/api/v1/uoms", () =>
+        HttpResponse.json(
+          onePage([{ id: "uom-g", symbol: "g", name: "Gram" }]),
+        ),
+      ),
+    );
+    renderEntry([
+      {
+        _key: "line-1",
+        name: "Flour",
+        quantity: 1200,
+        uom_id: "uom-g",
+        batch_number: "",
+        expiry_date: "",
+        notes: "",
+        unit_price: "",
+        tax_rate: "",
+      },
+    ]);
+
+    expect(await screen.findByText(/^Quantity: 1,?200 g$/)).toBeInTheDocument();
   });
 });

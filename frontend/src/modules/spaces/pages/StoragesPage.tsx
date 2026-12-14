@@ -10,7 +10,7 @@ import { useTranslation } from "react-i18next";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { Button } from "@/components/ui/Button";
 import { EmptyState, EmptyStateAction } from "@/components/ui/EmptyState";
-import { QueryError } from "@/components/ui/QueryResult";
+import { QueryError, StaleRecordNotice } from "@/components/ui/QueryResult";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { HiddenRecordsNotice } from "@/modules/shared/components/HiddenRecordsNotice";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
@@ -31,6 +31,7 @@ import type { StorageLocationNode, StorageLocationSummary } from "@/types";
 import StorageWizard from "@/modules/spaces/components/StorageWizard";
 import { StorageTreePanel } from "@/modules/spaces/components/storages/StorageTreePanel";
 import { StorageDetailPane } from "@/modules/spaces/components/storages/StorageDetailPane";
+import { StorageArchiveDialog } from "@/modules/spaces/components/storages/StorageArchiveDialog";
 import { StorageMovePicker } from "@/modules/spaces/components/storages/StorageMovePicker";
 import { LocationMoveQuestion } from "@/modules/spaces/components/LocationMoveQuestion";
 
@@ -62,12 +63,13 @@ export default function StoragesPage() {
   const excludeModuleContexts = !useShowModuleData();
   // The top level only; deeper levels load when the reader opens them.
   const {
-    data: roots = [],
+    data: tree,
     isLoading: isTreeLoading,
     isError: isTreeError,
     error: treeError,
     refetch: refetchTree,
   } = useStoragesTree(undefined, { excludeModuleContexts, depth: 1 });
+  const roots = tree ?? [];
 
   const selected = useSelectedStorage(selectedId, excludeModuleContexts);
   const node = selected.summary;
@@ -82,6 +84,8 @@ export default function StoragesPage() {
   const [wizardParentId, setWizardParentId] = useState<string | undefined>();
   const [isWizardOpen, setIsWizardOpen] = useState(false);
   const [moveIds, setMoveIds] = useState<string[] | null>(null);
+  const [archiveTarget, setArchiveTarget] =
+    useState<StorageLocationNode | null>(null);
   const [moveFocusConsumed, setMoveFocusConsumed] = useState(false);
   const { move, moveQuestion } = useStorageMove();
 
@@ -143,7 +147,9 @@ export default function StoragesPage() {
   };
 
   if (isTreeLoading) return <LoadingSpinner />;
-  if (isTreeError) return <QueryError error={treeError} onRetry={refetchAll} />;
+  if (isTreeError && !tree) {
+    return <QueryError error={treeError} onRetry={refetchAll} />;
+  }
 
   // The notice counts what the whole list leaves out. A phone shows one place
   // at a time, where it would read as places hidden inside that one.
@@ -161,6 +167,7 @@ export default function StoragesPage() {
     return (
       <div className="space-y-6 animate-in fade-in duration-500">
         <ReadOnlyNotice module="locations" />
+        <StaleRecordNotice error={treeError} onRetry={refetchAll} />
         <StoragesEmptyState
           hasHidden={hiddenStorageCount > 0}
           onAddFirst={() => {
@@ -182,7 +189,7 @@ export default function StoragesPage() {
     if (withheld) {
       return <WithheldPane withheld={withheld} onBack={() => select("")} />;
     }
-    if (selectedId && selected.isError) {
+    if (selectedId && selected.isError && !selected.drawable) {
       return <QueryError error={selected.error} onRetry={refetchAll} />;
     }
     // Only the pane waits for the chosen place: the tree it was chosen from,
@@ -214,7 +221,7 @@ export default function StoragesPage() {
         </div>
       );
     }
-    if (isDetailError && !isNotFoundError(detailError)) {
+    if (isDetailError && !isNotFoundError(detailError) && !storage) {
       return <QueryError error={detailError} onRetry={refetchDetail} />;
     }
     if (isDetailLoading || !storage) return <LoadingSpinner />;
@@ -252,6 +259,17 @@ export default function StoragesPage() {
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       <ReadOnlyNotice module="locations" />
+      {/* A pane that never loaded says so itself, below. */}
+      <StaleRecordNotice
+        error={
+          treeError ??
+          (node && storage ? (selected.error ?? detailError) : null)
+        }
+        onRetry={() => {
+          refetchAll();
+          if (selectedId) void refetchDetail();
+        }}
+      />
       {hiddenNotice}
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]">
@@ -264,9 +282,7 @@ export default function StoragesPage() {
               onSelect={select}
               canWrite={canWrite}
               onMoveTo={(nodeId) => setMoveIds([nodeId])}
-              onOpenSettings={(nodeId) =>
-                navigate(`/inventory/locations/${nodeId}?configure=true`)
-              }
+              onArchive={setArchiveTarget}
               onDragMove={(nodeId, parentId) =>
                 void move([{ id: nodeId, parent_id: parentId }])
               }
@@ -295,6 +311,27 @@ export default function StoragesPage() {
       />
 
       <LocationMoveQuestion {...moveQuestion} />
+
+      {/* Opened from a tree row's own menu, so the reader who chose archive
+          sees its question instead of landing on the settings tab where the
+          action is one unlabeled menu further away. */}
+      {archiveTarget && (
+        <StorageArchiveDialog
+          open
+          storageId={archiveTarget.id}
+          name={archiveTarget.name}
+          subLocations={archiveTarget.children_count}
+          onOpenChange={(open) => {
+            if (!open) setArchiveTarget(null);
+          }}
+          onArchived={() => {
+            const archivedId = archiveTarget.id;
+            const parentId = archiveTarget.parent_id;
+            setArchiveTarget(null);
+            if (selectedId === archivedId) select(parentId ?? "");
+          }}
+        />
+      )}
 
       {moveIds && (
         <StorageMovePicker

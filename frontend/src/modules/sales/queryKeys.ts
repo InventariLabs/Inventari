@@ -18,11 +18,17 @@ export const queryKeys = {
     terms: (partnerId: string) => ["sales", "terms", partnerId] as const,
     partnerSales: (partnerId: string) =>
       ["sales", "partner", partnerId] as const,
+    report: (period: Record<string, unknown>) =>
+      ["sales", "report", period] as const,
+    held: (partnerId: string, params: Record<string, unknown>) =>
+      ["sales", "partner", partnerId, "held", params] as const,
     asLastTime: (partnerId: string) =>
       ["sales", "as-last-time", partnerId] as const,
     products: (partnerId: string, q: string) =>
       ["sales", "products", partnerId, q] as const,
     rate: (currency: string) => ["sales", "rate", currency] as const,
     settings: () => ["sales", "settings"] as const,
+    supply: (productId: string, locationId: string) =>
+      ["sales", "supply", productId, locationId] as const,
   },
 };

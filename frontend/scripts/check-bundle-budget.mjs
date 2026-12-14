@@ -1097,23 +1097,80 @@ const dist = join(root, "dist");
  * receive 473.6 of 475, issue 476.4 of 480, history 495.5 of 500, products
  * 503.0 of 505).
  *
- * Re-measured 2026-12-13 on the merge of the label printing and label pool
- * fixes with the line: neither side is over alone (the line alone measures
- * receive 474.9 KiB gz against its 475, and the branch fits under the same
- * ceiling on its base), and together the receive screen measures 475.1. It is
- * copy, not an import: the merged tree adds 0.2 to every screen through the
- * language chunks it loads — the label, volume and unit-choice copy in the
- * core files and the equipment, warehouse and purchase-order module catalogs
- * — with the App chunk unchanged. That one phone budget moves a step of five,
- * to 480, beside a fresh measurement of the seven screens (receive 6660 ms,
- * 507.1 KiB on the wire); the others stand under theirs (app first paint
- * 382.2 of 385, login 309.2 of 310, launcher 402.1 of 405, start 515.6 of
- * 530, issue 477.9 of 480, history 486.1 of 500, products 504.6 of 505,
+ * Re-measured 2026-12-13 for the two changes that meet here: the merge of the
+ * label printing and label pool fixes with the line, and the branch that names
+ * a saved asset price's own currency beside the field. Neither side is over
+ * alone (the line alone measures receive 474.9 KiB gz against its 475, and the
+ * price note's branch fits under the same ceiling on its base), and together
+ * they leave that ceiling nothing: the merge of the label fixes already
+ * measures 475.1, and the price note's one sentence in six languages — a price
+ * whose record is in another currency is named in that currency — joins it. It
+ * is copy, not an import: the label, volume and unit-choice strings in the
+ * core files and the equipment, warehouse and purchase-order module catalogs,
+ * plus that sentence, ride the language chunks every signed-in screen loads,
+ * with the App chunk unchanged. That one phone budget moves a step of five, to
+ * 480, beside a fresh measurement of the seven screens (receive 6660 ms,
+ * 507.1 KiB on the wire, the development line's run kept as the heavier of
+ * the two recorded on this date); the others stand under theirs (app first
+ * paint 382.2 of 385, login 309.2 of 310, launcher 402.1 of 405, start 515.6
+ * of 530, issue 477.9 of 480, history 486.1 of 500, products 504.6 of 505,
  * initial 199.0 of 245).
+ *
+ * Re-measured 2026-12-13 on the merge of the development line with the branch
+ * that closes the catalogue, unit, import and scan findings: its copy — the
+ * batch and opened labels, the amount on add and remove, the converted
+ * quantity, the import's quoted name and the asset and write-off notes — rides
+ * the core, equipment and warehouse catalogs every signed-in screen loads. It
+ * is copy, not an import, and it takes the products screen, which had half a
+ * KiB left, from 504.5 to 505.2 against its 505. That one phone budget moves a
+ * step of five, to 510, beside a fresh measurement (products 5549 ms, 539.5
+ * KiB on the wire); the others stand under theirs (app first paint 382.6 of
+ * 385, login 309.5 of 310, launcher 402.5 of 405, start 516.2 of 530, receive
+ * 476.2 of 480, issue 478.4 of 480, history 486.6 of 500, initial 199.3 of
+ * 245).
+ *
+ * The equipment screens' small QA fixes join that merge: their hand-out note,
+ * the plural forms of an asset's useful life, the status hint and the three
+ * notes that name why a valuation leaves an asset out ride the equipment
+ * catalogue as well, adding 0.3 KiB gz to every signed-in screen — products
+ * 505.2 to 505.5 of the same 510 — with the App chunk unchanged and the
+ * module's screens still lazy.
+ *
+ * Re-measured 2026-12-13 on the merge of the development line with the branch
+ * that offers label copies only for a count and caps them in words. The line
+ * alone measures login at 309.97 KiB gz against its 310, and the branch
+ * passes on its own base; merged they measure 310.01. It is copy, not an
+ * import: the sentence that states the most copies a sheet takes, in the core
+ * labels file of each language. That one phone budget moves a step of five, to
+ * 315, beside a fresh measurement (login 3642 ms, 303.6 KiB on the wire); the
+ * others stand under theirs (app first paint 383.4 of 385, launcher 403.3 of
+ * 405, start 517.0 of 530, receive 477.3 of 480, issue 479.3 of 480, history
+ * 487.4 of 500, products 506.1 of 510, initial 199.4 of 245).
+ *
+ * Re-measured 2026-12-13 for the two changes that meet here: the development
+ * line's own copy, and the recipes import sheet keeping the address a reader
+ * typed when the AI settings answer late that no connection can read a page.
+ * The line measures signIn 305.0 KiB gz against its 305, a hundredth of a KiB
+ * under it, so the next copy change crosses. What grew since the line was
+ * last weighed at 302.8 on 2026-12-11 is copy, not an import: the core Polish
+ * file the sign-in pages load gained 1.2 KiB gz — document and audit field
+ * names, the mail server's refusals and settings, role and sales copy, and
+ * the plural unit names — while the entry gained 0.4 and the App tree 0.6, a
+ * small product-templates helper and tenths of code. The sheet lives in the
+ * App chunk too, so its second conditional reaches every start: sign-in
+ * stands at 304.99 of 305 before the change, eleven bytes of room, and 305.00
+ * after it. No file larger than half a KiB joined either closure, and no
+ * import walked into the start path: the bytes are one branch in a sheet
+ * already there. A ceiling that no edit fits fails the next one, so the
+ * sign-in budget moves one step of five, to 310; the other totals and the
+ * phone screens stand under theirs (initial 199.4 of 245, app first paint
+ * 383.4 of 385, login 310.0 of 315, launcher 403.3 of 405, start 517.1 of
+ * 530, receive 477.4 of 480, issue 479.4 of 480, history 487.5 of 500,
+ * products 506.1 of 510).
  */
 const BUDGETS = {
   initial: 245,
-  signIn: 305,
+  signIn: 310,
   appFirstPaint: 385,
 };
 

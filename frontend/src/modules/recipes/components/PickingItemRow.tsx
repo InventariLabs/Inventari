@@ -106,7 +106,7 @@ function RowDetails({
         />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium text-on line-clamp-2">{item.name}</p>
+        <p className="text-sm font-medium text-on break-words">{item.name}</p>
         {item.is_linked &&
           item.template_name &&
           item.template_name.trim() !== item.name.trim() && (
@@ -118,7 +118,7 @@ function RowDetails({
             </p>
           )}
         {item.location && (
-          <p className="text-xs text-on-secondary truncate mt-0.5">
+          <p className="text-xs text-on-secondary break-words mt-0.5">
             {item.location}
           </p>
         )}
@@ -137,6 +137,11 @@ function RowDetails({
         {needsLink && (
           <p className="text-xs text-on-muted mt-0.5">
             {t("picking.unlinked_badge")}
+          </p>
+        )}
+        {item.status === "missing" && (
+          <p className="text-xs text-on-muted mt-0.5">
+            {t("picking.missing_reason")}
           </p>
         )}
         {refusal && (

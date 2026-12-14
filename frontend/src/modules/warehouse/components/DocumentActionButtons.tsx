@@ -79,6 +79,7 @@ interface PlanMenuProps {
   isDraft: boolean;
   isCorrection: boolean;
   isPlanned: boolean;
+  approvalUnknown?: boolean;
   onConfirm: () => void;
   t: (key: string, options?: Record<string, unknown>) => string;
 }
@@ -92,10 +93,12 @@ function PlanMenu({
   isDraft,
   isCorrection,
   isPlanned,
+  approvalUnknown,
   onConfirm,
   t,
 }: PlanMenuProps) {
-  if (!canWrite || !isDraft || isCorrection || !isPlanned) return null;
+  if (!canWrite || !isDraft || isCorrection || !isPlanned || approvalUnknown)
+    return null;
   return (
     <ActionMenu
       label={t("warehouse:actions.moreActions")}
@@ -118,6 +121,7 @@ interface DraftActionsProps {
   docType: string;
   stockAlreadyApplied?: boolean;
   approvalRequired: boolean;
+  approvalUnknown?: boolean;
   isPostNowPending: boolean;
   isCompletePending: boolean;
   isApplyCorrectionPending: boolean;
@@ -142,6 +146,7 @@ function DraftActions({
   docType,
   stockAlreadyApplied,
   approvalRequired,
+  approvalUnknown,
   isPostNowPending,
   isCompletePending,
   isApplyCorrectionPending,
@@ -192,7 +197,9 @@ function DraftActions({
           approvalRequired ? <Send size={14} /> : <PackageCheck size={14} />
         }
         onClick={onPostNow}
-        disabled={isPostNowPending || isCompletePending}
+        // Whether this press posts or only asks for approval is not known,
+        // so it cannot be offered as either.
+        disabled={approvalUnknown || isPostNowPending || isCompletePending}
       >
         {approvalRequired
           ? t("warehouse:actions.sendForApproval")
@@ -218,6 +225,81 @@ function DraftActions({
           {t("warehouse:actions.delete")}
         </Button>
       )}
+    </>
+  );
+}
+
+interface ConfirmedActionsProps {
+  docType: string;
+  blocked: boolean;
+  executionHint: string | undefined;
+  canStartReceiving: boolean;
+  canStartPicking: boolean;
+  onStartReceiving?: () => void;
+  onStartPicking?: () => void;
+  onExecute: () => void;
+  t: (key: string, options?: Record<string, unknown>) => string;
+}
+
+/**
+ * The ways to carry out a confirmed document: the walk that scans and the
+ * typed panel. The walk leads at every width — it is how the warehouse does
+ * the work — and the typed panel stands beside it.
+ */
+function ConfirmedActions({
+  docType,
+  blocked,
+  executionHint,
+  canStartReceiving,
+  canStartPicking,
+  onStartReceiving,
+  onStartPicking,
+  onExecute,
+  t,
+}: ConfirmedActionsProps) {
+  const scanLeads =
+    (canStartPicking && !!onStartPicking) ||
+    (canStartReceiving && !!onStartReceiving);
+  const scanVariant = "primary";
+  return (
+    <>
+      {canStartReceiving && onStartReceiving && (
+        <span title={executionHint}>
+          <Button
+            variant={scanVariant}
+            size="sm"
+            leftIcon={<ArrowDownToLine size={14} />}
+            onClick={onStartReceiving}
+            disabled={blocked}
+          >
+            {t("warehouse:receiving.start_receiving")}
+          </Button>
+        </span>
+      )}
+      {canStartPicking && onStartPicking && (
+        <span title={executionHint}>
+          <Button
+            variant={scanVariant}
+            size="sm"
+            leftIcon={<PackageSearch size={14} />}
+            onClick={onStartPicking}
+            disabled={blocked}
+          >
+            {t("warehouse:picking.start_picking")}
+          </Button>
+        </span>
+      )}
+      <span title={executionHint}>
+        <Button
+          variant={scanLeads ? "outline" : "primary"}
+          size="sm"
+          leftIcon={<Check size={14} />}
+          onClick={onExecute}
+          disabled={blocked}
+        >
+          {t(executeLabelKeyFor(docType))}
+        </Button>
+      </span>
     </>
   );
 }
@@ -312,6 +394,9 @@ interface DocumentActionButtonsProps {
   /** The profile requires an approval for this document: the one-step
    * action sends it there instead of posting it. */
   approvalRequired?: boolean;
+  /** The server could not say whether an approval is required: a draft
+   * offers neither posting nor planning until it has. */
+  approvalUnknown?: boolean;
   /** True when an approval request is PENDING — execution actions are
    * disabled until the request is resolved (the backend blocks
    * completion/picking anyway; this prevents a dead-end form). */
@@ -359,6 +444,7 @@ export function DocumentActionButtons({
   isDuplicatePending = false,
   isPlanned = false,
   approvalRequired = false,
+  approvalUnknown,
   hasPendingApproval = false,
   approvalRequiredNoRequest,
   approvalWorkflowMissing,
@@ -394,7 +480,6 @@ export function DocumentActionButtons({
   const blocked = executionBlocked(gate);
   const hintKey = executionHintKey(gate);
   const executionHint = hintKey ? t(hintKey) : undefined;
-  const executeLabelKey = executeLabelKeyFor(docType);
   const canReturn = offersReturn(docType, isReversed, stockAlreadyApplied);
   // a correction whose first completion failed stays CONFIRMED —
   // keep the apply button available so the user can retry completion.
@@ -455,6 +540,7 @@ export function DocumentActionButtons({
           docType={docType}
           stockAlreadyApplied={stockAlreadyApplied}
           approvalRequired={approvalRequired}
+          approvalUnknown={approvalUnknown}
           isPostNowPending={isPostNowPending}
           isCompletePending={isCompletePending}
           isApplyCorrectionPending={isApplyCorrectionPending}
@@ -467,44 +553,17 @@ export function DocumentActionButtons({
         />
       )}
       {canWrite && isConfirmed && docType !== "CORRECTION" && (
-        <>
-          {canStartReceiving && onStartReceiving && (
-            <span title={executionHint}>
-              <Button
-                variant="outline"
-                size="sm"
-                leftIcon={<ArrowDownToLine size={14} />}
-                onClick={onStartReceiving}
-                disabled={blocked}
-              >
-                {t("warehouse:receiving.start_receiving")}
-              </Button>
-            </span>
-          )}
-          {canStartPicking && onStartPicking && (
-            <span title={executionHint}>
-              <Button
-                variant="outline"
-                size="sm"
-                leftIcon={<PackageSearch size={14} />}
-                onClick={onStartPicking}
-                disabled={blocked}
-              >
-                {t("warehouse:picking.start_picking")}
-              </Button>
-            </span>
-          )}
-          <span title={executionHint}>
-            <Button
-              size="sm"
-              leftIcon={<Check size={14} />}
-              onClick={onExecute}
-              disabled={blocked}
-            >
-              {t(executeLabelKey)}
-            </Button>
-          </span>
-        </>
+        <ConfirmedActions
+          docType={docType}
+          blocked={blocked}
+          executionHint={executionHint}
+          canStartReceiving={canStartReceiving}
+          canStartPicking={canStartPicking}
+          onStartReceiving={onStartReceiving}
+          onStartPicking={onStartPicking}
+          onExecute={onExecute}
+          t={t}
+        />
       )}
       {canCancelInPlace &&
         (canManage ? (
@@ -583,6 +642,7 @@ export function DocumentActionButtons({
         isDraft={isDraft}
         isCorrection={isCorrection}
         isPlanned={isPlanned}
+        approvalUnknown={approvalUnknown}
         onConfirm={onConfirm}
         t={t}
       />

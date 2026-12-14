@@ -153,6 +153,7 @@ async function expectSheetFits(page: Page, label: string) {
   expect(sheet.bodyWidth, `${label} has no sideways sheet`).toBeLessThanOrEqual(
     sheet.innerWidth,
   );
+  return frame!;
 }
 
 test.describe("Phone layout — six visible faults", () => {
@@ -535,6 +536,167 @@ test.describe("Phone layout — six visible faults", () => {
     }
   });
 
+  test("the three catalogue lists fit a Polish and a German phone", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    void authenticatedPage;
+
+    // The signed-in account's language is shared by every worker of the suite,
+    // so a test that wrote it would translate the pages another test is
+    // reading. The shell takes its language from `/auth/me`; this page gets an
+    // answer that names the language under test while the account keeps its
+    // own. A new document asks again and takes the language set here.
+    const language = { current: "pl" as "pl" | "de" };
+    await page.route("**/api/v1/auth/me", async (route) => {
+      const response = await route.fetch();
+      const user = (await response.json()) as Record<string, unknown>;
+      await route.fulfill({
+        response,
+        json: { ...user, preferred_language: language.current },
+      });
+    });
+
+    const words = {
+      pl: {
+        inUse: "W użyciu",
+        archived: "Zarchiwizowana",
+        restore: (name: string) => `Przywróć ${name}`,
+        free: (code: string) => `Zwolnij etykietę ${code}`,
+        active: "Aktywna",
+        expiry: "Ważne do",
+        onHand: "Na stanie",
+        actions: (name: string) => `Akcje dla partii ${name}`,
+        quantity: "5 szt.",
+        date: new Intl.DateTimeFormat("pl", {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+        }).format(EXPIRY),
+      },
+      de: {
+        inUse: "In Verwendung",
+        archived: "Archiviert",
+        restore: (name: string) => `${name} wiederherstellen`,
+        free: (code: string) => `Etikett ${code} freigeben`,
+        active: "Aktiv",
+        expiry: "Haltbar bis",
+        onHand: "Bestand",
+        actions: (name: string) => `Aktionen für Charge ${name}`,
+        quantity: "5 Stk.",
+        date: new Intl.DateTimeFormat("de", {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+        }).format(EXPIRY),
+      },
+    } as const;
+
+    for (const current of ["pl", "de"] as const) {
+      language.current = current;
+      const text = words[current];
+      await page.setViewportSize({ width: WIDTH, height: 844 });
+
+      // The label pool: one label in use, one on a deleted product.
+      await page.goto("/inventory/labels");
+      for (const width of [WIDTH, 360]) {
+        await page.setViewportSize({ width, height: 844 });
+        for (const [label, status] of [
+          [assignedLabel, text.inUse],
+          [archivedLabel, text.archived],
+        ] as const) {
+          const row = page
+            .getByTestId("label-phone-row")
+            .filter({ hasText: label.short_code });
+          await expect(row).toBeVisible({ timeout: 15000 });
+          await expect(
+            row.getByText(label.short_code, { exact: true }),
+          ).toBeVisible();
+          await expect(row.getByText(status, { exact: true })).toBeVisible();
+          const action = row.getByRole("button", {
+            name: text.free(label.short_code),
+          });
+          await expect(action).toBeVisible();
+          expectInsideViewport(
+            await action.boundingBox(),
+            `the ${current} ${status} label's action at ${width}px`,
+            width,
+          );
+        }
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth - window.innerWidth,
+          ),
+        ).toBeLessThanOrEqual(0);
+      }
+
+      // Archived locations: a short name and one too long for the table.
+      await page.goto("/inventory/locations/archived");
+      for (const width of [WIDTH, 360]) {
+        await page.setViewportSize({ width, height: 844 });
+        for (const name of archivedNames) {
+          const card = page
+            .getByTestId("archived-storage-card")
+            .filter({ hasText: name });
+          await expect(card).toBeVisible({ timeout: 15000 });
+          await expect(card.getByText(name, { exact: true })).toBeVisible();
+          const restore = card.getByRole("button", {
+            name: text.restore(name),
+          });
+          await expect(restore).toBeVisible();
+          expectInsideViewport(
+            await restore.boundingBox(),
+            `the ${current} Restore at ${width}px`,
+            width,
+          );
+        }
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth - window.innerWidth,
+          ),
+        ).toBeLessThanOrEqual(0);
+      }
+
+      // The batch list: number unbroken, product, state, expiry, quantity.
+      await page.goto("/inventory/lots");
+      for (const width of [WIDTH, 360]) {
+        await page.setViewportSize({ width, height: 844 });
+        const card = page
+          .getByTestId("lot-card")
+          .filter({ hasText: lotBatch });
+        await expect(card).toBeVisible({ timeout: 15000 });
+        const code = card.getByRole("link", { name: lotBatch });
+        await expect(code).toHaveCSS("white-space", "nowrap");
+        await expect(card.getByText(productName)).toBeVisible();
+        await expect(
+          card.getByText(text.active, { exact: true }),
+        ).toBeVisible();
+        await expect(
+          card.getByText(text.expiry, { exact: true }),
+        ).toBeVisible();
+        await expect(
+          card.getByText(text.onHand, { exact: true }),
+        ).toBeVisible();
+        await expect(card.getByText(text.quantity)).toBeVisible();
+        await expect(card.getByText(text.date)).toBeVisible();
+        const action = card.getByRole("button", {
+          name: text.actions(lotBatch),
+        });
+        await expect(action).toBeVisible();
+        expectInsideViewport(
+          await action.boundingBox(),
+          `the ${current} batch's action at ${width}px`,
+          width,
+        );
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth - window.innerWidth,
+          ),
+        ).toBeLessThanOrEqual(0);
+      }
+    }
+  });
+
   test("the built-in template preview scales the whole A4 sheet to the frame", async ({
     page,
     authenticatedPage,
@@ -558,6 +720,56 @@ test.describe("Phone layout — six visible faults", () => {
     await page.getByRole("button", { name: "Show preview" }).click();
 
     await expectSheetFits(page, "the purchase-order layout");
+  });
+
+  test("the preview fits a Polish and a German phone", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    void authenticatedPage;
+    // The sheet is rendered in the reader's language, and its header and
+    // labels are longer in Polish and German than in English. The preview
+    // request carries the language; the account keeps its own, so the pages
+    // other tests read stay English.
+    const language = { current: "pl" as "pl" | "de" };
+    for (const path of [
+      "**/api/v1/warehouse/templates/preview",
+      "**/api/v1/purchase-orders/templates/preview",
+    ]) {
+      await page.route(path, (route) =>
+        route.continue({
+          headers: {
+            ...route.request().headers(),
+            "accept-language": language.current,
+          },
+        }),
+      );
+    }
+
+    await page.setViewportSize({ width: WIDTH, height: 844 });
+    for (const current of ["pl", "de"] as const) {
+      language.current = current;
+
+      await page.goto("/warehouse/templates");
+      await page
+        .getByRole("button", { name: "See the built-in layouts" })
+        .click();
+      const sheet = await expectSheetFits(
+        page,
+        `the ${current} built-in layout`,
+      );
+      // The frame answered in the language asked for, not the account's.
+      await expect(sheet.locator("body")).toContainText(
+        current === "pl" ? "Przyjęcie" : "Wareneingang",
+      );
+
+      await page.goto("/purchase-orders/templates");
+      await page
+        .getByRole("button", { name: `Edit ${poTemplateName}` })
+        .click();
+      await page.getByRole("button", { name: "Show preview" }).click();
+      await expectSheetFits(page, `the ${current} purchase-order layout`);
+    }
   });
 
   test("the batch page names its product, linked to the product's stock", async ({
@@ -590,19 +802,70 @@ test.describe("Phone layout — six visible faults", () => {
       .fill("http://192.168.1.20:8123/api/webhook/spizarnia");
     await page.getByRole("checkbox").first().check();
 
-    // Put the sheet where a thumb leaves it after filling the form: at the
-    // bottom, with the URL field above the scroll area.
-    const body = page.locator("form > div.overflow-y-auto").first();
-    await body.evaluate((element) => {
-      element.scrollTop = element.scrollHeight;
-    });
-    await page.getByRole("button", { name: "Save" }).click();
+    // Both widths the form is read at: the phone, where the field starts
+    // above the sheet's scroll area, and the desktop, where the QA walk saw
+    // the reason half cut under the dialog header.
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({
+        width,
+        height: width === 390 ? 844 : 900,
+      });
+      // Put the sheet where a thumb leaves it after filling the form: at the
+      // bottom, with the URL field above the scroll area.
+      const body = page.locator("form > div.overflow-y-auto").first();
+      await body.evaluate((element) => {
+        element.scrollTop = element.scrollHeight;
+      });
+      await page.getByRole("button", { name: "Save" }).click();
 
-    const refusal = page.getByRole("alert");
-    await expect(refusal).toBeVisible({ timeout: 15000 });
-    await expect(refusal).toBeInViewport();
-    await expect(page.getByLabel("Target URL")).toBeFocused();
-    await expect(page.getByLabel("Target URL")).toBeInViewport();
+      const refusal = page.getByRole("alert");
+      await expect(refusal, `${width}px`).toBeVisible({ timeout: 15000 });
+      await expect(refusal, `${width}px`).toBeInViewport();
+      await expect(page.getByLabel("Target URL"), `${width}px`).toBeFocused();
+      await expect(
+        page.getByLabel("Target URL"),
+        `${width}px`,
+      ).toBeInViewport();
+    }
+  });
+
+  test("a refused address in the edit sheet is scrolled into view and focused", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    void authenticatedPage;
+    const name = `${runTag} edit refusal`;
+    const webhook = await api.createWebhook(token, {
+      name,
+      url: "https://example.com/edit-refusal",
+      event_types: ["item.created"],
+      is_active: true,
+    });
+    try {
+      await page.goto("/settings/webhooks");
+      const edit = page.getByRole("button", { name: `Edit ${name}` });
+      await expect(edit).toBeVisible({ timeout: 15000 });
+      await edit.click();
+
+      const dialog = page.locator('[role="dialog"]');
+      await expect(dialog).toBeVisible({ timeout: 15000 });
+      const url = dialog.getByLabel("Target URL");
+      await url.fill("http://192.168.1.20:8123/api/webhook/spizarnia");
+
+      const body = dialog.locator("form > div.overflow-y-auto").first();
+      await body.evaluate((element) => {
+        element.scrollTop = element.scrollHeight;
+      });
+      await dialog.getByRole("button", { name: "Save" }).click();
+
+      const refusal = dialog.getByRole("alert");
+      await expect(refusal).toBeVisible({ timeout: 15000 });
+      await expect(refusal).toBeInViewport();
+      await expect(url).toBeFocused();
+      await expect(url).toBeInViewport();
+    } finally {
+      await api.deleteWebhook(token, webhook.id).catch(() => {});
+    }
   });
 
   test("the public attestation error screen's Home loads the application", async ({

@@ -29,6 +29,7 @@ from ._document_workflow_crud import (
     _unpin_the_lines,
 )
 from ._document_workflow_helpers import (
+    _lines_in_words,
     answer_lot_expiry,
     assert_receipt_lines_dated_async,
     assert_receipt_over_receipts_allowed_async,
@@ -41,6 +42,7 @@ from ._lot_expiry_question import (
 )
 from ._lot_parts import split_lines_by_lot_async
 from ._order_side import order_side_async
+from ._status_words import status_word
 from ._stock_executor_deltas import require_correction_fits_records
 from ._stock_executor_outbound import refuse_another_partners_place
 from ._wms_line_utils import session_holds_document
@@ -63,6 +65,7 @@ from .document_stock_executor import execute_stock_operations
 from .document_type_config_service import get_type_config
 from .document_value_service import recompute_document_values
 from .events import DocumentEvent
+from .inventory_period_service import check_stock_change_period_open_async
 from .models import Document, DocumentLine, DocumentStatus, WmsPickLine, WmsPickSession
 from .packing_service import assert_packed_within_done_async
 from .pre_post_checks import (
@@ -209,7 +212,7 @@ async def _refuse_unanswered_skips_async(
         for execution in (execution_data.lines if execution_data else [])
     }
     query = (
-        select(DocumentLine.id, DocumentLine.line_number)
+        select(DocumentLine.id, DocumentLine.line_number, DocumentLine.name)
         .join(WmsPickLine, WmsPickLine.document_line_id == DocumentLine.id)
         .join(WmsPickSession, WmsPickSession.id == WmsPickLine.session_id)
         .where(
@@ -224,15 +227,15 @@ async def _refuse_unanswered_skips_async(
         query = query.where(WmsPickSession.started_at >= doc.confirmed_at)
     waiting = sorted(
         {
-            number
-            for line_id, number in (await db.execute(query)).all()
+            (number, name)
+            for line_id, number, name in (await db.execute(query)).all()
             if line_id not in answered
         }
     )
     if waiting:
         raise ServiceRejectionError(
             'document_complete_skipped_lines',
-            lines=', '.join(str(number) for number in waiting),
+            lines=_lines_in_words(waiting),
         )
 
 
@@ -386,7 +389,7 @@ async def confirm_document(
         return doc
     if doc.status != DocumentStatus.DRAFT.value:
         raise ServiceRejectionError(
-            'document_confirm_invalid_status', status=doc.status
+            'document_confirm_invalid_status', status=status_word(doc.status)
         )
 
     profile = await get_or_create_profile(db, org_id)
@@ -515,7 +518,7 @@ async def _post_the_stock_of(
         DocumentStatus.PENDING_APPROVAL.value,
     ):
         raise ServiceRejectionError(
-            'document_complete_invalid_status', status=doc.status
+            'document_complete_invalid_status', status=status_word(doc.status)
         )
 
     await _check_no_active_wms_sessions(db, org_id, doc_id, user_id)
@@ -1057,6 +1060,7 @@ async def post_new_document(
     currency: str | None = None,
     post_key: str | None = None,
     may_exceed_over_receipt: bool = False,
+    created_by_module: str | None = None,
 ) -> Document:
     """Create a document from scratch and post it, in one transaction.
 
@@ -1077,7 +1081,20 @@ async def post_new_document(
         if made is not None:
             return made
 
-    doc = await create_document(db, org_id, data, user_id, currency=currency)
+    # A caller that sends no date has no field for one: the document is dated
+    # the organization's today, and the refusal must not ask for another date.
+    if data.scheduled_date is None:
+        await check_stock_change_period_open_async(
+            db, org_id, await core_api.organizations.today_async(db, org_id)
+        )
+    doc = await create_document(
+        db,
+        org_id,
+        data,
+        user_id,
+        currency=currency,
+        created_by_module=created_by_module,
+    )
     if post_key:
         doc.post_key = post_key
     for line, sent in zip(doc.lines, data.lines, strict=True):

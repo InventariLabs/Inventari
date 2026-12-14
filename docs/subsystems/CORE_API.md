@@ -118,7 +118,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 |---|---|---|---|
 | `bind_template_async` | `(db: AsyncSession, organization_id: UUID, item_id: UUID, template_id: UUID, *, user_id: UUID \| None=None, source_document_id: UUID \| None=None, unit_confirmed_over_template: bool=False) -> ItemDTO \| None` | WRITE | Point a record at its product card — the link, and the paper behind it. |
 | `count_async` | `(db: AsyncSession, organization_id: UUID, *, is_deleted: bool=False, category_id: UUID \| None=None, context_tag: str \| None=None) -> int` | READ | — |
-| `create_async` | `(db: AsyncSession, organization_id: UUID, data: ItemCreateDTO, user: UserContextDTO, *, source_document_id: UUID \| None=None, history_changes: dict[str, Any] \| None=None, post_the_change: bool=True, unit_confirmed_over_template: bool=False) -> ItemDTO` | WRITE | Create an item through the standard service pipeline. |
+| `create_async` | `(db: AsyncSession, organization_id: UUID, data: ItemCreateDTO, user: UserContextDTO, *, source_document_id: UUID \| None=None, history_changes: dict[str, Any] \| None=None, post_the_change: bool=True, unit_confirmed_over_template: bool=False, currency_carried_from_record: bool=False) -> ItemDTO` | WRITE | Create an item through the standard service pipeline. |
 | `distinct_uom_ids_for_template_async` | `(db: AsyncSession, organization_id: UUID, *, template_id: UUID) -> list[UUID \| None]` | READ | Every distinct unit the items of one product carry. |
 | `existing_ids_async` | `(db: AsyncSession, organization_id: UUID, item_ids: set[UUID]) -> set[UUID]` | READ | Return the subset of *item_ids* that exist for *organization_id* — one query. |
 | `find_by_barcode_async` | `(db: AsyncSession, organization_id: UUID, barcode: str, *, quantity_positive: bool=True, for_update: bool=False) -> ItemDTO \| None` | READ | Return the first item with *barcode* in *organization_id*. |
@@ -606,6 +606,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `add_value_to_layer_async` | `(db: AsyncSession, organization_id: UUID, layer_id: UUID, amount: Decimal, *, user: UserContextDTO) -> Decimal` | WRITE | Change the value of a receipt layer that is already on the books. |
 | `estimate_unit_cost_async` | `(db: AsyncSession, organization_id: UUID, product_template_ids: list[UUID]) -> dict[UUID, UnitCostEstimate]` | READ | Estimate stock-unit costs: priced layers, supplier offers, the last purchase, a typed price, unknown. |
 | `get_current_rate_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID) -> Decimal \| None` | READ | Return the template's layer-average valuation rate, or None. |
+| `get_document_line_costs_async` | `(db: AsyncSession, organization_id: UUID, document_line_ids: list[UUID]) -> dict[UUID, DocumentLineCostDTO]` | READ | ``{document_line_id: cost}`` of what dispatched document lines took off the books. |
 | `get_rates_batch_async` | `(db: AsyncSession, organization_id: UUID, product_template_ids: list[UUID]) -> dict[UUID, Decimal \| None]` | READ | Return ``{template_id: layer-average valuation rate}`` for *product_template_ids*. |
 | `lock_open_layers_async` | `(db: AsyncSession, organization_id: UUID, product_template_ids: Iterable[UUID]) -> None` | READ | Lock and read the cost layers of these products in one statement. |
 | `record_delivery_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, quantity: Decimal, document_line_id: UUID \| None=None, reason: str \| None=None, item_id: UUID \| None=None, reverses_line_id: UUID \| None=None, reverses_layer_id: UUID \| None=None) -> Decimal \| None` | WRITE | Take stock off the receipt layers and post what it was worth. |
@@ -616,9 +617,9 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 ## Statistics
 
-- **Total methods:** 333
+- **Total methods:** 334
 - **Namespaces:** 33
-- **Documented methods:** 333 (100%)
-- **READ methods:** 236 (71%)
+- **Documented methods:** 334 (100%)
+- **READ methods:** 237 (71%)
 - **WRITE methods:** 97 (29%)
 

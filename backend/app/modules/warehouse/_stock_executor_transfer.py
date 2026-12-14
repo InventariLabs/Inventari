@@ -130,6 +130,9 @@ async def _split_record_for_partial_line(
         source_document_id=doc.id,
         history_changes=_base_history(doc),
         post_the_change=False,
+        # The remainder is the same goods at the price the record was
+        # written with, whichever currency the organization uses today.
+        currency_carried_from_record=True,
     )
     return remainder_location, record_posts
 

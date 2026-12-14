@@ -75,6 +75,10 @@ async def get_stats_by_storage_async(
 
     today = await org_today_async(db, organization_id)
 
+    # A place's record total and its expiring count answer different
+    # questions, on purpose: the total is what the products list shows
+    # there, a row left at 0 included, while the expiring count is of stock
+    # still held (see `is_expiring_soon`).
     stats_query = await db.execute(
         select(
             Item.storage_location_id,

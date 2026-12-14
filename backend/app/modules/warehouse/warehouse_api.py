@@ -21,6 +21,7 @@ from app.core.contracts import (
     ReceiptLineFromPODTO,
     ReplenishmentProposalDTO,
 )
+from app.core.db_utils import in_ids
 from app.core.logging import get_logger
 from app.core.money import quantise
 from app.core.public_api import core_api
@@ -67,6 +68,12 @@ from .document_value_service import (
 from .document_workflow_service import confirm_document, create_document
 from .line_remainder_owners import register_line_remainder_owner
 from .models import Document, DocumentLine, DocumentStatus, PutawayCapacity
+from .partner_settlement import records_on_places_async, settled_places_async
+from .partner_settlement_bookers import (
+    PostDispatch,
+    PostedDocument,
+    register_partner_settlement_booker,
+)
 from .pick_order_strategies import register_pick_order_strategy
 from .pre_post_checks import register_pre_post_check
 from .putaway_criteria import register_putaway_criterion
@@ -83,6 +90,7 @@ if TYPE_CHECKING:
     from .document_filters import DocumentFilterProvider
     from .document_numbering_service import HighestInUse
     from .line_remainder_owners import LineClaim
+    from .partner_settlement_bookers import SettlementBooker
     from .pick_order_strategies import PickOrderStrategy
     from .pre_post_checks import PrePostCheck, WithdrawalListener
     from .putaway_criteria import PutawayCriterion
@@ -353,6 +361,35 @@ class WarehouseAPI:
         """
 
         register_line_remainder_owner(module, claims)
+
+    @staticmethod
+    def register_partner_settlement_booker(
+        module: str, booker: SettlementBooker
+    ) -> None:
+        """Book settlements with partners as your own records, around their dispatch.
+
+        Called at your module's import time. While your module is enabled for
+        the organization, every settlement — from the warehouse's screen and
+        from yours — calls ``booker(db, org_id, user_id, dispatch, post)``:
+        *dispatch* is the ``DocumentCreate`` the warehouse would post, and
+        ``await post(dispatch, your_module)`` posts it, with your lines'
+        prices and ``meta_data`` if you replace them. Answer the document
+        ``post`` gave; the caller commits both.
+        """
+
+        register_partner_settlement_booker(module, booker)
+
+    async def records_at_partner_place_async(
+        self, db: AsyncSession, org_id: UUID, partner_id: UUID, location_id: UUID
+    ) -> dict[UUID, Decimal]:
+        """What the records hold at a partner's place, per product, as a settlement counts it.
+
+        The place and those below it at the same partner, leaving out batches
+        that may not leave. Refused when the place is not at the partner.
+        """
+
+        places = await settled_places_async(db, org_id, partner_id, location_id)
+        return await records_on_places_async(db, org_id, places)
 
     async def create_document_draft_async(
         self,
@@ -804,7 +841,7 @@ class WarehouseAPI:
             select(Document.id, Document.status, Document.completed_at, DocumentLine)
             .join(DocumentLine, DocumentLine.document_id == Document.id)
             .where(
-                Document.organization_id == org_id, Document.id.in_(list(document_ids))
+                Document.organization_id == org_id, in_ids(Document.id, document_ids)
             )
             .order_by(Document.id, DocumentLine.line_number)
         )
@@ -1321,6 +1358,32 @@ class WarehouseAPI:
             ).all():
                 weighed[doc.id] = await weighed_value_async(db, doc)
 
+        # The first few lines' names, one query for every document asked about.
+        numbered = (
+            select(
+                DocumentLine.document_id,
+                DocumentLine.name,
+                func.row_number()
+                .over(
+                    partition_by=DocumentLine.document_id,
+                    order_by=(DocumentLine.line_number, DocumentLine.id),
+                )
+                .label('place'),
+            )
+            .where(
+                DocumentLine.document_id.in_([row.id for row in rows_list]),
+                DocumentLine.name.is_not(None),
+            )
+            .subquery()
+        )
+        line_names: dict[UUID, list[str]] = {}
+        for document_id, name in await db.execute(
+            select(numbered.c.document_id, numbered.c.name)
+            .where(numbered.c.place <= 3)
+            .order_by(numbered.c.document_id, numbered.c.place)
+        ):
+            line_names.setdefault(document_id, []).append(name)
+
         # Resolve location names via core_api (Core entity, no direct
         # DB access). Per-location get_async — N is bounded (max 2 per
         # doc, typically < 20 docs on the approvals dashboard → < 40
@@ -1368,6 +1431,7 @@ class WarehouseAPI:
                 ),
                 currency=row.currency,
                 lines_count=int(row.lines_count or 0),
+                line_names=line_names.get(row.id, []),
                 source_location_name=src_name,
                 target_location_name=tgt_name,
                 posts_on_approval=bool(row.complete_on_approval),
@@ -1381,6 +1445,8 @@ warehouse_api = WarehouseAPI()
 __all__ = [
     'DocumentChangeRefusedError',
     'OverReceiptRefusedError',
+    'PostDispatch',
+    'PostedDocument',
     'WarehouseAPI',
     'warehouse_api',
 ]

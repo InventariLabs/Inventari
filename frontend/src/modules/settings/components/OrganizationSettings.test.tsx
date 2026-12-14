@@ -84,6 +84,20 @@ beforeEach(() => {
   );
 });
 
+describe("OrganizationSettings — a viewer", () => {
+  afterEach(() => {
+    authState.user.role = "admin";
+  });
+
+  it("is not shown the issuer card, which holds nothing for them", async () => {
+    authState.user.role = "viewer";
+    renderSettings();
+
+    expect(await screen.findByText("Test Org")).toBeInTheDocument();
+    expect(screen.queryByText("Document issuer")).toBeNull();
+  });
+});
+
 describe("OrganizationSettings — currency", () => {
   it("offers the one currency list the rest of the application offers", async () => {
     renderSettings();

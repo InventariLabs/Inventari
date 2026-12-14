@@ -8,7 +8,13 @@ import {
   type MutableRefObject,
   type SetStateAction,
 } from "react";
-import { CategoryDTO, FieldDefinition, ItemCreate, productCode } from "@/types";
+import {
+  CategoryDTO,
+  FieldDefinition,
+  ItemCreate,
+  productCode,
+  type Uom,
+} from "@/types";
 import { useTranslation } from "react-i18next";
 import { formatDecimalQty } from "@/utils/formatters";
 import { toast } from "sonner";
@@ -39,7 +45,7 @@ import {
   useUnitChoice,
   type PendingUnitChoice,
 } from "./useUnitChoice";
-import { makeTDynamic } from "@/lib/i18nHelpers";
+import { formatQuantityLocalized, makeTDynamic } from "@/lib/i18nHelpers";
 import { getLabel } from "@/modules/inventory/components/FieldRenderers/helpers";
 import type { CoreFormName } from "@/lib/moduleRegistry/moduleInterfaces";
 import type { StorageLocationSummary } from "@/types";
@@ -207,6 +213,30 @@ function warnIfCategoryHidesFilledFields(
       t("items:messages.fieldsHiddenByCategory", { fields: labels.join(", ") }),
     );
   }
+}
+
+/** A unit change restates the typed quantity, or clears it where the new unit
+ * measures something else. Neither is something to discover by looking. */
+function announceRestatedQuantity(
+  before: string,
+  after: string,
+  from: Uom | null,
+  to: Uom | null,
+  t: (key: string, opts?: Record<string, unknown>) => string,
+): void {
+  if (!before || before === after) return;
+  if (!after) {
+    toast.info(t("items:messages.quantityClearedOnUnitChange"));
+    return;
+  }
+  toast.info(
+    t("items:messages.quantityConverted", {
+      from: formatQuantityLocalized(t, before, from?.symbol),
+      to: formatQuantityLocalized(t, after, to?.symbol),
+    }),
+    // One sentence at a time: taking a unit back restates it again.
+    { id: "quantity-converted" },
+  );
 }
 
 /**
@@ -494,17 +524,15 @@ export function useItemForm({
 
   const revertToTemplateUnit = useCallback(
     (chosenUomId: string, templateUomId: string) => {
-      setFormData((prev) => ({
-        ...prev,
-        uom_id: templateUomId,
-        quantity: convertQuantity(
-          prev.quantity,
-          findUom(uomCategories, chosenUomId),
-          findUom(uomCategories, templateUomId),
-        ),
-      }));
+      setFormData((prev) => {
+        const from = findUom(uomCategories, chosenUomId);
+        const to = findUom(uomCategories, templateUomId);
+        const quantity = convertQuantity(prev.quantity, from, to);
+        announceRestatedQuantity(prev.quantity, quantity, from, to, t);
+        return { ...prev, uom_id: templateUomId, quantity };
+      });
     },
-    [uomCategories],
+    [uomCategories, t],
   );
 
   const {
@@ -613,10 +641,13 @@ export function useItemForm({
               strValue,
               uomCategories,
             );
-            // Losing the quantity is not something to discover by looking.
-            if (prev.quantity && !nextQuantity) {
-              toast.info(t("items:messages.quantityClearedOnUnitChange"));
-            }
+            announceRestatedQuantity(
+              prev.quantity,
+              nextQuantity,
+              findUom(uomCategories, prev.uom_id),
+              findUom(uomCategories, strValue),
+              t,
+            );
             return {
               ...prev,
               uom_id: strValue,

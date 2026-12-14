@@ -33,15 +33,28 @@ const STEPS = [
     title: "guide.steps.invoice.title",
     body: "guide.steps.invoice.body",
   },
+  {
+    id: "consignment",
+    title: "guide.steps.consignment.title",
+    body: "guide.steps.consignment.body",
+  },
+  {
+    id: "report",
+    title: "guide.steps.report.title",
+    body: "guide.steps.report.body",
+  },
 ] as const;
 const RULES = [
   { id: "net", key: "guide.rules.net" },
   { id: "waits", key: "guide.rules.waits" },
+  { id: "promise", key: "guide.rules.promise" },
+  { id: "urgent", key: "guide.rules.urgent" },
   { id: "shipped", key: "guide.rules.shipped" },
   { id: "approval", key: "guide.rules.approval" },
   { id: "import", key: "guide.rules.import" },
   { id: "message", key: "guide.rules.message" },
   { id: "link", key: "guide.rules.link" },
+  { id: "cost", key: "guide.rules.cost" },
 ] as const;
 // What is typed into n8n is the same in every language; only what each step
 // does is translated.
@@ -143,6 +156,9 @@ export default function GuidePage() {
         </ul>
         <p className="mb-0 mt-2 text-sm text-on-secondary">
           {t("guide.invoiceCsv")}
+        </p>
+        <p className="mb-0 mt-2 text-sm text-on-secondary">
+          {t("guide.reportCsv")}
         </p>
       </Card>
       <Card className="px-4 py-4">

@@ -176,6 +176,22 @@ describe("RecipeImportManager — the import modal knows what the AI registry kn
     ).toHaveAttribute("aria-selected", "true");
   });
 
+  it("keeps a URL typed before the registry's late refusal in view", () => {
+    const { rerender } = renderManager();
+    fireEvent.change(screen.getByPlaceholderText("url"), {
+      target: { value: "https://example.com/recipe" },
+    });
+    purposes.push(purposeBound(null, false));
+    rerender(managerTree());
+    expect(screen.getByPlaceholderText("url")).toHaveValue(
+      "https://example.com/recipe",
+    );
+    expect(
+      screen.getByText("Reading a recipe from a page needs an AI connection."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
+  });
+
   it("explains the blocked URL tab in plain words and offers no field", async () => {
     const user = userEvent.setup();
     purposes.push(purposeBound(null, false));

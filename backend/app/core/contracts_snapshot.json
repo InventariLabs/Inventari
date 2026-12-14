@@ -537,6 +537,11 @@
         "RENTAL_BUFFER_RULE",
         "RENTAL_KIT",
         "ROLE",
+        "SALES_ORDER",
+        "SALES_PRICE",
+        "SALES_PRICE_LIST",
+        "SALES_SETTINGS",
+        "SALES_TERMS",
         "SHOPPING_LIST",
         "STOCK_LOT",
         "STOCK_TAKE",
@@ -1647,6 +1652,47 @@
         "wau": {
           "required": true,
           "type": "<class 'int'>"
+        }
+      },
+      "kind": "model"
+    },
+    "IncomingSupplyDTO": {
+      "fields": {
+        "arrived": {
+          "required": false,
+          "type": "<class 'decimal.Decimal'>"
+        },
+        "day": {
+          "required": false,
+          "type": "datetime.date | None"
+        },
+        "group_id": {
+          "required": true,
+          "type": "<class 'uuid.UUID'>"
+        },
+        "location_id": {
+          "required": false,
+          "type": "uuid.UUID | None"
+        },
+        "number": {
+          "required": false,
+          "type": "str | None"
+        },
+        "planned": {
+          "required": true,
+          "type": "<class 'decimal.Decimal'>"
+        },
+        "product_template_id": {
+          "required": true,
+          "type": "<class 'uuid.UUID'>"
+        },
+        "source_id": {
+          "required": true,
+          "type": "<class 'uuid.UUID'>"
+        },
+        "state": {
+          "required": true,
+          "type": "typing.Literal['open', 'done', 'cancelled']"
         }
       },
       "kind": "model"
@@ -4322,6 +4368,44 @@
         "value": {
           "required": true,
           "type": "<class 'float'>"
+        }
+      },
+      "kind": "model"
+    },
+    "SalesOrderCancelledPayload": {
+      "fields": {
+        "ended_by": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "order_id": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "order_number": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "organization_id": {
+          "required": true,
+          "type": "<class 'str'>"
+        }
+      },
+      "kind": "model"
+    },
+    "SalesOrderConfirmedPayload": {
+      "fields": {
+        "order_id": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "order_number": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "organization_id": {
+          "required": true,
+          "type": "<class 'str'>"
         }
       },
       "kind": "model"

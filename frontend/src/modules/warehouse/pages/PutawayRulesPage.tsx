@@ -363,6 +363,7 @@ export default function PutawayRulesPage() {
         onSubmit={handleSubmit}
         isPending={createMutation.isPending || updateMutation.isPending}
         serverError={saveError}
+        onDraftChange={() => setSaveError(null)}
       />
       <ConfirmDialog {...confirmDialogProps} />
     </div>

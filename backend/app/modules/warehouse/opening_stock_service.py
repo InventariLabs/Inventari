@@ -15,7 +15,7 @@ the company its own stock.
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+from datetime import date
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -51,7 +51,9 @@ async def import_opening_stock(
     """One draft receipt out of the sheet, or none when no row could be read."""
     df = read_rows(file_content, filename)
     await check_period_not_closed_async(
-        db, org_id, scheduled_date or datetime.now(UTC).date()
+        db,
+        org_id,
+        scheduled_date or await core_api.organizations.today_async(db, org_id),
     )
     await validate_locations_async(db, org_id, dt.IN, None, target_location_id)
 

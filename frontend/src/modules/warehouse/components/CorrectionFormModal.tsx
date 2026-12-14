@@ -24,7 +24,8 @@ import {
 } from "@/modules/warehouse/types";
 import { useCreateCorrection } from "@/modules/warehouse/hooks/useDocuments";
 import { useQuantityStepCheck } from "@/hooks/useUomPrecision";
-import { formatQuantityValue } from "@/utils/formatters";
+import { unitLabel } from "@/lib/i18nHelpers";
+import { formatQuantity } from "@/utils/formatters";
 
 interface CorrectionLineDraft {
   original_line_number: number;
@@ -41,12 +42,26 @@ interface CorrectionLineDraft {
   quantity_delta: number;
   /** The line's unit — what the delta is counted in, and its step. */
   uom_id: string | null;
+  /** The same unit as the reader sees it beside every quantity. */
+  uom_symbol: string | null;
   notes: string;
 }
 
 interface CorrectionFormModalProps {
   document: WarehouseDocument;
   onClose: () => void;
+}
+
+/**
+ * Which way a difference moves stock, in the words of the corrected document.
+ * A write-off issues nothing to anybody, so it has a sentence of its own.
+ */
+function DirectionHelp({ originalType }: { originalType: string }) {
+  const { t } = useTranslation("warehouse");
+  if (originalType === "SCRAP") return t("corrections.directionWriteOff");
+  return correctionStockSign(originalType) < 0
+    ? t("corrections.directionDispatch")
+    : t("corrections.directionReceipt");
 }
 
 export function CorrectionFormModal({
@@ -81,6 +96,7 @@ export function CorrectionFormModal({
         : null,
       quantity_delta: 0,
       uom_id: line.uom_id ?? null,
+      uom_symbol: line.uom?.symbol ?? null,
       notes: "",
     })),
   );
@@ -123,6 +139,9 @@ export function CorrectionFormModal({
     );
   };
 
+  const amount = (line: CorrectionLineDraft, quantity: number) =>
+    formatQuantity(quantity, unitLabel(t, line.uom_symbol, quantity));
+
   // Why the line offers less than it executed. The ceiling is the server's
   // answer: an earlier draft may still hold part of the line, or the shelf
   // may hold less than the receipt brought. Saying it here keeps a person
@@ -143,14 +162,14 @@ export function CorrectionFormModal({
     if (line.on_shelf_quantity != null) {
       reasons.push(
         t("corrections.limitOnShelf", {
-          quantity: formatQuantityValue(line.on_shelf_quantity),
+          quantity: amount(line, line.on_shelf_quantity),
         }),
       );
     }
     if (line.held_quantity > 0) {
       reasons.push(
         t("corrections.limitHeld", {
-          quantity: formatQuantityValue(line.held_quantity),
+          quantity: amount(line, line.held_quantity),
         }),
       );
     }
@@ -213,9 +232,7 @@ export function CorrectionFormModal({
           {t("corrections.warning")}{" "}
           {/* Which way a difference moves stock depends on the document it
               corrects: the banner says so before the reader types one. */}
-          {correctionStockSign(document.type) < 0
-            ? t("corrections.directionDispatch")
-            : t("corrections.directionReceipt")}
+          <DirectionHelp originalType={document.type} />
         </p>
       </div>
 
@@ -234,11 +251,11 @@ export function CorrectionFormModal({
               </span>
               <span className="text-xs text-on-secondary shrink-0">
                 {t("corrections.executed")}:{" "}
-                {formatQuantityValue(line.original_quantity)}
+                {amount(line, line.original_quantity)}
               </span>
               <span className="text-xs text-on-secondary shrink-0">
                 {t("corrections.minDelta", {
-                  max: formatQuantityValue(line.removable_quantity),
+                  max: amount(line, line.removable_quantity),
                 })}
               </span>
             </div>
@@ -278,7 +295,7 @@ export function CorrectionFormModal({
                   }`}
                 >
                   {line.quantity_delta > 0 ? "+" : ""}
-                  {formatQuantityValue(line.quantity_delta)}
+                  {amount(line, line.quantity_delta)}
                 </span>
               )}
             </div>
@@ -289,7 +306,7 @@ export function CorrectionFormModal({
                 placeholder={t("corrections.lineNotesPlaceholder")}
                 value={line.notes}
                 onChange={(e) => updateLineNotes(index, e.target.value)}
-                className="text-xs h-7"
+                className="text-xs"
               />
             )}
           </div>

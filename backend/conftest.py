@@ -671,6 +671,7 @@ def db_session(engine, setup_test_db) -> Generator[Session]:
         # Wire module services/interceptors without running full application startup hooks.
         from app.core.container import service_container
         from app.core.context import ModuleContext
+        from app.core.module_identity import module_scope
         from app.core.module_registry import module_registry
 
         for module in module_registry.get_all():
@@ -684,7 +685,10 @@ def db_session(engine, setup_test_db) -> Generator[Session]:
         before = hygiene.subscriptions(event_bus)
         for module in module_registry.get_all():
             if module.metadata.name == 'purchase_orders':
-                module.on_startup(ctx)
+                # Under the module's identity, as startup runs it: its handlers
+                # announce the module's own events.
+                with module_scope(module.metadata.name):
+                    module.on_startup(ctx)
         started_subscriptions = hygiene.subscriptions(event_bus) - before
         # The events a module declares at startup, each under its own name, so
         # the webhook catalogue knows who describes them and when they fire.

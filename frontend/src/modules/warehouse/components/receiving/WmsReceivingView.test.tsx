@@ -747,7 +747,9 @@ describe("WmsReceivingView", () => {
     await userEvent.type(barcodeInput, "1234567890123");
     await userEvent.click(screen.getByRole("button", { name: "Scan" }));
 
-    expect(await screen.findByText("Receiving complete")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Check and post the receipt"),
+    ).toBeInTheDocument();
 
     // The refresh happens as the summary appears, not when it is dismissed:
     // the summary said "received" over a document still reading "Done 0".
@@ -793,7 +795,9 @@ describe("WmsReceivingView", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Scan" }));
 
-    expect(await screen.findByText("Receiving complete")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Check and post the receipt"),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(
         "\u201cComplete and post stock\u201d completes the document and books the stock. Leaving this summary any other way keeps the document open, as received.",
@@ -821,7 +825,9 @@ describe("WmsReceivingView", () => {
     const onClose = vi.fn();
 
     render(<WmsReceivingView documentId={DOCUMENT_ID} onClose={onClose} />);
-    expect(await screen.findByText("Receiving complete")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Check and post the receipt"),
+    ).toBeInTheDocument();
 
     await userEvent.keyboard("{Escape}");
 
@@ -870,7 +876,9 @@ describe("WmsReceivingView", () => {
 
     render(<WmsReceivingView documentId={DOCUMENT_ID} onClose={onClose} />);
 
-    expect(await screen.findByText("Receiving complete")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Check and post the receipt"),
+    ).toBeInTheDocument();
     expect(
       screen.queryByPlaceholderText("Scan product barcode…"),
     ).not.toBeInTheDocument();
@@ -878,6 +886,35 @@ describe("WmsReceivingView", () => {
       screen.getByRole("button", { name: "Complete and post stock" }),
     );
     expect(onClose).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it("closes a summary left over a document somebody already completed", async () => {
+    // A phone's ending, another tab or the notice can book the document
+    // while the finished session is still on screen. The summary has nothing
+    // left to post, and its button would only draw the server's refusal, so
+    // the sheet closes without completing again.
+    const finished = buildSession();
+    finished.status = "completed";
+    finished.received_lines = 1;
+    finished.pending_lines = 0;
+    finished.lines = [
+      { ...finished.lines[0], status: "received", received_quantity: 5 },
+    ];
+    server.use(http.post(START_PATH, () => HttpResponse.json(finished)));
+    const onClose = vi.fn();
+
+    render(
+      <WmsReceivingView
+        documentId={DOCUMENT_ID}
+        documentStatus="COMPLETED"
+        onClose={onClose}
+      />,
+    );
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledWith(false));
+    expect(
+      screen.queryByRole("button", { name: "Complete and post stock" }),
+    ).not.toBeInTheDocument();
   });
 
   it("asks before skipping a line and sends nothing when declined", async () => {

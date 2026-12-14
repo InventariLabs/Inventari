@@ -27,6 +27,7 @@ import {
 
 export default function OrganizationSettings() {
   const { t } = useTranslation("common");
+  const isAdmin = useHasPermission("admin:access");
 
   // One gate for the whole page. The store keeps a single slot, and two
   // cards on this screen can hold unsaved work at once — so the cards
@@ -102,7 +103,10 @@ export default function OrganizationSettings() {
       ) : (
         <>
           <OrganizationCard onDirtyChange={reportOrgDirty} />
-          <IssuerCard org={org} onDirtyChange={reportIssuerDirty} />
+          {/* Nothing in it for anyone who may not change it. */}
+          {isAdmin && (
+            <IssuerCard org={org} onDirtyChange={reportIssuerDirty} />
+          )}
         </>
       )}
       {/* With the organization unread the card above is the page's one retry:
@@ -303,7 +307,6 @@ function IssuerCard({
   onDirtyChange: (dirty: boolean) => void;
 }) {
   const { t, i18n } = useTranslation("common");
-  const isAdmin = useHasPermission("admin:access");
 
   const updateOrgMutation = useUpdateOrganization();
   const uploadLogoMutation = useUploadOrganizationLogo();
@@ -396,124 +399,122 @@ function IssuerCard({
         </div>
       </div>
 
-      {isAdmin && (
-        <div className="px-4 py-3.5 space-y-3">
-          <div className="field-row grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Input
-                label={t("settings.organization.taxId", "Tax ID (VAT/NIP)")}
-                value={fields.taxId}
-                onChange={(e) => setField("taxId", e.target.value)}
-                maxLength={50}
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <NativeSelect
-                label={t("settings.organization.country", "Country")}
-                value={fields.country}
-                onChange={(e) => setField("country", e.target.value)}
-              >
-                <option value="">
-                  {t("settings.organization.countryNone", "Not set")}
-                </option>
-                {COUNTRY_CODES.map((code) => (
-                  <option key={code} value={code}>
-                    {code} — {countryLabel(code, i18n.language)}
-                  </option>
-                ))}
-              </NativeSelect>
-            </div>
-
-            <div className="space-y-1.5">
-              <Input
-                label={t("settings.organization.street", "Street")}
-                value={fields.street}
-                onChange={(e) => setField("street", e.target.value)}
-                maxLength={255}
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Input
-                label={t("settings.organization.city", "City")}
-                value={fields.city}
-                onChange={(e) => setField("city", e.target.value)}
-                maxLength={255}
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Input
-                label={t("settings.organization.postalCode", "Postal code")}
-                value={fields.postalCode}
-                onChange={(e) => setField("postalCode", e.target.value)}
-                maxLength={20}
-              />
-            </div>
+      <div className="px-4 py-3.5 space-y-3">
+        <div className="field-row grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <Input
+              label={t("settings.organization.taxId", "Tax ID (VAT/NIP)")}
+              value={fields.taxId}
+              onChange={(e) => setField("taxId", e.target.value)}
+              maxLength={50}
+            />
           </div>
 
           <div className="space-y-1.5">
-            <p className="block text-xs font-medium text-on-muted">
-              {t("settings.organization.logo", "Logo")}
-            </p>
-            {logoUrl ? (
-              <div className="flex items-center gap-3">
-                <img
-                  src={`/uploads/${logoUrl}`}
-                  alt={t("settings.organization.logo", "Logo")}
-                  className="h-12 w-auto rounded border border-border bg-white object-contain"
-                />
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleRemoveLogo}
-                  isLoading={deleteLogoMutation.isPending}
-                >
-                  {t("settings.organization.logoRemove", "Remove logo")}
-                </Button>
-              </div>
-            ) : (
-              <>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/png,image/jpeg,image/gif,image/webp"
-                  className="hidden"
-                  onChange={(e) => {
-                    handleLogoFile(e.target.files?.[0]);
-                    e.target.value = "";
-                  }}
-                />
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => fileInputRef.current?.click()}
-                  isLoading={uploadLogoMutation.isPending}
-                >
-                  {t("settings.organization.logoUpload", "Upload logo")}
-                </Button>
-              </>
-            )}
-            <p className="text-xs text-on-muted">
-              {t(
-                "settings.organization.logoHint",
-                "PNG, JPG, GIF or WebP up to 5 MB. Shown on printed documents.",
-              )}
-            </p>
+            <NativeSelect
+              label={t("settings.organization.country", "Country")}
+              value={fields.country}
+              onChange={(e) => setField("country", e.target.value)}
+            >
+              <option value="">
+                {t("settings.organization.countryNone", "Not set")}
+              </option>
+              {COUNTRY_CODES.map((code) => (
+                <option key={code} value={code}>
+                  {code} — {countryLabel(code, i18n.language)}
+                </option>
+              ))}
+            </NativeSelect>
           </div>
 
-          <div className="flex justify-end pt-1">
-            <Button
-              onClick={handleSaveConfig}
-              disabled={!isDirty || updateOrgMutation.isPending}
-              isLoading={updateOrgMutation.isPending}
-            >
-              {t("actions.save")}
-            </Button>
+          <div className="space-y-1.5">
+            <Input
+              label={t("settings.organization.street", "Street")}
+              value={fields.street}
+              onChange={(e) => setField("street", e.target.value)}
+              maxLength={255}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Input
+              label={t("settings.organization.city", "City")}
+              value={fields.city}
+              onChange={(e) => setField("city", e.target.value)}
+              maxLength={255}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Input
+              label={t("settings.organization.postalCode", "Postal code")}
+              value={fields.postalCode}
+              onChange={(e) => setField("postalCode", e.target.value)}
+              maxLength={20}
+            />
           </div>
         </div>
-      )}
+
+        <div className="space-y-1.5">
+          <p className="block text-xs font-medium text-on-muted">
+            {t("settings.organization.logo", "Logo")}
+          </p>
+          {logoUrl ? (
+            <div className="flex items-center gap-3">
+              <img
+                src={`/uploads/${logoUrl}`}
+                alt={t("settings.organization.logo", "Logo")}
+                className="h-12 w-auto rounded border border-border bg-white object-contain"
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleRemoveLogo}
+                isLoading={deleteLogoMutation.isPending}
+              >
+                {t("settings.organization.logoRemove", "Remove logo")}
+              </Button>
+            </div>
+          ) : (
+            <>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/gif,image/webp"
+                className="hidden"
+                onChange={(e) => {
+                  handleLogoFile(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
+                isLoading={uploadLogoMutation.isPending}
+              >
+                {t("settings.organization.logoUpload", "Upload logo")}
+              </Button>
+            </>
+          )}
+          <p className="text-xs text-on-muted">
+            {t(
+              "settings.organization.logoHint",
+              "PNG, JPG, GIF or WebP up to 5 MB. Shown on printed documents.",
+            )}
+          </p>
+        </div>
+
+        <div className="flex justify-end pt-1">
+          <Button
+            onClick={handleSaveConfig}
+            disabled={!isDirty || updateOrgMutation.isPending}
+            isLoading={updateOrgMutation.isPending}
+          >
+            {t("actions.save")}
+          </Button>
+        </div>
+      </div>
     </Card>
   );
 }

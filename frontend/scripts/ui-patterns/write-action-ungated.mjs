@@ -48,8 +48,8 @@ import { withoutComments } from "./lib.mjs";
  * A page's own helper under `pages/` is neither a screen nor a leaf below
  * `components/`: the page walk stops at `pages/`, and the component walk reads
  * only `components/`, so a helper that asked one question and mounted a
- * writer under another was read by neither. The cost tab is that shape: it
- * asks `maker:write` for the reference price and renders the fixed-cost
+ * writer under another was read by neither. The cost tab was that shape: it
+ * asked `maker:write` for the reference price and rendered the fixed-cost
  * editor, whose endpoints ask `maker:manage`, with no gate in between. A
  * helper under `pages/` is now read as a component — a writer it mounts
  * unguarded, and which asks nothing itself, fails the rule.
@@ -432,9 +432,9 @@ const ROUTED_PAGE = /^modules\/[^/]+\/pages\/[^/]+\.tsx$/;
  *
  * It is a component in the render tree, not a screen: the page rule skips it
  * when it follows a page's children (`renderedFiles` stops at `pages/`), so
- * nothing above it reads the writers it mounts. The cost tab is this shape —
- * it asks `maker:write` for the reference price and renders the fixed-cost
- * editor, which asks nothing and writes under `maker:manage`.
+ * nothing above it reads the writers it mounts. The cost tab was this shape —
+ * it asked `maker:write` for the reference price and rendered the fixed-cost
+ * editor, which writes under `maker:manage`.
  */
 const NESTED_PAGE = /^modules\/[^/]+\/pages\/.+\/[^/]+\.tsx$/;
 
@@ -460,8 +460,8 @@ function conditionalMount(text, at) {
  * The page rule follows a screen's children but stops at `pages/`, and the
  * component rule reads only `components/`; a helper under `pages/` was
  * therefore read by neither. Its own ask does not excuse what it mounts: the
- * cost tab asks about the reference price and offers the fixed-cost editor,
- * whose endpoints ask `maker:manage`, to an account that holds only
+ * cost tab once asked about the reference price and offered the fixed-cost
+ * editor, whose endpoints ask `maker:manage`, to an account that held only
  * `maker:write`. A mount is guarded when the file's question encloses it or
  * is handed down as a prop, or when the parent owns its open state.
  */

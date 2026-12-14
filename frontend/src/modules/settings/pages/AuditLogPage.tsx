@@ -55,6 +55,7 @@ import {
   AuditLogEntryCard,
   AuditTarget,
   apiKeyActor,
+  reasonTextOf,
   removedCollectionNames,
   targetTypeLabel,
 } from "@/modules/settings/components/AuditLogEntry";
@@ -175,6 +176,7 @@ function auditLogCsv(rows: AuditLogEntry[]): string {
     "target_id",
     "target_label",
     "reason",
+    "reason_text",
     "snapshot",
     "removed_collections",
   ];
@@ -191,6 +193,7 @@ function auditLogCsv(rows: AuditLogEntry[]): string {
     r.target_id,
     pickName(r),
     r.reason ?? "",
+    reasonTextOf(r) ?? "",
     r.snapshot ? JSON.stringify(r.snapshot) : "",
     removedCollectionNames(r).join("; "),
   ]);

@@ -5,7 +5,7 @@
     "description": "Scan with your phone's camera to receive, issue, move and count stock"
   },
   "subtitle": "Goods receipt, dispatch, transfers & register",
-  "searchPlaceholder": "Search by number, reference, partner…",
+  "searchPlaceholder": "Number, reference, partner…",
   "filters": {
     "discrepancyCode": "Discrepancy code",
     "allDiscrepancyCodes": "All discrepancy codes",
@@ -388,7 +388,8 @@
     "postNowFailed": "Failed to post the document",
     "postConnectionLost": "The connection dropped before the server answered. Your list is kept: press the button again. If the first press did go through, it will not be posted twice.",
     "lineNeedsProduct": "Pick a product from the list, or add this name as a new product",
-    "undoFailed": "Failed to undo the document"
+    "undoFailed": "Failed to undo the document",
+    "lineShort": "Not enough in stock"
   },
   "toast": {
     "created": "Document created",
@@ -436,6 +437,7 @@
     "documents": "Documents",
     "approvalsQueue": "To approve",
     "scan": "Scan document",
+    "scanShort": "Document",
     "history": "History",
     "start": "Start",
     "board": "Board",
@@ -503,7 +505,7 @@
     "torchOn": "Torch on",
     "torchOff": "Torch off",
     "title": "Scan document",
-    "placeholder": "Document number or scanned code…",
+    "placeholder": "Document number or code…",
     "search": "Find",
     "emptyTitle": "Find a document",
     "emptyHint": "Tap the camera button to scan a barcode, or type the document number below.",
@@ -511,10 +513,10 @@
     "noCameraHint": "This device has no camera, or camera access is blocked. Type the document number below to look it up manually.",
     "notFound": "Code not recognized",
     "notFoundDesc": "This code matches no document, product, label or location in this organization.",
-    "scanning": "Scanning…",
     "aimText": "Aim at document barcode or QR code",
     "toggleTorch": "Toggle torch",
-    "numberHint": "A document number such as {{example}}, or any printed code — we work out what it is."
+    "numberHint": "A document number such as {{example}}, or any printed code — we work out what it is.",
+    "stopCamera": "Stop camera"
   },
   "detail": {
     "statusProgress": "Status progress",
@@ -528,6 +530,7 @@
     "executionSummary": "Done {{done}} / planned {{expected}}",
     "executionSummaryShortOnLot": "Done {{done}} / planned {{expected}} · shortage on this lot: {{short}}",
     "executionSummaryPerUnit": "Done: {{progress}}",
+    "valuePlanned": "Planned value",
     "correctionSummary": "Correction: +{{added}} / −{{removed}}",
     "correctionAddsToStock": "added to stock",
     "correctionTakesFromStock": "removed from stock",
@@ -644,12 +647,15 @@
     "summaryRemaining_other": "{{count}} lines still need attention. Exceptions: {{exceptions}}.",
     "executionSummaryDetailed": "Lines {{doneLines}}/{{totalLines}} done · quantity {{doneUnits}}/{{plannedUnits}}",
     "executionSummaryDetailedPerUnit": "Lines {{doneLines}}/{{totalLines}} done · quantity {{progress}}",
+    "executionSummaryLines": "Lines {{doneLines}}/{{totalLines}} done",
     "backToList": "Back to list",
-    "plannedReceiving": "→ {{location}} · receiving area, put away later"
+    "plannedReceiving": "→ {{location}} · receiving area, put away later",
+    "approvalCheckFailed": "Could not check whether this document needs approval."
   },
   "value": {
-    "unpricedLines": "Lines with no price are not in these totals, and that stock has no recorded cost.",
+    "unpricedLines": "Lines with no price have no value, and that stock has no recorded cost.",
     "totalsTitle": "Document totals",
+    "totalsTitlePlanned": "Planned document totals",
     "totalNet": "Net total",
     "totalTax": "Tax total",
     "totalGross": "Gross total",
@@ -788,6 +794,7 @@
     "warning": "This will create a new correction document. Stock levels will be adjusted when completed.",
     "directionReceipt": "A positive change adds goods to stock; a negative one removes them.",
     "directionDispatch": "A positive change means more was issued and removes goods from stock; a negative one means less was issued and puts them back.",
+    "directionWriteOff": "A positive change means more was written off and removes goods from stock; a negative one means less was written off and puts them back.",
     "executed": "Executed",
     "delta": "Change",
     "minDelta": "You can remove up to {{max}}",
@@ -957,7 +964,7 @@
     "skipped_undo": "Undo skip",
     "skipped_backorder": "Backorder",
     "skipped_not_sent": "Not sent",
-    "skipped_note": "A skipped line is not picked. Undo the skip to pick it, or say what it becomes when the document is completed: Backorder records it short under Shortage and creates a backorder draft for it; Not sent records it under Other and closes the gap.",
+    "skipped_note": "Skipped is not picked. Undo the skip, or choose: Backorder drafts a delivery for it, Not sent closes it.",
     "skipped_decide": "Answer every skipped line first: Undo skip, Backorder or Not sent.",
     "error": {
       "approval_required": "This document requires approval before picking can start. Requesting it moves the document back to awaiting approval, where it stays until someone signs off.",
@@ -1160,7 +1167,7 @@
     },
     "errors": {
       "target_required": "To location is required",
-      "match_key_required": "At least one match key is required",
+      "match_key_required": "At least one match condition is required",
       "priority_invalid": "Priority must be a non-negative number",
       "save_failed": "Failed to save putaway rule"
     },
@@ -1354,7 +1361,7 @@
       "title": "Delivery from {{partner}}",
       "progress_one": "{{count}} of {{total}}",
       "progress_other": "{{count}} of {{total}}",
-      "scanPrompt": "Scan the next product, in any order",
+      "scanPrompt": "Scan any product",
       "scanLocation": "Scan the location label",
       "scanned": "Scanned",
       "ordered": "Still due {{quantity}}",
@@ -1469,15 +1476,15 @@
     "skip_confirm_title": "Skip this line?",
     "skip_confirm_message": "{{product}} will not be received in this session. You can undo the skip from the list.",
     "summary": {
-      "title": "Receiving complete",
+      "title": "Check and post the receipt",
       "total": "{{received}} of {{expected}} {{unit}} received",
       "backToDocument": "Complete and post stock",
       "bookingNote": "“{{action}}” completes the document and books the stock. Leaving this summary any other way keeps the document open, as received.",
       "skippedUndo": "Undo skip",
       "skippedBackorder": "Backorder",
       "skippedNotComing": "Not coming",
-      "skippedNote": "A skipped line is not received. Undo the skip to receive it, or say what it becomes when the document is completed: Backorder records it as missing under Shortage and creates a backorder draft for it; Not coming records it under Other and closes the gap.",
-      "skippedNoteOrder": "A skipped line is not received. Undo the skip to receive it. Backorder records it as missing under Shortage, Not coming under Other; neither creates a backorder draft, and the order still expects the quantity.",
+      "skippedNote": "Skipped is not received. Undo the skip, or choose: Backorder drafts a delivery for it, Not coming closes it.",
+      "skippedNoteOrder": "Skipped is not received. Undo the skip, or say whether it is still to come; the order keeps expecting it either way.",
       "skippedDecide": "Answer every skipped line first: Undo skip, Backorder or Not coming."
     },
     "error": {
@@ -1535,7 +1542,9 @@
     "nothingCountedTitle": "Nothing was received. Complete the receipt?",
     "nothingCountedMessage": "Nothing will be booked: every line becomes a shortage. Goods with no order behind them move to a backorder; an ordered quantity stays expected on its order.",
     "complete": "Complete and post stock",
-    "leftOpen": "Paused — everything scanned so far is kept. Anyone can continue it, or complete the document with what was scanned."
+    "leftOpen": "Paused — everything scanned so far is kept. Anyone can continue it, or complete the document with what was scanned.",
+    "receivingOpen": "Receiving on this document is in progress, lines received: {{done}}/{{total}}. What was scanned is kept — continue it.",
+    "pickingOpen": "Picking on this document is in progress, lines picked: {{done}}/{{total}}. What was scanned is kept — continue it."
   },
   "newDocument": "New document",
   "permissions": {
@@ -1780,7 +1789,7 @@
       "expectedAnon": "Receive delivery for order {{number}}",
       "ship": "Deliver order for {{subject}}",
       "shipAnon": "Issue goods on {{number}}",
-      "transfer": "Move goods on {{number}}",
+      "transfer": "Move goods (document {{number}})",
       "produce": "Make {{subject}} × {{quantity}}",
       "approve": "Approve {{number}} from {{subject}}",
       "approveAnon": "Approve {{number}}",
@@ -2268,7 +2277,7 @@
     "errors": {
       "noLines": "Add at least one line.",
       "noProduct": "Every line needs a catalogue product.",
-      "noQuantity": "Every line needs a quantity above zero.",
+      "noQuantity": "Every line needs a quantity above zero. Remove a line that did not arrive.",
       "heldAboveReceived": "Damaged or held goods cannot be more than what arrived.",
       "heldNeedsPost": "A draft cannot keep goods set aside as damaged or on hold. Receive the delivery now, or clear that quantity.",
       "noWarehouse": "Choose the location the goods go to.",
@@ -2425,7 +2434,8 @@
   },
   "references": {
     "stockTake": "Stock take",
-    "recipeProduction": "Recipe production"
+    "recipeProduction": "Recipe production",
+    "mcpServer": "MCP server"
   },
   "partnerTab": {
     "label": "Documents",

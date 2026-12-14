@@ -61,6 +61,7 @@ function renderRow(props: {
           planChecking={props.planChecking ?? false}
           showPrices
           showTax
+          currency={undefined}
           canWrite
           focusLineKey={null}
           shortLine={false}

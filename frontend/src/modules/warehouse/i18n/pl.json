@@ -5,7 +5,7 @@
     "description": "Aparatem telefonu przyjmuj, wydawaj, przenoś i licz towar"
   },
   "subtitle": "Przyjęcia, wydania, przesunięcia i rejestr",
-  "searchPlaceholder": "Szukaj po numerze, referencji, kontrahencie…",
+  "searchPlaceholder": "Numer, referencja, kontrahent…",
   "filters": {
     "discrepancyCode": "Kod różnicy",
     "allDiscrepancyCodes": "Wszystkie kody różnic",
@@ -224,7 +224,7 @@
     "complete": "Zakończ",
     "cancel": "Anuluj",
     "cancelDocument": "Anuluj dokument",
-    "cancelNeedsManager": "Anulowanie zaakceptowanego dokumentu zwalnia zajęty przez niego stan — poproś kogoś, kto zarządza dokumentami.",
+    "cancelNeedsManager": "Anulowanie potwierdzonego dokumentu zwalnia zajęty przez niego stan — poproś kogoś, kto zarządza dokumentami.",
     "cancelNeedsManagerNothingHeld": "Potwierdzony dokument może anulować tylko ktoś, kto zarządza dokumentami — poproś taką osobę.",
     "deleteNeedsManager": "Ten szkic może usunąć jego autor albo ktoś, kto zarządza dokumentami — poproś go, jeśli to pomyłka. Dopóki go nie zastosujesz, nie zmienia stanu.",
     "delete": "Usuń",
@@ -436,7 +436,8 @@
     "postNowFailed": "Nie udało się zaksięgować dokumentu",
     "postConnectionLost": "Połączenie zerwało się, zanim serwer odpowiedział. Twoja lista została: naciśnij przycisk jeszcze raz. Jeśli pierwsze naciśnięcie jednak przeszło, dokument nie zaksięguje się drugi raz.",
     "lineNeedsProduct": "Wybierz produkt z listy albo dodaj tę nazwę jako nowy produkt",
-    "undoFailed": "Nie udało się cofnąć dokumentu"
+    "undoFailed": "Nie udało się cofnąć dokumentu",
+    "lineShort": "Za mało na stanie"
   },
   "toast": {
     "created": "Dokument utworzony",
@@ -496,6 +497,7 @@
     "documents": "Dokumenty",
     "approvalsQueue": "Do akceptacji",
     "scan": "Skan dokumentu",
+    "scanShort": "Dokument",
     "history": "Historia",
     "start": "Start",
     "board": "Tablica",
@@ -567,7 +569,7 @@
     "torchOn": "Latarka wł.",
     "torchOff": "Latarka wył.",
     "title": "Skanuj dokument",
-    "placeholder": "Numer dokumentu lub zeskanowany kod…",
+    "placeholder": "Numer dokumentu lub kod…",
     "search": "Szukaj",
     "emptyTitle": "Znajdź dokument",
     "emptyHint": "Kliknij przycisk kamery, aby zeskanować kod, lub wpisz numer dokumentu poniżej.",
@@ -575,10 +577,10 @@
     "noCameraHint": "To urządzenie nie ma kamery lub dostęp do niej jest zablokowany. Wpisz numer dokumentu poniżej, aby wyszukać ręcznie.",
     "notFound": "Nie rozpoznano kodu",
     "notFoundDesc": "Ten kod nie pasuje do żadnego dokumentu, produktu, etykiety ani miejsca w tej organizacji.",
-    "scanning": "Skanowanie…",
-    "aimText": "Najedź na kod kreskowy lub QR dokumentu",
+    "aimText": "Skieruj aparat na kod kreskowy lub QR dokumentu",
     "toggleTorch": "Przełącz latarkę",
-    "numberHint": "Numer dokumentu, na przykład {{example}}, albo dowolny wydrukowany kod — rozpoznamy, co to jest."
+    "numberHint": "Numer dokumentu, na przykład {{example}}, albo dowolny wydrukowany kod — rozpoznamy, co to jest.",
+    "stopCamera": "Wyłącz kamerę"
   },
   "detail": {
     "statusProgress": "Postęp statusu",
@@ -592,6 +594,7 @@
     "executionSummary": "Wykonano {{done}} / Plan {{expected}}",
     "executionSummaryShortOnLot": "Wykonano {{done}} / Plan {{expected}} · niedobór na tej partii: {{short}}",
     "executionSummaryPerUnit": "Wykonano: {{progress}}",
+    "valuePlanned": "Wartość planowana",
     "correctionSummary": "Korekta: +{{added}} / −{{removed}}",
     "correctionAddsToStock": "trafia na stan",
     "correctionTakesFromStock": "schodzi ze stanu",
@@ -720,12 +723,15 @@
     "summaryRemaining_other": "{{count}} pozycji nadal wymaga uwagi. Wyjątki: {{exceptions}}.",
     "executionSummaryDetailed": "Pozycje {{doneLines}}/{{totalLines}} · Ilość {{doneUnits}}/{{plannedUnits}}",
     "executionSummaryDetailedPerUnit": "Pozycje {{doneLines}}/{{totalLines}} · Ilość {{progress}}",
+    "executionSummaryLines": "Pozycje {{doneLines}}/{{totalLines}}",
     "backToList": "Wróć do listy",
-    "plannedReceiving": "→ {{location}} · strefa przyjęć, rozłożenie później"
+    "plannedReceiving": "→ {{location}} · strefa przyjęć, rozłożenie później",
+    "approvalCheckFailed": "Nie udało się sprawdzić, czy ten dokument wymaga akceptacji."
   },
   "value": {
-    "unpricedLines": "Pozycje bez ceny są poza tymi sumami i nie mają zapisanego kosztu.",
+    "unpricedLines": "Pozycje bez ceny nie mają wartości ani zapisanego kosztu.",
     "totalsTitle": "Podsumowanie wartości",
+    "totalsTitlePlanned": "Podsumowanie wartości planowanej",
     "totalNet": "Razem netto",
     "totalTax": "Razem VAT",
     "totalGross": "Razem brutto",
@@ -852,9 +858,9 @@
     "current": "Bieżący",
     "notStarted": "Jeszcze się nie zaczął",
     "reopenedBadge": "Odblokowany",
-    "closedTrace": "Zamknął {{user}} — {{date}}",
+    "closedTrace": "Zamknięcie: {{user}} — {{date}}",
     "closedTraceAnon": "Zamknięty {{date}}",
-    "reopenedTrace": "Odblokował {{user}} — {{date}}",
+    "reopenedTrace": "Odblokowanie: {{user}} — {{date}}",
     "reopenedTraceAnon": "Odblokowany {{date}}",
     "closeAria": "Zamknij {{month}} {{year}}",
     "reopenAria": "Odblokuj {{month}} {{year}}",
@@ -870,6 +876,7 @@
     "warning": "Zostanie utworzony nowy dokument korekty. Stany magazynowe zostaną zaktualizowane po zakończeniu.",
     "directionReceipt": "Zmiana dodatnia dopisuje towar do stanu, ujemna zdejmuje go ze stanu.",
     "directionDispatch": "Zmiana dodatnia oznacza, że wydano więcej i towar schodzi ze stanu; ujemna – że wydano mniej i towar wraca na stan.",
+    "directionWriteOff": "Zmiana dodatnia oznacza, że zezłomowano więcej i towar schodzi ze stanu; ujemna – że zezłomowano mniej i towar wraca na stan.",
     "executed": "Wykonano",
     "delta": "Zmiana",
     "minDelta": "Możesz odjąć najwyżej {{max}}",
@@ -1049,7 +1056,7 @@
     "skipped_undo": "Cofnij pominięcie",
     "skipped_backorder": "Dostawa uzupełniająca",
     "skipped_not_sent": "Nie wysyłamy",
-    "skipped_note": "Pominięta pozycja nie jest skompletowana. Cofnij pominięcie, aby ją skompletować, albo zdecyduj, czym stanie się przy zakończeniu dokumentu: Dostawa uzupełniająca zapisuje ją z niedoborem pod kodem Brak ilości i tworzy dla niej szkic dostawy uzupełniającej; Nie wysyłamy zapisuje ją pod kodem Inne i zamyka różnicę.",
+    "skipped_note": "Pominięta pozycja nie jest skompletowana. Cofnij pominięcie albo wybierz: Dostawa uzupełniająca tworzy jej szkic, Nie wysyłamy ją zamyka.",
     "skipped_decide": "Najpierw odpowiedz na każdą pominiętą pozycję: Cofnij pominięcie, Dostawa uzupełniająca albo Nie wysyłamy.",
     "error": {
       "approval_required": "Ten dokument wymaga akceptacji, zanim rozpocznie się kompletacja. Prośba cofnie go do stanu oczekiwania na akceptację i zostanie w nim, dopóki ktoś jej nie udzieli.",
@@ -1254,9 +1261,9 @@
     },
     "errors": {
       "target_required": "Miejsce docelowe jest wymagane",
-      "match_key_required": "Wymagany jest co najmniej jeden klucz dopasowania",
+      "match_key_required": "Wymagany jest co najmniej jeden warunek dopasowania",
       "priority_invalid": "Priorytet musi być liczbą nieujemną",
-      "save_failed": "Nie udało się zapisać reguły putaway"
+      "save_failed": "Nie udało się zapisać reguły rozmieszczania"
     },
     "capacity": {
       "holdsAt": "{{location}} mieści do {{max}} tego produktu",
@@ -1476,7 +1483,7 @@
       "progress_few": "{{count}} z {{total}}",
       "progress_many": "{{count}} z {{total}}",
       "progress_other": "{{count}} z {{total}}",
-      "scanPrompt": "Skanuj następny produkt, w dowolnej kolejności",
+      "scanPrompt": "Skanuj dowolny produkt",
       "scanLocation": "Zeskanuj etykietę miejsca",
       "scanned": "Zeskanowano",
       "ordered": "Pozostało {{quantity}}",
@@ -1593,15 +1600,15 @@
     "skip_confirm_title": "Pominąć tę linię?",
     "skip_confirm_message": "Produkt {{product}} nie zostanie przyjęty w tej sesji. Pominięcie można cofnąć z listy.",
     "summary": {
-      "title": "Przyjmowanie zakończone",
+      "title": "Sprawdź i zaksięguj przyjęcie",
       "total": "Przyjęto {{received}} z {{expected}} {{unit}}",
       "backToDocument": "Zakończ i zaksięguj stan",
       "bookingNote": "„{{action}}” kończy dokument i księguje stan. Wyjście z podsumowania w inny sposób zostawia dokument otwarty, z przyjętym towarem.",
       "skippedUndo": "Cofnij pominięcie",
       "skippedBackorder": "Dostawa uzupełniająca",
       "skippedNotComing": "Nie dojdzie",
-      "skippedNote": "Pominięta pozycja nie jest przyjęta. Cofnij pominięcie, aby ją przyjąć, albo zdecyduj, czym stanie się przy zakończeniu dokumentu: Dostawa uzupełniająca zapisuje ją jako brakującą pod kodem Brak ilości i tworzy dla niej szkic dostawy uzupełniającej; Nie dojdzie zapisuje ją pod kodem Inne i zamyka różnicę.",
-      "skippedNoteOrder": "Pominięta pozycja nie jest przyjęta. Cofnij pominięcie, aby ją przyjąć. Dostawa uzupełniająca zapisuje ją jako brakującą pod kodem Brak ilości, Nie dojdzie pod kodem Inne; żadna z tych odpowiedzi nie tworzy szkicu dostawy uzupełniającej, a ilość pozostaje oczekiwana w zamówieniu.",
+      "skippedNote": "Pominięta pozycja nie jest przyjęta. Cofnij pominięcie albo wybierz: Dostawa uzupełniająca tworzy jej szkic, Nie dojdzie ją zamyka.",
+      "skippedNoteOrder": "Pominięta pozycja nie jest przyjęta. Cofnij pominięcie albo zaznacz, czy jeszcze dojdzie; zamówienie i tak nadal na nią czeka.",
       "skippedDecide": "Najpierw odpowiedz na każdą pominiętą pozycję: Cofnij pominięcie, Dostawa uzupełniająca albo Nie dojdzie."
     },
     "error": {
@@ -1659,7 +1666,9 @@
     "nothingCountedTitle": "Nic nie przyjęto. Zakończyć przyjęcie?",
     "nothingCountedMessage": "Nic nie zostanie zaksięgowane: każda pozycja zostanie zapisana jako brak ilości. Towar bez zamówienia przejdzie do dostawy uzupełniającej, a ilość z zamówienia pozostanie w nim oczekiwana.",
     "complete": "Zakończ i zaksięguj stan",
-    "leftOpen": "Wstrzymano — wszystko, co zeskanowano, zostało zachowane. Każdy może to kontynuować albo zakończyć dokument z tym, co zeskanowano."
+    "leftOpen": "Wstrzymano — wszystko, co zeskanowano, zostało zachowane. Każdy może to kontynuować albo zakończyć dokument z tym, co zeskanowano.",
+    "receivingOpen": "Przyjęcie tego dokumentu jest w toku, przyjęte pozycje: {{done}}/{{total}}. Zeskanowane ilości są zachowane — kontynuuj przyjęcie.",
+    "pickingOpen": "Kompletacja tego dokumentu jest w toku, zebrane pozycje: {{done}}/{{total}}. Zeskanowane ilości są zachowane — kontynuuj kompletację."
   },
   "newDocument": "Nowy dokument",
   "permissions": {
@@ -1910,7 +1919,7 @@
       "expectedAnon": "Przyjmij dostawę do zamówienia {{number}}",
       "ship": "Wydaj zamówienie dla {{subject}}",
       "shipAnon": "Wydaj towar na {{number}}",
-      "transfer": "Przenieś towar na {{number}}",
+      "transfer": "Przenieś towar (dokument {{number}})",
       "produce": "Zrób {{subject}} × {{quantity}}",
       "approve": "Zaakceptuj {{number}} od {{subject}}",
       "approveAnon": "Zaakceptuj {{number}}",
@@ -2026,15 +2035,15 @@
     "planned": "{{type}}: {{what}}",
     "correctedBy": "{{name}} o {{amount}}",
     "sentence": {
-      "IN": "Przyjęto {{what}}",
-      "INPartner": "Przyjęto {{what}} od {{partner}}",
-      "OUT": "Wydano {{what}}",
-      "OUTPartner": "Wydano {{what}} dla {{partner}}",
-      "INT": "Przeniesiono {{what}}",
-      "INTERNAL_IN": "Przyjęto na stan {{what}}",
-      "INTERNAL_OUT": "Zużyto {{what}}",
-      "SCRAP": "Zezłomowano {{what}}",
-      "CORRECTION": "Skorygowano {{what}}",
+      "IN": "Przyjęto: {{what}}",
+      "INPartner": "Przyjęto: {{what}} od {{partner}}",
+      "OUT": "Wydano: {{what}}",
+      "OUTPartner": "Wydano: {{what}} dla {{partner}}",
+      "INT": "Przeniesiono: {{what}}",
+      "INTERNAL_IN": "Przyjęto na stan: {{what}}",
+      "INTERNAL_OUT": "Zużyto: {{what}}",
+      "SCRAP": "Zezłomowano: {{what}}",
+      "CORRECTION": "Skorygowano: {{what}}",
       "ADJUSTMENT": "Wyrównano stan: {{what}}"
     },
     "emptyTitle": "Nic jeszcze nie ruszyło towaru",
@@ -2444,7 +2453,7 @@
     "errors": {
       "noLines": "Dodaj co najmniej jedną pozycję.",
       "noProduct": "Każda pozycja musi wskazywać produkt z katalogu.",
-      "noQuantity": "Każda pozycja musi mieć ilość większą od zera.",
+      "noQuantity": "Każda pozycja musi mieć ilość większą od zera. Usuń pozycję, która nie dotarła.",
       "heldAboveReceived": "Uszkodzonego lub wstrzymanego towaru nie może być więcej, niż przyjechało.",
       "heldNeedsPost": "Szkic nie zachowa towaru odłożonego jako uszkodzony lub wstrzymany. Przyjmij dostawę teraz albo wyczyść tę ilość.",
       "noWarehouse": "Wybierz miejsce, do którego trafi towar.",
@@ -2613,7 +2622,8 @@
   },
   "references": {
     "stockTake": "Inwentaryzacja",
-    "recipeProduction": "Produkcja z receptury"
+    "recipeProduction": "Produkcja z receptury",
+    "mcpServer": "Serwer MCP"
   },
   "partnerTab": {
     "label": "Dokumenty",

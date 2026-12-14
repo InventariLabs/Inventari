@@ -13,7 +13,6 @@ import {
   QueryResult,
   ReadOnlyNotice,
   cn,
-  extractApiError,
   makeTDynamic,
   useCanWrite,
   useHasPermission,
@@ -149,19 +148,6 @@ export default function WidgetsPage() {
                 {t("actions.add")}
               </Button>
             </div>
-            {/* A refused write carries a sentence in the reader's language in
-                the response; `extractApiError` reads it, and falls back to
-                the module's own text when there is none (a 5xx, a network
-                failure). Showing it is what tells the reader why nothing
-                was saved. */}
-            {createWidget.isError && (
-              <p role="alert" className="mt-3 text-sm text-on-danger">
-                {extractApiError(
-                  createWidget.error,
-                  t("common:errors.somethingWentWrong"),
-                )}
-              </p>
-            )}
           </CardContent>
         </Card>
       )}

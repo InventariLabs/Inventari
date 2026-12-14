@@ -297,6 +297,37 @@ describe("useCompleteStockTakeFlow", () => {
       expect(asked[1].message).toContain("Bulk Goods");
     });
 
+    // The sentence opens with the full count; three names under it would
+    // otherwise read as the whole list.
+    it("says how many it left out of a longer list", async () => {
+      signIn(["stock_takes:approve"], "manager");
+      refuseOnce({
+        ...overTolerance,
+        over_tolerance_items: ["A", "B", "C", "D", "E", "F"].map((name) => ({
+          item_name: `Part ${name}`,
+          counted_quantity: 60,
+          system_quantity: 100,
+        })),
+      });
+      confirm.mockImplementation(async (options: { message?: string }) => {
+        asked.push(options);
+        return true;
+      });
+
+      const { result } = renderHook(
+        () => useCompleteStockTakeFlow("1", lines, confirm, 0),
+        { wrapper },
+      );
+      await act(async () => {
+        await result.current.handleComplete();
+      });
+
+      await waitFor(() => expect(asked).toHaveLength(2));
+      expect(asked[1].message).toContain("Part C");
+      expect(asked[1].message).not.toContain("Part D");
+      expect(asked[1].message).toContain("; and 3 more. Accept them");
+    });
+
     // Two rows reading "counted 2.15, system 7.8" say nothing about what is
     // being weighed or counted, in the one dialog where somebody accepts a
     // loss on stock. The card behind it names the unit; this did not.

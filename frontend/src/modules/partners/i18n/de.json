@@ -142,5 +142,6 @@
     "quantity": "Menge",
     "value": "Wert",
     "total": "Gesamtwert"
-  }
+  },
+  "inlineCreateSuccessAddress": "Partner „{{name}}“ wurde erstellt. Ergänzen Sie die Adresse, bevor Sie ein Dokument mit Adresse ausstellen."
 }

@@ -2907,6 +2907,16 @@
       "kind": "class",
       "members": {}
     },
+    "acting_for": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "module_name",
+          "required": true
+        }
+      ]
+    },
     "audit_actor_scope": {
       "kind": "function",
       "params": []

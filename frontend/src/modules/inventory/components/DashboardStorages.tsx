@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/CompositionBar";
 import { QueryError } from "@/components/ui/QueryResult";
 import { StorageRequired } from "@/modules/shared/components/StorageRequired";
+import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 import { useStorageTypes } from "@/modules/shared/hooks/useStorages";
 import type { StorageComposition } from "@/modules/inventory/hooks/useDashboardAttention";
 
@@ -74,6 +75,17 @@ export default function DashboardStorages({
     return { zone, count, segments };
   });
   const maxCount = Math.max(0, ...rows.map((r) => r.count));
+  // Two warehouses each have a "Rack R-1": a name the card holds twice is
+  // told apart by the path above it.
+  const names = storageZones.map((zone) => zone.name);
+  const placeName = useStorageLocationLabels(
+    rows
+      .map((r) => r.zone)
+      .filter(
+        (zone) => names.indexOf(zone.name) !== names.lastIndexOf(zone.name),
+      )
+      .map((zone) => zone.id),
+  );
 
   return (
     <Card className="p-4 sm:p-5">
@@ -110,7 +122,7 @@ export default function DashboardStorages({
                     iconOf.get(zone.location_type_id)) ||
                   "Package"
                 }
-                name={zone.name}
+                name={placeName(zone.id, zone.name) ?? zone.name}
                 href={`/inventory/locations/${zone.id}`}
                 meta={zoneMeta(t, zone, segments)}
                 count={count}

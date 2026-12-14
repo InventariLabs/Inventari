@@ -227,7 +227,7 @@ function ArchivedLocationsLink() {
   return (
     <div className="flex justify-center">
       <Link
-        to="/inventory/locations/archived?module=equipment"
+        to="/equipment/locations/archived?module=equipment"
         state={{ backTo: "/equipment/locations" }}
         className="inline-flex min-h-6 items-center text-sm text-on-primary hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
       >

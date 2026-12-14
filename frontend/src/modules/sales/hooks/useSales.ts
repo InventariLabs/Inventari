@@ -1,4 +1,4 @@
-import type { QueryClient } from "@tanstack/react-query";
+import { keepPreviousData, type QueryClient } from "@tanstack/react-query";
 
 import {
   prepareImageUpload,
@@ -9,6 +9,7 @@ import { useAiPurposes } from "@/modules/settings/hooks/useAiConnections";
 
 import {
   salesApi,
+  type HeldParams,
   type InvoiceOutcome,
   type LineInput,
   type LineUpdate,
@@ -17,6 +18,9 @@ import {
   type PaymentCreate,
   type PriceList,
   type PriceRowIn,
+  type PromiseRequest,
+  type ReportPeriod,
+  type SettlementCreate,
   type TermsIn,
 } from "../api/sales";
 import { queryKeys } from "../queryKeys";
@@ -135,6 +139,49 @@ export function useRemoveLine() {
       lineId: string;
       version?: number;
     }) => salesApi.removeLine(id, lineId, version),
+    invalidateSales,
+  );
+}
+
+/** The shelf and what is on its way for one product; asked while `enabled`. */
+export function useSupply(
+  productId: string,
+  dispatchLocationId: string | null | undefined,
+  enabled: boolean,
+) {
+  return useModuleQuery(MODULE, {
+    queryKey: queryKeys.sales.supply(productId, dispatchLocationId ?? ""),
+    queryFn: () => salesApi.supply(productId, dispatchLocationId),
+    extraEnabled: enabled && Boolean(productId),
+  });
+}
+
+export function useAddPromise() {
+  return useAppMutation(
+    ({
+      id,
+      lineId,
+      data,
+    }: {
+      id: string;
+      lineId: string;
+      data: PromiseRequest;
+    }) => salesApi.addPromise(id, lineId, data),
+    invalidateSales,
+  );
+}
+
+export function useRemovePromise() {
+  return useAppMutation(
+    ({
+      id,
+      promiseId,
+      version,
+    }: {
+      id: string;
+      promiseId: string;
+      version?: number;
+    }) => salesApi.removePromise(id, promiseId, version),
     invalidateSales,
   );
 }
@@ -288,6 +335,32 @@ export function usePartnerSales(partnerId: string | undefined) {
     queryFn: () => salesApi.partnerSales(partnerId as string),
     extraEnabled: Boolean(partnerId),
   });
+}
+
+export function useReport(period: ReportPeriod, enabled: boolean) {
+  return useModuleQuery(MODULE, {
+    queryKey: queryKeys.sales.report({ ...period }),
+    queryFn: () => salesApi.report(period),
+    extraEnabled: enabled,
+  });
+}
+
+export function useHeld(partnerId: string, params: HeldParams) {
+  return useModuleQuery(MODULE, {
+    queryKey: queryKeys.sales.held(partnerId, { ...params }),
+    queryFn: () => salesApi.held(partnerId, params),
+    // The table stays while a typed count is being worked out.
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useSettle() {
+  return useAppMutation(
+    ({ data, press }: { data: SettlementCreate; press: string }) =>
+      salesApi.settle(data, press),
+    // The goods left the partner's shelf, which the warehouse's screens show too.
+    (qc) => qc.invalidateQueries(),
+  );
 }
 
 export function useProductSearch(q: string, partnerId?: string) {

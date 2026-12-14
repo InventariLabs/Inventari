@@ -35,10 +35,10 @@ vi.mock("@/modules/warehouse/lib/downloadDocumentPdf", () => ({
   downloadDocumentPdf: vi.fn(() => Promise.resolve()),
 }));
 
-/** A 4xx refusal carrying the server's sentence, as axios hands it over. */
-function refusal(detail: string): AxiosError {
+/** An error answer carrying the server's sentence, as axios hands it over. */
+function refusal(detail: string, status = 409): AxiosError {
   return new AxiosError("Request failed", "ERR_BAD_REQUEST", undefined, {}, {
-    status: 409,
+    status,
     data: { detail },
   } as never);
 }
@@ -204,6 +204,19 @@ describe("useDocumentActions — undo answers with the reversal", () => {
     toastAction(vi.mocked(toast.error))?.onClick();
     expect(onOpenCorrection).toHaveBeenCalledTimes(1);
   });
+
+  it.each([403, 500])(
+    "offers no correction form when the undo fails with %i",
+    (status) => {
+      const { m, utils } = setup({ onOpenCorrection: vi.fn() });
+      runConfirmed(utils, "undo");
+      act(() =>
+        m.undo.mock.calls[0][1].onError(refusal("Something broke", status)),
+      );
+      expect(toast.error).toHaveBeenCalled();
+      expect(toastAction(vi.mocked(toast.error))).toBeUndefined();
+    },
+  );
 });
 
 describe("useDocumentActions — what a completion leaves behind", () => {

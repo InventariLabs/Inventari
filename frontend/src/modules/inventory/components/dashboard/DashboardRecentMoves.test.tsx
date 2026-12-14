@@ -252,6 +252,33 @@ describe("DashboardRecentMoves", () => {
     expect(rows[2]).toHaveTextContent(/issued/i);
   });
 
+  it("says an imported record was imported, not added by hand", async () => {
+    server.use(
+      http.get("*/stock-moves", () =>
+        HttpResponse.json({
+          items: [
+            move({
+              id: "brought",
+              reference_type: "import",
+              reference_id: "item-1",
+              to_location_id: "pantry",
+              to_location_name: "Pantry",
+            }),
+          ],
+          total: 1,
+          offset: 0,
+          limit: RECENT_MOVES_LIMIT,
+          has_more: false,
+        }),
+      ),
+    );
+    render(<DashboardRecentMoves />, { wrapper });
+    await screen.findByText("Flour");
+    const row = screen.getAllByRole("listitem")[0];
+    expect(row).toHaveTextContent(/imported 1 kg/i);
+    expect(row).not.toHaveTextContent(/by hand|manually/i);
+  });
+
   it("tells them apart in colour too", async () => {
     render(<DashboardRecentMoves />, { wrapper });
     await screen.findByText("Flour");

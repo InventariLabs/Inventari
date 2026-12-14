@@ -164,6 +164,9 @@ _FIELD_ALIASES: dict[str, list[str]] = {
     'notes': [
         'notes',
         'notatki',
+        # "Uwagi" is the Polish template's header; "Notatki" stays for sheets
+        # downloaded before the wording changed.
+        'uwagi',
         'notizen',
         'remarques',
         'notas',

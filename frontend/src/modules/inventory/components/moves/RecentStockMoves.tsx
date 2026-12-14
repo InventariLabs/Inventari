@@ -12,11 +12,12 @@
  * everywhere), not for the rest of this one.
  */
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { ArrowLeftRight, ArrowUpRight } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Pagination } from "@/module-sdk";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { QueryFailure } from "@/components/ui/QueryResult";
+import { InlineQueryError, QueryFailure } from "@/components/ui/QueryResult";
 import { useStockMoves } from "../../hooks/useStockMoves";
 import { StockMovesTable } from "../StockMovesTable";
 import { StockMoveCards } from "../StockMoveCards";
@@ -48,6 +49,7 @@ export function RecentStockMoves({
   emptyTitle,
   emptyDescription,
 }: RecentStockMovesProps) {
+  const { t } = useTranslation("inventory");
   const paging = useKeysetPaging(filters);
 
   const { data, isLoading, isError, error, isPlaceholderData, refetch } =
@@ -61,13 +63,26 @@ export function RecentStockMoves({
   // The same ledger, so the same capped count as the full screen.
   const { total, totalCapped } = pageTotal(data);
 
-  if (isError) {
+  // The panel sits inside a product's or a batch's own page, whose record
+  // stays on screen. A re-read that fails keeps the rows already read, and
+  // only a read with nothing behind it replaces the panel: a placeholder
+  // page belongs to the previous question, not to this one.
+  const stale = isError && Boolean(data) && !isPlaceholderData;
+
+  if (isError && !stale) {
     return <QueryFailure error={error} onRetry={() => void refetch()} />;
   }
   if (isLoading) return <LoadingSpinner />;
 
   return (
     <div className="space-y-4">
+      {stale && (
+        <InlineQueryError
+          error={error}
+          message={t("moves.staleNotice")}
+          onRetry={() => void refetch()}
+        />
+      )}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <p className="text-sm text-on-secondary">{caption}</p>
         {seeAll && (

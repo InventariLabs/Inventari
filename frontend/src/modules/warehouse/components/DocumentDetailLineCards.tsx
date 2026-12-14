@@ -7,6 +7,7 @@ import {
   getDocumentLineStatus,
   getDocumentLineStatusVariant,
   isRaisedTypedCount,
+  linePrintsPlannedValue,
   shortfallOnLot,
 } from "@/modules/warehouse/lineStatus";
 import { landedElsewhere } from "@/modules/warehouse/landedLocation";
@@ -129,6 +130,7 @@ function LineCard({
     expectedQuantity,
     document.status,
   );
+  const valueIsPlanned = linePrintsPlannedValue(document, line);
   const executionSummary = shortfall
     ? t("detail.executionSummaryShortOnLot", {
         done: formatQuantity(doneQuantity),
@@ -220,7 +222,12 @@ function LineCard({
         </p>
       )}
 
-      <LineCardDetails line={line} currency={currency} showValue={showValue} />
+      <LineCardDetails
+        line={line}
+        currency={currency}
+        showValue={showValue}
+        valueIsPlanned={valueIsPlanned}
+      />
       <DocumentLineExtra document={document} line={line} />
     </li>
   );
@@ -236,7 +243,11 @@ function LineCardDetails({
   line,
   currency,
   showValue,
-}: Pick<LineCardProps, "line" | "currency"> & { showValue: boolean }) {
+  valueIsPlanned,
+}: Pick<LineCardProps, "line" | "currency"> & {
+  showValue: boolean;
+  valueIsPlanned: boolean;
+}) {
   const { t, i18n } = useTranslation("warehouse");
   const discrepancyLabel = line.discrepancy_code
     ? t(`detail.discrepancyCodes.${line.discrepancy_code}`)
@@ -250,22 +261,29 @@ function LineCardDetails({
   return (
     <>
       {showValue && line.unit_price != null && (
-        <p className="text-xs text-on-secondary">
-          <UnitPriceText
-            amount={line.unit_price}
-            currency={currency}
-            uomId={line.uom_id}
-            uomSymbol={line.uom?.symbol}
-          />
-          {line.line_gross != null && (
-            <>
-              {" · "}
-              <span className="text-on">
-                {formatMoney(line.line_gross, currency, i18n.language)}
-              </span>
-            </>
+        <>
+          <p className="text-xs text-on-secondary">
+            <UnitPriceText
+              amount={line.unit_price}
+              currency={currency}
+              uomId={line.uom_id}
+              uomSymbol={line.uom?.symbol}
+            />
+            {line.line_gross != null && (
+              <>
+                {" · "}
+                <span className="text-on">
+                  {formatMoney(line.line_gross, currency, i18n.language)}
+                </span>
+              </>
+            )}
+          </p>
+          {valueIsPlanned && (
+            <p className="text-xs text-on-secondary">
+              {t("detail.valuePlanned")}
+            </p>
           )}
-        </p>
+        </>
       )}
 
       {lotAndExpiry.length > 0 && (

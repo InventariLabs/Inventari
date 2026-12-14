@@ -60,9 +60,7 @@ export function ValuationCard({ itemId }: ValuationCardProps) {
         <InfoRow
           icon={<Clock size={14} />}
           label={t("valuation.useful_life", "Useful Life")}
-          value={t("valuation.years", "{{years}} years", {
-            years: val.useful_life_years,
-          })}
+          value={t("valuation.years", { count: val.useful_life_years })}
         />
       </CardContent>
     </Card>

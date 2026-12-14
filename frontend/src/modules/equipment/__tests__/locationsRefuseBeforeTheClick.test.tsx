@@ -480,6 +480,6 @@ describe("archiving the place the delete will refuse", () => {
 
     expect(
       screen.getByRole("link", { name: "Archived locations" }),
-    ).toHaveAttribute("href", "/inventory/locations/archived?module=equipment");
+    ).toHaveAttribute("href", "/equipment/locations/archived?module=equipment");
   });
 });

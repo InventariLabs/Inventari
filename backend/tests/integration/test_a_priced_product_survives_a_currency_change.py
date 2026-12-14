@@ -8,6 +8,7 @@ organization's current currency.
 """
 
 from decimal import Decimal
+from uuid import uuid4
 
 import pytest
 from fastapi import status
@@ -88,6 +89,34 @@ def test_a_price_is_not_moved_to_a_third_currency(
         f'/api/v1/items/{priced_before_the_change.id}',
         headers=auth_headers,
         json={'currency': 'EUR'},
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert response.json()['detail']['code'] == 'ITEM_CURRENCY_MISMATCH'
+
+
+def test_a_new_record_is_still_refused_in_another_currency(
+    client, auth_headers, db_session, test_household, test_item
+):
+    """A create states new money, so it stays in the organization's currency.
+
+    Only a record opened *from* an existing one may carry that record's
+    currency; a product typed in the form is priced in the money the form
+    shows.
+    """
+    test_household.currency = 'PLN'
+    db_session.commit()
+
+    response = client.post(
+        '/api/v1/items',
+        headers=auth_headers,
+        json={
+            'name': f'Lamp {uuid4().hex[:6]}',
+            'location_id': str(test_item.storage_location_id),
+            'quantity': 1,
+            'purchase_price': 10,
+            'currency': 'USD',
+        },
     )
 
     assert response.status_code == status.HTTP_400_BAD_REQUEST

@@ -1480,6 +1480,11 @@
               "kind": "KEYWORD_ONLY",
               "name": "unit_confirmed_over_template",
               "required": false
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "currency_carried_from_record",
+              "required": false
             }
           ]
         },
@@ -8064,6 +8069,25 @@
             {
               "kind": "POSITIONAL_OR_KEYWORD",
               "name": "product_template_id",
+              "required": true
+            }
+          ]
+        },
+        "get_document_line_costs_async": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "organization_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "document_line_ids",
               "required": true
             }
           ]

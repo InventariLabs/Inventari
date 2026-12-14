@@ -148,5 +148,6 @@
     "quantity": "Ilość",
     "value": "Wartość",
     "total": "Wartość razem"
-  }
+  },
+  "inlineCreateSuccessAddress": "Partner „{{name}}” został utworzony. Przed wystawieniem dokumentu z adresem uzupełnij adres."
 }

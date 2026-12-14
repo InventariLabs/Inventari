@@ -16,16 +16,24 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/Dialog";
-import { useCreateMaintenanceLog } from "@/modules/equipment/hooks/useEquipment";
+import {
+  useCreateMaintenanceLog,
+  useUpdateMaintenanceLog,
+} from "@/modules/equipment/hooks/useEquipment";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { useOrganizationTimezone } from "@/hooks/useOrganizationTimezone";
 import { todayInZone } from "@/utils/zonedDay";
 import { formatNumberLocale } from "@/utils/formatters";
-import type { MaintenanceLogCreate } from "@/modules/equipment/api/equipment";
+import type {
+  MaintenanceLog,
+  MaintenanceLogCreate,
+} from "@/modules/equipment/api/equipment";
 
 interface MaintenanceLogModalProps {
   itemId: string;
   itemName: string;
+  /** The entry being corrected; absent, the dialog files a new one. */
+  log?: MaintenanceLog;
   /** The asset's current status; only an available one can be taken in. */
   status?: string | null;
   /** Moves the asset to Maintenance (the page's own status change). */
@@ -44,6 +52,22 @@ const TYPES: MaintenanceType[] = [
   "OTHER",
 ];
 
+/** The fields as the dialog opens: the entry's own, or an empty one dated today. */
+function initialForm(log: MaintenanceLog | undefined, today: string) {
+  return {
+    // No preselection. "Inspection" was the standing answer — the fourth chip
+    // of five, and the one that says least about what was actually done — so
+    // whoever filed quickly filed it, and the log filled up with inspections.
+    maintenance_type: (log?.maintenance_type ?? "") as MaintenanceType | "",
+    title: log?.title ?? "",
+    description: log?.description ?? "",
+    cost: log?.cost != null ? String(Number(log.cost)) : "",
+    performed_at: log?.performed_at ?? today,
+    performed_by: log?.performed_by ?? "",
+    next_maintenance_at: log?.next_maintenance_at ?? "",
+  };
+}
+
 const TYPE_KEYS: Record<MaintenanceType, string> = {
   REPAIR: "maintenance.type_repair",
   CLEANING: "maintenance.type_cleaning",
@@ -55,30 +79,30 @@ const TYPE_KEYS: Record<MaintenanceType, string> = {
 export function MaintenanceLogModal({
   itemId,
   itemName,
+  log,
   status,
   onMarkInService,
   onClose,
 }: MaintenanceLogModalProps) {
   const { t } = useTranslation("equipment");
   const createMutation = useCreateMaintenanceLog();
+  const updateMutation = useUpdateMaintenanceLog();
+  const isSaving = createMutation.isPending || updateMutation.isPending;
+  const heading = t(log ? "maintenance.edit_log" : "maintenance.add_log");
   const formId = useId();
   const orgCurrency = useOrganizationCurrency();
 
-  const timezone = useOrganizationTimezone();
-  const dateTouched = useRef(false);
+  // The currency the cost is written in: the entry's own, else the
+  // organization's.
+  const currency = log?.currency ?? orgCurrency;
 
-  // No preselection. "Inspection" was the standing answer — the fourth chip
-  // of five, and the one that says least about what was actually done — so
-  // whoever filed quickly filed it, and the log filled up with inspections.
-  const [form, setForm] = useState({
-    maintenance_type: "" as MaintenanceType | "",
-    title: "",
-    description: "",
-    cost: "",
-    performed_at: todayInZone(timezone),
-    performed_by: "",
-    next_maintenance_at: "",
-  });
+  const timezone = useOrganizationTimezone();
+  // A saved entry keeps its own day; only a new one follows today.
+  const dateTouched = useRef(Boolean(log));
+
+  const [form, setForm] = useState(() =>
+    initialForm(log, todayInZone(timezone)),
+  );
 
   useEffect(() => {
     if (!dateTouched.current) {
@@ -90,18 +114,15 @@ export function MaintenanceLogModal({
   }, [timezone]);
 
   // Everything the reader has filled in is work: Escape, a click outside, the
-  // close button and Cancel all ask before dropping it. The date opens on
-  // today, so it only counts once it has moved off it.
+  // close button and Cancel all ask before dropping it. A new entry's date
+  // opens on today, so it only counts once it has moved off it.
+  const opened = initialForm(log, todayInZone(timezone));
   const discard = useDiscardGuard(
-    form.maintenance_type !== "" ||
-      form.title.trim() !== "" ||
-      form.description.trim() !== "" ||
-      form.cost !== "" ||
-      form.performed_by.trim() !== "" ||
-      form.next_maintenance_at !== "" ||
-      form.performed_at !== todayInZone(timezone),
+    (Object.keys(opened) as (keyof typeof opened)[]).some(
+      (field) => form[field].trim() !== opened[field].trim(),
+    ),
     onClose,
-    t("maintenance.add_log"),
+    heading,
   );
 
   // The button stays live and answers on press: a missing answer is named by a
@@ -112,6 +133,7 @@ export function MaintenanceLogModal({
   // happening now — a past repair is a record, not a reason to pull the asset.
   const [takeIn, setTakeIn] = useState(true);
   const offerTakeIn =
+    !log &&
     Boolean(onMarkInService) &&
     status === "AVAILABLE" &&
     form.maintenance_type === "REPAIR" &&
@@ -137,6 +159,27 @@ export function MaintenanceLogModal({
       return;
     }
     setMissing({});
+
+    if (log) {
+      // Every field the dialog shows is sent, so an emptied one is cleared.
+      updateMutation.mutate(
+        {
+          logId: log.id,
+          data: {
+            maintenance_type: form.maintenance_type as MaintenanceType,
+            title: form.title.trim(),
+            description: form.description || null,
+            cost: form.cost ? Number(form.cost) : null,
+            currency,
+            performed_at: form.performed_at,
+            performed_by: form.performed_by || null,
+            next_maintenance_at: form.next_maintenance_at || null,
+          },
+        },
+        { onSuccess: onClose },
+      );
+      return;
+    }
 
     const payload: MaintenanceLogCreate = {
       item_id: itemId,
@@ -171,12 +214,8 @@ export function MaintenanceLogModal({
       >
         <DialogHeader className="flex flex-row items-center gap-3 border-b border-border px-5 py-4">
           <Wrench size={18} className="text-amber-500" />
-          <DialogTitle className="font-semibold text-on">
-            {t("maintenance.add_log")}
-          </DialogTitle>
-          <DialogDescription className="sr-only">
-            {t("maintenance.add_log")}
-          </DialogDescription>
+          <DialogTitle className="font-semibold text-on">{heading}</DialogTitle>
+          <DialogDescription className="sr-only">{heading}</DialogDescription>
         </DialogHeader>
 
         <div className="px-5 pt-3 pb-1">
@@ -249,8 +288,8 @@ export function MaintenanceLogModal({
                 onChange={(e) => set("cost", e.target.value)}
                 placeholder={formatNumberLocale(0, 2)}
                 rightIcon={
-                  orgCurrency ? (
-                    <span className="text-on-muted text-xs">{orgCurrency}</span>
+                  currency ? (
+                    <span className="text-on-muted text-xs">{currency}</span>
                   ) : undefined
                 }
               />
@@ -302,18 +341,12 @@ export function MaintenanceLogModal({
               type="button"
               variant="outline"
               onClick={discard.requestClose}
-              disabled={createMutation.isPending}
+              disabled={isSaving}
             >
               {t("common:actions.cancel", "Cancel")}
             </Button>
-            <Button
-              type="submit"
-              form={formId}
-              disabled={createMutation.isPending}
-            >
-              {createMutation.isPending && (
-                <Loader2 size={14} className="animate-spin mr-2" />
-              )}
+            <Button type="submit" form={formId} disabled={isSaving}>
+              {isSaving && <Loader2 size={14} className="animate-spin mr-2" />}
               {t("common:actions.save", "Save")}
             </Button>
           </SheetActions>

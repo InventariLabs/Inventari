@@ -179,7 +179,7 @@ export default function WmsReceivingActive({
                 <Button
                   type="button"
                   variant="default"
-                  size="sm"
+                  size="md"
                   className="flex-1 rounded-xl shadow-none"
                   onClick={() => submitScan()}
                 >

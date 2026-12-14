@@ -227,6 +227,16 @@ describe("StockTakeReportPage", () => {
     expect(screen.queryByRole("link", { name: /ADJ/ })).not.toBeInTheDocument();
   });
 
+  it("sets the tolerance badge apart from the difference it is about", async () => {
+    renderPage();
+    await userEvent.click(
+      await screen.findByRole("button", { name: /show all/i }),
+    );
+
+    const row = screen.getByText("Bananas").parentElement!.parentElement!;
+    expect(row).toHaveTextContent(/Within tolerance -0\.2/);
+  });
+
   it("renders the summary numbers", async () => {
     renderPage();
     await waitFor(() => {

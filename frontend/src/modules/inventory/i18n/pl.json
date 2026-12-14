@@ -31,6 +31,7 @@
   "moves": {
     "title": "Ruchy magazynowe",
     "subtitle": "Co przyszło, co wyszło i co przeszło między własnymi miejscami",
+    "staleNotice": "Nie udało się odświeżyć ruchów. Pokazane ruchy mogą być nieaktualne.",
     "outsideFrom": "z zewnątrz",
     "expires": "Ważne do {{date}}",
     "outsideTo": "na zewnątrz",
@@ -56,6 +57,7 @@
       "maker_production": "Produkcja",
       "item_history": "Zapis historyczny",
       "opening_balance": "Bilans otwarcia",
+      "import": "Import",
       "recipe_picking": "Gotowanie",
       "location_relocation": "Przeniesione z miejscem",
       "item_deletion": "Usunięcie",
@@ -145,6 +147,7 @@
     "trace": {
       "heading": "Ślad do wycofania",
       "caption": "Kto dostarczył tę partię i do kogo trafiła, z datami i ilościami. Przesunięcia między własnymi miejscami są pominięte; zlecenie produkcji prowadzi do partii, którą wytworzyło.",
+      "staleNotice": "Nie udało się odświeżyć śladu partii. Pokazane dane mogą być nieaktualne.",
       "cameIn": "Przyszło",
       "wentOut": "Wyszło",
       "nothingCameIn": "Pod tą partią nic nie przyszło z zewnątrz.",

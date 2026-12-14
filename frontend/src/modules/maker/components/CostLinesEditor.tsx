@@ -63,8 +63,8 @@ const EMPTY_DRAFT: DraftLine = {
 };
 
 /**
- * The door to a new line. It asks maker:manage itself, so the page above can
- * offer the reference price under maker:write without handing out this one.
+ * The door to a new line. It asks maker:manage itself, like the reference
+ * price next door, since both write through endpoints guarded by that right.
  */
 function CostLineAddButton({ onAdd }: { onAdd: () => void }) {
   const { t } = useTranslation("maker");
@@ -92,9 +92,8 @@ export function CostLinesEditor({
   const { t, i18n } = useTranslation("maker");
   const currency = useOrganizationCurrency();
   // The cost lines are the formula's own price, and the endpoints guard them
-  // with maker:manage — not the maker:write the page above asks for its
-  // reference price. They stay readable for everybody; only their controls
-  // ask this.
+  // with maker:manage, as they guard the reference price above. They stay
+  // readable for everybody; only their controls ask this.
   const canManage = useCanManage("maker");
   const { mutateAsync: addLine } = useAddCostLine();
   const { mutateAsync: updateLine } = useUpdateCostLine();

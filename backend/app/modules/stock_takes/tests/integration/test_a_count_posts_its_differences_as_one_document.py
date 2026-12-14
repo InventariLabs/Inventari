@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
 from app.core.testing import ModuleTestHelper
+from app.models.audit_log import AuditLog
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
@@ -420,3 +421,36 @@ class TestACountPostsItsDifferencesAsOneDocument:
         (document,) = _documents(db_session, org)
         assert document.target_location_id == rack.id
         assert [line.target_location_id for line in document.lines] == [below.id]
+
+    def test_the_register_copy_journals_no_machine_key(
+        self, client: TestClient, db_session: Session
+    ) -> None:
+        # The adjustment keeps ``stock_take:<id>`` as its reference so the
+        # register can find the count; the journal row is read by people, and
+        # an id nobody can follow says nothing they came for.
+        org, user = _org(db_session, _WITH_DOCUMENTS)
+        headers = ModuleTestHelper(db_session).get_auth_headers(user)
+        shelf = _shelf(db_session, org, user)
+        rice = _record(
+            client,
+            headers,
+            db_session,
+            ModuleTestHelper(db_session).create_template(org, name='Rice'),
+            shelf,
+            10,
+        )
+        take_id = _count(db_session, org, user, shelf, [(rice, 10, 8)])
+
+        report = _close(client, headers, take_id)
+
+        db_session.expire_all()
+        entry = db_session.scalars(
+            select(AuditLog).where(
+                AuditLog.organization_id == org.id,
+                AuditLog.target_type == 'document',
+                AuditLog.target_id == UUID(report['adjustment_document_id']),
+            )
+        ).one()
+        snapshot = entry.snapshot or {}
+        assert 'external_reference' not in snapshot
+        assert f'stock_take:{take_id}' not in str(snapshot)

@@ -128,7 +128,9 @@ async def create_correction(
     # field to move it, so one born into a closed month could never be
     # applied, edited or cancelled. The guard stands at the door, where the
     # message can still be acted on — by reopening the month.
-    await check_period_for_a_correction_async(db, org_id, datetime.now(UTC).date())
+    await check_period_for_a_correction_async(
+        db, org_id, await core_api.organizations.today_async(db, org_id)
+    )
     await acquire_advisory_lock(db, f'document_correction:{corrects_document_id}')
     result = await db.execute(
         select(Document).where(
@@ -696,7 +698,9 @@ async def record_count_differences(
             'type': doc.type,
             'new_status': doc.status,
             'lines': len(differences),
-            'external_reference': reference,
+            # The reference is a count's or a tool's machine key
+            # (``stock_take:<id>``, ``mcp:<id>``) and says nothing a journal
+            # reader can follow; the document page names its source in words.
         },
         reason='document_completed',
     )

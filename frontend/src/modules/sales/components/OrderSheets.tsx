@@ -21,8 +21,14 @@ import {
   useUpdateLine,
   useUpdateOrder,
 } from "../hooks/useSales";
-import { emptyLine, payloadOf, type LineDraft } from "../lib/lines";
+import {
+  emptyLine,
+  needsRunDay,
+  payloadOf,
+  type LineDraft,
+} from "../lib/lines";
 import { OrderLinesEditor } from "./OrderLinesEditor";
+import { UrgentField } from "./Urgent";
 
 type Done = () => void;
 
@@ -411,6 +417,11 @@ export function AddLinesSheet({
           lines={lines}
           partnerId={order.partner_id ?? ""}
           onChange={setLines}
+          supply={
+            order.status === "CONFIRMED"
+              ? { dispatchLocationId: order.dispatch_location_id }
+              : undefined
+          }
         />
       </SheetBody>
       <FormSheetFooter
@@ -418,7 +429,7 @@ export function AddLinesSheet({
         lineCount={0}
         cancelText={t("common.cancel")}
         submitText={t("detail.addLines")}
-        submitDisabled={payloads.length === 0}
+        submitDisabled={payloads.length === 0 || needsRunDay(lines)}
         onCancel={onClose}
         onSubmit={(event) => {
           event.preventDefault();
@@ -448,8 +459,10 @@ export function HeaderSheet({
   const [validUntil, setValidUntil] = useState(order.valid_until ?? "");
   const [note, setNote] = useState(order.note ?? "");
   const [invoice, setInvoice] = useState(order.external_invoice_number ?? "");
+  const [urgent, setUrgent] = useState(order.urgent);
   useFormGuard(
-    promised !== (order.promised_date ?? "") ||
+    urgent !== order.urgent ||
+      promised !== (order.promised_date ?? "") ||
       reference !== (order.customer_reference ?? "") ||
       address !== (order.delivery_address ?? "") ||
       terms !==
@@ -465,6 +478,7 @@ export function HeaderSheet({
     const data: Parameters<typeof update.mutate>[0]["data"] = {
       version: order.version,
     };
+    if (urgent !== order.urgent) data.urgent = urgent;
     if (promised !== (order.promised_date ?? "")) {
       data.promised_date = promised || null;
     }
@@ -528,6 +542,7 @@ export function HeaderSheet({
             value={terms}
             onChange={(event) => setTerms(event.target.value)}
           />
+          <UrgentField checked={urgent} onChange={setUrgent} />
           <Textarea
             label={t("new.address")}
             value={address}

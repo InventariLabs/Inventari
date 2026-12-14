@@ -1,4 +1,11 @@
-import { render, screen, waitFor, act } from "@testing-library/react";
+import { useState } from "react";
+import {
+  render,
+  screen,
+  waitFor,
+  act,
+  fireEvent,
+} from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { http, HttpResponse } from "msw";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -215,5 +222,62 @@ describe("LabelPreviewModal — the frame takes the sheet's proportions", () => 
     expect(image.style.width).toBe("601px");
     expect(image.style.maxWidth).toBe("100%");
     expect(image.style.height).toBe("auto");
+  });
+});
+
+function CountingHarness({ label }: { label: LabelPool }) {
+  const [printSettings, setPrintSettings] = useState(settings);
+  return (
+    <LabelPreviewModal
+      open
+      onClose={vi.fn()}
+      selectedLabels={[label]}
+      printSettings={printSettings}
+      setPrintSettings={setPrintSettings}
+      onDownload={vi.fn()}
+    />
+  );
+}
+
+describe("LabelPreviewModal — copies from a counted product", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    window.URL.createObjectURL = vi.fn(() => "blob:sheet");
+    window.URL.revokeObjectURL = vi.fn();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("previews and downloads the field's maximum for a count above it", async () => {
+    const asked = captureRenders();
+    const counted = {
+      ...label,
+      assigned_item_quantity: 540,
+      assigned_item_unit: "pcs",
+    } as LabelPool;
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <CountingHarness label={counted} />
+      </QueryClientProvider>,
+    );
+    await act(() => vi.advanceTimersByTimeAsync(500));
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: /set to product qty/i }),
+    );
+    await act(() => vi.advanceTimersByTimeAsync(500));
+
+    await waitFor(() =>
+      expect(asked.at(-1)?.getAll("label_ids")).toHaveLength(200),
+    );
+    expect(
+      screen.getByRole("button", { name: /download 200 labels/i }),
+    ).toBeInTheDocument();
   });
 });

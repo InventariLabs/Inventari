@@ -11,13 +11,14 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import (
+    IncomingSupplyDTO,
     OpenOrderLineDTO,
     PartnerPricelistDTO,
     PurchaseOrderCreateInput,
@@ -246,6 +247,52 @@ class PurchaseOrdersAPI:
         po = await create_purchase_order(db, organization_id, internal, user_id)
         return PurchaseOrderDTO.model_validate(po)
 
+    async def open_supply_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        template_ids: list[UUID],
+    ) -> list[IncomingSupplyDTO]:
+        """The lines of confirmed orders still waiting for these products.
+
+        By product and expected day, undated orders last; quantities in the
+        product's stock unit. A line whose unit cannot be converted to it is
+        left out: what it would bring is not known.
+        """
+        if not template_ids:
+            return []
+        return await _supply(
+            db,
+            organization_id,
+            PurchaseOrder.status == 'CONFIRMED',
+            PurchaseOrderLine.product_template_id.in_(template_ids),
+            PurchaseOrderLine.quantity_received < PurchaseOrderLine.quantity_ordered,
+        )
+
+    async def line_supply_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        *,
+        order_ids: list[UUID] | None = None,
+        line_ids: list[UUID] | None = None,
+    ) -> list[IncomingSupplyDTO]:
+        """What became of these order lines, in any state.
+
+        For a module that counts on a delivery and heard its order was
+        cancelled, completed or received short
+        (``purchase_order.cancelled``, ``.completed``, ``.received_short``).
+        Lines of other organizations are absent.
+        """
+        conditions = []
+        if order_ids is not None:
+            conditions.append(PurchaseOrder.id.in_(order_ids))
+        if line_ids is not None:
+            conditions.append(PurchaseOrderLine.id.in_(line_ids))
+        if not conditions:
+            return []
+        return await _supply(db, organization_id, *conditions)
+
     async def list_work_items_async(
         self,
         db: AsyncSession,
@@ -377,6 +424,15 @@ class PurchaseOrdersAPI:
                 total_value=po_net_total(po),
                 currency=po.currency,
                 lines_count=len(po.lines),
+                # A line made from a product alone stores no name of its own.
+                line_names=[
+                    name
+                    for line in po.lines[:3]
+                    if (
+                        name := line.name
+                        or (line.product_template and line.product_template.name)
+                    )
+                ],
             )
         return summaries
 
@@ -792,6 +848,87 @@ class PurchaseOrdersAPI:
 
         own = list(await self.get_currencies_for_lines_async(db, org_id, po_line_ids))
         await recalculate_po_quantities(db, org_id, own)
+
+
+async def _supply(
+    db: AsyncSession, organization_id: UUID, *conditions: ColumnElement[bool]
+) -> list[IncomingSupplyDTO]:
+    rows = (
+        await db.execute(
+            select(PurchaseOrderLine, PurchaseOrder)
+            .join(
+                PurchaseOrder, PurchaseOrder.id == PurchaseOrderLine.purchase_order_id
+            )
+            .where(
+                PurchaseOrder.organization_id == organization_id,
+                PurchaseOrderLine.product_template_id.is_not(None),
+                *conditions,
+            )
+            .order_by(
+                PurchaseOrderLine.product_template_id,
+                PurchaseOrder.scheduled_date.asc().nulls_last(),
+                PurchaseOrder.number,
+                PurchaseOrderLine.line_number,
+            )
+        )
+    ).all()
+    if not rows:
+        return []
+    products = await core_api.product_templates.get_many_async(
+        db, organization_id, list({line.product_template_id for line, _ in rows})
+    )
+    uoms = {
+        uom.id: uom
+        for uom in await core_api.uoms.list_for_org_async(db, organization_id)
+    }
+    received = [line.id for line, _ in rows if line.quantity_received > 0]
+    places: dict[UUID, UUID] = {}
+    # Newest first, so the first receipt that names a line is its latest.
+    for document in await warehouse_api.list_by_source_po_line_ids_async(
+        db, organization_id, received
+    ):
+        if document.status != 'COMPLETED' or document.target_location_id is None:
+            continue
+        for document_line in document.lines:
+            if document_line.source_po_line_id is not None:
+                places.setdefault(
+                    document_line.source_po_line_id, document.target_location_id
+                )
+    supply = []
+    for line, order in rows:
+        product = products.get(line.product_template_id)
+        stock_uom = uoms.get(product.uom_id) if product and product.uom_id else None
+        line_uom = uoms.get(line.uom_id) if line.uom_id else None
+        ordered = line.quantity_ordered
+        arrived = line.quantity_received
+        if line_uom is not None and stock_uom is not None and line_uom != stock_uom:
+            ordered, known = core_api.uoms.convert_for_product(
+                ordered, line_uom, stock_uom, product, uoms
+            )
+            if not known:
+                continue
+            arrived, _ = core_api.uoms.convert_for_product(
+                arrived, line_uom, stock_uom, product, uoms
+            )
+        state: Literal['open', 'done', 'cancelled'] = 'cancelled'
+        if order.status == 'CONFIRMED':
+            state = 'open' if arrived < ordered else 'done'
+        elif order.status == 'COMPLETED':
+            state = 'done'
+        supply.append(
+            IncomingSupplyDTO(
+                source_id=line.id,
+                group_id=order.id,
+                number=order.number,
+                product_template_id=line.product_template_id,
+                day=order.scheduled_date,
+                state=state,
+                planned=ordered,
+                arrived=arrived,
+                location_id=places.get(line.id),
+            )
+        )
+    return supply
 
 
 purchase_orders_api = PurchaseOrdersAPI()

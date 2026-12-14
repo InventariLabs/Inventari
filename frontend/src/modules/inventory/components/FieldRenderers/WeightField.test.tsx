@@ -189,6 +189,20 @@ describe("WeightField", () => {
     ).toBeInTheDocument();
   });
 
+  it("adds up no total before a unit is picked", () => {
+    render(
+      <WeightField
+        field={field}
+        value="1"
+        quantity="4"
+        onChange={noop}
+        onUomChange={noop}
+      />,
+    );
+
+    expect(screen.queryByText(/Total for this line/)).not.toBeInTheDocument();
+  });
+
   it("states the range the server accepts", () => {
     render(
       <WeightField field={field} value="" onChange={noop} onUomChange={noop} />,

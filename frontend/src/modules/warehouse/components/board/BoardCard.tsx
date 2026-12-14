@@ -129,23 +129,23 @@ function Progress({ item }: { item: WorkItem }) {
 function Whose({ item }: { item: WorkItem }) {
   const { t } = useTranslation("warehouse");
   return (
-    <div className="flex items-center gap-2 text-xs text-on-secondary">
+    // Wraps, so a long name sends the number to the next line in one piece.
+    <div className="flex flex-wrap items-center gap-2 text-xs text-on-secondary">
       {item.assignee_name ? (
-        <>
+        <span className="flex min-w-0 items-center gap-2">
           <span
             aria-hidden="true"
             className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-50 text-[10px] font-medium text-on"
           >
             {initials(item.assignee_name)}
           </span>
-          <span className="truncate">{item.assignee_name}</span>
-        </>
+          <span className="min-w-0 break-words">{item.assignee_name}</span>
+        </span>
       ) : (
         <span>{t("board.people.none")}</span>
       )}
-      <span className="flex-1" />
       {item.number && item.kind !== "custom" && (
-        <span className="break-all text-on-muted">
+        <span className="ml-auto break-all text-on-muted">
           {workItemNumber(t, item)}
         </span>
       )}
