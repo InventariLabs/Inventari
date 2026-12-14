@@ -23,6 +23,8 @@ interface Props {
   documentId: string;
   lines: WmsReceiveLine[];
   onClose: () => void;
+  /** Called as the completion is sent. */
+  onPosted: () => void;
 }
 
 /**
@@ -37,6 +39,7 @@ export default function WmsReceivingPhoneDone({
   documentId,
   lines,
   onClose,
+  onPosted,
 }: Props) {
   const { t } = useTranslation(["warehouse", "common"]);
   const navigate = useNavigate();
@@ -48,7 +51,8 @@ export default function WmsReceivingPhoneDone({
     if (asked.current) return;
     asked.current = true;
     post({ id: documentId });
-  }, [post, documentId]);
+    onPosted();
+  }, [post, documentId, onPosted]);
 
   const received = lines.filter((ln) => ln.received_quantity > 0).length;
   const missingLines = lines.filter(
@@ -118,6 +122,10 @@ export default function WmsReceivingPhoneDone({
             action="receive"
             lineCount={received}
             details={missing ? missingDetails(complete.data) : undefined}
+            // The sheet lies over the document it names: following the
+            // number would land on the screen already underneath it, so the
+            // sheet closes and leaves the document in view.
+            onDocumentLinkClick={onClose}
             onAnother={() => navigate("/warehouse/receive")}
           />
         ) : complete.isError ? (

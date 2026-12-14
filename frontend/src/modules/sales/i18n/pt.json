@@ -211,6 +211,8 @@
     "expiredHint": "Esta oferta era válida até {{date}}. Indique uma data nova para a confirmar."
   },
   "detail": {
+    "notFound": "Pedido não encontrado",
+    "backToList": "Voltar aos pedidos",
     "addLines": "Adicionar linhas",
     "editHeader": "Editar dados",
     "confirm": "Confirmar",
@@ -275,6 +277,7 @@
     }
   },
   "prices": {
+    "guardName": "O formulário da lista de preços",
     "title": "Preços",
     "print": "Imprimir",
     "scope": "Mostrar",

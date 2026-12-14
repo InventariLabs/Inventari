@@ -140,105 +140,110 @@ export default function WmsReceivingActive({
         </Button>
       </div>
 
-      {nextLine && (
-        <div className="px-4 py-2 bg-surface border-b border-border shrink-0">
-          {/* the barcode field is the point of the screen — full
+      {/* The step and the lines scroll as one: an open camera is taller than
+          what a phone leaves between the title and the footer, and the footer
+          stays on screen. */}
+      <div className="flex-1 min-h-0 overflow-y-auto">
+        {nextLine && (
+          <div className="px-4 py-2 bg-surface border-b border-border shrink-0">
+            {/* the barcode field is the point of the screen — full
               width row; quantity + scan action move to a second line. */}
-          <div className="flex flex-col gap-2">
-            <Input
-              ref={barcodeRef}
-              type="text"
-              aria-label={t("receiving.scan_prompt")}
-              placeholder={t("receiving.scan_prompt")}
-              className="w-full rounded-xl border border-border bg-surface-card px-3 py-2 text-sm placeholder:text-on-muted focus:outline-none focus:ring-2 focus:ring-primary-500"
-              onKeyDown={(e) => {
-                if (e.key === "Enter") submitScan();
-              }}
-              data-scanner-input=""
-              data-scanner-whole=""
-              autoFocus
-            />
-            <div className="flex items-center gap-2">
-              {/* The unit decides the step, not this screen, so every quantity field
-                  of this module steps alike. */}
-              <QuantityInput
-                wrapperClassName="w-24"
-                uomSymbol={unitSymbol}
-                value={quantity.value}
-                onChange={(e) => quantity.set(e.target.value)}
-                className="rounded-xl border border-border bg-surface-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
-                aria-label={t("receiving.quantity")}
-                // A scan taken while this field has the focus is still the
-                // barcode's; what was typed here stays.
-                data-scanner-keep=""
+            <div className="flex flex-col gap-2">
+              <Input
+                ref={barcodeRef}
+                type="text"
+                aria-label={t("receiving.scan_prompt")}
+                placeholder={t("receiving.scan_prompt")}
+                className="w-full rounded-xl border border-border bg-surface-card px-3 py-2 text-sm placeholder:text-on-muted focus:outline-none focus:ring-2 focus:ring-primary-500"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") submitScan();
+                }}
+                data-scanner-input=""
+                data-scanner-whole=""
+                autoFocus
               />
-              <Button
-                type="button"
-                variant="default"
-                size="sm"
-                className="flex-1 rounded-xl shadow-none"
-                onClick={() => submitScan()}
-              >
-                <ScanLine size={16} />
-                <span>{t("receiving.scanAction")}</span>
-              </Button>
+              <div className="flex items-center gap-2">
+                {/* The unit decides the step, not this screen, so every quantity field
+                  of this module steps alike. */}
+                <QuantityInput
+                  wrapperClassName="w-24"
+                  uomSymbol={unitSymbol}
+                  value={quantity.value}
+                  onChange={(e) => quantity.set(e.target.value)}
+                  className="rounded-xl border border-border bg-surface-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                  aria-label={t("receiving.quantity")}
+                  // A scan taken while this field has the focus is still the
+                  // barcode's; what was typed here stays.
+                  data-scanner-keep=""
+                />
+                <Button
+                  type="button"
+                  variant="default"
+                  size="md"
+                  className="flex-1 rounded-xl shadow-none"
+                  onClick={() => submitScan()}
+                >
+                  <ScanLine size={16} />
+                  <span>{t("receiving.scanAction")}</span>
+                </Button>
+              </div>
             </div>
-          </div>
-          <ScannerReadyHint className="mt-1.5" />
-          <ScanCameraPanel
-            open={cameraOpen}
-            scannerError={camera.scannerError}
-            isCameraActive={camera.isCameraActive}
-            isTorchOn={camera.isTorchOn}
-            onRetry={camera.restartCamera}
-            onToggleTorch={camera.toggleTorch}
-            onClose={closeCamera}
-            className="mt-2"
-          />
-          {/* A line part of which has already arrived stays the next one to
+            <ScannerReadyHint className="mt-1.5" />
+            <ScanCameraPanel
+              open={cameraOpen}
+              scannerError={camera.scannerError}
+              isCameraActive={camera.isCameraActive}
+              isTorchOn={camera.isTorchOn}
+              onRetry={camera.restartCamera}
+              onToggleTorch={camera.toggleTorch}
+              onClose={closeCamera}
+              className="mt-2"
+            />
+            {/* A line part of which has already arrived stays the next one to
               scan, so naming only what was ordered would put "12.5 kg" above a
               field whose job is now to take the remaining 7.5. */}
-          <p className="mt-1 text-sm text-on-secondary [overflow-wrap:anywhere]">
-            {nextLine.product_name} —{" "}
-            {nextLine.received_quantity > 0
-              ? `${formatQuantityValue(nextLine.received_quantity)}/${formatQuantityValue(
-                  nextLine.expected_quantity,
-                )}`
-              : formatQuantityValue(nextLine.expected_quantity)}{" "}
-            {unitLabel(t, nextLine.uom_symbol)}
-          </p>
+            <p className="mt-1 text-sm text-on-secondary [overflow-wrap:anywhere]">
+              {nextLine.product_name} —{" "}
+              {nextLine.received_quantity > 0
+                ? `${formatQuantityValue(nextLine.received_quantity)}/${formatQuantityValue(
+                    nextLine.expected_quantity,
+                  )}`
+                : formatQuantityValue(nextLine.expected_quantity)}{" "}
+              {unitLabel(t, nextLine.uom_symbol)}
+            </p>
+          </div>
+        )}
+
+        <div>
+          {/* Skipped lines stay: hidden, they could not be taken back. */}
+          {lines.map((ln) => (
+            <WmsReceiveLineRow
+              key={ln.id}
+              line={ln}
+              // Only a shelf with a code to scan is asked for, as the session
+              // asks: the hint for a codeless one would promise a label that
+              // does not exist.
+              shelfState={shelfConfirmationState(
+                session,
+                ln.planned_location_code ? ln.planned_location_id : null,
+              )}
+              onUndo={onUndoLine}
+              onFullReceive={onFullReceive}
+              onShortReceive={onShortReceive}
+              onSkip={onSkipLine}
+              targetLocationId={ln.target_location_id ?? null}
+              targetChangePending={targetChangePending}
+              onTargetChange={onTargetChange}
+            />
+          ))}
         </div>
-      )}
+      </div>
 
       {error && (
         <div className="px-4 py-2 bg-red-50 text-sm text-red-600 shrink-0">
           {error}
         </div>
       )}
-
-      <div className="flex-1 overflow-y-auto">
-        {/* Skipped lines stay: hidden, they could not be taken back. */}
-        {lines.map((ln) => (
-          <WmsReceiveLineRow
-            key={ln.id}
-            line={ln}
-            // Only a shelf with a code to scan is asked for, as the session
-            // asks: the hint for a codeless one would promise a label that
-            // does not exist.
-            shelfState={shelfConfirmationState(
-              session,
-              ln.planned_location_code ? ln.planned_location_id : null,
-            )}
-            onUndo={onUndoLine}
-            onFullReceive={onFullReceive}
-            onShortReceive={onShortReceive}
-            onSkip={onSkipLine}
-            targetLocationId={ln.target_location_id ?? null}
-            targetChangePending={targetChangePending}
-            onTargetChange={onTargetChange}
-          />
-        ))}
-      </div>
 
       <SheetFooter>
         <SheetActions>

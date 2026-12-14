@@ -663,6 +663,29 @@ describe("invalidation helpers", () => {
       expect(keys).toContainEqual(queryKeys.storages.types);
       expect(keys).toContainEqual(queryKeys.modules.focus);
     });
+
+    it("also invalidates the webhook answers composed from the set", () => {
+      // The Add webhook catalogue marks the events of modules that are off,
+      // and each endpoint card says whether everything it listens to is
+      // silent. Both are the server's answer to "who is enabled", so a
+      // switch must refresh them as well, or a form opened afterwards keeps
+      // offering the old set.
+      const qc = new QueryClient();
+      qc.setQueryData(queryKeys.webhooks.all, []);
+      qc.setQueryData(queryKeys.webhooks.events("pl"), []);
+      qc.setQueryData(queryKeys.webhooks.events("en"), []);
+      invalidation.modules(qc);
+      expect(qc.getQueryState(queryKeys.webhooks.all)?.isInvalidated).toBe(
+        true,
+      );
+      // Every language the form may have asked in: the switch cannot know it.
+      expect(
+        qc.getQueryState(queryKeys.webhooks.events("pl"))?.isInvalidated,
+      ).toBe(true);
+      expect(
+        qc.getQueryState(queryKeys.webhooks.events("en"))?.isInvalidated,
+      ).toBe(true);
+    });
   });
 
   describe("recipeTags()", () => {

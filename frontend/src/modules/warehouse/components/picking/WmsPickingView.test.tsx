@@ -135,6 +135,22 @@ function render(ui: ReactNode) {
 }
 
 describe("WmsPickingView", () => {
+  it("scrolls the step with the lines and leaves the footer in place", async () => {
+    server.use(http.post(START_PATH, () => HttpResponse.json(buildSession())));
+    render(<WmsPickingView documentId={DOCUMENT_ID} onClose={vi.fn()} />);
+
+    // An open camera is taller than a phone's middle: the scan field and the
+    // row share one scrolling area, so neither pushes the footer away.
+    const scan = await screen.findByRole("button", { name: "Scan" });
+    const area = scan.closest(".overflow-y-auto");
+    expect(area).not.toBeNull();
+    expect(screen.getByText("Widget").closest(".overflow-y-auto")).toBe(area);
+    expect(area).toHaveClass("flex-1", "min-h-0");
+    expect(area).not.toContainElement(
+      screen.getByRole("button", { name: /complete/i }),
+    );
+  });
+
   it.each([
     ["rejected", "This document was completed or cancelled.", true],
     ["all_picked", "All lines have already been picked.", false],

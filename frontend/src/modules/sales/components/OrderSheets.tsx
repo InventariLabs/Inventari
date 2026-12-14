@@ -372,7 +372,9 @@ export function AddLinesSheet({
   const { t } = useTranslation("sales");
   const add = useAddLine();
   const [lines, setLines] = useState<LineDraft[]>(() => [emptyLine()]);
-  const payloads = lines.map(payloadOf).filter((line) => line !== null);
+  const payloads = lines
+    .map((line) => payloadOf(line, order.currency || undefined))
+    .filter((line) => line !== null);
   useFormGuard(
     lines.length > 1 ||
       lines.some(
@@ -416,6 +418,7 @@ export function AddLinesSheet({
         <OrderLinesEditor
           lines={lines}
           partnerId={order.partner_id ?? ""}
+          currency={order.currency || undefined}
           onChange={setLines}
           supply={
             order.status === "CONFIRMED"

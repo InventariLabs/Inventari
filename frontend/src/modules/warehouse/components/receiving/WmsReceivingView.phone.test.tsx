@@ -37,16 +37,29 @@ vi.mock("@/hooks/useScanCamera", () => ({
 const DOC = "doc-1";
 const BASE = `/api/v1/warehouse/documents/${DOC}/receiving`;
 
+/** Turns the phone into a wide window, telling whoever watches the query. */
+let widen: () => void = () => undefined;
+
 beforeEach(() => {
   // A phone: the session is worked one item at a time.
+  let phone = true;
+  const listeners = new Set<() => void>();
+  widen = () => {
+    phone = false;
+    listeners.forEach((listener) => listener());
+  };
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-    matches: query === "(max-width: 639px)",
+    get matches() {
+      return phone && query === "(max-width: 639px)";
+    },
     media: query,
     onchange: null,
     addListener: vi.fn(),
     removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
+    addEventListener: (_type: string, listener: () => void) =>
+      listeners.add(listener),
+    removeEventListener: (_type: string, listener: () => void) =>
+      listeners.delete(listener),
     dispatchEvent: vi.fn(),
   }));
 });
@@ -636,6 +649,16 @@ describe("WmsReceivingView on a phone", () => {
       await screen.findByRole("heading", { name: "Received 1 line" }),
     ).toBeInTheDocument();
     expect(shortReceived).toBe(true);
+
+    // The phone is turned, or the window widened: the document is completed,
+    // so no summary comes back offering to complete it.
+    act(() => widen());
+    expect(
+      screen.getByRole("heading", { name: "Received 1 line" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Complete and post stock" }),
+    ).not.toBeInTheDocument();
   });
 
   it("names the shelf by its code, and offers one when the plan is the whole warehouse", async () => {
@@ -1129,7 +1152,9 @@ describe("WmsReceivingView on a phone", () => {
       expect(answered[i]).toEqual({ line_id: sk.id, code: sk.answer });
       // An answer is a decision about the line, not one to book the stock:
       // the summary stays and nothing is completed by the answer.
-      expect(screen.getByText("Receiving complete")).toBeInTheDocument();
+      expect(
+        screen.getByText("Check and post the receipt"),
+      ).toBeInTheDocument();
       expect(onClose).not.toHaveBeenCalled();
       expect(completions).toBe(0);
     }
@@ -1182,12 +1207,14 @@ describe("WmsReceivingView on a phone", () => {
       }),
     );
     const user = userEvent.setup();
+    const onClose = vi.fn();
 
-    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    render(<WmsReceivingView documentId={DOC} onClose={onClose} />);
     await user.click(
       await screen.findByRole("button", { name: "Complete receiving" }),
     );
     await waitFor(() => expect(completions).toBe(1));
+    return { onClose, user };
   }
 
   it("keeps the summary after a skipped line is answered, and books nothing until its button", async () => {
@@ -1196,7 +1223,7 @@ describe("WmsReceivingView on a phone", () => {
     ]);
 
     // The answer is behind the worker, and the summary is still the screen.
-    expect(screen.getByText("Receiving complete")).toBeInTheDocument();
+    expect(screen.getByText("Check and post the receipt")).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
     expect(completions).toBe(0);
 
@@ -1218,7 +1245,7 @@ describe("WmsReceivingView on a phone", () => {
     expect(
       screen.queryAllByRole("button", { name: /undo skip/i }),
     ).toHaveLength(0);
-    expect(screen.getByText("Receiving complete")).toBeInTheDocument();
+    expect(screen.getByText("Check and post the receipt")).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
     expect(completions).toBe(0);
 
@@ -1244,7 +1271,9 @@ describe("WmsReceivingView on a phone", () => {
     const onCloseAgain = vi.fn();
     render(<WmsReceivingView documentId={DOC} onClose={onCloseAgain} />);
 
-    expect(await screen.findByText("Receiving complete")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Check and post the receipt"),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /Received 0 lines/ })).toBe(
       null,
     );
@@ -1255,6 +1284,20 @@ describe("WmsReceivingView on a phone", () => {
     );
     expect(onCloseAgain).toHaveBeenCalledExactlyOnceWith(true);
     expect(completions).toBe(0);
+  });
+
+  it("shows the document when the number on the ending sheet is tapped", async () => {
+    // The sheet lies over the document it names, so following the number
+    // landed on the page already underneath it and the sheet stayed.
+    const { onClose, user } = await finishShortPhoneSession([
+      { id: "plums", fromOrder: false, code: "OTHER" },
+    ]);
+    const number = await screen.findByRole("link", { name: "PZ/2026/015" });
+    expect(number).toHaveAttribute("href", "/warehouse/documents/doc-1");
+
+    await user.click(number);
+
+    expect(onClose).toHaveBeenCalled();
   });
 
   it("does not say the missing goods stay expected when no order stands behind them", async () => {

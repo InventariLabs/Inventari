@@ -60,6 +60,8 @@ export function useSelectedStorage(
     /** Root first, the place itself last. */
     path: breadcrumb.data ?? [],
     isLoading: !!selectedId && (scoped.isLoading || lookupPending),
+    /** An earlier read brought the place and its path, whatever failed since. */
+    drawable: scoped.data != null && breadcrumb.data !== undefined,
     // The way down is part of what the pane draws: without it the place
     // would read as standing at the top.
     isError:

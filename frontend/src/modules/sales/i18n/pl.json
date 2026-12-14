@@ -211,6 +211,8 @@
     "expiredHint": "Ta oferta obowiązywała do {{date}}. Ustaw nowy termin, żeby ją potwierdzić."
   },
   "detail": {
+    "notFound": "Nie znaleziono zamówienia",
+    "backToList": "Wróć do zamówień",
     "addLines": "Dodaj pozycje",
     "editHeader": "Edytuj dane",
     "confirm": "Potwierdź",
@@ -277,6 +279,7 @@
     }
   },
   "prices": {
+    "guardName": "Formularz cennika",
     "title": "Ceny",
     "print": "Drukuj",
     "scope": "Pokaż",

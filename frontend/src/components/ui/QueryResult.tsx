@@ -152,6 +152,30 @@ export function InlineQueryError({
   );
 }
 
+/**
+ * The record is still on screen after a failed read: say its copy may be out
+ * of date and offer to read it again, without taking the page away from what
+ * the reader is doing over it. Renders nothing while the last read worked, so
+ * a page places it unconditionally and nothing below it remounts.
+ */
+export function StaleRecordNotice({
+  error,
+  onRetry,
+  message,
+  className,
+}: InlineQueryErrorProps) {
+  const { t } = useTranslation("common");
+  if (error == null) return null;
+  return (
+    <InlineQueryError
+      error={error}
+      message={message ?? t("errors.staleRecord")}
+      onRetry={onRetry}
+      className={className}
+    />
+  );
+}
+
 interface QueryResultProps<T> {
   query: UseQueryResult<T>;
   children: (data: NonNullable<T>) => ReactNode;

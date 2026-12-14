@@ -18,7 +18,7 @@ the custom tasks themselves.
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta, tzinfo
 from typing import Any
 from uuid import UUID
 
@@ -39,6 +39,7 @@ from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_error_message
 
 from . import document_types as dt
+from ._document_day import local_day
 from ._schemas_work_items import (
     WorkItemSchema,
     WorkItemsSection,
@@ -80,13 +81,15 @@ def _document_item(
     done: bool = False,
     tally: tuple[int, int] | None = None,
     stock_cover: StockCover | None = None,
+    zone: tzinfo = UTC,
 ) -> WorkItemSchema:
     """A task made of one document, with the stage the queue derived for it.
 
     A ``done`` one is a document posted lately: it keeps its sentence and asks
     for nothing more. ``tally`` is its lines and the lines done in full,
     counted by the caller (``line_tallies_async``) when the lines were not
-    loaded.
+    loaded. ``zone`` is the organization's clock, which dates an undated
+    document; a caller with no organization to ask leaves the default.
     """
     if tally is None:
         tally = (
@@ -97,7 +100,9 @@ def _document_item(
                 if (line.done_quantity or 0) >= line.expected_quantity
             ),
         )
-    due = (doc.scheduled_date or doc.created_at.date()) if scheduled else None
+    # An undated document is due on the organization's day it was written,
+    # the same day the period guard and the register file it under.
+    due = (doc.scheduled_date or local_day(doc.created_at, zone)) if scheduled else None
     inbound = dt.is_receipt(doc.type)
     place = doc.target_location if inbound else doc.source_location
     return WorkItemSchema(
@@ -345,12 +350,14 @@ async def assemble_work_items_async(
     elif include_done:
         done_since = window_start
     cover = await backorder_cover_async(db, org_id, backorders)
+    tz = await core_api.organizations.timezone_async(db, org_id)
     items = [
         *(
             _document_item(
                 doc,
                 kind='receive',
                 date_to=date_to,
+                zone=tz,
                 stage=stage_updates.get(doc.id),
             )
             for doc in inbound
@@ -360,6 +367,7 @@ async def assemble_work_items_async(
                 doc,
                 kind='ship',
                 date_to=date_to,
+                zone=tz,
                 stage=stage_updates.get(doc.id),
             )
             for doc in outbound
@@ -369,6 +377,7 @@ async def assemble_work_items_async(
                 doc,
                 kind='backorder',
                 date_to=date_to,
+                zone=tz,
                 next_action='open_draft',
                 origin_number=getattr(doc, 'backorder_of_number', None),
                 scheduled=False,
@@ -381,6 +390,7 @@ async def assemble_work_items_async(
                 doc,
                 kind='approve',
                 date_to=date_to,
+                zone=tz,
                 next_action='review_approval',
                 scheduled=False,
             )
@@ -411,6 +421,7 @@ async def assemble_work_items_async(
                 doc,
                 kind='receive' if dt.is_receipt(doc.type) else 'ship',
                 date_to=date_to,
+                zone=tz,
                 done=True,
                 tally=tallies.get(doc.id, (0, 0)),
             )

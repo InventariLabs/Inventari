@@ -93,7 +93,7 @@
     "addPartner": "Adicionar parceiro"
   },
   "confirmDeactivateTitle": "Desativar parceiro",
-  "confirmDeactivate": "Desativar este parceiro? Ele não aparecerá mais nos filtros por padrão.",
+  "confirmDeactivate": "Desativar o parceiro “{{name}}”? Ele não aparecerá mais nos filtros por padrão.",
   "status": {
     "inactive": "Inativo"
   },
@@ -144,5 +144,6 @@
     "quantity": "Quantidade",
     "value": "Valor",
     "total": "Valor total"
-  }
+  },
+  "inlineCreateSuccessAddress": "Parceiro \"{{name}}\" criado. Adicione o endereço antes de emitir um documento com endereço."
 }

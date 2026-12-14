@@ -91,7 +91,7 @@
     "addPartner": "Añadir socio"
   },
   "confirmDeactivateTitle": "Desactivar socio",
-  "confirmDeactivate": "¿Desactivar este socio? Ya no aparecerá en los filtros por defecto.",
+  "confirmDeactivate": "¿Desactivar el socio «{{name}}»? Ya no aparecerá en los filtros por defecto.",
   "status": {
     "inactive": "Inactivo"
   },
@@ -142,5 +142,6 @@
     "quantity": "Cantidad",
     "value": "Valor",
     "total": "Valor total"
-  }
+  },
+  "inlineCreateSuccessAddress": "Socio «{{name}}» creado. Añada su dirección antes de emitir un documento con dirección."
 }

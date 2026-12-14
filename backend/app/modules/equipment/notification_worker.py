@@ -164,7 +164,7 @@ async def _check_warranty_async(
                 for lang, text in _labels.WARRANTY_CONTENT.items()
             },
             notification_type='warning',
-            link=f'/equipment?highlight={alert.item_id}',
+            link=f'/equipment/{alert.item_id}',
             meta_data={
                 'type': 'equipment_warranty',
                 'item_id': str(alert.item_id),

@@ -11,7 +11,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
-import { TypedSlot } from "@/module-sdk";
+import { TypedSlot, StaleRecordNotice } from "@/module-sdk";
 import { extractApiError, isNotFoundError } from "@/lib/errors";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useProductionOrders } from "@/modules/maker/hooks/useProduction";
@@ -193,7 +193,7 @@ export default function RecipeDetailPage() {
 
   // A recipe that was deleted is not a failed request: one of the two is worth
   // asking about again, and the other never will be.
-  if (error && !isNotFoundError(error)) {
+  if (error && !isNotFoundError(error) && !recipe) {
     return <QueryError error={error} onRetry={() => void refetch()} />;
   }
 
@@ -209,6 +209,7 @@ export default function RecipeDetailPage() {
 
   return (
     <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <StaleRecordNotice error={error} onRetry={() => void refetch()} />
       {/* The header drops its subtitle on a phone. */}
       <p
         className="sm:hidden text-sm text-on-muted"

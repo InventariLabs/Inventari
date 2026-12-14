@@ -36,12 +36,13 @@ const HIT = {
   tax_rate: "23",
 };
 
-function Harness() {
+function Harness({ currency }: { currency?: string }) {
   const [lines, setLines] = useState<LineDraft[]>(() => [emptyLine()]);
   return (
     <OrderLinesEditor
       lines={lines}
       partnerId={PARTNER_ID}
+      currency={currency}
       onChange={setLines}
     />
   );
@@ -145,6 +146,35 @@ describe("the order lines editor", () => {
     );
     await user.type(price, "12.50");
     expect(price).toHaveValue("12.50");
+  });
+
+  it("asks for a typed price when the order is in another currency", async () => {
+    let asked: string | null = null;
+    server.use(
+      http.get("/api/v1/sales/products/search", ({ request }) => {
+        asked = new URL(request.url).searchParams.get("currency");
+        return HttpResponse.json(
+          onePage([{ ...HIT, price: asked === "EUR" ? null : HIT.price }]),
+        );
+      }),
+    );
+    withModules("sales");
+    const user = userEvent.setup();
+    render(<Harness currency="EUR" />);
+
+    await user.click(screen.getByRole("combobox", { name: "Product" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      "raspberry",
+    );
+    await user.click(
+      await screen.findByRole("button", { name: /Raspberry syrup/ }),
+    );
+
+    // The base price is in the organization's currency and does not price a
+    // euro order: the picker asked for euros and the line takes a typed price.
+    expect(asked).toBe("EUR");
+    expect(await screen.findByLabelText("Net price")).toBeInTheDocument();
   });
 });
 
@@ -259,5 +289,32 @@ describe("the line as it is sent", () => {
       product: priced.product && { ...priced.product, price: "11.500000" },
     };
     expect(payloadOf(own)).not.toHaveProperty("unit_price");
+  });
+
+  it("sends the typed price when the picker's price is in another currency", () => {
+    const elsewhere = {
+      ...priced,
+      product: priced.product && {
+        ...priced.product,
+        price: "11.500000",
+        priceCurrency: "PLN",
+      },
+    };
+    expect(payloadOf(elsewhere, "EUR")).toMatchObject({
+      unit_price: "12.50",
+    });
+  });
+
+  it("keeps a price the picker found in the order's own currency", () => {
+    const own = {
+      ...priced,
+      unitPrice: "",
+      product: priced.product && {
+        ...priced.product,
+        price: "11.500000",
+        priceCurrency: "EUR",
+      },
+    };
+    expect(payloadOf(own, "EUR")).not.toHaveProperty("unit_price");
   });
 });

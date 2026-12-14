@@ -6,7 +6,11 @@ import { toast } from "sonner";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { Badge } from "@/components/ui/Badge";
 import { STATUS_COLORS } from "@/modules/purchase_orders/lib/statusColors";
-import { InlineQueryError, QueryError } from "@/components/ui/QueryResult";
+import {
+  InlineQueryError,
+  QueryError,
+  StaleRecordNotice,
+} from "@/components/ui/QueryResult";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { isNotFoundError } from "@/lib/errors";
@@ -349,7 +353,7 @@ export default function PurchaseOrderDetailPage() {
   };
 
   if (isLoading) return <LoadingSpinner />;
-  if (isError && !isNotFoundError(error)) {
+  if (isError && !isNotFoundError(error) && !po) {
     // "This order does not exist" is a different sentence from "we could not
     // load it" — and only the second one is worth retrying.
     return <QueryError error={error} onRetry={() => void refetch()} />;
@@ -369,6 +373,13 @@ export default function PurchaseOrderDetailPage() {
   return (
     <div className="space-y-6">
       <ReadOnlyNotice module="purchase_orders" />
+      <StaleRecordNotice
+        error={error ?? (linkedReceipts.length > 0 ? receiptsError : null)}
+        onRetry={() => {
+          void refetch();
+          void refetchReceipts();
+        }}
+      />
       {requestsQuery.isError && approvalsEnabled && (
         <InlineQueryError
           error={requestsQuery.error}
@@ -416,7 +427,8 @@ export default function PurchaseOrderDetailPage() {
         poId={po.id}
         receiptCount={linkedReceipts.length}
         isLoading={receiptsLoading}
-        isError={receiptsFailed}
+        // A list an earlier read brought stays; the notice above speaks for it.
+        isError={receiptsFailed && linkedReceipts.length === 0}
         error={receiptsError}
         onRetry={() => void refetchReceipts()}
       />

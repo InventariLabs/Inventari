@@ -11,16 +11,17 @@ bought. With purchasing off the on-order column does not exist.
 from __future__ import annotations
 
 import uuid
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
 import pytest
+import time_machine
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.testing import ModuleTestHelper
+from app.core.testing import ModuleTestHelper, auth_headers_for
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
@@ -601,6 +602,7 @@ class TestOrderingWhatIsMissing:
         uom: Uom | None = None,
         currency: str = 'PLN',
         min_quantity: str | None = None,
+        valid_to: date | None = None,
     ) -> None:
         db.add(
             PartnerPricelist(
@@ -612,9 +614,50 @@ class TestOrderingWhatIsMissing:
                 min_quantity=Decimal(min_quantity) if min_quantity else None,
                 uom_id=uom.id if uom else None,
                 valid_from=date.today() - timedelta(days=1),
+                valid_to=valid_to,
             )
         )
         db.commit()
+
+    def test_an_offer_is_active_on_the_organizations_day_not_the_servers(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        user: User,
+        org: Organization,
+        shelf: StorageLocation,
+        db_session: Session,
+        frozen_clock: time_machine.Traveller,
+    ) -> None:
+        """At 02:30 UTC New York is still on the previous day, so an offer
+        that ends then is the valid one to order from; the server's day had
+        already moved past it and left the ingredient unsupplied."""
+        frozen_clock.move_to(datetime(2026, 12, 6, 2, 30, tzinfo=UTC))
+        org.timezone = 'America/New_York'
+        db_session.commit()
+        headers = auth_headers_for(user)
+
+        kg, _bag = _kg_and_bag(db_session, org)
+        oats = _template(db_session, org, 'Oats', uom=kg)
+        porridge = _template(db_session, org, 'Porridge')
+        _recipe(db_session, org, porridge, oats)
+        mill = h.create_partner(org, user, name='Mill')
+        self._offer(
+            db_session,
+            org,
+            mill,
+            oats,
+            '3.00',
+            valid_to=date(2026, 12, 5),
+        )
+        _run(client, headers, porridge, shelf, '5', _monday())
+
+        response = client.post(
+            f'{_API}/needs/order', headers=headers, json=self._scope()
+        )
+
+        assert response.status_code == 200, response.text
+        assert len(response.json()['purchase_orders']) == 1
 
     def test_one_draft_order_per_supplier_from_the_best_price_in_its_unit(
         self,

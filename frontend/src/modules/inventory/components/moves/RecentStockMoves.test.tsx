@@ -10,6 +10,16 @@ let page: { items: unknown[]; total: number; next_cursor?: string } = {
   total: 0,
 };
 
+/** What the mocked ledger query answers now: a stale re-read, a first read
+ *  that failed, or a page of placeholder rows from the previous question. */
+const query = vi.hoisted(() => ({
+  failed: false,
+  placeholder: false,
+  hasData: true,
+  refetch: vi.fn(),
+  error: { message: "Network Error" },
+}));
+
 const MOVE = {
   id: "m1",
   organization_id: "org",
@@ -37,17 +47,20 @@ vi.mock("@/modules/inventory/hooks/useStockMoves", () => ({
   useStockMoves: (filters: unknown) => {
     listSpy(filters);
     return {
-      data: {
-        limit: 20,
-        offset: 0,
-        has_more: Boolean(page.next_cursor),
-        next_cursor: null,
-        ...page,
-      },
+      data: query.hasData
+        ? {
+            limit: 20,
+            offset: 0,
+            has_more: Boolean(page.next_cursor),
+            next_cursor: null,
+            ...page,
+          }
+        : undefined,
       isLoading: false,
-      isError: false,
-      error: null,
-      refetch: vi.fn(),
+      isError: query.failed,
+      error: query.failed ? query.error : null,
+      isPlaceholderData: query.placeholder,
+      refetch: query.refetch,
     };
   },
 }));
@@ -67,6 +80,10 @@ function renderPanel(props: Partial<Parameters<typeof RecentStockMoves>[0]>) {
 describe("RecentStockMoves", () => {
   beforeEach(() => {
     listSpy.mockClear();
+    query.failed = false;
+    query.placeholder = false;
+    query.hasData = true;
+    query.refetch.mockClear();
     page = { items: [MOVE], total: 1 };
   });
 
@@ -135,6 +152,45 @@ describe("RecentStockMoves", () => {
     renderPanel({});
 
     expect(screen.getByText("Nothing moved")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("keeps the rows it already read when a re-read fails", async () => {
+    query.failed = true;
+    const user = userEvent.setup();
+    renderPanel({});
+
+    // The panel sits on a product's or a batch's page, whose record stays;
+    // dropping the ledger would take away what the reader was reading.
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(screen.getByText("Aisle 1")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "These movements could not be refreshed. What you see may be out of date.",
+      ),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(query.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a failed read that never produced rows", () => {
+    query.failed = true;
+    query.hasData = false;
+    renderPanel({});
+
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("does not pass a previous question's rows off as this one's", () => {
+    // A page left over while the new subject loads is placeholder data; if
+    // that read fails, the rows belong to the product the reader left.
+    query.failed = true;
+    query.placeholder = true;
+    renderPanel({});
+
+    expect(screen.getByRole("alert")).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 });

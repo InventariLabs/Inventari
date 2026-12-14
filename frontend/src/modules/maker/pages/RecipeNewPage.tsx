@@ -36,13 +36,14 @@ import { useTemplateIdsWithBom } from "@/modules/maker/hooks/useBom";
 import type { ProductOption } from "@/modules/maker/api/products";
 import type { RecipeCatalogLocationState } from "@/modules/maker/types/maker";
 
-/** What the reader is told is missing, each under the field it is about. */
+/** What the last save refused, each sentence kept until its field is fixed. */
 interface FormErrors {
   product?: string;
   name?: string;
   loss?: string;
   made?: string;
-  ingredients: DraftIngredientError[];
+  /** One entry per refused row, keyed by the row itself. */
+  ingredients: Record<string, DraftIngredientError>;
 }
 
 /**
@@ -55,7 +56,7 @@ const ASK_WHAT_IT_MAKES = new Set([
   "RECIPE_LOSS_OUTPUT_UNWEIGHED",
 ]);
 
-const NO_ERRORS: FormErrors = { ingredients: [] };
+const NO_ERRORS: FormErrors = { ingredients: {} };
 
 function positive(text: string): boolean {
   const n = Number(typedDecimal(text));
@@ -83,8 +84,26 @@ function validLoss(loss: string): boolean {
   return n >= 0 && n < 100;
 }
 
+/** Why one ingredient row cannot be saved, each sentence under its field. */
+function ingredientIssues(
+  t: TFunction<"maker">,
+  row: DraftIngredient,
+): DraftIngredientError {
+  return {
+    qty: positive(row.qty) ? undefined : t("newRecipe.errors.qty"),
+    unit: row.uomId ? undefined : t("newRecipe.errors.unit"),
+  };
+}
+
 /** Every field the draft cannot be saved with, each with its sentence. */
 function validateDraft(t: TFunction<"maker">, draft: Draft): FormErrors {
+  const ingredients: FormErrors["ingredients"] = {};
+  for (const row of draft.rows) {
+    const issues = ingredientIssues(t, row);
+    if (issues.qty || issues.unit) {
+      ingredients[row.key] = issues;
+    }
+  }
   return {
     product: draft.product ? undefined : t("newRecipe.errors.product"),
     name:
@@ -96,10 +115,62 @@ function validateDraft(t: TFunction<"maker">, draft: Draft): FormErrors {
       draft.made === null || positive(draft.made)
         ? undefined
         : t("newRecipe.errors.made"),
-    ingredients: draft.rows.map((row) => ({
-      qty: positive(row.qty) ? undefined : t("newRecipe.errors.qty"),
-      unit: row.uomId ? undefined : t("newRecipe.errors.unit"),
-    })),
+    ingredients,
+  };
+}
+
+/**
+ * The row messages of the last save that still apply: one goes once its field
+ * can be saved, and a row the save did not refuse stays quiet.
+ */
+function shownIngredientErrors(
+  rows: DraftIngredient[],
+  refused: Record<string, DraftIngredientError>,
+): DraftIngredientError[] {
+  return rows.map((row) => {
+    const found = refused[row.key];
+    if (!found) return {};
+    return {
+      qty: found.qty && !positive(row.qty) ? found.qty : undefined,
+      unit: found.unit && !row.uomId ? found.unit : undefined,
+    };
+  });
+}
+
+interface ShownErrorsInput {
+  errors: FormErrors;
+  askName: boolean;
+  name: string;
+  /**
+   * What the name field held when a name was refused as taken; null when it
+   * refused none.
+   */
+  refusedName: string | null;
+  asksLoss: boolean;
+  loss: string;
+  made: string;
+}
+
+/** The messages of the last save that still apply to the draft as typed. */
+function shownErrors(draft: ShownErrorsInput): FormErrors {
+  const nameError =
+    draft.errors.name &&
+    (draft.refusedName !== null
+      ? draft.name.trim() === draft.refusedName
+      : draft.askName && !draft.name.trim())
+      ? draft.errors.name
+      : undefined;
+  const lossError =
+    draft.errors.loss && draft.asksLoss && !validLoss(draft.loss)
+      ? draft.errors.loss
+      : undefined;
+  const madeError =
+    draft.errors.made && !positive(draft.made) ? draft.errors.made : undefined;
+  return {
+    ...draft.errors,
+    name: nameError,
+    loss: lossError,
+    made: madeError,
   };
 }
 
@@ -125,7 +196,7 @@ function hasErrors(found: FormErrors): boolean {
     found.name ||
     found.loss ||
     found.made ||
-    found.ingredients.some((row) => row.qty || row.unit),
+    Object.keys(found.ingredients).length > 0,
   );
 }
 
@@ -269,6 +340,9 @@ export default function RecipeNewPage() {
   // A weighed batch the server could not weigh: how much it makes is asked.
   const [madeAsked, setMadeAsked] = useState(false);
   const [errors, setErrors] = useState<FormErrors>(NO_ERRORS);
+  // What the name field held when the server refused a name as taken; null
+  // when it refused none.
+  const [refusedName, setRefusedName] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const productField = useRef<HTMLDivElement>(null);
 
@@ -296,11 +370,25 @@ export default function RecipeNewPage() {
   const weighed = getUomCategoryName(categories, product?.uom_id) === "Weight";
   const asksLoss = (weighed || !product) && !madeAsked;
 
+  // A save's messages follow the fields as typed: each goes once its value can
+  // be saved, and an ingredient added after the save stays quiet.
+  const visibleErrors = shownErrors({
+    errors,
+    askName,
+    name,
+    refusedName,
+    asksLoss,
+    loss,
+    made,
+  });
+  const ingredientErrors = shownIngredientErrors(rows, errors.ingredients);
+
   function pick(next: ProductOption | null) {
     setProduct(next);
     setName(next?.name ?? "");
     setTypedProduct("");
     setNameTaken(false);
+    setRefusedName(null);
     setMadeAsked(false);
     setErrors((prev) => ({ ...prev, product: undefined, name: undefined }));
   }
@@ -316,6 +404,9 @@ export default function RecipeNewPage() {
     });
     setErrors(found);
     setSaveError(null);
+    // This save's refusals stand in place of the last save's, the taken name
+    // included: a cleared name is then asked for, not called taken.
+    setRefusedName(null);
     // A typed name is not a product until its row in the list is picked; back
     // in the field, the list comes back with that row in it. The field and the
     // message above it are brought into view first: a phone's Save stands far
@@ -327,10 +418,11 @@ export default function RecipeNewPage() {
         ?.focus({ preventScroll: true });
     }
     if (hasErrors(found) || !product) return;
+    const recipeName = (askName ? name : product.name).trim();
     createMutation.mutate(
       {
         output_template_id: product.product_template_id,
-        name: (askName ? name : product.name).trim(),
+        name: recipeName,
         process_steps: steps
           .filter((step) => step.text.trim() !== "")
           .map((step) => ({
@@ -356,6 +448,7 @@ export default function RecipeNewPage() {
         onError: (err) => {
           if (axios.isAxiosError(err) && err.response?.status === 409) {
             setNameTaken(true);
+            setRefusedName(name.trim());
             setErrors((prev) => ({
               ...prev,
               name: t("newRecipe.errors.nameTaken"),
@@ -425,7 +518,7 @@ export default function RecipeNewPage() {
               back, and the list opens below the field, over whatever stands
               there. */}
             <ProductFieldNote
-              error={errors.product}
+              error={visibleErrors.product}
               typed={typedProduct !== ""}
             />
             <ProductSearchInput
@@ -442,7 +535,7 @@ export default function RecipeNewPage() {
             label={t("createRecipe.nameLabel")}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            error={errors.name}
+            error={visibleErrors.name}
             description={t("newRecipe.secondRecipe", { name: product?.name })}
             data-testid="maker-new-recipe-name"
           />
@@ -461,7 +554,7 @@ export default function RecipeNewPage() {
         <NewRecipeIngredients
           rows={rows}
           onChange={setRows}
-          errors={errors.ingredients}
+          errors={ingredientErrors}
           outputTemplateId={product?.product_template_id ?? null}
         />
       </Card>
@@ -479,7 +572,7 @@ export default function RecipeNewPage() {
         onLoss={setLoss}
         made={made}
         onMade={setMade}
-        errors={errors}
+        errors={visibleErrors}
         unitSymbol={unitSymbol}
       />
 

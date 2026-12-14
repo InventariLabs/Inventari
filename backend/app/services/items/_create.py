@@ -29,6 +29,7 @@ from app.models.storage_location import StorageLocation
 from app.models.uom import Uom
 from app.schemas._common import keyed_by_column
 from app.schemas.item import ItemCreate, _take_unit_confirmation
+from app.services.analytics._common import org_today_async
 from app.services.audit_service import log_action_async, quantity_unit_of
 
 from ._loaded import read_back_a_new_record, settle_category
@@ -514,12 +515,14 @@ async def create_item_async(
     item_data = keyed_by_column(item_in.model_dump(exclude_unset=True))
     if 'metadata' in item_data:
         item_data['meta_data'] = item_data.pop('metadata')
-    # An added_date nobody named is the record's birth day — the column
-    # default — not a NULL: the core DTO carries the field on every call,
-    # so a None here means "not said" and must leave the payload for the
-    # column's default to fire (the column is NOT NULL).
+    # An added_date nobody named is the record's birth day, and that day is
+    # the one the organization is on: the column's own default is the
+    # server's UTC day, which dates a product added after local midnight in
+    # Warsaw to yesterday, and one added in the evening in New York to
+    # tomorrow. A None here means "not said" (the core DTO carries the field
+    # on every call), not a NULL: the column is NOT NULL.
     if item_data.get('added_date') is None:
-        item_data.pop('added_date', None)
+        item_data['added_date'] = await org_today_async(db, org_id)
 
     # Route legacy top-level date fields (freeze_date) into meta_data namespaces.
     from app.services.items._date_meta import fold_legacy_dates_into_meta

@@ -5,7 +5,7 @@
     "description": "Avec la caméra du téléphone, réceptionnez, sortez, déplacez et comptez le stock"
   },
   "subtitle": "Réception, expédition, transferts & registre",
-  "searchPlaceholder": "Rechercher par numéro, référence, partenaire…",
+  "searchPlaceholder": "Numéro, référence, partenaire…",
   "filters": {
     "discrepancyCode": "Code d'écart",
     "allDiscrepancyCodes": "Tous les codes d'écart",
@@ -195,6 +195,7 @@
     "cancel": "Annuler",
     "cancelDocument": "Annuler le document",
     "cancelNeedsManager": "Annuler un document confirmé libère le stock qu’il retient — demandez à quelqu’un qui gère les documents.",
+    "cancelNeedsManagerNothingHeld": "Seule une personne qui gère les documents peut annuler un document confirmé : adressez-vous à elle.",
     "deleteNeedsManager": "Seule la personne qui a écrit ce brouillon ou une personne qui gère les documents peut le supprimer — demandez-leur s'il s'agit d'une erreur. Tant que vous ne l'appliquez pas, il ne change pas le stock.",
     "delete": "Supprimer",
     "edit": "Modifier",
@@ -387,7 +388,8 @@
     "postNowFailed": "Échec de la comptabilisation du document",
     "postConnectionLost": "La connexion a été coupée avant la réponse du serveur. Votre liste est conservée : appuyez de nouveau sur le bouton. Si le premier appui a abouti, rien ne sera comptabilisé deux fois.",
     "lineNeedsProduct": "Choisissez un produit dans la liste ou ajoutez ce nom comme nouveau produit",
-    "undoFailed": "Impossible d’annuler le document"
+    "undoFailed": "Impossible d’annuler le document",
+    "lineShort": "Stock insuffisant"
   },
   "toast": {
     "created": "Document créé",
@@ -503,7 +505,7 @@
     "torchOn": "Lampe marche",
     "torchOff": "Lampe arrêt",
     "title": "Scanner le document",
-    "placeholder": "Numéro de document ou code scanné…",
+    "placeholder": "N° de document ou code…",
     "search": "Rechercher",
     "emptyTitle": "Trouver un document",
     "emptyHint": "Appuyez sur la caméra pour scanner un code-barres, ou saisissez le numéro de document ci-dessous.",
@@ -511,10 +513,10 @@
     "noCameraHint": "Cet appareil n'a pas de caméra ou l'accès à la caméra est bloqué. Saisissez le numéro de document ci-dessous pour le rechercher manuellement.",
     "notFound": "Code non reconnu",
     "notFoundDesc": "Ce code ne correspond à aucun document, produit, étiquette ou emplacement de cette organisation.",
-    "scanning": "Scan en cours…",
     "aimText": "Viser le code-barres ou QR code du document",
     "toggleTorch": "Activer/désactiver la lampe",
-    "numberHint": "Un numéro de document tel que {{example}}, ou n'importe quel code imprimé — nous déterminons ce que c'est."
+    "numberHint": "Un numéro de document tel que {{example}}, ou n'importe quel code imprimé — nous déterminons ce que c'est.",
+    "stopCamera": "Arrêter la caméra"
   },
   "detail": {
     "statusProgress": "Progression du statut",
@@ -645,6 +647,7 @@
     "summaryRemaining_other": "{{count}} lignes nécessitent encore attention. Exceptions : {{exceptions}}.",
     "executionSummaryDetailed": "Lignes {{doneLines}}/{{totalLines}} · Quantité {{doneUnits}}/{{plannedUnits}}",
     "executionSummaryDetailedPerUnit": "Lignes {{doneLines}}/{{totalLines}} · Quantité {{progress}}",
+    "executionSummaryLines": "Lignes {{doneLines}}/{{totalLines}}",
     "backToList": "Retour à la liste",
     "plannedReceiving": "→ {{location}} · zone de réception, rangement plus tard",
     "approvalCheckFailed": "Impossible de vérifier si ce document doit être approuvé."
@@ -747,6 +750,7 @@
     "layoutAuto": "Automatique (selon le pays)",
     "layoutAutoRule": "Les organisations en Pologne impriment le formulaire polonais PZ, tous les autres pays la mise en page standard. Les mots et les dates suivent la langue de l'impression.",
     "issuerEmpty": "Le numéro fiscal et l'adresse de l'organisation sont vides : les impressions sortent sans bloc émetteur. Renseignez-les dans Paramètres → Émetteur des documents.",
+    "issuerEmptyAskAdmin": "Le numéro fiscal et l'adresse de l'organisation sont vides : les impressions sortent sans bloc émetteur. Un administrateur peut les renseigner dans Paramètres → Émetteur des documents.",
     "issuerEmptyLink": "Ouvrir les paramètres"
   },
   "periods": {
@@ -794,8 +798,8 @@
     "executed": "Exécuté",
     "delta": "Écart",
     "minDelta": "Vous pouvez retirer au plus {{max}}",
-    "limitByDraftCorrection": "Le brouillon de correction {{number}} retient déjà une partie de cette ligne — terminez-le ou supprimez-le pour en retirer davantage.",
-    "limitByDraftReturn": "Le brouillon de retour {{number}} retient déjà une partie de cette ligne — terminez-le ou supprimez-le pour en retirer davantage.",
+    "limitByDraftCorrection": "Le brouillon de correction {{number}} retient déjà une partie de cette ligne — supprimez-le pour en retirer davantage.",
+    "limitByDraftReturn": "Le brouillon de retour {{number}} retient déjà une partie de cette ligne — supprimez-le pour en retirer davantage.",
     "limitByDocument": "Le document {{number}} retient déjà une partie de cette ligne.",
     "limitOnShelf": "En stock : {{quantity}}",
     "limitHeld": "Réservé hors stock : {{quantity}}",
@@ -960,7 +964,7 @@
     "skipped_undo": "Annuler l'omission",
     "skipped_backorder": "Reliquat",
     "skipped_not_sent": "Non expédié",
-    "skipped_note": "Une ligne sautée n'est pas préparée. Annulez l'omission pour la préparer, ou dites ce qu'elle devient à la clôture du document : Reliquat l'enregistre en manque sous le code Manquant et crée un brouillon de reliquat pour elle ; Non expédié l'enregistre sous le code Autre et clôt l'écart.",
+    "skipped_note": "Une ligne ignorée n’est pas préparée. Annulez ou choisissez : Reliquat prépare une livraison en brouillon, Non expédié clôt la ligne.",
     "skipped_decide": "Répondez d'abord à chaque ligne sautée : Annuler l'omission, Reliquat ou Non expédié.",
     "error": {
       "approval_required": "Ce document doit être approuvé avant de pouvoir démarrer la préparation. La demande le renvoie en attente d’approbation, où il reste jusqu’à ce que quelqu’un l’approuve.",
@@ -1100,6 +1104,7 @@
     "deleted": "Règle de rangement supprimée",
     "empty_title": "Aucune règle de stockage",
     "empty_description": "Rien n'est encore acheminé automatiquement. Ajoutez une règle et les réceptions rejoindront d'elles-mêmes le bon emplacement — par produit, catégorie ou type d'emplacement.",
+    "empty_description_readonly": "Rien n'est encore acheminé automatiquement.",
     "fields": {
       "product_template": "Produit",
       "product_template_short": "Produit",
@@ -1471,15 +1476,15 @@
     "skip_confirm_title": "Ignorer cette ligne ?",
     "skip_confirm_message": "{{product}} ne sera pas réceptionné dans cette session. Vous pouvez annuler l'omission depuis la liste.",
     "summary": {
-      "title": "Réception terminée",
+      "title": "Vérifiez et comptabilisez la réception",
       "total": "{{received}} sur {{expected}} {{unit}} reçues",
       "backToDocument": "Terminer et comptabiliser le stock",
       "bookingNote": "« {{action}} » termine le document et comptabilise le stock. Quitter ce récapitulatif autrement laisse le document ouvert, tel que réceptionné.",
       "skippedUndo": "Annuler l'omission",
       "skippedBackorder": "Reliquat",
       "skippedNotComing": "Ne viendra pas",
-      "skippedNote": "Une ligne sautée n'est pas réceptionnée. Annulez l'omission pour la réceptionner, ou dites ce qu'elle devient à la fin du document : Reliquat l'enregistre comme manquante sous Manquant et crée un brouillon de reliquat ; Ne viendra pas l'enregistre sous Autre et clôt l'écart.",
-      "skippedNoteOrder": "Une ligne sautée n'est pas réceptionnée. Annulez l'omission pour la réceptionner. Reliquat l'enregistre comme manquante sous Manquant, Ne viendra pas sous Autre ; aucune des deux ne crée de brouillon de reliquat, et la commande attend toujours la quantité.",
+      "skippedNote": "Une ligne ignorée n’est pas reçue. Annulez ou choisissez : Reliquat prépare une livraison en brouillon, Ne viendra pas clôt la ligne.",
+      "skippedNoteOrder": "Une ligne ignorée n’est pas reçue. Annulez ou indiquez si elle arrivera encore ; la commande l’attend dans les deux cas.",
       "skippedDecide": "Répondez d'abord à chaque ligne sautée : Annuler l'omission, Reliquat ou Ne viendra pas."
     },
     "error": {
@@ -1537,7 +1542,9 @@
     "nothingCountedTitle": "Rien n'a été réceptionné. Terminer la réception ?",
     "nothingCountedMessage": "Rien ne sera comptabilisé : chaque ligne devient un manquant. Les marchandises sans commande passent en reliquat ; une quantité commandée reste attendue sur sa commande.",
     "complete": "Terminer et comptabiliser le stock",
-    "leftOpen": "En pause — tout ce qui a été scanné est conservé. N'importe qui peut la poursuivre, ou terminer le document avec ce qui a été scanné."
+    "leftOpen": "En pause — tout ce qui a été scanné est conservé. N'importe qui peut la poursuivre, ou terminer le document avec ce qui a été scanné.",
+    "receivingOpen": "La réception de ce document est en cours, lignes reçues : {{done}}/{{total}}. Les scans sont conservés — reprenez-la.",
+    "pickingOpen": "La préparation de ce document est en cours, lignes préparées : {{done}}/{{total}}. Les scans sont conservés — reprenez-la."
   },
   "newDocument": "Nouveau document",
   "permissions": {
@@ -1782,7 +1789,7 @@
       "expectedAnon": "Réceptionner la livraison de la commande {{number}}",
       "ship": "Livrer la commande de {{subject}}",
       "shipAnon": "Sortir la marchandise sur {{number}}",
-      "transfer": "Déplacer la marchandise sur {{number}}",
+      "transfer": "Déplacer la marchandise (document {{number}})",
       "produce": "Fabriquer {{subject}} × {{quantity}}",
       "approve": "Approuver {{number}} de {{subject}}",
       "approveAnon": "Approuver {{number}}",

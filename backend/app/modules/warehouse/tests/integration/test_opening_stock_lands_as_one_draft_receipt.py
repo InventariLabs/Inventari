@@ -12,20 +12,24 @@ cannot read is reported with its reason and holds nothing else up.
 from __future__ import annotations
 
 import json
+from calendar import monthrange
+from datetime import UTC, date, datetime, time
 from decimal import Decimal
 from typing import Any
 
 import pandas as pd
 import pytest
+import time_machine
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.testing import ModuleTestHelper
+from app.core.testing import ModuleTestHelper, auth_headers_for
 from app.models.organization import Organization
 from app.models.stock_lot import StockLot
 from app.models.stock_valuation_layer import StockValuationLayer
 from app.models.storage_location import StorageLocation
+from app.models.user import User
 from app.modules.warehouse.models import Document
 
 MAPPING = {
@@ -75,6 +79,39 @@ def _upload(
 
 @pytest.mark.integration
 class TestOpeningStockLandsAsOneDraftReceipt:
+    def test_a_sheet_is_guarded_on_the_organizations_day(
+        self,
+        client: TestClient,
+        doc_user: User,
+        doc_org: Organization,
+        doc_target_location: StorageLocation,
+        db_session: Session,
+        frozen_clock: time_machine.Traveller,
+    ) -> None:
+        """At 22:30 UTC on 31 December Auckland is already in January, so the
+        sheet enters the open month there. The server's day would send it to
+        the closed December."""
+        today = date.today()
+        last_day = today.replace(day=monthrange(today.year, today.month)[1])
+        frozen_clock.move_to(datetime.combine(last_day, time(22, 30), tzinfo=UTC))
+        doc_org.timezone = 'Pacific/Auckland'
+        db_session.commit()
+        headers = auth_headers_for(doc_user)
+        closed = client.post(
+            f'/api/v1/warehouse/periods/{today.year}/{today.month}/close',
+            headers=headers,
+        )
+        assert closed.status_code == 200, closed.text
+
+        response = _upload(
+            client,
+            headers,
+            [_row('Mąka pszenna', 2, '3.00')],
+            doc_target_location,
+        )
+
+        assert response.status_code == 200, response.text
+
     def test_fifty_rows_become_one_draft_and_three_are_reported(
         self,
         client: TestClient,

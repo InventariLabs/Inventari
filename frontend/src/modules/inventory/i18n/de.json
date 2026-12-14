@@ -29,6 +29,7 @@
   "moves": {
     "title": "Lagerbewegungen",
     "subtitle": "Was einging, was ausging und was zwischen eigenen Lagerorten wechselte",
+    "staleNotice": "Diese Bewegungen konnten nicht aktualisiert werden. Die angezeigten Daten sind möglicherweise veraltet.",
     "outsideFrom": "von außen",
     "expires": "Haltbar bis {{date}}",
     "outsideTo": "nach außen",
@@ -140,6 +141,7 @@
     "trace": {
       "heading": "Rückverfolgung für einen Rückruf",
       "caption": "Wer diese Charge geliefert hat und an wen sie ging, mit Datum und Menge. Umlagerungen zwischen eigenen Orten sind ausgelassen; ein Produktionslauf führt zur Charge, die er hergestellt hat.",
+      "staleNotice": "Diese Rückverfolgung konnte nicht aktualisiert werden. Die angezeigten Daten sind möglicherweise veraltet.",
       "cameIn": "Eingegangen",
       "wentOut": "Ausgegangen",
       "nothingCameIn": "Unter dieser Charge ist nichts von außen eingegangen.",

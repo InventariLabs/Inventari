@@ -19,7 +19,7 @@ from app.core.exceptions import (
 from app.core.logging import get_logger
 from app.core.module_sdk import if_match_holds, stale_edit_refusal
 from app.core.public_api import core_api
-from app.i18n.service import stated_quantity
+from app.i18n.service import get_unit_label, stated_quantity
 
 from . import document_types as dt
 from ._document_workflow_helpers import (  # noqa: F401
@@ -370,29 +370,96 @@ async def _hold_line_on_shelf(
         require_active_lot=lot_id is None,
     )
     if not result.success:
-        shortfall = _shortfall(needed - result.unreserved_quantity, needed)
+        available = needed - result.unreserved_quantity
         if item is not None and _stands_off_the_shelf(item, shelf):
-            raise await _record_stands_elsewhere(
+            _, unit = await _product_and_unit(db, doc, item, template_id)
+            elsewhere = await _record_stands_elsewhere(
                 db,
                 doc,
                 item,
                 'document_insufficient_stock_record_elsewhere',
-                **shortfall,
+                **_shortfall(available, needed, unit),
             )
-        raise ServiceRejectionError('document_insufficient_stock', **shortfall)
+            raise StockShortageError(line, elsewhere)
+        raise await _stock_shortage(
+            db, doc, line, item, template_id, available=available, needed=needed
+        )
 
 
-def _shortfall(available: Decimal, needed: Decimal) -> Shortfall:
+class StockShortageError(ServiceRejectionError):
+    """A confirmation refused for want of stock, saying which line asked for it.
+
+    The envelope's ``lines`` name the refused line by its record and its
+    product, which a screen holding an unsaved draft can match: line numbers
+    move when an earlier line is split over shelves.
+    """
+
+    def __init__(self, line: DocumentLine, refusal: ServiceRejectionError) -> None:
+        super().__init__(refusal.key, **refusal.kwargs)
+        self.line_ref = {
+            'item_id': str(line.item_id) if line.item_id else None,
+            'product_template_id': (
+                str(line.product_template_id) if line.product_template_id else None
+            ),
+        }
+
+    @property
+    def details(self) -> dict[str, object]:
+        return {'lines': [self.line_ref]}
+
+
+async def _product_and_unit(
+    db: AsyncSession, doc: Document, item: ItemDTO | None, template_id: UUID
+) -> tuple[str, str]:
+    """What a stock refusal calls the goods, and the unit their stock is kept in."""
+    template = await core_api.product_templates.get_async(
+        db, doc.organization_id, template_id
+    )
+    name = item.name if item is not None else None
+    uom = None
+    if template is not None:
+        name = name or template.name
+        if template.uom_id is not None:
+            uom = await core_api.uoms.get_async(
+                db, template.uom_id, doc.organization_id
+            )
+    return name or str(template_id), get_unit_label(uom.symbol) if uom else ''
+
+
+async def _stock_shortage(
+    db: AsyncSession,
+    doc: Document,
+    line: DocumentLine,
+    item: ItemDTO | None,
+    template_id: UUID,
+    *,
+    available: Decimal,
+    needed: Decimal,
+) -> StockShortageError:
+    """The refusal for a line the shelf cannot cover."""
+    product, unit = await _product_and_unit(db, doc, item, template_id)
+    refusal = ServiceRejectionError(
+        'document_insufficient_stock',
+        product=product,
+        **_shortfall(available, needed, unit),
+    )
+    return StockShortageError(line, refusal)
+
+
+def _shortfall(available: Decimal, needed: Decimal, unit: str) -> Shortfall:
     """The figures of a stock refusal: what is there, what was asked, what is missing.
 
     The numbers enter a translated sentence a person reads beside the
     screen's own quantities, so they are stated the way the screen states
     them — the store's scale (`2.000`) is not a number anybody typed.
     """
+    suffix = f' {unit}' if unit else ''
     return {
+        # The unit is said with the figures that follow it in the sentence:
+        # "3 of 5 kg available, 2 kg missing".
         'available': stated_quantity(available),
-        'needed': stated_quantity(needed),
-        'missing': stated_quantity(needed - available),
+        'needed': f'{stated_quantity(needed)}{suffix}',
+        'missing': f'{stated_quantity(needed - available)}{suffix}',
     }
 
 
@@ -489,8 +556,8 @@ async def _hold_a_zone_line(
     )
     taken = sum((draw.consumed for draw in draws), Decimal('0'))
     if taken < needed:
-        raise ServiceRejectionError(
-            'document_insufficient_stock', **_shortfall(taken, needed)
+        raise await _stock_shortage(
+            db, doc, line, item, template_id, available=taken, needed=needed
         )
     shares: dict[UUID, tuple[UUID, Decimal]] = {}
     for draw in draws:
@@ -662,7 +729,9 @@ async def create_document(
     # completed, updated or cancelled — so it is refused at the
     # door, where the message can still be acted on by changing the date.
     await check_period_not_closed_async(
-        db, org_id, data.scheduled_date or datetime.now(UTC).date()
+        db,
+        org_id,
+        data.scheduled_date or await core_api.organizations.today_async(db, org_id),
     )
 
     # the organization's per-type configuration finally applies. It

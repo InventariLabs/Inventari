@@ -6,9 +6,13 @@ import {
   Badge,
   Button,
   Card,
-  QueryResult,
+  LoadingSpinner,
+  QueryError,
   ReadOnlyNotice,
+  RecordNotFound,
+  StaleRecordNotice,
   formatDateTime,
+  isNotFoundError,
   useCanWrite,
   useModulePageHeader,
 } from "@/module-sdk";
@@ -54,14 +58,30 @@ type Dialog =
 
 export default function OrderDetailPage() {
   const { id } = useParams();
+  const { t } = useTranslation("sales");
   const order = useOrder(id);
+  const retry = () => void order.refetch();
   return (
     <div className="flex flex-col gap-5">
       <SalesTabs />
       <ReadOnlyNotice module="sales" />
-      <QueryResult query={order}>
-        {(data) => <OrderBody order={data} />}
-      </QueryResult>
+      <StaleRecordNotice
+        error={order.data ? order.error : null}
+        onRetry={retry}
+      />
+      {order.data ? (
+        <OrderBody order={order.data} />
+      ) : order.isLoading ? (
+        <LoadingSpinner />
+      ) : order.isError && !isNotFoundError(order.error) ? (
+        <QueryError error={order.error} onRetry={retry} />
+      ) : (
+        <RecordNotFound
+          title={t("detail.notFound")}
+          backTo="/sales/orders"
+          backLabel={t("detail.backToList")}
+        />
+      )}
     </div>
   );
 }

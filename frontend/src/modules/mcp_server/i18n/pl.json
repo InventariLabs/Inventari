@@ -28,9 +28,9 @@
   },
   "settings": {
     "allowedHosts": "Dozwolone hosty",
-    "allowedHostsDesc": "Nagłówki Host akceptowane przez endpoint MCP, poza localhost. Jedna wartość w wierszu.",
+    "allowedHostsDesc": "Nazwy hostów akceptowane przez endpoint MCP, poza localhost, takie jak w nagłówku Host: bez https:// i bez ścieżki. Jeden host w wierszu, na przykład magazyn.zlotanic.pl.",
     "allowedOrigins": "Dozwolone adresy stron",
-    "allowedOriginsDesc": "Strony, które mogą łączyć się z serwerem MCP z przeglądarki, poza stronami na tym komputerze (localhost). Jeden adres w wierszu, na przykład https://example.com.",
+    "allowedOriginsDesc": "Adresy stron, które mogą łączyć się z serwerem MCP z przeglądarki, poza stronami na tym komputerze (localhost). Jeden adres w wierszu, na przykład https://example.com, bez ścieżki.",
     "open": "Ustawienia serwera MCP"
   }
 }

@@ -73,6 +73,20 @@ def _line_number_of(delta: CorrectionDelta) -> int:
     return int(number)
 
 
+def _corrected_place(original: Document, lines: list[DocumentLine]) -> UUID | None:
+    """The place a correction names at the top.
+
+    A putaway rule can send a delivery elsewhere than its document asked, so a
+    correction of a receipt names where the corrected goods landed. Lines that
+    landed in several places leave the original's own target standing.
+    """
+    if dt.is_receipt(original.type):
+        landed = {line.executed_location_id for line in lines} - {None}
+        if len(landed) == 1:
+            return landed.pop()
+    return original.target_location_id
+
+
 async def _read_correction_back(db: AsyncSession, correction_id: UUID) -> Document:
     """Read the correction the way a GET would, not by refreshing the object
     we just built.
@@ -114,7 +128,9 @@ async def create_correction(
     # field to move it, so one born into a closed month could never be
     # applied, edited or cancelled. The guard stands at the door, where the
     # message can still be acted on — by reopening the month.
-    await check_period_for_a_correction_async(db, org_id, datetime.now(UTC).date())
+    await check_period_for_a_correction_async(
+        db, org_id, await core_api.organizations.today_async(db, org_id)
+    )
     await acquire_advisory_lock(db, f'document_correction:{corrects_document_id}')
     result = await db.execute(
         select(Document).where(
@@ -245,7 +261,13 @@ async def create_correction(
         corrects_document_id=corrects_document_id,
         partner_id=original.partner_id,
         source_location_id=original.source_location_id,
-        target_location_id=original.target_location_id,
+        target_location_id=_corrected_place(
+            original,
+            [
+                original_lines_by_number[_line_number_of(delta)]
+                for delta in correction_lines
+            ],
+        ),
         external_reference=original.number,
         notes=notes,
         reason_code=reason_code,

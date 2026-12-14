@@ -32,6 +32,7 @@ import {
   useFormGuard,
   useModulePageHeader,
   useOrganizationTimezone,
+  StaleRecordNotice,
 } from "@/module-sdk";
 
 import {
@@ -59,7 +60,7 @@ export default function BookingDetailPage() {
   }, [setHeader, t]);
 
   if (booking.isPending || booking.isLoading) return <LoadingSpinner />;
-  if (booking.isError && !isNotFoundError(booking.error)) {
+  if (booking.isError && !isNotFoundError(booking.error) && !booking.data) {
     return (
       <QueryError
         error={booking.error}
@@ -81,6 +82,10 @@ export default function BookingDetailPage() {
   return (
     <div className="flex flex-col gap-5">
       <ReadOnlyNotice module="rentals" />
+      <StaleRecordNotice
+        error={booking.error}
+        onRetry={() => void booking.refetch()}
+      />
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-5">
           <BookingHeader booking={data} canWrite={canWrite} />

@@ -13,6 +13,7 @@ import userEvent from "@testing-library/user-event";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/hooks/queries/keys";
 import { useScopedCategories } from "@/modules/shared/hooks/useCategories";
+import { useItem } from "@/modules/inventory/hooks/useItems";
 
 // The sheet edits for an account holding `items:write` and only shows the
 // product to one that does not; the describes below that do not sign in
@@ -472,6 +473,60 @@ describe("ItemEditModal — not found", () => {
       },
       isAuthenticated: true,
     });
+  });
+
+  it("keeps the open form and what was typed when a re-read fails", async () => {
+    let client: QueryClient | undefined;
+    // Reads the same query the sheet reads, so the assertions below run on a
+    // render that has already seen the re-read fail.
+    function ReadState() {
+      client = useQueryClient();
+      const { error } = useItem("1");
+      return error ? <span>re-read failed</span> : null;
+    }
+    render(
+      <>
+        <ItemEditModal itemId="1" onClose={() => {}} />
+        <ReadState />
+      </>,
+    );
+    const brand = await screen.findByDisplayValue("Test Brand");
+    fireEvent.change(brand, { target: { value: "Typed brand" } });
+
+    server.use(
+      http.get("/api/v1/items/:id", () =>
+        HttpResponse.json({ detail: "down" }, { status: 500 }),
+      ),
+    );
+    await act(async () => {
+      await client?.refetchQueries({ queryKey: queryKeys.items.detail("1") });
+    });
+
+    const stale = "Could not refresh. What you see may be out of date.";
+    expect(await screen.findByText(stale)).toBeInTheDocument();
+    expect(screen.queryByText("Product not found")).not.toBeInTheDocument();
+    expect(screen.getByDisplayValue("Typed brand")).toBeInTheDocument();
+
+    // The notice's retry reads the record again without taking the edit away.
+    server.use(
+      http.get("/api/v1/items/:id", () =>
+        HttpResponse.json({
+          id: "1",
+          name: "Test Item",
+          quantity: 10,
+          brand: "Test Brand",
+          added_date: new Date().toISOString(),
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        }),
+      ),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    await waitFor(() =>
+      expect(screen.queryByText(stale)).not.toBeInTheDocument(),
+    );
+    expect(screen.getByDisplayValue("Typed brand")).toBeInTheDocument();
   });
 
   it("shows a 'not found' state with a back link when the item 404s", async () => {

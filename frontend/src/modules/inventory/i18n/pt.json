@@ -29,6 +29,7 @@
   "moves": {
     "title": "Movimentações de estoque",
     "subtitle": "O que entrou, o que saiu e o que foi movido entre os seus próprios locais",
+    "staleNotice": "Não foi possível atualizar estas movimentações. Os dados apresentados podem estar desatualizados.",
     "outsideFrom": "externo",
     "expires": "Vence em {{date}}",
     "outsideTo": "externo",
@@ -140,6 +141,7 @@
     "trace": {
       "heading": "Rastreio para uma recolha",
       "caption": "Quem forneceu este lote e para quem foi, com datas e quantidades. Movimentos entre os seus próprios locais ficam de fora; uma ordem de produção leva ao lote que fabricou.",
+      "staleNotice": "Não foi possível atualizar este rastreio. Os dados apresentados podem estar desatualizados.",
       "cameIn": "Entrou",
       "wentOut": "Saiu",
       "nothingCameIn": "Nada entrou de fora com este lote.",

@@ -299,9 +299,9 @@ describe("CostLinesEditor", () => {
 
 describe("CostLinesEditor — a read-only account", () => {
   it("offers no add, edit or delete without maker:manage", () => {
-    // maker:write is the floor's right and covers the reference price next
-    // door; the cost lines are the formula's own price, which the endpoints
-    // guard with maker:manage alone.
+    // maker:write is the floor's right; the cost lines are the formula's own
+    // price, which the endpoints guard with maker:manage alone, as they guard
+    // the reference price.
     signInWith(["maker:read", "maker:write"]);
     renderEditor();
 

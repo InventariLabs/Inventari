@@ -33,7 +33,11 @@ import { AddTaskForm } from "@/modules/warehouse/components/todo/AddTaskForm";
 import { PutawaySheet } from "@/modules/warehouse/components/todo/PutawaySheet";
 import { ReplenishSheet } from "@/modules/warehouse/components/todo/ReplenishSheet";
 import { QuarantineBlock } from "@/modules/warehouse/components/todo/QuarantineBlock";
-import { WorkItemRow } from "@/modules/warehouse/components/todo/WorkItemRow";
+import {
+  canAct,
+  useModuleWrites,
+  WorkItemRow,
+} from "@/modules/warehouse/components/todo/WorkItemRow";
 import { allWithoutCarrier } from "@/modules/warehouse/components/shipping/shipmentDraft";
 import { ListPickingSheet } from "@/modules/warehouse/components/picking/ListPickingSheet";
 import {
@@ -151,7 +155,17 @@ function useReplenishmentSheet(
   open: (task: WorkItem) => void,
 ) {
   const loadAll = useCallback(() => setLimit(MAX_TASKS), [setLimit]);
-  useOpenReplenishmentLink(tasks, total, open, loadAll);
+  const canWrite = useCanWrite("warehouse");
+  const writes = useModuleWrites();
+  // An address is not a button the list offered, so it asks the same question
+  // the button does: an account that may not post the move gets no sheet.
+  const openAllowed = useCallback(
+    (task: WorkItem) => {
+      if (canAct(task, canWrite, writes)) open(task);
+    },
+    [canWrite, writes, open],
+  );
+  useOpenReplenishmentLink(tasks, total, openAllowed, loadAll);
 }
 
 /**

@@ -163,7 +163,7 @@ export default function DocumentScanPage() {
           }
           onClick={handleCameraSwitch}
         >
-          {isCameraRunning ? t("scan.scanning") : t("scan.title")}
+          {isCameraRunning ? t("scan.stopCamera") : t("scan.title")}
         </Button>
         {isCameraActive && hasTorch && (
           <Button
@@ -257,15 +257,19 @@ export default function DocumentScanPage() {
         </form>
         {/* This field reads document numbers, not barcodes — which the screen
             said only by rejecting what was typed. */}
-        <p className="text-xs text-on-muted">
-          {t("scan.numberHint", {
-            example: exampleReceiptNumber({
-              numberingFormat: profile?.numbering_format,
-              numberPadding: profile?.number_padding,
-              receiptLabel: profile?.type_labels?.IN,
-            }),
-          })}
-        </p>
+        {/* Without the profile there is no format to take an example from, and
+            the default one would name a number this organization never gives. */}
+        {profile && (
+          <p className="text-xs text-on-muted">
+            {t("scan.numberHint", {
+              example: exampleReceiptNumber({
+                numberingFormat: profile.numbering_format,
+                numberPadding: profile.number_padding,
+                receiptLabel: profile.type_labels?.IN,
+              }),
+            })}
+          </p>
+        )}
         <ScannerReadyHint />
       </div>
 

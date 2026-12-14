@@ -644,7 +644,7 @@ describe("DocumentDetailPage — a member is told what only a manager can do", (
   });
 
   it("says in words why Cancel is disabled on a confirmed document", () => {
-    givenDocument({ status: "CONFIRMED" });
+    givenDocument({ type: "OUT", status: "CONFIRMED" });
     renderPage();
 
     expect(

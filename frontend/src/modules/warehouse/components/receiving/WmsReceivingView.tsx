@@ -38,6 +38,10 @@ const PHONE_QUERY = "(max-width: 639px)";
 
 interface Props {
   documentId: string;
+  /** The document's status behind the sheet. A document somebody already
+   * completed has no receiving left to finish, so its stale summary closes
+   * instead of offering a second completion. */
+  documentStatus?: string;
   onClose: (completed?: boolean) => void;
   /** Invoked when the session start was blocked by the approval engine. */
   onRequestApproval?: () => void | Promise<void>;
@@ -392,6 +396,18 @@ function useSkipAsk(skipLine: (lineId: string) => Promise<boolean>) {
   return { skipAsk, setSkipAsk, handleSkipLine };
 }
 
+/** A summary still on screen over a document somebody already completed: it
+ *  has nothing left to post, so the sheet closes instead of offering a
+ *  completion the server would refuse. */
+function CloseStaleReceivingSummary({ onClose }: { onClose: () => void }) {
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    close.current();
+  }, []);
+  return null;
+}
+
 /** One way out of the summary: its button books, every other door only keeps
  *  the document open. */
 function summaryExit(
@@ -437,6 +453,7 @@ function putAway(
 
 export default function WmsReceivingView({
   documentId,
+  documentStatus,
   onClose,
   onRequestApproval,
 }: Props) {
@@ -473,8 +490,15 @@ export default function WmsReceivingView({
   // that the stock is booked. The phone's automatic ending belongs to the
   // deliveries that never showed a summary.
   const [summaryShown, setSummaryShown] = useState(false);
+  // Once the phone's ending has posted the document, the delivery ends on that
+  // screen: a window widened afterwards must not bring back a summary whose
+  // button would complete the document again.
+  const [postedOnPhone, setPostedOnPhone] = useState(false);
   useEffect(() => {
-    if (state.phase !== "completed") setSummaryShown(false);
+    if (state.phase !== "completed") {
+      setSummaryShown(false);
+      setPostedOnPhone(false);
+    }
   }, [state.phase]);
 
   const sessionError =
@@ -711,11 +735,16 @@ export default function WmsReceivingView({
     !summaryShown &&
     !arrivedCompleted &&
     !state.lines.some((l) => l.status === "skipped");
-  if (state.phase === "completed" && state.session && phoneDone) {
+  if (
+    state.phase === "completed" &&
+    state.session &&
+    (phoneDone || postedOnPhone)
+  ) {
     return (
       <WmsReceivingPhoneDone
         documentId={documentId}
         lines={state.lines}
+        onPosted={() => setPostedOnPhone(true)}
         // The document is completed by this screen already; closing it
         // books nothing more.
         onClose={() => {
@@ -727,6 +756,13 @@ export default function WmsReceivingView({
   }
 
   if (state.phase === "completed" && state.session) {
+    // The document was completed elsewhere — by a phone's ending before the
+    // window widened, or in another tab. The summary would offer to complete
+    // it again and the server would refuse; there is nothing left to post, so
+    // the sheet closes without posting.
+    if (documentStatus === "COMPLETED") {
+      return <CloseStaleReceivingSummary onClose={() => onClose(false)} />;
+    }
     return (
       <WmsReceivingSummary
         lines={state.lines}

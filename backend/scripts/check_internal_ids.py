@@ -57,7 +57,7 @@ import re
 import subprocess
 import sys
 from bisect import bisect_right
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from datetime import date
 from itertools import accumulate
 from pathlib import Path
@@ -543,6 +543,12 @@ _BRANCH_REF = re.compile(
     r'/[\w.-]+(?:/[\w.-]+)*',
     re.IGNORECASE,
 )
+#: A branch the checkout knows is matched only when a separator makes it read
+#: as a branch (``staging-lane``, ``release/0.14``): a one-word name such as
+#: ``main`` or ``dev`` is an ordinary English word too, and matching it would
+#: read every "main screen" as a branch. The prefixed names ``_BRANCH_REF``
+#: reads stay there.
+_BRANCH_SEPARATOR = re.compile(r'[^\w]')
 _FILE_SUFFIX = re.compile(r'\.[A-Za-z]\w{0,5}$')
 #: The subject git writes for a merge when nobody wrote one.
 _GIT_MERGE_SUBJECT = re.compile(
@@ -598,6 +604,68 @@ def _is_path(token: str, repo_root: Path) -> bool:
     return bool(_FILE_SUFFIX.search(bare)) or (repo_root / bare).exists()
 
 
+def load_branches(repo: Path | None = None) -> set[str]:
+    """The branch names the checkout knows, local and remote, unqualified.
+
+    A message can name a private working branch that carries no ``fix/``-style
+    prefix, and the same repository knows the name without the public tree
+    listing it. A checkout that is not a repository (or has no git) knows none.
+    """
+    root = repo or _REPO_ROOT
+    try:
+        refs = subprocess.run(
+            [
+                'git',
+                'for-each-ref',
+                '--format=%(refname)',
+                'refs/heads',
+                'refs/remotes',
+            ],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return set()
+    names: set[str] = set()
+    for ref in refs.splitlines():
+        if ref.startswith('refs/heads/'):
+            names.add(ref.removeprefix('refs/heads/'))
+        elif ref.startswith('refs/remotes/'):
+            name = ref.removeprefix('refs/remotes/')
+            if name.endswith('/HEAD'):
+                continue
+            # A remote branch is read without its remote's name; the pattern
+            # takes the optional ``origin/`` a message may write.
+            names.add(name.split('/', 1)[-1])
+    return names
+
+
+def _branch_reference(branches: Iterable[str]) -> re.Pattern[str] | None:
+    """One pattern for the branch names known here that read as a branch.
+
+    A name ``_BRANCH_REF`` already matches is left to it, so one token is not
+    reported twice.
+    """
+    names = sorted(
+        {
+            name
+            for name in branches
+            if _BRANCH_SEPARATOR.search(name) and not _BRANCH_REF.fullmatch(name)
+        },
+        key=len,
+        reverse=True,
+    )
+    if not names:
+        return None
+    return re.compile(
+        r'(?<![\w/.-])(?:origin/)?(?:'
+        + '|'.join(re.escape(name) for name in names)
+        + r')(?![\w/-])'
+    )
+
+
 def _message_lines(text: str) -> list[str]:
     """The lines git keeps: no comment lines, nothing below the scissors."""
     kept: list[str] = []
@@ -615,10 +683,12 @@ def message_findings(
     ticket: re.Pattern[str] | None = None,
     private_words: re.Pattern[str] | None = None,
     repo_root: Path | None = None,
+    branches: Iterable[str] = (),
 ) -> list[MessageFinding]:
     """What in a commit message may not be published, in reading order."""
     ticket = re.compile((ticket or _TICKET).pattern, re.IGNORECASE)
     root = repo_root or _REPO_ROOT
+    branch_reference = _branch_reference(branches or ())
     lines = [line for line in _message_lines(text) if line.strip()]
     found: list[MessageFinding] = []
     if lines and _GIT_MERGE_SUBJECT.search(lines[0]):
@@ -637,6 +707,12 @@ def message_findings(
             for m in _BRANCH_REF.finditer(line)
             if not _is_path(m.group(0), root)
         )
+        if branch_reference is not None:
+            found.extend(
+                (_BRANCH_FINDING, m.group(0))
+                for m in branch_reference.finditer(line)
+                if not _is_path(m.group(0), root)
+            )
     return found
 
 
@@ -645,7 +721,9 @@ def _report_message(findings: list[MessageFinding], where: str) -> None:
         print(f'{where}: {what} («{token}»)')
 
 
-def check_commit_msg_file(path: Path, private_words: re.Pattern[str] | None) -> int:
+def check_commit_msg_file(
+    path: Path, private_words: re.Pattern[str] | None, repo: Path | None = None
+) -> int:
     """The ``commit-msg`` hook: refuse a message that is not prose.
 
     git's default subject for catching a branch up with dev is replaced by
@@ -656,7 +734,12 @@ def check_commit_msg_file(path: Path, private_words: re.Pattern[str] | None) -> 
     if _DEV_MERGE_SUBJECT.match(first.strip()):
         text = f'{PROSE_DEV_MERGE}\n{rest}'
         path.write_text(text, encoding='utf-8')
-    findings = message_findings(text, private_words=private_words)
+    findings = message_findings(
+        text,
+        private_words=private_words,
+        repo_root=repo,
+        branches=load_branches(repo),
+    )
     if not findings:
         return 0
     _report_message(findings, 'commit message')
@@ -677,6 +760,7 @@ def check_commits(
     Fails on what must not become public; wording alone is reported.
     """
     root = repo or _REPO_ROOT
+    branches = load_branches(root)
     log = subprocess.run(
         ['git', 'log', '--format=%H%x1f%B%x1e', rev_range],
         cwd=root,
@@ -689,7 +773,9 @@ def check_commits(
         sha, sep, body = record.strip('\n').partition('\x1f')
         if not sep:
             continue
-        findings = message_findings(body, private_words=private_words, repo_root=root)
+        findings = message_findings(
+            body, private_words=private_words, repo_root=root, branches=branches
+        )
         if findings:
             if all(what in _WORDING_ONLY for what, _ in findings):
                 worded += 1

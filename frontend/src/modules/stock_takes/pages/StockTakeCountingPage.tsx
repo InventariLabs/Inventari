@@ -7,7 +7,7 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
-import { QueryError } from "@/components/ui/QueryResult";
+import { QueryError, StaleRecordNotice } from "@/components/ui/QueryResult";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useStockTakeCounting } from "../hooks/useStockTakeCounting";
 import { useScanCounting } from "../hooks/useScanCounting";
@@ -244,7 +244,7 @@ export default function StockTakeCountingPage() {
 
   // A failed request is not a deleted stock take: telling someone halfway
   // through counting a bay that their count does not exist reads as work lost.
-  if (isError && !isNotFound)
+  if (isError && !isNotFound && !stockTake)
     return <QueryError error={error} onRetry={refetch} />;
 
   if (!stockTake) {
@@ -262,19 +262,23 @@ export default function StockTakeCountingPage() {
   // anybody can type, so the counting screen itself refuses such an account.
   if (!canWrite) {
     return (
-      <StockTakeReadOnlyView
-        stockTakeId={stockTake.id}
-        completed={stockTake.status === "completed"}
-        countedCount={countedCount}
-        totalCount={totalCount}
-        progress={progress}
-        discrepanciesCount={discrepanciesCount}
-      />
+      <>
+        <StaleRecordNotice className="mb-4" error={error} onRetry={refetch} />
+        <StockTakeReadOnlyView
+          stockTakeId={stockTake.id}
+          completed={stockTake.status === "completed"}
+          countedCount={countedCount}
+          totalCount={totalCount}
+          progress={progress}
+          discrepanciesCount={discrepanciesCount}
+        />
+      </>
     );
   }
 
   return (
     <div className="space-y-4">
+      <StaleRecordNotice error={error} onRetry={refetch} />
       {stockTake.blind_mode && (
         // blind mode silently removed the expected quantities —
         // make the mode visible so the counter understands why.

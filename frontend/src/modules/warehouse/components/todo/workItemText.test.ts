@@ -66,7 +66,7 @@ describe("a task's sentence", () => {
         t,
         task({ document_type: "INT", number: "MM/3", subject: "Ann" }),
       ),
-    ).toBe("Move goods on MM/3");
+    ).toBe("Move goods (document MM/3)");
   });
 
   it("says which order a backorder continues, when it is known", () => {

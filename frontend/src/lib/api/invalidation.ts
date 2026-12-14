@@ -448,6 +448,16 @@ export const invalidation = {
     // else moved. A cache that grows its contents from who is enabled belongs
     // here beside the list itself.
     queryClient.invalidateQueries({ queryKey: queryKeys.storages.types });
+    // The webhook screen reads the same set twice: the catalogue that says
+    // which events must wait for a module, and each endpoint's "silent"
+    // badge, which means every event it listens to belongs to a module that
+    // is off. Both answers are composed on the server from who is enabled, and
+    // both sit under roots of their own — neither the module list's prefix nor
+    // the webhooks helper reaches them — so a module switched off here stayed
+    // offered as available in a form opened afterwards until a reload, and its
+    // badge kept the old verdict for the five-minute staleTime.
+    queryClient.invalidateQueries({ queryKey: queryKeys.webhooks.all });
+    queryClient.invalidateQueries({ queryKey: queryKeys.webhooks.eventsAll });
   },
 
   /** Invalidate recipe tag caches. */

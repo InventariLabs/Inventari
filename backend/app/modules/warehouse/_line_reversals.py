@@ -88,8 +88,8 @@ class HoldingDocument:
     """A document that already restates part of a line and so lowers its ceiling.
 
     Drafts count: their lines are a promise not to take the same goods twice,
-    and the person correcting the original has to finish or remove one before
-    the line offers the goods again.
+    and the person correcting the original has to delete one before the line
+    offers those goods again.
     """
 
     id: UUID

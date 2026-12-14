@@ -316,10 +316,11 @@ export const salesApi = {
   products: async (
     q: string,
     partnerId?: string,
+    currency?: string,
   ): Promise<{ items: SalesProductHit[] }> =>
     (
       await api.get<{ items: SalesProductHit[] }>("/sales/products/search", {
-        params: { q, partner_id: partnerId },
+        params: { q, partner_id: partnerId, currency },
       })
     ).data,
 

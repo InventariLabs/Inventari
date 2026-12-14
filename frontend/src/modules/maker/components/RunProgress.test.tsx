@@ -5,7 +5,7 @@ import { RunPortions } from "./RunPortions";
 import { RunSteps } from "./RunSteps";
 import { ProductionStatusBadge } from "./ProductionStatusBadge";
 import { signInWith } from "@/test/auth";
-import { todayIso } from "@/utils/formatters";
+import { formatDate, formatLocale, todayIso } from "@/utils/formatters";
 import { useFormGuardStore } from "@/store/formGuardStore";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
@@ -57,6 +57,40 @@ describe("RunPortions", () => {
 
     unmount();
     expect(useFormGuardStore.getState().dirtyForm).toBeNull();
+  });
+
+  it("starts the form over after a saved portion, so a past day asks nothing on exit", () => {
+    mocks.addPortion.mockImplementationOnce((_data, options) =>
+      options?.onSuccess?.(),
+    );
+    render(<RunPortions order={order()} canWrite />);
+    fireEvent.change(screen.getByTestId("maker-portion-qty-input"), {
+      target: { value: "2" },
+    });
+
+    const backday = addDays(new Date(), -1);
+    fireEvent.click(screen.getByRole("combobox", { name: "Day" }));
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: new Intl.DateTimeFormat(formatLocale(), {
+          dateStyle: "long",
+        }).format(backday),
+      }),
+    );
+    expect(useFormGuardStore.getState().dirtyForm).toBe("The batch");
+
+    fireEvent.click(screen.getByTestId("maker-portion-add-button"));
+
+    expect(useFormGuardStore.getState().dirtyForm).toBeNull();
+    const unload = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(unload);
+    expect(unload.defaultPrevented).toBe(false);
+    expect(screen.getByRole("combobox", { name: "Day" })).toHaveTextContent(
+      formatDate(todayIso()),
+    );
+    expect(mocks.addPortion.mock.calls[0][0].data.made_on).toBe(
+      format(backday, "yyyy-MM-dd"),
+    );
   });
 
   it("says no output has been added yet", () => {

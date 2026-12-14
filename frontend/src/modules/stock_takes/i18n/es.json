@@ -126,6 +126,7 @@
     "complete": {
       "title": "Completar inventario",
       "confirmLabel": "Completar",
+      "noDifference": "Ningún número contado difiere del sistema, así que completar el inventario no cambia el stock. Después no podrá editar los artículos contados.",
       "message_one": "Cerrar este inventario sobrescribe el stock de un producto con el número contado. Después no podrás editar las líneas contadas.",
       "message_other": "Cerrar este inventario sobrescribe el stock de {{count}} productos con los números contados. Después no podrás editar las líneas contadas.",
       "unsaved_one": "Una línea tiene una cantidad, un motivo o una nota sin guardar; se perderá.",
@@ -191,7 +192,7 @@
     "completed": "Completado",
     "cancelled": "Cancelado"
   },
-  "addNewItem": "Añadir nuevo artículo",
+  "addNewItem": "Añadir nuevo producto",
   "discrepancyMissing": "Faltante",
   "discrepancySurplus": "Excedente",
   "countedZero": "contado 0",

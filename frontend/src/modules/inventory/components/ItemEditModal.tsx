@@ -16,6 +16,7 @@ import {
 } from "@/module-sdk";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { InlineQueryError } from "@/components/ui/QueryResult";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { SheetActions, SheetFooter } from "@/components/ui/Sheet";
 import { useCanWrite } from "@/hooks/useCanWrite";
@@ -227,6 +228,7 @@ export default function ItemEditModal({
     data: item,
     isLoading: isLoadingItem,
     isError: isItemError,
+    error: itemError,
     refetch: refetchItem,
   } = useItem(itemId);
   const conflict = useEditConflict(versionOf(item), refetchItem);
@@ -372,7 +374,11 @@ export default function ItemEditModal({
     );
   }
 
-  if (isItemError || !item) return <ItemNotFound onClose={onClose} />;
+  // A failed re-read says nothing about whether the product exists: the
+  // query library keeps the copy it already brought, and a sheet that threw
+  // it away would take the reader's unsaved work with it. Only a sheet with
+  // no copy at all has nothing to show.
+  if (!item) return <ItemNotFound onClose={onClose} />;
 
   return (
     <ModalShell open onClose={requestClose} layout="bottom-sheet">
@@ -401,6 +407,14 @@ export default function ItemEditModal({
             <ReadOnlyNotice module="items" />
 
             <SubmitError errors={errors} conflict={conflict} />
+
+            {isItemError && (
+              <InlineQueryError
+                error={itemError}
+                message={t("common:errors.staleRecord")}
+                onRetry={() => void refetchItem()}
+              />
+            )}
 
             {/* One fieldset rather than a `disabled` on every control: the
                 next field added is read-only by having been added. */}

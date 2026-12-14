@@ -512,6 +512,35 @@ describe("IssueGoodsPage", () => {
     );
   });
 
+  it("marks the line a stock refusal is about", async () => {
+    const user = userEvent.setup();
+    postMutate.mockImplementation((_payload, options) =>
+      options.onError({
+        isAxiosError: true,
+        response: {
+          status: 400,
+          data: {
+            detail: {
+              code: "DOCUMENT_INSUFFICIENT_STOCK",
+              message: "Jasmine Rice: 12 of 30 available",
+              lines: [{ item_id: "rec-1", product_template_id: "pt-rice" }],
+            },
+          },
+        },
+      }),
+    );
+    renderPage();
+
+    await user.click(
+      screen.getByRole("radio", { name: /For production or own use/ }),
+    );
+    await pickRice(user);
+    expect(screen.queryByText("Not enough in stock")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Issue for use" }));
+
+    expect(await screen.findByText("Not enough in stock")).toBeInTheDocument();
+  });
+
   it("drops the refusal once the refused line is taken off the list", async () => {
     const user = userEvent.setup();
     postMutate.mockImplementation((_payload, options) =>
