@@ -100,13 +100,13 @@ function resolveKey(key: string, language: string): string | null {
 describe("the label scan's keys", () => {
   it("are handed over as keys, one per branch of the scan chain", () => {
     const keys = scanMessageKeys();
-    // Nine construction sites in the core provider — the answer that names
-    // a shelf is built in one place for the three providers that find one —
-    // plus one in each module that ships a provider of its own (nutrition,
-    // warehouse). The count is
+    // Ten construction sites in the core provider — the answer that names
+    // a shelf is built in one place for the three providers that find one,
+    // and an archived shelf has its own answer — plus one in each module
+    // that ships a provider of its own (nutrition, warehouse). The count is
     // here so a branch added without a key — or a provider that stops
     // handing one over — is a failure rather than a quietly shorter list.
-    expect(keys).toHaveLength(11);
+    expect(keys).toHaveLength(12);
     expect(new Set(keys.map((k) => k.key)).size).toBeGreaterThanOrEqual(7);
   });
 
