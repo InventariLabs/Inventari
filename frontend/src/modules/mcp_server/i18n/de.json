@@ -28,9 +28,9 @@
   },
   "settings": {
     "allowedHosts": "Erlaubte Hosts",
-    "allowedHostsDesc": "Host-Header, die der MCP-Endpunkt neben localhost akzeptiert. Ein Wert pro Zeile.",
+    "allowedHostsDesc": "Hostnamen, die der MCP-Endpunkt neben localhost akzeptiert, so wie der Host-Header sie trägt: ohne https:// und ohne Pfad. Ein Host pro Zeile, zum Beispiel magazyn.example.com.",
     "allowedOrigins": "Erlaubte Webadressen",
-    "allowedOriginsDesc": "Webseiten, die den MCP-Endpunkt aus dem Browser aufrufen dürfen, neben Seiten auf diesem Computer (localhost). Eine Adresse pro Zeile, zum Beispiel https://example.com.",
+    "allowedOriginsDesc": "Webadressen, die den MCP-Endpunkt aus dem Browser aufrufen dürfen, neben Seiten auf diesem Computer (localhost). Eine Adresse pro Zeile, zum Beispiel https://example.com, ohne Pfad.",
     "open": "MCP-Server-Einstellungen"
   }
 }

@@ -223,6 +223,12 @@ says what the release does rather than what changed since them.
   creates a key says so in words; the key texts speak of what you choose; an
   empty webhooks page has one filled button; and the AI connections page no
   longer speaks of a pool.
+- MCP server: an allowed host saved as the address a person copies from the
+  address bar, with `https://` or a path, is kept as the bare host name and
+  then answers that host's requests instead of refusing them with 421; a line
+  that names no host is refused with the line it names. Allowed origins follow
+  the same rule for `scheme://host`, and the field help says which form each
+  list takes.
 - Receiving goods flags every missing field and the empty list in one press:
   the supplier and the destination are marked together, and the sheet says it
   has no lines, as issuing and moving goods already do.

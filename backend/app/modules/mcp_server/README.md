@@ -84,9 +84,10 @@ correction changes stock and the demo is what there is to change.
 
 If this installation answers on a public address, allow that host first: open
 **Apps → MCP Server** and follow its **MCP Server settings** link, then add the
-host under **Allowed hosts**. The endpoint refuses an unknown `Host` header just
-as the browser would. On a demo instance the seed does this for every
-organization it creates, from `FRONTEND_URL`.
+host name under **Allowed hosts** (the name the `Host` header carries, without
+`https://` or a path). The endpoint refuses an unknown `Host` header just as the
+browser would. On a demo instance the seed does this for every organization it
+creates, from `FRONTEND_URL`.
 
 The walk above was measured from `make demo-reset` to the agent's answer on a
 development stack: 45 seconds on 2026-11-14, with the correction registered as

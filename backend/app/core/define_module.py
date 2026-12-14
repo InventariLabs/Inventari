@@ -317,11 +317,12 @@ def define_module(
         Optional ``get_default_settings()`` values applied when the org has not
         overridden them.
     settings_check:
-        Optional ``check_settings(settings)`` override: refuses a combination
-        of saved settings that the schema, which judges one value at a time,
-        cannot (a tolerance above the ceiling it is measured against). Called
-        on every write with the settings as they would stand, defaults filled;
-        it raises ``ServiceRejectionError``.
+        Optional ``check_settings(settings)`` override: judges a combination of
+        saved settings that the schema, which checks one value at a time,
+        cannot (a tolerance above the ceiling it is measured against), and may
+        reduce a value to the form the module matches it in place. Called on
+        every write with the settings as they would stand, defaults filled; it
+        raises ``ServiceRejectionError``.
     """
     if router is None and router_factory is None:
         raise OperatorError('Either router or router_factory must be provided')

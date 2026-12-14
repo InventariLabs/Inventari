@@ -253,6 +253,8 @@ apart.
 | `AI_PURPOSE_UNKNOWN` | Unknown AI purpose '{purpose}' |
 | `AI_USAGE_LIMIT_EXCEEDED_REQUESTS` | The organization has used {used} of {limit} AI requests allowed for {period}. Contact your administrator to raise the limit. |
 | `AI_USAGE_LIMIT_EXCEEDED_SCANS` | The organization has used {used} of {limit} label scans allowed for {period}. Contact your administrator to raise the limit. |
+| `ALLOWED_HOST_INVALID` | The allowed host on line {line}, '{value}', is not a host name. Enter only the name as the Host header carries it, for example magazyn.example.com. |
+| `ALLOWED_ORIGIN_INVALID` | The allowed address on line {line}, '{value}', is not an address. Enter the protocol and host as the client sends them, for example https://example.com, without a path. |
 | `ANNOUNCEMENT_TYPE_INVALID` | Invalid announcement type. Allowed: {allowed} |
 | `API_KEYS_LIMIT_REACHED` | The organization already has {count} active API keys, which is the maximum. Revoke one to create another. |
 | `API_KEY_OWNER_INACTIVE` | The account this API key belongs to is inactive. |

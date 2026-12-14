@@ -28,9 +28,9 @@
   },
   "settings": {
     "allowedHosts": "Hosts permitidos",
-    "allowedHostsDesc": "Cabeceras Host que acepta el punto de acceso MCP, además de localhost. Un valor por línea.",
+    "allowedHostsDesc": "Nombres de host que acepta el punto de acceso MCP, además de localhost, tal como los lleva la cabecera Host: sin https:// y sin ruta. Un host por línea, por ejemplo magazyn.example.com.",
     "allowedOrigins": "Direcciones web permitidas",
-    "allowedOriginsDesc": "Páginas web que pueden llamar al punto de acceso MCP desde un navegador, además de las páginas de este equipo (localhost). Una dirección por línea, por ejemplo https://example.com.",
+    "allowedOriginsDesc": "Direcciones web que pueden llamar al punto de acceso MCP desde un navegador, además de las páginas de este equipo (localhost). Una dirección por línea, por ejemplo https://example.com, sin ruta.",
     "open": "Ajustes del servidor MCP"
   }
 }

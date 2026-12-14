@@ -28,9 +28,9 @@
   },
   "settings": {
     "allowedHosts": "Hosts permitidos",
-    "allowedHostsDesc": "Cabeçalhos Host que o endpoint MCP aceita, além de localhost. Um valor por linha.",
+    "allowedHostsDesc": "Nomes de host que o endpoint MCP aceita, além de localhost, como o cabeçalho Host os traz: sem https:// e sem caminho. Um host por linha, por exemplo magazyn.example.com.",
     "allowedOrigins": "Endereços web permitidos",
-    "allowedOriginsDesc": "Páginas web que podem chamar o endpoint MCP a partir de um navegador, além das páginas deste computador (localhost). Um endereço por linha, por exemplo https://example.com.",
+    "allowedOriginsDesc": "Endereços web que podem chamar o endpoint MCP a partir de um navegador, além das páginas deste computador (localhost). Um endereço por linha, por exemplo https://example.com, sem caminho.",
     "open": "Configurações do Servidor MCP"
   }
 }
