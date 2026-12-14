@@ -12,7 +12,7 @@ from pypdf import PdfReader
 from app.modules.warehouse.document_pdf_service import generate_pdf
 from app.modules.warehouse.models import Document, DocumentLine, DocumentProfile
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 @pytest.mark.parametrize('layout', ['standard', 'pl_pz'])
