@@ -918,6 +918,22 @@ says what the release does rather than what changed since them.
   with so many days left; the stock API's draw takes `expires_from` for the
   same; and `maker_api.register_demand_provider` adds demand that no order
   states yet to Production's plan.
+- Receiving reads the GS1 code on a supplier's label: a GS1-128, a GS1
+  DataMatrix or a GS1 Digital Link. Its GTIN finds the product, and its lot
+  and expiry or best-before date are filled in for you to check before the
+  goods are booked; a different lot or date becomes a further lot of the line.
+  A GTIN no product has yet is offered as the new product's code. Elsewhere a
+  scan of such a code finds the product by its GTIN. The camera and
+  keyboard-wedge scanners keep the separators between a code's elements, and
+  the Digital Link is read from the address itself, without opening it.
+  A carton's code (a GTIN-14 with indicator digit 1–9) is never offered or
+  added as a product's barcode: you are told what it is, choose the product
+  and type how many arrived, and its lot and date are kept. Where a code with
+  no separator leaves it open where the lot number ends, the lot is left for
+  you to type.
+- For module authors, `app.core.module_sdk` gives `parse_gs1` and `Gs1Code`,
+  which read the GTIN, lot, best-before and expiry from a GS1 element string
+  or Digital Link.
 - Settling with a partner shows the money the priced sales come to before
   they are booked, and names the currency at each price.
 - The document list, the register and a document say why an amount is in a

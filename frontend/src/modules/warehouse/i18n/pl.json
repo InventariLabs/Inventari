@@ -1521,7 +1521,8 @@
       "doneMissingBackorder": "{{received}} z {{total}} pozycji jest na stanie. To, co nie przyjechało, czeka w dostawie uzupełniającej {{number}}.",
       "doneMissingClosed": "{{received}} z {{total}} pozycji jest na stanie. To, co nie przyjechało, jest zamknięte: nic już nie jest oczekiwane.",
       "doneMissingMixed": "{{received}} z {{total}} pozycji jest na stanie. Część tego, co nie przyjechało, jest nadal oczekiwana, reszta jest zamknięta: dokument pokazuje, co jest czym.",
-      "doneMissingTwoPlaces": "{{received}} z {{total}} pozycji jest na stanie. To, co nie przyjechało, jest nadal oczekiwane: część na zamówieniu, część w dostawie uzupełniającej {{number}}."
+      "doneMissingTwoPlaces": "{{received}} z {{total}} pozycji jest na stanie. To, co nie przyjechało, jest nadal oczekiwane: część na zamówieniu, część w dostawie uzupełniającej {{number}}.",
+      "fromCode": "Odczytane z kodu. Porównaj z opakowaniem."
     },
     "start_receiving": "Skanuj przyjęcie",
     "title": "Przyjmowanie towaru",
@@ -1599,7 +1600,8 @@
       "scanLot": "Zeskanuj numer partii",
       "expiry": "Ważne do",
       "expiryRequired": "Wpisz datę „ważne do” z opakowania",
-      "confirm": "Przyjmij"
+      "confirm": "Przyjmij",
+      "codeHint": "Odczytane z kodu. Porównaj z opakowaniem."
     },
     "skip_confirm_title": "Pominąć tę linię?",
     "skip_confirm_message": "Produkt {{product}} nie zostanie przyjęty w tej sesji. Pominięcie można cofnąć z listy.",
@@ -1648,6 +1650,9 @@
       "confirm": "Przyjmij",
       "noNumber": "Bez numeru partii",
       "expires": "ważne do {{date}}"
+    },
+    "carton": {
+      "title": "Kod kartonu"
     }
   },
   "scanSession": {
@@ -2494,7 +2499,9 @@
     },
     "unpricedLines": "Pozycje bez ceny: {{total}}. Zostaną przyjęte bez wartości i nie wejdą do sum w rejestrze.",
     "addLot": "Dodaj kolejną partię",
-    "addLotFor": "Dodaj kolejną partię produktu {{product}}"
+    "addLotFor": "Dodaj kolejną partię produktu {{product}}",
+    "cartonCode": "{{code}} to kod kartonu: oznacza opakowanie zbiorcze, a nie pojedynczy produkt. Wybierz produkt, który jest w środku, i wpisz, ile przyszło.",
+    "lotUnclear": "Kod nie pokazuje, gdzie kończy się numer partii, więc nie został wpisany. Przepisz go z opakowania."
   },
   "partnerTaxIdWarning": {
     "message": "Kontrahent „{{name}}” nie ma NIP-u. Dokument można nadal potwierdzić i zrealizować; NIP dopisz na kontrahencie, gdy będzie to możliwe.",

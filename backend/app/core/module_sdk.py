@@ -113,6 +113,7 @@ from app.core.file_reference import (
     stored_reference,
 )
 from app.core.grocy_file import GrocyFile, GrocyShoppingListEntry
+from app.core.gs1 import Gs1Code, parse_gs1
 from app.core.held_back_locations import register_held_back_locations
 from app.core.import_sheet import SheetColumns, cell_text, read_sheet
 from app.core.interceptors import InterceptorPipeline, interceptor_pipeline
@@ -209,6 +210,8 @@ __all__ = [
     'ForbiddenException',
     'GrocyFile',
     'GrocyShoppingListEntry',
+    'Gs1Code',
+    'parse_gs1',
     'InterceptorError',
     'InterceptorPipeline',
     'ItemInterceptor',

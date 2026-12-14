@@ -553,6 +553,7 @@ class ErrorMessages(TypedDict):
     history_entry_not_found: str
     ingredient_not_found: str
     label_not_found: str
+    scan_carton_code: str
     scan_unrecognized: str
     member_not_found: str
     module_not_found: str

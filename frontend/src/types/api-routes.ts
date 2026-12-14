@@ -577,6 +577,7 @@ export const API_ROUTES = [
   "/api/v1/warehouse/picking/start",
   "/api/v1/warehouse/price-hint",
   "/api/v1/warehouse/product-search",
+  "/api/v1/warehouse/product-search/gs1",
   "/api/v1/warehouse/product-search/quick-create",
   "/api/v1/warehouse/profile",
   "/api/v1/warehouse/profile/apply-preset/{preset}",

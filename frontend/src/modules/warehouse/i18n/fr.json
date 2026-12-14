@@ -1397,7 +1397,8 @@
       "doneMissingBackorder": "{{received}} articles sur {{total}} sont en stock. Ce qui n'est pas arrivé attend sur le reliquat {{number}}.",
       "doneMissingClosed": "{{received}} articles sur {{total}} sont en stock. Ce qui n'est pas arrivé est clos : plus rien n'est attendu.",
       "doneMissingMixed": "{{received}} articles sur {{total}} sont en stock. Une partie de ce qui n'est pas arrivé est encore attendue, le reste est clos : le document indique lequel.",
-      "doneMissingTwoPlaces": "{{received}} articles sur {{total}} sont en stock. Ce qui n'est pas arrivé est encore attendu : une partie sur la commande, une partie sur le reliquat {{number}}."
+      "doneMissingTwoPlaces": "{{received}} articles sur {{total}} sont en stock. Ce qui n'est pas arrivé est encore attendu : une partie sur la commande, une partie sur le reliquat {{number}}.",
+      "fromCode": "Lu sur le code. Vérifiez avec l’emballage."
     },
     "start_receiving": "Scanner la réception",
     "title": "Réception de stock",
@@ -1475,7 +1476,8 @@
       "scanLot": "Scanner le numéro de lot",
       "expiry": "Date de péremption",
       "expiryRequired": "Saisissez la date de péremption indiquée sur l’emballage",
-      "confirm": "Réceptionner"
+      "confirm": "Réceptionner",
+      "codeHint": "Lu sur le code. Vérifiez avec l’emballage."
     },
     "skip_confirm_title": "Ignorer cette ligne ?",
     "skip_confirm_message": "{{product}} ne sera pas réceptionné dans cette session. Vous pouvez annuler l'omission depuis la liste.",
@@ -1524,6 +1526,9 @@
       "confirm": "Réceptionner",
       "noNumber": "Sans numéro de lot",
       "expires": "périme le {{date}}"
+    },
+    "carton": {
+      "title": "Code de carton"
     }
   },
   "scanSession": {
@@ -2316,7 +2321,9 @@
     },
     "unpricedLines": "Lignes sans prix : {{total}}. Elles seront enregistrées sans valeur et absentes des totaux du registre.",
     "addLot": "Ajouter un autre lot",
-    "addLotFor": "Ajouter un autre lot de {{product}}"
+    "addLotFor": "Ajouter un autre lot de {{product}}",
+    "cartonCode": "{{code}} est un code de carton : il désigne un conditionnement, pas un produit à l’unité. Choisissez le produit qu’il contient et saisissez la quantité arrivée.",
+    "lotUnclear": "Le code ne montre pas où finit le numéro de lot, il n’a donc pas été rempli. Saisissez-le d’après l’emballage."
   },
   "partnerTaxIdWarning": {
     "message": "Le partenaire « {{name}} » n'a pas d'ID fiscal. Le document peut tout de même être confirmé et terminé ; ajoutez le numéro sur le partenaire quand vous le pourrez.",

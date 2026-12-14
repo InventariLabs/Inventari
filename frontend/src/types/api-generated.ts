@@ -11798,6 +11798,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/warehouse/product-search/gs1": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Gs1 Code
+         * @description What a supplier's GS1 code says: the GTIN to look the product up by
+         *     and the lot and date for its row. ``null`` for any other code. Only the
+         *     text of the code is read.
+         */
+        get: operations["read_gs1_code_api_v1_warehouse_product_search_gs1_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/warehouse/product-search/quick-create": {
         parameters: {
             query?: never;
@@ -30811,6 +30833,28 @@ export interface components {
             suggestion: string;
         };
         /**
+         * ScannedGoods
+         * @description What a supplier's GS1 code says about the goods it is on.
+         */
+        ScannedGoods: {
+            /** Product Code */
+            product_code: string;
+            /** Batch Number */
+            batch_number?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /**
+             * Carton
+             * @default false
+             */
+            carton: boolean;
+            /**
+             * Lot Unclear
+             * @default false
+             */
+            lot_unclear: boolean;
+        };
+        /**
          * ScopePreview
          * @description What a scope holds before a campaign exists: the numbers the picker
          *     and the launch confirmation both owe the reader, and the holders' names
@@ -35046,6 +35090,13 @@ export interface components {
             expiry_date?: string | null;
             /** Known Expiry Date */
             known_expiry_date?: string | null;
+            /** Code */
+            code?: string | null;
+            /**
+             * Lot Unclear
+             * @default false
+             */
+            lot_unclear: boolean;
             /**
              * Message
              * @default
@@ -58760,6 +58811,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductSearchResult"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_gs1_code_api_v1_warehouse_product_search_gs1_get: {
+        parameters: {
+            query: {
+                code: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScannedGoods"] | null;
                 };
             };
             /** @description Validation Error */

@@ -623,6 +623,7 @@ ERRORS_DE: ErrorMessages = {
     'history_entry_not_found': 'Verlaufseintrag nicht gefunden',
     'ingredient_not_found': 'Zutat nicht gefunden',
     'label_not_found': 'Etikett nicht gefunden',
+    'scan_carton_code': 'Das ist ein Kartoncode: Er bezeichnet ein Gebinde, nicht das einzelne Produkt. Wählen Sie das enthaltene Produkt und geben Sie die Menge ein.',
     'scan_unrecognized': 'Code nicht erkannt — kein Produkt, Etikett, Ort oder Dokument passt dazu',
     'member_not_found': 'Mitglied nicht gefunden',
     'module_not_found': 'Modul nicht gefunden',

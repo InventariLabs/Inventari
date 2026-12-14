@@ -55,6 +55,12 @@ export interface ReceiveDraftLine {
   /** Added under a row for another lot of the same goods: its lot and date
    *  are what it is there for, so they start open. */
   anotherLot?: boolean;
+  /** A code carried a lot that could not be read off it: the person types
+   *  it from the pack. */
+  lotUnclear?: boolean;
+  /** A carton's code set this row's count: a repeat scan leaves the count
+   *  the person typed. */
+  cartonApplied?: boolean;
   unitPrice: string;
   taxRate: string;
   sourcePoLineId: string | null;
@@ -172,17 +178,53 @@ function lineFromImport(imported: ImportedLine): ReceiveDraftLine {
   };
 }
 
+function isRowOf(
+  line: ReceiveDraftLine,
+  product: ProductSearchResult,
+): boolean {
+  const template = product.product_template_id ?? null;
+  const item = product.item_id ?? null;
+  return (
+    (template !== null && line.productTemplateId === template) ||
+    (item !== null && line.itemId === item)
+  );
+}
+
 /** The row a product already occupies, when one does. */
 export function lineForProduct(
   lines: ReceiveDraftLine[],
   product: ProductSearchResult,
 ): ReceiveDraftLine | undefined {
-  const template = product.product_template_id ?? null;
-  const item = product.item_id ?? null;
-  return lines.find(
-    (line) =>
-      (template !== null && line.productTemplateId === template) ||
-      (item !== null && line.itemId === item),
+  return lines.find((line) => isRowOf(line, product));
+}
+
+/** The lot and date a scanned code names; either may be empty. */
+export interface ScannedLot {
+  batchNumber: string;
+  expiryDate: string;
+  /** The code carried a lot that could not be read off it. */
+  unclear?: boolean;
+  /** A carton's code: how many it holds is for the person to type. */
+  countUnknown?: boolean;
+}
+
+/** The row holding exactly this lot, else one with nothing said against it. */
+function rowForLot(
+  rows: ReceiveDraftLine[],
+  lot: ScannedLot,
+): ReceiveDraftLine | undefined {
+  const agrees = (held: string, read: string) => held === "" || held === read;
+  return (
+    rows.find(
+      (row) =>
+        row.batchNumber === lot.batchNumber &&
+        row.expiryDate === lot.expiryDate,
+    ) ??
+    rows.find(
+      (row) =>
+        agrees(row.batchNumber, lot.batchNumber) &&
+        agrees(row.expiryDate, lot.expiryDate),
+    )
   );
 }
 
@@ -192,16 +234,54 @@ export function lineForProduct(
  * A product already on the sheet is not added twice: the reader's eye goes
  * to the row that already exists, and the scan selects its count instead of
  * inventing a second line for the same goods. A product the sheet has never
- * seen opens a row holding one unit.
+ * seen opens a row holding one unit. A code that names a lot or a date fills
+ * them into the product's row; goods of another lot than every row holds are
+ * a further lot, on a row of their own.
  */
 export function withScannedProduct(
   lines: ReceiveDraftLine[],
   product: ProductSearchResult,
+  lot?: ScannedLot,
 ): { lines: ReceiveDraftLine[]; focusKey: string; added: boolean } {
-  const existing = lineForProduct(lines, product);
-  if (existing) return { lines, focusKey: existing.key, added: false };
-  const added = lineFromProduct(product);
-  return { lines: [...lines, added], focusKey: added.key, added: true };
+  const rows = lines.filter((line) => isRowOf(line, product));
+  const read = lot && (lot.batchNumber || lot.expiryDate) ? lot : undefined;
+  const unclear = lot?.unclear ? { lotUnclear: true } : {};
+  const count = lot?.countUnknown ? "" : "1";
+  if (rows.length === 0) {
+    const added = {
+      ...lineFromProduct(product),
+      quantity: count,
+      batchNumber: read?.batchNumber ?? "",
+      expiryDate: read?.expiryDate ?? "",
+      ...(lot?.countUnknown ? { cartonApplied: true } : {}),
+      ...unclear,
+    };
+    return { lines: [...lines, added], focusKey: added.key, added: true };
+  }
+  const held = read ? rowForLot(rows, read) : rows[0];
+  const split = held ? null : withAnotherLot(lines, rows[rows.length - 1].key);
+  const key = held?.key ?? split!.focusKey!;
+  return {
+    lines: lot
+      ? (split?.lines ?? lines).map((line) =>
+          line.key === key
+            ? {
+                ...line,
+                batchNumber: read?.batchNumber || line.batchNumber,
+                expiryDate: read?.expiryDate || line.expiryDate,
+                quantity:
+                  split || (lot?.countUnknown && !line.cartonApplied)
+                    ? count
+                    : line.quantity,
+                ...(lot?.countUnknown ? { cartonApplied: true } : {}),
+                ...unclear,
+              }
+            : line,
+        )
+      : lines,
+    focusKey: key,
+    added: Boolean(split),
+  };
 }
 
 /**
@@ -493,6 +573,7 @@ export function withAnotherLot(
     expiryDate: "",
     rejectedExpiryDate: undefined,
     anotherLot: true,
+    cartonApplied: undefined,
     heldQuantity: "",
     metaData: undefined,
   };

@@ -43,7 +43,7 @@ pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 def _barcode() -> str:
     """A package EAN: 13 digits with a valid check digit, so every provider
     that recognises a package barcode recognises this one."""
-    body = f'76{uuid4().int % 10**11:011d}'
+    body = f'76{uuid4().int % 10**10:010d}'
     return body + gtin_check_digit(body)
 
 

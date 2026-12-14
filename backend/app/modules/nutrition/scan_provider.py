@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 
 from app.core import db_facade
+from app.core.barcode import is_carton_gtin
 from app.core.contracts import UserContextDTO
 from app.core.logging import get_logger
 from app.core.public_api import core_api
@@ -19,7 +20,9 @@ logger = get_logger(__name__)
 
 class OFFScanProvider(ScanProvider):
     async def can_handle(self, code: str) -> bool:
-        return bool(re.match(r'^\d{8,14}$', code))
+        # A carton's GTIN is not asked about: an answer would offer it as a
+        # product's barcode.
+        return bool(re.match(r'^\d{8,14}$', code)) and not is_carton_gtin(code)
 
     async def handle(
         self, code: str, user: UserContextDTO, db: Session | AsyncSession

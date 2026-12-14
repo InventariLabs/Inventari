@@ -12,6 +12,7 @@ import { formatQuantityLocale } from "@/utils/formatters";
 import { ShelfSelect } from "@/modules/warehouse/components/LineTargetPicker";
 import type { PutawayPreviewLine } from "@/modules/warehouse/api/putaway";
 import { PutawayPlanSentence } from "./PutawayPlanSentence";
+import { LotUnclearNote } from "./LotUnclearNote";
 import { ReceiveLineHeld } from "./ReceiveLineHeld";
 import { ReceiveLineProduct } from "./ReceiveLineProduct";
 import { withModuleValues } from "@/modules/warehouse/components/documentFormShared";
@@ -78,7 +79,7 @@ export function ReceiveLineRow({
   const quantityRef = useRef<HTMLInputElement>(null);
   const hasDetails = Boolean(line.batchNumber || line.expiryDate);
   const [detailsOpen, setDetailsOpen] = useState(
-    hasDetails || line.anotherLot === true,
+    hasDetails || line.anotherLot === true || line.lotUnclear === true,
   );
   // A row that holds goods back shows it: the quantity is not a detail to hide.
   const [heldOpen, setHeldOpen] = useState(isHeld(line));
@@ -90,6 +91,10 @@ export function ReceiveLineRow({
   useEffect(() => {
     if (hasDetails) setDetailsOpen(true);
   }, [hasDetails]);
+
+  useEffect(() => {
+    if (line.lotUnclear) setDetailsOpen(true);
+  }, [line.lotUnclear]);
 
   // The refusal names this row: its date field is where the answer goes.
   useEffect(() => {
@@ -276,6 +281,7 @@ export function ReceiveLineRow({
       {showDetails && (
         <tr className="border-t border-border/60 bg-surface-inset/40">
           <td colSpan={showPrices ? 6 : 5} className="px-4 py-2">
+            <LotUnclearNote line={line} className="mb-2" />
             <div className="flex flex-wrap items-end gap-3">
               <Input
                 label={t("receive.lot")}

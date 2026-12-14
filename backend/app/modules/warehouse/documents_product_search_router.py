@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
@@ -15,12 +16,13 @@ from app.core.deps import (
 from app.core.exceptions import (
     ServiceRejectionError,
 )
+from app.core.module_sdk import ScannedCode, parse_gs1
 from app.core.public_api import core_api
 
 from ._types import ProductHit
 from .product_search_service import search_products_async, search_stock_items_async
 from .product_stub_service import quick_create_stub_async
-from .schemas import ProductSearchResult, QuickCreateStub
+from .schemas import ProductSearchResult, QuickCreateStub, ScannedGoods
 
 router = APIRouter()
 
@@ -87,6 +89,27 @@ async def product_search(
     else:
         found = await search_products_async(db, org_id, q, limit=limit)
     return [ProductSearchResult.model_validate(row) for row in found]
+
+
+@router.get('/product-search/gs1', response_model=ScannedGoods | None)
+async def read_gs1_code(
+    code: Annotated[ScannedCode, Query(max_length=500)],
+    current_user: UserContextDTO = Depends(get_current_user_context),
+) -> ScannedGoods | None:
+    """What a supplier's GS1 code says: the GTIN to look the product up by
+    and the lot and date for its row. ``null`` for any other code. Only the
+    text of the code is read."""
+    require_org(current_user)
+    gs1 = parse_gs1(code)
+    if gs1 is None:
+        return None
+    return ScannedGoods(
+        product_code=gs1.product_code,
+        batch_number=gs1.lot,
+        expiry_date=gs1.lot_date,
+        carton=gs1.is_carton,
+        lot_unclear=gs1.lot_unclear,
+    )
 
 
 @router.post(

@@ -38,6 +38,7 @@
   "errorCameraUnavailable": "Ta przeglądarka nie udostępnia kamery tej stronie. Spróbuj w innej przeglądarce albo na innym urządzeniu.",
   "errorCameraManualHint": "Kod możesz też wpisać ręcznie poniżej.",
   "searchForCode": "Szukaj tego kodu",
+  "chooseProduct": "Wybierz produkt",
   "retry": "Spróbuj ponownie",
   "manualInputLabel": "Lub wpisz kod ręcznie",
   "typeCode": "Wpisz kod",
