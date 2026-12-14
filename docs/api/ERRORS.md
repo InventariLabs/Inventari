@@ -395,6 +395,7 @@ apart.
 | `DOCUMENT_LINES_NEED_STOCK_ROW` | A document of type {type} takes goods off a shelf, so every line has to name the stock it takes them from — lines {lines} name only a product |
 | `DOCUMENT_LINES_QUANTITY_NOT_POSITIVE` | Lines {lines} have a quantity of zero or less. Correct them before confirming. |
 | `DOCUMENT_LINE_NEEDS_IDENTITY` | The document line must name a record, a product or a name. |
+| `DOCUMENT_LINE_NOT_FOUND` | Document line not found |
 | `DOCUMENT_NOT_FOUND` | Document not found |
 | `DOCUMENT_ORIGINAL_LINE_MISSING` | Line {line} does not exist in document {number} |
 | `DOCUMENT_PARTIAL_NEEDS_DISCREPANCY_CODE` | A partial execution needs a discrepancy code. |
@@ -809,6 +810,7 @@ apart.
 | `SALES_LINE_SHIPPED` | {line} has already shipped, so its price and its quantity below what shipped cannot change |
 | `SALES_MESSAGE_NOT_UNDERSTOOD` | The AI connection could not read an order from this — try again, or type the order in |
 | `SALES_MESSAGE_NO_LINES` | No ordered goods were found in this message |
+| `SALES_NOTHING_SHORT` | {line} is not short of anything |
 | `SALES_NOTHING_TO_RESERVE` | Nothing on the shelf to reserve right now |
 | `SALES_NO_DISPATCH_LOCATION` | Choose where the goods are dispatched from |
 | `SALES_OFFER_EXPIRED` | This offer was valid until {date} — set a new date to confirm it |
@@ -822,9 +824,15 @@ apart.
 | `SALES_PROMISE_OVER_LINE` | {line} waits for {quantity} only |
 | `SALES_PROMISE_OVER_SOURCE` | {number} has only {quantity} left to promise |
 | `SALES_PROMISE_SOURCE_GONE` | That run or delivery cannot be promised from any more — choose again |
+| `SALES_PURCHASING_OFF` | Turn purchase orders on to order from a supplier |
 | `SALES_REFUSAL_NEEDS_REASON` | A refusal says why |
 | `SALES_RESERVATION_REFUSED` | The goods for {line} were taken meanwhile — check the shelf and confirm again |
+| `SALES_RETURN_NEEDS_NOTE` | A return with the reason "other" needs a note |
+| `SALES_RETURN_OVER_SHIPPED` | {line}: only {quantity} of what was shipped can come back |
 | `SALES_RUN_NEEDS_DAY` | Give the day the run is planned for |
+| `SALES_STANDING_ENDS_BEFORE_START` | A standing order cannot end before its next order |
+| `SALES_STANDING_STALE` | Someone else changed this standing order — reload it and try again |
+| `SALES_STANDING_STARTS_IN_PAST` | The next order cannot be dated in the past |
 | `SALES_STATE_FORBIDS` | An order that is {status} cannot be changed this way |
 | `SALES_STOCK_LINE_NEEDS_PRODUCT` | A stock line names a product |
 | `SALES_TAX_ID_REQUIRED` | Add the tax id of {name} or mark the customer as a private person before confirming — the warehouse document needs one of them |
