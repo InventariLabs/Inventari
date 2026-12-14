@@ -635,6 +635,19 @@ describe("withScannedProduct — a code that names a lot", () => {
     expect(rows(waiting.lines)).toEqual([["LOT-7", EXPIRY, ""]]);
   });
 
+  it("keeps the count typed for a carton lot when its code is scanned again", () => {
+    const carton = { ...read, countUnknown: true };
+    const waiting = line({ quantity: "40", sourcePoLineId: "pol-1" });
+    const first = withScannedProduct([waiting], rice, carton);
+    const typed = first.lines.map((row) =>
+      row.key === first.focusKey ? { ...row, quantity: "5" } : row,
+    );
+
+    const again = withScannedProduct(typed, rice, carton);
+
+    expect(rows(again.lines)).toEqual([["LOT-7", EXPIRY, "5"]]);
+  });
+
   it("marks the row whose lot the code did not show the end of", () => {
     const unclear = { batchNumber: "", expiryDate: "", unclear: true };
 

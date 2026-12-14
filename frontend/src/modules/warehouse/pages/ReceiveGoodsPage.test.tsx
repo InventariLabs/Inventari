@@ -1662,6 +1662,44 @@ describe("ReceiveGoodsPage", () => {
     );
   });
 
+  it("keeps the count typed for a carton lot when its code is scanned again", async () => {
+    serveRiceByName();
+    const read = {
+      product_code: carton,
+      batch_number: "CT-7",
+      expiry_date: `${expiryYear}-12-31`,
+      carton: true,
+    };
+    state.readGs1.mockResolvedValueOnce(read).mockResolvedValueOnce(read);
+    const user = userEvent.setup();
+    renderAt("/warehouse/receive?order=po-1");
+    await screen.findByText("Jasmine Rice");
+    const scan = screen.getByRole("combobox", {
+      name: "Scan or search a product",
+    });
+    const scanCarton = async () => {
+      await user.click(scan);
+      await user.paste(`(01)${carton}(10)CT-7`);
+      await user.keyboard("{Enter}");
+      expect(await screen.findByText(/is a carton code/)).toBeInTheDocument();
+      await user.type(scan, "Rice");
+      await user.click(
+        await screen.findByRole("option", { name: "Jasmine Rice" }),
+      );
+    };
+
+    await scanCarton();
+    const arrived = screen.getByLabelText("How many arrived: Jasmine Rice");
+    expect(arrived).toHaveValue("");
+    await user.type(arrived, "5");
+
+    await scanCarton();
+
+    expect(screen.getByLabelText("How many arrived: Jasmine Rice")).toHaveValue(
+      "5",
+    );
+  });
+
   it("offers no product under a carton GTIN that is only typed", async () => {
     state.search.mockResolvedValue([]);
     const user = userEvent.setup();
