@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useEnabledModulesOptional } from "@/contexts/ModulesContext";
 import { useHasPermission } from "@/hooks/useHasPermission";
+import { documentTitle } from "@/modules/warehouse/moduleApi";
 import { formatDateTime } from "@/utils/helpers";
 import type { AuditLogEntry } from "@/types/core";
 import type { BadgeProps } from "@/components/ui/Badge";
@@ -105,9 +106,31 @@ function rentalBookingTarget(snapshot: unknown): string | null {
  * eight characters of a UUID: an auditor filtering for `IN/2026/009` reads the
  * number they filtered on.
  */
+/**
+ * The number of a document, or of what an approval is about, as a screen
+ * titles it: a draft is named by its kind, not by the identifier it carries
+ * until it is numbered.
+ */
+function numberedTargetLabel(
+  row: AuditLogEntry,
+  t: TranslateFn,
+): string | null {
+  const isDocument = row.target_type === "document";
+  const number = isDocument
+    ? snapshotIdentity(row.snapshot)
+    : approvedTargetNumber(row);
+  if (number === null) return null;
+  // An approval's entry names the record and not the document's type.
+  const type = isDocument ? row.snapshot?.type : null;
+  return documentTitle(t, {
+    number,
+    type: typeof type === "string" ? type : targetTypeLabel("document", t),
+  });
+}
+
 function targetLabel(row: AuditLogEntry, t: TranslateFn): string {
   return (
-    approvedTargetNumber(row) ??
+    numberedTargetLabel(row, t) ??
     codedTargetLabel(row, t) ??
     snapshotIdentity(row.snapshot) ??
     (row.target_type === "rental_booking"

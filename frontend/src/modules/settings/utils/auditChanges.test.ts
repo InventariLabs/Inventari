@@ -14,6 +14,7 @@ import plItems from "@/i18n/locales/pl/items.json";
 import plModules from "@/i18n/locales/pl/modules.json";
 import plPartners from "@/modules/partners/i18n/pl.json";
 import plRecipes from "@/modules/recipes/i18n/pl.json";
+import plStockTakes from "@/modules/stock_takes/i18n/pl.json";
 import {
   auditChanges,
   auditFieldLabel,
@@ -1252,6 +1253,43 @@ function namespacedT(
   };
   return lookup as unknown as Parameters<typeof auditFieldLabel>[1];
 }
+
+describe("a status an entry writes as its old and new value", () => {
+  const screenT = namespacedT({
+    common: plCommon,
+    stock_takes: plStockTakes,
+  }) as never;
+
+  it("reads as one move, so a row says what the record became", () => {
+    const changes = auditChanges(
+      {
+        number: "IN/2026/004",
+        old_status: "CONFIRMED",
+        new_status: "CANCELLED",
+      },
+      "UPDATE",
+      undefined,
+      screenT,
+    );
+
+    expect(changes).toEqual([
+      { path: "status", from: "Potwierdzone", to: "Anulowane" },
+    ]);
+  });
+
+  it("names a stock take's statuses as its own screen does", () => {
+    const changes = auditChanges(
+      { old_status: "in_progress", new_status: "cancelled" },
+      "UPDATE",
+      undefined,
+      screenT,
+    );
+
+    expect(changes).toEqual([
+      { path: "status", from: "W toku", to: "Anulowany" },
+    ]);
+  });
+});
 
 describe("the labels a role change prints", () => {
   it("gives the custom role its own line in every supported language", () => {

@@ -18,6 +18,7 @@ from app.core.settings_diff import journal_config_change, record_settings
 from app.i18n.service import get_current_lang, get_error_message
 
 from . import services
+from .document_profile_service import country_tax_rate_async
 from .models.profile import DocumentProfile
 from .schemas import (
     DocumentProfileSchema,
@@ -35,15 +36,23 @@ AUDIT_PAYLOAD_SCHEMA = ('DocumentProfileUpdate', 'DocumentProfile')
 router = APIRouter(dependencies=[Depends(require_module('warehouse'))])
 
 
+async def _profile_answer(
+    db: AsyncSession, org_id: UUID, profile: DocumentProfile
+) -> DocumentProfileSchema:
+    """The stored profile, beside what stands in for an empty rate."""
+    answer = DocumentProfileSchema.model_validate(profile)
+    answer.country_tax_rate = await country_tax_rate_async(db, org_id)
+    return answer
+
+
 @router.get('/profile', response_model=DocumentProfileSchema)
 async def get_profile(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> DocumentProfileSchema:
-    return DocumentProfileSchema.model_validate(
-        await services.get_or_create_profile(db, org_id)
-    )
+    profile = await services.get_or_create_profile(db, org_id)
+    return await _profile_answer(db, org_id, profile)
 
 
 @router.put('/profile', response_model=DocumentProfileSchema)
@@ -70,7 +79,7 @@ async def update_profile(
         before=before,
         after=result,
     )
-    return DocumentProfileSchema.model_validate(result)
+    return await _profile_answer(db, org_id, result)
 
 
 @router.get(
@@ -136,7 +145,7 @@ async def apply_profile_preset(
         before=before,
         after=result,
     )
-    return DocumentProfileSchema.model_validate(result)
+    return await _profile_answer(db, org_id, result)
 
 
 @router.get(

@@ -731,9 +731,28 @@ function fieldValueWord(
   const code = typeof value === "string" ? value : text;
   if (resolver) return resolver(t, code) ?? "";
   if (typeof value !== "string") return "";
-  return t(`common:settings.audit.values.${leaf}_${value}`, {
-    defaultValue: "",
-  });
+  return (
+    t(`common:settings.audit.values.${leaf}_${value}`, { defaultValue: "" }) ||
+    stockTakeStatusWord(leaf, value, t)
+  );
+}
+
+/** The fields a stock take's entries write its status under. */
+const STATUS_FIELDS = new Set(["status", "old_status", "new_status"]);
+
+/**
+ * A stock take's status in the words of its own screen. The journal stores it
+ * in lowercase (`in_progress`), which the capitalised codes of the catalogue
+ * never match.
+ */
+function stockTakeStatusWord(
+  leaf: string,
+  value: string,
+  t: TranslateFn,
+): string {
+  if (!STATUS_FIELDS.has(leaf) || !/^[a-z_]+$/.test(value)) return "";
+  // i18n-keys: draft | in_progress | completed | cancelled
+  return t(`stock_takes:statuses.${value}`, { defaultValue: "" });
 }
 
 /**
@@ -1051,7 +1070,7 @@ function flatFields(
   t?: TranslateFn,
 ): AuditChange[] {
   const identityKeys: readonly string[] = IDENTITY_KEYS;
-  return Object.entries(snapshot)
+  const lines = Object.entries(snapshot)
     .filter(
       ([key, value]) =>
         !identityKeys.includes(key) &&
@@ -1102,6 +1121,24 @@ function flatFields(
           : (sessionStatusWord(key, value, t) ??
             leafText(key, value, resolveId, t))),
     }));
+  return asStatusMove(lines);
+}
+
+/**
+ * A status that moved, written flat as its old and new value, is one line
+ * from one to the other. As two lines the new status fell behind "Show the
+ * whole change" and the row told only what the record used to be.
+ */
+function asStatusMove(lines: AuditChange[]): AuditChange[] {
+  const was = lines.find((line) => line.path === "old_status");
+  const is = lines.find((line) => line.path === "new_status");
+  if (!was || !is) return lines;
+  return lines.flatMap((line) => {
+    if (line === is) return [];
+    return line === was
+      ? [{ path: "status", from: was.to, to: is.to }]
+      : [line];
+  });
 }
 
 /**

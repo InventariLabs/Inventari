@@ -61183,6 +61183,17 @@
             ],
             "title": "Tracking Url Templates"
           },
+          "country_tax_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Tax Rate"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",

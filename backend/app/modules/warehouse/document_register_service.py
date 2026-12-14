@@ -12,8 +12,10 @@ from app.core.exceptions import ServiceRejectionError
 from app.core.module_sdk import PaginatedResponse, paginate_async, rows_to_csv
 from app.core.public_api import core_api
 
+from . import _register_csv_words as words
 from . import document_types as dt
 from ._document_day import document_day_column, local_day, zone_name
+from ._status_words import status_word
 from .document_profile_service import get_profile
 from .models import Document, DocumentShipment, DocumentStatus
 from .schemas import (
@@ -598,32 +600,20 @@ async def get_register_csv(
     )
 
     return rows_to_csv(
-        [
-            'Document Number',
-            'Type',
-            'Date',
-            'Partner',
-            'Source Location',
-            'Target Location',
-            'Net',
-            'Tax',
-            'Gross',
-            'Currency',
-            'Status',
-        ],
+        words.headers(),
         (
             (
                 row.number,
-                row.type,
+                words.type_word(row.type),
                 row.filed_on.strftime('%Y-%m-%d'),
                 row.frozen_partner or partner_names.get(row.partner_id) or '',
                 location_names.get(row.source_location_id) or '',
                 location_names.get(row.target_location_id) or '',
-                str(row.total_net) if row.total_net is not None else '',
-                str(row.total_tax) if row.total_tax is not None else '',
-                str(row.total_gross) if row.total_gross is not None else '',
+                words.amount(row.total_net),
+                words.amount(row.total_tax),
+                words.amount(row.total_gross),
                 row.currency or '',
-                row.status,
+                status_word(row.status),
             )
             for row in result
         ),

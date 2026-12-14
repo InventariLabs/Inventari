@@ -16,7 +16,7 @@ next provider (product barcodes, OFF, …).
 
 from __future__ import annotations
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import LabelScanDTO, UserContextDTO
@@ -56,12 +56,18 @@ class DocumentScanProvider(ScanProvider):
         if not module_enabled:
             return None
 
+        # A number typed by hand arrives in whatever case the keyboard gave
+        # it. A code with no letters (most product barcodes) has one spelling
+        # and keeps the indexed lookup.
+        matches = Document.number == code
+        if code.lower() != code.upper():
+            matches = func.lower(Document.number) == code.lower()
         document = (
             await db.scalars(
-                select(Document).where(
-                    Document.organization_id == user.organization_id,
-                    Document.number == code,
-                )
+                select(Document)
+                .where(Document.organization_id == user.organization_id, matches)
+                .order_by((Document.number == code).desc())
+                .limit(1)
             )
         ).first()
         if not document:

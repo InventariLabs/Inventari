@@ -155,7 +155,8 @@
       "status": "Status",
       "partner": "Parceiro",
       "createdAt": "Criado em",
-      "total": "Total"
+      "total": "Total",
+      "currency": "Moeda"
     },
     "deleteSuccess_one": "1 rascunho excluído",
     "deleteSuccess_other": "{{count}} rascunhos excluídos",
@@ -681,6 +682,8 @@
     "taxHandlingSimplex": "Alíquota única para todo o documento",
     "taxHandlingPerLine": "Alíquota por linha",
     "defaultTaxRate": "Alíquota de imposto padrão (%)",
+    "defaultTaxRateEmpty": "Se ficar vazio, os documentos aplicam {{rate}}%.",
+    "organizationCurrency": "Moeda da organização ({{currency}})",
     "requirePartnerTaxId": "Exigir CNPJ/CPF do parceiro",
     "requireUnitPrice": "Exigir preço unitário em todas as linhas",
     "partnerRequirements": "Requisitos do parceiro",

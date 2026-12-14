@@ -454,6 +454,37 @@ describe("DocumentProfileSettingsPage — the navigation gate knows about unsave
     expect(useFormGuardStore.getState().dirtyForm).toBeTruthy();
   });
 
+  it("says which rate and currency documents get while both are left empty", async () => {
+    server.use(
+      http.get("*/organizations/my", () =>
+        HttpResponse.json({ country: "PL", currency: "PLN" }),
+      ),
+      http.get("*/warehouse/profile", () =>
+        HttpResponse.json({
+          ...profile,
+          value_tracking_enabled: true,
+          tax_handling: "SIMPLE_RATE",
+          default_currency: null,
+          country_tax_rate: "23.00",
+        }),
+      ),
+    );
+    renderPage();
+
+    await screen.findByDisplayValue(profile.numbering_format);
+    await openSection("Numbering and prices");
+
+    expect(
+      await screen.findByRole("option", {
+        name: "Organization's currency (PLN)",
+      }),
+    ).toBeInTheDocument();
+    const rate = screen.getByRole("spinbutton", { name: /default tax rate/i });
+    expect(rate).toHaveAccessibleDescription("Left empty, documents use 23%.");
+    await userEvent.type(rate, "8");
+    expect(screen.queryByText(/Left empty/)).not.toBeInTheDocument();
+  });
+
   // The reachable state the disabled checkbox exists for: a row that holds
   // the unit-price requirement while value tracking is off — saved by older
   // code, or by an update that never touched the pair. The screen gates the

@@ -34,7 +34,7 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.stock_lot import StockLot
 from app.models.stock_move import StockMove, StockMoveReferenceType
-from app.models.storage_location import StorageLocation
+from app.models.storage_location import LocationUsage, StorageLocation
 from app.models.user import User
 from app.modules.warehouse.models import Document, DocumentRelation
 from app.modules.warehouse.schemas import DocumentCreate, DocumentLineCreate
@@ -155,6 +155,38 @@ class TestUndoAPostedDocument:
             )
         ).first()
         assert relation is not None
+
+    def test_the_record_an_undone_receipt_empties_leaves_the_shelf(
+        self,
+        client: TestClient,
+        db_session: Session,
+        doc_auth_headers: dict[str, str],
+        doc_partner: Partner,
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+    ) -> None:
+        posted = _post(
+            client,
+            doc_auth_headers,
+            _receipt_payload(
+                partner=doc_partner,
+                target=doc_target_location,
+                template=doc_template,
+            ),
+        )
+
+        undone = client.post(
+            f'/api/v1/warehouse/documents/{posted["id"]}/undo', headers=doc_auth_headers
+        )
+        assert undone.status_code == status.HTTP_200_OK, undone.text
+
+        db_session.expire_all()
+        record = db_session.get(Item, posted['lines'][0]['item_id'])
+        assert record is not None
+        place = db_session.get(StorageLocation, record.storage_location_id)
+        assert place is not None
+        assert place.usage == LocationUsage.CUSTOMER
+        assert (record.meta_data or {})['emptied_from'] == str(doc_target_location.id)
 
     def test_an_issue_is_undone_and_its_stock_returns_to_the_shelf(
         self,

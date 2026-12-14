@@ -1,6 +1,8 @@
+import i18next from "i18next";
 import { describe, it, expect } from "vitest";
 import {
   countedAmount,
+  countedText,
   decimalsAllowedBy,
   fitsUnitStep,
 } from "./countingQuantity";
@@ -74,5 +76,14 @@ describe("decimalsAllowedBy", () => {
     expect(decimalsAllowedBy("0.001000")).toBe(3);
     expect(decimalsAllowedBy("0.01")).toBe(2);
     expect(decimalsAllowedBy("1.000000")).toBe(0);
+  });
+});
+
+describe("countedText", () => {
+  it("opens a stored count with the reader's decimal mark", async () => {
+    await i18next.changeLanguage("pl");
+    expect(countedText("1.500")).toBe("1,5");
+    await i18next.changeLanguage("en");
+    expect(countedText("1.500")).toBe("1.5");
   });
 });

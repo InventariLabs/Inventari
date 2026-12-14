@@ -406,6 +406,10 @@ describe("WmsReceivingView on a phone", () => {
     const card = await screen.findByRole("region", { name: "Yoghurt" });
 
     expect(within(card).queryByText(/Expected/)).not.toBeInTheDocument();
+    // Nothing was awaited, so there is no rest to have stayed behind.
+    expect(
+      screen.queryByRole("button", { name: /The rest did not come/ }),
+    ).not.toBeInTheDocument();
     await user.click(within(card).getByRole("button", { name: "Increase" }));
     await user.click(within(card).getByRole("button", { name: "Decrease" }));
     await user.click(within(card).getByRole("button", { name: "Decrease" }));

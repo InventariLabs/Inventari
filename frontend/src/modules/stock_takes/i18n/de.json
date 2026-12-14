@@ -110,6 +110,8 @@
     "countedPass": "Zählung {{sequence}}: {{quantity}} ({{name}})",
     "someone": "jemand",
     "noteFor": "Notiz zu {{name}}",
+    "lineNote": "Notiz zur Position",
+    "lineNoteFor": "Notiz zur Position: {{name}}",
     "documentReason": "Grund der Differenz: {{reason}}",
     "decreaseCountInUnit": "Ein {{unit}} weniger: {{name}}",
     "increaseCountInUnit": "Ein {{unit}} mehr: {{name}}",

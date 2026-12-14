@@ -288,6 +288,11 @@ async def resolve_document_tax_rate(
     """
     if profile.default_tax_rate is not None:
         return profile.default_tax_rate
+    return await country_tax_rate_async(db, org_id)
+
+
+async def country_tax_rate_async(db: AsyncSession, org_id: UUID) -> Decimal | None:
+    """The standard rate of the organization's country, when one is known."""
     org = await core_api.organizations.get_async(db, org_id)
     rule = get_country_rule(org.country if org else None)
     return rule.default_tax_rate if rule else None

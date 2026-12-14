@@ -310,6 +310,8 @@ export function DocumentExecutionSection({
           },
         ];
 
+  // A cancelled document has a plan and no progress against it.
+  const isCancelled = document.status === "CANCELLED";
   const summaryText = buildSummaryText(t, document, {
     isCorrection,
     isExecutionPhase,
@@ -344,18 +346,23 @@ export function DocumentExecutionSection({
             )}
           </div>
           <div className="flex items-center gap-3">
-            <p className="text-sm text-on-secondary">{summaryText}</p>
-            {/* A bar needs one denominator; several units have none. */}
-            {!isCorrection && singleUnit && plannedQuantity > 0 && (
-              <div className="h-1.5 w-24 bg-surface-raised rounded-full overflow-hidden border border-border/50">
-                <div
-                  className="h-full bg-accent-600 transition-all duration-500"
-                  style={{
-                    width: `${Math.min(100, (executedQuantity / plannedQuantity) * 100)}%`,
-                  }}
-                />
-              </div>
+            {!isCancelled && (
+              <p className="text-sm text-on-secondary">{summaryText}</p>
             )}
+            {/* A bar needs one denominator; several units have none. */}
+            {!isCorrection &&
+              !isCancelled &&
+              singleUnit &&
+              plannedQuantity > 0 && (
+                <div className="h-1.5 w-24 bg-surface-raised rounded-full overflow-hidden border border-border/50">
+                  <div
+                    className="h-full bg-accent-600 transition-all duration-500"
+                    style={{
+                      width: `${Math.min(100, (executedQuantity / plannedQuantity) * 100)}%`,
+                    }}
+                  />
+                </div>
+              )}
           </div>
           {/* The instruction strip belongs to the phase where closing is
               a click away. A COMPLETED document's only actions are PDF and

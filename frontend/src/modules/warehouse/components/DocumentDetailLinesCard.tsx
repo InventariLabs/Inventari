@@ -11,6 +11,7 @@ import { LineTargetPicker } from "@/modules/warehouse/components/LineTargetPicke
 import { PlannedPutawayLine } from "./PlannedPutawayLine";
 import {
   documentHasExecution,
+  documentShowsLineStatus,
   isRaisedTypedCount,
   getDocumentLineStatus,
   getDocumentLineStatusVariant,
@@ -128,7 +129,7 @@ export function DocumentDetailLinesCard({
                         </th>
                       </>
                     )}
-                    {!isCorrection(document) && (
+                    {documentShowsLineStatus(document) && (
                       <th
                         scope="col"
                         className="px-4 py-2.5 text-xs font-medium text-on-muted"
@@ -315,7 +316,7 @@ export function DocumentDetailLinesCard({
                             </td>
                           </>
                         )}
-                        {!isCorrection(document) && (
+                        {documentShowsLineStatus(document) && (
                           <td className="px-4 py-3">
                             <Badge
                               variant={getDocumentLineStatusVariant(lineStatus)}

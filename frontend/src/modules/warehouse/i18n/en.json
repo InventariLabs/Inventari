@@ -155,7 +155,8 @@
       "status": "Status",
       "partner": "Partner",
       "createdAt": "Created at",
-      "total": "Total"
+      "total": "Total",
+      "currency": "Currency"
     },
     "deleteSuccess_one": "Deleted 1 draft",
     "deleteSuccess_other": "Deleted {{count}} drafts",
@@ -681,6 +682,8 @@
     "taxHandlingSimplex": "Single rate for whole document",
     "taxHandlingPerLine": "Tax rate per line",
     "defaultTaxRate": "Default tax rate (%)",
+    "defaultTaxRateEmpty": "Left empty, documents use {{rate}}%.",
+    "organizationCurrency": "Organization's currency ({{currency}})",
     "requirePartnerTaxId": "Require partner tax ID",
     "requireUnitPrice": "Require unit price on every line",
     "partnerRequirements": "Partner requirements",

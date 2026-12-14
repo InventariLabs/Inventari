@@ -166,6 +166,10 @@
     .signatures {
       margin-top: 10mm;
       display: grid;
+      /* Fields to sign never start a page of their own: the end of the
+         document comes with them. */
+      break-before: avoid;
+      break-inside: avoid;
       {% if doc_variant == 'correction' %}grid-template-columns: 1fr;{% elif doc_variant == 'adjustment' %}grid-template-columns: 1fr 1fr;{% else %}grid-template-columns: 1fr 1fr 1fr;{% endif %}
       gap: 20px;
     }

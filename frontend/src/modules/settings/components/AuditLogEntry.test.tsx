@@ -110,6 +110,18 @@ describe("AuditTarget — the record the row is about", () => {
     expect(screen.getByText("IN/2026/003")).toBeInTheDocument();
   });
 
+  it("names a draft by its kind, not by the identifier it carries", () => {
+    renderTarget({
+      ...quantityRow(null),
+      target_type: "document",
+      target_id: DOCUMENT_ID,
+      snapshot: { number: "DRAFT-3CB4B1BD5F1C", type: "IN" },
+    });
+
+    expect(screen.getByText("Receipt – draft 5F1C")).toBeInTheDocument();
+    expect(screen.queryByText(/DRAFT-/)).not.toBeInTheDocument();
+  });
+
   it("calls a product entry that carries the equipment block an asset", () => {
     // An asset's edit is written as a product entry and its status change as
     // an asset one; the Target column gives both the same word.

@@ -110,6 +110,8 @@
     "countedPass": "Recuento {{sequence}}: {{quantity}} ({{name}})",
     "someone": "alguien",
     "noteFor": "Nota sobre {{name}}",
+    "lineNote": "Nota de la línea",
+    "lineNoteFor": "Nota de la línea: {{name}}",
     "documentReason": "Motivo de la diferencia: {{reason}}",
     "decreaseCountInUnit": "Un {{unit}} menos: {{name}}",
     "increaseCountInUnit": "Un {{unit}} más: {{name}}",

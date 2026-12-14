@@ -29,7 +29,7 @@ import type { useStorageLocationLabels } from "@/modules/shared/hooks/useStorage
 import { formatMoney, formatQuantityValue } from "@/utils/formatters";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { DocumentStatusBadge } from "@/modules/warehouse/components/DocumentStatusBadge";
-import { useShowDocumentValue } from "@/modules/warehouse/hooks/useShowDocumentValue";
+import { useListsDocumentValue } from "@/modules/warehouse/hooks/useShowDocumentValue";
 import type { WarehouseDocumentRow } from "@/modules/warehouse/types";
 import { useDocumentReference } from "@/modules/warehouse/lib/documentReference";
 import type { DocumentColumnContributor } from "@/lib/moduleRegistry";
@@ -404,7 +404,7 @@ const DocumentListItem = memo(function DocumentListItem({
   // A row quotes what the document was worth only where the organization
   // tracks value and the document carries a price at all — one question
   // about the amount, answered once.
-  const showValue = useShowDocumentValue(doc.type);
+  const showValue = useListsDocumentValue(doc.type);
   const hasValue = showValue && Boolean(doc.total_gross);
   const linesCount = doc.line_count;
   const execution = buildExecutionProgress(doc);

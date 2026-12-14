@@ -423,3 +423,41 @@ describe("StockTakeItemCard — identical records of one product", () => {
     expect(save()).toBeEnabled();
   });
 });
+
+describe("StockTakeItemCard — a line with a difference and a note", () => {
+  it("says which of its two note boxes is the line's", () => {
+    render(
+      <StockTakeItemCard
+        itemId="1"
+        item={undefined}
+        stockTakeItem={row({ item_name: "Flour" })}
+        counted="2"
+        savedCount={2}
+        discrepancy="missing"
+        isSaved={true}
+        isUnsaved={false}
+        isUpdatePending={false}
+        isInProgress={true}
+        blindMode={false}
+        note="Torn bag"
+        awaitingRecount={false}
+        counts={[]}
+        onRequestRecount={() => {}}
+        reasonCode=""
+        reasonNote=""
+        showReasonErrors={false}
+        onReasonChange={() => {}}
+        onNoteChange={() => {}}
+        onQuantityChange={() => {}}
+        onQuantityStep={() => {}}
+        onSave={() => {}}
+      />,
+    );
+
+    expect(
+      screen.getByRole("textbox", { name: "Line note: Flour" }),
+    ).toHaveValue("Torn bag");
+    expect(screen.getByText("Line note")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Note" })).toHaveValue("");
+  });
+});

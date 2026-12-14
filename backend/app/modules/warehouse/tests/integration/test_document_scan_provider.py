@@ -112,6 +112,19 @@ class TestDocumentScanProvider:
         # An in-progress document opens straight into continuation.
         assert result.document_mode == 'continue'
 
+    async def test_handle_reads_a_number_typed_in_lower_case(
+        self, real_async_db_session: AsyncSession
+    ) -> None:
+        db = real_async_db_session
+        org = await _make_org(db, 'Typed Scan Org', ['core', 'items', 'warehouse'])
+        user = await _make_user(db, org)
+        doc = await _make_document(db, org, user)
+
+        result = await DocumentScanProvider().handle(doc.number.lower(), _ctx(user), db)
+
+        assert result is not None
+        assert result.label_code == 'IN/2026/001'
+
     async def test_handle_completed_document_returns_preview(
         self, real_async_db_session: AsyncSession
     ) -> None:

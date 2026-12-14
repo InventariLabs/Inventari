@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/Badge";
 import { useDocumentCurrency } from "@/hooks/useDocumentCurrency";
 import {
   documentHasExecution,
+  documentShowsLineStatus,
   getDocumentLineStatus,
   getDocumentLineStatusVariant,
   isRaisedTypedCount,
@@ -151,7 +152,7 @@ function LineCard({
             {line.name ?? "—"}
           </span>
         </div>
-        {!isCorrection && (
+        {documentShowsLineStatus(document) && (
           <Badge
             variant={getDocumentLineStatusVariant(lineStatus)}
             className="shrink-0"

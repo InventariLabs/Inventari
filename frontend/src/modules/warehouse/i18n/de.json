@@ -155,7 +155,8 @@
       "status": "Status",
       "partner": "Partner",
       "createdAt": "Erstellt am",
-      "total": "Gesamt"
+      "total": "Gesamt",
+      "currency": "Währung"
     },
     "deleteSuccess_one": "1 Entwurf gelöscht",
     "deleteSuccess_other": "{{count}} Entwürfe gelöscht",
@@ -681,6 +682,8 @@
     "taxHandlingSimplex": "Einheitlicher Satz für gesamtes Dokument",
     "taxHandlingPerLine": "Steuersatz pro Position",
     "defaultTaxRate": "Standard-Steuersatz (%)",
+    "defaultTaxRateEmpty": "Bleibt das Feld leer, gilt auf Belegen {{rate}} %.",
+    "organizationCurrency": "Währung der Organisation ({{currency}})",
     "requirePartnerTaxId": "Partner-Steuer-ID erforderlich",
     "requireUnitPrice": "Einzelpreis auf jeder Position erforderlich",
     "partnerRequirements": "Partneranforderungen",

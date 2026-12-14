@@ -408,7 +408,8 @@ def build_pdf_context(
     )
     is_external = is_external_in or is_external_out
     is_internal = is_internal_in or is_internal_out or is_transfer
-    show_line_status = not is_correction
+    # Nothing was done on a cancelled document, whatever a session had counted.
+    show_line_status = not is_correction and document.status != 'CANCELLED'
     show_payment = is_external
 
     doc_variant = _document_variant(doc_type)
