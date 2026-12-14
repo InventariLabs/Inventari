@@ -50722,6 +50722,119 @@
         "type": "object",
         "title": "AskForApproval"
       },
+      "Asked": {
+        "properties": {
+          "wanted_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wanted Date"
+          },
+          "customer_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Reference"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "total_gross": {
+            "type": "string",
+            "title": "Total Gross"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/AskedLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "wanted_date",
+          "customer_reference",
+          "note",
+          "total_gross",
+          "lines"
+        ],
+        "title": "Asked",
+        "description": "What the customer sent, kept beside what the seller confirms."
+      },
+      "AskedLine": {
+        "properties": {
+          "line_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Line Id"
+          },
+          "product_template_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Template Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "price_from_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price From Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line_id",
+          "product_template_id",
+          "name",
+          "quantity",
+          "unit"
+        ],
+        "title": "AskedLine",
+        "description": "One line as the customer sent it."
+      },
       "AssetFilter": {
         "properties": {
           "search": {
@@ -65689,6 +65802,48 @@
         ],
         "title": "HeldPlace"
       },
+      "HistoryEntry": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "receipt_mailed",
+              "team_notified"
+            ],
+            "title": "Kind"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Names"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "kind"
+        ],
+        "title": "HistoryEntry",
+        "description": "What the submitting module did about an order, for its history."
+      },
       "HomeShelfOffer": {
         "properties": {
           "kind": {
@@ -77013,6 +77168,44 @@
               }
             ],
             "title": "Ended At"
+          },
+          "ended_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended By Name"
+          },
+          "asked": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Asked"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryEntry"
+            },
+            "type": "array",
+            "title": "History"
+          },
+          "same_as": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SameOrder"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "last_shipped_on": {
             "anyOf": [
@@ -98834,6 +99027,32 @@
         "title": "SalesReturnRequest",
         "description": "Goods the customer sends back, by order line."
       },
+      "SameOrder": {
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_id",
+          "number",
+          "created_at"
+        ],
+        "title": "SameOrder",
+        "description": "An earlier order of the same customer asking for the same on the same day."
+      },
       "SavingsOpportunity": {
         "properties": {
           "product_name": {
@@ -100833,6 +101052,10 @@
           "owed_orders": {
             "type": "integer",
             "title": "Owed Orders"
+          },
+          "to_confirm": {
+            "type": "integer",
+            "title": "To Confirm"
           }
         },
         "type": "object",
@@ -100842,7 +101065,8 @@
           "waiting_for_goods",
           "goods_arrived",
           "owed_now",
-          "owed_orders"
+          "owed_orders",
+          "to_confirm"
         ],
         "title": "StartCounts"
       },
@@ -101022,6 +101246,48 @@
             },
             "type": "array",
             "title": "Promises"
+          },
+          "line_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Count"
+          },
+          "received_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received At"
+          },
+          "wanted_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wanted Date"
+          },
+          "short_lines": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Short Lines"
           }
         },
         "type": "object",

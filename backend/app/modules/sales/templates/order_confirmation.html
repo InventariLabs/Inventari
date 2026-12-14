@@ -63,6 +63,8 @@
   <tr><td>{{ labels.total_vat }}</td><td class="right">{{ totals.tax }} {{ currency }}</td></tr>
   <tr class="grand"><td>{{ labels.total_gross }}</td><td class="right">{{ totals.gross }} {{ currency }}</td></tr>
 </table>
+{% if changes %}<div class="note"><strong>{{ labels.changed }}</strong><br>
+{% for change in changes %}{{ change.label }}: <s>{{ change.before }}</s> → <strong>{{ change.after }}</strong><br>{% endfor %}</div>{% endif %}
 {% if order.note %}<div class="note"><strong>{{ labels.note }}</strong><br>{{ order.note }}</div>{% endif %}
 </body>
 </html>

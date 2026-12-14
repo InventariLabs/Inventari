@@ -1,0 +1,474 @@
+"""An order from the customer's side: what they may order, send and read back.
+
+Everything here answers for one customer of one organization and returns shapes made
+for that customer to read. Prices come from the same book and the same line builder as
+any order's, so a basket, the order made of it and its confirmation agree to the cent.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from datetime import UTC, date, datetime
+from decimal import Decimal
+from types import SimpleNamespace
+from uuid import UUID
+
+from sqlalchemy import or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.db_utils import acquire_advisory_lock
+from app.core.module_sdk import EntityNotFoundError, ServiceRejectionError
+from app.core.public_api import core_api
+from app.modules.warehouse.warehouse_api import warehouse_api
+
+from ._orders import build_line, create_order, load_order
+from ._pricing import (
+    PriceBook,
+    ResolvedPrice,
+    customer_currency,
+    discounted_unit_price,
+    price_book,
+)
+from ._reserve import dispatch_place
+from ._state import line_totals, order_money, shipping_state
+from .models import SalesOrder
+from .schemas import (
+    Asked,
+    AskedLine,
+    Basket,
+    BasketLine,
+    CustomerLastLine,
+    CustomerOffer,
+    CustomerOrder,
+    CustomerOrderLine,
+    CustomerOrderState,
+    HistoryEntry,
+    HistoryKind,
+    OfferBreak,
+    OfferProduct,
+    OrderCreate,
+    OrderLineInput,
+    SameOrder,
+)
+
+ZERO = Decimal('0')
+ONE = Decimal('1')
+#: How many earlier orders are compared when looking for the same order sent twice.
+_SAME_ORDER_READ = 20
+
+
+async def _require_partner(db: AsyncSession, org_id: UUID, partner_id: UUID) -> None:
+    if await core_api.partners.get_async(db, org_id, partner_id) is None:
+        raise EntityNotFoundError('partner')
+
+
+def _ordered(lines: Sequence[OrderLineInput]) -> list[OrderLineInput]:
+    """A customer names a product and a quantity, never a price, a name or a rate."""
+
+    if not lines:
+        raise ServiceRejectionError('sales_lines_required')
+    ordered = []
+    for line in lines:
+        if line.product_template_id is None:
+            raise ServiceRejectionError('sales_stock_line_needs_product')
+        ordered.append(
+            OrderLineInput(
+                product_template_id=line.product_template_id, quantity=line.quantity
+            )
+        )
+    return ordered
+
+
+async def _free_stock(
+    db: AsyncSession, org_id: UUID, product_ids: list[UUID]
+) -> dict[UUID, Decimal]:
+    """Own stock no document holds, on the shelf a confirmation reserves from."""
+
+    place = await dispatch_place(db, org_id, None)
+    if place is None or not product_ids:
+        return {}
+    free: dict[UUID, Decimal] = {}
+    for quant in await core_api.stock.list_quants_async(
+        db,
+        org_id,
+        product_template_ids=product_ids,
+        storage_location_ids=[place],
+        drawable_only=True,
+    ):
+        if quant.owner_id is None:
+            product = quant.product_template_id
+            free[product] = free.get(product, ZERO) + quant.available_quantity
+    return free
+
+
+def _tiers(
+    book: PriceBook, product_id: UUID
+) -> tuple[Decimal, ResolvedPrice, list[tuple[Decimal, Decimal]]] | None:
+    """The quantity the price starts at, that price and the breaks above it."""
+
+    rows = book.price_list.rows if book.price_list is not None else []
+    steps = sorted(
+        {row.min_quantity for row in rows if row.product_template_id == product_id}
+    )
+    start = ONE
+    first = book.resolve(product_id, start)
+    if first is None and steps:
+        start = steps[0]
+        first = book.resolve(product_id, start)
+    if first is None:
+        return None
+    breaks: list[tuple[Decimal, Decimal]] = []
+    last = first.price
+    for step in steps:
+        resolved = book.resolve(product_id, step) if step > start else None
+        if resolved is not None and resolved.price != last:
+            breaks.append((step, resolved.price))
+            last = resolved.price
+    return start, first, breaks
+
+
+def _cents(price: Decimal) -> Decimal:
+    """The price a line of the order carries."""
+
+    return discounted_unit_price(price, ZERO)
+
+
+async def customer_offer(
+    db: AsyncSession, org_id: UUID, partner_id: UUID
+) -> CustomerOffer:
+    """Every product with a price for this customer, and what of it is free."""
+
+    await _require_partner(db, org_id, partner_id)
+    currency = await customer_currency(db, org_id, partner_id)
+    book = await price_book(db, org_id, partner_id=partner_id, currency=currency)
+    ids = list(book.products())
+    products = await core_api.product_templates.get_many_async(db, org_id, ids)
+    priced = {pid: tiers for pid in products if (tiers := _tiers(book, pid))}
+    units = await core_api.product_templates.names_and_units_async(
+        db, org_id, list(priced)
+    )
+    free = await _free_stock(db, org_id, list(priced))
+    probes = [SimpleNamespace(product_template_id=p, tax_rate=None) for p in priced]
+    await warehouse_api.fill_line_tax_rates_async(db, org_id, probes)
+    rates = {probe.product_template_id: probe.tax_rate for probe in probes}
+
+    offer = [
+        OfferProduct(
+            product_template_id=pid,
+            name=products[pid].name,
+            uom_id=products[pid].uom_id,
+            unit=units.get(pid, ('', None))[1],
+            net_price=_cents(first.price),
+            min_quantity=start if start > ONE else None,
+            breaks=[
+                OfferBreak(min_quantity=step, net_price=_cents(price))
+                for step, price in breaks
+            ],
+            tax_rate=rates.get(pid),
+            free_quantity=max(free.get(pid, ZERO), ZERO),
+        )
+        for pid, (start, first, breaks) in priced.items()
+    ]
+    offer.sort(key=lambda product: (product.name.casefold(), product.name))
+    return CustomerOffer(currency=currency, products=offer)
+
+
+async def price_basket(
+    db: AsyncSession, org_id: UUID, partner_id: UUID, lines: Sequence[OrderLineInput]
+) -> Basket:
+    """The lines priced by the order's own line builder; nothing is written."""
+
+    await _require_partner(db, org_id, partner_id)
+    currency = await customer_currency(db, org_id, partner_id)
+    # Never added to the session: it only says whose prices, in which currency.
+    draft = SalesOrder(organization_id=org_id, partner_id=partner_id, currency=currency)
+    built = [
+        await build_line(db, org_id, draft, line, number)
+        for number, line in enumerate(_ordered(lines), start=1)
+    ]
+    net, tax, gross = line_totals(built)
+    return Basket(
+        currency=currency,
+        lines=[
+            BasketLine(
+                product_template_id=line.product_template_id,
+                name=line.name,
+                quantity=line.quantity,
+                unit_price=line.unit_price,
+                tax_rate=line.tax_rate,
+                net=line.line_net,
+                tax=line.line_tax,
+                gross=line.line_gross,
+            )
+            for line in built
+        ],
+        total_net=net,
+        total_tax=tax,
+        total_gross=gross,
+    )
+
+
+async def submit_order(
+    db: AsyncSession,
+    org_id: UUID,
+    *,
+    partner_id: UUID,
+    lines: Sequence[OrderLineInput],
+    origin: str,
+    wanted_date: date | None,
+    customer_reference: str | None,
+    note: str | None,
+    key: str | None,
+) -> SalesOrder:
+    """Write the customer's waiting order, once per key, with what was asked."""
+
+    if key is not None:
+        # A second send of the same key waits for the first and finds its order.
+        await acquire_advisory_lock(db, f'sales-submit:{org_id}:{partner_id}:{key}')
+        written = await db.scalar(
+            select(SalesOrder).where(
+                SalesOrder.organization_id == org_id,
+                SalesOrder.partner_id == partner_id,
+                SalesOrder.submit_key == key,
+            )
+        )
+        if written is not None:
+            return written
+    ordered = _ordered(lines)
+    currency = await customer_currency(db, org_id, partner_id)
+    org = await core_api.organizations.get_async(db, org_id)
+    order = await create_order(
+        db,
+        org_id,
+        None,
+        OrderCreate(
+            partner_id=partner_id,
+            lines=ordered,
+            promised_date=wanted_date,
+            customer_reference=customer_reference,
+            note=note,
+            currency=None if org and currency == org.currency else currency,
+        ),
+        origin=origin,
+        awaiting=True,
+    )
+    order.submit_key = key
+    order.asked = (await _asked_of(db, org_id, order)).model_dump(mode='json')
+    await db.flush()
+    return order
+
+
+async def _asked_of(db: AsyncSession, org_id: UUID, order: SalesOrder) -> Asked:
+    # Every line of a submitted order names a product (``_ordered``).
+    sent = [
+        (line, line.product_template_id)
+        for line in order.lines
+        if line.product_template_id is not None
+    ]
+    units = await core_api.product_templates.names_and_units_async(
+        db, org_id, [product_id for _, product_id in sent]
+    )
+    book = await price_book(
+        db, org_id, partner_id=order.partner_id, currency=order.currency
+    )
+    lines = []
+    for line, product_id in sent:
+        resolved = book.resolve(product_id, line.quantity)
+        start = resolved.from_quantity if resolved else None
+        lines.append(
+            AskedLine(
+                line_id=line.id,
+                product_template_id=product_id,
+                name=line.name,
+                quantity=line.quantity,
+                unit=units.get(product_id, ('', None))[1],
+                price_from_quantity=start if start and start > ONE else None,
+            )
+        )
+    return Asked(
+        wanted_date=order.promised_date,
+        customer_reference=order.customer_reference,
+        note=order.note,
+        total_gross=line_totals(order.lines)[2],
+        lines=lines,
+    )
+
+
+def asked_of(order: SalesOrder) -> Asked | None:
+    return Asked.model_validate(order.asked) if order.asked else None
+
+
+async def same_as(
+    db: AsyncSession, org_id: UUID, order: SalesOrder
+) -> SameOrder | None:
+    """An earlier order of this customer that asks for the same, on the same day."""
+
+    asked = asked_of(order)
+    if asked is None or order.status != 'AWAITING':
+        return None
+
+    def what(sent: Asked) -> tuple[object, list[tuple[UUID, Decimal]]]:
+        return sent.wanted_date, sorted(
+            (line.product_template_id, line.quantity) for line in sent.lines
+        )
+
+    earlier = await db.scalars(
+        select(SalesOrder)
+        .where(
+            SalesOrder.organization_id == org_id,
+            SalesOrder.partner_id == order.partner_id,
+            SalesOrder.status.in_(['AWAITING', 'CONFIRMED']),
+            SalesOrder.asked.is_not(None),
+            SalesOrder.created_at < order.created_at,
+        )
+        .order_by(SalesOrder.created_at.desc())
+        .limit(_SAME_ORDER_READ)
+    )
+    for other in earlier:
+        sent = asked_of(other)
+        if sent is not None and what(sent) == what(asked):
+            return SameOrder(
+                order_id=other.id, number=other.number, created_at=other.created_at
+            )
+    return None
+
+
+def customer_state(order: SalesOrder, today: date) -> CustomerOrderState:
+    if order.status == 'AWAITING':
+        return 'waiting'
+    if order.status == 'CANCELLED':
+        if order.ended_by == 'customer':
+            return 'withdrawn'
+        return 'refused' if order.confirmed_at is None else 'cancelled'
+    state = shipping_state(order, today)
+    if state == 'closed_remainder':
+        return 'closed'
+    if state == 'shipped':
+        return 'shipped'
+    return 'partly_shipped' if state == 'partly_shipped' else 'confirmed'
+
+
+def _customer_lines(order: SalesOrder, asked: Asked | None) -> list[CustomerOrderLine]:
+    sent = {line.line_id: line for line in asked.lines} if asked else {}
+    lines = []
+    for line in order.lines:
+        was = sent.pop(line.id, None)
+        lines.append(
+            CustomerOrderLine(
+                product_template_id=line.product_template_id,
+                name=line.name,
+                quantity=line.quantity,
+                asked_quantity=was.quantity if was else None,
+                unit_price=line.unit_price,
+                line_gross=line.line_gross,
+            )
+        )
+    lines += [
+        CustomerOrderLine(
+            product_template_id=was.product_template_id,
+            name=was.name,
+            quantity=ZERO,
+            asked_quantity=was.quantity,
+            unit_price=None,
+            line_gross=None,
+        )
+        for was in sent.values()
+    ]
+    return lines
+
+
+def _customer_order(order: SalesOrder, today: date) -> CustomerOrder:
+    asked = asked_of(order)
+    state = customer_state(order, today)
+    # A reason is written for the customer only where the customer sent the order.
+    told = asked is not None and state in ('refused', 'withdrawn')
+    return CustomerOrder(
+        id=order.id,
+        number=order.number,
+        state=state,
+        sent_at=order.created_at,
+        currency=order.currency,
+        total_gross=order_money(order).total_gross,
+        asked_total_gross=asked.total_gross if asked else None,
+        wanted_date=asked.wanted_date if asked else None,
+        promised_date=order.promised_date,
+        customer_reference=order.customer_reference,
+        note=asked.note if asked else None,
+        reason=order.ended_reason if told else None,
+        lines=_customer_lines(order, asked),
+    )
+
+
+async def partner_orders(
+    db: AsyncSession, org_id: UUID, partner_id: UUID, *, limit: int
+) -> list[CustomerOrder]:
+    """The customer's orders, newest first; no offer, and none dropped as an offer."""
+
+    orders = await db.scalars(
+        select(SalesOrder)
+        .where(
+            SalesOrder.organization_id == org_id,
+            SalesOrder.partner_id == partner_id,
+            SalesOrder.status != 'OFFER',
+            or_(
+                SalesOrder.status != 'CANCELLED',
+                SalesOrder.confirmed_at.is_not(None),
+                SalesOrder.asked.is_not(None),
+            ),
+        )
+        .order_by(SalesOrder.created_at.desc())
+        .limit(limit)
+    )
+    today = await core_api.organizations.today_async(db, org_id)
+    return [_customer_order(order, today) for order in orders]
+
+
+async def last_confirmed_lines(
+    db: AsyncSession, org_id: UUID, partner_id: UUID
+) -> list[CustomerLastLine]:
+    """The goods of the customer's latest confirmed order that still stands."""
+
+    order = await db.scalar(
+        select(SalesOrder)
+        .where(
+            SalesOrder.organization_id == org_id,
+            SalesOrder.partner_id == partner_id,
+            SalesOrder.status.in_(['CONFIRMED', 'CLOSED']),
+        )
+        .order_by(SalesOrder.confirmed_at.desc())
+        .limit(1)
+    )
+    if order is None:
+        return []
+    return [
+        CustomerLastLine(
+            product_template_id=line.product_template_id,
+            name=line.name,
+            quantity=line.quantity,
+        )
+        for line in order.lines
+        if line.is_stock and line.product_template_id is not None
+    ]
+
+
+async def add_history(
+    db: AsyncSession,
+    org_id: UUID,
+    order_id: UUID,
+    *,
+    kind: HistoryKind,
+    email: str | None,
+    names: Sequence[str],
+) -> None:
+    """Append to the order's history, under the order's lock.
+
+    The order's version stays: what is told about an order does not make the
+    seller's open copy of it stale.
+    """
+
+    order = await load_order(db, org_id, order_id, for_update=True)
+    entry = HistoryEntry(
+        at=datetime.now(UTC), kind=kind, email=email, names=list(names)
+    )
+    order.history = [*(order.history or []), entry.model_dump(mode='json')]
+    await db.flush()

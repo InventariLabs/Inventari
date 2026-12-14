@@ -140,15 +140,21 @@ async def _settle_currency(
     org_id: UUID,
     currency: str | None,
     rate: Decimal | None,
+    *,
+    required: bool = True,
 ) -> tuple[str | None, Decimal | None]:
-    """Another currency than the organization's brings a typed rate, pre-filled."""
+    """Another currency than the organization's brings a typed rate, pre-filled.
+
+    A customer's own order is not ``required`` to bring one: the seller gives it
+    before confirming.
+    """
 
     org = await core_api.organizations.get_async(db, org_id)
     own = org.currency if org else None
     if currency is None or currency == own:
         return currency, None
     rate = rate or await last_rate(db, org_id, currency)
-    if rate is None:
+    if rate is None and required:
         raise ServiceRejectionError('sales_currency_rate_required', currency=currency)
     return currency, rate
 
@@ -239,7 +245,7 @@ async def create_order(
         raise EntityNotFoundError('partner')
     terms = await customer_terms(db, org_id, data.partner_id)
     currency, rate = await _settle_currency(
-        db, org_id, data.currency, data.exchange_rate
+        db, org_id, data.currency, data.exchange_rate, required=not awaiting
     )
     today = await core_api.organizations.today_async(db, org_id)
 

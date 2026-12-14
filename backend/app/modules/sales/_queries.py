@@ -15,6 +15,7 @@ from app.core.cursor import KeysetCursor
 from app.core.keyset import read_page_after
 from app.core.public_api import core_api
 
+from ._customer import asked_of
 from ._invoice import failed_records
 from ._reserve import available_for, dispatch_location, read_documents
 from ._state import (
@@ -279,17 +280,68 @@ async def invoice_failures(db: AsyncSession, org_id: UUID) -> list[Work]:
     ]
 
 
+async def customer_orders_to_confirm(
+    db: AsyncSession, org_id: UUID
+) -> list[SalesOrder]:
+    """The orders customers sent that wait, urgent ones and then the longest first."""
+
+    orders = await db.scalars(
+        select(SalesOrder)
+        .where(
+            SalesOrder.organization_id == org_id,
+            SalesOrder.status == 'AWAITING',
+            SalesOrder.asked.is_not(None),
+        )
+        .order_by(SalesOrder.urgent.desc(), SalesOrder.created_at)
+        .limit(OPEN_ORDERS_READ)
+    )
+    return list(orders.all())
+
+
+async def _to_confirm(
+    db: AsyncSession, org_id: UUID, order: SalesOrder, partner_name: str | None
+) -> StartTodo:
+    place = await dispatch_location(db, org_id, order)
+    short = [
+        line.name
+        for line in stock_lines(order)
+        if await available_for(db, org_id, order, line, place) < line.quantity
+    ]
+    asked = asked_of(order)
+    return StartTodo(
+        order_id=order.id,
+        number=order.number,
+        partner_name=partner_name,
+        kind='confirm',
+        promised_date=order.promised_date,
+        urgent=order.urgent,
+        line_count=len(order.lines),
+        received_at=order.created_at,
+        wanted_date=asked.wanted_date if asked else None,
+        short_lines=short,
+    )
+
+
 async def start(db: AsyncSession, org_id: UUID) -> StartOut:
     today = await core_api.organizations.today_async(db, org_id)
     work = await open_work(db, org_id, today)
     failures = await invoice_failures(db, org_id)
+    incoming = await customer_orders_to_confirm(db, org_id)
     names = await partner_names(
-        db, org_id, {w.order.partner_id for w in [*failures, *work]}
+        db,
+        org_id,
+        {o.partner_id for o in [*incoming, *(w.order for w in [*failures, *work])]},
     )
     org = await core_api.organizations.get_async(db, org_id)
     own_currency = org.currency if org else None
 
     todo = [
+        await _to_confirm(
+            db, org_id, o, names.get(o.partner_id) if o.partner_id else None
+        )
+        for o in incoming
+    ]
+    todo += [
         StartTodo(
             order_id=w.order.id,
             number=w.order.number,
@@ -355,6 +407,7 @@ async def start(db: AsyncSession, org_id: UUID) -> StartOut:
             goods_arrived=sum(1 for w in work if w.kind == 'arrived'),
             owed_now=owed_total,
             owed_orders=len(owed_rows),
+            to_confirm=len(incoming),
         ),
         todo=todo,
         owed=owed_rows,
