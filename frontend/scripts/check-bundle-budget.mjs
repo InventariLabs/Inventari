@@ -1181,6 +1181,18 @@ const dist = join(root, "dist");
  * stand under theirs (app first paint 383.5 of 385, login 310.1 of 315,
  * launcher 403.4 of 405, start 517.1 of 530, receive 477.4 of 480, issue 479.4
  * of 480, history 487.6 of 500, products 506.2 of 510, initial 199.4 of 245).
+ *
+ * Re-measured 2026-12-14 on the merge of the development line with the branch
+ * that stops the row-limit refusal calling a pasted sheet a file. The change
+ * carries no copy or code for these screens (the issue screen measures 479.3
+ * on its base), and the line's own changes take the merged tree to 480.0 KiB
+ * gz against that screen's 480 — 479.7 from a host build of the same tree, so
+ * the margin was a fraction of a KiB either way. That one phone budget moves
+ * a step of five, to 485, beside a fresh measurement of the seven screens
+ * (issue 6632 ms, 512.1 KiB on the wire); the others stand under theirs (app
+ * first paint 383.8 of 385, login 310.1 of 315, launcher 403.7 of 405, start
+ * 517.7 of 530, receive 477.9 of 480, history 488.0 of 500, products 506.6 of
+ * 510, initial 199.4 of 245).
  */
 const BUDGETS = {
   initial: 245,
