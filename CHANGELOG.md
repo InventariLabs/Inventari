@@ -116,6 +116,11 @@ says what the release does rather than what changed since them.
   currency changed keeps its prices in the currency they were written in
   instead of relabelling them with the new one, and saving the lines of such
   a draft does the same; a new document still takes the current currency.
+- Warehouse: an approval limit weighs a document only in the money the limit
+  is written in. A receipt priced in another currency used to pass the limit
+  on its bare number — 200 EUR under a 500 PLN limit — without an approval,
+  so nobody decided that spend; it now waits for approval, as a purchase
+  order in another currency already does.
 - Recipes: a price typed on an ingredient keeps the currency it was typed in,
   so after the organization changes currency the ingredient and the recipe's
   cost stay in the old one instead of relabelling the amount; restating a saved

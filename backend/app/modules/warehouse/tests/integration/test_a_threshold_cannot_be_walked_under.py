@@ -22,6 +22,7 @@ from typing import Any, cast
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
 from app.models.organization import Organization
 from app.models.partner import Partner
@@ -130,6 +131,67 @@ class TestAValueNobodyStatedIsNotBelowTheThreshold:
             location_id=doc_target_location.id,
             template_id=doc_template.id,
             unit_price='0.00',
+        )
+        confirm = client.patch(
+            f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=doc_auth_headers
+        )
+        assert confirm.status_code == status.HTTP_200_OK, confirm.text
+        assert confirm.json()['status'] == 'CONFIRMED', confirm.json()
+
+
+@pytest.mark.integration
+class TestALimitInOneCurrencyDoesNotWeighAnother:
+    """A document priced in another currency than the limit goes to approval."""
+
+    def test_a_receipt_in_another_currency_is_held(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_org: Organization,
+        db_session: Session,
+        doc_partner: Partner,
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        doc_approval_workflow: ApprovalWorkflow,
+    ) -> None:
+        """100 USD is not under a 500 PLN limit, and nothing converts one to the other."""
+        _set_threshold(client, doc_auth_headers, '500.00')
+        doc_id = _receipt(
+            client,
+            doc_auth_headers,
+            partner_id=doc_partner.id,
+            location_id=doc_target_location.id,
+            template_id=doc_template.id,
+            unit_price='10.00',
+        )
+
+        # The draft keeps the dollars it was written in; the limit is in zloty.
+        doc_org.currency = 'PLN'
+        db_session.commit()
+
+        confirm = client.patch(
+            f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=doc_auth_headers
+        )
+        assert confirm.status_code == status.HTTP_200_OK, confirm.text
+        assert confirm.json()['status'] == 'PENDING_APPROVAL', confirm.json()
+
+    def test_a_receipt_in_the_limits_currency_is_weighed_as_before(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_partner: Partner,
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+    ) -> None:
+        """The control: 100 USD is under a 500 USD limit, so it confirms."""
+        _set_threshold(client, doc_auth_headers, '500.00')
+        doc_id = _receipt(
+            client,
+            doc_auth_headers,
+            partner_id=doc_partner.id,
+            location_id=doc_target_location.id,
+            template_id=doc_template.id,
+            unit_price='10.00',
         )
         confirm = client.patch(
             f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=doc_auth_headers

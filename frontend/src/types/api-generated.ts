@@ -35198,7 +35198,7 @@ export interface components {
          *     whatever is worth more than ``amount`` (in ``currency``) and, with
          *     ``unpriced_included``, whatever has no value to compare;
          *     ``foreign_currency`` holds anything priced in another currency than the
-         *     organization's, which no threshold can be compared with.
+         *     one the limit is written in, which no threshold can be compared with.
          */
         "WorkflowScopeCondition-Input": {
             /**
@@ -35223,7 +35223,7 @@ export interface components {
          *     whatever is worth more than ``amount`` (in ``currency``) and, with
          *     ``unpriced_included``, whatever has no value to compare;
          *     ``foreign_currency`` holds anything priced in another currency than the
-         *     organization's, which no threshold can be compared with.
+         *     one the limit is written in, which no threshold can be compared with.
          */
         "WorkflowScopeCondition-Output": {
             /**
