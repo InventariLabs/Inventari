@@ -67,6 +67,8 @@ class TestACustomerGetsNoGoodsThatExpireTooSoon:
         priced: dict[str, Any],
     ) -> None:
         syrup.shelf_life_days = 100
+        # Soonest expiry first, so a draw that ignores the customer takes `soon`.
+        syrup.removal_strategy = 'FEFO'
         db_session.commit()
         soon = _record(
             async_engine_fixture, db_session, sales_org, syrup, shelf, days_left=20

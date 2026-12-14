@@ -21,7 +21,7 @@ from app.models.user import User
 from app.modules.warehouse.tests.integration._documents import complete_document
 from tests.integration._shelf import put_on_shelf, run_in_async_session, shelf_keeper
 
-from ._scene import API, order_of, read, ship, stock_line
+from ._scene import API, DOCUMENTS, order_of, read, ship, stock_line
 
 pytestmark = pytest.mark.integration
 
@@ -126,3 +126,28 @@ class TestGoodsSentBackComeOffTheOrderAndTheMonth:
 
         assert refused.status_code == 400, refused.text
         assert 'Raspberry syrup' in refused.json()['detail']['message']
+
+    def test_a_return_recorded_in_the_warehouse_reaches_the_order(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        customer: Partner,
+        syrup: ProductTemplate,
+        trading: dict[str, Any],
+    ) -> None:
+        order = order_of(client, headers, customer, [stock_line(syrup, '10')])
+        ship(client, headers, order)
+        [dispatch] = read(client, headers, order['id'])['documents']
+
+        returned = client.post(
+            f'{DOCUMENTS}/{dispatch["document_id"]}/return',
+            headers=headers,
+            json={
+                'reason_code': 'WRONG_ITEM',
+                'lines': [{'original_line_number': 1, 'return_quantity': '4'}],
+            },
+        )
+
+        assert returned.status_code == 201, returned.text
+        documents = read(client, headers, order['id'])['documents']
+        assert returned.json()['id'] in [d['document_id'] for d in documents]
