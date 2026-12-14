@@ -478,11 +478,11 @@ and the static assets the frontend serves.
 | Package | Version | Licence | Note |
 |---|---|---|---|
 | `postgres:17-alpine` | 17 | PostgreSQL | PostgreSQL Licence — permissive, BSD-style |
-| `valkey/valkey:9.1.3-alpine` | 9.1.3 | BSD-3-Clause | the fork that stayed open source after Redis moved to RSALv2/SSPL |
+| `valkey/valkey:9.1.5-alpine` | 9.1.5 | BSD-3-Clause | the fork that stayed open source after Redis moved to RSALv2/SSPL |
 | `caddy:2-alpine` | 2 | Apache-2.0 |  |
 | `edoburu/pgbouncer:v1.26.1-p0` | 1.26.1 | ISC | PgBouncer is ISC; the image wrapper is MIT |
 | `rclone/rclone` | 1.76.0 | MIT | offsite copy of the encrypted backups, opt-in `offsite` profile |
-| `axllent/mailpit:v1.33.1` | 1.33.1 | MIT | the demo stack's catch-all mail server, so a demo visitor can read what would have gone out; opt-in `demo` profile, never part of a production deployment |
+| `axllent/mailpit:v1.34.0` | 1.34.0 | MIT | the demo stack's catch-all mail server, so a demo visitor can read what would have gone out; opt-in `demo` profile, never part of a production deployment |
 | `mailhog/mailhog:latest` | latest | MIT | development only — never part of a production deployment |
 | `grafana/k6:latest` | latest | AGPL-3.0 | load-testing tool run on its own; not distributed with the product and nothing links against it |
 | `grafana/grafana:latest` | latest | AGPL-3.0 | load-test dashboards only; same reasoning as k6 |

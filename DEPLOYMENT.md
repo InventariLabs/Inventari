@@ -1637,7 +1637,7 @@ mappings seen in `docker-compose.yml` are dev-only conveniences.
 
 ## Cache and token store: Valkey, not Redis
 
-The `redis` and `redis-critical` services run **`valkey/valkey:9.1.3-alpine`**
+The `redis` and `redis-critical` services run **`valkey/valkey:9.1.5-alpine`**
 (BSD-3-Clause, Linux Foundation). Redis 7.4 moved to RSALv2/SSPLv1, which are
 not open-source licences — Valkey is the fork that stayed permissive, and
 it speaks the same protocol, so `REDIS_URL`, `REDIS_CRITICAL_URL` and every
