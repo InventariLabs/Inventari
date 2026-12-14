@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DocumentMetadataGrid } from "./DocumentMetadataGrid";
 import type { WarehouseDocument } from "../types";
+import { documentLine } from "@/test/factories/documents";
 
 const modules = vi.hoisted(() => ({ enabled: [] as string[] }));
 vi.mock("@/contexts/ModulesContext", async (importOriginal) => ({
@@ -238,5 +239,39 @@ describe("DocumentMetadataGrid place", () => {
     renderGrid(receipt({ type, target_location_name: "Main store" }));
 
     expect(screen.getByText(label)).toBeInTheDocument();
+  });
+});
+
+describe("DocumentMetadataGrid places", () => {
+  const landed = (id: string, name: string) =>
+    documentLine({ executed_location_id: id, executed_location_name: name });
+  const asked = { target_location_id: "b", target_location_name: "Rack B" };
+
+  it("names where a receipt's goods landed, not the shelf it asked for", () => {
+    renderGrid(receipt({ ...asked, lines: [landed("a", "Rack A")] }));
+
+    expect(screen.getByText("Rack A")).toBeInTheDocument();
+    expect(screen.queryByText("Rack B")).not.toBeInTheDocument();
+  });
+
+  it("names every shelf a receipt's lines landed on, each once", () => {
+    renderGrid(
+      receipt({
+        ...asked,
+        lines: [
+          landed("a", "Rack A"),
+          landed("b", "Rack B"),
+          landed("a", "Rack A"),
+        ],
+      }),
+    );
+
+    expect(screen.getByText("Rack A, Rack B")).toBeInTheDocument();
+  });
+
+  it("keeps the asked shelf while nothing has landed", () => {
+    renderGrid(receipt({ ...asked, status: "DRAFT", lines: [] }));
+
+    expect(screen.getByText("Rack B")).toBeInTheDocument();
   });
 });

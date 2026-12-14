@@ -1154,7 +1154,7 @@ describe("StockTakeCountingPage — filter, notes and a product that was not lis
     const user = userEvent.setup();
     await renderPage();
 
-    await user.click(screen.getByRole("button", { name: "Add new item" }));
+    await user.click(screen.getByRole("button", { name: "Add new product" }));
     await user.type(screen.getByRole("textbox", { name: "Name" }), "Jam");
     await user.type(
       screen.getByRole("textbox", { name: "Barcode" }),

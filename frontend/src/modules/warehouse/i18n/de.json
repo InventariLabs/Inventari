@@ -195,6 +195,7 @@
     "cancel": "Abbrechen",
     "cancelDocument": "Beleg stornieren",
     "cancelNeedsManager": "Das Stornieren eines bestätigten Belegs gibt den reservierten Bestand frei — wenden Sie sich an jemanden mit Belegverwaltung.",
+    "cancelNeedsManagerNothingHeld": "Einen bestätigten Beleg kann nur stornieren, wer Belege verwaltet — wenden Sie sich an jemanden mit Belegverwaltung.",
     "deleteNeedsManager": "Diesen Entwurf kann nur die Person, die ihn geschrieben hat, oder jemand mit Dokumentenverwaltung löschen — fragen Sie sie, wenn es ein Fehler ist. Bis Sie ihn anwenden, ändert er keinen Bestand.",
     "delete": "Löschen",
     "edit": "Bearbeiten",
@@ -749,6 +750,7 @@
     "layoutAuto": "Automatisch (nach Land)",
     "layoutAutoRule": "Organisationen in Polen drucken das polnische PZ-Formular, alle anderen Länder das Standardlayout. Wörter und Datumsangaben folgen der Sprache des Ausdrucks.",
     "issuerEmpty": "Steuer-ID und Adresse der Organisation sind leer, daher werden Ausdrucke ohne Ausstellerblock erstellt. Tragen Sie sie unter Einstellungen → Belegaussteller ein.",
+    "issuerEmptyAskAdmin": "Steuer-ID und Adresse der Organisation sind leer, daher werden Ausdrucke ohne Ausstellerblock erstellt. Ein Administrator kann sie unter Einstellungen → Belegaussteller eintragen.",
     "issuerEmptyLink": "Einstellungen öffnen"
   },
   "periods": {
@@ -1102,6 +1104,7 @@
     "deleted": "Einlagerungsregel entfernt",
     "empty_title": "Noch keine Einlagerungsregeln",
     "empty_description": "Noch wird nichts automatisch zugewiesen. Legen Sie eine Regel an, dann landen Wareneingänge von selbst am richtigen Lagerort — nach Produkt, Kategorie oder Lagerorttyp.",
+    "empty_description_readonly": "Noch wird nichts automatisch zugewiesen.",
     "fields": {
       "product_template": "Produkt",
       "product_template_short": "Produkt",

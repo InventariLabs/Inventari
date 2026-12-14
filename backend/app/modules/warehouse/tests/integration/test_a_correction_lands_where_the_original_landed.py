@@ -330,6 +330,11 @@ class TestTheCorrectionLandsWhereTheOriginalLanded:
             db_session, landing_org.id, template_id, home_shelf.id
         ) == Decimal('12')
 
+        correction = db_session.get(Document, UUID(doc_id))
+        assert correction is not None
+        assert correction.target_location_id == home_shelf.id, (
+            'the correction names where the delivery happened'
+        )
         moves = _door_moves(db_session, landing_org.id, doc_id)
         assert len(moves) == 1
         assert moves[0].to_location_id == home_shelf.id, (

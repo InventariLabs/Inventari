@@ -132,6 +132,7 @@
     "complete": {
       "title": "Zakończ inwentaryzację",
       "confirmLabel": "Zakończ",
+      "noDifference": "Żadna policzona liczba nie różni się od stanu w systemie, więc zakończenie spisu nie zmieni stanów. Policzonych pozycji nie będzie się już dało zmienić.",
       "message_one": "Zamknięcie spisu nadpisze stan jednego produktu policzoną liczbą. Policzonych pozycji nie będzie się już dało zmienić.",
       "message_few": "Zamknięcie spisu nadpisze stan {{count}} produktów policzonymi liczbami. Policzonych pozycji nie będzie się już dało zmienić.",
       "message_many": "Zamknięcie spisu nadpisze stan {{count}} produktów policzonymi liczbami. Policzonych pozycji nie będzie się już dało zmienić.",
@@ -215,7 +216,7 @@
     "completed": "Zakończony",
     "cancelled": "Anulowany"
   },
-  "addNewItem": "Dodaj nowy przedmiot",
+  "addNewItem": "Dodaj nowy produkt",
   "discrepancyMissing": "Brak",
   "discrepancySurplus": "Nadwyżka",
   "countedZero": "policzono 0",

@@ -137,6 +137,7 @@ describe("PartnersPage — register actions", () => {
     renderPage();
     await user.click(screen.getByRole("button", { name: "Deactivate" }));
     let dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Deactivate “ACME”?");
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() =>
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),

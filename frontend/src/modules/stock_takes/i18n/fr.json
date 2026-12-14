@@ -126,6 +126,7 @@
     "complete": {
       "title": "Terminer l'inventaire",
       "confirmLabel": "Terminer",
+      "noDifference": "Aucun nombre compté ne diffère du système : clôturer ne modifie aucun stock. Vous ne pourrez plus modifier les articles comptés ensuite.",
       "message_one": "Terminer cet inventaire remplace le stock d'un produit par le nombre compté. Les lignes comptées ne pourront plus être modifiées.",
       "message_other": "Terminer cet inventaire remplace le stock de {{count}} produits par les nombres comptés. Les lignes comptées ne pourront plus être modifiées.",
       "unsaved_one": "Une ligne a une quantité, un motif ou une note non enregistrés ; ils seront perdus.",
@@ -191,7 +192,7 @@
     "completed": "Terminé",
     "cancelled": "Annulé"
   },
-  "addNewItem": "Ajouter un nouvel article",
+  "addNewItem": "Ajouter un nouveau produit",
   "discrepancyMissing": "Manquant",
   "discrepancySurplus": "Surplus",
   "countedZero": "compté 0",

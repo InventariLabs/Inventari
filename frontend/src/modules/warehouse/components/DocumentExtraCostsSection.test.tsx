@@ -133,6 +133,9 @@ describe("DocumentExtraCostsSection", () => {
     expect(screen.getByText("€10.00")).toBeInTheDocument();
     expect(screen.getByText("€12.00")).toBeInTheDocument();
     expect(screen.queryByText(/PLN/)).toBeNull();
+    expect(screen.getByLabelText("Amount").parentElement).toHaveTextContent(
+      "€",
+    );
   });
 
   it("adds nothing to a posted receipt that never carried a cost", () => {

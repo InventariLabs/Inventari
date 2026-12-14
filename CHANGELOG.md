@@ -765,6 +765,22 @@ says what the release does rather than what changed since them.
 - The warning on a partly started module says that a part did not start and
   that the server log says why. "Recently visited" spells module names as the
   rest of the screen does, and a few Polish texts read correctly.
+- A booked receipt names at the top where its goods were put away, also when
+  a putaway rule sent them elsewhere, and so does its correction. Its PDF
+  states the quantity held in quarantine, and someone who cannot cancel it is
+  no longer told about releasing reserved stock.
+- A count with no difference is completed without a red warning, and the
+  counting screen offers to add a product, not an item. Deactivating a
+  partner asks by name.
+- The receive form writes quantities and VAT rates as the reader's language
+  does, cost amounts show their currency, "+" stays beside a quantity with no
+  unit, and on a phone an open camera no longer pushes the buttons of picking
+  and receiving off the screen.
+- A read-only account is no longer told to edit a price list, add a reorder
+  or putaway rule or fill in the issuer, and the safety stock field promises
+  an alert, not stock that never falls below it.
+- Equipment categories are listed in the order of the names shown, and an
+  expired warranty stands above one about to end.
 - A product's Movements tab and a batch's movement list and trace keep the
   rows they had when a re-read fails, with a note that they may be out of
   date, instead of replacing them with a connection error.

@@ -102,10 +102,11 @@ export function LineQuantityStepper({
         aria-label={label}
         suffix={unit}
         error={error}
+        className={`text-center ${className ?? ""}`}
         // The unit is drawn at the field's right edge, so a field with one
-        // fills the space between the buttons: a narrow one left it outside.
-        className={`${unit ? "w-full" : "w-24"} text-center ${className ?? ""}`}
-        wrapperClassName="[&>[role=alert]]:w-0 [&>[role=alert]]:min-w-full"
+        // fills the space between the buttons. Without one the field is
+        // narrow, and its wrapper with it, so that "+" stays beside it.
+        wrapperClassName={`${unit ? "" : "w-24"} [&>[role=alert]]:w-0 [&>[role=alert]]:min-w-full`}
       />
       <Button
         type="button"

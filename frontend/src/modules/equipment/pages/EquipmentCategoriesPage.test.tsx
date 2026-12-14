@@ -14,6 +14,7 @@ import {
   type PageHeaderData,
 } from "@/hooks/useModulePageHeader";
 import { onePage } from "@/test/mocks/page";
+import { withLanguage } from "@/test/mocks/i18n";
 
 import EquipmentCategoriesPage from "./EquipmentCategoriesPage";
 
@@ -237,5 +238,42 @@ describe("EquipmentCategoriesPage", () => {
     await formClosed();
 
     expect(await openForm()).toHaveValue("");
+  });
+});
+
+describe("EquipmentCategoriesPage order", () => {
+  it("lists categories by the name the reader sees, not by their code", async () => {
+    // By code: DESKTOP, LAPTOP, OTHER_EQUIPMENT. By the Polish name:
+    // "Inny sprzęt", "Komputer stacjonarny", "Laptop".
+    server.use(
+      http.get("/api/v1/categories", () =>
+        HttpResponse.json(
+          onePage(
+            [
+              ["DESKTOP", "Desktop Computer"],
+              ["LAPTOP", "Laptop"],
+              ["OTHER_EQUIPMENT", "Other Equipment"],
+            ].map(([code, name]) => ({
+              ...CATEGORIES[0],
+              id: code,
+              code,
+              name,
+            })),
+          ),
+        ),
+      ),
+    );
+
+    await withLanguage("pl", async () => {
+      renderPage();
+
+      const table = await screen.findByRole("table");
+      expect(
+        within(table)
+          .getAllByRole("row")
+          .slice(1)
+          .map((row) => within(row).getAllByRole("cell")[1].textContent),
+      ).toEqual(["OTHER_EQUIPMENT", "DESKTOP", "LAPTOP"]);
+    });
   });
 });
