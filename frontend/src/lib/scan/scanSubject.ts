@@ -42,7 +42,9 @@ export function documentScanTarget(result: LabelScanView): string | null {
   if (result.action !== "open_document" || !result.document) return null;
   const { id, type } = result.document;
   if (result.document_mode === "continue")
-    return `/warehouse/documents/${id}#edit`;
+    return type === "CORRECTION"
+      ? `/warehouse/documents/${id}`
+      : `/warehouse/documents/${id}#edit`;
   if (result.document_mode === "execute") {
     if (type === "IN" || type === "INTERNAL_IN")
       return `/warehouse/documents/${id}#receive`;

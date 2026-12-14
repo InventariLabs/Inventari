@@ -62078,6 +62078,17 @@
             "format": "uuid",
             "title": "Created By"
           },
+          "created_by_module": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By Module"
+          },
           "confirmed_by": {
             "anyOf": [
               {
@@ -90892,6 +90903,17 @@
             "type": "string",
             "format": "uuid",
             "title": "Created By"
+          },
+          "created_by_module": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By Module"
           },
           "confirmed_by": {
             "anyOf": [

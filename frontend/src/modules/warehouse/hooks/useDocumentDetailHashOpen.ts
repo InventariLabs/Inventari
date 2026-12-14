@@ -9,7 +9,9 @@ interface HashOpenDoc {
 
 /** Opens the page's modals from the URL hash, kept here so the page's render
  * stays a render: `#edit` on a DRAFT (the CTA on the rejected banner —
- * without this handler the link would be a dead anchor), and on a CONFIRMED
+ * without this handler the link would be a dead anchor), except a correction
+ * whose header is always refused an edit and is applied from its page, and
+ * on a CONFIRMED
  * document `#receive`, `#pick` and `#execute` open the floor flow straight
  * from a scanned printout — the same hashes the ScanPage derives from the
  * scan response's document_mode.
@@ -23,10 +25,14 @@ export function useDocumentDetailHashOpen(
   setExecutionOpen: (open: boolean) => void,
 ): void {
   useEffect(() => {
-    if (hash === "#edit" && doc?.status === "DRAFT") {
+    if (
+      hash === "#edit" &&
+      doc?.status === "DRAFT" &&
+      doc.type !== "CORRECTION"
+    ) {
       setEditOpen(true);
     }
-  }, [hash, doc?.status, setEditOpen]);
+  }, [hash, doc?.status, doc?.type, setEditOpen]);
 
   useEffect(() => {
     if (

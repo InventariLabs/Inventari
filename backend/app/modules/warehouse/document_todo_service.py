@@ -449,7 +449,9 @@ async def own_drafts_async(
     A draft is the author's own work until it is confirmed or discarded:
     only they see it, and only they see their own list. The drafts the
     application raised carry a ``backorder_id`` and stand in the decisions
-    block; a document a module wrote carries ``created_by_module``.
+    block; a document a module wrote carries ``created_by_module``, and a
+    record of stock another step already took carries
+    ``stock_already_applied``.
     """
     return await list_documents(
         db,
@@ -459,6 +461,7 @@ async def own_drafts_async(
             Document.created_by == user_id,
             Document.backorder_id.is_(None),
             Document.created_by_module.is_(None),
+            Document.stock_already_applied.is_(False),
         ],
         location_ids=location_ids,
         limit=limit,

@@ -67,7 +67,10 @@ export function workItemTarget(item: WorkItem): string {
       return `/warehouse/documents/${id}`;
     case "continue_draft":
       // The draft's own page opens its edit form, where the reader left it.
-      return `/warehouse/documents/${id}#edit`;
+      // A correction has no usable edit form; its page is where Apply lives.
+      return item.document_type === "CORRECTION"
+        ? `/warehouse/documents/${id}`
+        : `/warehouse/documents/${id}#edit`;
     case "pack":
       return `/warehouse/documents/${id}#pack`;
     case "receive_delivery":
