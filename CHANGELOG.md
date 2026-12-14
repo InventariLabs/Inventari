@@ -320,9 +320,11 @@ says what the release does rather than what changed since them.
   chosen type keeps its single figure. The three money figures share one
   colour, so none stands out.
 - A month, partner or place group in the warehouse register states receipts
-  and issues apart instead of adding them into one Net, Tax and Gross figure;
-  a mixed-currency total names each currency once, and an empty register's
-  *Go to documents* opens the document list rather than History.
+  and issues apart instead of adding them into one Net, Tax and Gross figure.
+  A mixed-currency total names each currency once, a group that moved goods
+  both ways shows each side's money rather than a per-currency sum of the two,
+  and an empty register's *Go to documents* opens the document list rather
+  than History.
 - The small Net, Tax and Gross labels on the warehouse register's grouped
   cards are dark enough to read on a phone.
 - Equipment: a maintenance entry can be edited, so a cost learnt later goes

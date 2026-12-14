@@ -9,6 +9,7 @@ import DocumentRegisterPage from "./DocumentRegisterPage";
 import * as documentsHooks from "@/modules/warehouse/hooks/useDocuments";
 import * as profileHooks from "@/modules/warehouse/hooks/useDocumentProfile";
 import type {
+  RegisterDirectionTotal,
   RegisterResponse,
   RegisterRowsResponse,
 } from "@/modules/warehouse/types";
@@ -350,6 +351,102 @@ function mixedGroupResponse(): RegisterResponse {
   };
 }
 
+/** A month group that both received and issued, each side in two currencies.
+ *
+ *  A group's totals by currency add the two directions, so its USD bucket is
+ *  1,160.00 where the receipts are 1,000.00 and the issues 160.00 — a figure
+ *  that describes neither side of the group. */
+function mixedGroupCurrenciesResponse(): RegisterResponse {
+  const base = buildRegisterResponse();
+  const sides: RegisterDirectionTotal[] = [
+    {
+      direction: "in",
+      document_count: 2,
+      total_net: null,
+      total_tax: null,
+      total_gross: null,
+      currency: null,
+      totals_by_currency: [
+        {
+          currency: "USD",
+          total_net: "1000.00",
+          total_tax: "230.00",
+          total_gross: "1230.00",
+        },
+        {
+          currency: "EUR",
+          total_net: "100.00",
+          total_tax: "23.00",
+          total_gross: "123.00",
+        },
+      ],
+    },
+    {
+      direction: "out",
+      document_count: 2,
+      total_net: null,
+      total_tax: null,
+      total_gross: null,
+      currency: null,
+      totals_by_currency: [
+        {
+          currency: "USD",
+          total_net: "160.00",
+          total_tax: "36.80",
+          total_gross: "196.80",
+        },
+        {
+          currency: "EUR",
+          total_net: "10.00",
+          total_tax: "2.30",
+          total_gross: "12.30",
+        },
+      ],
+    },
+  ];
+  const totals_by_currency = [
+    {
+      currency: "EUR",
+      total_net: "110.00",
+      total_tax: "25.30",
+      total_gross: "135.30",
+    },
+    {
+      currency: "USD",
+      total_net: "1160.00",
+      total_tax: "266.80",
+      total_gross: "1426.80",
+    },
+  ];
+  return {
+    ...base,
+    group_by: "month",
+    groups: [
+      {
+        key: "2026-04",
+        label: "2026-04",
+        document_count: 4,
+        total_net: null,
+        total_tax: null,
+        total_gross: null,
+        currency: null,
+        totals_by_currency,
+        totals_by_direction: sides,
+      },
+    ],
+    summary: {
+      ...base.summary,
+      total_documents: 4,
+      total_net: null,
+      total_tax: null,
+      total_gross: null,
+      currency: null,
+      totals_by_currency,
+      totals_by_direction: sides,
+    },
+  };
+}
+
 /** A window in which the first receipt row was handed to a carrier. */
 function shippedWindow() {
   const response = buildRegisterResponse();
@@ -683,6 +780,27 @@ describe("DocumentRegisterPage — totals columns", () => {
     expect(await screen.findByText("IN/2026/001")).toBeInTheDocument();
     // The footer repeats the split; the added figure is never printed.
     expect(screen.queryByText("$123.00")).not.toBeInTheDocument();
+  });
+
+  it("does not add a two-currency group's receipts to its issues", async () => {
+    mockRegister(mixedGroupCurrenciesResponse());
+    const user = (await import("@testing-library/user-event")).default.setup();
+    render(
+      <HeaderHarness>
+        <DocumentRegisterPage />
+      </HeaderHarness>,
+    );
+
+    await user.click(screen.getByTestId("register-group-2026-04"));
+    expect(await screen.findByText("IN/2026/001")).toBeInTheDocument();
+
+    // The group holds USD 1,000 in and 160 out: their sum describes neither
+    // side, so no per-currency line under the group total may print it.
+    expect(screen.queryByText("1,160.00")).not.toBeInTheDocument();
+    expect(screen.queryByText("1,426.80")).not.toBeInTheDocument();
+    // Both sides stay on screen, each in its own currency.
+    expect(screen.getAllByText("1,000.00").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("160.00").length).toBeGreaterThan(0);
   });
 
   it("names the carrier and number on a phone, inside the row's own link", async () => {
@@ -1133,6 +1251,31 @@ describe("DocumentRegisterPage — the desktop branch is a table", () => {
     expect(within(body as HTMLElement).getAllByText("Issues").length).toBe(3);
     // The cards above are split too; neither they nor the group add the sides.
     expect(screen.queryByText("$123.00")).not.toBeInTheDocument();
+  });
+
+  it("does not add a two-currency group's receipts to its issues in the table", async () => {
+    mockRegister(mixedGroupCurrenciesResponse());
+    const user = (await import("@testing-library/user-event")).default.setup();
+    const { container } = render(
+      <HeaderHarness>
+        <DocumentRegisterPage />
+      </HeaderHarness>,
+    );
+
+    await user.click(screen.getByTestId("register-group-2026-04"));
+    expect(await screen.findByText("IN/2026/001")).toBeInTheDocument();
+
+    const body = container.querySelector("tbody");
+    expect(body).not.toBeNull();
+    expect(within(body as HTMLElement).queryByText("1,160.00")).toBeNull();
+    expect(within(body as HTMLElement).queryByText("1,426.80")).toBeNull();
+    // Each side still carries its own currencies in the header and footer.
+    expect(
+      within(body as HTMLElement).getAllByText("1,000.00").length,
+    ).toBeGreaterThan(0);
+    expect(
+      within(body as HTMLElement).getAllByText("160.00").length,
+    ).toBeGreaterThan(0);
   });
 
   it("leaves carrier and tracking out of a window nothing was shipped in", () => {

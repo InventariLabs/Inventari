@@ -186,6 +186,18 @@ function groupDirections(group: RegisterGroup): RegisterDirectionTotal[] {
   );
 }
 
+/** Whether a group prints one line per currency under its total.
+ *
+ *  A group's currency buckets add both directions, so a group that both
+ *  received and issued would print a figure describing neither side; its
+ *  direction split already names each side's currency. */
+function showsCurrencyLines(group: RegisterGroup): boolean {
+  return (
+    valuedBuckets(group.totals_by_currency).length > 1 &&
+    groupDirections(group).length <= 1
+  );
+}
+
 /** The name of one side of the window's money. */
 function directionName(
   direction: RegisterDirectionTotal["direction"],
@@ -554,7 +566,7 @@ function GroupRow({
   // group totals are signed with the currency of the documents
   // they sum — never the organization currency.
   const groupBuckets = valuedBuckets(group.totals_by_currency);
-  const multiCurrency = groupBuckets.length > 1;
+  const showCurrencies = showsCurrencyLines(group);
   const {
     data: rowsPage,
     isError: rowsFailed,
@@ -793,7 +805,7 @@ function GroupRow({
                 strong
               />
             </div>
-            {multiCurrency && (
+            {showCurrencies && (
               <div className="basis-full flex flex-col gap-1 mt-1">
                 {groupBuckets.map((total) => (
                   <CurrencyTotalRow
@@ -853,7 +865,7 @@ function GroupTableBody({
   const [page, setPage] = useState(0);
 
   const groupBuckets = valuedBuckets(group.totals_by_currency);
-  const multiCurrency = groupBuckets.length > 1;
+  const showCurrencies = showsCurrencyLines(group);
 
   const {
     data: rowsPage,
@@ -1075,7 +1087,7 @@ function GroupTableBody({
       )}
 
       {open &&
-        multiCurrency &&
+        showCurrencies &&
         groupBuckets.map((total) => (
           <tr key={total.currency ?? "none"} className="bg-surface-raised/50">
             <td
