@@ -21,7 +21,7 @@ from tests.integration._shelf import put_on_shelf, run_in_async_session, shelf_k
 
 from ._scene import API, order_of, read, ship, stock_line
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _record(

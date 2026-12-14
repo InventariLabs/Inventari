@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
+import { addDays, format } from "date-fns";
 import {
   PageHeaderContext,
   type PageHeaderData,
@@ -83,7 +84,7 @@ describe("ProductionPlanPage", () => {
         {
           template_id: "syrup",
           name: "Raspberry syrup",
-          day: "2026-12-22",
+          day: format(addDays(new Date(), 8), "yyyy-MM-dd"),
           quantity: "12.000",
           uom_symbol: "pcs",
           note: "Café Aroma",

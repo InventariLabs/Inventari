@@ -159,6 +159,7 @@ class TestAStandingOrderWritesTheOrderOnItsDays:
         ).json()['items']
         assert standing['ended'] is True
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_a_day_the_order_cannot_be_written_on_is_said_on_start(
         self,
         client: TestClient,

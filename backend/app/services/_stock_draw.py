@@ -209,49 +209,39 @@ async def records_by_grain_async(
 _LINES = table('document_lines', column('id'), column('item_id'))
 
 
-async def _lasting_async(
+async def _held_by_record_async(
     db: AsyncSession,
     organization_id: UUID,
-    records: Sequence[Any],
-    expires_from: date,
+    record_ids: Sequence[UUID],
     except_document_id: UUID | None,
-) -> tuple[Sequence[Any], dict[UUID, Decimal]]:
-    """The records that last to *expires_from*, and what lines hold of each by name.
+) -> dict[UUID, Decimal]:
+    """What reservation lines hold of each of these records by name."""
 
-    An undated record cannot be shown to last.
-    """
-
-    lasting = [
-        record
-        for record in records
-        if record.expiry_date is not None and record.expiry_date >= expires_from
-    ]
     stmt = (
         select(_LINES.c.item_id, func.sum(StockReservation.quantity))
         .join(_LINES, _LINES.c.id == StockReservation.document_line_id)
         .where(
             StockReservation.organization_id == organization_id,
-            _LINES.c.item_id.in_([record.id for record in lasting]),
+            _LINES.c.item_id.in_(record_ids),
         )
         .group_by(_LINES.c.item_id)
     )
     if except_document_id is not None:
         stmt = stmt.where(StockReservation.document_id != except_document_id)
-    return lasting, dict((await db.execute(stmt)).tuples().all())
+    return dict((await db.execute(stmt)).tuples().all())
 
 
 def _unheld(
-    records: Sequence[Any], spoken_for: dict[UUID, Decimal]
+    records: Iterable[tuple[UUID, Grain, Decimal]], spoken_for: dict[UUID, Decimal]
 ) -> tuple[dict[UUID, Decimal], dict[Grain, Decimal]]:
     """What each record may still give by name, and their sum per grain."""
 
     unheld: dict[UUID, Decimal] = {}
     giving: dict[Grain, Decimal] = {}
-    for record in records:
-        grain = (record.storage_location_id, record.lot_id, record.owner_id)
-        held = spoken_for.get(record.id, Decimal('0'))
-        unheld[record.id] = max(record.quantity - held, Decimal('0'))
-        giving[grain] = giving.get(grain, Decimal('0')) + unheld[record.id]
+    for record_id, grain, quantity in records:
+        held = spoken_for.get(record_id, Decimal('0'))
+        unheld[record_id] = max(quantity - held, Decimal('0'))
+        giving[grain] = giving.get(grain, Decimal('0')) + unheld[record_id]
     return unheld, giving
 
 
@@ -380,10 +370,22 @@ async def plan_draw_async(
     # what a line holds of one of them by name is not free a second time.
     spoken_for: dict[UUID, Decimal] = {}
     if expires_from is not None:
-        records, spoken_for = await _lasting_async(
-            db, organization_id, records, expires_from, except_document_id
+        # An undated record cannot be shown to last.
+        records = [
+            record
+            for record in records
+            if record.expiry_date is not None and record.expiry_date >= expires_from
+        ]
+        spoken_for = await _held_by_record_async(
+            db, organization_id, [record.id for record in records], except_document_id
         )
-    unheld, giving = _unheld(records, spoken_for)
+    unheld, giving = _unheld(
+        (
+            (r.id, (r.storage_location_id, r.lot_id, r.owner_id), r.quantity)
+            for r in records
+        ),
+        spoken_for,
+    )
     free = sum(
         (min(left[grain], lasting) for grain, lasting in giving.items()), Decimal('0')
     )

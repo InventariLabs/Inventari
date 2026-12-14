@@ -33,6 +33,10 @@ from ._work_items import list_work_items_async
 from .events import SalesEvent, SalesInvoiceReadyPayload
 from .router import router
 
+# Production is optional: a tree without it still loads this module.
+if find_spec('app.modules.maker') is not None:
+    from app.modules.maker.maker_api import maker_api
+
 logger = get_logger(__name__)
 
 #: How often the due standing orders are written.
@@ -47,8 +51,6 @@ def _register_demand_provider() -> None:
     """
 
     if find_spec('app.modules.maker') is not None:
-        from app.modules.maker.maker_api import maker_api
-
         maker_api.register_demand_provider('sales', coming_demand)
 
 

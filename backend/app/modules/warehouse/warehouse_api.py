@@ -398,7 +398,7 @@ class WarehouseAPI:
         return await cancel_document_async(db, org_id, document_id, module, user_id)
 
     @staticmethod
-    def shelf_life_meta(days: int) -> dict[str, dict[str, Any]]:
+    def shelf_life_meta(days: int) -> dict[str, dict[str, object]]:
         """``meta_data`` for a dispatch line whose goods must have *days* left.
 
         When the dispatch completes it takes only records that last that long from

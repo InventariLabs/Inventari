@@ -228,6 +228,7 @@ class TestAShortLineIsPromised:
         assert refused == [400, 400]
 
 
+@pytest.mark.usefixtures('frozen_clock')
 class TestAShortLineIsOrderedFromASupplier:
     def test_one_action_drafts_the_order_and_promises_the_line_from_it(
         self,

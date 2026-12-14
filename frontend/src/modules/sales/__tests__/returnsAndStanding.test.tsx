@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
+import { addDays, format } from "date-fns";
 
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
@@ -43,6 +44,7 @@ const ORDER_ID = "33333333-3333-4333-8333-333333333333";
 const LINE_ID = "55555555-5555-4555-8555-555555555555";
 const PRODUCT_ID = "11111111-1111-4111-8111-111111111111";
 const PARTNER_ID = "44444444-4444-4444-8444-444444444444";
+const NEXT_DAY = format(addDays(new Date(), 8), "yyyy-MM-dd");
 
 const line = {
   id: LINE_ID,
@@ -284,7 +286,7 @@ describe("a customer's standing orders", () => {
     const sheet = within(screen.getByRole("dialog"));
     await user.clear(sheet.getByLabelText("Every"));
     await user.type(sheet.getByLabelText("Every"), "2");
-    await user.type(sheet.getByLabelText("Next order on"), "2026-12-22");
+    await user.type(sheet.getByLabelText("Next order on"), NEXT_DAY);
     await user.click(sheet.getByRole("button", { name: "Add a service" }));
     await user.click(sheet.getAllByRole("button", { name: /^Remove line/ })[0]);
     await user.type(sheet.getByLabelText("Service or fee"), "Delivery");
@@ -294,7 +296,7 @@ describe("a customer's standing orders", () => {
     await waitFor(() =>
       expect(sent).toEqual({
         every_days: 14,
-        next_date: "2026-12-22",
+        next_date: NEXT_DAY,
         end_date: null,
         lines: [{ name: "Delivery", quantity: "1", unit_price: "15" }],
       }),
