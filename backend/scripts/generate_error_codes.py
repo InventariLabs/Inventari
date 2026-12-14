@@ -24,9 +24,9 @@ The table sits between two markers in ``ERRORS.md``; everything around it is
 hand-written. The script prints the whole page with the table refreshed.
 
 Usage:
-    docker compose exec -T backend python scripts/generate_error_codes.py > /tmp/ERRORS.md \
-        && mv /tmp/ERRORS.md docs/api/ERRORS.md
-    docker compose exec -T backend python scripts/generate_error_codes.py --check
+    docker compose exec -T backend uv run python scripts/generate_error_codes.py \
+        > /tmp/ERRORS.md && mv /tmp/ERRORS.md docs/api/ERRORS.md
+    docker compose exec -T backend uv run python scripts/generate_error_codes.py --check
 """
 
 from __future__ import annotations
@@ -402,7 +402,12 @@ def main() -> int:
     fresh = replace_block(page, build_block())
     if args.check:
         if fresh != page:
-            print(f'CHECK FAILED: {DEFAULT_OUTPUT} is out of sync — regenerate it.')
+            print(
+                f'CHECK FAILED: {DEFAULT_OUTPUT} is out of sync — regenerate it with:\n'
+                '  docker compose exec -T backend uv run python '
+                'scripts/generate_error_codes.py > /tmp/ERRORS.md '
+                '&& mv /tmp/ERRORS.md docs/api/ERRORS.md'
+            )
             return 1
         print('CHECK OK: refusal codes are in sync.')
         return 0
