@@ -137,6 +137,23 @@ function pickIn(testId: string, name: string) {
   fireEvent.click(within(screen.getByTestId(testId)).getByText(`pick ${name}`));
 }
 
+/** The server's refusal of a recipe name another recipe of the product holds. */
+function nameTaken(): AxiosError {
+  return new AxiosError(
+    "Request failed with status code 409",
+    AxiosError.ERR_BAD_REQUEST,
+    undefined,
+    undefined,
+    {
+      data: { detail: "A recipe with this name exists." },
+      status: 409,
+      statusText: "Conflict",
+      headers: new AxiosHeaders(),
+      config: {} as InternalAxiosRequestConfig,
+    },
+  );
+}
+
 describe("RecipeNewPage", () => {
   beforeEach(() => {
     signInWith(["maker:read", "maker:write", "maker:manage"]);
@@ -333,6 +350,27 @@ describe("RecipeNewPage", () => {
     expect(screen.getAllByText("Enter an amount above zero.")).toHaveLength(1);
   });
 
+  it("leaves the same product quiet when its row is added again", () => {
+    renderPage();
+    pickIn("maker-new-recipe-product-search", "Smoked bacon");
+    pickIn("maker-new-recipe-ingredient-search", "Pork belly");
+    fireEvent.click(screen.getByTestId("maker-new-recipe-save"));
+
+    expect(screen.getByText("Pick a unit.")).toBeInTheDocument();
+    expect(screen.getByText("Enter an amount above zero.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove Pork belly" }));
+    pickIn("maker-new-recipe-ingredient-search", "Pork belly");
+
+    expect(screen.getAllByTestId("maker-new-recipe-ingredient")).toHaveLength(
+      1,
+    );
+    expect(screen.queryByText("Pick a unit.")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Enter an amount above zero."),
+    ).not.toBeInTheDocument();
+  });
+
   it("keeps a row's message with the row when one above it goes", () => {
     renderPage();
     pickIn("maker-new-recipe-product-search", "Smoked bacon");
@@ -454,6 +492,35 @@ describe("RecipeNewPage", () => {
         "This product already has a recipe with this name; give this one another.",
       ),
     ).not.toBeInTheDocument();
+  });
+
+  it("asks for a name again once a taken one is cleared", () => {
+    withRecipe.ids = ["tpl-bacon"];
+    renderPage();
+    pickIn("maker-new-recipe-product-search", "Smoked bacon");
+    fireEvent.click(screen.getByTestId("maker-new-recipe-save"));
+    act(() => create.mock.calls[0][1].onError(nameTaken()));
+
+    fireEvent.change(screen.getByTestId("maker-new-recipe-name"), {
+      target: { value: "" },
+    });
+    fireEvent.click(screen.getByTestId("maker-new-recipe-save"));
+
+    expect(screen.getByText("Give this recipe a name.")).toBeInTheDocument();
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it("says a preset product's name is taken once the save refuses it", () => {
+    renderPage({ createRecipeFor: bacon });
+    fireEvent.click(screen.getByTestId("maker-new-recipe-save"));
+    act(() => create.mock.calls[0][1].onError(nameTaken()));
+
+    expect(screen.getByTestId("maker-new-recipe-name")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "This product already has a recipe with this name; give this one another.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("refuses an ingredient without an amount at its own row", () => {

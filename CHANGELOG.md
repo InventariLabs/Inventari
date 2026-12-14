@@ -264,7 +264,9 @@ says what the release does rather than what changed since them.
 - A new recipe's fields take their message away as soon as the value can be
   saved: a chosen unit clears *Pick a unit.*, and a fixed amount, name,
   expected loss or batch size clears its own. An ingredient added after a
-  refused save stays quiet until the next save.
+  refused save stays quiet until the next save, even when the same product is
+  added again, and a name refused as taken gives way to the missing name once
+  the field is cleared.
 - An empty approval queue's "Go to documents" opens the documents list instead
   of the history of movements, so the way out lands where its label says.
 - The over-receipt ceiling in the warehouse configuration now reads 0 the way

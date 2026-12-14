@@ -42,7 +42,7 @@ interface FormErrors {
   name?: string;
   loss?: string;
   made?: string;
-  /** One entry per refused row, keyed by the product it lists. */
+  /** One entry per refused row, keyed by the row itself. */
   ingredients: Record<string, DraftIngredientError>;
 }
 
@@ -101,7 +101,7 @@ function validateDraft(t: TFunction<"maker">, draft: Draft): FormErrors {
   for (const row of draft.rows) {
     const issues = ingredientIssues(t, row);
     if (issues.qty || issues.unit) {
-      ingredients[row.product.product_template_id] = issues;
+      ingredients[row.key] = issues;
     }
   }
   return {
@@ -128,7 +128,7 @@ function shownIngredientErrors(
   refused: Record<string, DraftIngredientError>,
 ): DraftIngredientError[] {
   return rows.map((row) => {
-    const found = refused[row.product.product_template_id];
+    const found = refused[row.key];
     if (!found) return {};
     return {
       qty: found.qty && !positive(row.qty) ? found.qty : undefined,
@@ -141,8 +141,10 @@ interface ShownErrorsInput {
   errors: FormErrors;
   askName: boolean;
   name: string;
-  nameTaken: boolean;
-  /** The name the server refused as taken; null when it refused none. */
+  /**
+   * What the name field held when a name was refused as taken; null when it
+   * refused none.
+   */
   refusedName: string | null;
   asksLoss: boolean;
   loss: string;
@@ -153,7 +155,7 @@ interface ShownErrorsInput {
 function shownErrors(draft: ShownErrorsInput): FormErrors {
   const nameError =
     draft.errors.name &&
-    (draft.nameTaken
+    (draft.refusedName !== null
       ? draft.name.trim() === draft.refusedName
       : draft.askName && !draft.name.trim())
       ? draft.errors.name
@@ -338,7 +340,8 @@ export default function RecipeNewPage() {
   // A weighed batch the server could not weigh: how much it makes is asked.
   const [madeAsked, setMadeAsked] = useState(false);
   const [errors, setErrors] = useState<FormErrors>(NO_ERRORS);
-  // The name the server refused as taken, until another one is typed.
+  // What the name field held when the server refused a name as taken; null
+  // when it refused none.
   const [refusedName, setRefusedName] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const productField = useRef<HTMLDivElement>(null);
@@ -373,7 +376,6 @@ export default function RecipeNewPage() {
     errors,
     askName,
     name,
-    nameTaken,
     refusedName,
     asksLoss,
     loss,
@@ -402,6 +404,9 @@ export default function RecipeNewPage() {
     });
     setErrors(found);
     setSaveError(null);
+    // This save's refusals stand in place of the last save's, the taken name
+    // included: a cleared name is then asked for, not called taken.
+    setRefusedName(null);
     // A typed name is not a product until its row in the list is picked; back
     // in the field, the list comes back with that row in it. The field and the
     // message above it are brought into view first: a phone's Save stands far
@@ -443,7 +448,7 @@ export default function RecipeNewPage() {
         onError: (err) => {
           if (axios.isAxiosError(err) && err.response?.status === 409) {
             setNameTaken(true);
-            setRefusedName(recipeName);
+            setRefusedName(name.trim());
             setErrors((prev) => ({
               ...prev,
               name: t("newRecipe.errors.nameTaken"),
