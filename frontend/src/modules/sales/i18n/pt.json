@@ -83,7 +83,8 @@
     "owedHint": "Valor enviado menos pagamentos, por cliente.",
     "dueOn": "vence {{date}}",
     "recordPayment": "Registar pagamento",
-    "promised": "prometido para {{date}}"
+    "promised": "prometido para {{date}}",
+    "standing": "Pedidos recorrentes a verificar"
   },
   "todo": {
     "late": "{{who}}: passou a data prometida",
@@ -124,7 +125,8 @@
     "origin": {
       "imported": "Importado",
       "message": "De uma mensagem",
-      "link": "Do link do cliente"
+      "link": "Do link do cliente",
+      "standing": "Pedido recorrente"
     }
   },
   "new": {
@@ -240,14 +242,19 @@
     "details": "Dados",
     "currency": "Moeda",
     "termsDays_one": "{{count}} dia",
-    "termsDays_other": "{{count}} dias"
+    "termsDays_other": "{{count}} dias",
+    "return": "Registar devolução",
+    "returned": "devolvido {{returned}}",
+    "shortDated": "{{quantity}} em stock expiram cedo demais para este cliente"
   },
   "documents": {
     "reserved": "Reservado",
     "waiting_approval": "Reservado, à espera de aprovação",
     "sent_back": "Devolvido da aprovação",
     "shipped": "Enviado",
-    "cancelled": "Cancelado"
+    "cancelled": "Cancelado",
+    "return_expected": "Devolução esperada",
+    "returned": "Devolvido"
   },
   "invoice": {
     "title": "Fatura",
@@ -331,7 +338,12 @@
     "noOrders": "Este parceiro ainda não tem pedidos.",
     "terms": "Condições",
     "noTerms": "Ainda sem condições fixas.",
-    "noList": "Sem lista de preços"
+    "noList": "Sem lista de preços",
+    "shelfLife": "Validade restante mínima, %",
+    "shelfLifeHint": "Parte da validade que tem de restar no envio. Vazio: enviar qualquer um.",
+    "shelfLifeRange": "Um número inteiro de 1 a 100",
+    "shelfLifeShown": "Aceita produtos com pelo menos {{percent}}% da validade",
+    "standingAsOffer": "Criar os pedidos recorrentes como propostas"
   },
   "import": {
     "title": "Importar pedidos",
@@ -390,6 +402,14 @@
       "consignment": {
         "title": "Faça o acerto com um parceiro à consignação",
         "body": "No separador Vendas do parceiro, escreva o que resta da mercadoria e prima «Acertar o vendido». São criados o pedido e o seu WZ aos preços do parceiro."
+      },
+      "returns": {
+        "title": "Receber devoluções",
+        "body": "“Registar devolução” num pedido enviado cria um documento de devolução. Depois de recebida a mercadoria, o pedido mostra menos enviado e o relatório de margem reduz o mês em que ela voltou."
+      },
+      "standing": {
+        "title": "Configurar pedidos recorrentes",
+        "body": "No separador Vendas do parceiro, indique o que compra e com que frequência. Cada pedido é criado no seu dia, confirmado ou como proposta, conforme as condições do cliente. O plano de produção mostra o que aí vem."
       }
     },
     "rulesTitle": "Bom saber",
@@ -403,7 +423,8 @@
       "promise": "A parte em falta de uma linha pode ser prometida a partir de um lote de produção datado ou de uma ordem de compra aberta. O WZ é criado automaticamente quando a mercadoria chega, e uma origem adiada ou insuficiente aparece na encomenda e em Start.",
       "urgent": "Quem recebe a mercadoria que chega é decidido por: urgente, depois a data de entrega, depois a da encomenda; o que um WZ já reserva nunca é retirado.",
       "message": "Um pedido por e-mail, mensagem de texto ou lista fotografada: com uma ligação de IA escolhida para isso nas definições de IA, «De uma mensagem» prepara as linhas. Uma linha a que não corresponde um único produto indica-o, e nada é guardado até guardar o pedido.",
-      "cost": "Uma expedição de custo desconhecido, ou noutra moeda, conta nas vendas mas não na margem. Serviços e taxas nunca aumentam a margem."
+      "cost": "Uma expedição de custo desconhecido, ou noutra moeda, conta nas vendas mas não na margem. Serviços e taxas nunca aumentam a margem.",
+      "shelfLife": "Um cliente pode exigir uma validade restante mínima. A sua WZ usa então apenas stock que a cumpra, e uma linha impossível diz quanto tem validade demasiado curta. A ficha do produto precisa de uma validade."
     },
     "csvTitle": "A folha para importar pedidos",
     "csvIntro": "Um CSV ou folha simples com linha de cabeçalho; indica qual coluna é qual. Uma linha é uma linha de pedido.",
@@ -479,7 +500,9 @@
     "sourceLabel": "De onde",
     "newRun": "Planear um novo lote",
     "none": "Nada está a caminho e não é possível planear um lote; a linha fica em atraso.",
-    "save": "Prometer"
+    "save": "Prometer",
+    "order": "Encomendar {{quantity}} ao fornecedor",
+    "orderNamed": "Encomendar ao fornecedor: {{name}}"
   },
   "message": {
     "button": "De uma mensagem",
@@ -544,5 +567,51 @@
     "explain": "A mercadoria na prateleira do parceiro é sua e conta como stock. O acerto cria um pedido e dá saída ao vendido da prateleira com um WZ; o resto fica.",
     "settle": "Acertar o vendido",
     "settled": "O vendido está acertado"
+  },
+  "return": {
+    "title": "Devolução do cliente",
+    "hint": "A devolução aguarda a receção. A quantidade enviada desce quando a mercadoria é recebida.",
+    "quantityOf": "Quantidade que volta: {{name}}",
+    "shipped": "enviado {{shipped}}",
+    "over": "Mais do que foi enviado",
+    "reasonLabel": "Motivo da devolução",
+    "chooseReason": "Escolha um motivo",
+    "reason": {
+      "DAMAGED": "Danificado",
+      "WRONG_ITEM": "Produto errado",
+      "QUALITY": "Qualidade",
+      "NOT_NEEDED": "Já não é necessário",
+      "OTHER": "Outro"
+    },
+    "notes": "Nota",
+    "save": "Registar a devolução"
+  },
+  "standing": {
+    "title": "Pedidos recorrentes",
+    "add": "Novo pedido recorrente",
+    "editTitle": "Pedido recorrente",
+    "none": "Este parceiro não tem pedidos recorrentes.",
+    "hint": "Em cada data é criado um pedido aos preços desse dia.",
+    "every": "A cada",
+    "unit": "Unidade",
+    "units": {
+      "days": "dias",
+      "weeks": "semanas"
+    },
+    "nextDate": "Próximo pedido em",
+    "endDate": "Termina em (opcional)",
+    "next": "próximo {{date}}",
+    "until": "até {{date}}",
+    "ended": "Terminado",
+    "editNamed": "Editar pedido recorrente: {{goods}}",
+    "removeNamed": "Remover pedido recorrente: {{goods}}",
+    "removeTitle": "Remover este pedido recorrente?",
+    "removeHint": "Os pedidos já criados mantêm-se.",
+    "everyDays_one": "todos os dias",
+    "everyDays_many": "a cada {{count}} dias",
+    "everyDays_other": "a cada {{count}} dias",
+    "everyWeeks_one": "todas as semanas",
+    "everyWeeks_many": "a cada {{count}} semanas",
+    "everyWeeks_other": "a cada {{count}} semanas"
   }
 }

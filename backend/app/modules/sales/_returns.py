@@ -17,7 +17,7 @@ from app.modules.warehouse.warehouse_api import warehouse_api
 
 from ._orders import MODULE, check_version, load_order, touch
 from .models import SalesOrder, SalesOrderDocument, SalesOrderLine
-from .schemas import ReturnRequest
+from .schemas import SalesReturnRequest
 
 ZERO = Decimal('0')
 
@@ -79,7 +79,7 @@ async def return_goods(
     db: AsyncSession,
     org_id: UUID,
     order_id: UUID,
-    data: ReturnRequest,
+    data: SalesReturnRequest,
     user_id: UUID,
 ) -> SalesOrder:
     """One return per WZ the goods left on; the order's figures move when it completes."""

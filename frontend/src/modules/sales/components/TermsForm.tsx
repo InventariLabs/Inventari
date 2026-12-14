@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
+  Checkbox,
   FormSheetFooter,
   InlineQueryError,
   Input,
@@ -31,7 +32,15 @@ export function TermsForm({
   const [listId, setListId] = useState(terms?.price_list_id ?? "");
   const [days, setDays] = useState(terms?.payment_terms_days?.toString() ?? "");
   const [address, setAddress] = useState(terms?.delivery_address ?? "");
-  const submit = () =>
+  const [shelfLife, setShelfLife] = useState(
+    terms?.min_shelf_life_percent?.toString() ?? "",
+  );
+  const [asOffer, setAsOffer] = useState(terms?.standing_as_offer ?? false);
+  const share = shelfLife.trim() ? Number(shelfLife) : null;
+  const shareIsValid =
+    share === null || (Number.isInteger(share) && share >= 1 && share <= 100);
+  const submit = () => {
+    if (!shareIsValid) return;
     save.mutate(
       {
         partnerId,
@@ -39,11 +48,14 @@ export function TermsForm({
           price_list_id: listId || null,
           payment_terms_days: days.trim() ? Number(days) : null,
           delivery_address: address.trim() || null,
+          min_shelf_life_percent: share,
+          standing_as_offer: asOffer,
           version: terms?.version,
         },
       },
       { onSuccess: onClose },
     );
+  };
   return (
     <Sheet open onClose={onClose} maxWidth="md" aria-label={t("partner.terms")}>
       <SheetHeader title={t("partner.terms")} onClose={onClose} />
@@ -84,12 +96,26 @@ export function TermsForm({
             value={address}
             onChange={(event) => setAddress(event.target.value)}
           />
+          <Input
+            label={t("partner.shelfLife")}
+            description={t("partner.shelfLifeHint")}
+            inputMode="numeric"
+            value={shelfLife}
+            error={shareIsValid ? undefined : t("partner.shelfLifeRange")}
+            onChange={(event) => setShelfLife(event.target.value)}
+          />
+          <Checkbox
+            label={t("partner.standingAsOffer")}
+            checked={asOffer}
+            onChange={(event) => setAsOffer(event.target.checked)}
+          />
         </SheetBody>
         <FormSheetFooter
           isPending={save.isPending}
           lineCount={0}
           cancelText={t("common.cancel")}
           submitText={t("common.save")}
+          submitDisabled={!shareIsValid}
           onCancel={onClose}
           onSubmit={submit}
         />

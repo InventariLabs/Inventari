@@ -129,7 +129,9 @@ function StartBody({
   const { t } = useTranslation("sales");
   const money = useMoney();
   const todo = data.todo.filter((item) => matches(filter, item));
+  const standing = data.standing_problems ?? [];
   const nothingAtAll =
+    standing.length === 0 &&
     data.todo.length === 0 &&
     data.owed.length === 0 &&
     data.awaiting_confirmation.length === 0;
@@ -160,6 +162,31 @@ function StartBody({
           title={t("start.nothingYet")}
           description={t("start.nothingYetHint")}
         />
+      ) : null}
+
+      {standing.length > 0 ? (
+        <Card className="p-0">
+          <h2 className="px-4 pt-4 text-base font-semibold">
+            {t("start.standing")}
+          </h2>
+          <ul className="m-0 mt-2 list-none p-0">
+            {standing.map((row, index) => (
+              <li key={index} className="border-t border-border">
+                <Link
+                  to={`/partners/${row.partner_id}`}
+                  className="block px-4 py-3 text-inherit no-underline hover:bg-surface-raised"
+                >
+                  <span className="block text-sm font-semibold">
+                    {row.partner_name ?? "—"}
+                  </span>
+                  <span className="block text-sm text-on-warning break-words">
+                    {row.problem}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
       ) : null}
 
       {data.awaiting_confirmation.length > 0 ? (

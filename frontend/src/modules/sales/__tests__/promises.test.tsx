@@ -94,6 +94,7 @@ const line = {
   line_tax: "69.00",
   line_gross: "369.00",
   quantity_shipped: "0.000",
+  quantity_returned: "0.000",
   quantity_reserved: "12.000",
   note: null,
   reserve_state: "partial",

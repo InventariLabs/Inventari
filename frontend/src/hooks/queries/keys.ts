@@ -577,6 +577,8 @@ export const queryKeys = {
     product: (templateId: string) => ["maker", "product", templateId] as const,
     /** The combined needs of a period's (or one run's) planned runs. */
     needs: (scope: unknown) => ["maker", "production", "needs", scope] as const,
+    /** What will be asked for over the coming days that no order says yet. */
+    comingDemand: () => ["maker", "production", "coming-demand"] as const,
     /** The order's stock-move feed, read beside the order itself — reached
      * by `invalidation.maker` through the `maker.all` prefix. */
     productionStockMoves: (orderId?: string) =>

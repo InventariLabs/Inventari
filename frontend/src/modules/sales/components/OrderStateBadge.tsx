@@ -38,6 +38,7 @@ const ORIGIN_KEYS = {
   imported: "orders.origin.imported",
   message: "orders.origin.message",
   link: "orders.origin.link",
+  standing: "orders.origin.standing",
 } as const;
 
 const SOURCE_KEYS = {
@@ -54,6 +55,8 @@ const DOCUMENT_KEYS = {
   sent_back: "documents.sent_back",
   shipped: "documents.shipped",
   cancelled: "documents.cancelled",
+  return_expected: "documents.return_expected",
+  returned: "documents.returned",
 } as const;
 
 const RESERVE_KEYS = {

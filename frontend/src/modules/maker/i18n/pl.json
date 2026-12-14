@@ -1002,7 +1002,11 @@
       "failed": "Nie udało się zaplanować partii."
     },
     "running": "w toku, czeka do {{date}}",
-    "runningNow": "w toku"
+    "runningNow": "w toku",
+    "demand": {
+      "title": "Spodziewane, jeszcze niezamówione",
+      "hint": "Czego zażądają zamówienia stałe w ciągu najbliższych czterech tygodni."
+    }
   },
   "overproduction": {
     "warning": "To {{extra}} więcej niż zaplanowane {{planned}}. Jeśli nie zmienisz składników niżej, koszt jednostkowy wyjdzie dużo niższy niż w prawdziwej partii.",

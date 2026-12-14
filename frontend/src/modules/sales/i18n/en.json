@@ -83,7 +83,8 @@
     "owedHint": "Shipped value less payments, by customer.",
     "dueOn": "due {{date}}",
     "recordPayment": "Record payment",
-    "promised": "delivery {{date}}"
+    "promised": "delivery {{date}}",
+    "standing": "Standing orders that need you"
   },
   "todo": {
     "late": "{{who}}: delivery date has passed",
@@ -124,7 +125,8 @@
     "origin": {
       "imported": "Imported",
       "message": "From a message",
-      "link": "From the customer's link"
+      "link": "From the customer's link",
+      "standing": "Standing order"
     }
   },
   "new": {
@@ -240,14 +242,19 @@
     "details": "Details",
     "currency": "Currency",
     "termsDays_one": "{{count}} day",
-    "termsDays_other": "{{count}} days"
+    "termsDays_other": "{{count}} days",
+    "return": "Record a return",
+    "returned": "returned {{returned}}",
+    "shortDated": "{{quantity}} in stock expire too soon for this customer"
   },
   "documents": {
     "reserved": "Reserved",
     "waiting_approval": "Reserved, waiting for approval",
     "sent_back": "Sent back from approval",
     "shipped": "Shipped",
-    "cancelled": "Cancelled"
+    "cancelled": "Cancelled",
+    "return_expected": "Return expected",
+    "returned": "Returned"
   },
   "invoice": {
     "title": "Invoice",
@@ -331,7 +338,12 @@
     "noOrders": "No orders for this partner yet.",
     "terms": "Terms",
     "noTerms": "No standing terms yet.",
-    "noList": "No price list"
+    "noList": "No price list",
+    "shelfLife": "Minimum shelf life left, %",
+    "shelfLifeHint": "Share of a product’s shelf life still ahead when the goods leave. Leave empty to ship any.",
+    "shelfLifeRange": "A whole number from 1 to 100",
+    "shelfLifeShown": "Takes goods with at least {{percent}}% of shelf life left",
+    "standingAsOffer": "Write standing orders as offers"
   },
   "import": {
     "title": "Import orders",
@@ -390,6 +402,14 @@
       "consignment": {
         "title": "Settle with a partner who sells on commission",
         "body": "On the partner's Sales tab, type what remains of the goods they hold and press “Settle what sold”. It writes the order and its WZ at the partner's prices."
+      },
+      "returns": {
+        "title": "Take goods back",
+        "body": "“Record a return” on a shipped order writes a return document. Once the goods are received, the order shows less shipped and the margin report lowers the month they came back in."
+      },
+      "standing": {
+        "title": "Set up standing orders",
+        "body": "On the partner’s Sales tab, say what they take and how often. Each order is written on its day, confirmed or as an offer, whichever the customer’s terms say. Production planning shows what is coming."
       }
     },
     "rulesTitle": "Good to know",
@@ -403,7 +423,8 @@
       "promise": "A short line can take a promise from a dated production run or an open purchase order. The WZ is made by itself when the goods come in, and a source that moves or falls short shows on the order and on Start.",
       "urgent": "Urgent, then the delivery date, then the order date decide who gets arriving goods; what a WZ already holds is never taken.",
       "message": "An order from an e-mail, a text or a photographed list: with an AI connection chosen for it in the AI settings, “From a message” drafts the lines. A line that fits no single product says so, and nothing is saved until you save the order.",
-      "cost": "A shipment whose cost is unknown, or in another currency, counts in sales but not in the margin. Services and fees never raise the margin."
+      "cost": "A shipment whose cost is unknown, or in another currency, counts in sales but not in the margin. Services and fees never raise the margin.",
+      "shelfLife": "A customer can require a minimum shelf life left. Their WZ then takes only records that meet it, and a line that cannot be met says how much is too short-dated. The product needs a shelf life on its card."
     },
     "csvTitle": "The sheet for importing orders",
     "csvIntro": "A plain CSV or spreadsheet with a header row; you say which column is which. One row is one line of an order.",
@@ -479,7 +500,9 @@
     "sourceLabel": "Where it comes from",
     "newRun": "Plan a new run",
     "none": "Nothing is on its way and no run can be planned; the line stays a backorder.",
-    "save": "Promise"
+    "save": "Promise",
+    "order": "Order {{quantity}} from a supplier",
+    "orderNamed": "Order from a supplier: {{name}}"
   },
   "message": {
     "button": "From a message",
@@ -542,5 +565,49 @@
     "explain": "The goods at the partner are yours and count as stock. Settling writes an order and ships what sold from their location with a WZ; the rest stays.",
     "settle": "Settle what sold",
     "settled": "What sold is settled"
+  },
+  "return": {
+    "title": "Return from the customer",
+    "hint": "The return waits to be received. The shipped quantity goes down once the goods are back.",
+    "quantityOf": "Quantity coming back: {{name}}",
+    "shipped": "shipped {{shipped}}",
+    "over": "More than was shipped",
+    "reasonLabel": "Reason for the return",
+    "chooseReason": "Choose a reason",
+    "reason": {
+      "DAMAGED": "Damaged",
+      "WRONG_ITEM": "Wrong product",
+      "QUALITY": "Quality",
+      "NOT_NEEDED": "No longer needed",
+      "OTHER": "Other"
+    },
+    "notes": "Note",
+    "save": "Record the return"
+  },
+  "standing": {
+    "title": "Standing orders",
+    "add": "New standing order",
+    "editTitle": "Standing order",
+    "none": "No standing orders for this partner.",
+    "hint": "Each due day writes an order at that day’s prices.",
+    "every": "Every",
+    "unit": "Unit",
+    "units": {
+      "days": "days",
+      "weeks": "weeks"
+    },
+    "nextDate": "Next order on",
+    "endDate": "Ends on (optional)",
+    "next": "next {{date}}",
+    "until": "until {{date}}",
+    "ended": "Ended",
+    "editNamed": "Edit standing order: {{goods}}",
+    "removeNamed": "Remove standing order: {{goods}}",
+    "removeTitle": "Remove this standing order?",
+    "removeHint": "Orders already written stay.",
+    "everyDays_one": "every day",
+    "everyDays_other": "every {{count}} days",
+    "everyWeeks_one": "every week",
+    "everyWeeks_other": "every {{count}} weeks"
   }
 }

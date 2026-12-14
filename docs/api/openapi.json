@@ -14925,6 +14925,61 @@
         }
       }
     },
+    "/api/v1/maker/production/needs/demand": {
+      "get": {
+        "tags": [
+          "Production",
+          "maker"
+        ],
+        "summary": "Get Coming Demand",
+        "description": "What will be asked for over the coming days that no order says yet.",
+        "operationId": "get_coming_demand_api_v1_maker_production_needs_demand_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 92,
+              "minimum": 1,
+              "default": 28,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_ComingDemandRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/maker/production/needs/order": {
       "post": {
         "tags": [
@@ -31141,6 +31196,78 @@
         }
       }
     },
+    "/api/v1/sales/orders/{order_id}/lines/{line_id}/supplier-order": {
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Order From A Supplier",
+        "description": "A draft purchase order for what the line lacks, and the promise from it.",
+        "operationId": "order_from_a_supplier_api_v1_sales_orders__order_id__lines__line_id__supplier_order_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          },
+          {
+            "name": "line_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Line Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierOrderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sales/orders/{order_id}/payments": {
       "post": {
         "tags": [
@@ -31522,6 +31649,68 @@
         }
       }
     },
+    "/api/v1/sales/orders/{order_id}/returns": {
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Return From Order",
+        "description": "Record that the customer sends goods back; the warehouse receives them.",
+        "operationId": "return_from_order_api_v1_sales_orders__order_id__returns_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesReturnRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sales/orders/{order_id}/send": {
       "post": {
         "tags": [
@@ -31755,6 +31944,116 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PartnerSalesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales/partners/{partner_id}/standing-orders": {
+      "get": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "List Orders",
+        "operationId": "list_orders_api_v1_sales_partners__partner_id__standing_orders_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_StandingOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Create",
+        "operationId": "create_api_v1_sales_partners__partner_id__standing_orders_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StandingIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandingOut"
                 }
               }
             }
@@ -32914,6 +33213,109 @@
         ]
       }
     },
+    "/api/v1/sales/standing-orders/{standing_id}": {
+      "put": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Update",
+        "operationId": "update_api_v1_sales_standing_orders__standing_id__put",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "standing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Standing Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StandingIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Remove",
+        "operationId": "remove_api_v1_sales_standing_orders__standing_id__delete",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "standing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Standing Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sales/start": {
       "get": {
         "tags": [
@@ -32985,6 +33387,40 @@
                 }
               ],
               "title": "Dispatch Location Id"
+            }
+          },
+          {
+            "name": "partner_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Partner Id"
+            }
+          },
+          {
+            "name": "wanted_on",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Wanted On"
             }
           }
         ],
@@ -57091,6 +57527,61 @@
         "title": "ClosedLocation",
         "description": "A shelf the counter closed, and who closed it.\n\n``empty`` says nothing was on it \u2014 no row, or every row counted as none \u2014\nwhich is how a shelf found empty is confirmed as counted."
       },
+      "ComingDemandRead": {
+        "properties": {
+          "template_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Template Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "uom_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Symbol"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "template_id",
+          "name",
+          "day",
+          "quantity",
+          "uom_symbol",
+          "note"
+        ],
+        "title": "ComingDemandRead",
+        "description": "A made product somebody will ask for on a day, before any order says so."
+      },
       "ConfirmRequest": {
         "properties": {
           "version": {
@@ -71980,6 +72471,10 @@
             "type": "string",
             "title": "Quantity Shipped"
           },
+          "quantity_returned": {
+            "type": "string",
+            "title": "Quantity Returned"
+          },
           "quantity_reserved": {
             "type": "string",
             "title": "Quantity Reserved"
@@ -72016,6 +72511,17 @@
               }
             ],
             "title": "Goods Available"
+          },
+          "short_dated": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Short Dated"
           },
           "locked_reason": {
             "anyOf": [
@@ -72056,6 +72562,7 @@
           "line_tax",
           "line_gross",
           "quantity_shipped",
+          "quantity_returned",
           "quantity_reserved",
           "note"
         ],
@@ -76551,6 +77058,11 @@
             "type": "boolean",
             "title": "Late"
           },
+          "can_order_from_supplier": {
+            "type": "boolean",
+            "title": "Can Order From Supplier",
+            "default": false
+          },
           "money": {
             "$ref": "#/components/schemas/MoneyOut"
           },
@@ -78907,6 +79419,47 @@
         ],
         "title": "PaginatedResponse[CategoryTaxRateOut]"
       },
+      "PaginatedResponse_ComingDemandRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ComingDemandRead"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More"
+          },
+          "total_capped": {
+            "type": "boolean",
+            "title": "Total Capped",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "has_more"
+        ],
+        "title": "PaginatedResponse[ComingDemandRead]"
+      },
       "PaginatedResponse_CookingHistoryItem_": {
         "properties": {
           "items": {
@@ -80997,6 +81550,47 @@
           "has_more"
         ],
         "title": "PaginatedResponse[ShoppingList]"
+      },
+      "PaginatedResponse_StandingOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StandingOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More"
+          },
+          "total_capped": {
+            "type": "boolean",
+            "title": "Total Capped",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "has_more"
+        ],
+        "title": "PaginatedResponse[StandingOut]"
       },
       "PaginatedResponse_StockLotDetailDTO_": {
         "properties": {
@@ -98168,6 +98762,78 @@
         ],
         "title": "SalesReportOut"
       },
+      "SalesReturnLine": {
+        "properties": {
+          "line_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Line Id"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line_id",
+          "quantity"
+        ],
+        "title": "SalesReturnLine"
+      },
+      "SalesReturnRequest": {
+        "properties": {
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/SalesReturnLine"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Lines"
+          },
+          "reason_code": {
+            "$ref": "#/components/schemas/ReturnReasonCode"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lines",
+          "reason_code"
+        ],
+        "title": "SalesReturnRequest",
+        "description": "Goods the customer sends back, by order line."
+      },
       "SavingsOpportunity": {
         "properties": {
           "product_name": {
@@ -99873,6 +100539,275 @@
         "title": "StageDefinition",
         "description": "One stage of a workflow: its name and the people who decide it.\n\nAn empty ``approver_user_ids`` is an open stage, decided by anyone who\nholds the approve grant. Stages saved before this shape also carry a\n``role`` \u2014 a free-form label that never decided anything \u2014 which the\nschema now leaves out of what it reads and returns."
       },
+      "StandingIn": {
+        "properties": {
+          "every_days": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Every Days"
+          },
+          "next_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Next Date"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/StandingLineIn"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Lines"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "every_days",
+          "next_date",
+          "lines"
+        ],
+        "title": "StandingIn"
+      },
+      "StandingLineIn": {
+        "properties": {
+          "product_template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Template Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "unit_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quantity"
+        ],
+        "title": "StandingLineIn",
+        "description": "A product, or a fee named and priced by hand."
+      },
+      "StandingLineOut": {
+        "properties": {
+          "product_template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Template Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "unit_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_template_id",
+          "name",
+          "quantity",
+          "unit_price"
+        ],
+        "title": "StandingLineOut"
+      },
+      "StandingOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "partner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Partner Id"
+          },
+          "every_days": {
+            "type": "integer",
+            "title": "Every Days"
+          },
+          "next_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Next Date"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "ended": {
+            "type": "boolean",
+            "title": "Ended"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/StandingLineOut"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "partner_id",
+          "every_days",
+          "next_date",
+          "end_date",
+          "ended",
+          "problem",
+          "version",
+          "lines"
+        ],
+        "title": "StandingOut"
+      },
+      "StandingProblem": {
+        "properties": {
+          "partner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Partner Id"
+          },
+          "partner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Name"
+          },
+          "problem": {
+            "type": "string",
+            "title": "Problem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "partner_id",
+          "partner_name",
+          "problem"
+        ],
+        "title": "StandingProblem"
+      },
       "StartCounts": {
         "properties": {
           "late": {
@@ -99936,6 +100871,13 @@
             },
             "type": "array",
             "title": "Awaiting Confirmation"
+          },
+          "standing_problems": {
+            "items": {
+              "$ref": "#/components/schemas/StandingProblem"
+            },
+            "type": "array",
+            "title": "Standing Problems"
           }
         },
         "type": "object",
@@ -104672,6 +105614,23 @@
         ],
         "title": "SuggestedRecipe"
       },
+      "SupplierOrderRequest": {
+        "properties": {
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "title": "SupplierOrderRequest"
+      },
       "SupplyOut": {
         "properties": {
           "available": {
@@ -105231,6 +106190,24 @@
             ],
             "title": "Delivery Address"
           },
+          "min_shelf_life_percent": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Shelf Life Percent"
+          },
+          "standing_as_offer": {
+            "type": "boolean",
+            "title": "Standing As Offer",
+            "default": false
+          },
           "version": {
             "anyOf": [
               {
@@ -105287,6 +106264,21 @@
             ],
             "title": "Delivery Address"
           },
+          "min_shelf_life_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Shelf Life Percent"
+          },
+          "standing_as_offer": {
+            "type": "boolean",
+            "title": "Standing As Offer"
+          },
           "version": {
             "type": "integer",
             "title": "Version"
@@ -105298,6 +106290,8 @@
           "price_list_id",
           "payment_terms_days",
           "delivery_address",
+          "min_shelf_life_percent",
+          "standing_as_offer",
           "version"
         ],
         "title": "TermsOut"

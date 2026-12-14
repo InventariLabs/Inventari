@@ -371,7 +371,7 @@ export default function NewOrderPage() {
             partnerId={partnerId}
             currency={orderCurrency}
             onChange={setLines}
-            supply={{ dispatchLocationId: null }}
+            supply={{ dispatchLocationId: null, wantedOn: promised }}
           />
         </Card>
       </fieldset>

@@ -29,6 +29,16 @@ const STEPS = [
   },
   { id: "pay", title: "guide.steps.pay.title", body: "guide.steps.pay.body" },
   {
+    id: "returns",
+    title: "guide.steps.returns.title",
+    body: "guide.steps.returns.body",
+  },
+  {
+    id: "standing",
+    title: "guide.steps.standing.title",
+    body: "guide.steps.standing.body",
+  },
+  {
     id: "invoice",
     title: "guide.steps.invoice.title",
     body: "guide.steps.invoice.body",
@@ -50,6 +60,7 @@ const RULES = [
   { id: "promise", key: "guide.rules.promise" },
   { id: "urgent", key: "guide.rules.urgent" },
   { id: "shipped", key: "guide.rules.shipped" },
+  { id: "shelfLife", key: "guide.rules.shelfLife" },
   { id: "approval", key: "guide.rules.approval" },
   { id: "import", key: "guide.rules.import" },
   { id: "message", key: "guide.rules.message" },

@@ -83,7 +83,8 @@
     "owedHint": "Wartość wysłana minus płatności, według klienta.",
     "dueOn": "termin {{date}}",
     "recordPayment": "Zapisz płatność",
-    "promised": "obiecane na {{date}}"
+    "promised": "obiecane na {{date}}",
+    "standing": "Zamówienia stałe do sprawdzenia"
   },
   "todo": {
     "late": "{{who}}: minął obiecany termin",
@@ -124,7 +125,8 @@
     "origin": {
       "imported": "Zaimportowane",
       "message": "Z wiadomości",
-      "link": "Z linku klienta"
+      "link": "Z linku klienta",
+      "standing": "Zamówienie stałe"
     }
   },
   "new": {
@@ -242,14 +244,19 @@
     "termsDays_one": "{{count}} dzień",
     "termsDays_few": "{{count}} dni",
     "termsDays_many": "{{count}} dni",
-    "termsDays_other": "{{count}} dnia"
+    "termsDays_other": "{{count}} dnia",
+    "return": "Zapisz zwrot",
+    "returned": "zwrócone {{returned}}",
+    "shortDated": "{{quantity}} na stanie ma za krótki termin dla tego klienta"
   },
   "documents": {
     "reserved": "Zarezerwowane",
     "waiting_approval": "Zarezerwowane, czeka na zatwierdzenie",
     "sent_back": "Wróciło z zatwierdzania",
     "shipped": "Wydane",
-    "cancelled": "Anulowane"
+    "cancelled": "Anulowane",
+    "return_expected": "Zwrot w drodze",
+    "returned": "Zwrócone"
   },
   "invoice": {
     "title": "Faktura",
@@ -333,7 +340,12 @@
     "noOrders": "Ten partner nie ma jeszcze zamówień.",
     "terms": "Warunki",
     "noTerms": "Brak stałych warunków.",
-    "noList": "Bez cennika"
+    "noList": "Bez cennika",
+    "shelfLife": "Minimalny pozostały termin, %",
+    "shelfLifeHint": "Jaka część terminu przydatności musi zostać przy wydaniu. Puste: wydawaj każdy towar.",
+    "shelfLifeRange": "Liczba całkowita od 1 do 100",
+    "shelfLifeShown": "Przyjmuje towar z co najmniej {{percent}}% terminu",
+    "standingAsOffer": "Zamówienia stałe twórz jako oferty"
   },
   "import": {
     "title": "Import zamówień",
@@ -392,6 +404,14 @@
       "consignment": {
         "title": "Rozlicz partnera sprzedającego w komisie",
         "body": "W karcie partnera, na zakładce Sprzedaż, wpisz, ile towaru u niego zostało, i naciśnij „Rozlicz sprzedane”. Powstanie zamówienie i jego WZ w cenach partnera."
+      },
+      "returns": {
+        "title": "Przyjmij zwrot",
+        "body": "„Zapisz zwrot” na wydanym zamówieniu tworzy dokument zwrotu. Po przyjęciu towaru zamówienie pokazuje mniej wydane, a raport marży pomniejsza miesiąc, w którym towar wrócił."
+      },
+      "standing": {
+        "title": "Ustaw zamówienia stałe",
+        "body": "Na karcie Sprzedaż kontrahenta wpisz, co bierze i jak często. Zamówienie powstaje w swoim dniu, potwierdzone albo jako oferta — zgodnie z warunkami klienta. Plan produkcji pokazuje, co nadchodzi."
       }
     },
     "rulesTitle": "Warto wiedzieć",
@@ -405,7 +425,8 @@
       "promise": "Brakującą część pozycji można obiecać z partii produkcyjnej z datą albo z otwartego zamówienia zakupu. WZ powstaje sam, gdy towar przyjdzie, a przesunięte lub za małe źródło widać w zamówieniu i na ekranie Start.",
       "urgent": "O tym, kto dostaje przychodzący towar, decyduje: pilne, potem termin dostawy, potem data zamówienia. Tego, co trzyma już WZ, nic nie zabiera.",
       "message": "Zamówienie z e-maila, SMS-a lub sfotografowanej listy: gdy w ustawieniach AI wybrano dla tego połączenie, „Z wiadomości” przygotowuje pozycje. Pozycja, do której nie pasuje dokładnie jeden towar, mówi o tym, a nic się nie zapisuje, dopóki nie zapiszesz zamówienia.",
-      "cost": "Wydanie, którego koszt jest nieznany albo w innej walucie, liczy się do sprzedaży, ale nie do marży. Usługi i opłaty nigdy nie podnoszą marży."
+      "cost": "Wydanie, którego koszt jest nieznany albo w innej walucie, liczy się do sprzedaży, ale nie do marży. Usługi i opłaty nigdy nie podnoszą marży.",
+      "shelfLife": "Klient może wymagać minimalnego pozostałego terminu. Jego WZ bierze wtedy tylko towar, który go spełnia, a pozycja, której nie da się spełnić, mówi, ile ma za krótki termin. Produkt musi mieć termin przydatności w kartotece."
     },
     "csvTitle": "Arkusz do importu zamówień",
     "csvIntro": "Zwykły CSV lub arkusz z wierszem nagłówków; sam wskazujesz, która kolumna co znaczy. Jeden wiersz to jedna pozycja zamówienia.",
@@ -481,7 +502,9 @@
     "sourceLabel": "Skąd",
     "newRun": "Zaplanuj nową partię",
     "none": "Nic nie jest w drodze i nie można zaplanować partii; pozycja zostaje zaległa.",
-    "save": "Obiecaj"
+    "save": "Obiecaj",
+    "order": "Zamów {{quantity}} u dostawcy",
+    "orderNamed": "Zamów u dostawcy: {{name}}"
   },
   "message": {
     "button": "Z wiadomości",
@@ -548,5 +571,53 @@
     "explain": "Towar na półce partnera jest Twój i liczy się do stanu. Rozliczenie zapisze zamówienie i wyda sprzedane z półki dokumentem WZ; reszta zostaje.",
     "settle": "Rozlicz sprzedane",
     "settled": "Sprzedane rozliczone"
+  },
+  "return": {
+    "title": "Zwrot od klienta",
+    "hint": "Zwrot czeka na przyjęcie. Wydana ilość zmniejszy się po przyjęciu towaru.",
+    "quantityOf": "Ilość wracająca: {{name}}",
+    "shipped": "wydano {{shipped}}",
+    "over": "Więcej, niż wydano",
+    "reasonLabel": "Powód zwrotu",
+    "chooseReason": "Wybierz powód",
+    "reason": {
+      "DAMAGED": "Uszkodzony",
+      "WRONG_ITEM": "Zły produkt",
+      "QUALITY": "Jakość",
+      "NOT_NEEDED": "Już niepotrzebny",
+      "OTHER": "Inny"
+    },
+    "notes": "Notatka",
+    "save": "Zapisz zwrot"
+  },
+  "standing": {
+    "title": "Zamówienia stałe",
+    "add": "Nowe zamówienie stałe",
+    "editTitle": "Zamówienie stałe",
+    "none": "Ten kontrahent nie ma zamówień stałych.",
+    "hint": "W każdym terminie powstaje zamówienie w cenach z tego dnia.",
+    "every": "Co ile",
+    "unit": "Jednostka",
+    "units": {
+      "days": "dni",
+      "weeks": "tygodni"
+    },
+    "nextDate": "Następne zamówienie",
+    "endDate": "Koniec (opcjonalnie)",
+    "next": "następne {{date}}",
+    "until": "do {{date}}",
+    "ended": "Zakończone",
+    "editNamed": "Edytuj zamówienie stałe: {{goods}}",
+    "removeNamed": "Usuń zamówienie stałe: {{goods}}",
+    "removeTitle": "Usunąć to zamówienie stałe?",
+    "removeHint": "Utworzone już zamówienia zostają.",
+    "everyDays_one": "codziennie",
+    "everyDays_few": "co {{count}} dni",
+    "everyDays_many": "co {{count}} dni",
+    "everyDays_other": "co {{count}} dnia",
+    "everyWeeks_one": "co tydzień",
+    "everyWeeks_few": "co {{count}} tygodnie",
+    "everyWeeks_many": "co {{count}} tygodni",
+    "everyWeeks_other": "co {{count}} tygodnia"
   }
 }

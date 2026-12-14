@@ -190,22 +190,22 @@ class ReserveRequest(BaseModel):
     version: int | None = None
 
 
-class ReturnLine(BaseModel):
+class SalesReturnLine(BaseModel):
     line_id: UUID
     quantity: Decimal = Field(gt=0, max_digits=12, decimal_places=3)
 
 
-class ReturnRequest(BaseModel):
+class SalesReturnRequest(BaseModel):
     """Goods the customer sends back, by order line."""
 
     version: int | None = None
-    lines: list[ReturnLine] = Field(min_length=1)
+    lines: list[SalesReturnLine] = Field(min_length=1)
     reason_code: ReturnReasonCode
     #: Required when the reason is ``OTHER``.
     notes: str | None = Field(default=None, max_length=2000)
 
     @model_validator(mode='after')
-    def other_needs_a_note(self) -> ReturnRequest:
+    def other_needs_a_note(self) -> SalesReturnRequest:
         if (
             self.reason_code == ReturnReasonCode.OTHER
             and not (self.notes or '').strip()

@@ -19,6 +19,14 @@ export function useNeeds(scope: NeedsScope | null) {
   });
 }
 
+/** What will be asked for over the coming days that no order says yet. */
+export function useComingDemand() {
+  return useQuery({
+    queryKey: queryKeys.maker.comingDemand(),
+    queryFn: planningApi.comingDemand,
+  });
+}
+
 /** Order what is missing; purchase orders and shopping lists change with it. */
 export function useOrderMissing(errorFallback?: string) {
   const queryClient = useQueryClient();

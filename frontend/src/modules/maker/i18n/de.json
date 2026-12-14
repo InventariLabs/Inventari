@@ -946,7 +946,11 @@
       "failed": "Die Chargen konnten nicht geplant werden."
     },
     "running": "läuft, wartet bis {{date}}",
-    "runningNow": "läuft"
+    "runningNow": "läuft",
+    "demand": {
+      "title": "Erwartet, noch nicht bestellt",
+      "hint": "Was Daueraufträge in den nächsten vier Wochen verlangen."
+    }
   },
   "overproduction": {
     "warning": "Das sind {{extra}} mehr als die geplanten {{planned}}. Wenn Sie die Zutaten unten nicht ändern, fallen die Kosten pro Einheit deutlich niedriger aus als bei einer echten Charge.",
