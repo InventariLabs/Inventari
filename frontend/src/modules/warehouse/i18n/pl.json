@@ -1650,6 +1650,9 @@
       "confirm": "Przyjmij",
       "noNumber": "Bez numeru partii",
       "expires": "ważne do {{date}}"
+    },
+    "carton": {
+      "title": "Kod kartonu"
     }
   },
   "scanSession": {
@@ -2496,7 +2499,9 @@
     },
     "unpricedLines": "Pozycje bez ceny: {{total}}. Zostaną przyjęte bez wartości i nie wejdą do sum w rejestrze.",
     "addLot": "Dodaj kolejną partię",
-    "addLotFor": "Dodaj kolejną partię produktu {{product}}"
+    "addLotFor": "Dodaj kolejną partię produktu {{product}}",
+    "cartonCode": "{{code}} to kod kartonu: oznacza opakowanie zbiorcze, a nie pojedynczy produkt. Wybierz produkt, który jest w środku, i wpisz, ile przyszło.",
+    "lotUnclear": "Kod nie pokazuje, gdzie kończy się numer partii, więc nie został wpisany. Przepisz go z opakowania."
   },
   "posted": {
     "pendingTitle": "Wysłano do akceptacji",

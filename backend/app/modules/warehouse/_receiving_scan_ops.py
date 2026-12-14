@@ -17,6 +17,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.barcode import is_carton_gtin, normalize_barcode
 from app.core.exceptions import ServiceRejectionError
 from app.core.module_sdk import Gs1Code, parse_gs1
 from app.core.public_api import core_api
@@ -127,6 +128,7 @@ def _needs_lot_expiry_answer(
         lot_name=gs1.lot if gs1 else None,
         expiry_date=gs1.lot_date if gs1 else None,
         code=gs1.product_code if gs1 else None,
+        lot_unclear=bool(gs1 and gs1.lot_unclear),
         line_id=line.id,
         product_name=line.product_name,
         quantity=float(line.picked_quantity),
@@ -148,6 +150,28 @@ def _code_lot_answer(
     undated = _needs_lot_expiry(doc_line, template, gs1.lot, gs1.lot_date)
     status = 'needs_lot_expiry' if undated else 'confirm_lot'
     return _needs_lot_expiry_answer(line, status, gs1)
+
+
+def _unknown_code_answer(barcode: str, gs1: Gs1Code | None) -> ScanAnswer:
+    """The answer to a code no product carries. A carton's names no product,
+    so the person picks the line, and the code's lot and date go with it."""
+    code = gs1.product_code if gs1 else normalize_barcode(barcode)
+    if is_carton_gtin(code):
+        return scan_response(
+            RECEIVING,
+            'carton_code',
+            code=code,
+            lot_name=gs1.lot if gs1 else None,
+            expiry_date=gs1.lot_date if gs1 else None,
+            lot_unclear=bool(gs1 and gs1.lot_unclear),
+            message='This is a carton code',
+        )
+    return scan_response(
+        RECEIVING,
+        'not_found',
+        code=gs1.product_code if gs1 else None,
+        message='Product not recognized',
+    )
 
 
 def _lot_expiry_conflict_answer(
@@ -493,12 +517,7 @@ async def scan_receive_async(
 
     gs1 = parse_gs1(barcode)
     if not template:
-        return scan_response(
-            RECEIVING,
-            'not_found',
-            code=gs1.product_code if gs1 else None,
-            message='Product not recognized',
-        )
+        return _unknown_code_answer(barcode, gs1)
 
     def _line_matches(doc_line: DocumentLine | None) -> bool:
         return _line_matches_scan(doc_line, template.id, barcode)
@@ -544,6 +563,7 @@ async def scan_receive_async(
             uom_symbol=matched_line.uom_symbol,
             lot_name=gs1.lot if gs1 else None,
             expiry_date=gs1.lot_date if gs1 else None,
+            lot_unclear=bool(gs1 and gs1.lot_unclear),
         )
 
     refusal = await refuse_unconfirmed_shelf_async(
@@ -560,7 +580,8 @@ async def scan_receive_async(
     doc_line = doc_lines.get(matched_line.document_line_id)
     # A scan sent with a lot or a date is the confirmed one.
     unconfirmed = batch_number is None and expiry_date is None
-    if doc_line is not None and unconfirmed and gs1 and (gs1.lot or gs1.lot_date):
+    carried = gs1 and (gs1.lot or gs1.lot_date or gs1.lot_unclear)
+    if doc_line is not None and unconfirmed and gs1 and carried:
         return _code_lot_answer(matched_line, doc_line, template, gs1)
     if doc_line is not None:
         # A scan carries a code and a quantity, so a FEFO product would reach

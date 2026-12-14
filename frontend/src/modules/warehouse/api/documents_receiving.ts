@@ -52,6 +52,7 @@ export interface WmsReceiveScanResult {
     | "identified"
     | "needs_lot_expiry"
     | "confirm_lot"
+    | "carton_code"
     | "lot_expiry_conflict"
     | "needs_surplus_confirmation"
     | "short_receive_confirmed";
@@ -65,6 +66,8 @@ export interface WmsReceiveScanResult {
   lot_name?: string | null;
   /** The GTIN of the GS1 code that was scanned. */
   code?: string | null;
+  /** The code carried a lot that could not be read off it. */
+  lot_unclear?: boolean;
   /** With a lot date conflict: the date stated, and the one on record. */
   expiry_date?: string | null;
   known_expiry_date?: string | null;

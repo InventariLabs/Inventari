@@ -98295,6 +98295,16 @@
               }
             ],
             "title": "Expiry Date"
+          },
+          "carton": {
+            "type": "boolean",
+            "title": "Carton",
+            "default": false
+          },
+          "lot_unclear": {
+            "type": "boolean",
+            "title": "Lot Unclear",
+            "default": false
           }
         },
         "type": "object",
@@ -109256,6 +109266,11 @@
               }
             ],
             "title": "Code"
+          },
+          "lot_unclear": {
+            "type": "boolean",
+            "title": "Lot Unclear",
+            "default": false
           },
           "message": {
             "type": "string",

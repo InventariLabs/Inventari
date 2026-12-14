@@ -7,6 +7,7 @@ import type { RegisterBeforeSubmit } from "@/lib/moduleRegistry";
 import type { PutawayPreviewLine } from "@/modules/warehouse/api/putaway";
 import type { ProductSearchResult } from "@/modules/warehouse/api/documents";
 import type { RowRefusal } from "@/modules/warehouse/hooks/useRowRefusals";
+import { CartonNotice, useCartonCode } from "./cartonCode";
 import { ReceiveLineRow } from "./ReceiveLineRow";
 import { ReceiveScanField } from "./ReceiveScanField";
 import type { ReceiveDraftLine, RowPatch, ScannedLot } from "./receiveDraft";
@@ -71,6 +72,8 @@ export function ReceiveLinesCard({
 }: Props) {
   const { t } = useTranslation("warehouse");
   const showTax = showPrices && taxHandling !== "NONE";
+  const { carton, keepCarton, dropCarton, selectProduct } =
+    useCartonCode(onSelectProduct);
 
   return (
     <Card className="overflow-hidden p-0">
@@ -81,7 +84,8 @@ export function ReceiveLinesCard({
         <ReceiveScanField
           ref={scanRef}
           disabled={!canWrite}
-          onSelect={onSelectProduct}
+          onSelect={selectProduct}
+          onCarton={keepCarton}
         />
         <Button
           type="button"
@@ -103,6 +107,12 @@ export function ReceiveLinesCard({
           {showPrices ? t("receive.hidePrices") : t("receive.addPrices")}
         </Button>
       </div>
+
+      {carton && (
+        <div className="border-b border-border px-4 py-2">
+          <CartonNotice code={carton.code} onDismiss={dropCarton} />
+        </div>
+      )}
 
       <div className="relative overflow-x-auto">
         <table className="w-full min-w-[64rem] border-collapse">

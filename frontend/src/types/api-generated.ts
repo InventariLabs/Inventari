@@ -30645,6 +30645,16 @@ export interface components {
             batch_number?: string | null;
             /** Expiry Date */
             expiry_date?: string | null;
+            /**
+             * Carton
+             * @default false
+             */
+            carton: boolean;
+            /**
+             * Lot Unclear
+             * @default false
+             */
+            lot_unclear: boolean;
         };
         /**
          * ScopePreview
@@ -34786,6 +34796,11 @@ export interface components {
             known_expiry_date?: string | null;
             /** Code */
             code?: string | null;
+            /**
+             * Lot Unclear
+             * @default false
+             */
+            lot_unclear: boolean;
             /**
              * Message
              * @default

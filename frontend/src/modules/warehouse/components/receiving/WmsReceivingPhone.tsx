@@ -115,6 +115,8 @@ function keptCounts(stored: unknown): Record<string, number> {
 interface CodeLot {
   lot: string;
   expiry: string;
+  /** The code carried a lot that could not be read off it. */
+  unclear?: boolean;
 }
 
 /** What travels with the count: only what the fields still say. */
@@ -143,10 +145,11 @@ function useCodeLots(sessionId: string) {
     setLots((prev) => ({ ...prev, [lineId]: read }));
   const take = (result: WmsReceiveScanResult | null | undefined) => {
     if (!result?.line_id || result.status !== "identified") return;
-    if (!result.lot_name && !result.expiry_date) return;
+    if (!result.lot_name && !result.expiry_date && !result.lot_unclear) return;
     fill(result.line_id, {
       lot: result.lot_name ?? "",
       expiry: result.expiry_date ?? "",
+      unclear: result.lot_unclear,
     });
   };
   return { lots, fill, take };
@@ -164,9 +167,15 @@ function CodeLotFields({
   const { t } = useTranslation("warehouse");
   return (
     <div className="space-y-2">
-      <p className="text-sm text-on-secondary">
-        {t("receiving.phone.fromCode")}
-      </p>
+      {read.unclear && !read.lot ? (
+        <p role="status" className="text-sm text-on-warning">
+          {t("receive.lotUnclear")}
+        </p>
+      ) : (
+        <p className="text-sm text-on-secondary">
+          {t("receiving.phone.fromCode")}
+        </p>
+      )}
       <Input
         label={t("receiving.lotExpiry.lot")}
         value={read.lot}

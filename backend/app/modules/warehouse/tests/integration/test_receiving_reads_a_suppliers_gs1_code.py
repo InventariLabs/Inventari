@@ -27,6 +27,8 @@ from app.modules.warehouse.tests.integration.test_receiving_asks_lot_and_expiry 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 GTIN13 = '9506000134352'
+# The same goods by the carton: indicator digit 1.
+CARTON = '19506000134359'
 GS = '\x1d'
 # `YYMMDD` stands for the expiry date, which the clock decides.
 ELEMENT_STRING = f']C1010{GTIN13}10LOT-7{GS}17YYMMDD'
@@ -241,5 +243,101 @@ def test_the_receive_screen_reads_what_a_code_says(
         'product_code': GTIN13,
         'batch_number': 'LOT-7',
         'expiry_date': _expiry().isoformat(),
+        'carton': False,
+        'lot_unclear': False,
     }
     assert read(GTIN13) is None
+    carton = read(f'010{GTIN13}10ABC12317261231')
+    assert (carton['batch_number'], carton['lot_unclear']) == (None, True)
+    assert read(f'01{CARTON}')['carton'] is True
+
+
+@pytest.mark.parametrize(
+    'code',
+    [
+        f']C101{CARTON}10LOT-7{GS}17YYMMDD',
+        f'(01){CARTON}(10)LOT-7(17)YYMMDD',
+        f'https://id.example.com/01/{CARTON}/10/LOT-7?17=YYMMDD',
+    ],
+)
+def test_a_carton_code_books_nothing_and_keeps_its_lot_and_date(
+    code: str,
+    client: TestClient,
+    doc_auth_headers: dict[str, str],
+    receipt: tuple[str, str],
+) -> None:
+    answer = _scan(client, doc_auth_headers, receipt, _dated(code))
+
+    assert answer['status'] == 'carton_code'
+    assert answer['code'] == CARTON
+    assert (answer['lot_name'], answer['expiry_date']) == (
+        'LOT-7',
+        _expiry().isoformat(),
+    )
+    line = _line_of(client, doc_auth_headers, receipt[0])
+    assert float(line['done_quantity'] or 0) == 0
+
+
+def test_a_bare_carton_gtin_is_a_carton_code_too(
+    client: TestClient,
+    doc_auth_headers: dict[str, str],
+    receipt: tuple[str, str],
+) -> None:
+    answer = _scan(client, doc_auth_headers, receipt, CARTON)
+
+    assert answer['status'] == 'carton_code'
+
+
+def test_a_carton_gtin_a_product_carries_finds_that_product(
+    client: TestClient,
+    db_session: Session,
+    doc_auth_headers: dict[str, str],
+    product: ProductTemplate,
+    receipt: tuple[str, str],
+) -> None:
+    product.barcode = CARTON
+    db_session.commit()
+
+    answer = _scan(client, doc_auth_headers, receipt, f'01{CARTON}')
+
+    assert answer['status'] == 'received'
+
+
+@pytest.mark.parametrize('dated', [False, True])
+def test_a_lot_the_code_does_not_show_the_end_of_is_asked_for(
+    dated: bool,
+    client: TestClient,
+    db_session: Session,
+    doc_auth_headers: dict[str, str],
+    product: ProductTemplate,
+    receipt: tuple[str, str],
+) -> None:
+    if dated:
+        product.removal_strategy = 'FEFO'
+        db_session.commit()
+
+    asked = _scan(client, doc_auth_headers, receipt, f'010{GTIN13}10ABC12317261231')
+
+    assert asked['status'] == ('needs_lot_expiry' if dated else 'confirm_lot')
+    assert (asked['lot_name'], asked['expiry_date']) == (None, None)
+    assert asked['lot_unclear'] is True
+    assert asked['received_quantity'] == 0
+
+
+@pytest.mark.parametrize(
+    'code', [CARTON, f'01{CARTON}', f'(01){CARTON}(10)LOT-7', f']C101{CARTON}']
+)
+def test_the_scan_screen_offers_no_product_for_a_carton_code(
+    code: str,
+    client: TestClient,
+    doc_auth_headers: dict[str, str],
+) -> None:
+    resp = client.get(
+        f'/api/v1/labels/scan/{quote(code, safe="")}', headers=doc_auth_headers
+    )
+
+    assert resp.status_code == status.HTTP_404_NOT_FOUND, resp.text
+    detail = resp.json()['detail']
+    assert detail['code'] == 'SCAN_UNRECOGNIZED'
+    assert (detail['product_code'], detail['carton']) == (None, True)
+    assert 'carton' in detail['message']

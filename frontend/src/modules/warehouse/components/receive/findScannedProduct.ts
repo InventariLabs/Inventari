@@ -6,6 +6,16 @@ import type { ScannedLot } from "./receiveDraft";
  *  else in the field is a name a person typed, or a code that wraps one. */
 export const PLAIN_BARCODE = /^\d{8,14}$/;
 
+/** A GTIN-14 with an indicator digit (`is_carton_gtin` in the same file): a
+ *  pack of a product or a variable-measure item, never a product's barcode. */
+export function isCartonGtin(code: string): boolean {
+  if (!/^[1-9]\d{13}$/.test(code)) return false;
+  const sum = [...code.slice(0, -1)]
+    .reverse()
+    .reduce((total, digit, at) => total + Number(digit) * (at % 2 ? 1 : 3), 0);
+  return (10 - (sum % 10)) % 10 === Number(code.slice(-1));
+}
+
 /** What a code read off the goods leads to. */
 export interface ScannedProduct {
   /** What the product is looked up and saved by: the GTIN of a supplier's
@@ -14,6 +24,8 @@ export interface ScannedProduct {
   product: ProductSearchResult | null;
   /** The lot and date a GS1 code carried. */
   lot?: ScannedLot;
+  /** A carton's code that no product carries: the person picks the product. */
+  carton: boolean;
 }
 
 export async function findScannedProduct(
@@ -21,15 +33,25 @@ export async function findScannedProduct(
 ): Promise<ScannedProduct> {
   const search = async (query: string) =>
     (await documentsProductsApi.productSearch(query, 5))[0] ?? null;
+  const read = (
+    saved: string,
+    product: ProductSearchResult | null,
+    lot?: ScannedLot,
+  ) => ({
+    code: saved,
+    product,
+    lot,
+    carton: !product && isCartonGtin(saved),
+  });
   const direct = await search(code);
-  if (direct || PLAIN_BARCODE.test(code)) return { code, product: direct };
+  if (direct || PLAIN_BARCODE.test(code)) return read(code, direct);
   const goods = await documentsProductsApi.readGs1(code);
-  if (!goods) return { code, product: null };
+  if (!goods) return read(code, null);
   const batchNumber = goods.batch_number ?? "";
   const expiryDate = goods.expiry_date ?? "";
-  return {
-    code: goods.product_code,
-    product: await search(goods.product_code),
-    lot: batchNumber || expiryDate ? { batchNumber, expiryDate } : undefined,
-  };
+  const lot =
+    batchNumber || expiryDate || goods.lot_unclear
+      ? { batchNumber, expiryDate, unclear: goods.lot_unclear }
+      : undefined;
+  return read(goods.product_code, await search(goods.product_code), lot);
 }

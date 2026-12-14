@@ -619,6 +619,7 @@ ERRORS_FR: ErrorMessages = {
     'history_entry_not_found': "Entrée d'historique introuvable",
     'ingredient_not_found': 'Ingrédient introuvable',
     'label_not_found': 'Étiquette introuvable',
+    'scan_carton_code': 'Ceci est un code de carton : il désigne un conditionnement, pas un produit à l’unité. Choisissez le produit qu’il contient et saisissez la quantité.',
     'scan_unrecognized': 'Code non reconnu — aucun produit, étiquette, emplacement ou document ne correspond',
     'member_not_found': 'Membre introuvable',
     'module_not_found': 'Module introuvable',

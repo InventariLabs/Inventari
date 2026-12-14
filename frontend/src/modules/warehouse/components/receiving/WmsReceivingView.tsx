@@ -10,6 +10,7 @@ import { queryKeys } from "@/hooks/queries/keys";
 import { extractApiError } from "@/lib/errors";
 import { useWmsReceiving } from "@/modules/warehouse/hooks/useWmsReceiving";
 import type { WmsReceivingFailureContext } from "@/modules/warehouse/hooks/useWmsReceiving";
+import WmsCartonSheet from "./WmsCartonSheet";
 import WmsReceivingActive from "./WmsReceivingActive";
 import WmsReceivingPhone from "./WmsReceivingPhone";
 import WmsReceivingPhoneDone from "./WmsReceivingPhoneDone";
@@ -82,7 +83,12 @@ interface LotExpiryAsk {
   /** What the refused call carried; the answer is written over it. */
   tracking?: WmsReceiveCountTracking;
   /** What the scanned code said, filled in for the person to confirm. */
-  read?: { lot: string; expiry: string; expiryOptional: boolean };
+  read?: {
+    lot: string;
+    expiry: string;
+    expiryOptional: boolean;
+    unclear?: boolean;
+  };
   resend: (tracking: WmsReceiveCountTracking) => void;
 }
 
@@ -100,6 +106,7 @@ function lotQuestionOf(
         lot: result.lot_name ?? tracking?.batch_number ?? "",
         expiry: result.expiry_date ?? "",
         expiryOptional: result.status === "confirm_lot",
+        unclear: result.lot_unclear,
       },
     };
   }
@@ -147,6 +154,12 @@ function useHeldFromCard(
     quantity: number;
     tracking?: WmsReceiveTracking;
   } | null>(null);
+  // What was set for one opening of the sheet does not follow the next, which
+  // may come from a row's own button.
+  const closed = sheetLine === null;
+  useEffect(() => {
+    if (closed) setCounted(null);
+  }, [closed]);
   const card = counted?.lineId === sheetLine?.id ? counted : null;
   return {
     open: (
@@ -211,6 +224,7 @@ function LotExpiryAskDialog({
       initialLot={ask.read?.lot}
       initialExpiry={ask.read?.expiry}
       expiryOptional={ask.read?.expiryOptional}
+      lotUnclear={ask.read?.unclear}
       productName={ask.productName}
       isLoading={isLoading}
       serverError={serverError}
@@ -576,6 +590,8 @@ export default function WmsReceivingView({
   const surplus = useSurplusQuestion();
 
   const heldFromCard = useHeldFromCard(requestShortReceive, state);
+  // A carton's code, waiting for the person to say which line it is of.
+  const [carton, setCarton] = useState<WmsReceiveScanResult | null>(null);
   // The line whose count is being shared out between lots, from the phone.
   const [splitting, setSplitting] = useState<{
     line: WmsReceiveLine;
@@ -612,6 +628,7 @@ export default function WmsReceivingView({
       confirmSurplus,
     );
     if (result?.status === "rejected") invalidateDocument();
+    if (result?.status === "carton_code") setCarton(result);
     const again = () => handleScan(barcode, quantity, tracking, identify, true);
     if (surplus.askIf(result, again)) return result;
     const question =
@@ -916,6 +933,20 @@ export default function WmsReceivingView({
             )
           }
           onCancel={() => setSplitting(null)}
+        />
+      )}
+
+      {carton && (
+        <WmsCartonSheet
+          // A further carton is other goods: the fields start from its code.
+          key={`${carton.code}/${carton.lot_name}/${carton.expiry_date}`}
+          carton={carton}
+          lines={state.lines}
+          onPick={(line, tracking) => {
+            setCarton(null);
+            heldFromCard.open(line, Number(line.received_quantity), tracking);
+          }}
+          onCancel={() => setCarton(null)}
         />
       )}
 

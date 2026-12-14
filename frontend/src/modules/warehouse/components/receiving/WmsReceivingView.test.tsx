@@ -1924,6 +1924,75 @@ describe("a supplier's GS1 code on the receiving screen", () => {
     expect(await screen.findByDisplayValue("LOT-8")).toBeInTheDocument();
   });
 
+  it("asks which line a carton is of, and books its lot with the count", async () => {
+    const sent = serve([
+      {
+        status: "carton_code",
+        line_id: null,
+        product_name: null,
+        lot_name: "LOT-7",
+        expiry_date: EXPIRY,
+        code: "19506000134359",
+      },
+    ]);
+    const booked: Record<string, unknown>[] = [];
+    server.use(
+      http.post(
+        `/api/v1/warehouse/documents/${DOCUMENT_ID}/receiving/:sessionId/short-receive`,
+        async ({ request }) => {
+          booked.push((await request.json()) as Record<string, unknown>);
+          return HttpResponse.json({ status: "short_receive_confirmed" });
+        },
+      ),
+    );
+
+    await scan("(01)19506000134359(10)LOT-7");
+    const sheet = await screen.findByRole("dialog", { name: "Carton code" });
+    expect(within(sheet).getByLabelText("Lot")).toHaveValue("LOT-7");
+    await userEvent.click(
+      within(sheet).getByRole("button", { name: /Widget/ }),
+    );
+
+    const count = await screen.findByRole("dialog", {
+      name: "Record received quantity",
+    });
+    const field = within(count).getByLabelText("Final received quantity");
+    await userEvent.clear(field);
+    await userEvent.type(field, "5");
+    await userEvent.click(
+      within(count).getByRole("button", { name: /confirm/i }),
+    );
+
+    await waitFor(() => expect(booked).toHaveLength(1));
+    expect(booked[0]).toMatchObject({
+      batch_number: "LOT-7",
+      expiry_date: EXPIRY,
+    });
+    expect(sent).toHaveLength(1);
+  });
+
+  it("says why a lot is empty where the code did not show its end", async () => {
+    serve([
+      {
+        status: "confirm_lot",
+        lot_name: null,
+        expiry_date: null,
+        lot_unclear: true,
+        code: "9506000134352",
+      },
+    ]);
+
+    await scan("010950600013435210ABC12317261231");
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Lot and expiry",
+    });
+    expect(within(dialog).getByLabelText("Lot")).toHaveValue("");
+    expect(
+      within(dialog).getByText(/does not show where the lot number ends/),
+    ).toBeInTheDocument();
+  });
+
   it("names the GTIN of an unknown code, not the whole of it", async () => {
     vi.mocked(toast.error).mockClear();
     serve([{ status: "not_found", code: "5901234123457" }]);

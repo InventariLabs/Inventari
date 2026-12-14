@@ -14,6 +14,29 @@ function refusal(status: number, data: unknown): AxiosError {
 }
 
 describe("scanFailure", () => {
+  it("offers no new product for a carton's code, and leads to the product list", () => {
+    const navigate = vi.fn();
+
+    const failure = scanFailure(
+      refusal(404, {
+        detail: {
+          code: "SCAN_UNRECOGNIZED",
+          product_code: null,
+          carton: true,
+        },
+      }),
+      "19506000134359",
+      i18n.t,
+      navigate,
+      vi.fn(),
+    );
+
+    expect(failure.onAdd).toBeUndefined();
+    expect(failure.searchLabel).toBe(i18n.t("scan:chooseProduct"));
+    failure.onSearch?.();
+    expect(navigate).toHaveBeenCalledWith("/inventory/items");
+  });
+
   it("offers the search, which opens the list on the code, when nothing recognized it", () => {
     const navigate = vi.fn();
 

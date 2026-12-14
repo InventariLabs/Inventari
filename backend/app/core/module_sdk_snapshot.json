@@ -830,6 +830,11 @@
           "kind": "POSITIONAL_OR_KEYWORD",
           "name": "expiry",
           "required": false
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "lot_unclear",
+          "required": false
         }
       ],
       "kind": "class",
@@ -840,12 +845,19 @@
         "expiry": {
           "kind": "attribute"
         },
+        "is_carton": {
+          "abstract": false,
+          "kind": "property"
+        },
         "lot": {
           "kind": "attribute"
         },
         "lot_date": {
           "abstract": false,
           "kind": "property"
+        },
+        "lot_unclear": {
+          "kind": "attribute"
         },
         "product_code": {
           "abstract": false,

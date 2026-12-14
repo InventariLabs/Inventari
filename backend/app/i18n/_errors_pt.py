@@ -482,6 +482,7 @@ ERRORS_PT: ErrorMessages = {
     'history_entry_not_found': 'Entrada do histórico não encontrada',
     'ingredient_not_found': 'Ingrediente não encontrado',
     'label_not_found': 'Etiqueta não encontrada',
+    'scan_carton_code': 'Este é um código de caixa: identifica uma embalagem coletiva, não um produto avulso. Escolha o produto que ela contém e informe a quantidade.',
     'scan_unrecognized': 'Código não reconhecido — nenhum produto, etiqueta, local ou documento corresponde a ele',
     'member_not_found': 'Membro não encontrado',
     'module_not_found': 'Módulo não encontrado',

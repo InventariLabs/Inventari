@@ -1560,6 +1560,127 @@ describe("ReceiveGoodsPage", () => {
     expect(await screen.findByLabelText("Lot")).toHaveValue("LOT-7");
   });
 
+  const carton = "19506000134359";
+
+  /** The delivery's product, found by its name only: no code is on it. */
+  function serveRiceByName() {
+    state.search.mockImplementation(async (query: string) =>
+      query === "Rice"
+        ? [
+            {
+              product_template_id: "tpl-rice",
+              name: "Jasmine Rice",
+              sku: null,
+              barcode: null,
+            },
+          ]
+        : [],
+    );
+  }
+
+  it.each([
+    [
+      "a supplier's code",
+      `(01)${carton}(10)LOT-7`,
+      {
+        product_code: carton,
+        batch_number: "LOT-7",
+        expiry_date: `${expiryYear}-12-31`,
+        carton: true,
+      },
+    ],
+    ["a bare carton GTIN", carton, null],
+  ])(
+    "never offers %s as a barcode: the person picks the product",
+    async (_, code, read) => {
+      serveRiceByName();
+      if (read) state.readGs1.mockResolvedValueOnce(read);
+      const user = userEvent.setup();
+      renderPage();
+      const scan = screen.getByRole("combobox", {
+        name: "Scan or search a product",
+      });
+      await user.click(scan);
+      await user.paste(code);
+      await user.keyboard("{Enter}");
+
+      expect(
+        await screen.findByText(new RegExp(`${carton} is a carton code`)),
+      ).toBeInTheDocument();
+      expect(scan).toHaveValue("");
+      expect(screen.queryByTestId("receive-scan-create")).toBeNull();
+
+      await user.type(scan, "Rice");
+      await user.click(
+        await screen.findByRole("option", { name: "Jasmine Rice" }),
+      );
+
+      // How many the pack holds is for the person to type.
+      expect(
+        screen.getByLabelText("How many arrived: Jasmine Rice"),
+      ).toHaveValue("");
+      expect(screen.queryByText(/is a carton code/)).toBeNull();
+      if (read) {
+        expect(screen.getByLabelText("Lot")).toHaveValue("LOT-7");
+        expect(screen.getByLabelText("Expiry")).toHaveTextContent(
+          String(expiryYear),
+        );
+      }
+    },
+  );
+
+  it("offers no product under a carton GTIN that is only typed", async () => {
+    state.search.mockResolvedValue([]);
+    const user = userEvent.setup();
+    renderPage();
+    await user.type(
+      screen.getByRole("combobox", { name: "Scan or search a product" }),
+      carton,
+    );
+
+    expect(await screen.findByText(/is a carton code/)).toBeInTheDocument();
+    expect(screen.queryByTestId("receive-scan-create")).toBeNull();
+  });
+
+  it("leaves a lot the code does not show the end of to be typed", async () => {
+    state.search.mockImplementation(async (query: string) =>
+      query === goods.product_code
+        ? [
+            {
+              product_template_id: "tpl-rice",
+              name: "Jasmine Rice",
+              sku: null,
+              barcode: goods.product_code,
+            },
+          ]
+        : [],
+    );
+    state.readGs1.mockResolvedValueOnce({
+      product_code: goods.product_code,
+      batch_number: null,
+      expiry_date: null,
+      lot_unclear: true,
+    });
+    const user = userEvent.setup();
+    renderPage();
+    const scan = screen.getByRole("combobox", {
+      name: "Scan or search a product",
+    });
+    await user.click(scan);
+    await user.paste("010950600013435210ABC12317261231");
+    await user.keyboard("{Enter}");
+
+    const lot = await screen.findByLabelText("Lot");
+    expect(lot).toHaveValue("");
+    expect(
+      screen.getByText(/does not show where the lot number ends/),
+    ).toBeInTheDocument();
+    await user.type(lot, "ABC123");
+    expect(
+      screen.queryByText(/does not show where the lot number ends/),
+    ).toBeNull();
+  });
+
   it("offers the creation clear of the lines card above a single row", async () => {
     // The lines card clips its rounded table with overflow-hidden. The offer
     // hangs below the scan field; with one row the card ends just under it,

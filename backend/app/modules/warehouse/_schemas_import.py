@@ -42,6 +42,10 @@ class ScannedGoods(BaseModel):
     batch_number: str | None = None
     #: The code's expiry date, or its best-before when it has no expiry.
     expiry_date: date | None = None
+    #: The GTIN names a pack of a product, not the product itself.
+    carton: bool = False
+    #: The code carried a lot that cannot be read off it.
+    lot_unclear: bool = False
 
 
 class ProductSearchResult(BaseModel):

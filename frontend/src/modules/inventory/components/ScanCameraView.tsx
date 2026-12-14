@@ -45,6 +45,8 @@ export interface LookupFailure {
   message: string;
   /** Where the typed code can be searched for, when nothing recognized it. */
   onSearch?: () => void;
+  /** What that way on is called, where it is not a search. */
+  searchLabel?: string;
   /** Adding the product for a code nothing recognized, when the reader may. */
   onAdd?: () => void;
 }
@@ -449,7 +451,7 @@ export default function ScanCameraView({
                 variant={lookupFailure.onAdd ? "outline" : "primary"}
                 onClick={lookupFailure.onSearch}
               >
-                {tScan("searchForCode")}
+                {lookupFailure.searchLabel ?? tScan("searchForCode")}
               </Button>
             )}
             <Button

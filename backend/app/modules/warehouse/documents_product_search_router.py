@@ -107,6 +107,8 @@ async def read_gs1_code(
         product_code=gs1.product_code,
         batch_number=gs1.lot,
         expiry_date=gs1.lot_date,
+        carton=gs1.is_carton,
+        lot_unclear=gs1.lot_unclear,
     )
 
 

@@ -14,6 +14,8 @@ interface Props {
   initialExpiry?: string;
   /** Set where the code's lot is confirmed for a product that needs no date. */
   expiryOptional?: boolean;
+  /** The code carried a lot that could not be read off it. */
+  lotUnclear?: boolean;
   isLoading: boolean;
   /** Server-side error for the scan — rendered inside this dialog so it is
    * not hidden behind the active view. */
@@ -41,6 +43,7 @@ export default function WmsLotExpiryDialog({
   initialLot = "",
   initialExpiry = "",
   expiryOptional = false,
+  lotUnclear = false,
   isLoading,
   serverError,
   zIndex = "modal-nested",
@@ -85,9 +88,11 @@ export default function WmsLotExpiryDialog({
         </h3>
         <p className="mt-1 text-sm text-on-secondary">
           {productName} —{" "}
-          {fromCode
-            ? t("receiving.lotExpiry.codeHint")
-            : t("receiving.lotExpiry.hint")}
+          {lotUnclear
+            ? t("receive.lotUnclear")
+            : fromCode
+              ? t("receiving.lotExpiry.codeHint")
+              : t("receiving.lotExpiry.hint")}
         </p>
 
         {(validationError || serverError) && (

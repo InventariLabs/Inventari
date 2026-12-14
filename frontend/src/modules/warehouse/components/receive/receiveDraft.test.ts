@@ -611,4 +611,33 @@ describe("withScannedProduct — a code that names a lot", () => {
 
     expect(rows(result.lines)).toEqual([["LOT-7", EXPIRY, "3"]]);
   });
+
+  it("leaves the count of a carton to be typed", () => {
+    const carton = { ...read, countUnknown: true };
+
+    const opened = withScannedProduct([], rice, carton);
+    const split = withScannedProduct(
+      [line({ batchNumber: "LOT-6", quantity: "3" })],
+      rice,
+      carton,
+    );
+
+    expect(rows(opened.lines)).toEqual([["LOT-7", EXPIRY, ""]]);
+    expect(rows(split.lines)).toEqual([
+      ["LOT-6", "", "3"],
+      ["LOT-7", EXPIRY, ""],
+    ]);
+  });
+
+  it("marks the row whose lot the code did not show the end of", () => {
+    const unclear = { batchNumber: "", expiryDate: "", unclear: true };
+
+    const opened = withScannedProduct([], rice, unclear);
+    const again = withScannedProduct([line({ quantity: "3" })], rice, unclear);
+
+    expect(opened.lines[0].lotUnclear).toBe(true);
+    expect(again.lines).toHaveLength(1);
+    expect(again.lines[0].lotUnclear).toBe(true);
+    expect(rows(again.lines)).toEqual([["", "", "3"]]);
+  });
 });

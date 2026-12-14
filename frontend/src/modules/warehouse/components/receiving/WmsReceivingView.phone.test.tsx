@@ -1908,4 +1908,34 @@ describe("a supplier's GS1 code on a phone", () => {
     await waitFor(() => expect(booked).toHaveLength(1));
     expect(booked[0]).toMatchObject({ batch_number: "LOT-7" });
   });
+
+  it("says on the card why the lot is empty", async () => {
+    serve();
+    server.use(
+      http.post(`${BASE}/session-1/scan`, () =>
+        HttpResponse.json({
+          status: "identified",
+          line_id: "plums",
+          product_name: "Damson Plums",
+          lot_name: null,
+          expiry_date: null,
+          lot_unclear: true,
+          received_quantity: 0,
+          expected_quantity: 10,
+          session_complete: false,
+        }),
+      ),
+    );
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    const card = await screen.findByRole("region", { name: "Damson Plums" });
+    scanIntoField(
+      "010950600013435210ABC12317261231",
+      screen.getByRole("textbox", { name: "Scan any product" }),
+    );
+
+    expect(
+      await within(card).findByText(/does not show where the lot number ends/),
+    ).toBeInTheDocument();
+    expect(within(card).getByLabelText("Lot")).toHaveValue("");
+  });
 });

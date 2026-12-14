@@ -38,6 +38,7 @@
   "errorCameraUnavailable": "Este navegador não libera uma câmera para a página. Tente outro navegador ou outro dispositivo.",
   "errorCameraManualHint": "Você também pode digitar o código manualmente abaixo.",
   "searchForCode": "Buscar este código",
+  "chooseProduct": "Escolher o produto",
   "retry": "Tentar novamente",
   "manualInputLabel": "Ou digite o código manualmente",
   "typeCode": "Digitar um código",

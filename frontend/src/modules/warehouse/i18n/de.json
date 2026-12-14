@@ -1526,6 +1526,9 @@
       "confirm": "Annehmen",
       "noNumber": "Ohne Chargennummer",
       "expires": "verfällt am {{date}}"
+    },
+    "carton": {
+      "title": "Kartoncode"
     }
   },
   "scanSession": {
@@ -2318,7 +2321,9 @@
     },
     "unpricedLines": "Positionen ohne Preis: {{total}}. Sie werden ohne Wert gebucht und fehlen in den Summen des Belegregisters.",
     "addLot": "Weitere Charge hinzufügen",
-    "addLotFor": "Weitere Charge von {{product}} hinzufügen"
+    "addLotFor": "Weitere Charge von {{product}} hinzufügen",
+    "cartonCode": "{{code}} ist ein Kartoncode: Er bezeichnet ein Gebinde, nicht das einzelne Produkt. Wählen Sie das enthaltene Produkt und geben Sie ein, wie viel angekommen ist.",
+    "lotUnclear": "Der Code zeigt nicht, wo die Chargennummer endet, deshalb wurde sie nicht übernommen. Geben Sie sie von der Verpackung ein."
   },
   "posted": {
     "pendingTitle": "Zur Genehmigung gesendet",

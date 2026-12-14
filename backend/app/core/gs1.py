@@ -11,6 +11,10 @@ dates, in one of two syntaxes:
 * a **GS1 Digital Link** — an address on any domain with ``/01/{gtin}`` in its
   path, the lot as ``/10/{lot}`` and the dates in its query.
 
+A lot has no fixed length, so a string with no separator, no brackets and no
+address cannot show where one ends: a lot that reads as running into a date
+is then left out, not guessed.
+
 Four elements are read: the GTIN (01), the lot (10), the best-before date (15)
 and the expiry date (17). Every other one is stepped over. The address of a
 Digital Link is read as text; nothing is ever fetched from it.
@@ -25,7 +29,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from app.core.barcode import gtin_check_digit
+from app.core.barcode import gtin_check_digit, is_carton_gtin
 
 #: FNC1 as a reader transmits it between two elements.
 SEPARATOR = '\x1d'
@@ -77,6 +81,15 @@ class Gs1Code:
     lot: str | None = None
     best_before: date | None = None
     expiry: date | None = None
+    #: The code carried a lot that cannot be read off it, for the person to
+    #: type from the pack.
+    lot_unclear: bool = False
+
+    @property
+    def is_carton(self) -> bool:
+        """Whether the GTIN names a pack of a product, or a variable-measure
+        item, rather than the product itself."""
+        return is_carton_gtin(self.gtin)
 
     @property
     def product_code(self) -> str:
@@ -99,11 +112,8 @@ def parse_gs1(code: str, *, today: date | None = None) -> Gs1Code | None:
     text it is. *today* decides the century of the two-digit years.
     """
     text = code.strip(' \t\r\n')
-    elements = (
-        _digital_link_elements(text)
-        if text[:8].lower().startswith(('http://', 'https://'))
-        else _element_string_elements(text)
-    )
+    link = text[:8].lower().startswith(('http://', 'https://'))
+    elements = _digital_link_elements(text) if link else _element_string_elements(text)
     values: dict[str, str] = {}
     for identifier, value in elements:
         values.setdefault(identifier, value)
@@ -112,14 +122,35 @@ def parse_gs1(code: str, *, today: date | None = None) -> Gs1Code | None:
     if gtin is None:
         return None
     lot = values.get('10', '').strip() or None
-    if lot and len(lot) > _MAX_LOT_LENGTH:
-        lot = None
     today = today or datetime.now(UTC).date()
+    unclear = lot is not None and (
+        len(lot) > _MAX_LOT_LENGTH
+        or (not link and not _shows_field_ends(text) and _runs_into_a_date(lot, today))
+    )
     return Gs1Code(
         gtin=gtin,
-        lot=lot,
+        lot=None if unclear else lot,
         best_before=_date(values.get('15'), today),
         expiry=_date(values.get('17'), today),
+        lot_unclear=unclear,
+    )
+
+
+def _shows_field_ends(text: str) -> bool:
+    """Whether an element string says where its variable-length fields end:
+    by brackets, or by a separator past the one a symbol may open with."""
+    if text.startswith(_SYMBOLOGY_IDENTIFIERS):
+        text = text[3:]
+    return text.startswith('(') or SEPARATOR in text.lstrip(SEPARATOR)
+
+
+def _runs_into_a_date(lot: str, today: date) -> bool:
+    """Whether *lot* ends in what reads as a best-before or expiry element. A
+    lot of exactly that length is a lot: none is empty."""
+    return (
+        len(lot) > 8
+        and lot[-8:-6] in ('15', '17')
+        and _date(lot[-6:], today) is not None
     )
 
 

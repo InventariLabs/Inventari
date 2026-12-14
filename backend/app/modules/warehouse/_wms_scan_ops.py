@@ -60,6 +60,7 @@ def scan_response(
     shelf: str | None = None,
     shelf_id: UUID | None = None,
     code: str | None = None,
+    lot_unclear: bool = False,
     session_complete: bool = False,
     message: str = '',
 ) -> ScanAnswer:
@@ -83,6 +84,7 @@ def scan_response(
         'shelf': shelf,
         'shelf_id': str(shelf_id) if shelf_id else None,
         'code': code,
+        'lot_unclear': lot_unclear,
         'session_complete': session_complete,
         'message': message,
     }

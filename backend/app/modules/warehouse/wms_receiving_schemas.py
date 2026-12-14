@@ -139,6 +139,10 @@ class WmsReceiveScanResponse(BaseModel):
     #: The GTIN a GS1 code names the product by: what an unknown one is added
     #: under, and what the confirmed scan is sent again with.
     code: str | None = None
+    #: The code carried a lot that cannot be read off it: it is asked for.
+    #: With ``carton_code`` the GTIN names a pack, so nothing is recorded and
+    #: the person picks the line.
+    lot_unclear: bool = False
     message: str = ''
     session_complete: bool = False
 

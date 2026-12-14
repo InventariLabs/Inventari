@@ -2,6 +2,7 @@ from datetime import date
 
 import pytest
 
+from app.core.barcode import is_carton_gtin
 from app.core.gs1 import Gs1Code, parse_gs1
 
 GS = '\x1d'
@@ -107,7 +108,70 @@ def test_a_date_that_is_none_is_left_out(yymmdd: str) -> None:
 
 
 def test_a_lot_longer_than_the_element_holds_is_not_guessed() -> None:
-    assert read(f'01{GTIN}10ABCDEFGHIJKLMNOPQRSTU') == Gs1Code(gtin=GTIN)
+    assert read(f'01{GTIN}10ABCDEFGHIJKLMNOPQRSTU') == Gs1Code(
+        gtin=GTIN, lot_unclear=True
+    )
+
+
+@pytest.mark.parametrize(
+    'code',
+    [
+        f'01{GTIN}10ABC12317261231',
+        f'01{GTIN}10ABC12315261200',
+        f']C101{GTIN}10ABC12317261231',
+        f'{GS}01{GTIN}10ABC12317261231',
+    ],
+)
+def test_a_lot_running_into_a_date_with_no_separator_is_left_out(code: str) -> None:
+    assert read(code) == Gs1Code(gtin=GTIN, lot_unclear=True)
+
+
+def test_a_date_read_before_an_unclear_lot_is_kept() -> None:
+    assert read(f'01{GTIN}1721123110ABC12317261231') == Gs1Code(
+        gtin=GTIN, expiry=date(2021, 12, 31), lot_unclear=True
+    )
+
+
+@pytest.mark.parametrize(
+    'code',
+    [
+        # Brackets, an address or a separator say where the lot ends.
+        f'(01){GTIN}(10)ABC12317261231',
+        f'https://example.com/01/{GTIN}/10/ABC12317261231',
+        f'01{GTIN}10ABC12317261231{GS}21SERIAL9',
+        f'01{GTIN}21SERIAL9{GS}10ABC12317261231',
+        # What the lot ends in is no date element.
+        f'01{GTIN}10ABC12317261331',
+        f'01{GTIN}10ABC12316261231',
+    ],
+)
+def test_a_lot_that_is_last_still_fills(code: str) -> None:
+    goods = read(code)
+    assert goods is not None
+    assert not goods.lot_unclear
+    assert goods.lot is not None and goods.lot.startswith('ABC123')
+
+
+def test_a_lot_of_exactly_a_date_elements_length_is_a_lot() -> None:
+    assert read(f'01{GTIN}1017261231') == Gs1Code(gtin=GTIN, lot='17261231')
+
+
+@pytest.mark.parametrize(
+    ('gtin', 'carton'),
+    [('09506000134352', False), ('19506000134359', True), ('99506000134355', True)],
+)
+def test_an_indicator_digit_names_a_carton(gtin: str, carton: bool) -> None:
+    code = read(f'(01){gtin}')
+    assert code is not None
+    assert code.is_carton is carton
+    assert is_carton_gtin(gtin) is carton
+
+
+@pytest.mark.parametrize(
+    'code', [None, '9506000134352', '19506000134350', '1950600013435A', '']
+)
+def test_what_is_not_a_gtin14_names_no_carton(code: str | None) -> None:
+    assert not is_carton_gtin(code)
 
 
 @pytest.mark.parametrize(

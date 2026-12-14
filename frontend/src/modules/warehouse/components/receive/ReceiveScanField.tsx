@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { GS1_SEPARATOR, isSeparatorKey } from "@/module-sdk";
 import {
   findScannedProduct,
+  isCartonGtin,
   PLAIN_BARCODE,
   type ScannedProduct,
 } from "./findScannedProduct";
@@ -21,6 +22,8 @@ import type { ScannedLot } from "./receiveDraft";
 interface Props {
   disabled: boolean;
   onSelect: (product: ProductSearchResult, lot?: ScannedLot) => void;
+  /** A carton's code was read and no product carries it. */
+  onCarton: (scanned: ScannedProduct) => void;
 }
 
 /**
@@ -33,14 +36,16 @@ interface Props {
  *
  * A supplier's GS1 code is read on Enter: the product is found by its GTIN
  * and brings the code's lot and date with it. A GTIN no product has takes the
- * code's place in the field, so it is what the new product is saved with.
+ * code's place in the field, so it is what the new product is saved with. A
+ * carton's GTIN is no product's barcode: the field clears and hands the code
+ * on, for the person to pick the product.
  *
  * A search that matched nothing is not a dead end: an account that may write
  * the catalogue is offered the product's creation here, with its unit, and
  * the fresh product lands on the same callback as a hit.
  */
 export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
-  function ReceiveScanField({ disabled, onSelect }, ref) {
+  function ReceiveScanField({ disabled, onSelect, onCarton }, ref) {
     const { t } = useTranslation("warehouse");
     const canCreate = useCanWrite("items");
     const fieldRef = useRef<HTMLDivElement>(null);
@@ -138,6 +143,10 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
       const found = await findScannedProduct(typed);
       if (found.product) {
         choose(found.product, found.lot);
+      } else if (found.carton) {
+        onCarton(found);
+        setQuery("");
+        void search("");
       } else if (found.code !== typed) {
         unknown.current = found;
         setQuery(found.code);
@@ -235,7 +244,7 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
               <p className="px-2 py-1.5 text-sm text-on-secondary">
                 {t("receive.scanSearching")}
               </p>
-            ) : canCreate && settledEmpty ? (
+            ) : canCreate && settledEmpty && !isCartonGtin(typed) ? (
               <ProductQuickCreatePanel
                 query={typed}
                 createProduct={createFromQuery}
@@ -251,7 +260,9 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
               />
             ) : (
               <p className="px-2 py-1.5 text-sm text-on-secondary">
-                {t("receive.noProductFound", { code: typed })}
+                {isCartonGtin(typed)
+                  ? t("receive.cartonCode", { code: typed })
+                  : t("receive.noProductFound", { code: typed })}
               </p>
             )}
           </div>

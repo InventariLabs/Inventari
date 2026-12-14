@@ -16,6 +16,9 @@ import {
   type ScannedLot,
   type RowPatch,
 } from "./receiveDraft";
+import { CartonNotice, useCartonCode } from "./cartonCode";
+import type { ScannedProduct } from "./findScannedProduct";
+import { LotUnclearNote } from "./LotUnclearNote";
 
 /** The phone's one door into the receiving session. */
 export interface PhoneDoor {
@@ -50,9 +53,11 @@ const ReceiveCamera = lazy(() => import("./ReceiveCamera"));
 function CameraScan({
   disabled,
   onSelect,
+  onCarton,
 }: {
   disabled: boolean;
   onSelect: (product: ProductSearchResult, lot?: ScannedLot) => void;
+  onCarton: (scanned: ScannedProduct) => void;
 }) {
   const { t } = useTranslation("warehouse");
   const [open, setOpen] = useState(false);
@@ -73,7 +78,11 @@ function CameraScan({
       </Button>
       {open && (
         <Suspense fallback={null}>
-          <ReceiveCamera onSelect={onSelect} onClose={() => setOpen(false)} />
+          <ReceiveCamera
+            onSelect={onSelect}
+            onCarton={onCarton}
+            onClose={() => setOpen(false)}
+          />
         </Suspense>
       )}
     </>
@@ -95,7 +104,9 @@ function PhoneLineLot({
   onUpdate: PhoneGoods["onUpdate"];
 }) {
   const { t } = useTranslation("warehouse");
-  const filled = Boolean(line.batchNumber || line.expiryDate);
+  const filled = Boolean(
+    line.batchNumber || line.expiryDate || line.lotUnclear,
+  );
   const [shown, setShown] = useState(filled);
   useEffect(() => {
     if (filled) setShown(true);
@@ -103,6 +114,7 @@ function PhoneLineLot({
   if (!shown) return null;
   return (
     <div className="field-row grid grid-cols-2 gap-2">
+      <LotUnclearNote line={line} className="col-span-2" />
       <Input
         label={t("receive.lot")}
         value={line.batchNumber}
@@ -147,15 +159,23 @@ function PhoneGoodsEntry({
     setOnOrder(row ? row.name : null);
     if (!row) goods.onSelect(product, lot);
   };
+  const { carton, keepCarton, dropCarton, selectProduct } =
+    useCartonCode(select);
   return (
     <>
       <p className="text-sm text-on-secondary">{intro}</p>
       <ReceiveScanField
         ref={goods.scanRef}
         disabled={disabled}
-        onSelect={select}
+        onSelect={selectProduct}
+        onCarton={keepCarton}
       />
-      <CameraScan disabled={disabled} onSelect={select} />
+      <CameraScan
+        disabled={disabled}
+        onSelect={selectProduct}
+        onCarton={keepCarton}
+      />
+      {carton && <CartonNotice code={carton.code} onDismiss={dropCarton} />}
       {onOrder && (
         <p role="status" className="text-sm text-on-secondary">
           {t("receive.phone.onOrder", { product: onOrder })}

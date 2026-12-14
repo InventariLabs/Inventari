@@ -55,6 +55,9 @@ export interface ReceiveDraftLine {
   /** Added under a row for another lot of the same goods: its lot and date
    *  are what it is there for, so they start open. */
   anotherLot?: boolean;
+  /** A code carried a lot that could not be read off it: the person types
+   *  it from the pack. */
+  lotUnclear?: boolean;
   unitPrice: string;
   taxRate: string;
   sourcePoLineId: string | null;
@@ -196,6 +199,10 @@ export function lineForProduct(
 export interface ScannedLot {
   batchNumber: string;
   expiryDate: string;
+  /** The code carried a lot that could not be read off it. */
+  unclear?: boolean;
+  /** A carton's code: how many it holds is for the person to type. */
+  countUnknown?: boolean;
 }
 
 /** The row holding exactly this lot, else one with nothing said against it. */
@@ -234,25 +241,36 @@ export function withScannedProduct(
   lot?: ScannedLot,
 ): { lines: ReceiveDraftLine[]; focusKey: string; added: boolean } {
   const rows = lines.filter((line) => isRowOf(line, product));
+  const read = lot && (lot.batchNumber || lot.expiryDate) ? lot : undefined;
+  const unclear = lot?.unclear ? { lotUnclear: true } : {};
+  const count = lot?.countUnknown ? "" : "1";
   if (rows.length === 0) {
-    const added = { ...lineFromProduct(product), ...lot };
+    const added = {
+      ...lineFromProduct(product),
+      quantity: count,
+      batchNumber: read?.batchNumber ?? "",
+      expiryDate: read?.expiryDate ?? "",
+      ...unclear,
+    };
     return { lines: [...lines, added], focusKey: added.key, added: true };
   }
-  if (!lot) return { lines, focusKey: rows[0].key, added: false };
-  const held = rowForLot(rows, lot);
+  const held = read ? rowForLot(rows, read) : rows[0];
   const split = held ? null : withAnotherLot(lines, rows[rows.length - 1].key);
   const key = held?.key ?? split!.focusKey!;
   return {
-    lines: (split?.lines ?? lines).map((line) =>
-      line.key === key
-        ? {
-            ...line,
-            batchNumber: lot.batchNumber || line.batchNumber,
-            expiryDate: lot.expiryDate || line.expiryDate,
-            quantity: split ? "1" : line.quantity,
-          }
-        : line,
-    ),
+    lines: lot
+      ? (split?.lines ?? lines).map((line) =>
+          line.key === key
+            ? {
+                ...line,
+                batchNumber: read?.batchNumber || line.batchNumber,
+                expiryDate: read?.expiryDate || line.expiryDate,
+                quantity: split ? count : line.quantity,
+                ...unclear,
+              }
+            : line,
+        )
+      : lines,
     focusKey: key,
     added: Boolean(split),
   };

@@ -1526,6 +1526,9 @@
       "confirm": "Réceptionner",
       "noNumber": "Sans numéro de lot",
       "expires": "périme le {{date}}"
+    },
+    "carton": {
+      "title": "Code de carton"
     }
   },
   "scanSession": {
@@ -2318,7 +2321,9 @@
     },
     "unpricedLines": "Lignes sans prix : {{total}}. Elles seront enregistrées sans valeur et absentes des totaux du registre.",
     "addLot": "Ajouter un autre lot",
-    "addLotFor": "Ajouter un autre lot de {{product}}"
+    "addLotFor": "Ajouter un autre lot de {{product}}",
+    "cartonCode": "{{code}} est un code de carton : il désigne un conditionnement, pas un produit à l’unité. Choisissez le produit qu’il contient et saisissez la quantité arrivée.",
+    "lotUnclear": "Le code ne montre pas où finit le numéro de lot, il n’a donc pas été rempli. Saisissez-le d’après l’emballage."
   },
   "posted": {
     "pendingTitle": "Envoyé pour approbation",

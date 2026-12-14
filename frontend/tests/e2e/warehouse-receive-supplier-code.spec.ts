@@ -26,6 +26,24 @@ function elements(product: SeededProduct, lot: string): string {
   return `010${product.barcode}10${lot}${GS}17${YYMMDD}`;
 }
 
+/** The product's goods by the carton: indicator digit 1 before its number. */
+function cartonOf(product: SeededProduct): string {
+  const body = `1${product.barcode.slice(0, 12)}`;
+  const sum = [...body]
+    .reverse()
+    .reduce((total, digit, at) => total + Number(digit) * (at % 2 ? 1 : 3), 0);
+  return body + ((10 - (sum % 10)) % 10);
+}
+
+/** How many products carry *code*, as the catalogue search answers. */
+async function productsUnder(page: Page, token: string, code: string) {
+  const response = await page.request.get("/api/v1/warehouse/product-search", {
+    params: { q: code },
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return (await response.json()).length;
+}
+
 async function receiptLines(page: Page, token: string) {
   const id = new URL(page.url()).pathname.split("/").pop()!;
   const response = await page.request.get(`/api/v1/warehouse/documents/${id}`, {
@@ -179,5 +197,100 @@ test.describe("scan field", () => {
     expect(await seed.documentLinkedFrom(page)).toMatchObject({
       lines: [{ batch_number: "DL-7", expiry_date: ISO }],
     });
+  });
+
+  test("a carton's code is no barcode: the product is picked, the count typed", async ({
+    page,
+    playwright,
+    baseURL,
+    authenticatedPage: _auth,
+  }, testInfo) => {
+    const seed = await startSeed({ playwright }, baseURL, testInfo);
+    const shelf = await seed.shelf("Shelf");
+    const supplier = await seed.partner("Supplier", "SUPPLIER");
+    const rice = await seed.product("Rice");
+    const carton = cartonOf(rice);
+
+    await page.goto("/warehouse/receive");
+    await choosePartner(page, supplier.name);
+    await chooseLocation(page, shelf.name);
+    const scan = page.getByRole("combobox", {
+      name: "Scan or search a product",
+    });
+    await scan.fill(`(01)${carton}(10)CT-7(17)${YYMMDD}`);
+    await scan.press("Enter");
+
+    await expect(page.getByText(`${carton} is a carton code`)).toBeVisible();
+    await expect(scan).toHaveValue("");
+    await scan.fill(rice.name);
+    await page.getByRole("option", { name: rice.name }).click();
+
+    await expect(arrivedField(page, rice.name)).toHaveValue("");
+    await expect(page.getByRole("textbox", { name: "Lot" })).toHaveValue(
+      "CT-7",
+    );
+    await arrivedField(page, rice.name).fill("24");
+    await page.getByRole("button", { name: "Receive into stock" }).click();
+
+    await expect(
+      page.getByRole("heading", { name: "Received 1 line" }),
+    ).toBeVisible({ timeout: 15000 });
+    expect(await seed.onHand(rice, shelf)).toBe(24);
+    expect(await seed.documentLinkedFrom(page)).toMatchObject({
+      lines: [{ batch_number: "CT-7", expiry_date: ISO }],
+    });
+    expect(await productsUnder(page, seed.token, carton)).toBe(0);
+  });
+});
+
+test.describe("session", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  test("a carton's code asks which line it is of, and keeps its lot and date", async ({
+    page,
+    playwright,
+    baseURL,
+    authenticatedPage: _auth,
+  }, testInfo) => {
+    const seed = await startSeed({ playwright }, baseURL, testInfo);
+    const shelf = await seed.shelf("Shelf");
+    const supplier = await seed.partner("Supplier", "SUPPLIER");
+    const tea = await seed.product("Tea");
+    const order = await seed.order(supplier, [{ product: tea, quantity: 24 }]);
+
+    await page.goto(`/warehouse/receive?order=${order.id}`);
+    await chooseLocation(page, shelf.name);
+    await page
+      .getByRole("button", { name: "Receive one product at a time" })
+      .click();
+    const field = session(page).getByRole("textbox", {
+      name: "Scan any product",
+    });
+    await field.fill(`(01)${cartonOf(tea)}(10)CT-8(17)${YYMMDD}`);
+    await field.press("Enter");
+
+    const sheet = page.getByRole("dialog", { name: "Carton code" });
+    await expect(sheet.getByRole("textbox", { name: "Lot" })).toHaveValue(
+      "CT-8",
+    );
+    await sheet.getByRole("button", { name: tea.name }).click();
+    const count = page.getByRole("dialog", {
+      name: "Record received quantity",
+    });
+    await count.getByLabel("Final received quantity").fill("24");
+    expect(await seed.onHand(tea, shelf)).toBe(0);
+    await count.getByRole("button", { name: "Confirm" }).click();
+
+    await expect(
+      session(page).getByRole("heading", { name: "Received 1 line" }),
+    ).toBeVisible({ timeout: 15000 });
+    expect(await seed.onHand(tea, shelf)).toBe(24);
+    expect(await receiptLines(page, seed.token)).toMatchObject([
+      { batch_number: "CT-8", expiry_date: ISO },
+    ]);
   });
 });

@@ -1526,6 +1526,9 @@
       "confirm": "Receive",
       "noNumber": "No lot number",
       "expires": "expires {{date}}"
+    },
+    "carton": {
+      "title": "Carton code"
     }
   },
   "scanSession": {
@@ -2318,7 +2321,9 @@
     },
     "unpricedLines": "Lines without a price: {{total}}. They will be posted without a value and left out of the register totals.",
     "addLot": "Add another lot",
-    "addLotFor": "Add another lot of {{product}}"
+    "addLotFor": "Add another lot of {{product}}",
+    "cartonCode": "{{code}} is a carton code: it names a pack, not a single product. Choose the product it holds and type how many arrived.",
+    "lotUnclear": "The code does not show where the lot number ends, so it was not filled in. Type it from the pack."
   },
   "posted": {
     "pendingTitle": "Sent for approval",

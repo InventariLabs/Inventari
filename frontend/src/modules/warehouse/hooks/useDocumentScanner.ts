@@ -243,13 +243,16 @@ export function useDocumentScanner({
           result.action === "show_quick_add" ||
           result.action === "show_stock_actions"
         ) {
+          // A product added from the scan is saved with what the lookup read:
+          // the GTIN of a supplier's code, not the whole of it.
+          const saved = result.label_code;
           if (!template) {
             const lookupResult = await lookupProductByBarcode(code);
             if (lookupResult) {
               onOpenQuickAdd({
                 name: lookupResult.name,
                 brand: lookupResult.brand ?? "",
-                barcode: code,
+                barcode: saved,
                 image_url: lookupResult.image_url ?? undefined,
                 uom_id: lookupResult.uom_id ?? null,
                 product_template_id: lookupResult.product_template_id,
@@ -259,7 +262,7 @@ export function useDocumentScanner({
             onOpenQuickAdd({
               name: "",
               brand: "",
-              barcode: code,
+              barcode: saved,
               image_url: undefined,
               uom_id: null,
             });
@@ -267,7 +270,7 @@ export function useDocumentScanner({
             onOpenQuickAdd({
               name: template?.name ?? "",
               brand: template?.brand ?? "",
-              barcode: code,
+              barcode: saved,
               image_url: template?.image_url ?? undefined,
               uom_id: template?.uom_id ?? null,
               product_template_id: template.id,

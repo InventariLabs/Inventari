@@ -29,6 +29,7 @@ class ScanAnswer(TypedDict):
     shelf: str | None
     shelf_id: str | None
     code: str | None
+    lot_unclear: bool
     session_complete: bool
     message: str
 

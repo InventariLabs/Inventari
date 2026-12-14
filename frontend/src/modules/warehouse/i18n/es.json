@@ -1526,6 +1526,9 @@
       "confirm": "Recibir",
       "noNumber": "Sin número de lote",
       "expires": "caduca el {{date}}"
+    },
+    "carton": {
+      "title": "Código de caja"
     }
   },
   "scanSession": {
@@ -2318,7 +2321,9 @@
     },
     "unpricedLines": "Líneas sin precio: {{total}}. Se registrarán sin valor y quedarán fuera de los totales del registro.",
     "addLot": "Añadir otro lote",
-    "addLotFor": "Añadir otro lote de {{product}}"
+    "addLotFor": "Añadir otro lote de {{product}}",
+    "cartonCode": "{{code}} es un código de caja: identifica un envase colectivo, no un producto suelto. Elija el producto que contiene e indique cuánto ha llegado.",
+    "lotUnclear": "El código no muestra dónde termina el número de lote, así que no se ha rellenado. Escríbalo según el envase."
   },
   "posted": {
     "pendingTitle": "Enviado para aprobación",

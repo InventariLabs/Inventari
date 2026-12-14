@@ -5,11 +5,12 @@ import { ScanCameraPanel } from "@/components/ui/ScanCameraPanel";
 import { useScanCamera } from "@/hooks/useScanCamera";
 import { extractApiError } from "@/lib/errors";
 import type { ProductSearchResult } from "@/modules/warehouse/api/documents";
-import { findScannedProduct } from "./findScannedProduct";
+import { findScannedProduct, type ScannedProduct } from "./findScannedProduct";
 import type { ScannedLot } from "./receiveDraft";
 
 interface Props {
   onSelect: (product: ProductSearchResult, lot?: ScannedLot) => void;
+  onCarton: (scanned: ScannedProduct) => void;
   onClose: () => void;
 }
 
@@ -22,15 +23,16 @@ interface Props {
  * heaviest thing on the screen, and a phone pays for it only once the
  * worker asks for the camera.
  */
-export default function ReceiveCamera({ onSelect, onClose }: Props) {
+export default function ReceiveCamera({ onSelect, onCarton, onClose }: Props) {
   const { t } = useTranslation("warehouse");
   const [missed, setMissed] = useState<string | null>(null);
   const camera = useScanCamera({
     onCodeScanned: (code) => {
       findScannedProduct(code).then(
         (found) => {
-          setMissed(found.product ? null : found.code);
+          setMissed(found.product || found.carton ? null : found.code);
           if (found.product) onSelect(found.product, found.lot);
+          if (found.carton) onCarton(found);
         },
         (error: unknown) =>
           toast.error(extractApiError(error, t("scan.error"))),

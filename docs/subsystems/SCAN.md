@@ -59,6 +59,17 @@ best-before (15) and the expiry (17), which warehouse receiving fills in for
 the person to confirm. A Digital Link is read from its path and query alone,
 on any domain, with no request to it.
 
+A carton's GTIN (indicator digit 1–9, `app.core.barcode.is_carton_gtin`) is no
+product's barcode. A product that already carries it is found as by any code;
+otherwise nothing offers it for a new product: the scan page says what it is,
+and the two receiving screens have the person choose the product and type the
+quantity, keeping the code's lot and date. The products database is not asked
+about one.
+
+A raw element string with no separator cannot show where a lot ends. One whose
+lot ends in what reads as a best-before or expiry element is read with no lot
+and `lot_unclear` set, and receiving asks for it.
+
 ## Enrichment skips what the organization already has
 
 A provider that answers from data *outside* the organization — the products
