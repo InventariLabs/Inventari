@@ -1183,17 +1183,20 @@ const dist = join(root, "dist");
  * of 480, history 487.6 of 500, products 506.2 of 510, initial 199.4 of 245).
  *
  * Re-measured 2026-12-14 on the merge of the development line with the small
- * warehouse, purchasing, stock take and partner fixes. The line alone measures
- * the issue screen at 479.7 KiB gz against its 480, and the branch measures
- * 478.1 on its own base; merged they reach 480.0, just over. It is copy, not an
- * import: the work board, putaway, purchase-order and partner strings in the
- * core and the warehouse and purchase-order module catalogs, and some tens of
- * bytes in the line items editor the screen already loads, with the App chunk
- * still 52.6 KiB gz over initial. The issue phone budget moves a step of five,
- * to 485, beside a fresh measurement (issue 6546 ms, 512.4 KiB on the wire);
- * the others stand under theirs (app first paint 383.8 of 385, login 310.1 of
- * 315, launcher 403.7 of 405, start 517.7 of 530, receive 477.9 of 480,
- * history 488.0 of 500, products 506.6 of 510, initial 199.4 of 245).
+ * warehouse, purchasing, stock take and partner fixes, and with the branch
+ * that stops the row-limit refusal calling a pasted sheet a file. The toast
+ * change carries no copy or code for these screens, so the tree weighs what
+ * the fixes alone weigh: the development line measures the issue screen at
+ * 479.7 KiB gz against its 480, the fixes' branch measures 478.1 on its own
+ * base, and merged they reach 480.0, just over. It is copy, not an import:
+ * the work board, putaway, purchase-order and partner strings in the core and
+ * the warehouse and purchase-order module catalogs, and some tens of bytes in
+ * the line items editor the screen already loads, with the App chunk still
+ * 52.6 KiB gz over initial. The issue phone budget moves a step of five, to
+ * 485, beside a fresh measurement (issue 6546 ms, 512.4 KiB on the wire); the
+ * others stand under theirs (app first paint 383.8 of 385, login 310.1 of 315,
+ * launcher 403.7 of 405, start 517.7 of 530, receive 477.9 of 480, history
+ * 488.0 of 500, products 506.6 of 510, initial 199.4 of 245).
  */
 const BUDGETS = {
   initial: 245,

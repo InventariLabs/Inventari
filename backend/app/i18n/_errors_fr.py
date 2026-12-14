@@ -243,7 +243,7 @@ ERRORS_FR: ErrorMessages = {
     'file_content_type_missing': "Le fichier n'indique pas son type (l'en-tête Content-Type est absent).",
     'file_empty': 'Le fichier est vide.',
     'file_not_webp': "Ce fichier n'est pas une image WebP valide.",
-    'import_too_many_rows': 'Le fichier compte {count} lignes ; la limite est de {limit}. Découpez-le en fichiers plus petits.',
+    'import_too_many_rows': "L'importation compte {count} lignes ; la limite est de {limit}. Découpez-la en parties plus petites.",
     'grocy_file_unreadable': "Ce fichier n'est pas une base de données Grocy. Choisissez grocy.db dans le dossier data de votre installation Grocy",
     'grocy_file_not_grocy': "Cette base de données ne vient pas de Grocy : elle n'a ni produits, ni stock, ni emplacements, ni unités. Choisissez grocy.db dans le dossier data de votre installation Grocy",
     'grocy_import_forbidden': "Ce compte n'a pas les permissions {permissions}, et le fichier Grocy apporte des emplacements, des catégories ou des magasins que cette organisation n'a pas encore. Demandez ces permissions, ou laissez quelqu'un qui les a lancer l'import",
