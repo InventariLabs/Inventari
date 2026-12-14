@@ -27,8 +27,9 @@ const PAGE_LIMIT = 25;
 
 /**
  * The list came back empty. It is always narrowed by a tab and often by a
- * search, so only the count of every partner says whether there is none at all
- * or none that match.
+ * search, so only a count of every partner says whether there is none at all
+ * or none that match. The API lists active partners unless told otherwise, so
+ * that count is the active and the inactive ones, asked for separately.
  */
 function EmptyPartnerList({
   canWrite,
@@ -38,34 +39,39 @@ function EmptyPartnerList({
   onCreate: () => void;
 }) {
   const { t } = useTranslation("partners");
-  const everyPartner = usePartners({ limit: 1 });
+  const activeCount = usePartners({ is_active: true, limit: 1 });
+  const inactiveCount = usePartners({ is_active: false, limit: 1 });
   return (
-    <QueryResult query={everyPartner}>
-      {(every) =>
-        every?.total === 0 ? (
-          <EmptyState
-            icon={Building2}
-            title={t("noPartners")}
-            description={t("noPartnersDesc")}
-            primaryAction={
-              canWrite ? (
-                <EmptyStateAction
-                  variant="outline"
-                  leftIcon={Plus}
-                  label={t("newPartner")}
-                  onClick={onCreate}
-                />
-              ) : undefined
-            }
-          />
-        ) : (
-          <EmptyState
-            icon={Building2}
-            title={t("noMatches")}
-            description={t("noMatchesDesc")}
-          />
-        )
-      }
+    <QueryResult query={activeCount}>
+      {(active) => (
+        <QueryResult query={inactiveCount}>
+          {(inactive) =>
+            active.total + inactive.total === 0 ? (
+              <EmptyState
+                icon={Building2}
+                title={t("noPartners")}
+                description={t("noPartnersDesc")}
+                primaryAction={
+                  canWrite ? (
+                    <EmptyStateAction
+                      variant="outline"
+                      leftIcon={Plus}
+                      label={t("newPartner")}
+                      onClick={onCreate}
+                    />
+                  ) : undefined
+                }
+              />
+            ) : (
+              <EmptyState
+                icon={Building2}
+                title={t("noMatches")}
+                description={t("noMatchesDesc")}
+              />
+            )
+          }
+        </QueryResult>
+      )}
     </QueryResult>
   );
 }

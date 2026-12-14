@@ -59,15 +59,21 @@ let mockListParams: Record<string, unknown> | undefined;
 let mockPartners: Partner[] = manyPartners;
 let mockTotal = 30;
 let mockDetailPartner: Partner | undefined;
-// How many partners there are at all, where that differs from the list's.
-let mockEveryTotal: number | undefined;
+// How many partners are stored, where the empty list's counts differ from it.
+let mockStored: { active: number; inactive: number } | undefined;
 
 vi.mock("@/modules/partners/hooks/usePartners", () => ({
   usePartnerStock: () => ({ data: undefined, isError: false }),
   usePartners: (params?: Record<string, unknown>) => {
-    // The count of every partner, asked for by itself when the list is empty.
+    // The counts asked for when the list is empty. Like the API, a request
+    // that names no activity counts the active partners only.
     if (params?.limit === 1) {
-      return { data: { total: mockEveryTotal ?? mockTotal } };
+      const stored = mockStored ?? { active: mockTotal, inactive: 0 };
+      return {
+        data: {
+          total: params.is_active === false ? stored.inactive : stored.active,
+        },
+      };
     }
     mockListParams = params;
     const offset = Number(params?.offset ?? 0);
@@ -122,19 +128,35 @@ describe("PartnersPage with no partners", () => {
 });
 
 describe("PartnersPage with partners, none of them matching", () => {
-  it("says nothing matches, not that there is no partner", async () => {
+  beforeEach(() => {
     mockPartners = [];
     mockTotal = 0;
-    mockEveryTotal = 12;
-    render(<PartnersPage />, { address: "/partners?status=inactive" });
-
-    expect(await screen.findByText("No partners match")).toBeInTheDocument();
-    expect(screen.queryByText("No partners found")).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "New partner" }),
-    ).not.toBeInTheDocument();
-    mockEveryTotal = undefined;
   });
+
+  afterEach(() => {
+    mockStored = undefined;
+  });
+
+  it.each([
+    ["every partner is deactivated", "/partners", { active: 0, inactive: 3 }],
+    [
+      "none is deactivated",
+      "/partners?status=inactive",
+      { active: 12, inactive: 0 },
+    ],
+  ])(
+    "says nothing matches, not that there is no partner, when %s",
+    async (_case, address, stored) => {
+      mockStored = stored;
+      render(<PartnersPage />, { address });
+
+      expect(await screen.findByText("No partners match")).toBeInTheDocument();
+      expect(screen.queryByText("No partners found")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "New partner" }),
+      ).not.toBeInTheDocument();
+    },
+  );
 });
 
 describe("PartnersPage pagination", () => {
