@@ -928,6 +928,7 @@ apart.
 | `TEMPLATE_IMPORT_INVALID_FIELD` | The field "{field}" is missing or is not valid. |
 | `TEMPLATE_IMPORT_NOT_JSON` | The file could not be read as a template export — it is not valid JSON. |
 | `TEMPLATE_IMPORT_NOT_RENDERABLE` | The template could not be rendered: {detail} |
+| `TEMPLATE_IMPORT_UNCLOSED` | The template could not be rendered: line {line}: the “{block}” block is not closed. Add its “end{block}” tag. |
 | `TEMPLATE_IMPORT_UNKNOWN_PLACEHOLDERS` | The template references fields that do not exist: {placeholders}. |
 | `TEMPLATE_IMPORT_WRONG_KIND` | This file is not an exported document template. |
 | `TEMPLATE_IMPORT_WRONG_VERSION` | The file was exported in format version {version}; this installation reads version {supported}. |

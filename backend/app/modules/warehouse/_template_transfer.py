@@ -19,7 +19,11 @@ from jinja2 import nodes
 from jinja2.exceptions import TemplateSyntaxError
 from jinja2.sandbox import SandboxedEnvironment
 
-from app.core.exceptions import ValidationException, catalogue_refusal
+from app.core.exceptions import (
+    ValidationException,
+    catalogue_refusal,
+    template_render_refusal,
+)
 from app.core.public_api import core_api
 from app.core.template_schemas import BODY_MAX_LENGTH, DocumentTemplateSchema
 
@@ -135,7 +139,7 @@ def validate_body(body_html: str) -> None:
     try:
         ast = env.parse(body_html)
     except TemplateSyntaxError as exc:
-        raise _refuse('template_import_not_renderable', detail=str(exc)) from exc
+        raise template_render_refusal(exc) from exc
 
     context = _example_context()
     stored, loaded = _names(ast)
@@ -159,7 +163,7 @@ def validate_body(body_html: str) -> None:
         # module's own directory and no further.
         core_api.pdf.render_html(body_html, context, templates_dir=_templates_dir())
     except Exception as exc:  # an untrusted file's every failure is a refusal
-        raise _refuse('template_import_not_renderable', detail=str(exc)) from exc
+        raise template_render_refusal(exc) from exc
 
 
 #: Names a template does not take from the render context: the loop

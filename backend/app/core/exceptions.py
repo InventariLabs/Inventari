@@ -7,6 +7,7 @@ Usage in route handlers:
 """
 
 import asyncio
+import re
 from collections.abc import Callable
 from functools import wraps
 from typing import Any, TypeVar
@@ -550,6 +551,38 @@ def catalogue_refusal(
         extra={'lang': lang},
         code=rejection_code(key),
     )
+
+
+#: How Jinja names the block it was still inside when a layout ran out of
+#: template, or met a closing tag its open tags do not expect.
+_UNCLOSED_BLOCK_RE = re.compile(
+    r"The innermost block that needs to be closed is '(\w+)'"
+)
+
+
+def template_render_refusal(exc: BaseException) -> ServiceRejectionError:
+    """The refusal for a draft layout the template engine could not render.
+
+    The renderer words its complaints in English. The one a half-written
+    layout meets most — a block it opened and never closed — has a sentence
+    of its own in every language, naming the block and the tag that closes
+    it; every other complaint is passed on as the renderer's own words.
+
+    ``exc`` is whatever the render raised: Jinja's ``TemplateSyntaxError``
+    for a layout that does not parse, or an error from the layout's own code
+    while it ran. Only the unclosed block earns a sentence here.
+    """
+    detail = getattr(exc, 'message', None) or str(exc)
+    unclosed = _UNCLOSED_BLOCK_RE.search(detail)
+    if unclosed:
+        return ServiceRejectionError(
+            'template_import_unclosed',
+            line=getattr(exc, 'lineno', None) or 1,
+            block=unclosed[1],
+        )
+    # Jinja's own text, line suffix and all: the preview names the line a
+    # syntax error stopped at, and nothing else here can.
+    return ServiceRejectionError('template_import_not_renderable', detail=str(exc))
 
 
 def catalogue_status_refusal(
