@@ -9,7 +9,7 @@ import type { ProductSearchResult } from "@/modules/warehouse/api/documents";
 import type { RowRefusal } from "@/modules/warehouse/hooks/useRowRefusals";
 import { ReceiveLineRow } from "./ReceiveLineRow";
 import { ReceiveScanField } from "./ReceiveScanField";
-import type { ReceiveDraftLine, RowPatch } from "./receiveDraft";
+import type { ReceiveDraftLine, RowPatch, ScannedLot } from "./receiveDraft";
 
 interface Props {
   /** Handed to other modules' fields on each row. */
@@ -34,7 +34,7 @@ interface Props {
   /** Rows whose typed values the server refused, by row key. */
   refusals: ReadonlyMap<string, RowRefusal>;
   scanRef: RefObject<HTMLInputElement>;
-  onSelectProduct: (product: ProductSearchResult) => void;
+  onSelectProduct: (product: ProductSearchResult, lot?: ScannedLot) => void;
   onFocusHandled: () => void;
   onUpdate: (key: string, patch: RowPatch) => void;
   onRemove: (key: string) => void;

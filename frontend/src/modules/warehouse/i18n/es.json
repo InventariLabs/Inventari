@@ -1397,7 +1397,8 @@
       "doneMissingBackorder": "{{received}} de {{total}} artículos están en stock. Lo que no llegó queda en la entrega pendiente {{number}}.",
       "doneMissingClosed": "{{received}} de {{total}} artículos están en stock. Lo que no llegó queda cerrado: ya no se espera nada.",
       "doneMissingMixed": "{{received}} de {{total}} artículos están en stock. Una parte de lo que no llegó aún se espera, el resto queda cerrado: el documento muestra cuál es cuál.",
-      "doneMissingTwoPlaces": "{{received}} de {{total}} artículos están en stock. Lo que no llegó aún se espera: una parte en el pedido, otra en la entrega pendiente {{number}}."
+      "doneMissingTwoPlaces": "{{received}} de {{total}} artículos están en stock. Lo que no llegó aún se espera: una parte en el pedido, otra en la entrega pendiente {{number}}.",
+      "fromCode": "Leído del código. Compruébalo con el envase."
     },
     "start_receiving": "Escanear recepción",
     "title": "Recepción de stock",
@@ -1475,7 +1476,8 @@
       "scanLot": "Escanear el número de lote",
       "expiry": "Fecha de caducidad",
       "expiryRequired": "Introduce la fecha de caducidad del envase",
-      "confirm": "Recibir"
+      "confirm": "Recibir",
+      "codeHint": "Leído del código. Compruébalo con el envase."
     },
     "skip_confirm_title": "¿Omitir esta línea?",
     "skip_confirm_message": "{{product}} no se recibirá en esta sesión. Puede deshacer la omisión desde la lista.",

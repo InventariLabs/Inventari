@@ -1,7 +1,7 @@
 import { expect, type Page, type Request } from '@playwright/test';
 
 import { test as authTest } from './auth';
-import { ean13Modules, qrDrawings } from '../helpers/barcode';
+import { ean13Modules, gs1128Modules, gs1DataMatrixRows, qrDrawings } from '../helpers/barcode';
 
 /**
  * A camera the test controls.
@@ -62,7 +62,8 @@ function installFakeCamera() {
     // Whether the fake's tracks report a torch among their capabilities.
     torch: false,
     showBars(bars: string) {
-      const unit = 3;
+      // A long code is drawn narrower, to stay inside the frame.
+      const unit = Math.min(3, Math.floor((canvas.width * 0.8) / bars.length));
       const width = bars.length * unit;
       const height = 200;
       const x0 = Math.floor((canvas.width - width) / 2);
@@ -160,6 +161,10 @@ function installFakeCamera() {
 export interface FakeCamera {
   /** Put an EAN-13 in front of the camera. */
   showEan13(code: string): Promise<void>;
+  /** Put a GS1-128 of these elements (ASCII 29 between them) in front of the camera. */
+  showGs1128(data: string): Promise<void>;
+  /** Put a GS1 DataMatrix of these elements in front of the camera. */
+  showGs1DataMatrix(data: string): Promise<void>;
   /** Put a QR code (up to 32 bytes of text) in front of the camera. */
   showQr(text: string): Promise<void>;
   /** Put a QR's matrix, rows of dark modules, in front of the camera. */
@@ -193,16 +198,20 @@ async function attach(page: Page): Promise<FakeCamera> {
     }
   });
   await page.addInitScript(installFakeCamera);
+  const showQrRows = (rows: boolean[][]) =>
+    page.evaluate(
+      (matrix) => (window as unknown as { __fakeCamera: Control }).__fakeCamera.showMatrices([matrix]),
+      rows,
+    );
   const frames = () =>
     page.evaluate(() => (window as unknown as { __fakeCamera: Control }).__fakeCamera.state.frames);
   return {
     showEan13: (code) => page.evaluate((bars) => (window as unknown as { __fakeCamera: Control }).__fakeCamera.showBars(bars), ean13Modules(code)),
     showQr: (text) => page.evaluate((all) => (window as unknown as { __fakeCamera: Control }).__fakeCamera.showMatrices(all), qrDrawings(text)),
-    showQrRows: (rows) =>
-      page.evaluate(
-        (matrix) => (window as unknown as { __fakeCamera: Control }).__fakeCamera.showMatrices([matrix]),
-        rows,
-      ),
+    showQrRows,
+    showGs1128: (data) => page.evaluate((bars) => (window as unknown as { __fakeCamera: Control }).__fakeCamera.showBars(bars), gs1128Modules(data)),
+    // Any matrix is drawn the same way; the quiet zone suits both.
+    showGs1DataMatrix: (data) => showQrRows(gs1DataMatrixRows(data)),
     hide: () => page.evaluate(() => (window as unknown as { __fakeCamera: Control }).__fakeCamera.hide()),
     setTorch: (available) =>
       page.evaluate((on) => {

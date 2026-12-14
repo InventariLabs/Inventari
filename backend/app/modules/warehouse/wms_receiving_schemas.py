@@ -131,9 +131,14 @@ class WmsReceiveScanResponse(BaseModel):
     #: ``lot_expiry_conflict``: the lot, the date the delivery states and the
     #: date the lot is on record with. Nothing is recorded until the same call
     #: comes again with one of them chosen.
+    #: Also ``confirm_lot``, ``needs_lot_expiry`` and ``identified``: the lot
+    #: and date a GS1 code carried, to be confirmed with the count.
     lot_name: str | None = None
     expiry_date: date | None = None
     known_expiry_date: date | None = None
+    #: The GTIN a GS1 code names the product by: what an unknown one is added
+    #: under, and what the confirmed scan is sent again with.
+    code: str | None = None
     message: str = ''
     session_complete: bool = False
 

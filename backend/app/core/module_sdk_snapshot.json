@@ -806,6 +806,53 @@
       "kind": "class",
       "members": {}
     },
+    "Gs1Code": {
+      "bases": [
+        "object"
+      ],
+      "init": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "gtin",
+          "required": true
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "lot",
+          "required": false
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "best_before",
+          "required": false
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "expiry",
+          "required": false
+        }
+      ],
+      "kind": "class",
+      "members": {
+        "best_before": {
+          "kind": "attribute"
+        },
+        "expiry": {
+          "kind": "attribute"
+        },
+        "lot": {
+          "kind": "attribute"
+        },
+        "lot_date": {
+          "abstract": false,
+          "kind": "property"
+        },
+        "product_code": {
+          "abstract": false,
+          "kind": "property"
+        }
+      }
+    },
     "InterceptorError": {
       "bases": [
         "Exception"
@@ -4032,6 +4079,21 @@
         {
           "kind": "KEYWORD_ONLY",
           "name": "count_cap",
+          "required": false
+        }
+      ]
+    },
+    "parse_gs1": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "code",
+          "required": true
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "today",
           "required": false
         }
       ]

@@ -87,6 +87,7 @@ import {
   type ReceiveDraftLine,
   type ReceiveSource,
   type RowPatch,
+  type ScannedLot,
   withAnotherLot,
   withChosenDates,
   type ChosenLotDate,
@@ -1045,8 +1046,8 @@ function useLineEntry(args: {
   );
 
   const addProduct = useCallback(
-    (product: ProductSearchResult) => {
-      const result = withScannedProduct(lines, product);
+    (product: ProductSearchResult, lot?: ScannedLot) => {
+      const result = withScannedProduct(lines, product, lot);
       setLines(result.lines);
       setFocusLineKey(result.focusKey);
     },

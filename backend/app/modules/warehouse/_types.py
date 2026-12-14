@@ -28,6 +28,7 @@ class ScanAnswer(TypedDict):
     known_expiry_date: date | None
     shelf: str | None
     shelf_id: str | None
+    code: str | None
     session_complete: bool
     message: str
 

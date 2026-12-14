@@ -1397,7 +1397,8 @@
       "doneMissingBackorder": "{{received}} of {{total}} lines arrived and are in stock. What did not come waits on backorder {{number}}.",
       "doneMissingClosed": "{{received}} of {{total}} lines arrived and are in stock. What did not come is closed: nothing is left expected.",
       "doneMissingMixed": "{{received}} of {{total}} lines arrived and are in stock. Part of what did not come is still expected, the rest is closed: the document shows which.",
-      "doneMissingTwoPlaces": "{{received}} of {{total}} lines arrived and are in stock. What did not come is still expected: part on the order, part on backorder {{number}}."
+      "doneMissingTwoPlaces": "{{received}} of {{total}} lines arrived and are in stock. What did not come is still expected: part on the order, part on backorder {{number}}.",
+      "fromCode": "Read from the code. Check against the pack."
     },
     "start_receiving": "Scan receiving",
     "title": "Receive stock",
@@ -1475,7 +1476,8 @@
       "scanLot": "Scan lot code",
       "expiry": "Expiry date",
       "expiryRequired": "Enter the expiry date from the pack",
-      "confirm": "Receive"
+      "confirm": "Receive",
+      "codeHint": "Read from the code. Check them against the pack."
     },
     "skip_confirm_title": "Skip this line?",
     "skip_confirm_message": "{{product}} will not be received in this session. You can undo the skip from the list.",

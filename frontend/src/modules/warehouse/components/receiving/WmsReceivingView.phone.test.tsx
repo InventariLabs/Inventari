@@ -1809,3 +1809,100 @@ describe("the lots a line is in", () => {
     expect(second).toHaveTextContent(/L-2 · expires .*2020.* · 3 pcs\./);
   });
 });
+
+describe("a supplier's GS1 code on a phone", () => {
+  function serve() {
+    const booked: Record<string, unknown>[] = [];
+    serveDocument();
+    server.use(
+      http.post(`${BASE}/start`, () =>
+        HttpResponse.json(session([line("plums", "Damson Plums")])),
+      ),
+      http.post(`${BASE}/session-1/scan`, () =>
+        HttpResponse.json({
+          status: "identified",
+          line_id: "plums",
+          product_name: "Damson Plums",
+          lot_name: "LOT-7",
+          expiry_date: "2027-12-31",
+          received_quantity: 0,
+          expected_quantity: 10,
+          session_complete: false,
+        }),
+      ),
+      http.post(`${BASE}/session-1/short-receive`, async ({ request }) => {
+        booked.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({
+          status: "short_receive_confirmed",
+          line_id: "plums",
+          received_quantity: 10,
+          expected_quantity: 10,
+          session_complete: false,
+        });
+      }),
+    );
+    return booked;
+  }
+
+  async function scanned() {
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    const card = await screen.findByRole("region", { name: "Damson Plums" });
+    scanIntoField(
+      "0109506000134352",
+      screen.getByRole("textbox", { name: "Scan any product" }),
+    );
+    expect(await within(card).findByLabelText("Lot")).toHaveValue("LOT-7");
+    return card;
+  }
+
+  beforeEach(() => sessionStorage.clear());
+
+  it("fills the card, and books what the fields say on confirming", async () => {
+    const booked = serve();
+    const card = await scanned();
+    expect(booked).toHaveLength(0);
+    await userEvent.type(within(card).getByLabelText("Lot"), "-B");
+
+    await userEvent.click(screen.getByRole("button", { name: /^Correct, / }));
+
+    await waitFor(() => expect(booked).toHaveLength(1));
+    expect(booked[0]).toMatchObject({
+      received_quantity: 10,
+      batch_number: "LOT-7-B",
+      expiry_date: "2027-12-31",
+    });
+  });
+
+  it("starts the lots sheet from the scanned lot", async () => {
+    serve();
+    const card = await scanned();
+
+    await userEvent.click(
+      within(card).getByRole("button", { name: "Several lots" }),
+    );
+
+    const sheet = await screen.findByRole("dialog", {
+      name: "Lots in this delivery",
+    });
+    const [first] = within(sheet).getAllByRole("group");
+    expect(within(first).getByLabelText("Lot")).toHaveValue("LOT-7");
+  });
+
+  it("keeps the lot when part of the count is reported as held", async () => {
+    const booked = serve();
+    const card = await scanned();
+
+    await userEvent.click(
+      within(card).getByRole("button", { name: /damaged or on hold/ }),
+    );
+    const sheet = await screen.findByRole("dialog", {
+      name: "Record received quantity",
+    });
+    await userEvent.click(
+      within(sheet).getByRole("button", { name: "Confirm" }),
+    );
+
+    await waitFor(() => expect(booked).toHaveLength(1));
+    expect(booked[0]).toMatchObject({ batch_number: "LOT-7" });
+  });
+});

@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { DateInput } from "@/components/ui/DateInput";
+import { Input } from "@/components/ui/Input";
 import { QuantityInput } from "@/components/ui/QuantityInput";
 import {
   Sheet,
@@ -20,6 +22,7 @@ import type {
   WmsReceiveLine,
   WmsReceiveScanResult,
   WmsReceiveSession,
+  WmsReceiveTracking,
 } from "@/modules/warehouse/api/documents_receiving";
 import { useDocument } from "@/modules/warehouse/hooks/useDocuments";
 import { floorPutaway } from "@/modules/warehouse/landedLocation";
@@ -53,16 +56,29 @@ interface Props {
   ) => Promise<boolean>;
   /** One scan of the product in hand; the answer names the line it matched. */
   onScan: (barcode: string) => Promise<WmsReceiveScanResult | null | undefined>;
-  /** The count on the card is what arrived of this line, in total. */
-  onConfirm: (line: WmsReceiveLine, quantity: number) => Promise<void>;
+  /** The count on the card is what arrived of this line, in total, under the
+   *  lot and date the card shows. */
+  onConfirm: (
+    line: WmsReceiveLine,
+    quantity: number,
+    tracking?: WmsReceiveTracking,
+  ) => Promise<void>;
   /** Close every line not yet confirmed with what arrived of it. */
   onFinishWithoutRest: () => void;
   /** Part of the count on the card is damaged or on hold: the sheet that
    *  records which part, and why, opens with the count already set. */
-  onReportHeld: (line: WmsReceiveLine, quantity: number) => void;
+  onReportHeld: (
+    line: WmsReceiveLine,
+    quantity: number,
+    tracking?: WmsReceiveTracking,
+  ) => void;
   /** The goods of this line are of several lots: the sheet that shares the
    *  count between them opens with the count already set. */
-  onSplitLots: (line: WmsReceiveLine, quantity: number) => void;
+  onSplitLots: (
+    line: WmsReceiveLine,
+    quantity: number,
+    tracking?: WmsReceiveTracking,
+  ) => void;
   onComplete: () => void;
   onClose: () => void;
 }
@@ -93,6 +109,77 @@ function keptCounts(stored: unknown): Record<string, number> {
       ([, value]) => typeof value === "number" && Number.isFinite(value),
     ),
   ) as Record<string, number>;
+}
+
+/** The lot and date a scanned code named, as the card's two fields hold them. */
+interface CodeLot {
+  lot: string;
+  expiry: string;
+}
+
+/** What travels with the count: only what the fields still say. */
+function trackingOf(read: CodeLot | undefined): WmsReceiveTracking | undefined {
+  const lot = read?.lot.trim();
+  if (!lot && !read?.expiry) return undefined;
+  return {
+    ...(lot && { batch_number: lot }),
+    ...(read?.expiry && { expiry_date: read.expiry }),
+  };
+}
+
+/**
+ * The lot and date of each line a scan read them for. Kept, like the counts,
+ * across Back and resume in this tab.
+ */
+function useCodeLots(sessionId: string) {
+  const key = `wms-receiving-lots:${sessionId}`;
+  const [lots, setLots] = useState<Record<string, CodeLot>>(() =>
+    readSessionJson<Record<string, CodeLot>>(key, {}),
+  );
+  useEffect(() => {
+    writeSessionJson(key, lots);
+  }, [key, lots]);
+  const fill = (lineId: string, read: CodeLot) =>
+    setLots((prev) => ({ ...prev, [lineId]: read }));
+  const take = (result: WmsReceiveScanResult | null | undefined) => {
+    if (!result?.line_id || result.status !== "identified") return;
+    if (!result.lot_name && !result.expiry_date) return;
+    fill(result.line_id, {
+      lot: result.lot_name ?? "",
+      expiry: result.expiry_date ?? "",
+    });
+  };
+  return { lots, fill, take };
+}
+
+/** The lot and date read off the goods, to be checked before the count is
+ *  confirmed. */
+function CodeLotFields({
+  read,
+  onChange,
+}: {
+  read: CodeLot;
+  onChange: (read: CodeLot) => void;
+}) {
+  const { t } = useTranslation("warehouse");
+  return (
+    <div className="space-y-2">
+      <p className="text-sm text-on-secondary">
+        {t("receiving.phone.fromCode")}
+      </p>
+      <Input
+        label={t("receiving.lotExpiry.lot")}
+        value={read.lot}
+        maxLength={100}
+        onChange={(event) => onChange({ ...read, lot: event.target.value })}
+      />
+      <DateInput
+        label={t("receiving.lotExpiry.expiry")}
+        value={read.expiry}
+        onChange={(expiry) => onChange({ ...read, expiry })}
+      />
+    </div>
+  );
 }
 
 /** What the card offers before anybody touches the buttons: all of it came. */
@@ -492,6 +579,9 @@ export default function WmsReceivingPhone({
   useEffect(() => {
     writeSessionJson(countsKey, counts);
   }, [countsKey, counts]);
+  const codeLots = useCodeLots(session.id);
+  const takeCodeLot = useRef(codeLots.take);
+  takeCodeLot.current = codeLots.take;
   const [askRest, setAskRest] = useState(false);
   // The line whose location is being named. While it is, a scan is a
   // location label, and the product scan steps aside: two fields listening
@@ -537,6 +627,7 @@ export default function WmsReceivingPhone({
         const rest = prev.filter((other) => other !== code);
         return result ? rest : [...rest, code];
       });
+      takeCodeLot.current(result);
       const refused = receivingRefusal(t, result);
       setRefusal(refused);
       if (refused) buzzRefusal();
@@ -558,13 +649,18 @@ export default function WmsReceivingPhone({
   const shelf = line ? cardShelf(t, line, locations) : null;
 
   // Booking the count, whichever way, books it where the card said.
+  const read = line ? codeLots.lots[line.id] : undefined;
   const book = async (
-    send: (line: WmsReceiveLine, quantity: number) => void | Promise<void>,
+    send: (
+      line: WmsReceiveLine,
+      quantity: number,
+      tracking?: WmsReceiveTracking,
+    ) => void | Promise<void>,
   ) => {
     if (!line) return;
     setChosenId(line.id);
     if (shelf?.offered && !(await onTargetChange(line, shelf.id))) return;
-    await send(line, quantity);
+    await send(line, quantity, trackingOf(read));
   };
 
   const note = line ? differenceNote(t, line, quantity) : null;
@@ -672,6 +768,12 @@ export default function WmsReceivingPhone({
                 )}
                 <LotPartsNote line={line} />
               </div>
+              {read && (
+                <CodeLotFields
+                  read={read}
+                  onChange={(next) => codeLots.fill(line.id, next)}
+                />
+              )}
               <CountStepper
                 line={line}
                 quantity={quantity}
@@ -692,7 +794,7 @@ export default function WmsReceivingPhone({
                 variant="ghost"
                 className="w-full"
                 disabled={isLoading}
-                onClick={() => onReportHeld(line, quantity)}
+                onClick={() => onReportHeld(line, quantity, trackingOf(read))}
               >
                 {t("receiving.phone.heldPart")}
               </Button>

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Camera } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { ScanCameraPanel } from "@/module-sdk";
+import { ScanCameraPanel, withoutGs1Marks } from "@/module-sdk";
 import { useScanCamera } from "@/hooks/useScanCamera";
 
 interface ScanCodeButtonProps {
@@ -31,7 +31,7 @@ export function ScanCodeButton({
   };
   const camera = useScanCamera({
     onCodeScanned: (code) => {
-      onCode(code.trim());
+      onCode(withoutGs1Marks(code).trim());
       close();
     },
   });

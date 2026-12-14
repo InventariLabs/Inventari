@@ -1397,7 +1397,8 @@
       "doneMissingBackorder": "{{received}} de {{total}} linhas chegaram e estão em estoque. O que não chegou aguarda no pedido pendente {{number}}.",
       "doneMissingClosed": "{{received}} de {{total}} linhas chegaram e estão em estoque. O que não chegou foi encerrado: nada mais é esperado.",
       "doneMissingMixed": "{{received}} de {{total}} linhas chegaram e estão em estoque. Parte do que não chegou ainda é esperada, o restante foi encerrado: o documento mostra qual é qual.",
-      "doneMissingTwoPlaces": "{{received}} de {{total}} linhas chegaram e estão em estoque. O que não chegou ainda é esperado: parte no pedido, parte no pedido pendente {{number}}."
+      "doneMissingTwoPlaces": "{{received}} de {{total}} linhas chegaram e estão em estoque. O que não chegou ainda é esperado: parte no pedido, parte no pedido pendente {{number}}.",
+      "fromCode": "Lido do código. Confira com a embalagem."
     },
     "start_receiving": "Receber por escaneamento",
     "title": "Receber estoque",
@@ -1475,7 +1476,8 @@
       "scanLot": "Escanear o número do lote",
       "expiry": "Data de validade",
       "expiryRequired": "Informe a data de validade que consta na embalagem",
-      "confirm": "Receber"
+      "confirm": "Receber",
+      "codeHint": "Lido do código. Confira com a embalagem."
     },
     "skip_confirm_title": "Ignorar esta linha?",
     "skip_confirm_message": "{{product}} não será recebido nesta sessão. Você pode desfazer o ato de ignorar pela lista.",

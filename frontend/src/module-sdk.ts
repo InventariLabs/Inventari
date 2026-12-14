@@ -224,6 +224,13 @@ export { useFocusTrap } from "@/hooks/useFocusTrap";
 export { registerOverlaySheet } from "@/components/ui/overlayStack";
 export { ScanCameraPanel } from "@/components/ui/ScanCameraPanel";
 export { scanLookupError } from "@/lib/scan/toastScanError";
+// What a GS1 code holds that a text field and a keyboard do not: the
+// separators between its elements.
+export {
+  GS1_SEPARATOR,
+  isSeparatorKey,
+  withoutGs1Marks,
+} from "@/lib/scan/separatorKey";
 // Whether the running camera has a torch to switch, for a view that draws its
 // own button. It lives beside the camera hook rather than in it, so a screen
 // that only needs the button does not load the reader libraries.

@@ -9,6 +9,11 @@ import { Sheet, SheetActions, SheetBody } from "@/components/ui/Sheet";
 
 interface Props {
   productName: string | null;
+  /** What the scanned code said, for the person to confirm. */
+  initialLot?: string;
+  initialExpiry?: string;
+  /** Set where the code's lot is confirmed for a product that needs no date. */
+  expiryOptional?: boolean;
   isLoading: boolean;
   /** Server-side error for the scan — rendered inside this dialog so it is
    * not hidden behind the active view. */
@@ -27,9 +32,15 @@ interface Props {
  * expiry: the scan carries a code and a quantity, so the lot and the date
  * on the pack are read here, once per line. The lot may be absent from a
  * pack; the date may not, because undated stock sorts last under FEFO.
+ *
+ * Also asked when a supplier's code names the lot or the date: the fields
+ * start from them and nothing is booked until they are confirmed.
  */
 export default function WmsLotExpiryDialog({
   productName,
+  initialLot = "",
+  initialExpiry = "",
+  expiryOptional = false,
   isLoading,
   serverError,
   zIndex = "modal-nested",
@@ -37,8 +48,9 @@ export default function WmsLotExpiryDialog({
   onCancel,
 }: Props) {
   const { t } = useTranslation(["warehouse", "common"]);
-  const [batchNumber, setBatchNumber] = useState("");
-  const [expiryDate, setExpiryDate] = useState("");
+  const [batchNumber, setBatchNumber] = useState(initialLot);
+  const [expiryDate, setExpiryDate] = useState(initialExpiry);
+  const fromCode = Boolean(initialLot || initialExpiry);
   const [validationError, setValidationError] = useState<string | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   // The sheet focuses its first field, and on a phone that raises the
@@ -48,7 +60,7 @@ export default function WmsLotExpiryDialog({
   useEffect(() => titleRef.current?.focus(), []);
 
   const confirm = () => {
-    if (!expiryDate) {
+    if (!expiryDate && !expiryOptional) {
       setValidationError(t("receiving.lotExpiry.expiryRequired"));
       return;
     }
@@ -72,7 +84,10 @@ export default function WmsLotExpiryDialog({
           {t("receiving.lotExpiry.title")}
         </h3>
         <p className="mt-1 text-sm text-on-secondary">
-          {productName} — {t("receiving.lotExpiry.hint")}
+          {productName} —{" "}
+          {fromCode
+            ? t("receiving.lotExpiry.codeHint")
+            : t("receiving.lotExpiry.hint")}
         </p>
 
         {(validationError || serverError) && (
@@ -98,7 +113,7 @@ export default function WmsLotExpiryDialog({
           />
           <DateInput
             label={t("receiving.lotExpiry.expiry")}
-            required
+            required={!expiryOptional}
             value={expiryDate}
             onChange={(value) => {
               setExpiryDate(value);

@@ -172,17 +172,49 @@ function lineFromImport(imported: ImportedLine): ReceiveDraftLine {
   };
 }
 
+function isRowOf(
+  line: ReceiveDraftLine,
+  product: ProductSearchResult,
+): boolean {
+  const template = product.product_template_id ?? null;
+  const item = product.item_id ?? null;
+  return (
+    (template !== null && line.productTemplateId === template) ||
+    (item !== null && line.itemId === item)
+  );
+}
+
 /** The row a product already occupies, when one does. */
 export function lineForProduct(
   lines: ReceiveDraftLine[],
   product: ProductSearchResult,
 ): ReceiveDraftLine | undefined {
-  const template = product.product_template_id ?? null;
-  const item = product.item_id ?? null;
-  return lines.find(
-    (line) =>
-      (template !== null && line.productTemplateId === template) ||
-      (item !== null && line.itemId === item),
+  return lines.find((line) => isRowOf(line, product));
+}
+
+/** The lot and date a scanned code names; either may be empty. */
+export interface ScannedLot {
+  batchNumber: string;
+  expiryDate: string;
+}
+
+/** The row holding exactly this lot, else one with nothing said against it. */
+function rowForLot(
+  rows: ReceiveDraftLine[],
+  lot: ScannedLot,
+): ReceiveDraftLine | undefined {
+  const agrees = (held: string, read: string) => held === "" || held === read;
+  return (
+    rows.find(
+      (row) =>
+        row.batchNumber === lot.batchNumber &&
+        row.expiryDate === lot.expiryDate,
+    ) ??
+    rows.find(
+      (row) =>
+        agrees(row.batchNumber, lot.batchNumber) &&
+        agrees(row.expiryDate, lot.expiryDate),
+    )
   );
 }
 
@@ -192,16 +224,38 @@ export function lineForProduct(
  * A product already on the sheet is not added twice: the reader's eye goes
  * to the row that already exists, and the scan selects its count instead of
  * inventing a second line for the same goods. A product the sheet has never
- * seen opens a row holding one unit.
+ * seen opens a row holding one unit. A code that names a lot or a date fills
+ * them into the product's row; goods of another lot than every row holds are
+ * a further lot, on a row of their own.
  */
 export function withScannedProduct(
   lines: ReceiveDraftLine[],
   product: ProductSearchResult,
+  lot?: ScannedLot,
 ): { lines: ReceiveDraftLine[]; focusKey: string; added: boolean } {
-  const existing = lineForProduct(lines, product);
-  if (existing) return { lines, focusKey: existing.key, added: false };
-  const added = lineFromProduct(product);
-  return { lines: [...lines, added], focusKey: added.key, added: true };
+  const rows = lines.filter((line) => isRowOf(line, product));
+  if (rows.length === 0) {
+    const added = { ...lineFromProduct(product), ...lot };
+    return { lines: [...lines, added], focusKey: added.key, added: true };
+  }
+  if (!lot) return { lines, focusKey: rows[0].key, added: false };
+  const held = rowForLot(rows, lot);
+  const split = held ? null : withAnotherLot(lines, rows[rows.length - 1].key);
+  const key = held?.key ?? split!.focusKey!;
+  return {
+    lines: (split?.lines ?? lines).map((line) =>
+      line.key === key
+        ? {
+            ...line,
+            batchNumber: lot.batchNumber || line.batchNumber,
+            expiryDate: lot.expiryDate || line.expiryDate,
+            quantity: split ? "1" : line.quantity,
+          }
+        : line,
+    ),
+    focusKey: key,
+    added: Boolean(split),
+  };
 }
 
 /**

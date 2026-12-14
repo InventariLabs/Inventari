@@ -1,0 +1,130 @@
+from datetime import date
+
+import pytest
+
+from app.core.gs1 import Gs1Code, parse_gs1
+
+GS = '\x1d'
+GTIN = '09506000134352'
+TODAY = date(2026, 12, 14)
+WHOLE = Gs1Code(gtin=GTIN, lot='AB-12/x', expiry=date(2027, 12, 31))
+
+
+def read(code: str) -> Gs1Code | None:
+    return parse_gs1(code, today=TODAY)
+
+
+@pytest.mark.parametrize(
+    'code',
+    [
+        f'(01){GTIN}(17)271231(10)AB-12/x',
+        f'(01){GTIN}(10)AB-12/x(17)271231',
+        f'01{GTIN}1727123110AB-12/x',
+        f'01{GTIN}10AB-12/x{GS}17271231',
+        f']C101{GTIN}10AB-12/x{GS}17271231',
+        f']d201{GTIN}17271231{GS}10AB-12/x',
+        f']Q301{GTIN}10AB-12/x{GS}17271231',
+        f'{GS}01{GTIN}10AB-12/x{GS}17271231',
+        f'https://id.example.com/01/{GTIN}/10/AB-12%2Fx?17=271231',
+        f'HTTPS://brand.example/some/path/01/{GTIN}/22/A/10/AB-12%2Fx/21/9?17=271231',
+    ],
+)
+def test_both_syntaxes_read_the_same_goods(code: str) -> None:
+    assert read(code) == WHOLE
+
+
+@pytest.mark.parametrize(
+    'code',
+    [
+        f'(01){GTIN}(21)SERIAL9(30)12(17)271231(10)AB-12/x',
+        f'01{GTIN}21SERIAL9{GS}3012{GS}3103000250{"17271231"}10AB-12/x',
+        f'01{GTIN}17271231240PART{GS}10AB-12/x{GS}21SERIAL9',
+    ],
+)
+def test_an_element_that_is_not_read_keeps_the_others(code: str) -> None:
+    assert read(code) == WHOLE
+
+
+def test_a_gtin_alone_is_a_code() -> None:
+    assert read(f'01{GTIN}') == Gs1Code(gtin=GTIN)
+    assert read(f'https://example.com/01/{GTIN}') == Gs1Code(gtin=GTIN)
+
+
+def test_a_leading_zero_gtin14_is_the_stored_gtin13() -> None:
+    code = read(f'(01){GTIN}')
+    assert code is not None
+    assert code.product_code == '9506000134352'
+
+
+def test_a_packaging_level_gtin14_keeps_its_indicator() -> None:
+    code = read('(01)19506000134359')
+    assert code is not None
+    assert code.product_code == '19506000134359'
+
+
+def test_a_shorter_gtin_in_a_link_is_padded() -> None:
+    code = read('https://example.com/01/9506000134352')
+    assert code is not None
+    assert code.gtin == GTIN
+
+
+def test_day_00_is_the_end_of_the_month() -> None:
+    code = read(f'(01){GTIN}(15)280200(17)270400')
+    assert code is not None
+    assert code.best_before == date(2028, 2, 29)
+    assert code.expiry == date(2027, 4, 30)
+
+
+def test_the_expiry_is_the_lot_date_and_the_best_before_without_it() -> None:
+    both = read(f'(01){GTIN}(15)270101(17)270601')
+    best_before_only = read(f'https://example.com/01/{GTIN}?15=270101')
+    assert both is not None and best_before_only is not None
+    assert both.lot_date == date(2027, 6, 1)
+    assert best_before_only.lot_date == date(2027, 1, 1)
+
+
+@pytest.mark.parametrize(
+    ('yymmdd', 'today', 'expected'),
+    [
+        ('760101', date(2026, 1, 1), date(2076, 1, 1)),
+        ('770101', date(2026, 1, 1), date(1977, 1, 1)),
+        ('050101', date(2090, 1, 1), date(2105, 1, 1)),
+    ],
+)
+def test_the_century_follows_the_general_specifications(
+    yymmdd: str, today: date, expected: date
+) -> None:
+    code = parse_gs1(f'(01){GTIN}(17){yymmdd}', today=today)
+    assert code is not None
+    assert code.expiry == expected
+
+
+@pytest.mark.parametrize('yymmdd', ['271301', '270230', '2712', 'ABCDEF'])
+def test_a_date_that_is_none_is_left_out(yymmdd: str) -> None:
+    assert read(f'(01){GTIN}(17){yymmdd}') == Gs1Code(gtin=GTIN)
+
+
+def test_a_lot_longer_than_the_element_holds_is_not_guessed() -> None:
+    assert read(f'01{GTIN}10ABCDEFGHIJKLMNOPQRSTU') == Gs1Code(gtin=GTIN)
+
+
+@pytest.mark.parametrize(
+    'code',
+    [
+        '(01)09506000134353(10)AB',
+        '0109506000134353' + '17271231',
+        'https://example.com/01/09506000134353/10/AB',
+        '(10)AB(17)271231',
+        '9506000134352',
+        '09506000134352',
+        '0195060001343',
+        'ABC-123',
+        'LOT 2026 A',
+        'https://example.com/s/ABC-123',
+        'https://example.com/WZ/01/2026',
+        'http://[broken/01/09506000134352',
+        '',
+    ],
+)
+def test_what_is_not_a_gs1_code_stays_the_text_it_is(code: str) -> None:
+    assert read(code) is None

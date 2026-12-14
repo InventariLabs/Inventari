@@ -43646,6 +43646,66 @@
         }
       }
     },
+    "/api/v1/warehouse/product-search/gs1": {
+      "get": {
+        "tags": [
+          "Warehouse"
+        ],
+        "summary": "Read Gs1 Code",
+        "description": "What a supplier's GS1 code says: the GTIN to look the product up by\nand the lot and date for its row. ``null`` for any other code. Only the\ntext of the code is read.",
+        "operationId": "read_gs1_code_api_v1_warehouse_product_search_gs1_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 500,
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ScannedGoods"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Read Gs1 Code Api V1 Warehouse Product Search Gs1 Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/warehouse/product-search/quick-create": {
       "post": {
         "tags": [
@@ -98207,6 +98267,43 @@
         ],
         "title": "SavingsOpportunity"
       },
+      "ScannedGoods": {
+        "properties": {
+          "product_code": {
+            "type": "string",
+            "title": "Product Code"
+          },
+          "batch_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Number"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_code"
+        ],
+        "title": "ScannedGoods",
+        "description": "What a supplier's GS1 code says about the goods it is on."
+      },
       "ScopePreview": {
         "properties": {
           "assets": {
@@ -109148,6 +109245,17 @@
               }
             ],
             "title": "Known Expiry Date"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
           },
           "message": {
             "type": "string",

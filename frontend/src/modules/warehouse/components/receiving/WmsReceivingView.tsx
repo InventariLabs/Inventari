@@ -81,6 +81,8 @@ interface LotExpiryAsk {
   conflict?: { lotName: string; known: string; stated: string };
   /** What the refused call carried; the answer is written over it. */
   tracking?: WmsReceiveCountTracking;
+  /** What the scanned code said, filled in for the person to confirm. */
+  read?: { lot: string; expiry: string; expiryOptional: boolean };
   resend: (tracking: WmsReceiveCountTracking) => void;
 }
 
@@ -91,7 +93,16 @@ function lotQuestionOf(
   resend: LotExpiryAsk["resend"],
 ): LotExpiryAsk | null {
   const ask = { productName: result.product_name, tracking, resend };
-  if (result.status === "needs_lot_expiry") return ask;
+  if (result.status === "needs_lot_expiry" || result.status === "confirm_lot") {
+    return {
+      ...ask,
+      read: {
+        lot: result.lot_name ?? tracking?.batch_number ?? "",
+        expiry: result.expiry_date ?? "",
+        expiryOptional: result.status === "confirm_lot",
+      },
+    };
+  }
   if (result.status !== "lot_expiry_conflict") return null;
   return {
     ...ask,
@@ -134,13 +145,20 @@ function useHeldFromCard(
   const [counted, setCounted] = useState<{
     lineId: string;
     quantity: number;
+    tracking?: WmsReceiveTracking;
   } | null>(null);
+  const card = counted?.lineId === sheetLine?.id ? counted : null;
   return {
-    open: (line: WmsReceiveLine, quantity: number) => {
-      setCounted({ lineId: line.id, quantity });
+    open: (
+      line: WmsReceiveLine,
+      quantity: number,
+      tracking?: WmsReceiveTracking,
+    ) => {
+      setCounted({ lineId: line.id, quantity, tracking });
       requestShortReceive(line.id);
     },
-    quantity: counted?.lineId === sheetLine?.id ? counted?.quantity : undefined,
+    quantity: card?.quantity,
+    tracking: card?.tracking,
     sheetLine,
   };
 }
@@ -188,6 +206,11 @@ function LotExpiryAskDialog({
   }
   return (
     <WmsLotExpiryDialog
+      // A further scan asks about other goods: the fields start from those.
+      key={`${ask.productName}/${ask.read?.lot}/${ask.read?.expiry}`}
+      initialLot={ask.read?.lot}
+      initialExpiry={ask.read?.expiry}
+      expiryOptional={ask.read?.expiryOptional}
       productName={ask.productName}
       isLoading={isLoading}
       serverError={serverError}
@@ -195,7 +218,7 @@ function LotExpiryAskDialog({
         ask.resend({
           ...ask.tracking,
           ...(batchNumber ? { batch_number: batchNumber } : {}),
-          expiry_date: expiryDate,
+          ...(expiryDate ? { expiry_date: expiryDate } : {}),
         })
       }
       onCancel={onCancel}
@@ -557,6 +580,7 @@ export default function WmsReceivingView({
   const [splitting, setSplitting] = useState<{
     line: WmsReceiveLine;
     quantity: number;
+    tracking?: WmsReceiveTracking;
   } | null>(null);
 
   // Which lots a line is in is read from the server: the rows here only keep
@@ -595,8 +619,16 @@ export default function WmsReceivingView({
       lotQuestionOf(
         result,
         tracking,
+        // Sent again as the GTIN alone: the lot and date are now the ones
+        // the person confirmed, a cleared one included.
         (asked) =>
-          void handleScan(barcode, quantity, asked, identify, confirmSurplus),
+          void handleScan(
+            result.code ?? barcode,
+            quantity,
+            asked,
+            identify,
+            confirmSurplus,
+          ),
       );
     setLotExpiryAsk(question);
     // The product is known already: the phone shows its card while the
@@ -811,13 +843,15 @@ export default function WmsReceivingView({
           onScan={(barcode) => handleScan(barcode, 1, undefined, true)}
           // The count on the card is the line's total, so a number below
           // what was scanned of it replaces the scans: the worker set it.
-          onConfirm={(line, qty) =>
+          onConfirm={(line, qty, tracking) =>
             handleShortReceiveConfirm(
               line.id,
               qty,
               "",
               undefined,
               qty < line.received_quantity,
+              0,
+              tracking,
             )
           }
           onFinishWithoutRest={() =>
@@ -826,7 +860,9 @@ export default function WmsReceivingView({
               : finishWithoutRest())
           }
           onReportHeld={heldFromCard.open}
-          onSplitLots={(line, quantity) => setSplitting({ line, quantity })}
+          onSplitLots={(line, quantity, tracking) =>
+            setSplitting({ line, quantity, tracking })
+          }
           onComplete={handleComplete}
           onClose={handleClose}
         />
@@ -862,6 +898,7 @@ export default function WmsReceivingView({
         <WmsLotPartsSheet
           line={splitting.line}
           initialQuantity={splitting.quantity}
+          initialLot={splitting.tracking}
           isLoading={isLoading}
           serverError={sessionError}
           // Both sheets share one layer: hidden under the question it
@@ -902,7 +939,17 @@ export default function WmsReceivingView({
           initialQuantity={heldFromCard.quantity}
           isLoading={isLoading}
           serverError={sessionError}
-          onConfirm={handleShortReceiveConfirm}
+          onConfirm={(id, qty, code, reason, replaceScans, heldQty) =>
+            void handleShortReceiveConfirm(
+              id,
+              qty,
+              code,
+              reason,
+              replaceScans,
+              heldQty,
+              heldFromCard.tracking,
+            )
+          }
           onCancel={cancelShortReceive}
           hidden={lotExpiryAsk !== null}
         />

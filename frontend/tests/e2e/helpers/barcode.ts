@@ -95,22 +95,30 @@ for (let i = 0, x = 1; i < 255; i++) {
 const gfMul = (a: number, b: number) =>
   a === 0 || b === 0 ? 0 : GF_EXP[(GF_LOG[a] + GF_LOG[b]) % 255];
 
-function reedSolomon(data: number[], ecLength: number): number[] {
+/** The error-correction codewords of `data` over the field `mul` works in. */
+function reedSolomon(
+  data: number[],
+  ecLength: number,
+  mul = gfMul,
+  firstRoot = 1,
+): number[] {
   let gen = [1];
+  let root = firstRoot;
   for (let i = 0; i < ecLength; i++) {
     const next = new Array(gen.length + 1).fill(0);
     gen.forEach((c, j) => {
       next[j] ^= c;
-      next[j + 1] ^= gfMul(c, GF_EXP[i]);
+      next[j + 1] ^= mul(c, root);
     });
     gen = next;
+    root = mul(root, 2);
   }
   const rem = new Array(ecLength).fill(0);
   for (const byte of data) {
     const factor = byte ^ rem.shift();
     rem.push(0);
     gen.slice(1).forEach((c, j) => {
-      rem[j] ^= gfMul(c, factor);
+      rem[j] ^= mul(c, factor);
     });
   }
   return rem;
@@ -232,4 +240,196 @@ export function qrDrawings(text: string): boolean[][][] {
       drawing[r][c] = ((format >> i) & 1) === 1;
     return drawing;
   });
+}
+
+// --- GS1: the element strings a supplier prints. In both encoders `data` is
+// the elements with ASCII 29 where a variable-length one is followed by
+// another; each writes FNC1 there, and at the front to say the code is GS1.
+
+const GS = "\x1d";
+
+// Bar and space widths of Code 128's symbol values 0-106, six a symbol (the
+// stop, 106, has seven).
+const CODE128_WIDTHS = (
+  "212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 " +
+  "221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 " +
+  "221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 " +
+  "212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 " +
+  "231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 " +
+  "231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 " +
+  "314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 " +
+  "112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 " +
+  "111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 " +
+  "214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 " +
+  "114131 311141 411131 211412 211214 211232 2331112"
+).split(" ");
+
+const CODE128 = { codeC: 99, codeB: 100, fnc1: 102, startC: 105, stop: 106 };
+
+/**
+ * The bars of a GS1-128 as a string of 0/1 modules. Code set C takes the pairs
+ * of digits and B everything else, as a label printer does.
+ */
+export function gs1128Modules(data: string): string {
+  const values = [CODE128.startC, CODE128.fnc1];
+  let setC = true;
+  for (let i = 0; i < data.length; ) {
+    if (data[i] === GS) {
+      values.push(CODE128.fnc1);
+      i++;
+    } else if (/^\d\d/.test(data.slice(i))) {
+      if (!setC) values.push(CODE128.codeC);
+      setC = true;
+      values.push(Number(data.slice(i, i + 2)));
+      i += 2;
+    } else {
+      if (setC) values.push(CODE128.codeB);
+      setC = false;
+      values.push(data.charCodeAt(i) - 32);
+      i++;
+    }
+  }
+  const check = values.reduce((sum, value, i) => sum + value * (i || 1), 0);
+  values.push(check % 103, CODE128.stop);
+  return values
+    .flatMap((value) => [...CODE128_WIDTHS[value]])
+    .map((width, i) => (i % 2 === 0 ? "1" : "0").repeat(Number(width)))
+    .join("");
+}
+
+// DataMatrix, the one 22x22 size: 30 data and 20 error-correction codewords,
+// which holds a GTIN, a lot and a date.
+const DM_MAPPING = 20;
+const DM_DATA_CODEWORDS = 30;
+const DM_EC_CODEWORDS = 20;
+const DM_FNC1 = 232;
+
+/** Multiplication in DataMatrix's field, x^8 + x^5 + x^3 + x^2 + 1. */
+function dmMul(a: number, b: number): number {
+  let product = 0;
+  for (; b > 0; b >>= 1) {
+    if (b & 1) product ^= a;
+    a = a & 0x80 ? (a << 1) ^ 0x12d : a << 1;
+  }
+  return product;
+}
+
+function dmCodewords(data: string): number[] {
+  const words = [DM_FNC1];
+  for (let i = 0; i < data.length; ) {
+    if (data[i] === GS) {
+      words.push(DM_FNC1);
+      i++;
+    } else if (/^\d\d/.test(data.slice(i))) {
+      words.push(130 + Number(data.slice(i, i + 2)));
+      i += 2;
+    } else {
+      words.push(data.charCodeAt(i) + 1);
+      i++;
+    }
+  }
+  if (words.length > DM_DATA_CODEWORDS)
+    throw new Error(`Too long for a 22x22 DataMatrix: ${data}`);
+  // The first pad is 129; the ones after it are scrambled by their position.
+  for (let first = true; words.length < DM_DATA_CODEWORDS; first = false) {
+    const pad = 129 + (((149 * (words.length + 1)) % 253) + 1);
+    words.push(first ? 129 : pad > 254 ? pad - 254 : pad);
+  }
+  return [...words, ...reedSolomon(words, DM_EC_CODEWORDS, dmMul, 2)];
+}
+
+/**
+ * Where each codeword's bits go (ISO/IEC 16022's placement): diagonal L-shaped
+ * groups of eight, wrapped at the edges. Of the standard's corner cases a
+ * 20x20 mapping meets only the first, and leaves no module over.
+ */
+function dmPlace(words: number[]): boolean[][] {
+  const size = DM_MAPPING;
+  const cells: Array<Array<boolean | undefined>> = Array.from(
+    { length: size },
+    () => new Array(size).fill(undefined),
+  );
+  const shape = [
+    [-2, -2],
+    [-2, -1],
+    [-1, -2],
+    [-1, -1],
+    [-1, 0],
+    [0, -2],
+    [0, -1],
+    [0, 0],
+  ];
+  // The group that straddles the bottom-left and top-right corners.
+  const corner = [
+    [size - 1, 0],
+    [size - 1, 1],
+    [size - 1, 2],
+    [0, size - 2],
+    [0, size - 1],
+    [1, size - 1],
+    [2, size - 1],
+    [3, size - 1],
+  ];
+  let next = 0;
+  const fill = (modules: number[][]) => {
+    const word = words[next++];
+    modules.forEach(([r, c], bit) => {
+      cells[r][c] = ((word >> (7 - bit)) & 1) === 1;
+    });
+  };
+  const wrap = 4 - ((size + 4) % 8);
+  const place = (row: number, col: number) =>
+    fill(
+      shape.map(([dr, dc]) => {
+        let r = row + dr;
+        let c = col + dc;
+        if (r < 0) {
+          r += size;
+          c += wrap;
+        }
+        if (c < 0) {
+          c += size;
+          r += wrap;
+        }
+        return [r, c];
+      }),
+    );
+  let row = 4;
+  let col = 0;
+  do {
+    if (row === size && col === 0) fill(corner);
+    do {
+      if (row < size && col >= 0 && cells[row][col] === undefined)
+        place(row, col);
+      row -= 2;
+      col += 2;
+    } while (row >= 0 && col < size);
+    row += 1;
+    col += 3;
+    do {
+      if (row >= 0 && col < size && cells[row][col] === undefined)
+        place(row, col);
+      row += 2;
+      col -= 2;
+    } while (row < size && col >= 0);
+    row += 3;
+    col += 1;
+  } while (row < size || col < size);
+  return cells.map((line) => line.map(Boolean));
+}
+
+/** A GS1 DataMatrix as rows of booleans; true is a dark module. */
+export function gs1DataMatrixRows(data: string): boolean[][] {
+  const mapping = dmPlace(dmCodewords(data));
+  const size = DM_MAPPING + 2;
+  return Array.from({ length: size }, (_, r) =>
+    Array.from({ length: size }, (_, c) => {
+      // The finder: solid down the left and along the bottom, dotted along
+      // the other two edges.
+      if (c === 0 || r === size - 1) return true;
+      if (r === 0) return c % 2 === 0;
+      if (c === size - 1) return r % 2 === 1;
+      return mapping[r - 1][c - 1];
+    }),
+  );
 }

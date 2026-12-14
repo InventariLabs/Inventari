@@ -4,11 +4,12 @@ import { toast } from "sonner";
 import { ScanCameraPanel } from "@/components/ui/ScanCameraPanel";
 import { useScanCamera } from "@/hooks/useScanCamera";
 import { extractApiError } from "@/lib/errors";
-import { documentsProductsApi } from "@/modules/warehouse/api/documents_products";
 import type { ProductSearchResult } from "@/modules/warehouse/api/documents";
+import { findScannedProduct } from "./findScannedProduct";
+import type { ScannedLot } from "./receiveDraft";
 
 interface Props {
-  onSelect: (product: ProductSearchResult) => void;
+  onSelect: (product: ProductSearchResult, lot?: ScannedLot) => void;
   onClose: () => void;
 }
 
@@ -26,10 +27,10 @@ export default function ReceiveCamera({ onSelect, onClose }: Props) {
   const [missed, setMissed] = useState<string | null>(null);
   const camera = useScanCamera({
     onCodeScanned: (code) => {
-      documentsProductsApi.productSearch(code, 5).then(
+      findScannedProduct(code).then(
         (found) => {
-          setMissed(found.length > 0 ? null : code);
-          if (found.length > 0) onSelect(found[0]);
+          setMissed(found.product ? null : found.code);
+          if (found.product) onSelect(found.product, found.lot);
         },
         (error: unknown) =>
           toast.error(extractApiError(error, t("scan.error"))),

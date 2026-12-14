@@ -16,6 +16,7 @@ import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import type {
   WmsReceiveLine,
   WmsReceiveLotPartInput,
+  WmsReceiveTracking,
 } from "@/modules/warehouse/api/documents_receiving";
 import { ScanToFill } from "../ScanToFill";
 
@@ -23,6 +24,8 @@ interface Props {
   line: WmsReceiveLine;
   /** The count set on the card: what the first lot starts with. */
   initialQuantity: number;
+  /** The lot and date the card showed, read off the goods' code. */
+  initialLot?: WmsReceiveTracking;
   isLoading: boolean;
   serverError?: string | null;
   /** Kept mounted, out of sight, while a question it raised is open. */
@@ -51,6 +54,15 @@ function blankRow(quantity: number | null = null): LotRow {
   };
 }
 
+/** Put a lot no row holds yet into the first row nothing is written on. */
+function withLot(rows: LotRow[], read: WmsReceiveTracking): LotRow[] {
+  const lot = read.batch_number ?? "";
+  const expiry = read.expiry_date ?? "";
+  if (rows.some((row) => row.lot === lot && row.expiry === expiry)) return rows;
+  const empty = rows.findIndex((row) => !row.lot && !row.expiry);
+  return rows.map((row, at) => (at === empty ? { ...row, lot, expiry } : row));
+}
+
 /** The lots the line already holds, and one more to fill in. */
 function startingRows(line: WmsReceiveLine, quantity: number): LotRow[] {
   const held = (line.parts ?? []).map((part) => ({
@@ -72,6 +84,7 @@ function startingRows(line: WmsReceiveLine, quantity: number): LotRow[] {
 export default function WmsLotPartsSheet({
   line,
   initialQuantity,
+  initialLot,
   isLoading,
   serverError,
   hidden,
@@ -79,7 +92,10 @@ export default function WmsLotPartsSheet({
   onCancel,
 }: Props) {
   const { t } = useTranslation(["warehouse", "common"]);
-  const [rows, setRows] = useState(() => startingRows(line, initialQuantity));
+  const [rows, setRows] = useState(() => {
+    const starting = startingRows(line, initialQuantity);
+    return initialLot ? withLot(starting, initialLot) : starting;
+  });
   const [incomplete, setIncomplete] = useState(false);
   const total = Number(
     rows.reduce((sum, row) => sum + (row.quantity ?? 0), 0).toFixed(6),

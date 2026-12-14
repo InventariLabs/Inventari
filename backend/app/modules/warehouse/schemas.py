@@ -26,6 +26,7 @@ from ._schemas_import import (  # noqa: F401
     PartnerContext,
     ProductSearchResult,
     QuickCreateStub,
+    ScannedGoods,
 )
 from ._schemas_profile import (  # noqa: F401
     DocumentProfileSchema,
