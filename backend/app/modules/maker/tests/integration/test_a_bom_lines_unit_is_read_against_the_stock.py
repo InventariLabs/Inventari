@@ -195,7 +195,7 @@ class TestSavingALineWhoseUnitCannotBeRead:
         mk_org: Organization,
         db_session: Session,
     ) -> None:
-        """The Polish piece is "szt.", and the refusal ends on it once."""
+        """The Polish piece is "szt.", and the refusal closes with a single stop."""
         pcs = _uom(db_session, 'pcs')
         output = _template(db_session, mk_org, name='Sausage')
         marjoram = _template(db_session, mk_org, name='Marjoram', uom_id=pcs.id)
