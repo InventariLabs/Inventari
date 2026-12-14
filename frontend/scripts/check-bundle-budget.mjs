@@ -1197,11 +1197,25 @@ const dist = join(root, "dist");
  * others stand under theirs (app first paint 383.8 of 385, login 310.1 of 315,
  * launcher 403.7 of 405, start 517.7 of 530, receive 477.9 of 480, history
  * 488.0 of 500, products 506.6 of 510, initial 199.4 of 245).
+ *
+ * Re-measured 2026-12-15 on the merge of the development line with two
+ * warehouse branches: the one that warns instead of refusing a first receipt
+ * or dispatch for a partner without a tax number, and the one where receiving
+ * reads product, lot and date from a supplier's GS1 code. The line measures
+ * app first paint 384.7 KiB gz against its 385 and each branch 384.8 on its
+ * own base; merged they reach 385.0, just over. It is copy, not an import: the
+ * tax number warning and the carton, lot and supplier code sentences, in six
+ * languages, sit in the warehouse catalog every signed-in start loads, and the
+ * App chunk stays 52.7 KiB gz over initial. App first paint moves one step of
+ * five, to 390; the others stand under theirs (initial 200.1 of 245, sign-in
+ * 305.9 of 310, login 310.9 of 315, launcher 404.9 of 405, start 518.3 of 530,
+ * receive 479.8 of 480, issue 481.0 of 485, history 488.6 of 500, products
+ * 507.6 of 510).
  */
 const BUDGETS = {
   initial: 245,
   signIn: 310,
-  appFirstPaint: 385,
+  appFirstPaint: 390,
 };
 
 /**
