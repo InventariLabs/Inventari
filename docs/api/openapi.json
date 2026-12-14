@@ -98792,6 +98792,11 @@
             "type": "integer",
             "title": "To Buy Count"
           },
+          "kept_count": {
+            "type": "integer",
+            "title": "Kept Count",
+            "default": 0
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/_GeneratedItem"

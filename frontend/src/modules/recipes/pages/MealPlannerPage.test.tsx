@@ -19,7 +19,7 @@ import { signInWith, signOut } from "@/test/auth";
 import MealPlannerPage from "./MealPlannerPage";
 
 vi.mock("sonner", () => ({
-  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
+  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
 }));
 
 const planItem: MealPlanListItem = {
@@ -122,6 +122,29 @@ describe("MealPlannerPage grid", () => {
     expect(screen.getByText("Week 33")).toBeInTheDocument();
     const grid = container.querySelector('[class*="auto-fit"]');
     expect(grid).not.toBeNull();
+  });
+
+  it("says that lines stayed on the list when the update bought nothing", async () => {
+    generateMock.mutateAsync.mockResolvedValue({
+      shopping_list_id: "sl2",
+      to_buy_count: 0,
+      kept_count: 2,
+      on_other_lists: [],
+    });
+    signInWith(["recipes:write"]);
+    try {
+      renderPage();
+      fireEvent.click(
+        screen.getByRole("button", { name: /generate shopping list/i }),
+      );
+      await waitFor(() =>
+        expect(toast.info).toHaveBeenCalledWith(
+          expect.stringContaining("need no buying now: 2."),
+        ),
+      );
+    } finally {
+      signOut();
+    }
   });
 
   it("names the other open list when the generated one repeats its goods", async () => {

@@ -54,6 +54,8 @@ export function StorageItemsTable({
   getCategoryName,
 }: Props) {
   const isFreezing = behaviorMode === "FREEZING";
+  // A column of dashes takes the width the product names wrap for.
+  const hasShelves = filteredItems.some((item) => item.shelf_location);
 
   return (
     <div className="bg-surface-card rounded-xl shadow-sm border overflow-hidden">
@@ -63,7 +65,8 @@ export function StorageItemsTable({
             {/* The products list fixes its header row on the row, not on
                 seven cells — the same one class, read once (§1.2). */}
             <tr className="text-xs font-medium uppercase tracking-wider text-on-muted">
-              <th className="px-4 py-3 text-left">
+              {/* Spare width goes to the names, not to the figures. */}
+              <th className="w-full px-4 py-3 text-left">
                 {t("locations:detail.table.product")}
               </th>
               <th className="px-4 py-3 text-left">
@@ -80,9 +83,11 @@ export function StorageItemsTable({
               <th className="px-4 py-3 text-left">
                 {t("locations:detail.table.expiryDate")}
               </th>
-              <th className="px-4 py-3 text-left">
-                {t("locations:detail.table.location")}
-              </th>
+              {hasShelves && (
+                <th className="px-4 py-3 text-left">
+                  {t("locations:detail.table.location")}
+                </th>
+              )}
               <th className="px-4 py-3 text-right">
                 {t("locations:detail.table.actions")}
               </th>
@@ -98,15 +103,15 @@ export function StorageItemsTable({
                         src={item.image_url}
                         alt={item.name}
                         loading="lazy"
-                        className="w-10 h-10 rounded-lg object-cover"
+                        className="w-10 h-10 shrink-0 rounded-lg object-cover"
                       />
                     ) : (
-                      <div className="w-10 h-10 bg-surface-raised rounded-lg flex items-center justify-center">
+                      <div className="w-10 h-10 shrink-0 bg-surface-raised rounded-lg flex items-center justify-center">
                         <Package size={20} className="text-on-muted" />
                       </div>
                     )}
                     <div
-                      className="cursor-pointer group"
+                      className="min-w-48 cursor-pointer group break-words"
                       onClick={() => onItemClick(item)}
                     >
                       <p className="text-sm font-semibold text-on group-hover:text-primary-600 transition-colors">
@@ -126,7 +131,7 @@ export function StorageItemsTable({
                   </div>
                 </td>
                 <td className="px-4 py-3">
-                  <span className="inline-flex items-center gap-1 px-2 py-1 bg-surface-raised rounded text-sm">
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap px-2 py-1 bg-surface-raised rounded text-sm">
                     <Tag size={14} />
                     {getCategoryName(item.category, item.category_id)}
                   </span>
@@ -162,7 +167,7 @@ export function StorageItemsTable({
                       ? item.freeze_date
                       : item.added_date;
                     return date ? (
-                      <div className="flex items-center gap-1 text-xs text-on-secondary">
+                      <div className="flex items-center gap-1 whitespace-nowrap text-xs text-on-secondary">
                         <Calendar size={14} />
                         <span>{formatDate(date)}</span>
                       </div>
@@ -174,7 +179,7 @@ export function StorageItemsTable({
                 <td className="px-4 py-3">
                   {effectiveExpiry(item) ? (
                     <div
-                      className={`flex items-center gap-1 text-xs ${
+                      className={`flex items-center gap-1 whitespace-nowrap text-xs ${
                         isExpired(effectiveExpiry(item))
                           ? "text-red-600"
                           : isExpiringSoon(effectiveExpiry(item))
@@ -202,9 +207,11 @@ export function StorageItemsTable({
                     <span className="text-xs text-on-muted">-</span>
                   )}
                 </td>
-                <td className="px-4 py-3 text-xs text-on-secondary">
-                  {item.shelf_location || "-"}
-                </td>
+                {hasShelves && (
+                  <td className="px-4 py-3 text-xs text-on-secondary">
+                    {item.shelf_location || "-"}
+                  </td>
+                )}
                 <td className="px-4 py-3 text-right">
                   {canWriteItems && (
                     <div className="flex justify-end gap-2">

@@ -655,3 +655,25 @@ describe("ProductionIngredientsTable — a small amount reads as a cook says it"
     expect(screen.queryByText("$0.01")).toBeNull();
   });
 });
+
+describe("ProductionIngredientsTable — one consumption, one figure", () => {
+  it("reads a small amount as the stock movement holds it", () => {
+    render(
+      <ProductionIngredientsTable
+        lines={[{ ...line, consumed_qty: "0.9583" }]}
+      />,
+    );
+
+    expect(screen.getByText("958 g")).toBeInTheDocument();
+  });
+
+  it("keeps an amount too small for a movement to show", () => {
+    render(
+      <ProductionIngredientsTable
+        lines={[{ ...line, consumed_qty: "0.0004" }]}
+      />,
+    );
+
+    expect(screen.getByText("0.4 g")).toBeInTheDocument();
+  });
+});

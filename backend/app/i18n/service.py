@@ -28,6 +28,22 @@ from app.i18n import (
 
 logger = get_logger(__name__)
 
+
+def _fill(msg: str, params: dict) -> str:
+    """*msg* with *params* in it, or as written when they do not fit.
+
+    A value that ends in a full stop — the Polish piece is "szt." — brings the
+    sentence's own with it, so "one {unit}." does not read "one szt..".
+    """
+    for name, value in params.items():
+        if str(value).endswith('.'):
+            msg = msg.replace('{' + name + '}.', '{' + name + '}')
+    try:
+        return msg.format(**params)
+    except (KeyError, ValueError):
+        return msg
+
+
 # Cache for module translations
 # Structure: {module_name: {lang: {key: value}}}
 _MODULE_TRANSLATIONS: dict[str, dict[str, dict[str, str]]] = {}
@@ -60,12 +76,7 @@ def get_module_error_message(
 
     msg = find_module_message(module_name, key, lang)
     if msg is not None:
-        if kwargs:
-            try:
-                return msg.format(**kwargs)
-            except (KeyError, ValueError):
-                return msg
-        return msg
+        return _fill(msg, kwargs) if kwargs else msg
 
     return get_error_message(key, lang, **kwargs)
 
@@ -181,14 +192,7 @@ def get_error_message(key: str, lang: Language | None = None, **kwargs) -> str:
         # upstream, not a translation miss here.
         logger.warning('Error message key missing from the catalogue: %s', key)
     msg = messages.get(key, key)
-
-    if kwargs:
-        try:
-            return msg.format(**kwargs)
-        except (KeyError, ValueError):
-            return msg
-
-    return msg
+    return _fill(msg, kwargs) if kwargs else msg
 
 
 @functools.lru_cache(maxsize=32)

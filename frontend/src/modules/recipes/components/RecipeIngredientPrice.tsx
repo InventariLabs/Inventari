@@ -11,7 +11,9 @@ import {
 } from "@/utils/formatters";
 import { PriceForAmountInput } from "@/modules/shared/components/PriceForAmountInput";
 import { findUom, useUoms } from "@/modules/shared/hooks/useUoms";
+import { defaultPriceUnit, ratePerUnit } from "@/modules/shared/lib/priceRate";
 import type { IngredientDraft } from "./RecipeIngredientRow";
+import type { UomCategory } from "@/types";
 
 interface RecipeIngredientPriceProps {
   ing: IngredientDraft;
@@ -27,6 +29,34 @@ interface RecipeIngredientPriceProps {
    * price is asked in the line's own unit.
    */
   measureUomId?: string | null;
+}
+
+/** The price field's opening figure, and the unit it is per. */
+interface OpenedPrice {
+  rate: string;
+  uomId: string;
+}
+
+/**
+ * A stored price as a person knows it. A pack bought is kept as the rate per
+ * the unit it was typed in, and 0.125 per gram is not a figure anyone knows:
+ * it is read and edited per the unit a thousand times that one, where there is
+ * such a unit. Nothing stored is restated until the reader writes in the
+ * field.
+ */
+function readPrice(
+  categories: UomCategory[] | undefined,
+  price: string,
+  quotedIn: string | null,
+) {
+  const quoted = findUom(categories, quotedIn);
+  const unit = defaultPriceUnit(categories, quotedIn) ?? quoted;
+  const rate = price === "" ? null : ratePerUnit(price, "1", quoted, unit);
+  const restated: OpenedPrice | null =
+    unit && rate !== null && unit.id !== quotedIn
+      ? { rate, uomId: unit.id }
+      : null;
+  return { symbol: unit?.symbol, rate: rate ?? price, restated };
 }
 
 /**
@@ -68,8 +98,12 @@ export function RecipeIngredientPrice({
   // currency: restating the saved figure per another amount or unit keeps it
   // in the currency it was saved in.
   const openedWith = useRef<string | null>(null);
+  const shown = readPrice(categories, ing.price, quotedIn);
+  const [opened, setOpened] = useState<OpenedPrice | null>(null);
   const openEditor = () => {
-    openedWith.current = ing.price === "" ? "" : decimalForInput(ing.price);
+    const rate = shown.restated?.rate ?? ing.price;
+    openedWith.current = rate === "" ? "" : decimalForInput(rate);
+    setOpened(shown.restated);
     setEditing(true);
   };
   const stopOnKey = (e: React.KeyboardEvent) => {
@@ -77,32 +111,14 @@ export function RecipeIngredientPrice({
   };
 
   if (priced && !editing) {
-    const price = formatUnitPrice(ing.price, storedCurrency, i18n.language);
-    const symbol =
-      findUom(categories, quotedIn)?.symbol ??
-      (quotedIn === ing.uom_id ? ing.uom_symbol : null);
     return (
-      <div className="flex items-center gap-1 shrink-0">
-        <Coins size={11} className="text-success-500 shrink-0" />
-        <span className="text-xs text-on-secondary tabular-nums">
-          {symbol
-            ? t("common:priceForAmount.perUnit", {
-                price,
-                unit: unitLabel(t, symbol),
-              })
-            : price}
-        </span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="inline"
-          onClick={openEditor}
-          className="p-0.5 rounded text-on-muted hover:text-primary-500"
-          aria-label={t("form.ingredient_price_label")}
-        >
-          <Pencil size={16} />
-        </Button>
-      </div>
+      <PriceLine
+        price={formatUnitPrice(shown.rate, storedCurrency, i18n.language)}
+        symbol={
+          shown.symbol ?? (quotedIn === ing.uom_id ? ing.uom_symbol : null)
+        }
+        onEdit={openEditor}
+      />
     );
   }
 
@@ -116,8 +132,8 @@ export function RecipeIngredientPrice({
       <Coins size={11} className="text-success-500 shrink-0" />
       <PriceForAmountInput
         baseUomId={baseUomId}
-        uomId={quotedIn}
-        initialRate={ing.price}
+        uomId={opened?.uomId ?? quotedIn}
+        initialRate={opened?.rate ?? ing.price}
         // The figure on screen is money of the organization's currency only
         // once the reader writes one there; a saved figure names no currency
         // until then, so the note under the field can say which one it is in.
@@ -127,6 +143,7 @@ export function RecipeIngredientPrice({
         focusOnOpen={editing}
         onKeyDown={stopOnKey}
         onChange={({ paid, rate, uomId }) => {
+          setOpened(null);
           onUpdate(ing._key, "price", rate ?? "");
           onUpdate(ing._key, "price_uom_id", uomId);
           if (typedDecimal(paid) !== typedDecimal(openedWith.current ?? "")) {
@@ -137,13 +154,13 @@ export function RecipeIngredientPrice({
       {editing && (
         <Button
           type="button"
-          variant="ghost"
-          size="inline"
+          variant="outline"
+          size="sm"
           onClick={() => setEditing(false)}
-          className="p-0.5 rounded text-primary-500 hover:text-primary-700"
-          aria-label={t("common:a11y.confirm")}
+          leftIcon={<Check size={16} />}
+          aria-label={t("form.confirm_named", { name: ing.name })}
         >
-          <Check size={16} />
+          {t("common:actions.confirm")}
         </Button>
       )}
       {formerCurrency && (
@@ -154,6 +171,42 @@ export function RecipeIngredientPrice({
           })}
         </p>
       )}
+    </div>
+  );
+}
+
+/** The saved price as it reads, with the way back into the field. */
+function PriceLine({
+  price,
+  symbol,
+  onEdit,
+}: {
+  price: string;
+  symbol: string | null | undefined;
+  onEdit: () => void;
+}) {
+  const { t } = useTranslation(["recipes", "common"]);
+  return (
+    <div className="flex items-center gap-1 shrink-0">
+      <Coins size={11} className="text-success-500 shrink-0" />
+      <span className="text-xs text-on-secondary tabular-nums">
+        {symbol
+          ? t("common:priceForAmount.perUnit", {
+              price,
+              unit: unitLabel(t, symbol),
+            })
+          : price}
+      </span>
+      <Button
+        type="button"
+        variant="ghost"
+        size="inline"
+        onClick={onEdit}
+        className="p-0.5 rounded text-on-muted hover:text-primary-500"
+        aria-label={t("form.ingredient_price_label")}
+      >
+        <Pencil size={16} />
+      </Button>
     </div>
   );
 }

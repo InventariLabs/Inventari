@@ -263,7 +263,11 @@ export function ProductionIngredientsTable({
     unit: string,
     rounding?: string,
   ) => {
-    const shown = readableQty(qty, unit);
+    // Rounded in the unit it is kept in, before it is turned into the finer
+    // one, so 0.9583 kg reads as the 958 g its stock movement says. An amount
+    // the movement's scale cannot hold at all keeps its own figure.
+    const atScale = rounding ? roundHalfUp(Number(qty), 3) : 0;
+    const shown = readableQty(atScale || qty, unit);
     return formatQuantityLocalized(
       t,
       shown.qty,

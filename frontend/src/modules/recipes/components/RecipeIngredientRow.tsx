@@ -406,13 +406,13 @@ export default function RecipeIngredientRow({
                 {kcalEditing.has(ing._key) && (
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="inline"
+                    variant="outline"
+                    size="sm"
                     onClick={() => stopKcalEdit(ing._key)}
-                    className="p-0.5 rounded text-primary-500 hover:text-primary-700"
-                    aria-label={t("common:a11y.confirm")}
+                    leftIcon={<Check size={16} />}
+                    aria-label={t("form.confirm_named", { name: ing.name })}
                   >
-                    <Check size={16} />
+                    {t("common:actions.confirm")}
                   </Button>
                 )}
               </div>

@@ -30856,6 +30856,11 @@ export interface components {
             /** To Buy Count */
             to_buy_count: number;
             /**
+             * Kept Count
+             * @default 0
+             */
+            kept_count: number;
+            /**
              * Items
              * @default []
              */

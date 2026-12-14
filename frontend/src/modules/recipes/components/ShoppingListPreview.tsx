@@ -102,6 +102,14 @@ export function ShoppingListPreview({
           })}
         </p>
 
+        {generationResult.kept_count > 0 && (
+          <p className="text-xs text-on-muted">
+            {t("recipes:meal_planner.lines_kept", {
+              kept: generationResult.kept_count,
+            })}
+          </p>
+        )}
+
         {overlap && (
           <p
             role="status"
