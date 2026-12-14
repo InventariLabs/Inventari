@@ -1285,8 +1285,9 @@ describe("a status an entry writes as its old and new value", () => {
       screenT,
     );
 
+    const { in_progress, cancelled } = plStockTakes.statuses;
     expect(changes).toEqual([
-      { path: "status", from: "W toku", to: "Anulowany" },
+      { path: "status", from: in_progress, to: cancelled },
     ]);
   });
 });
