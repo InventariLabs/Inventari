@@ -38,7 +38,10 @@ export function useCompleteStockTakeFlow(
   unsavedCount = 0,
   requireFullCount = false,
   /** Saves pending rows first; null when a failed save blocks finishing. */
-  flushPending?: () => Promise<StockTakeItem[] | null>,
+  flushPending?: () => Promise<{
+    lines: StockTakeItem[];
+    pending: number;
+  } | null>,
 ) {
   const { t } = useTranslation(["stock_takes"]);
   const navigate = useNavigate();
@@ -66,8 +69,8 @@ export function useCompleteStockTakeFlow(
     if (flush) {
       const flushed = await flush();
       if (!flushed) return;
-      activeLines = flushed;
-      pendingUnsaved = 0;
+      activeLines = flushed.lines;
+      pendingUnsaved = flushed.pending;
     }
     // A unit counted away from where its record stands is moved there even
     // when the number agrees — the same rows the server's report counts.

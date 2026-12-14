@@ -157,7 +157,9 @@ interface Props {
   awaitingRecount: boolean;
   counts: StockTakeCount[];
   onRequestRecount: (itemId: string) => void;
-  isUpdatePending: boolean;
+  /** Saves are queued one by one and deduplicated per row; a save on
+   * another row must not hold this box's Enter or blur back. */
+  isUpdatePending?: boolean;
   isInProgress: boolean;
   blindMode: boolean;
   /** Why the last save of this row was refused, shown on the row itself. */
@@ -191,7 +193,6 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
   awaitingRecount,
   counts,
   onRequestRecount,
-  isUpdatePending,
   isInProgress,
   blindMode,
   saveError,
@@ -288,12 +289,10 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
               onKeyDown={(e) => {
                 if (e.key !== "Enter") return;
                 e.preventDefault();
-                if (!saveIsDisabled(isSaved || isUpdatePending, counted))
-                  onSave(itemId);
+                if (!saveIsDisabled(isSaved, counted)) onSave(itemId);
               }}
               onBlur={() => {
-                if (!saveIsDisabled(isSaved || isUpdatePending, counted))
-                  onSave(itemId);
+                if (!saveIsDisabled(isSaved, counted)) onSave(itemId);
               }}
               // Keys a scanner types here are the next product, not a
               // quantity: the scan is taken and the box keeps what it held.
@@ -345,7 +344,7 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
                   : "bg-primary-700 dark:bg-primary-800 hover:bg-primary-800 dark:hover:bg-primary-900 text-white",
               )}
               onClick={() => onSave(itemId)}
-              disabled={saveIsDisabled(isSaved || isUpdatePending, counted)}
+              disabled={saveIsDisabled(isSaved, counted)}
               aria-label={t("item.saveCount", { name: productName })}
             >
               <Save size={18} />

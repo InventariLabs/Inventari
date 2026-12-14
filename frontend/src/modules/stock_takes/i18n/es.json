@@ -271,7 +271,9 @@
     "closedEmptyDone": "{{location}} confirmada como vacía.",
     "closedCountedDone": "{{location}} cerrada.",
     "closedBy": "Cerrada por {{name}}",
-    "closedEmptyBy": "Confirmada vacía por {{name}}"
+    "closedEmptyBy": "Confirmada vacía por {{name}}",
+    "closeUnsaved_one": "Una línea de esta ubicación tiene cambios sin guardar. Guárdela antes de cerrar la ubicación.",
+    "closeUnsaved_other": "{{count}} líneas de esta ubicación tienen cambios sin guardar. Guárdelas antes de cerrar la ubicación."
   },
   "count": {
     "action": "Contar una ubicación",

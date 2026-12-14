@@ -24,9 +24,11 @@ interface Options {
   stockTake: StockTake | undefined;
   confirm: ReturnType<typeof useConfirm>["confirm"];
   /** Saves the rows whose boxes still hold a count, or returns null on refusal. */
-  flushPending: (itemIds?: string[]) => Promise<StockTakeItem[] | null>;
+  flushPending: (
+    itemIds?: string[],
+  ) => Promise<{ lines: StockTakeItem[]; pending: number } | null>;
   onSaveError: (itemId: string, message: string) => void;
-  onSaveSuccess: (itemId: string) => void;
+  onSaveSuccess: (itemId: string, savedQuantity?: number) => void;
   surplusMutation: ReturnType<typeof useAddStockTakeItem>;
   countMutation: ReturnType<typeof useCountStockTakeItem>;
   /** The counting screen's save queue: a find waits for the saves before it. */
@@ -84,9 +86,15 @@ export function useShelfCounting({
     const onShelfIds = (stockTake?.items ?? [])
       .filter((line) => line.location_id === shelf.id && line.item_id)
       .map((line) => line.item_id as string);
-    const savedLines = await flushPending(onShelfIds);
-    if (!savedLines) return;
-    const onShelf = savedLines.filter((line) => line.location_id === shelf.id);
+    const flushed = await flushPending(onShelfIds);
+    if (!flushed) return;
+    if (flushed.pending > 0) {
+      toast.error(t("shelf.closeUnsaved", { count: flushed.pending }));
+      return;
+    }
+    const onShelf = flushed.lines.filter(
+      (line) => line.location_id === shelf.id,
+    );
     const uncounted = onShelf.filter((line) => line.counted_quantity == null);
     const empty = onShelf.every(
       (line) => toAmount(line.counted_quantity) === 0,
@@ -125,6 +133,18 @@ export function useShelfCounting({
 
   const countFoundOnShelf = (itemId: string, onShelf: CountedLocation) => {
     onDone();
+    let failedId = itemId;
+    // A failed find has a row to mark only when that row is on the shelf
+    // being counted. Goods with no row yet, or a row hidden by the shelf
+    // filter, have no card to show the message or edit it away — their
+    // failure is told by the toast, not left blocking every finish.
+    const failFind = (id: string, message: string) => {
+      const line = (stockTake?.items ?? []).find((item) => item.item_id === id);
+      if (line && line.location_id === onShelf.id) {
+        onSaveError(id, message);
+      }
+      toast.error(message);
+    };
     const write = async () => {
       try {
         const created = await surplusMutation.mutateAsync({
@@ -139,10 +159,15 @@ export function useShelfCounting({
           created.item_id,
           countedText(created.counted_quantity),
         );
+        onSaveSuccess(
+          created.item_id,
+          toAmount(created.counted_quantity) ?? undefined,
+        );
       } catch (error) {
         const lineId = extractApiErrorField(error, "stock_take_item_id");
         const recordId = extractApiErrorField(error, "item_id");
         if (!lineId || !recordId) throw error;
+        failedId = recordId;
         createdLinesRef.current[recordId] = lineId;
         const next = oneMoreThan(recordId);
         handleQuantityChange(recordId, next);
@@ -150,14 +175,13 @@ export function useShelfCounting({
           stockTakeItemId: lineId,
           quantity: countedAmount(next) ?? 0,
         });
-        onSaveSuccess(recordId);
+        onSaveSuccess(recordId, countedAmount(next) ?? 0);
       }
     };
     savesRef.current = trackSave(
       savesRef.current.then(write).catch((error: Error) => {
         const message = extractApiError(error, t("errors.saveFailed"));
-        onSaveError(itemId, message);
-        toast.error(message);
+        failFind(failedId, message);
       }),
     );
   };
