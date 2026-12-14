@@ -212,10 +212,10 @@ and the static assets the frontend serves.
 | `@reduxjs/toolkit` | 2.12.0 | MIT |  |
 | `@standard-schema/spec` | 1.1.0 | MIT |  |
 | `@standard-schema/utils` | 0.3.0 | MIT |  |
-| `@tanstack/query-core` | 5.108.0 | MIT |  |
-| `@tanstack/react-query` | 5.108.0 | MIT |  |
-| `@tanstack/react-virtual` | 3.14.26 | MIT |  |
-| `@tanstack/virtual-core` | 3.19.11 | MIT |  |
+| `@tanstack/query-core` | 5.108.4 | MIT |  |
+| `@tanstack/react-query` | 5.108.4 | MIT |  |
+| `@tanstack/react-virtual` | 3.14.28 | MIT |  |
+| `@tanstack/virtual-core` | 3.19.13 | MIT |  |
 | `@types/d3-array` | 3.2.2 | MIT |  |
 | `@types/d3-color` | 3.1.3 | MIT |  |
 | `@types/d3-ease` | 3.0.2 | MIT |  |
@@ -320,7 +320,7 @@ and the static assets the frontend serves.
 | `html-url-attributes` | 3.0.1 | MIT |  |
 | `html5-qrcode` | 2.3.8 | Apache-2.0 |  |
 | `https-proxy-agent` | 5.0.1 | MIT |  |
-| `i18next` | 27.2.3 | MIT |  |
+| `i18next` | 27.2.7 | MIT |  |
 | `i18next-browser-languagedetector` | 8.3.1 | MIT |  |
 | `immer` | 11.1.18 | MIT |  |
 | `inline-style-parser` | 0.2.7 | MIT |  |
@@ -343,7 +343,7 @@ and the static assets the frontend serves.
 | `lines-and-columns` | 1.2.4 | MIT |  |
 | `longest-streak` | 3.1.0 | MIT |  |
 | `loose-envify` | 1.4.0 | MIT |  |
-| `lucide-react` | 1.74.0 | ISC |  |
+| `lucide-react` | 1.79.0 | ISC |  |
 | `math-intrinsics` | 1.1.0 | MIT |  |
 | `mdast-util-from-markdown` | 2.0.3 | MIT |  |
 | `mdast-util-mdx-expression` | 2.0.1 | MIT |  |
@@ -391,7 +391,7 @@ and the static assets the frontend serves.
 | `picomatch` | 2.3.2 | MIT |  |
 | `picomatch` | 4.0.7 | MIT |  |
 | `pirates` | 4.0.7 | MIT |  |
-| `postcss` | 8.5.32 | MIT |  |
+| `postcss` | 8.5.33 | MIT |  |
 | `postcss-import` | 15.1.0 | MIT |  |
 | `postcss-js` | 4.1.0 | MIT |  |
 | `postcss-load-config` | 6.0.1 | MIT |  |
@@ -409,12 +409,12 @@ and the static assets the frontend serves.
 | `react-redux` | 9.3.0 | MIT |  |
 | `react-remove-scroll` | 2.7.2 | MIT |  |
 | `react-remove-scroll-bar` | 2.3.8 | MIT |  |
-| `react-router` | 7.18.5 | MIT |  |
-| `react-router-dom` | 7.18.5 | MIT |  |
+| `react-router` | 7.18.7 | MIT |  |
+| `react-router-dom` | 7.18.7 | MIT |  |
 | `react-style-singleton` | 2.2.3 | MIT |  |
 | `read-cache` | 1.0.2 | MIT |  |
 | `readdirp` | 3.6.0 | MIT |  |
-| `recharts` | 3.10.1 | MIT |  |
+| `recharts` | 3.11.1 | MIT |  |
 | `redux` | 5.0.1 | MIT |  |
 | `redux-thunk` | 3.1.0 | MIT |  |
 | `rehype-sanitize` | 6.0.0 | MIT |  |
@@ -434,7 +434,7 @@ and the static assets the frontend serves.
 | `style-to-object` | 1.0.14 | MIT |  |
 | `sucrase` | 3.35.1 | MIT |  |
 | `supports-preserve-symlinks-flag` | 1.0.0 | MIT |  |
-| `tailwind-merge` | 3.7.0 | MIT |  |
+| `tailwind-merge` | 3.7.1 | MIT |  |
 | `tailwindcss` | 3.4.19 | MIT |  |
 | `tailwindcss-animate` | 1.0.7 | MIT |  |
 | `thenify` | 3.3.1 | MIT |  |
