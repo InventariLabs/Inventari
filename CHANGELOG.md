@@ -969,6 +969,10 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- The stack runs Valkey 9.1.5, with the security fixes of 9.1.4 and 9.1.5,
+  and the demo's Mailpit is 1.34.0. Data written by Valkey 9.1.3 loads in
+  place; Valkey stays on the 9.1 line because 9.2 writes an RDB version 9.1
+  cannot read, so rolling back would leave the redis containers restarting.
 - The product page says in words which stock leaves first instead of FIFO
   or FEFO, and the code hint no longer names the standards behind in-house
   codes.

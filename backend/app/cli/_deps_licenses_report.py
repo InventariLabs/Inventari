@@ -98,8 +98,8 @@ IMAGE_COMPONENTS: tuple[Dependency, ...] = (
         note='PostgreSQL Licence — permissive, BSD-style',
     ),
     Dependency(
-        name='valkey/valkey:9.1.3-alpine',
-        version='9.1.3',
+        name='valkey/valkey:9.1.5-alpine',
+        version='9.1.5',
         licence='BSD-3-Clause',
         verdict='allowed',
         ecosystem='image',
@@ -129,8 +129,8 @@ IMAGE_COMPONENTS: tuple[Dependency, ...] = (
         note='offsite copy of the encrypted backups, opt-in `offsite` profile',
     ),
     Dependency(
-        name='axllent/mailpit:v1.33.1',
-        version='1.33.1',
+        name='axllent/mailpit:v1.34.0',
+        version='1.34.0',
         licence='MIT',
         verdict='allowed',
         ecosystem='image',
