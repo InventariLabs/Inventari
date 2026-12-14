@@ -58,6 +58,9 @@ export interface ReceiveDraftLine {
   /** A code carried a lot that could not be read off it: the person types
    *  it from the pack. */
   lotUnclear?: boolean;
+  /** A carton's code set this row's count: a repeat scan leaves the count
+   *  the person typed. */
+  cartonApplied?: boolean;
   unitPrice: string;
   taxRate: string;
   sourcePoLineId: string | null;
@@ -250,6 +253,7 @@ export function withScannedProduct(
       quantity: count,
       batchNumber: read?.batchNumber ?? "",
       expiryDate: read?.expiryDate ?? "",
+      ...(lot?.countUnknown ? { cartonApplied: true } : {}),
       ...unclear,
     };
     return { lines: [...lines, added], focusKey: added.key, added: true };
@@ -266,9 +270,10 @@ export function withScannedProduct(
                 batchNumber: read?.batchNumber || line.batchNumber,
                 expiryDate: read?.expiryDate || line.expiryDate,
                 quantity:
-                  split || (lot?.countUnknown && awaitsDelivery(line))
+                  split || (lot?.countUnknown && !line.cartonApplied)
                     ? count
                     : line.quantity,
+                ...(lot?.countUnknown ? { cartonApplied: true } : {}),
                 ...unclear,
               }
             : line,
@@ -568,6 +573,7 @@ export function withAnotherLot(
     expiryDate: "",
     rejectedExpiryDate: undefined,
     anotherLot: true,
+    cartonApplied: undefined,
     heldQuantity: "",
     metaData: undefined,
   };

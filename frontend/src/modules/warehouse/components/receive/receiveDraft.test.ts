@@ -648,6 +648,23 @@ describe("withScannedProduct — a code that names a lot", () => {
     expect(rows(again.lines)).toEqual([["LOT-7", EXPIRY, "5"]]);
   });
 
+  it("keeps the count typed for a bare carton when its code is scanned again", () => {
+    const carton = { batchNumber: "", expiryDate: "", countUnknown: true };
+    const waiting = line({ quantity: "40", sourcePoLineId: "pol-1" });
+
+    const opened = withScannedProduct([], rice, carton);
+    const first = withScannedProduct([waiting], rice, carton);
+    const freshTyped = opened.lines.map((row) => ({ ...row, quantity: "5" }));
+    const orderTyped = first.lines.map((row) => ({ ...row, quantity: "5" }));
+    const freshAgain = withScannedProduct(freshTyped, rice, carton);
+    const orderAgain = withScannedProduct(orderTyped, rice, carton);
+
+    expect(rows(opened.lines)).toEqual([["", "", ""]]);
+    expect(rows(first.lines)).toEqual([["", "", ""]]);
+    expect(rows(freshAgain.lines)).toEqual([["", "", "5"]]);
+    expect(rows(orderAgain.lines)).toEqual([["", "", "5"]]);
+  });
+
   it("marks the row whose lot the code did not show the end of", () => {
     const unclear = { batchNumber: "", expiryDate: "", unclear: true };
 

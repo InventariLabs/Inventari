@@ -1700,6 +1700,49 @@ describe("ReceiveGoodsPage", () => {
     );
   });
 
+  it.each([
+    ["an order line", "/warehouse/receive?order=po-1"],
+    ["a fresh row", null],
+  ])(
+    "keeps the count typed for a bare carton on %s when its code is scanned again",
+    async (_, url) => {
+      serveRiceByName();
+      const user = userEvent.setup();
+      if (url) {
+        renderAt(url);
+        await screen.findByText("Jasmine Rice");
+      } else {
+        renderPage();
+      }
+      const scan = screen.getByRole("combobox", {
+        name: "Scan or search a product",
+      });
+      const scanCarton = async () => {
+        await user.click(scan);
+        await user.paste(carton);
+        await user.keyboard("{Enter}");
+        expect(
+          await screen.findByText(new RegExp(`${carton} is a carton code`)),
+        ).toBeInTheDocument();
+        await user.type(scan, "Rice");
+        await user.click(
+          await screen.findByRole("option", { name: "Jasmine Rice" }),
+        );
+      };
+
+      await scanCarton();
+      const arrived = screen.getByLabelText("How many arrived: Jasmine Rice");
+      expect(arrived).toHaveValue("");
+      await user.type(arrived, "5");
+
+      await scanCarton();
+
+      expect(
+        screen.getByLabelText("How many arrived: Jasmine Rice"),
+      ).toHaveValue("5");
+    },
+  );
+
   it("offers no product under a carton GTIN that is only typed", async () => {
     state.search.mockResolvedValue([]);
     const user = userEvent.setup();
