@@ -299,6 +299,36 @@ describe("DocumentScanPage", () => {
     expect(toastCalls).toHaveLength(0);
   });
 
+  it("names a carton's code and leads to the product list", async () => {
+    const carton = Object.assign(new Error("carton"), {
+      isAxiosError: true,
+      response: {
+        status: 404,
+        data: {
+          detail: {
+            code: "SCAN_UNRECOGNIZED",
+            message:
+              "This is a carton code: it names a pack, not a single product. Choose the product it holds and enter the quantity.",
+            product_code: null,
+            carton: true,
+          },
+        },
+      },
+    });
+    vi.mocked(labelsApi.scan).mockRejectedValue(carton);
+
+    render(<DocumentScanPage />);
+    submit("19506000134359");
+
+    expect(
+      await screen.findByText(/This is a carton code/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/not recognized/i)).not.toBeInTheDocument();
+    expect(toastCalls).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Choose the product" }));
+    expect(navigate).toHaveBeenCalledWith("/inventory/items");
+  });
+
   it("offers the product search with the unrecognized code in it", async () => {
     vi.mocked(labelsApi.scan).mockRejectedValue(unrecognized());
 

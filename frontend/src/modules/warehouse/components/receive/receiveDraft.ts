@@ -265,7 +265,7 @@ export function withScannedProduct(
                 ...line,
                 batchNumber: read?.batchNumber || line.batchNumber,
                 expiryDate: read?.expiryDate || line.expiryDate,
-                quantity: split ? count : line.quantity,
+                quantity: split || lot?.countUnknown ? count : line.quantity,
                 ...unclear,
               }
             : line,

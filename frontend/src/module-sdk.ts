@@ -223,7 +223,10 @@ export { SelectionToolbar } from "@/components/ui/SelectionToolbar";
 export { useFocusTrap } from "@/hooks/useFocusTrap";
 export { registerOverlaySheet } from "@/components/ui/overlayStack";
 export { ScanCameraPanel } from "@/components/ui/ScanCameraPanel";
-export { scanLookupError } from "@/lib/scan/toastScanError";
+export {
+  isCartonCodeRefusal,
+  scanLookupError,
+} from "@/lib/scan/toastScanError";
 // What a GS1 code holds that a text field and a keyboard do not: the
 // separators between its elements.
 export {

@@ -31,6 +31,11 @@ function refusalDetail(error: unknown): {
   return body?.detail && typeof body.detail === "object" ? body.detail : {};
 }
 
+/** Whether the server refused the scan because its code names a carton. */
+export function isCartonCodeRefusal(error: unknown): boolean {
+  return refusalDetail(error).carton === true;
+}
+
 /**
  * The code a product could be saved with when nothing recognized the scan, or
  * null when the server says no product can carry it. The server answers it
@@ -75,7 +80,7 @@ export function scanFailure(
     navigate,
   );
   const saveCode = addableProductCode(error);
-  const carton = refusalDetail(error).carton === true;
+  const carton = isCartonCodeRefusal(error);
   return {
     code,
     message: scanLookupError(error, t("scan:errorScanning"), t),

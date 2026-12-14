@@ -621,12 +621,18 @@ describe("withScannedProduct — a code that names a lot", () => {
       rice,
       carton,
     );
+    const waiting = withScannedProduct(
+      [line({ quantity: "40", sourcePoLineId: "pol-1" })],
+      rice,
+      carton,
+    );
 
     expect(rows(opened.lines)).toEqual([["LOT-7", EXPIRY, ""]]);
     expect(rows(split.lines)).toEqual([
       ["LOT-6", "", "3"],
       ["LOT-7", EXPIRY, ""],
     ]);
+    expect(rows(waiting.lines)).toEqual([["LOT-7", EXPIRY, ""]]);
   });
 
   it("marks the row whose lot the code did not show the end of", () => {

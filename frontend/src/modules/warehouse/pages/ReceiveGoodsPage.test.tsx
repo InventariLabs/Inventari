@@ -1629,6 +1629,39 @@ describe("ReceiveGoodsPage", () => {
     },
   );
 
+  it("clears the order's count when a carton's lot lands on its line", async () => {
+    serveRiceByName();
+    state.readGs1.mockResolvedValueOnce({
+      product_code: carton,
+      batch_number: "CT-7",
+      expiry_date: `${expiryYear}-12-31`,
+      carton: true,
+    });
+    const user = userEvent.setup();
+    renderAt("/warehouse/receive?order=po-1");
+    await screen.findByText("Jasmine Rice");
+    const arrived = screen.getByLabelText("How many arrived: Jasmine Rice");
+    expect(arrived).toHaveValue("40");
+    const scan = screen.getByRole("combobox", {
+      name: "Scan or search a product",
+    });
+
+    await user.click(scan);
+    await user.paste(`(01)${carton}(10)CT-7`);
+    await user.keyboard("{Enter}");
+    expect(await screen.findByText(/is a carton code/)).toBeInTheDocument();
+    await user.type(scan, "Rice");
+    await user.click(
+      await screen.findByRole("option", { name: "Jasmine Rice" }),
+    );
+
+    expect(arrived).toHaveValue("");
+    expect(screen.getByLabelText("Lot")).toHaveValue("CT-7");
+    expect(screen.getByLabelText("Expiry")).toHaveTextContent(
+      String(expiryYear),
+    );
+  });
+
   it("offers no product under a carton GTIN that is only typed", async () => {
     state.search.mockResolvedValue([]);
     const user = userEvent.setup();
