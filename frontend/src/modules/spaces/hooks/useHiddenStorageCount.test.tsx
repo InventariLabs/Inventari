@@ -19,7 +19,7 @@ const FLOOR = [
 ];
 
 describe("useHiddenStorageCount", () => {
-  it("counts what the policy keeps off the list from two totals, without reading the list", async () => {
+  it("asks the server for the hidden places and names the first two", async () => {
     const requests = serveLocations(FLOOR);
     const { result } = renderHook(
       () => useHiddenStorageCount(true, false, false),
@@ -28,11 +28,16 @@ describe("useHiddenStorageCount", () => {
       },
     );
 
-    await waitFor(() => expect(result.current).toBe(301));
-    // Two one-row pages: the totals are the answer, the rows are not read.
-    expect(requests).toHaveLength(2);
-    expect(requests.every((r) => r.get("limit") === "1")).toBe(true);
-    expect(requests.every((r) => r.get("counts") === "false")).toBe(true);
+    await waitFor(() => expect(result.current.count).toBe(301));
+    expect(result.current.places.map((place) => place.name)).toEqual([
+      "Server room",
+      "Rack 0",
+    ]);
+    // One scoped page: the total is the count, the first two rows name them.
+    expect(requests).toHaveLength(1);
+    expect(requests[0].get("module_owned_only")).toBe("true");
+    expect(requests[0].get("limit")).toBe("2");
+    expect(requests[0].get("counts")).toBe("false");
   });
 
   it("asks nothing when the organization shows module data, or while the reader filters", () => {
@@ -68,6 +73,6 @@ describe("useHiddenStorageCount — the probe failed", () => {
     );
 
     await settle();
-    expect(result.current).toBe(0);
+    expect(result.current).toEqual({ count: 0, places: [] });
   });
 });

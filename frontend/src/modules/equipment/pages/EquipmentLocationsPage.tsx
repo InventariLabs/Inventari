@@ -118,6 +118,7 @@ function LocationForm({
           // A place may sit under a shared warehouse place as well as under
           // one of the module's own.
           scope={{ moduleScope: "equipment", includeUniversal: true }}
+          creatable={false}
           value={parentId}
           onChange={setParentId}
           id="equipment-location-parent"

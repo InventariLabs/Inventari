@@ -314,6 +314,7 @@ export default function StockAsOfPage() {
           <LocationCombobox
             label={t("inventory:asOf.location")}
             title={t("inventory:asOf.location")}
+            creatable={false}
             wrapperClassName="w-full sm:w-64"
             value={locationId}
             onChange={(value) => filters.setFilter("location", value)}

@@ -12226,6 +12226,18 @@
             "description": "Hide locations whose context_tag belongs to a vertical module"
           },
           {
+            "name": "module_owned_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Only locations whose context_tag belongs to a vertical module: what exclude_module_contexts leaves out",
+              "default": false,
+              "title": "Module Owned Only"
+            },
+            "description": "Only locations whose context_tag belongs to a vertical module: what exclude_module_contexts leaves out"
+          },
+          {
             "name": "module_scope",
             "in": "query",
             "required": false,

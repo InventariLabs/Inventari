@@ -79,6 +79,7 @@ export { ATTACHMENT_FILE_ACCEPT } from "@/utils/fileValidation";
 // A location on one line, its own name before the path, as every location
 // picker names it.
 export { storageLeafLabel } from "@/utils/storageLeafOption";
+export { storageModuleName } from "@/utils/storageModuleBadge";
 export { effectiveExpiry } from "@/utils/effectiveExpiry";
 // A picked picture made ready to upload: refused by the same sentence on every
 // screen when the server cannot read its format, shrunk in the browser when it can.
@@ -248,6 +249,7 @@ export {
   useAtPartnerName,
   useLocationPicker,
 } from "@/hooks/useLocationPicker";
+export { useNewLocationSheet } from "@/hooks/useNewLocationSheet";
 export { useStoragesTree } from "@/hooks/queries/useStoragesTree";
 export type { LocationOption } from "@/hooks/useLocationPicker";
 export { useDebounce, useDebouncedCallback } from "@/hooks/useDebounce";

@@ -214,6 +214,7 @@ export default function StockLevelsPage() {
             <LocationCombobox
               label={t("inventory:stock.filters.location")}
               title={t("inventory:stock.filters.location")}
+              creatable={false}
               wrapperClassName="w-full sm:w-64"
               // Archived places too: a card links here with its own place.
               scope={{ includeArchived: true }}

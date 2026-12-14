@@ -567,6 +567,7 @@ export default function ItemsPage() {
           <LocationCombobox
             label={t("table.location")}
             title={t("table.location")}
+            creatable={false}
             value={filters.storageFilter}
             onChange={filters.setStorageFilter}
             placeholder={t("allPlaces")}

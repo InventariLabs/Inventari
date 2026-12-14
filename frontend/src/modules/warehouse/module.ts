@@ -8,6 +8,7 @@ import {
   Gauge,
   History,
   LayoutDashboard,
+  Package,
   ReceiptText,
   Settings2,
   Tags,
@@ -112,6 +113,7 @@ moduleRegistry.register({
     { path: "/warehouse/templates", component: DocumentsTemplatesPage },
     { path: "/warehouse/putaway-rules", component: PutawayRulesPage },
     { path: "/warehouse/location-settings", component: DocumentsLocationsPage },
+    { path: "/warehouse/locations", component: DocumentsLegacyRedirect },
     { path: "/warehouse/occupancy", component: OccupancyPage },
     // Configuration keeps the address the settings screen has always had:
     // the tab is renamed, the old bookmark keeps landing on it.
@@ -197,6 +199,22 @@ moduleRegistry.register({
         order: 80,
         showOnDesktop: false,
         showOnMobile: false,
+      },
+      {
+        // The places themselves are the shelf map every warehouse flow picks
+        // from: a new place made from the picker is edited here, and a
+        // warehouse-focused workspace can reach the list without leaving the
+        // module. The address redirects to the shared locations screen, which
+        // renders under the warehouse banner in focus mode (`keepCoreNav`).
+        path: "/warehouse/locations",
+        icon: Package,
+        labelKey: "inventory:nav.storages",
+        titleKey: "locations:title",
+        subtitleKey: "locations:subtitle",
+        requiresModules: ["spaces"],
+        order: 45,
+        mobileOrder: 45,
+        showOnMobile: true,
       },
       {
         // Browsing the shelves with their codes and printing their labels is

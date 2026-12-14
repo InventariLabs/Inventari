@@ -57,6 +57,11 @@ function renderAt(address: string) {
           path="/warehouse/profile"
           element={<DocumentsLegacyRedirect />}
         />
+        <Route
+          path="/warehouse/locations"
+          element={<DocumentsLegacyRedirect />}
+        />
+        <Route path="/inventory/locations" element={<Landed />} />
         <Route path="/warehouse/history" element={<Landed />} />
         <Route path="/warehouse/settings" element={<Landed />} />
       </Routes>
@@ -70,6 +75,14 @@ describe("DocumentsLegacyRedirect", () => {
 
     expect(screen.getByTestId("landed")).toHaveTextContent(
       "/warehouse/history",
+    );
+  });
+
+  it("sends the warehouse menu's Places entry to the locations screen", () => {
+    renderAt("/warehouse/locations");
+
+    expect(screen.getByTestId("landed")).toHaveTextContent(
+      "/inventory/locations",
     );
   });
 

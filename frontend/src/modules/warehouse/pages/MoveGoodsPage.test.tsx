@@ -1,6 +1,6 @@
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@/test/utils";
+import { render, screen, waitFor, within } from "@/test/utils";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
@@ -10,6 +10,7 @@ import * as documentHooks from "@/modules/warehouse/hooks/useDocuments";
 import MoveGoodsPage from "./MoveGoodsPage";
 import { onePage } from "@/test/mocks/page";
 import { serveLocations } from "@/test/serveLocations";
+import { makeStorageSummary } from "@/test/factories/storage";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
@@ -96,6 +97,8 @@ vi.mock("@/components/ui/SearchableCombobox", () => ({
     label,
     error,
     id,
+    onCreateNew,
+    createLabel,
   }: {
     options: { id: string; name: string }[];
     value: string;
@@ -103,6 +106,8 @@ vi.mock("@/components/ui/SearchableCombobox", () => ({
     label?: string;
     error?: string;
     id?: string;
+    onCreateNew?: (query: string) => void;
+    createLabel?: string;
   }) => (
     <div>
       <select
@@ -119,6 +124,15 @@ vi.mock("@/components/ui/SearchableCombobox", () => ({
           </option>
         ))}
       </select>
+      {onCreateNew && createLabel && (
+        <button
+          type="button"
+          id={id ? `${id}-create` : undefined}
+          onClick={() => onCreateNew("")}
+        >
+          {createLabel}
+        </button>
+      )}
       {error && <p role="alert">{error}</p>}
     </div>
   ),
@@ -311,5 +325,88 @@ describe("MoveGoodsPage", () => {
     expect(
       screen.queryByText(/is required for this document type/),
     ).not.toBeInTheDocument();
+  });
+
+  it("creates the destination shelf in place and keeps the lines already entered", async () => {
+    const user = userEvent.setup();
+    const rows = [
+      makeStorageSummary({
+        id: "wh",
+        name: "Main Warehouse",
+        full_path: "Main Warehouse",
+        is_leaf: false,
+        direct_children_count: 1,
+      }),
+      makeStorageSummary({
+        id: "shelf-a",
+        name: "Shelf A",
+        parent_id: "wh",
+        full_path: "Main Warehouse › Shelf A",
+      }),
+    ];
+    server.use(
+      http.get("/api/v1/organizations/my", () =>
+        HttpResponse.json({ id: "org-1", name: "Org", settings: {} }),
+      ),
+      http.get("/api/v1/locations", () =>
+        HttpResponse.json({
+          items: rows,
+          total: rows.length,
+          limit: 30,
+          offset: 0,
+          has_more: false,
+        }),
+      ),
+      http.post("/api/v1/locations", async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        const created = makeStorageSummary({
+          id: "shelf-new",
+          name: String(body.name),
+          parent_id: (body.parent_id as string) ?? null,
+          full_path: `Main Warehouse › ${body.name}`,
+        });
+        rows.push(created);
+        return HttpResponse.json(created, { status: 201 });
+      }),
+    );
+    renderPage();
+    await screen.findAllByRole("option", { name: "Shelf A" });
+
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "From location" }),
+      "shelf-a",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Everything in Shelf A" }),
+    );
+    expect(await screen.findByText("2 lines")).toBeInTheDocument();
+
+    await user.click(document.getElementById("move-target-create")!);
+    const sheet = await screen.findByRole("dialog", {
+      name: "Add new location",
+    });
+    await user.type(within(sheet).getByLabelText(/^name$/i), "Shelf New");
+    await user.selectOptions(
+      await within(sheet).findByRole("combobox", { name: /inside/i }),
+      "wh",
+    );
+    await user.click(within(sheet).getByRole("button", { name: /^save$/i }));
+
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "To location" })).toHaveValue(
+        "shelf-new",
+      ),
+    );
+    expect(screen.getByText("2 lines")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Move" }));
+
+    expect(postMutate).toHaveBeenCalledOnce();
+    const payload = postMutate.mock.calls[0][0].data;
+    expect(payload.target_location_id).toBe("shelf-new");
+    expect(payload.lines).toEqual([
+      expect.objectContaining({ item_id: "rec-1", expected_quantity: 12 }),
+      expect.objectContaining({ item_id: "rec-2", expected_quantity: 4 }),
+    ]);
   });
 });

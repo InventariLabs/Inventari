@@ -1129,6 +1129,9 @@ describe("StoragesPage — one screen", () => {
     try {
       renderPage("/inventory/locations");
       expect(await screen.findByText(notice)).toBeInTheDocument();
+      expect(
+        screen.getByText(/Server rack \(Equipment Tracking\)/),
+      ).toBeInTheDocument();
 
       cleanup();
       queryClient.clear();

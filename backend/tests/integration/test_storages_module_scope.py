@@ -56,6 +56,26 @@ class TestStorageModuleScope:
         assert 'Server Room' in names
         assert 'Walk-in Cooler' not in names
 
+    def test_module_owned_only_lists_the_places_the_general_list_hides(
+        self, client, auth_headers
+    ):
+        _location(client, auth_headers, 'Server Room', context_tag='equipment')
+        _location(client, auth_headers, 'Chest Freezer', context_tag='food')
+        _location(client, auth_headers, 'Main Warehouse')
+
+        hidden = client.get(
+            '/api/v1/locations?module_owned_only=true', headers=auth_headers
+        )
+        general = client.get(
+            '/api/v1/locations?exclude_module_contexts=true', headers=auth_headers
+        )
+
+        assert hidden.status_code == status.HTTP_200_OK
+        assert _names(hidden) == {'Server Room'}
+        assert hidden.json()['total'] == 1
+        assert 'Server Room' not in _names(general)
+        assert {'Chest Freezer', 'Main Warehouse'} <= _names(general)
+
     def test_scope_keeps_an_untagged_location_holding_the_module_s_records(
         self, client, auth_headers
     ):

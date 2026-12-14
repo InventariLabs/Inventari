@@ -25,7 +25,7 @@ const byMobileOrder = (a: (typeof items)[number], b: (typeof items)[number]) =>
 // keeps the three it works from in the bottom bar; configuration and the
 // desk's board sit behind it / wait for a wider screen.
 describe("the warehouse module's navigation", () => {
-  it("has Start, Board, History, Codes and labels and Configuration on a desktop, in that order", () => {
+  it("has Start, Board, History, Places, Codes and labels and Configuration on a desktop, in that order", () => {
     expect(
       items
         .filter((item) => item.showOnDesktop !== false)
@@ -35,6 +35,7 @@ describe("the warehouse module's navigation", () => {
       "/warehouse/todo",
       "/warehouse/board",
       "/warehouse/history",
+      "/warehouse/locations",
       "/warehouse/location-settings",
       "/warehouse/settings",
     ]);
@@ -49,18 +50,22 @@ describe("the warehouse module's navigation", () => {
     ).toEqual(["/warehouse/todo", "/warehouse/scan", "/warehouse/history"]);
   });
 
-  it("keeps the shelf codes and Configuration in the phone's module menu and the board off it", () => {
+  it("keeps Places, the shelf codes and Configuration in the phone's module menu and the board off it", () => {
     const more = items
       .filter((item) => item.showOnMobile !== false && !item.mobileBar)
       .sort(byMobileOrder)
       .map((item) => item.path);
     expect(more).toEqual([
+      "/warehouse/locations",
       "/warehouse/location-settings",
       "/warehouse/settings",
     ]);
     expect(
       items.find((item) => item.path === "/warehouse/board")?.showOnMobile,
     ).toBe(false);
+    expect(
+      items.find((item) => item.path === "/warehouse/locations")?.labelKey,
+    ).toBe("inventory:nav.storages");
   });
 
   it("counts the approvals waiting on Start, where they are tasks", () => {
