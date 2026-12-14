@@ -402,6 +402,7 @@
     "titleOne": "Mover a…",
     "searchPlaceholder": "Buscar el destino",
     "scanNotTarget": "«{{code}}» se está moviendo o está dentro de algo que se mueve, así que no puede ser el destino.",
+    "scanArchived": "«{{code}}» está archivado, así que no puede ser el destino.",
     "targetsLabel": "Ubicaciones de destino",
     "moved_one": "Ubicación movida",
     "moved_other": "{{count}} ubicaciones movidas",

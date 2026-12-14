@@ -299,6 +299,9 @@ export function useDocumentScanner({
     handle: async (result, code) => {
       const kind = scanSubjectKind(result);
       if (kind === "storage") return takeLocation(result);
+      // An archived place has no shelf to offer: the resolver names it and
+      // opens its page, where it can be restored.
+      if (kind === "archivedLocation") return false;
       if (kind === "document") return false;
       // A printed label names a stock record directly; its code is the
       // product's own, not the address the QR happened to carry.

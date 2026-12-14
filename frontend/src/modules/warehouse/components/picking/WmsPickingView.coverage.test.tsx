@@ -168,5 +168,9 @@ describe("WmsPickingView names what stock cannot cover before the walk", () => {
     expect(
       screen.queryByRole("button", { name: "Start without these documents" }),
     ).not.toBeInTheDocument();
+    // Nor does the text offer what has no button.
+    expect(
+      screen.queryByText(/without these documents/),
+    ).not.toBeInTheDocument();
   });
 });

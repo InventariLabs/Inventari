@@ -76,7 +76,7 @@
     "creating": "Tworzenie…",
     "blindMode": "Tryb ślepy (ukryj oczekiwane ilości)",
     "toleranceLabel": "Tolerancja (% oczekiwanej ilości, opcjonalnie)",
-    "tolerancePlaceholder": "np. 2.0 aby ignorować różnice do 2%",
+    "tolerancePlaceholder": "np. 2 aby ignorować różnice do 2%",
     "requireFullCount": "Wymagaj pełnego przeliczenia (blokuj zakończenie do policzenia wszystkich)"
   },
   "validation": {
@@ -134,6 +134,7 @@
     "complete": {
       "title": "Zakończ inwentaryzację",
       "confirmLabel": "Zakończ",
+      "noDifference": "Żadna policzona liczba nie różni się od stanu w systemie, więc zakończenie spisu nie zmieni stanów. Policzonych pozycji nie będzie się już dało zmienić.",
       "message_one": "Zamknięcie spisu nadpisze stan jednego produktu policzoną liczbą. Policzonych pozycji nie będzie się już dało zmienić.",
       "message_few": "Zamknięcie spisu nadpisze stan {{count}} produktów policzonymi liczbami. Policzonych pozycji nie będzie się już dało zmienić.",
       "message_many": "Zamknięcie spisu nadpisze stan {{count}} produktów policzonymi liczbami. Policzonych pozycji nie będzie się już dało zmienić.",
@@ -214,10 +215,10 @@
   "statuses": {
     "draft": "Szkic",
     "in_progress": "W toku",
-    "completed": "Zakończony",
-    "cancelled": "Anulowany"
+    "completed": "Zakończona",
+    "cancelled": "Anulowana"
   },
-  "addNewItem": "Dodaj nowy przedmiot",
+  "addNewItem": "Dodaj nowy produkt",
   "discrepancyMissing": "Brak",
   "discrepancySurplus": "Nadwyżka",
   "countedZero": "policzono 0",

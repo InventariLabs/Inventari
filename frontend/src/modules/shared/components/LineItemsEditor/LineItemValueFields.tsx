@@ -88,7 +88,7 @@ export function LineItemValueFieldsMobile({
         value={line.unit_price ?? ""}
         onChange={(unit_price) => onUpdate({ unit_price })}
         error={error?.unit_price}
-        className="h-10 px-2"
+        className="px-2"
       />
       {features.taxField && (
         <Input
@@ -101,7 +101,7 @@ export function LineItemValueFieldsMobile({
           placeholder={labels.taxRatePlaceholder}
           value={line.tax_rate ?? ""}
           onChange={(e) => onUpdate({ tax_rate: e.target.value })}
-          className="h-10 px-2"
+          className="px-2"
         />
       )}
       {lineValue && (
@@ -109,7 +109,7 @@ export function LineItemValueFieldsMobile({
           <span className="text-xs font-medium uppercase text-on-secondary ml-1 tracking-wide block">
             {labels.lineValue}
           </span>
-          <div className="h-10 flex items-center px-2 text-sm font-mono text-on">
+          <div className="h-11 md:h-10 flex items-center px-2 text-sm font-mono text-on">
             {lineValue}
           </div>
         </div>

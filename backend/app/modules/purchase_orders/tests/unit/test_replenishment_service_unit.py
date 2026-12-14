@@ -206,10 +206,10 @@ class TestGetReplenishmentAlertsPerLocation:
         assert a.suggested_reorder_quantity == 20.0
 
     def test_alert_when_stock_below_safety_even_above_minimum(self) -> None:
-        # The rule promises stock never falls below the safety stock, and
-        # the form says so in every language; a quantity sitting between
-        # the minimum and the safety is alerted, so the promise holds when the
-        # safety stands above the minimum.
+        # The form promises an alert when available stock falls below the
+        # safety stock; a quantity sitting between the minimum and the safety
+        # is alerted, so the promise holds when the safety stands above the
+        # minimum.
         loc = uuid4()
         tpl = uuid4()
         rule = _make_rule(

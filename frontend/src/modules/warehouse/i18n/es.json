@@ -196,6 +196,7 @@
     "cancel": "Cancelar",
     "cancelDocument": "Cancelar documento",
     "cancelNeedsManager": "Cancelar un documento confirmado libera el stock que retiene: pide ayuda a alguien que gestione documentos.",
+    "cancelNeedsManagerNothingHeld": "Solo alguien que gestione documentos puede cancelar un documento confirmado: pídele ayuda.",
     "deleteNeedsManager": "Solo la persona que escribió este borrador o quien gestiona los documentos puede eliminarlo; pídeselo si es un error. Mientras no lo apliques, no cambia el stock.",
     "delete": "Eliminar",
     "edit": "Editar",
@@ -752,6 +753,7 @@
     "layoutAuto": "Automático (según el país)",
     "layoutAutoRule": "Las organizaciones en Polonia imprimen el formulario polaco PZ; el resto de países, el diseño estándar. Las palabras y las fechas siguen el idioma de la impresión.",
     "issuerEmpty": "El NIF y la dirección de la organización están vacíos, así que los impresos salen sin bloque de emisor. Complételos en Ajustes → Emisor de documentos.",
+    "issuerEmptyAskAdmin": "El NIF y la dirección de la organización están vacíos, así que los impresos salen sin bloque de emisor. Un administrador puede completarlos en Ajustes → Emisor de documentos.",
     "issuerEmptyLink": "Abrir ajustes"
   },
   "periods": {
@@ -1007,6 +1009,7 @@
     "coverage": {
       "title": "El stock no cubre cada salida",
       "intro": "El recorrido se quedaría corto en estas líneas. Empiece sin estos documentos o igualmente.",
+      "intro_all": "El recorrido se quedaría corto en estas líneas.",
       "line": "{{product}} — pedido {{ordered}}, disponible {{available}}",
       "start_anyway": "Empezar igualmente",
       "leave_out": "Empezar sin estos documentos"
@@ -1105,6 +1108,7 @@
     "deleted": "Regla de ubicación eliminada",
     "empty_title": "Aún no hay reglas de almacenamiento",
     "empty_description": "Todavía no se enruta nada automáticamente. Añade una regla y las recepciones irán solas a la ubicación correcta, por producto, categoría o tipo de ubicación.",
+    "empty_description_readonly": "Todavía no se enruta nada automáticamente.",
     "fields": {
       "product_template": "Producto",
       "product_template_short": "Producto",
@@ -1677,6 +1681,7 @@
   "packing": {
     "title": "Embalaje",
     "subtitle": "Opcional: ponga la mercancía preparada en paquetes, imprima un albarán y una etiqueta para cada uno y luego complete la salida.",
+    "subtitleReadOnly": "La mercancía preparada y sus paquetes, con el albarán y la etiqueta de cada uno.",
     "subtitleShipped": "Lo que se envió, paquete a paquete, con el albarán y la etiqueta de cada uno.",
     "packAll": "Todo en un paquete",
     "packRest": "El resto en un paquete",
@@ -1685,6 +1690,7 @@
     "leftToPack": "quedan {{amount}}",
     "allPacked": "Todo lo preparado está embalado.",
     "packages": "Paquetes",
+    "emptyPackageReadOnly": "Vacío.",
     "emptyPackage": "Vacío. Escanee un producto o toque una línea de arriba para llenarlo.",
     "filling": "Llenándose",
     "fillThis": "Llenar este",

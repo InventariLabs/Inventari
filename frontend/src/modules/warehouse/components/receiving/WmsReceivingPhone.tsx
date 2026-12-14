@@ -358,6 +358,10 @@ function PutawayBlock({
       if (result.action === "set_storage_context" && result.location) {
         onTargetChange(line, result.location.id);
         onElsewhere(false);
+      } else if (result.action === "show_archived_info" && result.location) {
+        toast.error(
+          t("scan:result.archivedLocation", { name: result.location.name }),
+        );
       } else {
         toast.error(t("receiving.phone.notALocation"));
       }

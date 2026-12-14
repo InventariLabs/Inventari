@@ -1,9 +1,14 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@/test/utils";
 import { withLanguage } from "@/test/mocks/i18n";
 import { PricelistComparisonCard } from "./PricelistComparisonCard";
 import type { CatalogueSearchResult } from "@/modules/warehouse/moduleApi";
 import type { PartnerPricelist } from "../api/pricelist";
+
+const phone = vi.hoisted(() => ({ value: false }));
+vi.mock("@/hooks/useMediaQuery", () => ({
+  useMediaQuery: () => phone.value,
+}));
 
 vi.mock("@/components/ui/ProductCombobox", () => ({
   ProductCombobox: () => <div data-testid="product-combobox-stub" />,
@@ -116,5 +121,43 @@ describe("PricelistComparisonCard", () => {
       expect(await screen.findByText(/78,90\s*zł/)).toBeInTheDocument();
       expect(screen.getByText(/\/\s*kg/)).toBeInTheDocument();
     });
+  });
+});
+
+describe("PricelistComparisonCard quantity tiers", () => {
+  afterEach(() => {
+    phone.value = false;
+  });
+
+  const tiers = () => (
+    <PricelistComparisonCard
+      compareProduct={gadget}
+      entries={[
+        entry("a", "p-local", "5.00", "USD"),
+        { ...entry("b", "p-local", "4.00", "USD"), min_quantity: "100" },
+      ]}
+      supplierNames={new Map([["p-local", "Local Supply Co"]])}
+      searchProducts={vi.fn()}
+      onSelect={vi.fn()}
+      onClear={vi.fn()}
+    />
+  );
+
+  it("says from what quantity each offer applies", () => {
+    render(tiers());
+
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(rows[0]).toHaveTextContent("Any quantity");
+    expect(rows[1]).toHaveTextContent(/From 100/);
+  });
+
+  it("gives a phone a card per offer", () => {
+    phone.value = true;
+    render(tiers());
+
+    const cards = screen.getAllByRole("listitem");
+    expect(cards[1]).toHaveTextContent("Local Supply Co");
+    expect(cards[1]).toHaveTextContent(/From 100/);
+    expect(screen.queryByRole("table")).toBeNull();
   });
 });

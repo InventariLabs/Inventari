@@ -91,6 +91,17 @@ says what the release does rather than what changed since them.
   documents get. The warehouse profile API adds `country_tax_rate`.
 - The audit log shows a status change as one "from → to" line, names a stock
   take's statuses in your language and calls a draft by its kind.
+- Recipes and meal plans: an ingredient's own price reads and reopens per
+  kilogram or litre instead of per gram, and its confirm control is a button;
+  the cost lines add up to the total; product suggestions fit a phone; a recipe
+  with no ingredients is no longer under *I can cook*; the unit help says what
+  you can pick; a day with no nutrition data says so; updating a shopping list
+  says how many lines stayed although nothing needs buying for them.
+- On a wide screen long names no longer break or are cut beside free room in the
+  overview's shopping list, the attention list, a location's records and the
+  author column of the warehouse history; *Recently visited* leaves out modules
+  that are switched off; a small amount taken by a run reads as its stock
+  movement does; a refusal naming a unit no longer ends with two full stops.
 - Locations: choosing *Archive or delete…* in a tree row opens the archive
   question over the same screen instead of the location's Settings tab, where
   the action sat behind another menu.
@@ -112,6 +123,13 @@ says what the release does rather than what changed since them.
   over it, says the copy may be out of date and offers to try again, as a
   warehouse document does. Modules get the same notice from the SDK as
   `StaleRecordNotice`.
+- A location's label that names an archived place no longer opens it as a
+  working place: the scanner says it is archived and offers only opening it,
+  without *Use as scan context* or *Move*, and a scan context remembered on
+  the device for a place archived since is dropped instead of being shown and
+  then ignored by the add form. A label scanned into the move dialog names no
+  destination when the place is archived, and filing a location under an
+  archived one is refused rather than leaving it off the lists.
 - Statistics and the overview: the total on Statistics matches Stock on date to
   the grosz, and a category keeps the spend of a record deleted later, so the
   rows add up to it; waste, costs and savings suggestions are in your language;
@@ -232,6 +250,19 @@ says what the release does rather than what changed since them.
   step that did not start to an administrator, who can act on the server log;
   everyone else keeps the general sentence instead of being sent to a log they
   cannot read.
+- Warehouse, purchasing and partners: the work board shows you the document
+  you are scanning when filtered to yourself; a short-stock question, a receipt
+  that booked nothing and a read-only packing screen no longer offer what
+  cannot be done; a purchase order line takes its price from the supplier's
+  list and offers only units its product can be counted in; a completed order
+  shows when it was received (`completed_at` on its linked receipts), and a
+  confirmation that would be refused for want of an approval workflow offers
+  the way to create one instead of a button that fails; bulk price changes say
+  that stock value keeps the receipt prices.
+  On a phone, cost variances, putaway rules and supplier prices are cards, the
+  price comparison shows each offer's minimum quantity, and the partner list
+  keeps names whole and its actions on screen. The new stock take dialog and
+  a few Polish phrases are tidied.
 - Settings, API keys and webhooks: an audit log entry made with an API key
   names the key by the name it was given, also after the key is revoked
   (`meta_data.actor.key_name`; entries written earlier keep the prefix
@@ -241,6 +272,12 @@ says what the release does rather than what changed since them.
   creates a key says so in words; the key texts speak of what you choose; an
   empty webhooks page has one filled button; and the AI connections page no
   longer speaks of a pool.
+- MCP server: an allowed host saved as the address a person copies from the
+  address bar, with `https://` or a path, is kept as the bare host name and
+  then answers that host's requests instead of refusing them with 421; a line
+  that names no host is refused with the line it names. Allowed origins follow
+  the same rule for `scheme://host`, and the field help says which form each
+  list takes.
 - Receiving goods flags every missing field and the empty list in one press:
   the supplier and the destination are marked together, and the sheet says it
   has no lines, as issuing and moving goods already do.
@@ -336,6 +373,12 @@ says what the release does rather than what changed since them.
   cost tab says what it is for, and is a shop price where savings are counted;
   and the audit log gives quantities their units and a typed price its
   currency (entries already written keep their bare numbers).
+- A new recipe's fields take their message away as soon as the value can be
+  saved: a chosen unit clears *Pick a unit.*, and a fixed amount, name,
+  expected loss or batch size clears its own. An ingredient added after a
+  refused save stays quiet until the next save, even when the same product is
+  added again, and a name refused as taken gives way to the missing name once
+  the field is cleared.
 - An empty approval queue's "Go to documents" opens the documents list instead
   of the history of movements, so the way out lands where its label says.
 - The over-receipt ceiling in the warehouse configuration now reads 0 the way
@@ -771,6 +814,22 @@ says what the release does rather than what changed since them.
 - The warning on a partly started module says that a part did not start and
   that the server log says why. "Recently visited" spells module names as the
   rest of the screen does, and a few Polish texts read correctly.
+- A booked receipt names at the top where its goods were put away, also when
+  a putaway rule sent them elsewhere, and so does its correction. Its PDF
+  states the quantity held in quarantine, and someone who cannot cancel it is
+  no longer told about releasing reserved stock.
+- A count with no difference is completed without a red warning, and the
+  counting screen offers to add a product, not an item. Deactivating a
+  partner asks by name.
+- The receive form writes quantities and VAT rates as the reader's language
+  does, cost amounts show their currency, "+" stays beside a quantity with no
+  unit, and on a phone an open camera no longer pushes the buttons of picking
+  and receiving off the screen.
+- A read-only account is no longer told to edit a price list, add a reorder
+  or putaway rule or fill in the issuer, and the safety stock field promises
+  an alert, not stock that never falls below it.
+- Equipment categories are listed in the order of the names shown, and an
+  expired warranty stands above one about to end.
 - A product's Movements tab and a batch's movement list and trace keep the
   rows they had when a re-read fails, with a note that they may be out of
   date, instead of replacing them with a connection error.
@@ -778,6 +837,9 @@ says what the release does rather than what changed since them.
   switched off is marked as needing it in a form opened afterwards, and an
   endpoint that listens only to such events shows as silent, both without a
   reload.
+- The public demo's rental borrowers carry a tag for their instance on their
+  e-mail address, so the mail catcher shows which sandbox a reminder came
+  from instead of stacking every sandbox's mail as duplicates.
 
 ### Added
 

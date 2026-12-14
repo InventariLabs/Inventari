@@ -6,7 +6,7 @@ import type { OpenPurchaseOrderLine } from "@/hooks/useOpenPurchaseOrders";
 import type { DocumentMetaData, DraftLineView } from "@/lib/moduleRegistry";
 import { sentMetaData } from "@/modules/warehouse/components/documentFormShared";
 import type { DocumentCreate, DocumentType } from "@/modules/warehouse/types";
-import { typedDecimal } from "@/utils/formatters";
+import { decimalForInput, typedDecimal } from "@/utils/formatters";
 
 export type ImportedLine = components["schemas"]["DocumentImportLineResponse"];
 
@@ -147,9 +147,11 @@ export function lineFromOrderLine(
     uomId: open.uomId,
     uomSymbol: open.uomSymbol,
     ordered: open.outstanding,
-    quantity: open.outstanding,
+    // The boxes are text boxes: they open in the reader's own writing, which
+    // `typedDecimal` reads back. The price box writes its own.
+    quantity: decimalForInput(open.outstanding),
     unitPrice: open.unitPrice ?? "",
-    taxRate: open.taxRate ?? "",
+    taxRate: decimalForInput(open.taxRate),
     sourcePoLineId: open.poLineId,
   };
 }
@@ -161,12 +163,12 @@ function lineFromImport(imported: ImportedLine): ReceiveDraftLine {
     itemId: imported.item_id ?? null,
     productTemplateId: imported.product_template_id ?? null,
     barcode: imported.barcode ?? null,
-    quantity: String(Number(imported.quantity) || 0),
+    quantity: decimalForInput(String(Number(imported.quantity) || 0)),
     uomId: imported.uom_id ?? null,
     batchNumber: imported.batch_number ?? "",
     expiryDate: imported.expiry_date ?? "",
     unitPrice: imported.unit_price ?? "",
-    taxRate: imported.tax_rate ?? "",
+    taxRate: decimalForInput(imported.tax_rate),
   };
 }
 
@@ -399,7 +401,7 @@ export function withOrderLines(
       uomId: line.uomId ?? open.uomId,
       uomSymbol: line.uomSymbol ?? open.uomSymbol,
       unitPrice: line.unitPrice || open.unitPrice || "",
-      taxRate: line.taxRate || open.taxRate || "",
+      taxRate: line.taxRate || decimalForInput(open.taxRate),
     };
   }
   return next;

@@ -669,8 +669,10 @@ async def get_available_recipes(
     says on screen that it did.
     """
     recipes, _ = await list_recipes(db, organization_id, tags=tags, limit=200)
+    # A recipe that names no ingredient is short of nothing and says nothing
+    # about the shelf, so it is not an answer here.
     annotated = await annotate_recipes_with_availability(
-        db, list(recipes), organization_id, servings
+        db, [r for r in recipes if r.ingredients], organization_id, servings
     )
     matched = [(r.match_percentage or 0.0, r) for r in annotated]
     matched.sort(key=lambda pair: pair[0], reverse=True)

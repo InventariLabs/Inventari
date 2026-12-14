@@ -11,6 +11,7 @@ import { downloadDocumentPdf } from "@/modules/warehouse/lib/downloadDocumentPdf
 import {
   UNDOABLE_DOCUMENT_TYPES,
   holdsGoodsBack,
+  postedNothing,
   undoLabelKey,
   type WarehouseDocument,
 } from "@/modules/warehouse/types";
@@ -177,7 +178,7 @@ export function PostedActionResult({
   const undoable =
     !pending && !reversal && UNDOABLE_DOCUMENT_TYPES.has(document.type);
   const heldBack = undoable && holdsGoodsBack(document.lines);
-  const canUndo = undoable && !heldBack;
+  const canUndo = undoable && !heldBack && !postedNothing(document.lines);
   // Once the reversal is posted the heading and the sentence under it tell
   // the undo: "Issued 1 line — the goods have left stock" above "Undone"
   // said two opposite things. An undo waiting for approval has moved

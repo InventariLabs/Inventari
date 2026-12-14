@@ -28,7 +28,8 @@
     "taxId": "NIF",
     "contact": "Contacto",
     "documents": "Documentos",
-    "actions": "Acciones"
+    "actions": "Acciones",
+    "lastActivity": "Actividad"
   },
   "launcher": {
     "description": "Gestionar proveedores, clientes y socios comerciales"
@@ -91,7 +92,7 @@
     "addPartner": "Añadir socio"
   },
   "confirmDeactivateTitle": "Desactivar socio",
-  "confirmDeactivate": "¿Desactivar este socio? Ya no aparecerá en los filtros por defecto.",
+  "confirmDeactivate": "¿Desactivar el socio «{{name}}»? Ya no aparecerá en los filtros por defecto.",
   "status": {
     "inactive": "Inactivo"
   },

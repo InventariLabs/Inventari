@@ -410,6 +410,32 @@ describe("Launcher recently visited", () => {
   });
 });
 
+describe("Launcher recently visited — a module since switched off", () => {
+  it("leaves its pages out", async () => {
+    moduleRegistry.getVisibleModules = vi.fn(() => [
+      mod("inventory", "core", "inventory:launcher.title"),
+    ]);
+    for (const [id, title, module] of [
+      ["r1", "Oat milk", "inventory"],
+      ["r2", "Pancakes", "recipes"],
+    ]) {
+      addRecentItem(
+        { id, title, module, path: `/${module}/${id}`, timestamp: 0 },
+        "user-1",
+        "default",
+      );
+    }
+    renderLauncher();
+
+    expect(
+      await screen.findByRole("link", { name: /Oat milk/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /Pancakes/ }),
+    ).not.toBeInTheDocument();
+  });
+});
+
 describe("Launcher recently visited — records of one name", () => {
   it("says under the name what tells them apart", async () => {
     moduleRegistry.getVisibleModules = vi.fn(() => [

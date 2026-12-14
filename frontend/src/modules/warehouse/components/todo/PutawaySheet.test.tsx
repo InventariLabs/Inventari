@@ -212,6 +212,43 @@ describe("PutawaySheet", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
+  it("says a scanned shelf label is archived, not that it is not a location", async () => {
+    server.use(
+      http.get(SCAN_PATH, () =>
+        HttpResponse.json({
+          status: "archived",
+          label_code: "LOC-KIG9",
+          action: "show_archived_info",
+          location: {
+            id: "hala",
+            name: "Hala B",
+            icon: "shelf",
+            archived: true,
+          },
+        }),
+      ),
+    );
+    const rice = task({
+      place: "Shelf A - Top",
+      place_id: "shelf-a",
+      place_code: "A-01-01",
+      place_source: "rule",
+      shelf_scan_required: true,
+    });
+
+    render(<PutawaySheet item={rice} queue={[rice]} onClose={vi.fn()} />);
+    act(() => cameraMock.onCodeScanned("LOC-KIG9"));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "This location is archived: Hala B",
+      ),
+    );
+    expect(toast.error).not.toHaveBeenCalledWith(
+      "That is not a location label",
+    );
+  });
+
   // Goods are carried from the receiving area, so naming it as the shelf
   // they go to was always refused.
   it("does not offer the receiving area as a shelf to carry to", async () => {

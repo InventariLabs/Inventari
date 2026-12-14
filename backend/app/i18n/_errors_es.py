@@ -1240,6 +1240,7 @@ ERRORS_ES: ErrorMessages = {
     'storage_archive_target_is_self': 'No se pueden mover artículos a la ubicación que se está archivando.',
     'storage_archive_target_archived': 'No se pueden mover artículos a una ubicación archivada.',
     'storage_restore_parent_archived': 'No se puede restaurar dentro de una ubicación superior archivada. Restaura primero la superior.',
+    'storage_parent_archived': 'No se puede colocar una ubicación bajo una ubicación archivada. Restaura primero la ubicación superior.',
     'storage_delete_blocked_by_references': 'No se puede eliminar la ubicación: otros registros aún hacen referencia a ella (restricción «{constraint}»). Archívala en su lugar.',
     'storage_delete_concurrent_movements': 'No se puede eliminar la ubicación: una transacción concurrente creó movimientos de stock que hacen referencia a ella. Reintenta para actualizar el recuento. Error original: {error}',
     'sole_administrator_cannot_leave': 'No puedes salir de la organización siendo el único administrador. Primero designa a otro administrador.',

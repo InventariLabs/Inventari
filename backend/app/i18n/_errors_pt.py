@@ -1030,6 +1030,7 @@ ERRORS_PT: ErrorMessages = {
     'storage_archive_target_is_self': 'Não é possível mover itens para o próprio local que está sendo arquivado.',
     'storage_archive_target_archived': 'Não é possível mover itens para um local arquivado.',
     'storage_restore_parent_archived': 'Não é possível restaurar dentro de um local pai arquivado. Restaure primeiro o local pai.',
+    'storage_parent_archived': 'Não é possível colocar um local sob um local arquivado. Restaure primeiro o local pai.',
     'storage_delete_blocked_by_references': 'Não é possível excluir o local de armazenamento: ele ainda é referenciado por outros registros (restrição "{constraint}"). Arquive-o.',
     'storage_delete_concurrent_movements': 'Não é possível excluir o armazenamento: uma transação simultânea criou movimentações de estoque que o referenciam. Tente novamente para atualizar a contagem. Erro original: {error}',
     'focus_mode_already_active': "A organização já está focada em '{module}'.",

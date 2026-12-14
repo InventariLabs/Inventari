@@ -146,7 +146,7 @@ const ROUTES: ListRoute[] = [
   {
     name: "warehouse putaway rules",
     path: "/warehouse/putaway-rules",
-    record: css("main tbody tr"),
+    record: css("main ul > li"),
   },
   {
     name: "warehouse document templates",
@@ -225,7 +225,7 @@ const ROUTES: ListRoute[] = [
       await page.getByPlaceholder("Search suppliers…").fill(`${tag} partner`);
       await page.getByRole("button", { name: `${tag} partner` }).click();
     },
-    record: css("main tbody tr"),
+    record: css("main ul > li"),
   },
   {
     // Alerts above the rules are records too: whichever comes first.

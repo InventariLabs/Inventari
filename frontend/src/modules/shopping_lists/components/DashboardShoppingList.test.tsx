@@ -117,6 +117,24 @@ describe("DashboardShoppingList", () => {
     expect(bar.parentElement).toHaveClass("sm:max-w-sm");
   });
 
+  it("gives the name the room the bar does not need, and never cuts it", () => {
+    render(
+      withRouter(
+        <DashboardShoppingList
+          activeShoppingList={{
+            id: "list-1",
+            name: "Weekend barbecue for the whole family",
+            items: [],
+          }}
+          t={t}
+        />,
+      ),
+    );
+    const name = screen.getByRole("link", { name: /Weekend barbecue/ });
+    expect(name).not.toHaveClass("truncate");
+    expect(name).not.toHaveClass("sm:w-40");
+  });
+
   it("draws an empty bar for a list with nothing bought yet", () => {
     const { container } = render(
       withRouter(

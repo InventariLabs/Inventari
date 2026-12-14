@@ -101,6 +101,7 @@ function BulkPriceField({
           type="text"
           inputMode="decimal"
           aria-label={t("bulkEdit.price")}
+          description={t("bulkEdit.priceValueHint")}
           value={value === undefined ? "" : (value ?? "")}
           onChange={(e) => onChange(e.target.value)}
           placeholder={formatNumberLocale(0, 2)}

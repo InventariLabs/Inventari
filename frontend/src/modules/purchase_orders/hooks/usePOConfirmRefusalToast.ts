@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { extractApiError, extractApiErrorCode } from "@/lib/errors";
 import { useHasPermission } from "@/module-sdk";
+import { NEW_PO_WORKFLOW_PATH } from "../lib/approvalWorkflow";
 
 const WORKFLOW_MISSING = "PO_APPROVAL_WORKFLOW_MISSING";
 
@@ -27,8 +28,7 @@ export function usePOConfirmRefusalToast(): (err: unknown) => void {
         toast.error(t("approvalWorkflowMissingForAdmin"), {
           action: {
             label: t("settings.workflowMissing.action"),
-            onClick: () =>
-              navigate("/approvals/workflows?new=1&target=purchase_order"),
+            onClick: () => navigate(NEW_PO_WORKFLOW_PATH),
           },
         });
         return;

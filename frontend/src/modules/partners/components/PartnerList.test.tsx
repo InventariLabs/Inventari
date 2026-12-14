@@ -39,7 +39,7 @@ describe("PartnerList", () => {
       "Contact",
       "Documents",
       "Turnover",
-      "Last activity",
+      "Activity",
       "Actions",
     ]);
     const row = screen.getAllByRole("row")[1];

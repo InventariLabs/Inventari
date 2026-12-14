@@ -29,7 +29,7 @@ function shownFieldCount(cat: CategoryDTO): number {
 }
 
 export default function EquipmentCategoriesPage() {
-  const { t } = useTranslation(["equipment", "common"]);
+  const { t, i18n } = useTranslation(["equipment", "common"]);
   const { setHeader } = useModulePageHeader();
   // Categories are Core, and `categories:write` is the key the API will check
   // on the other end of these buttons — asking about `equipment:write` here
@@ -51,10 +51,19 @@ export default function EquipmentCategoriesPage() {
   const deleteMutation = useDeleteCategory();
   const { confirm, confirmDialogProps } = useConfirm();
 
+  // Ordered by the name the reader sees: a built-in category is stored in
+  // English and translated by its code.
   const equipmentCategories = useMemo(
     () =>
-      allCategories.filter((c: CategoryDTO) => c.context_tag === "equipment"),
-    [allCategories],
+      allCategories
+        .filter((c: CategoryDTO) => c.context_tag === "equipment")
+        .sort((a, b) =>
+          getCategoryLabel(t, a).localeCompare(
+            getCategoryLabel(t, b),
+            i18n.language,
+          ),
+        ),
+    [allCategories, t, i18n.language],
   );
 
   const [showModal, setShowModal] = useState(false);
@@ -263,12 +272,22 @@ export default function EquipmentCategoriesPage() {
                           {label}
                         </span>
                       </div>
+                      {/* A line breaks between the facts, never between a
+                          label and its number. */}
                       <p className="mt-1 text-xs text-on-muted">
-                        {t("categories.table.code", "Code")}:{" "}
-                        {cat.code || "\u2014"} {"\u00b7"}{" "}
-                        {t("categories.table.assets", "Assets")}:{" "}
-                        {cat.items_count ?? 0} {"\u00b7"}{" "}
-                        {t("categories.table.fields", "Fields")}: {fieldCount}
+                        <span className="whitespace-nowrap">
+                          {t("categories.table.code", "Code")}:{" "}
+                          {cat.code || "\u2014"}
+                        </span>{" "}
+                        {"\u00b7"}{" "}
+                        <span className="whitespace-nowrap">
+                          {t("categories.table.assets", "Assets")}:{" "}
+                          {cat.items_count ?? 0}
+                        </span>{" "}
+                        {"\u00b7"}{" "}
+                        <span className="whitespace-nowrap">
+                          {t("categories.table.fields", "Fields")}: {fieldCount}
+                        </span>
                       </p>
                     </div>
                     {canWrite && (

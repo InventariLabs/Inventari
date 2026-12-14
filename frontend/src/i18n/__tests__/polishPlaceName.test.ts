@@ -359,6 +359,14 @@ const AGREES_WITH_OWN_NOUN = new Map([
     "'Rozpoczęta' is the inwentaryzacja",
   ],
   [
+    "modules/stock_takes/i18n/pl.json statuses.completed",
+    "'Zakończona' is the inwentaryzacja",
+  ],
+  [
+    "modules/stock_takes/i18n/pl.json statuses.cancelled",
+    "'Anulowana' is the inwentaryzacja",
+  ],
+  [
     "modules/stock_takes/i18n/pl.json item.expected",
     "'Oczekiwana' is the ilość",
   ],
@@ -394,6 +402,10 @@ const AGREES_WITH_OWN_NOUN = new Map([
   [
     "modules/warehouse/i18n/pl.json packing.filling",
     "'Napełniana' is the paczka",
+  ],
+  [
+    "modules/warehouse/i18n/pl.json packing.emptyPackageReadOnly",
+    "'Pusta' is the paczka",
   ],
 ]);
 

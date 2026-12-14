@@ -115,6 +115,21 @@ describe("barcodeScanTarget", () => {
     expect(barcodeScanTarget(archivedLabel)).toEqual({ place: "elsewhere" });
   });
 
+  it("leaves an archived location's label to the resolver", () => {
+    const archivedLocation: LabelScanView = {
+      status: "archived",
+      label_code: "LOC-KIG9",
+      action: "show_archived_info",
+      location: {
+        id: "hala",
+        name: "Hala B",
+        icon: "📦",
+        archived: true,
+      },
+    };
+    expect(barcodeScanTarget(archivedLocation)).toEqual({ place: "elsewhere" });
+  });
+
   it("leaves a location or a document to the resolver", () => {
     const storage = {
       status: "storage_context",

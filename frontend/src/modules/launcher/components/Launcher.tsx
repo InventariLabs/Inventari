@@ -278,7 +278,15 @@ export default function Launcher() {
       );
 
   const userId = user?.id ? String(user.id) : null;
-  const recentItems = userId ? getRecentItems(userId, RECENT_ITEMS_SCOPE) : [];
+  // A visit to a module since switched off, or put away by focus mode, would
+  // be a door to a refusal under a name no tile here carries.
+  const recentItems = (
+    userId ? getRecentItems(userId, RECENT_ITEMS_SCOPE) : []
+  ).filter(
+    (item) =>
+      enabledModules.includes(item.module) &&
+      !hiddenModules.includes(item.module),
+  );
   // A visit is stored under the technical module name; the list names it the
   // way the tile above does, as the command palette does.
   const tDyn = makeTDynamic(t);

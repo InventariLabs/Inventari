@@ -81,7 +81,12 @@ export type BarcodeScanTarget =
  */
 export function barcodeScanTarget(result: LabelScanView): BarcodeScanTarget {
   const kind = scanSubjectKind(result);
-  if (kind === "storage" || kind === "document" || kind === "archived") {
+  if (
+    kind === "storage" ||
+    kind === "archivedLocation" ||
+    kind === "document" ||
+    kind === "archived"
+  ) {
     return { place: "elsewhere" };
   }
   // `show_quick_actions` is the label provider's answer for a sticker bound

@@ -23,7 +23,7 @@ import {
   usePurchaseOrder,
   usePurchaseOrders,
 } from "@/modules/purchase_orders/hooks/usePurchaseOrders";
-import { usePOConfirmMessage } from "@/modules/purchase_orders/hooks/usePOConfirmMessage";
+import { POConfirmDialog } from "@/modules/purchase_orders/components/POConfirmDialog";
 import { usePOConfirmRefusalToast } from "@/modules/purchase_orders/hooks/usePOConfirmRefusalToast";
 import type {
   POStatus,
@@ -105,10 +105,6 @@ export default function PurchaseOrdersPage() {
   const [actionType, setActionType] = useState<"confirm" | "cancel" | null>(
     null,
   );
-  // Same reading as the detail page's dialog, from the same hook: the
-  // approval flag is not the whole answer, so neither screen may hand the
-  // reader a condition it has already resolved for them.
-  const confirmMessage = usePOConfirmMessage(actionPO);
   const { list, statusFilter, partnerId } = useOrderListAddress();
 
   useEffect(() => {
@@ -245,27 +241,23 @@ export default function PurchaseOrdersPage() {
         />
       )}
 
+      <POConfirmDialog
+        po={actionPO}
+        open={actionType === "confirm"}
+        onConfirm={confirmAction}
+        onCancel={() => {
+          setActionId(null);
+          setActionType(null);
+        }}
+      />
+
       <ConfirmDialog
-        open={actionType !== null && actionPO !== null}
-        title={
-          actionType === "confirm"
-            ? t("confirmOrder", { number: actionPO?.number })
-            : t("cancelOrder", { number: actionPO?.number })
-        }
-        message={
-          actionType === "confirm"
-            ? confirmMessage
-            : t("cancelOrderDescription")
-        }
-        variant={actionType === "cancel" ? "danger" : "default"}
-        confirmLabel={
-          actionType === "confirm" ? t("confirm") : t("cancelOrderAction")
-        }
-        cancelLabel={
-          actionType === "cancel"
-            ? t("keepOrderAction")
-            : t("common:form.cancel")
-        }
+        open={actionType === "cancel" && actionPO !== null}
+        title={t("cancelOrder", { number: actionPO?.number })}
+        message={t("cancelOrderDescription")}
+        variant="danger"
+        confirmLabel={t("cancelOrderAction")}
+        cancelLabel={t("keepOrderAction")}
         onConfirm={confirmAction}
         onCancel={() => {
           setActionId(null);

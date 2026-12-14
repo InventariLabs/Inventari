@@ -253,9 +253,9 @@ describe("the equipment overview", () => {
     const rows = within(card).getAllByRole("listitem");
     expect(rows.map((r) => r.textContent)).toEqual([
       expect.stringContaining("return overdue by 3 days"),
+      expect.stringContaining("warranty ended"),
       expect.stringContaining("warranty ends in 12 days"),
       expect.stringContaining("in maintenance"),
-      expect.stringContaining("warranty ended"),
     ]);
     expect(
       within(card).getByRole("link", { name: "MacBook Pro 14 · C02XYZ" }),
@@ -263,7 +263,7 @@ describe("the equipment overview", () => {
     expect(
       within(card).getByRole("link", { name: "Asset hp · SN-9001" }),
     ).toHaveAttribute("href", "/equipment/hp");
-    expect(rows[1]).toHaveTextContent("M. Zielińska");
+    expect(rows[2]).toHaveTextContent("M. Zielińska");
     expect(screen.queryByText("Fleet under control")).toBeNull();
     await settle();
   });

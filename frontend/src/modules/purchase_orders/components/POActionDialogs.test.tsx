@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+const navigate = vi.hoisted(() => vi.fn());
+// The confirm dialog's way out leads to the workflow builder; the router's
+// own history is not what this file measures.
+vi.mock("react-router-dom", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("react-router-dom")>()),
+  useNavigate: () => navigate,
+}));
+
 const settingsFlag = vi.hoisted(() => ({
   approvalRequired: true,
   approvalThreshold: null as string | null,
@@ -19,12 +27,21 @@ const requirement = vi.hoisted(() => ({
 
 // The dialog reads the organization's own setting; the mock stands in for
 // GET /purchase-orders/settings so each side of the flag is exercisable.
+const workflow = vi.hoisted(() => ({
+  configured: undefined as boolean | undefined,
+}));
+afterEach(() => {
+  workflow.configured = undefined;
+  navigate.mockClear();
+});
+
 vi.mock("../hooks/usePurchaseOrders", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("../hooks/usePurchaseOrders")>();
   return {
     ...actual,
     usePOApprovalRequirement: () => requirement.answer,
+    usePOApprovalWorkflowConfigured: () => workflow.configured,
     usePOSettings: () => ({
       data: {
         approval_required: settingsFlag.approvalRequired,
@@ -44,7 +61,7 @@ vi.mock("@/hooks/useOrganizationCurrency", () => ({
   useOrganizationCurrency: () => orgCurrency.code,
 }));
 
-import { render, screen } from "@/test/utils";
+import { fireEvent, render, screen } from "@/test/utils";
 import { POActionDialogs, type POActionType } from "./POActionDialogs";
 import type { PurchaseOrder } from "../types/purchase-orders";
 
@@ -380,6 +397,70 @@ describe("POActionDialogs", () => {
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Cancel" }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("POActionDialogs — an approval nothing can run", () => {
+  it("says confirming is refused instead of promising a queue", () => {
+    settingsFlag.approvalRequired = true;
+    settingsFlag.approvalThreshold = null;
+    workflow.configured = false;
+    permission.isAdmin = false;
+    renderDialogs();
+
+    expect(
+      screen.getByText(/no approval workflow exists yet/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/approval queue/)).not.toBeInTheDocument();
+    permission.isAdmin = true;
+  });
+
+  it("offers nothing to confirm where the server would refuse it", () => {
+    // A button whose only outcome is a refusal toast is not a way forward.
+    // The reader who cannot create the workflow is left with Close, the
+    // sentence already naming whom to ask.
+    settingsFlag.approvalRequired = true;
+    settingsFlag.approvalThreshold = null;
+    workflow.configured = false;
+    permission.isAdmin = false;
+    renderDialogs();
+
+    expect(
+      screen.queryByRole("button", { name: "Confirm" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Cancel" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("leads the reader who can create the workflow to its form", () => {
+    settingsFlag.approvalRequired = true;
+    settingsFlag.approvalThreshold = null;
+    workflow.configured = false;
+    permission.isAdmin = true;
+    renderDialogs();
+
+    fireEvent.click(screen.getByRole("button", { name: "Create workflow" }));
+
+    expect(navigate).toHaveBeenCalledWith(
+      "/approvals/workflows?new=1&target=purchase_order",
+    );
+  });
+
+  it("still confirms an order no rule sends to approval", () => {
+    // Without a requirement the missing workflow has nothing to hold, and
+    // the confirmation goes through.
+    settingsFlag.approvalRequired = false;
+    settingsFlag.approvalThreshold = null;
+    workflow.configured = false;
+    permission.isAdmin = false;
+    renderDialogs();
+
+    expect(screen.getByRole("button", { name: "Confirm" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Create workflow" }),
     ).not.toBeInTheDocument();
   });
 });

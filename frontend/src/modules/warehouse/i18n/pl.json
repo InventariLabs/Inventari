@@ -226,6 +226,7 @@
     "cancel": "Anuluj",
     "cancelDocument": "Anuluj dokument",
     "cancelNeedsManager": "Anulowanie potwierdzonego dokumentu zwalnia zajęty przez niego stan — poproś kogoś, kto zarządza dokumentami.",
+    "cancelNeedsManagerNothingHeld": "Potwierdzony dokument może anulować tylko ktoś, kto zarządza dokumentami — poproś taką osobę.",
     "deleteNeedsManager": "Ten szkic może usunąć jego autor albo ktoś, kto zarządza dokumentami — poproś go, jeśli to pomyłka. Dopóki go nie zastosujesz, nie zmienia stanu.",
     "delete": "Usuń",
     "edit": "Edytuj",
@@ -830,6 +831,7 @@
     "layoutAuto": "Automatyczny (według kraju)",
     "layoutAutoRule": "Organizacje w Polsce drukują polski druk PZ, w pozostałych krajach drukuje się układ standardowy. Słowa i daty wynikają z języka wydruku.",
     "issuerEmpty": "NIP i adres organizacji są puste, więc wydruki wychodzą bez danych wystawcy. Uzupełnij je w Ustawieniach → Wystawca dokumentów.",
+    "issuerEmptyAskAdmin": "NIP i adres organizacji są puste, więc wydruki wychodzą bez danych wystawcy. Administrator może je uzupełnić w Ustawieniach → Wystawca dokumentów.",
     "issuerEmptyLink": "Otwórz ustawienia"
   },
   "periods": {
@@ -1099,6 +1101,7 @@
     "coverage": {
       "title": "Stan nie pokrywa każdego wydania",
       "intro": "Zbieranie skończy się niedoborem na tych pozycjach. Zacznij bez tych dokumentów albo mimo to.",
+      "intro_all": "Zbieranie skończy się niedoborem na tych pozycjach.",
       "line": "{{product}} — zamówiono {{ordered}}, dostępne {{available}}",
       "start_anyway": "Zacznij mimo to",
       "leave_out": "Zacznij bez tych dokumentów"
@@ -1197,6 +1200,7 @@
     "deleted": "Usunięto regułę rozmieszczenia",
     "empty_title": "Brak reguł rozmieszczania",
     "empty_description": "Jeszcze nic nie jest kierowane automatycznie. Dodaj regułę, a przyjęte towary będą same trafiać do właściwego miejsca — po produkcie, kategorii albo typie miejsca.",
+    "empty_description_readonly": "Jeszcze nic nie jest kierowane automatycznie.",
     "fields": {
       "product_template": "Produkt",
       "product_template_short": "Produkt",
@@ -1805,6 +1809,7 @@
   "packing": {
     "title": "Pakowanie",
     "subtitle": "Opcjonalnie: włóż zebrany towar do paczek, wydrukuj list pakowy i etykietę każdej z nich, a potem zrealizuj wydanie.",
+    "subtitleReadOnly": "Zebrany towar i jego paczki, z listem pakowym i etykietą każdej z nich.",
     "subtitleShipped": "Co zostało wysłane, paczka po paczce, z listem pakowym i etykietą każdej.",
     "packAll": "Wszystko w jednej paczce",
     "packRest": "Resztę w jednej paczce",
@@ -1813,6 +1818,7 @@
     "leftToPack": "zostało {{amount}}",
     "allPacked": "Wszystko, co zebrano, jest zapakowane.",
     "packages": "Paczki",
+    "emptyPackageReadOnly": "Pusta.",
     "emptyPackage": "Pusta. Zeskanuj produkt albo dotknij pozycji powyżej, aby ją napełnić.",
     "filling": "Napełniana",
     "fillThis": "Napełniaj tę",

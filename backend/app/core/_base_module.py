@@ -644,12 +644,15 @@ class BaseModule(ABC):
         return None
 
     def check_settings(self, settings: dict[str, Any]) -> None:
-        """Refuse a saved combination of settings that cannot work together.
+        """Check the settings as they would stand after a write, and clean them.
 
         Called with the settings as they would stand after a write, defaults
         filled. The schema checks one value at a time; a rule between two
         values (a tolerance above the ceiling it is measured against) lives
-        here and raises ``ServiceRejectionError``. The default accepts all.
+        here and raises ``ServiceRejectionError``. A module may also reduce a
+        value in place to the form its reader matches — an address pasted
+        from the address bar to the host it names — so what is stored is what
+        the module will use. The default accepts all.
         """
 
     def get_default_settings(self) -> dict[str, object]:

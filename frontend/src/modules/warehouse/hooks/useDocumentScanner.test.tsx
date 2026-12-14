@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { toast } from "sonner";
 import { serveLocations } from "@/test/serveLocations";
 import { useDocumentScanner } from "./useDocumentScanner";
 
@@ -63,6 +64,40 @@ describe("useDocumentScanner — a product's own label", () => {
       name: "Lean Quark",
       barcode: "5901234123457",
     });
+  });
+});
+
+describe("useDocumentScanner — a shelf label", () => {
+  it("does not treat an archived place as a shelf that can take goods", async () => {
+    scan.mockResolvedValue({
+      status: "archived",
+      label_code: "LOC-KIG9",
+      action: "show_archived_info",
+      location: { id: "hala", name: "Hala B", icon: "📦", archived: true },
+    });
+    const onLocationScanned = vi.fn();
+    const onAddOrIncrementLine = vi.fn();
+    const { result } = renderHook(() =>
+      useDocumentScanner({
+        onAddOrIncrementLine,
+        onOpenQuickAdd: vi.fn(),
+        onLocationScanned,
+      }),
+    );
+
+    await act(async () => {
+      result.current.handleCodeScanned("LOC-KIG9");
+    });
+
+    // The resolver names the archived place and opens its page instead.
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        'elsewhere.archivedLocation {"name":"Hala B"}',
+        expect.anything(),
+      ),
+    );
+    expect(onLocationScanned).not.toHaveBeenCalled();
+    expect(onAddOrIncrementLine).not.toHaveBeenCalled();
   });
 });
 

@@ -95,6 +95,21 @@ export function holdsGoodsBack(
   return (lines ?? []).some((line) => Number(line.held_quantity ?? 0) > 0);
 }
 
+/**
+ * Whether a posted document moved nothing: every line was closed at zero.
+ * There is then nothing to take back, and the server refuses the undo.
+ */
+export function postedNothing(
+  lines: ReadonlyArray<{ done_quantity?: number | string | null }> | undefined,
+): boolean {
+  return (
+    !!lines?.length &&
+    lines.every(
+      (line) => line.done_quantity != null && Number(line.done_quantity) === 0,
+    )
+  );
+}
+
 /** The verb "Undo" wears for a document type, in the warehouse's own words. */
 export function undoLabelKey(type: string): string {
   if (type === "OUT" || type === "INTERNAL_OUT")

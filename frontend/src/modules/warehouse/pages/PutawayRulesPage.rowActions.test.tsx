@@ -21,6 +21,11 @@ const m = vi.hoisted(() => ({
   },
 }));
 
+const phone = vi.hoisted(() => ({ value: false }));
+vi.mock("@/hooks/useMediaQuery", () => ({
+  useMediaQuery: () => phone.value,
+}));
+
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 vi.mock("@/hooks/useModulePageHeader", async (importOriginal) => ({
@@ -104,6 +109,23 @@ describe("PutawayRulesPage — edit, add and delete", () => {
     m.rules.data = [rule()];
     m.rules.isError = false;
     m.rules.isLoading = false;
+    phone.value = false;
+  });
+
+  it("gives a phone a card per rule, with both of its buttons", async () => {
+    phone.value = true;
+    const user = userEvent.setup();
+    render(<PutawayRulesPage />);
+    expect(screen.queryByRole("table")).toBeNull();
+    const card = screen.getByRole("listitem");
+    expect(card).toHaveTextContent("Freezer A");
+    expect(
+      screen.getByRole("button", { name: /^Delete Category group/ }),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: /^Edit Category group/ }),
+    );
+    expect((m.dialog.rule as PutawayRule).id).toBe("rule-1");
   });
 
   it("updates the rule whose pencil was pressed, then closes the editor", async () => {

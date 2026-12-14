@@ -212,6 +212,10 @@ export default function MealPlannerPage() {
     try {
       const result = await generateList.mutateAsync(id);
       toast.success(t("meal_planner.list_generated"));
+      // "0 to buy" beside a list that still holds lines needs its reason.
+      if (result.kept_count > 0) {
+        toast.info(t("meal_planner.lines_kept", { kept: result.kept_count }));
+      }
       // The same goods may already stand on another open list.
       const overlap = onOtherListsMessage(t, result.on_other_lists);
       if (overlap) toast.warning(overlap);

@@ -70,7 +70,7 @@
     "creating": "Creating…",
     "blindMode": "Blind mode (hide expected quantities)",
     "toleranceLabel": "Tolerance (% of the expected quantity, optional)",
-    "tolerancePlaceholder": "e.g. 2.0 to ignore differences up to 2%",
+    "tolerancePlaceholder": "e.g. 2 to ignore differences up to 2%",
     "requireFullCount": "Require full count (block completion until all items counted)"
   },
   "validation": {
@@ -128,6 +128,7 @@
     "complete": {
       "title": "Complete stock take",
       "confirmLabel": "Complete",
+      "noDifference": "No counted number differs from the system, so completing changes no stock. You won't be able to edit the counts afterwards.",
       "message_one": "Completing this stock take overwrites the stock of one product with the counted number. You won't be able to edit counted items afterwards.",
       "message_other": "Completing this stock take overwrites the stock of {{count}} products with the counted numbers. You won't be able to edit counted items afterwards.",
       "unsaved_one": "One line has a number, reason or note that has not been saved; it will be lost.",
@@ -193,7 +194,7 @@
     "completed": "Completed",
     "cancelled": "Cancelled"
   },
-  "addNewItem": "Add new item",
+  "addNewItem": "Add new product",
   "discrepancyMissing": "Missing",
   "discrepancySurplus": "Surplus",
   "countedZero": "counted 0",

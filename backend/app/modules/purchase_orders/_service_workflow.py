@@ -668,6 +668,7 @@ async def list_linked_receipts(
             type=doc.type,
             status=doc.status,
             created_at=doc.created_at,
+            completed_at=doc.completed_at,
             holds_owed_goods=doc.type == 'IN'
             and any(
                 line.source_po_line_id in owed

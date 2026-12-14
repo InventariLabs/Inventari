@@ -21316,6 +21316,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Completed At */
+            completed_at?: string | null;
             /**
              * Holds Owed Goods
              * @default false
@@ -30855,6 +30857,11 @@ export interface components {
             available_count: number;
             /** To Buy Count */
             to_buy_count: number;
+            /**
+             * Kept Count
+             * @default 0
+             */
+            kept_count: number;
             /**
              * Items
              * @default []

@@ -30,7 +30,8 @@
     "taxId": "NIP",
     "contact": "Kontakt",
     "documents": "Dokumenty",
-    "actions": "Akcje"
+    "actions": "Akcje",
+    "lastActivity": "Aktywność"
   },
   "launcher": {
     "description": "Zarządzaj dostawcami, klientami i partnerami biznesowymi"
@@ -93,7 +94,7 @@
     "addPartner": "Dodaj partnera"
   },
   "confirmDeactivateTitle": "Dezaktywuj partnera",
-  "confirmDeactivate": "Dezaktywować tego partnera? Nie będzie domyślnie widoczny w filtrach.",
+  "confirmDeactivate": "Dezaktywować partnera „{{name}}”? Nie będzie domyślnie widoczny w filtrach.",
   "status": {
     "inactive": "Nieaktywny"
   },

@@ -126,7 +126,7 @@ describe("RecipeIngredientRow — the units a linked ingredient offers", () => {
     expect(screen.queryByText("ml")).not.toBeInTheDocument();
     expect(screen.queryByText("m")).not.toBeInTheDocument();
     expect(screen.getByTestId("uom-convertible-hint")).toHaveTextContent(
-      "the units of the weight or volume per piece",
+      "a unit of weight or volume",
     );
     // Said at the row's width, not squeezed into the unit's own column.
     expect(
@@ -152,7 +152,7 @@ describe("RecipeIngredientRow — the units a linked ingredient offers", () => {
     expect(screen.queryByText("g")).not.toBeInTheDocument();
     expect(screen.queryByText("kg")).not.toBeInTheDocument();
     expect(screen.getByTestId("uom-convertible-hint")).toHaveTextContent(
-      "Enter weight or volume per piece on the product card",
+      "enter the weight or volume of one piece on the product card",
     );
   });
 });

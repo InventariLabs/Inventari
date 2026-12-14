@@ -53,10 +53,10 @@ function renderCard(lines: POLine[], status: POStatus = "CONFIRMED") {
 describe("POLinesCard — the tax rate speaks the reader's mark", () => {
   it("writes the rate with the language's decimal mark", async () => {
     await withLanguage("pl", () => {
-      renderCard([line()]);
+      renderCard([line({ tax_rate: "23.50" })]);
 
-      expect(screen.getByText(/23,0%/)).toBeInTheDocument();
-      expect(screen.queryByText(/23\.0%/)).not.toBeInTheDocument();
+      expect(screen.getByText(/23,5%/)).toBeInTheDocument();
+      expect(screen.queryByText(/23\.5%/)).not.toBeInTheDocument();
     });
   });
 
@@ -238,7 +238,7 @@ describe("POLinesCard — the lines read as columns", () => {
       expect(cellUnder("Netto")).toHaveTextContent(pln(16800));
       const tax = cellUnder("VAT");
       expect(tax).toHaveTextContent(pln(3864));
-      expect(tax).toHaveTextContent("23,0%");
+      expect(tax).toHaveTextContent("23%");
       expect(cellUnder("Suma")).toHaveTextContent(pln(20664));
       expect(cellUnder("Cena netto")).toHaveTextContent(pln(4200));
     });

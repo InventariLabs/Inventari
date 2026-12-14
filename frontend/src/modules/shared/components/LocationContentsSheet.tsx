@@ -46,7 +46,9 @@ import { BarcodeLabelSheet } from "./BarcodeLabelSheet";
 const LINES = 100;
 
 interface LocationContentsSheetProps {
-  location: { id: string; name: string };
+  /** `archived` says the place is named, not offered: a sheet that opens one
+   *  offers only what stays true of a retired place. */
+  location: { id: string; name: string; archived?: boolean };
   onClose: () => void;
   /** Offered where the screen keeps a scan context to point at the place. */
   onUseAsContext?: () => void;
@@ -61,10 +63,11 @@ export function LocationContentsSheet({
   onUseAsContext,
   offerLabel,
 }: LocationContentsSheetProps) {
-  const { t } = useTranslation(["scan", "common", "inventory"]);
+  const { t } = useTranslation(["scan", "common", "inventory", "locations"]);
   const navigate = useNavigate();
   const { isModuleEnabled } = useModules();
   const canMove = useCanWrite("locations");
+  const archived = location.archived === true;
   const mayCount = useCanWrite("stock_takes") && isModuleEnabled("stock_takes");
   // A stock take counts where stock flows go, and its picker leaves out the
   // places a module owns: a count started on one opened a form whose
@@ -94,6 +97,14 @@ export function LocationContentsSheet({
       <SheetHeader title={location.name} onClose={onClose} />
       {path !== location.name && (
         <p className="px-5 pt-3 text-xs text-on-muted">{path}</p>
+      )}
+      {archived && (
+        <div className="shrink-0 border-b border-border bg-surface-raised px-5 py-3">
+          <Badge variant="secondary">{t("locations:archived.badge")}</Badge>
+          <p className="mt-1 text-sm text-on-secondary">
+            {t("locations:archived.detailNotice")}
+          </p>
+        </div>
       )}
 
       <SheetBody className="p-4">
@@ -170,7 +181,7 @@ export function LocationContentsSheet({
         {/* Up to five long labels: one column, so none spills out of its
             button and the rows stay even at every width. */}
         <SheetActions className="grid grid-cols-1">
-          {onUseAsContext && (
+          {!archived && onUseAsContext && (
             <Button
               variant="outline"
               leftIcon={<Pin size={16} />}
@@ -189,7 +200,7 @@ export function LocationContentsSheet({
           >
             {t("scan:locationSheet.open")}
           </Button>
-          {offerLabel && (
+          {!archived && offerLabel && (
             <Button
               variant="outline"
               leftIcon={<Printer size={16} />}
@@ -198,7 +209,7 @@ export function LocationContentsSheet({
               {t("scan:locationSheet.printLabel")}
             </Button>
           )}
-          {canCount && (
+          {!archived && canCount && (
             <Button
               variant="outline"
               leftIcon={<ClipboardCheck size={16} />}
@@ -207,7 +218,7 @@ export function LocationContentsSheet({
               {t("scan:locationSheet.stockTake")}
             </Button>
           )}
-          {canMove && (
+          {!archived && canMove && (
             <Button
               variant="outline"
               leftIcon={<ArrowRightLeft size={16} />}

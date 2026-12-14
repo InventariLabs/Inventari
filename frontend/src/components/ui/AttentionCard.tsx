@@ -213,7 +213,9 @@ export function AttentionCard({
         </div>
       )}
       {busy && (
-        <ul className="mt-3 divide-y divide-border border-t border-border">
+        // Above `sm` the rows share their columns: the name takes the width
+        // its longest one asks for, and reason and place line up beside it.
+        <ul className="mt-3 divide-y divide-border border-t border-border sm:grid sm:grid-cols-[auto_fit-content(60%)_minmax(0,1fr)] sm:gap-x-3">
           {rows.map((item) => (
             <AttentionRow key={item.id} item={item} />
           ))}
@@ -291,23 +293,23 @@ function StatusLine({
 
 function AttentionRow({ item }: { item: AttentionItem }) {
   return (
-    <li className="flex items-start gap-3 py-2.5">
+    <li className="flex items-start gap-3 py-2.5 sm:col-span-3 sm:grid sm:grid-cols-subgrid sm:items-baseline">
       <span
         aria-hidden="true"
         className={cn(
-          "mt-1.5 h-2 w-2 shrink-0 rounded-full",
+          "mt-1.5 h-2 w-2 shrink-0 rounded-full sm:self-start",
           SEVERITY_DOT[item.severity],
         )}
       />
       {/* Below `sm` the reason and the place drop under the name; above it
-          they share one line with the name in a fixed column. Nothing is
-          hidden at either width. */}
-      <div className="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-4">
+          they sit in a column beside it. Nothing is hidden at either
+          width. */}
+      <div className="min-w-0 flex-1 sm:contents">
         <Link
           to={item.href}
           // A unit's title is its name and its serial, the part that tells two
           // of a kind apart: it wraps inside its column and is never cut.
-          className="block break-words text-sm font-semibold text-on hover:underline py-3 md:py-1 sm:w-56 lg:w-80 sm:shrink-0"
+          className="block min-w-0 break-words text-sm font-semibold text-on hover:underline py-3 md:py-1"
         >
           {item.title}
         </Link>

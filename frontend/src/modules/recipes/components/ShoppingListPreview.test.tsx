@@ -47,6 +47,7 @@ const result: ShoppingListGenerationResult = {
   total_ingredients: 7,
   available_count: 2,
   to_buy_count: 5,
+  kept_count: 0,
   on_other_lists: [],
   items: [
     {
@@ -118,6 +119,22 @@ describe("ShoppingListPreview", () => {
     renderPreview({ generationResult: result });
 
     expect(screen.queryByTestId("shopping-overlap")).not.toBeInTheDocument();
+  });
+
+  it("says why the list holds lines the summary does not count to buy", () => {
+    renderPreview({
+      generationResult: { ...result, to_buy_count: 0, kept_count: 3 },
+    });
+
+    expect(
+      screen.getByText(/need no buying now: 3\. Updating never removes/),
+    ).toBeInTheDocument();
+  });
+
+  it("says nothing of kept lines when the update kept none", () => {
+    renderPreview({ generationResult: result });
+
+    expect(screen.queryByText(/need no buying now/)).not.toBeInTheDocument();
   });
 
   it("carries the unit symbol into the summary chips, like the list itself", () => {

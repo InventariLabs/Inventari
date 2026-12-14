@@ -1,11 +1,20 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import userEvent from "@testing-library/user-event";
 import { render, screen } from "@/test/utils";
 import { server } from "@/test/mocks/server";
 import CostVariancesPage from "./CostVariancesPage";
 
+const phone = vi.hoisted(() => ({ value: false }));
+vi.mock("@/hooks/useMediaQuery", () => ({
+  useMediaQuery: () => phone.value,
+}));
+
 describe("CostVariancesPage", () => {
+  afterEach(() => {
+    phone.value = false;
+  });
+
   it("lists every variance with its document and adds them up per currency", async () => {
     server.use(
       http.get("*/api/v1/warehouse/cost-variances", () =>
@@ -51,6 +60,41 @@ describe("CostVariancesPage", () => {
     );
     // One total per currency: a variance is never converted.
     expect(screen.getAllByText("Total")).toHaveLength(2);
+  });
+
+  it("gives a phone a card per variance, with its amount and reason", async () => {
+    phone.value = true;
+    server.use(
+      http.get("*/api/v1/warehouse/cost-variances", () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: "v1",
+              document_id: "d1",
+              document_number: "IN/2026/001",
+              kind: "freight",
+              amount: "200.00",
+              currency: "PLN",
+              reason: "Invoiced after posting",
+              occurred_on: "2026-11-10",
+            },
+          ],
+          totals: { PLN: "200.00" },
+          total: 1,
+          limit: 50,
+          offset: 0,
+          has_more: false,
+        }),
+      ),
+    );
+
+    render(<CostVariancesPage />);
+
+    const [card] = await screen.findAllByRole("listitem");
+    expect(card).toHaveTextContent("IN/2026/001");
+    expect(card).toHaveTextContent("200.00");
+    expect(card).toHaveTextContent("Invoiced after posting");
+    expect(screen.queryByRole("table")).toBeNull();
   });
 
   it("says plainly that nothing has been recorded", async () => {

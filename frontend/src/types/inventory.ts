@@ -306,6 +306,8 @@ export interface LabelScanView {
     name: string;
     icon: string;
     type_code?: string;
+    /** An archived place answers with this set: it is named, not offered. */
+    archived?: boolean;
   };
   stock_summary?: {
     total_quantity: number;

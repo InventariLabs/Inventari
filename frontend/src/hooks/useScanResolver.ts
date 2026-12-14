@@ -21,6 +21,7 @@ const ELSEWHERE_KEY: Record<ScanSubjectKind, string> = {
   blankLabel: "elsewhere.blankLabel",
   archived: "elsewhere.archived",
   storage: "elsewhere.storage",
+  archivedLocation: "elsewhere.archivedLocation",
   document: "elsewhere.document",
 };
 

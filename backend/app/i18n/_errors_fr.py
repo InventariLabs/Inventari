@@ -1241,6 +1241,7 @@ ERRORS_FR: ErrorMessages = {
     'storage_archive_target_is_self': "Impossible de déplacer les articles vers l'emplacement en cours d'archivage.",
     'storage_archive_target_archived': 'Impossible de déplacer les articles vers un emplacement archivé.',
     'storage_restore_parent_archived': "Impossible de restaurer dans un emplacement parent archivé. Restaurez d'abord le parent.",
+    'storage_parent_archived': "Impossible de placer un emplacement sous un emplacement archivé. Restaurez d'abord le parent.",
     'storage_delete_blocked_by_references': "Impossible de supprimer l'emplacement : d'autres enregistrements y font encore référence (contrainte « {constraint} »). Archivez-le plutôt.",
     'storage_delete_concurrent_movements': "Impossible de supprimer l'emplacement : une transaction concurrente a créé des mouvements de stock qui y renvoient. Réessayez pour actualiser le compte. Erreur d'origine : {error}",
     'sole_administrator_cannot_leave': "Vous ne pouvez pas quitter l'organisation en étant le seul administrateur. Désignez d'abord un autre administrateur.",

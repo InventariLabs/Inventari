@@ -150,6 +150,7 @@
     "ingredient_unlink": "Desvincular do estoque",
     "remove_ingredient": "Remover",
     "ingredient_price_label": "Preço",
+    "confirm_named": "Confirmar: {{name}}",
     "ingredient_price_currency_hint": "O preço guardado está em {{stored}}. Um preço introduzido aqui é guardado em {{current}} — os valores não são convertidos.",
     "kcal_placeholder": "0",
     "edit_kcal": "Editar kcal",
@@ -162,10 +163,10 @@
       "ingredient_unit_required": "Escolha uma unidade"
     },
     "kcal_per_100g": "kcal/100g",
-    "unit_must_be_convertible": "Só são oferecidas unidades conversíveis em {{unit}}",
+    "unit_must_be_convertible": "Você pode escolher qualquer unidade conversível em {{unit}}",
     "household_conversion_hint": "Quantidade na unidade do ingrediente, segundo a tabela de conversão",
-    "unit_piece_no_measure": "Só são oferecidas unidades conversíveis em {{unit}} — informe o peso ou o volume por unidade na ficha do produto para usar g ou ml.",
-    "unit_piece_with_measure": "São oferecidas {{unit}} e as unidades do peso ou do volume por unidade indicados na ficha do produto.",
+    "unit_piece_no_measure": "Você pode escolher {{unit}} ou uma unidade conversível. Para usar g ou ml, informe o peso ou o volume por unidade na ficha do produto.",
+    "unit_piece_with_measure": "Você pode escolher {{unit}} ou uma unidade de peso ou de volume: a ficha do produto informa quanto há em uma unidade.",
     "guardName": "O formulário de receita"
   },
   "picking": {
@@ -317,6 +318,7 @@
     "salt": "Sal",
     "no_data": "Não há dados nutricionais para os ingredientes desta receita",
     "incomplete_warning": "Dados nutricionais disponíveis para apenas {{pct}}% dos ingredientes",
+    "daily_no_data": "Não há dados nutricionais para os ingredientes deste dia",
     "estimate_note": "Uma estimativa somada a partir dos valores dos produtos dos ingredientes (rótulos ou Open Food Facts, uma base de dados comunitária). Compare com o rótulo.",
     "estimate_generic_note": "Uma estimativa somada a partir dos ingredientes. Alguns usam valores genéricos em vez dos de um produto; o resto vem de rótulos de produtos ou do Open Food Facts (uma base de dados comunitária). Compare com o rótulo.",
     "daily_estimate_note": "Os totais diários somam uma porção de cada refeição planejada, com rótulos ou Open Food Facts. Use-os como orientação.",
@@ -642,6 +644,7 @@
     "enabled_slots": "Refeições ativadas",
     "entry_count": "{{count}} refeições",
     "list_generated": "Lista de compras pronta",
+    "lines_kept": "Linhas mantidas na lista, embora agora não seja preciso comprá-las: {{kept}}. A atualização não remove nem reduz nenhuma linha.",
     "refresh_shopping_list": "Atualizar lista",
     "refresh_shopping_list_hint": "As refeições adicionadas depois de gerar a lista ainda não estão nela.",
     "generate_list": "Gerar lista de compras",

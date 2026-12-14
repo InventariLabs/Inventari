@@ -59,12 +59,14 @@
     "notInStock": "Pas en stock : {{product}}",
     "foundInHistory": "Trouvé dans l'historique : {{product}}",
     "archivedReadOnly": "{{product}} est archivé. Vous pouvez le consulter, mais seule une personne pouvant modifier les produits peut le rétablir",
+    "archivedLocation": "Cet emplacement est archivé : {{name}}",
     "document": "Document : {{number}}"
   },
   "elsewhere": {
     "product": "C'est un produit : {{name}}",
     "blankLabel": "C'est une étiquette vierge : {{name}}",
     "archived": "C'est un enregistrement archivé : {{name}}",
+    "archivedLocation": "C'est un emplacement archivé : {{name}}",
     "storage": "C'est un emplacement : {{name}}",
     "document": "C'est le document {{name}}",
     "description": "Cet écran traite un autre type de code.",

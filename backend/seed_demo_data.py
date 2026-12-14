@@ -3828,6 +3828,22 @@ DEMO_RENTAL_BORROWERS = [
 DEMO_RENTAL_PROFILE_CODE = 'BRW-001'
 
 
+def _rental_borrowers(org_id) -> list[tuple[str, str]]:
+    """The demo's borrowers with this organization's tag on their address.
+
+    Every instance seeds the same four people, so without a tag the reminder
+    worker's mails from two instances reach the catcher as duplicates of one
+    another. The tag is read from the organization rather than drawn: a
+    re-seed of the same instance keeps the address its bookings carry.
+    """
+    token = uuid.UUID(str(org_id)).hex[:8]
+    borrowers = []
+    for name, address in DEMO_RENTAL_BORROWERS:
+        local, _, domain = address.partition('@')
+        borrowers.append((name, f'{local}+{token}@{domain}'))
+    return borrowers
+
+
 def _organization_day(db, org_id):
     """The organization's clock and two ways to name a moment inside its day.
 
@@ -3913,7 +3929,7 @@ def _create_rentals_kit_demo(
 
     kit_start = local_at(7, 9).astimezone(UTC)
     kit_end = local_at(9, 16).astimezone(UTC)
-    kit_name, kit_email = DEMO_RENTAL_BORROWERS[2]
+    kit_name, kit_email = _rental_borrowers(org_id)[2]
     kit_booking = RentalBooking(
         id=uuid.uuid4(),
         organization_id=org_id,
@@ -3961,7 +3977,7 @@ def _create_rentals_kit_demo(
 
 def _rental_borrower_profile(db, org_id, created_by) -> Partner:
     """The partner profile of the borrower without an account."""
-    name, email = DEMO_RENTAL_BORROWERS[2]
+    name, email = _rental_borrowers(org_id)[2]
     profile = (
         db.query(Partner)
         .filter(
@@ -4040,6 +4056,7 @@ def _create_rentals_demo(db, org_id, created_by) -> int:
 
     created = 0
 
+    borrowers = _rental_borrowers(org_id)
     profile = _rental_borrower_profile(db, org_id, created_by)
 
     def booking_for(
@@ -4054,7 +4071,7 @@ def _create_rentals_demo(db, org_id, created_by) -> int:
         condition=None,
         note=None,
     ):
-        name, email = DEMO_RENTAL_BORROWERS[borrower_index % len(DEMO_RENTAL_BORROWERS)]
+        name, email = borrowers[borrower_index % len(borrowers)]
         booking = RentalBooking(
             id=uuid.uuid4(),
             organization_id=org_id,

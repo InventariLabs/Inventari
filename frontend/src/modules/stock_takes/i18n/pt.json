@@ -70,7 +70,7 @@
     "creating": "Criando…",
     "blindMode": "Modo cego (ocultar quantidades esperadas)",
     "toleranceLabel": "Tolerância (% da quantidade esperada, opcional)",
-    "tolerancePlaceholder": "ex.: 2.0 para ignorar diferenças de até 2%",
+    "tolerancePlaceholder": "ex.: 2 para ignorar diferenças de até 2%",
     "requireFullCount": "Exigir contagem completa (impede a conclusão até que todos os itens sejam contados)"
   },
   "validation": {
@@ -128,6 +128,7 @@
     "complete": {
       "title": "Concluir contagem de estoque",
       "confirmLabel": "Concluir",
+      "noDifference": "Nenhum número contado difere do sistema, portanto concluir não altera o estoque. Depois não será possível editar os itens contados.",
       "message_one": "Concluir esta contagem de estoque substitui o estoque de um produto pelo número contado. Depois disso, não será possível editar os itens contados.",
       "message_other": "Concluir esta contagem de estoque substitui o estoque de {{count}} produtos pelos números contados. Depois disso, não será possível editar os itens contados.",
       "unsaved_one": "Uma linha tem um número, um motivo ou uma nota não salvos; serão perdidos.",
@@ -193,7 +194,7 @@
     "completed": "Concluída",
     "cancelled": "Cancelada"
   },
-  "addNewItem": "Adicionar novo item",
+  "addNewItem": "Adicionar novo produto",
   "discrepancyMissing": "Falta",
   "discrepancySurplus": "Sobra",
   "countedZero": "contado 0",

@@ -213,4 +213,17 @@ describe("the location table reads at the products list size", () => {
 
     expect(screen.getByText("Shelf A")).toHaveClass("text-xs");
   });
+
+  it("keeps no shelf column while nothing here names a shelf", () => {
+    const { rerender } = render(<StorageItemsTable {...props} />);
+    expect(screen.getAllByRole("columnheader")).toHaveLength(6);
+
+    rerender(
+      <StorageItemsTable
+        {...props}
+        filteredItems={[{ ...item, shelf_location: "Shelf A" }]}
+      />,
+    );
+    expect(screen.getAllByRole("columnheader")).toHaveLength(7);
+  });
 });

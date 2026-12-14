@@ -148,6 +148,9 @@ export interface LineItemsTotals {
 export type RenderUomSelect = (
   value: string | null,
   onChange: (uomId: string | null) => void,
+  /** The unit of the line's product, when it has one: only units that convert
+   *  into it are offered. A line typed by hand is offered every unit. */
+  convertibleTo: string | null,
 ) => ReactNode;
 
 export interface LineItemsEditorLabels {

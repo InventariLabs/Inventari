@@ -3,7 +3,11 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { StorageRequired } from "@/modules/shared/components/StorageRequired";
 import { labelsApi } from "@/lib/api/labels";
-import { hasHistoryToPop, useLocationOffer } from "@/module-sdk";
+import {
+  hasHistoryToPop,
+  useLocationOffer,
+  useLocationsById,
+} from "@/module-sdk";
 import type { LabelScanView } from "@/types";
 import type { ItemFormData } from "@/modules/inventory/hooks/useItemForm";
 import {
@@ -73,6 +77,9 @@ function prefillFromLookup(
 /**
  * What a scanned location label opens. It answers "what is on this shelf"
  * first; making the place the scan context is one of the sheet's actions.
+ *
+ * An archived place is named, not offered: the answer carries its identity
+ * and the sheet says it is archived, so nothing here needs a live place.
  */
 function ScannedLocationSheet({
   data,
@@ -84,7 +91,9 @@ function ScannedLocationSheet({
   const { t } = useTranslation("scan");
   const { setStorageContext } = useScanStore();
   const location = data?.location;
-  if (data?.action !== "set_storage_context" || !location) return null;
+  if (!location) return null;
+  const archived = location.archived === true;
+  if (data?.action !== "set_storage_context" && !archived) return null;
   return (
     <LocationContentsSheet
       location={location}
@@ -139,6 +148,38 @@ export default function ScanPage() {
   const { total: offeredStorages } = useLocationOffer({ purpose: "stock" });
   const hasNoStorages = offeredStorages === 0;
 
+  // The memory outlives the place it names: a shelf archived or removed after
+  // it was scanned is still stored on the device. Name the place itself —
+  // archived ones included — rather than asking a stock picker: a module's
+  // own place is a live place the quick-add form keeps, and only a place that
+  // is gone or archived is dropped.
+  const contextPlace = useLocationsById([storageContext?.id], {
+    enabled: !!storageContext?.id,
+  });
+  const contextStillLive = (() => {
+    if (!storageContext) return true;
+    // While the check is on its way, or it failed, nothing is known against
+    // the place; dropping the context is only for an answer that says so.
+    if (
+      contextPlace.isLoading ||
+      contextPlace.isPlaceholderData ||
+      contextPlace.isError
+    )
+      return true;
+    const place = contextPlace.byId.get(storageContext.id);
+    return (
+      !!place &&
+      !(place.settings as { archived?: boolean } | null | undefined)?.archived
+    );
+  })();
+  const activeStorageContext = contextStillLive ? storageContext : null;
+
+  useEffect(() => {
+    if (storageContext && !contextStillLive) {
+      setStorageContext(null);
+    }
+  }, [storageContext, contextStillLive, setStorageContext]);
+
   // Reading a label is a GET that asks for nothing beyond membership, so the
   // scanner itself stays: "what is this thing" is a fair question for an
   // account that may not change anything. What goes is everything the sheets
@@ -176,10 +217,8 @@ export default function ScanPage() {
   });
 
   useEffect(() => {
-    if (storageContext?.id) {
-      setSelectedStorageId(storageContext.id);
-    }
-  }, [storageContext]);
+    setSelectedStorageId(activeStorageContext?.id ?? "");
+  }, [activeStorageContext]);
 
   useEffect(() => {
     const code = searchParams.get("code");
@@ -252,7 +291,9 @@ export default function ScanPage() {
       } else if (data.action === "show_quick_actions") {
         setShowQuickActions(true);
       } else if (data.action === "show_archived_info") {
-        setShowArchivedInfo(true);
+        // An archived place answers with its location and opens below, in the
+        // location sheet; the archived-item sheet is for a product.
+        if (!data.location) setShowArchivedInfo(true);
       } else if (data.action === "show_stock_actions") {
         setShowStockActions(true);
       } else {
@@ -373,7 +414,7 @@ export default function ScanPage() {
           isCameraActive={isCameraActive}
           scannerError={scannerError}
           isTorchOn={isTorchOn}
-          storageContext={storageContext}
+          storageContext={activeStorageContext}
           onBack={() =>
             // Opened by address, by a printed code's redirect or from a fresh
             // tab, the scanner is the first entry of its history and popping it

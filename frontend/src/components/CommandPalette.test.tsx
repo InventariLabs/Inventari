@@ -439,6 +439,30 @@ describe("CommandPalette — focus mode keeps hidden modules out", () => {
     ).toBeInTheDocument();
   });
 
+  it("leaves a recently visited page of a switched-off module out", async () => {
+    recent.items = [
+      {
+        id: "r1",
+        title: "Flour soup",
+        module: "recipes",
+        path: "/recipes/r1",
+        timestamp: 1,
+      },
+    ];
+    const off = renderPalette();
+    await userEvent.type(await screen.findByRole("combobox"), "flour");
+    expect(
+      screen.queryByRole("option", { name: /Flour soup/ }),
+    ).not.toBeInTheDocument();
+    off.unmount();
+    moduleVisibility.extraEnabled = ["recipes"];
+    renderPalette();
+    await userEvent.type(await screen.findByRole("combobox"), "flour");
+    expect(
+      await screen.findByRole("option", { name: /Flour soup/ }),
+    ).toBeInTheDocument();
+  });
+
   it("leaves a recently visited page of a hidden module out", async () => {
     recent.items = [
       {

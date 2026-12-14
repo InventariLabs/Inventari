@@ -28,9 +28,9 @@
   },
   "settings": {
     "allowedHosts": "Allowed hosts",
-    "allowedHostsDesc": "Host headers the MCP endpoint accepts, besides localhost. One value per line.",
+    "allowedHostsDesc": "Host names the MCP endpoint accepts, besides localhost, as the Host header carries them: no https:// and no path. One host per line, for example magazyn.example.com.",
     "allowedOrigins": "Allowed web addresses",
-    "allowedOriginsDesc": "Web pages that may call the MCP endpoint from a browser, besides pages on this computer (localhost). One address per line, for example https://example.com.",
+    "allowedOriginsDesc": "Web addresses that may call the MCP endpoint from a browser, besides pages on this computer (localhost). One address per line, for example https://example.com, without a path.",
     "open": "MCP Server settings"
   }
 }
