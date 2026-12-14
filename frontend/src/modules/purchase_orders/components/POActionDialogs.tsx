@@ -3,10 +3,8 @@ import { useTranslation } from "react-i18next";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input } from "@/components/ui/Input";
 import type { PurchaseOrder } from "../types/purchase-orders";
-import {
-  usePOConfirmMessage,
-  usePORequestApprovalMessage,
-} from "../hooks/usePOConfirmMessage";
+import { usePORequestApprovalMessage } from "../hooks/usePOConfirmOffer";
+import { POConfirmDialog } from "./POConfirmDialog";
 
 export type POActionType =
   | "confirm"
@@ -38,9 +36,6 @@ export function POActionDialogs({
   const { t } = useTranslation(["purchase_orders", "common"]);
   const [rejectReason, setRejectReason] = useState("");
   const [rejectReasonError, setRejectReasonError] = useState(false);
-  // What confirming does is decided by more than the approval flag; the
-  // hook holds that reading, and the list page's dialog shares it.
-  const confirmMessage = usePOConfirmMessage(po);
   const requestApprovalMessage = usePORequestApprovalMessage(po);
 
   useEffect(() => {
@@ -52,12 +47,9 @@ export function POActionDialogs({
 
   return (
     <>
-      <ConfirmDialog
+      <POConfirmDialog
+        po={po}
         open={actionType === "confirm"}
-        title={t("confirmOrder", { number: po.number })}
-        message={confirmMessage}
-        confirmLabel={t("confirm")}
-        cancelLabel={t("common:form.cancel")}
         onConfirm={onConfirm}
         onCancel={onCancel}
       />

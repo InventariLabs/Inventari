@@ -64,6 +64,7 @@ export function usePoLineScanner({
               image_url: lookupResult.image_url ?? null,
               quantity_ordered: 1,
               unit_price: "",
+              proposed_price: "",
               tax_rate: "",
               uom_id: lookupResult.uom_id ?? null,
             },

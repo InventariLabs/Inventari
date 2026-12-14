@@ -30,7 +30,8 @@
     "taxId": "ID fiscal",
     "contact": "Contato",
     "documents": "Documentos",
-    "actions": "Ações"
+    "actions": "Ações",
+    "lastActivity": "Atividade"
   },
   "launcher": {
     "description": "Gerencie fornecedores, clientes e parceiros de negócios"

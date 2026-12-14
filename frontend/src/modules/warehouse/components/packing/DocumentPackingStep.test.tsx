@@ -706,4 +706,22 @@ describe("DocumentPackingStep", () => {
       expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
     }
   });
+
+  it("tells a reader who may not write to do nothing", async () => {
+    const user = userEvent.setup();
+    packingServer();
+    const { unmount } = renderStep();
+    await user.click(
+      await screen.findByRole("button", { name: "Add package" }),
+    );
+    await screen.findByText("OUT/2026/0042-P1");
+    unmount();
+
+    renderStep(pickedDispatch(), { canWrite: false });
+
+    expect(await screen.findByText("Empty.")).toBeInTheDocument();
+    expect(
+      screen.queryByText(/put the picked goods|tap a line/),
+    ).not.toBeInTheDocument();
+  });
 });

@@ -700,6 +700,22 @@ describe("DocumentDetailPage", () => {
     expect(screen.getByText("Undo this document?")).toBeInTheDocument();
   });
 
+  it("offers no Undo on a receipt that booked nothing", async () => {
+    showDocument(
+      buildDocument({
+        type: "IN",
+        status: "COMPLETED",
+        lines: [documentLine({ done_quantity: "0" })],
+      }),
+    );
+
+    await renderWithRoute();
+
+    expect(
+      screen.queryByRole("button", { name: "Undo receipt" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("does not render the approvals slot for a draft", async () => {
     await renderWithRoute();
     expect(

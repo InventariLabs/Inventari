@@ -70,7 +70,7 @@
     "creating": "Création…",
     "blindMode": "Mode aveugle (masquer les quantités attendues)",
     "toleranceLabel": "Tolérance (% de la quantité attendue, facultatif)",
-    "tolerancePlaceholder": "ex. 2,0 pour ignorer les écarts jusqu'à 2 %",
+    "tolerancePlaceholder": "ex. 2 pour ignorer les écarts jusqu'à 2 %",
     "requireFullCount": "Comptage complet requis (bloque la finalisation jusqu'à ce que tous les articles soient comptés)"
   },
   "validation": {

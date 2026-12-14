@@ -76,7 +76,7 @@
     "creating": "Tworzenie…",
     "blindMode": "Tryb ślepy (ukryj oczekiwane ilości)",
     "toleranceLabel": "Tolerancja (% oczekiwanej ilości, opcjonalnie)",
-    "tolerancePlaceholder": "np. 2.0 aby ignorować różnice do 2%",
+    "tolerancePlaceholder": "np. 2 aby ignorować różnice do 2%",
     "requireFullCount": "Wymagaj pełnego przeliczenia (blokuj zakończenie do policzenia wszystkich)"
   },
   "validation": {
@@ -213,8 +213,8 @@
   "statuses": {
     "draft": "Szkic",
     "in_progress": "W toku",
-    "completed": "Zakończony",
-    "cancelled": "Anulowany"
+    "completed": "Zakończona",
+    "cancelled": "Anulowana"
   },
   "addNewItem": "Dodaj nowy produkt",
   "discrepancyMissing": "Brak",

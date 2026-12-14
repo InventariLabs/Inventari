@@ -418,6 +418,36 @@ class TestEveryColumnLooksThroughTheWholeSet:
         assert nobody['total'] == 9
         assert len(nobody['items']) == 2
 
+    def test_a_person_sees_the_task_they_are_scanning_without_it_being_given(
+        self,
+        client: TestClient,
+        db_session: Session,
+        doc_org: Organization,
+        doc_user: User,
+        doc_auth_headers: dict[str, str],
+    ) -> None:
+        document = _document(
+            db_session, doc_org, doc_user, doc_type='IN', status_word='CONFIRMED'
+        )
+        _session(
+            db_session, doc_org, doc_user, document,
+            started_at=datetime.now(UTC), status_word='active',
+        )  # fmt: skip
+
+        person = str(doc_user.id)
+        theirs = _todo(client, doc_auth_headers, assignee=person, state='in_progress')[
+            'items'
+        ]
+        mine = _todo(client, doc_auth_headers, view='mine')['items']
+        nobody = _todo(client, doc_auth_headers, assignee='none')['items']
+        other = _todo(client, doc_auth_headers, assignee=str(uuid4()))['items']
+
+        assert [item['source_id'] for item in theirs] == [str(document.id)]
+        assert theirs[0]['assignee_id'] is None
+        assert [item['source_id'] for item in mine] == [str(document.id)]
+        assert [item['source_id'] for item in nobody] == [str(document.id)]
+        assert other == []
+
     def test_today_starts_where_the_reader_says_not_a_day_ago(
         self,
         client: TestClient,

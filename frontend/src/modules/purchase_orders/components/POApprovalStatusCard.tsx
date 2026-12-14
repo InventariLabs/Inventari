@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ListChecks } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { TypedSlot } from "@/components/Slot";
-import { usePORequestApprovalMessage } from "../hooks/usePOConfirmMessage";
+import { usePORequestApprovalMessage } from "../hooks/usePOConfirmOffer";
 import type { PurchaseOrder } from "../types/purchase-orders";
 
 interface POApprovalStatusCardProps {

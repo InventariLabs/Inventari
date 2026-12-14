@@ -67,6 +67,7 @@
   "cancelOrderAction": "Cancel order",
   "keepOrderAction": "Keep order",
   "approvalWorkflowMissingForAdmin": "This purchase order needs an approval, but no approval workflow exists yet. Create one, then confirm the order again.",
+  "confirmOrderNoWorkflow": "This order needs an approval, but no approval workflow exists yet, so it cannot be confirmed. Ask your administrator to create one.",
   "receiveDelivery": "Receive delivery",
   "receiveDeliveryNoPartner": "The order names no supplier.",
   "details": "Order details",

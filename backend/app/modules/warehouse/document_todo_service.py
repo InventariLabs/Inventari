@@ -248,6 +248,7 @@ async def work_stage_updates_async(
                 'stage_holder_name': (
                     holder_names.get(holder_id) if holder_id is not None else None
                 ),
+                'stage_holder_id': holder_id,
             }
             continue
 
@@ -259,6 +260,7 @@ async def work_stage_updates_async(
                 'work_stage': 'to_start',
                 'next_action': _next_action(doc),
                 'stage_holder_name': None,
+                'stage_holder_id': None,
             }
             continue
 
@@ -274,6 +276,7 @@ async def work_stage_updates_async(
             'work_stage': stage,
             'next_action': 'pack' if packed and not covered else 'complete',
             'stage_holder_name': None,
+            'stage_holder_id': None,
         }
 
     # A document confirmed before the rule reached it is still waiting to be

@@ -28,7 +28,8 @@
     "taxId": "NIF",
     "contact": "Contacto",
     "documents": "Documentos",
-    "actions": "Acciones"
+    "actions": "Acciones",
+    "lastActivity": "Actividad"
   },
   "launcher": {
     "description": "Gestionar proveedores, clientes y socios comerciales"

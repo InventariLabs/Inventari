@@ -652,3 +652,25 @@ describe("LineItemRow — a line that opens with a typed name", () => {
     expect(onCreate).toHaveBeenCalledWith("k1", "Widget");
   });
 });
+
+describe("LineItemRow — unit choices", () => {
+  it.each([
+    ["a picked product", { product_template_id: "tpl-1" }, "uom-pcs"],
+    ["a line typed by hand", {}, null],
+  ])("holds %s to the right units", (_case, linked, convertibleTo) => {
+    const renderUomSelect = vi.fn(() => null);
+    render(
+      <LineItemRow
+        {...makeProps()}
+        renderUomSelect={renderUomSelect}
+        line={makeLine(linked)}
+      />,
+    );
+
+    expect(renderUomSelect).toHaveBeenCalledWith(
+      "uom-pcs",
+      expect.any(Function),
+      convertibleTo,
+    );
+  });
+});

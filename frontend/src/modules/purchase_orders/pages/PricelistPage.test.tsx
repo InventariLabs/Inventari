@@ -109,6 +109,7 @@ describe("PricelistPage", () => {
     render(<PageHost />);
 
     await pickSupplier();
+    const cardSearch = screen.getByLabelText("Product");
     // After the empty state has its own "Add price" CTA next to the
     // header one — click the header button (first in DOM order).
     fireEvent.click(
@@ -117,7 +118,6 @@ describe("PricelistPage", () => {
 
     const dialog = await screen.findByRole("dialog");
     const formSearch = within(dialog).getByLabelText(/^Product/);
-    const cardSearch = screen.getByLabelText("Search product…");
 
     fireEvent.change(formSearch, { target: { value: "la" } });
 
@@ -168,7 +168,7 @@ describe("PricelistPage", () => {
     );
     render(<PageHost />);
 
-    fireEvent.change(await screen.findByLabelText("Search product…"), {
+    fireEvent.change(await screen.findByLabelText("Product"), {
       target: { value: "la" },
     });
     fireEvent.click(await screen.findByText("Latte cups"));

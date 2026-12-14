@@ -277,10 +277,11 @@ export function DocumentLinesEditor({
   };
 
   const renderUomSelect: RenderUomSelect = useCallback(
-    (value, onChange) => (
+    (value, onChange, convertibleTo) => (
       <UomSelect
         value={value}
         onChange={(_uomId, uom) => onChange(uom.id)}
+        convertibleTo={convertibleTo}
         compact
       />
     ),

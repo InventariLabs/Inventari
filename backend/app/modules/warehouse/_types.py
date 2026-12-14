@@ -231,6 +231,7 @@ class WorkStage(TypedDict):
     work_stage: str
     next_action: str | None
     stage_holder_name: str | None
+    stage_holder_id: UUID | None
 
 
 class TaxSummaryLine(TypedDict):

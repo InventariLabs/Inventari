@@ -30,7 +30,8 @@
     "taxId": "NIP",
     "contact": "Kontakt",
     "documents": "Dokumenty",
-    "actions": "Akcje"
+    "actions": "Akcje",
+    "lastActivity": "Aktywność"
   },
   "launcher": {
     "description": "Zarządzaj dostawcami, klientami i partnerami biznesowymi"

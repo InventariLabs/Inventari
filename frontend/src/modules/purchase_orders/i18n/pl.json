@@ -69,6 +69,7 @@
   "cancelOrderAction": "Anuluj zamówienie",
   "keepOrderAction": "Zachowaj zamówienie",
   "approvalWorkflowMissingForAdmin": "To zamówienie zakupowe wymaga akceptacji, ale nie ma jeszcze przepływu akceptacji. Utwórz go i potwierdź zamówienie ponownie.",
+  "confirmOrderNoWorkflow": "To zamówienie wymaga akceptacji, a nie ma jeszcze przepływu akceptacji, więc nie da się go potwierdzić. Poproś administratora o jego utworzenie.",
   "receiveDelivery": "Przyjmij dostawę",
   "receiveDeliveryNoPartner": "Zamówienie nie ma dostawcy.",
   "details": "Szczegóły zamówienia",

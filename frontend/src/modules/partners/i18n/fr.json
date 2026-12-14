@@ -28,7 +28,8 @@
     "taxId": "N° fiscal",
     "contact": "Contact",
     "documents": "Documents",
-    "actions": "Actions"
+    "actions": "Actions",
+    "lastActivity": "Activité"
   },
   "launcher": {
     "description": "Gérer les fournisseurs, clients et partenaires commerciaux"

@@ -28,7 +28,7 @@ import type {
 import { PutawayRuleEditorDialog } from "@/modules/warehouse/components/PutawayRuleEditorDialog";
 import { SilencedHomeShelves } from "@/modules/warehouse/components/SilencedHomeShelves";
 import { StorageRequired } from "@/modules/shared/components/StorageRequired";
-import { useLocationOffer } from "@/module-sdk";
+import { TableOrCards, useLocationOffer } from "@/module-sdk";
 import { toast } from "sonner";
 
 /** Why a shelf of a rule takes no goods; a shelf past the head is named. */
@@ -52,6 +52,180 @@ function shelfHeldLabel(
         name: shelf.location_name ?? "—",
         reason,
       });
+}
+
+interface RuleListProps {
+  rules: PutawayRule[];
+  /** What a rule matches, in words. */
+  label: (rule: PutawayRule) => string;
+  /** Absent for a reader who may not change a rule. */
+  actions?: {
+    onEdit: (rule: PutawayRule) => void;
+    onDelete: (rule: PutawayRule) => void;
+  };
+}
+
+/** Where a rule sends the goods, and what stops it from doing so. */
+function RuleTarget({ rule }: { rule: PutawayRule }) {
+  const { t } = useTranslation("warehouse");
+  return (
+    <div className="text-xs text-on-secondary">
+      → {t("putaway.columns.target", "Target")}:{" "}
+      {rule.target_location_name ??
+        (rule.target_location_id
+          ? `${rule.target_location_id.slice(0, 8)}…`
+          : "—")}
+      {/* Each shelf the rule walks past says why: held back (receiving area,
+          quarantine), archived or virtual. A rule with an old payload and no
+          list keeps the generic mark. */}
+      {(rule.locations ?? []).map((shelf, index) =>
+        shelf.unavailable_reason ? (
+          <Badge key={shelf.location_id} variant="warning" className="ml-2">
+            {shelfHeldLabel(t, shelf, index === 0)}
+          </Badge>
+        ) : null,
+      )}
+      {rule.target_location_active === false && !rule.locations?.length && (
+        <Badge variant="warning" className="ml-2">
+          {t("putaway.status.targetInactive", "Target inactive")}
+        </Badge>
+      )}
+      {/* A rule walks an ordered list; this row named only its head, so a rule
+          with one shelf and a rule with four read identically. */}
+      {(rule.locations?.length ?? 0) > 1 && (
+        <span className="ml-2">
+          {t("putaway.status.moreShelves", {
+            count: (rule.locations?.length ?? 1) - 1,
+          })}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function RuleStatus({ rule }: { rule: PutawayRule }) {
+  const { t } = useTranslation("warehouse");
+  return rule.is_active ? (
+    <Badge variant="success">{t("putaway.status.active", "Active")}</Badge>
+  ) : (
+    <Badge variant="outline">{t("putaway.status.inactive", "Inactive")}</Badge>
+  );
+}
+
+/** On a phone the buttons are `icon` (44 px) with room between them. */
+function RuleActions({
+  rule,
+  label,
+  actions,
+  touch = false,
+}: {
+  rule: PutawayRule;
+  label: RuleListProps["label"];
+  actions: NonNullable<RuleListProps["actions"]>;
+  touch?: boolean;
+}) {
+  const { t } = useTranslation("warehouse");
+  return (
+    <div className="flex items-center justify-end gap-1">
+      <Button
+        variant="ghost"
+        size={touch ? "icon" : "sm"}
+        onClick={() => actions.onEdit(rule)}
+        aria-label={`${t("common:actions.edit", "Edit")} ${label(rule)}`}
+      >
+        <Pencil size={16} />
+      </Button>
+      <span aria-hidden="true" className="w-px h-5 shrink-0 bg-border mx-1" />
+      <Button
+        variant="ghostDanger"
+        size={touch ? "icon" : "sm"}
+        onClick={() => actions.onDelete(rule)}
+        aria-label={`${t("common:actions.delete", "Delete")} ${label(rule)}`}
+      >
+        <Trash2 size={16} />
+      </Button>
+    </div>
+  );
+}
+
+/** A phone gets one card per rule: the table pushed delete off its width. */
+function RuleCards({ rules, label, actions }: RuleListProps) {
+  const { t } = useTranslation("warehouse");
+  return (
+    <ul className="divide-y divide-border rounded-xl border border-border text-sm">
+      {rules.map((rule) => (
+        <li key={rule.id} className="space-y-2 px-4 py-3">
+          <div className="break-words font-medium text-on">{label(rule)}</div>
+          <RuleTarget rule={rule} />
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-on-secondary">
+              <RuleStatus rule={rule} />
+              <span>
+                {t("putaway.columns.priority", "Priority")}: {rule.priority}
+              </span>
+            </div>
+            {actions && (
+              <RuleActions rule={rule} label={label} actions={actions} touch />
+            )}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function RuleTable({ rules, label, actions }: RuleListProps) {
+  const { t } = useTranslation("warehouse");
+  return (
+    <div className="overflow-x-auto rounded-xl border border-border">
+      <table className="w-full text-sm">
+        <thead className="bg-surface-raised text-left text-on-secondary">
+          <tr>
+            <th scope="col" className="px-4 py-3 font-medium">
+              {t("putaway.columns.match", "Match")}
+            </th>
+            <th scope="col" className="px-4 py-3 font-medium">
+              {t("putaway.columns.priority", "Priority")}
+            </th>
+            <th scope="col" className="px-4 py-3 font-medium">
+              {t("putaway.columns.status", "Status")}
+            </th>
+            <th scope="col" className="px-4 py-3 text-right font-medium">
+              {t("putaway.columns.actions", "Actions")}
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {rules.map((rule) => (
+            <tr key={rule.id} className="hover:bg-surface-raised/50">
+              <td className="px-4 py-3">
+                <div className="font-medium text-on">{label(rule)}</div>
+                <RuleTarget rule={rule} />
+              </td>
+              <td className="px-4 py-3 text-on-secondary">{rule.priority}</td>
+              <td className="px-4 py-3">
+                <RuleStatus rule={rule} />
+              </td>
+              <td className="px-4 py-3">
+                {actions && (
+                  <RuleActions rule={rule} label={label} actions={actions} />
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function RuleList(props: RuleListProps) {
+  return (
+    <TableOrCards
+      table={<RuleTable {...props} />}
+      cards={<RuleCards {...props} />}
+    />
+  );
 }
 
 /**
@@ -237,121 +411,21 @@ export default function PutawayRulesPage() {
           )}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-border">
-          <table className="w-full text-sm">
-            <thead className="bg-surface-raised text-left text-on-secondary">
-              <tr>
-                <th scope="col" className="px-4 py-3 font-medium">
-                  {t("putaway.columns.match", "Match")}
-                </th>
-                <th scope="col" className="px-4 py-3 font-medium">
-                  {t("putaway.columns.priority", "Priority")}
-                </th>
-                <th scope="col" className="px-4 py-3 font-medium">
-                  {t("putaway.columns.status", "Status")}
-                </th>
-                <th scope="col" className="px-4 py-3 text-right font-medium">
-                  {t("putaway.columns.actions", "Actions")}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {rules.map((rule) => (
-                <tr key={rule.id} className="hover:bg-surface-raised/50">
-                  <td className="px-4 py-3">
-                    <div className="font-medium text-on">
-                      {matchKeyLabel(rule)}
-                    </div>
-                    <div className="text-xs text-on-secondary">
-                      → {t("putaway.columns.target", "Target")}:{" "}
-                      {rule.target_location_name ??
-                        (rule.target_location_id
-                          ? `${rule.target_location_id.slice(0, 8)}…`
-                          : "—")}
-                      {/* Each shelf the rule walks past says why: held back
-                          (receiving area, quarantine), archived or virtual.
-                          A rule with an old payload and no list keeps the
-                          generic mark. */}
-                      {(rule.locations ?? []).map((shelf, index) =>
-                        shelf.unavailable_reason ? (
-                          <Badge
-                            key={shelf.location_id}
-                            variant="warning"
-                            className="ml-2"
-                          >
-                            {shelfHeldLabel(t, shelf, index === 0)}
-                          </Badge>
-                        ) : null,
-                      )}
-                      {rule.target_location_active === false &&
-                        !rule.locations?.length && (
-                          <Badge variant="warning" className="ml-2">
-                            {t(
-                              "putaway.status.targetInactive",
-                              "Target inactive",
-                            )}
-                          </Badge>
-                        )}
-                      {/* A rule walks an ordered list; this row named only
-                          its head, so a rule with one shelf and a rule with
-                          four read identically. */}
-                      {(rule.locations?.length ?? 0) > 1 && (
-                        <span className="ml-2">
-                          {t("putaway.status.moreShelves", {
-                            count: (rule.locations?.length ?? 1) - 1,
-                          })}
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-on-secondary">
-                    {rule.priority}
-                  </td>
-                  <td className="px-4 py-3">
-                    {rule.is_active ? (
-                      <Badge variant="success">
-                        {t("putaway.status.active", "Active")}
-                      </Badge>
-                    ) : (
-                      <Badge variant="outline">
-                        {t("putaway.status.inactive", "Inactive")}
-                      </Badge>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    {canWrite && (
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            setEditingRule(rule);
-                            setEditorOpen(true);
-                          }}
-                          aria-label={`${t("common:actions.edit", "Edit")} ${matchKeyLabel(rule)}`}
-                        >
-                          <Pencil size={16} />
-                        </Button>
-                        <span
-                          aria-hidden="true"
-                          className="w-px h-5 shrink-0 bg-border mx-1"
-                        />
-                        <Button
-                          variant="ghostDanger"
-                          size="sm"
-                          onClick={() => handleDelete(rule)}
-                          aria-label={`${t("common:actions.delete", "Delete")} ${matchKeyLabel(rule)}`}
-                        >
-                          <Trash2 size={16} />
-                        </Button>
-                      </div>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <RuleList
+          rules={rules}
+          label={matchKeyLabel}
+          actions={
+            canWrite
+              ? {
+                  onEdit: (rule) => {
+                    setEditingRule(rule);
+                    setEditorOpen(true);
+                  },
+                  onDelete: handleDelete,
+                }
+              : undefined
+          }
+        />
       )}
 
       <SilencedHomeShelves canWrite={canWrite} />
