@@ -110309,7 +110309,7 @@
           "kind"
         ],
         "title": "WorkflowScopeCondition",
-        "description": "One filter a module's settings put on what a workflow holds.\n\n``document_types`` lists the kinds always held; ``value_above`` holds\nwhatever is worth more than ``amount`` (in ``currency``) and, with\n``unpriced_included``, whatever has no value to compare;\n``foreign_currency`` holds anything priced in another currency than the\norganization's, which no threshold can be compared with."
+        "description": "One filter a module's settings put on what a workflow holds.\n\n``document_types`` lists the kinds always held; ``value_above`` holds\nwhatever is worth more than ``amount`` (in ``currency``) and, with\n``unpriced_included``, whatever has no value to compare;\n``foreign_currency`` holds anything priced in another currency than the\none the limit is written in, which no threshold can be compared with."
       },
       "WorkflowScopeCondition-Output": {
         "properties": {
@@ -110363,7 +110363,7 @@
           "kind"
         ],
         "title": "WorkflowScopeCondition",
-        "description": "One filter a module's settings put on what a workflow holds.\n\n``document_types`` lists the kinds always held; ``value_above`` holds\nwhatever is worth more than ``amount`` (in ``currency``) and, with\n``unpriced_included``, whatever has no value to compare;\n``foreign_currency`` holds anything priced in another currency than the\norganization's, which no threshold can be compared with."
+        "description": "One filter a module's settings put on what a workflow holds.\n\n``document_types`` lists the kinds always held; ``value_above`` holds\nwhatever is worth more than ``amount`` (in ``currency``) and, with\n``unpriced_included``, whatever has no value to compare;\n``foreign_currency`` holds anything priced in another currency than the\none the limit is written in, which no threshold can be compared with."
       },
       "WorkflowUpdate": {
         "properties": {

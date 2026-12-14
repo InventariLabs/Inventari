@@ -82,6 +82,25 @@ function valueAboveOrUnpricedPhrase(
   }
 }
 
+function foreignCurrencyPhrase(
+  t: TFunction,
+  targetType: string,
+  currency: string,
+): string {
+  switch (targetType) {
+    case "document":
+      return t("approvals:workflows.scope.documentsInAnotherCurrency", {
+        currency,
+      });
+    case "purchase_order":
+      return t("approvals:workflows.scope.foreignCurrency", { currency });
+    default:
+      return t("approvals:workflows.scope.anythingInAnotherCurrency", {
+        currency,
+      });
+  }
+}
+
 function describeCondition(
   t: TFunction,
   targetType: string,
@@ -103,9 +122,7 @@ function describeCondition(
         : valueAbovePhrase(t, targetType, amount);
     }
     case "foreign_currency":
-      return t("approvals:workflows.scope.foreignCurrency", {
-        currency: condition.currency ?? "",
-      });
+      return foreignCurrencyPhrase(t, targetType, condition.currency ?? "");
   }
 }
 

@@ -57,6 +57,7 @@ from .document_numbering_service import (
 )
 from .document_profile_service import (
     get_or_create_profile,
+    resolve_document_currency,
     resolve_partner_tax_id_required,
 )
 from .document_query_service import number_matches
@@ -761,11 +762,19 @@ class WarehouseAPI:
 
         doc = await get_or_raise(db, org_id, document_id)
         profile = await get_or_create_profile(db, org_id)
+        # The money the limit is written in, read only when there is a limit to
+        # compare with — the same laziness the scope description keeps.
+        threshold_currency = (
+            await resolve_document_currency(db, org_id, profile)
+            if profile.approval_threshold is not None
+            else None
+        )
         return document_sign_off(
             doc,
             profile,
             value=await weighed_value_async(db, doc),
             status=as_status,
+            threshold_currency=threshold_currency,
         )
 
     async def documents_sign_off_async(
@@ -797,12 +806,18 @@ class WarehouseAPI:
             )
         ).all()
         profile = await get_or_create_profile(db, org_id)
+        threshold_currency = (
+            await resolve_document_currency(db, org_id, profile)
+            if profile.approval_threshold is not None
+            else None
+        )
         return {
             doc.id: document_sign_off(
                 doc,
                 profile,
                 value=await weighed_value_async(db, doc),
                 status=as_status,
+                threshold_currency=threshold_currency,
             )
             for doc in documents
         }

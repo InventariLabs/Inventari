@@ -171,10 +171,12 @@
       "documentTypes": "documents de type {{types}}",
       "documentsAbove": "documents d’une valeur supérieure à {{amount}}",
       "documentsAboveOrUnpriced": "documents d’une valeur supérieure à {{amount}}, et documents sans valeur",
+      "documentsInAnotherCurrency": "documents dans une autre devise que {{currency}}",
       "purchaseOrdersAbove": "commandes d’un total net supérieur à {{amount}}",
       "purchaseOrdersAboveOrUnpriced": "commandes d’un total net supérieur à {{amount}}, et commandes pas entièrement chiffrées",
       "anythingAbove": "tout ce qui vaut plus de {{amount}}",
       "anythingAboveOrUnpriced": "tout ce qui vaut plus de {{amount}}, et tout ce qui n’a pas de valeur",
+      "anythingInAnotherCurrency": "tout dans une autre devise que {{currency}}",
       "foreignCurrency": "commandes dans une autre devise que {{currency}}"
     },
     "scopeOn": "Retient : {{scope}}",

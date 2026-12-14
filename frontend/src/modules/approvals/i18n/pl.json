@@ -180,10 +180,12 @@
       "documentTypes": "dokumenty typu: {{types}}",
       "documentsAbove": "dokumenty o wartości powyżej {{amount}}",
       "documentsAboveOrUnpriced": "dokumenty o wartości powyżej {{amount}} oraz dokumenty bez podanej wartości",
+      "documentsInAnotherCurrency": "dokumenty w walucie innej niż {{currency}}",
       "purchaseOrdersAbove": "zamówienia o wartości netto powyżej {{amount}}",
       "purchaseOrdersAboveOrUnpriced": "zamówienia o wartości netto powyżej {{amount}} oraz zamówienia nie w pełni wycenione",
       "anythingAbove": "wszystko o wartości powyżej {{amount}}",
       "anythingAboveOrUnpriced": "wszystko o wartości powyżej {{amount}} oraz bez podanej wartości",
+      "anythingInAnotherCurrency": "wszystko w walucie innej niż {{currency}}",
       "foreignCurrency": "zamówienia w walucie innej niż {{currency}}"
     },
     "scopeOn": "Zatrzymuje: {{scope}}",

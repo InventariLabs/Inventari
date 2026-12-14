@@ -53,16 +53,26 @@ async def describe_document_approval_scope(
         )
         settings.append('approval_required_for_types')
     if threshold is not None:
+        threshold_currency = await resolve_document_currency(db, org_id, profile)
         # An unpriced document cannot be shown to be under the limit, so the
         # gate holds it too — the sentence says so rather than surprise anyone.
         conditions.append(
             WorkflowScopeCondition(
                 kind='value_above',
                 amount=threshold,
-                currency=await resolve_document_currency(db, org_id, profile),
+                currency=threshold_currency,
                 unpriced_included=True,
             )
         )
+        # No exchange rates: a document priced in another currency cannot be
+        # compared with the threshold, so it is always held — the same rule
+        # the purchase-order settings state.
+        if threshold_currency is not None:
+            conditions.append(
+                WorkflowScopeCondition(
+                    kind='foreign_currency', currency=threshold_currency
+                )
+            )
         settings.append('approval_threshold')
     return WorkflowScope(
         holds='some', conditions=conditions, required_by_settings=settings

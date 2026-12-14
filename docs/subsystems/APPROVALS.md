@@ -104,9 +104,15 @@ a threshold that never worked.
 
 | Target | When the target needs approval |
 |---|---|
-| `document` | the document profile asks (`approval_required_for_types`, `approval_threshold`) — and when the profile names neither, an active `document` workflow asks for every document |
+| `document` | the document profile asks (`approval_required_for_types`, `approval_threshold`, foreign currency) — and when the profile names neither, an active `document` workflow asks for every document |
 | `equipment_checkout` | an active workflow exists; the module asks approvals to enforce it |
 | `purchase_order` | the purchase-order settings ask (`approval_required` for all, threshold, foreign currency) — the workflow then has to exist to carry it out |
+
+A document priced in a currency other than the limit's is held rather than
+weighed: the limit is written in one currency and nothing here converts, so
+the rule the purchase-order settings state applies to receipts, issues and
+write-offs alike. A row carrying no currency is read in the limit's own, the
+one its prices were written in.
 
 Each module keeps one place that answers this, and every caller asks it. For
 documents it is the approvals module's own gate,
