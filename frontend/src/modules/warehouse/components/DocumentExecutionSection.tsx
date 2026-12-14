@@ -180,7 +180,7 @@ function buildSummaryText(
   t: TranslateFn,
   document: WarehouseDocument,
   context: SummaryContext,
-): string {
+): string | null {
   const {
     isCorrection,
     isExecutionPhase,
@@ -198,7 +198,12 @@ function buildSummaryText(
     totalLines: document.lines.length,
   });
   if (isCorrection) {
-    if (printedGroups.length === 0) return lineCount;
+    // A correction has no done lines: its deltas are aimed at the document it
+    // corrects, and a minus is not less progress than a plus. The line list
+    // and the printout never show a line's status here, and neither does this
+    // sentence — a mixed unit leaves nothing true to count, so the card just
+    // keeps its line tile.
+    if (printedGroups.length === 0) return null;
     return t("detail.correctionSummary", {
       added: singleUnit
         ? formatQuantity(addedQty)
@@ -416,7 +421,9 @@ export function DocumentExecutionSection({
             )}
           </div>
           <div className="flex items-center gap-3">
-            <p className="text-sm text-on-secondary">{summaryText}</p>
+            {summaryText && (
+              <p className="text-sm text-on-secondary">{summaryText}</p>
+            )}
             {/* A bar needs one denominator that means something: several
                 units have none, and neither does a unit that adds up
                 different products. */}

@@ -414,7 +414,7 @@ describe("DocumentExecutionSection — a unit that mixes products has no figure"
   });
 
   it("drops a correction's added and removed totals when a unit mixes products", () => {
-    render(
+    const correction = render(
       <DocumentExecutionSection
         document={correction_(
           [
@@ -449,6 +449,83 @@ describe("DocumentExecutionSection — a unit that mixes products has no figure"
     expect(snapshot.queryByText("Added")).toBeNull();
     expect(snapshot.queryByText("Removed")).toBeNull();
     expect(screen.queryByText(/\+7/)).toBeNull();
+    // A correction has no done lines: a negative delta satisfies "done"
+    // backwards, so the card prints no line-status sentence at all.
+    expect(screen.queryByText(/Lines \d+\/\d+ done/)).toBeNull();
+
+    correction.unmount();
+
+    // A receipt still names its finished positions: there a line's status is
+    // the work somebody did.
+    render(
+      <DocumentExecutionSection
+        document={document_([
+          line({
+            id: "l1",
+            item_id: "item-jogurt",
+            name: "Jogurt",
+            expected_quantity: "3",
+            quantity: "3",
+            done_quantity: "3",
+            uom: pcs,
+          }),
+          line({
+            id: "l2",
+            item_id: "item-ser",
+            name: "Ser",
+            expected_quantity: "4",
+            quantity: "4",
+            done_quantity: "4",
+            uom: pcs,
+          }),
+        ])}
+        isCorrection={false}
+      />,
+    );
+    expect(screen.getByText("Lines 2/2 done")).toBeInTheDocument();
+  });
+
+  it("counts no done lines on a draft correction with negative deltas", () => {
+    // A correction of a completed receipt by −1 and −2 read "Lines 2/2 done"
+    // before anything was applied: a negative delta satisfies "done 0 >=
+    // expected". A correction has no done lines, so the card says nothing
+    // about them and keeps only its line tile.
+    render(
+      <DocumentExecutionSection
+        document={correction_(
+          [
+            line({
+              id: "l1",
+              item_id: "item-jogurt",
+              name: "Jogurt",
+              expected_quantity: "-1",
+              quantity: "-1",
+              done_quantity: "0",
+              uom: pcs,
+            }),
+            line({
+              id: "l2",
+              item_id: "item-ser",
+              name: "Ser",
+              expected_quantity: "-2",
+              quantity: "-2",
+              done_quantity: "0",
+              uom: pcs,
+            }),
+          ],
+          "IN",
+          "DRAFT",
+        )}
+        isCorrection
+      />,
+    );
+
+    expect(screen.queryByText(/Lines \d+\/\d+/)).toBeNull();
+    const snapshot = within(
+      screen.getByTestId("document-operational-snapshot"),
+    );
+    expect(snapshot.getByText("Line items")).toBeInTheDocument();
+    expect(snapshot.getByText("2")).toBeInTheDocument();
   });
 });
 

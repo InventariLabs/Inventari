@@ -145,9 +145,9 @@ says what the release does rather than what changed since them.
   address opens the sheet only for someone who may post it; a receipt whose
   products share one unit shows how many positions are finished instead of
   adding their quantities, on its summary, in the documents list and on the
-  document's own page, while one product's own lines keep their sum and a
-  completed receipt's stale summary closes instead of offering to complete it
-  again.
+  document's own page, while one product's own lines keep their sum, a
+  correction names no done lines (a minus is not progress), and a completed
+  receipt's stale summary closes instead of offering to complete it again.
 - Products: the add and remove buttons name the unit they move (*Add 1 kg*),
   adding one offers *Undo*, which corrects the quantity rather than counting
   it as used, and changing the unit of a typed quantity says what it became.
