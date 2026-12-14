@@ -96,6 +96,11 @@
     tbody tr:nth-child(odd) {
       background: #fff;
     }
+    /* A line is one row: keep its number, contents and status together when
+       the table crosses a page boundary. */
+    tbody tr {
+      break-inside: avoid;
+    }
     tbody td {
       padding: 4px 6px;
       font-size: 9pt;

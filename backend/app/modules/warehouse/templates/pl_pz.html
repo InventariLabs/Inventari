@@ -110,6 +110,9 @@
     }
     thead th.right { text-align: right; }
     tbody tr:nth-child(even) { background: #f9f9f9; }
+    /* A line is one row: keep its number, contents and status together when
+       the table crosses a page boundary. */
+    tbody tr { break-inside: avoid; }
     tbody td { padding: 4px 5px; vertical-align: top; }
     tbody td.right { text-align: right; }
     tfoot tr { background: #f0f0f0; }
