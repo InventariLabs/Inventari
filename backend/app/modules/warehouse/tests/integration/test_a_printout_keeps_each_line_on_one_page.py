@@ -3,7 +3,7 @@ page even when the table crosses a page boundary.
 """
 
 import re
-from datetime import date
+from datetime import date, timedelta
 from io import BytesIO
 
 import pytest
@@ -17,12 +17,13 @@ pytestmark = pytest.mark.integration
 
 @pytest.mark.parametrize('layout', ['standard', 'pl_pz'])
 def test_each_line_stays_on_one_page(layout: str, doc_draft_pz: Document) -> None:
+    expiry = date.today() + timedelta(days=30)
     profile = DocumentProfile(name='Plain')
     profile.print_template = layout
     first = doc_draft_pz.lines[0]
     first.name = 'Crate 1'
     first.batch_number = 'BATCH-1'
-    first.expiry_date = date(2026, 12, 31)
+    first.expiry_date = expiry
     while len(doc_draft_pz.lines) < 48:
         number = len(doc_draft_pz.lines) + 1
         doc_draft_pz.lines.append(
@@ -34,7 +35,7 @@ def test_each_line_stays_on_one_page(layout: str, doc_draft_pz: Document) -> Non
                 done_quantity=0,
                 line_number=number,
                 batch_number=f'BATCH-{number}',
-                expiry_date=date(2026, 12, 31),
+                expiry_date=expiry,
             )
         )
     pages = PdfReader(BytesIO(generate_pdf(doc_draft_pz, profile, 'pl'))).pages
