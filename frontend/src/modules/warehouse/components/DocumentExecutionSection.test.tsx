@@ -584,3 +584,17 @@ describe("DocumentExecutionSection — a correction reads the direction stock mo
     expect(snapshotValue("Removed")).toBe("2");
   });
 });
+
+describe("DocumentExecutionSection — a cancelled document", () => {
+  it("states its plan and no progress against it", () => {
+    render(
+      <DocumentExecutionSection
+        document={document_([line({ done_quantity: "5" })], "CANCELLED")}
+        isCorrection={false}
+      />,
+    );
+
+    expect(snapshotValue("Planned qty")).toBe("5");
+    expect(screen.queryByText(/Done 5/)).not.toBeInTheDocument();
+  });
+});

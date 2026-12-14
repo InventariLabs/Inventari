@@ -177,6 +177,30 @@ describe("DocumentHistoryPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("quotes what a correction and a write-off are worth", () => {
+    valueTracking = true;
+    answer([
+      doc({
+        id: "fix",
+        type: "CORRECTION",
+        total_gross: "-83.70",
+        currency: "PLN",
+        lines: [line("Packing tape 48mm", "-8")],
+      }),
+      doc({
+        id: "scrap",
+        type: "SCRAP",
+        total_gross: "12.40",
+        currency: "PLN",
+        lines: [line("Stretch film", "3")],
+      }),
+    ]);
+    renderWithProviders(<DocumentHistoryPage />);
+
+    expect(screen.getByText(/83\.70/)).toBeInTheDocument();
+    expect(screen.getByText(/12\.40/)).toBeInTheDocument();
+  });
+
   it("states a correction's stock change, not the delta on its original", () => {
     // Taking one off an issue put it back on the shelf.
     answer([

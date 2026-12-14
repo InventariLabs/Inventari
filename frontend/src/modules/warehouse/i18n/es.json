@@ -155,7 +155,8 @@
       "status": "Estado",
       "partner": "Socio",
       "createdAt": "Creado el",
-      "total": "Total"
+      "total": "Total",
+      "currency": "Moneda"
     },
     "deleteSuccess_one": "1 borrador eliminado",
     "deleteSuccess_other": "{{count}} borradores eliminados",
@@ -682,6 +683,8 @@
     "taxHandlingSimplex": "Tasa única para todo el documento",
     "taxHandlingPerLine": "Tasa de impuesto por línea",
     "defaultTaxRate": "Tasa de impuesto predeterminada (%)",
+    "defaultTaxRateEmpty": "Si se deja vacío, los documentos aplican el {{rate}} %.",
+    "organizationCurrency": "Moneda de la organización ({{currency}})",
     "requirePartnerTaxId": "Exigir ID fiscal del socio",
     "requireUnitPrice": "Exigir precio unitario en cada línea",
     "partnerRequirements": "Requisitos del socio",

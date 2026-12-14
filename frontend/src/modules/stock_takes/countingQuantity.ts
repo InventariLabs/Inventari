@@ -15,10 +15,11 @@
  * under the typist's finger.
  */
 
-import { formatDecimalQty, stepText, toAmount } from "@/utils/formatters";
+import { decimalForInput, stepText, toAmount } from "@/utils/formatters";
 
 /**
- * A quantity as the box should show it: "2.100" off the wire reads "2.1".
+ * A quantity as the box should show it: "2.100" off the wire reads "2.1", and
+ * "2,1" to a reader who writes a decimal comma.
  *
  * Every route into the box goes through here — seeding from the stock take,
  * putting a refused count back, and the step buttons — because a box that
@@ -26,7 +27,7 @@ import { formatDecimalQty, stepText, toAmount } from "@/utils/formatters";
  * next is three different rules wearing one field.
  */
 export function countedText(value: string | number | null | undefined): string {
-  return value == null ? "" : formatDecimalQty(value, 3);
+  return decimalForInput(value, 3);
 }
 
 /** A count as typed: digits, with at most one decimal separator. */

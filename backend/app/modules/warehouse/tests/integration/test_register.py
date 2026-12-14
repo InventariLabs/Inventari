@@ -1083,6 +1083,41 @@ class TestDocumentRegisterCsv:
         }
         assert set(reader.fieldnames or []) == expected_headers
 
+    def test_the_export_speaks_the_readers_language(
+        self,
+        client: TestClient,
+        db_session: Session,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        doc_partner: Partner,
+    ) -> None:
+        """Column names, type and status read as the screen's, amounts parse."""
+        doc = _create_and_complete_in(
+            client,
+            doc_auth_headers,
+            doc_target_location.id,
+            doc_template.id,
+            doc_partner.id,
+        )
+        stored = db_session.get(Document, uuid.UUID(doc['id']))
+        assert stored is not None
+        stored.total_net = Decimal('-83.70')
+        stored.currency = 'PLN'
+        db_session.commit()
+
+        today = date.today()
+        resp = client.get(
+            _csv_url(today, today),
+            headers={**doc_auth_headers, 'Accept-Language': 'pl'},
+        )
+        assert resp.status_code == 200, resp.text
+
+        (row,) = csv.DictReader(io.StringIO(resp.text))
+        assert row['Typ'] == 'Przyjęcie (PZ)'
+        assert row['Status'] == 'Zakończone'
+        assert row['Netto'] == '-83,70'
+
     def test_register_csv_contains_document(
         self,
         client: TestClient,
@@ -1237,8 +1272,8 @@ class TestDocumentRegisterCsv:
         assert rows[undated['number']]['Partner'] == doc_partner.name
         for shown in page:
             row = rows[shown['number']]
-            assert row['Type'] == shown['type']
-            assert row['Status'] == shown['status']
+            assert (row['Type'], shown['type']) == ('Receipt', 'IN')
+            assert (row['Status'], shown['status']) == ('Completed', 'COMPLETED')
             assert row['Date'] == shown['date'] == str(today)
             assert row['Target Location'] == shown['target_location_name']
             assert row['Source Location'] == ''

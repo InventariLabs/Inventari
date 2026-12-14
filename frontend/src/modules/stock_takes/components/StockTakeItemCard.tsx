@@ -47,6 +47,21 @@ function showsGeneralNote(
   return !discrepancy || note !== "" || !!line?.notes;
 }
 
+/** What the general note box is called. Beside a difference it stands over
+ * the reason's own note, so it shows which of the two it is. */
+function noteNames(
+  t: (key: string, options?: Record<string, unknown>) => string,
+  discrepancy: "missing" | "surplus" | null,
+  name: string,
+) {
+  return discrepancy
+    ? {
+        label: t("item.lineNote"),
+        "aria-label": t("item.lineNoteFor", { name }),
+      }
+    : { "aria-label": t("item.noteFor", { name }) };
+}
+
 function malformedCountProps(
   counted: string,
   id: string,
@@ -343,7 +358,7 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
             value={note}
             onChange={(e) => onNoteChange(itemId, e.target.value)}
             placeholder={t("item.notePlaceholder")}
-            aria-label={t("item.noteFor", { name: productName })}
+            {...noteNames(t, discrepancy, productName)}
           />
         </div>
       )}

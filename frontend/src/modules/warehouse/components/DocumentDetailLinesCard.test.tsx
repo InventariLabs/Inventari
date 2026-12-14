@@ -1086,3 +1086,22 @@ describe("DocumentDetailLinesCard — an adjustment's lines", () => {
     ).toHaveLength(2);
   });
 });
+
+describe("DocumentDetailLinesCard — a cancelled document", () => {
+  it("calls none of its lines done", () => {
+    renderCard(
+      [
+        line({
+          quantity: "7",
+          expected_quantity: "7",
+          done_quantity: "7",
+          line_status: "DONE",
+        }),
+      ],
+      { status: "CANCELLED" },
+    );
+
+    expect(screen.queryByText("Done")).not.toBeInTheDocument();
+    expect(screen.queryByText("Status")).not.toBeInTheDocument();
+  });
+});

@@ -387,6 +387,8 @@ export function DocumentExecutionSection({
             : []),
         ];
 
+  // A cancelled document has a plan and no progress against it.
+  const isCancelled = document.status === "CANCELLED";
   const summaryText = buildSummaryText(t, document, {
     isCorrection,
     isExecutionPhase,
@@ -421,13 +423,14 @@ export function DocumentExecutionSection({
             )}
           </div>
           <div className="flex items-center gap-3">
-            {summaryText && (
+            {!isCancelled && summaryText && (
               <p className="text-sm text-on-secondary">{summaryText}</p>
             )}
             {/* A bar needs one denominator that means something: several
-                units have none, and neither does a unit that adds up
-                different products. */}
+                units have none, a cancelled document has no progress, and
+                neither does a unit that adds up different products. */}
             {!isCorrection &&
+              !isCancelled &&
               singleUnit &&
               plannedQuantity > 0 &&
               !mixedUnit && (

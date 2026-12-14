@@ -17508,6 +17508,8 @@ export interface components {
             tracking_url_templates?: {
                 [key: string]: string;
             } | null;
+            /** Country Tax Rate */
+            country_tax_rate?: string | null;
             /**
              * Created At
              * Format: date-time

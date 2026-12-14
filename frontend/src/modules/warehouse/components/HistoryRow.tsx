@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { DocumentStatusBadge } from "@/modules/warehouse/components/DocumentStatusBadge";
 import { describeHistoryEntry } from "@/modules/warehouse/historyEntry";
 import {
-  showsDocumentValue,
+  listsDocumentValue,
   type WarehouseDocumentRow,
 } from "@/modules/warehouse/types";
 import { cn } from "@/lib/utils";
@@ -53,7 +53,7 @@ export function HistoryRow({
   const lang = i18n.language?.substring(0, 2) ?? "en";
   const { sentence, detail } = describeHistoryEntry(doc, t);
   // Only a document whose lines carry a price has an amount to quote.
-  const quotesAmount = showsDocumentValue(doc.type, tracksValue);
+  const quotesAmount = listsDocumentValue(doc.type, tracksValue);
   const completed = doc.status === "COMPLETED";
   // The moment it was done, or for work not done yet the moment it was typed.
   const when = formatDateTime(

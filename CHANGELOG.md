@@ -73,6 +73,24 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Warehouse documents: a number typed in lower case on the scan page finds its
+  document. Both CSV exports of documents read in your language, with type and
+  status in words and a decimal comma where you write one; the export of
+  selected documents also names the currency and prints the time in your zone.
+  A script that reads either file gets words where it got codes.
+  Lists show what a correction or a write-off was worth. A cancelled document
+  no longer calls its lines done, on screen or in print, and a printed receipt
+  keeps its signature fields on a page with its last lines.
+- Undoing a receipt, or raising an issue by correction, leaves no empty record
+  on the products list or in a stock take: a record it empties goes to
+  Consumed, as one used up by hand does.
+- The receiving screen offers "the rest did not come" only when something was
+  awaited. A stock take's counting box opens with your decimal mark, and a
+  line with a difference says which of its two notes is the line's own.
+- Settings: left empty, the default VAT rate and currency now say what
+  documents get. The warehouse profile API adds `country_tax_rate`.
+- The audit log shows a status change as one "from → to" line, names a stock
+  take's statuses in your language and calls a draft by its kind.
 - Recipes and meal plans: an ingredient's own price reads and reopens per
   kilogram or litre instead of per gram, and its confirm control is a button;
   the cost lines add up to the total; product suggestions fit a phone; a recipe

@@ -361,6 +361,10 @@ async def execute_correction(
                 new_quantity=new_qty,
                 history=history_base,
                 source_document_id=doc.id,
+                # Undoing a receipt, or restating an issue upwards, uses the
+                # record up like any other door. A transfer only moves it.
+                file_when_emptied=effective_delta < 0
+                and not dt.is_transfer(original.type),
             )
         ]
 

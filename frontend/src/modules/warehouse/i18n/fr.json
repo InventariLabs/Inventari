@@ -155,7 +155,8 @@
       "status": "Statut",
       "partner": "Partenaire",
       "createdAt": "Créé le",
-      "total": "Total"
+      "total": "Total",
+      "currency": "Devise"
     },
     "deleteSuccess_one": "1 brouillon supprimé",
     "deleteSuccess_other": "{{count}} brouillons supprimés",
@@ -682,6 +683,8 @@
     "taxHandlingSimplex": "Taux unique pour tout le document",
     "taxHandlingPerLine": "Taux de taxe par ligne",
     "defaultTaxRate": "Taux de taxe par défaut (%)",
+    "defaultTaxRateEmpty": "Si le champ est vide, les documents appliquent {{rate}} %.",
+    "organizationCurrency": "Devise de l’organisation ({{currency}})",
     "requirePartnerTaxId": "Exiger l'ID fiscal du partenaire",
     "requireUnitPrice": "Exiger un prix unitaire sur chaque ligne",
     "partnerRequirements": "Exigences partenaires",

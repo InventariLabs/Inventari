@@ -210,6 +210,19 @@ export function showsDocumentValue(
   return tracksValue && VALUE_CARRYING_TYPES.has(type);
 }
 
+/**
+ * Whether a list of documents quotes what this one is worth. Wider than the
+ * form's question: a correction and a write-off ask for no price, yet once
+ * posted they carry the money they moved.
+ */
+export function listsDocumentValue(
+  type: string,
+  tracksValue: boolean,
+): boolean {
+  if (type === "CORRECTION" || type === "SCRAP") return tracksValue;
+  return showsDocumentValue(type, tracksValue);
+}
+
 export type DocumentSummary = components["schemas"]["DocumentSummary"];
 
 export type CorrectionCreate = components["schemas"]["CorrectionCreate"];

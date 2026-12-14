@@ -60,6 +60,17 @@ export function getDocumentLineStatus(
   return "PENDING";
 }
 
+/**
+ * Whether a line is said to be pending, partial or done. A correction states
+ * differences, and a cancelled document did none of its work.
+ */
+export function documentShowsLineStatus(document: {
+  type: string;
+  status: string;
+}): boolean {
+  return document.type !== "CORRECTION" && document.status !== "CANCELLED";
+}
+
 export function getDocumentLineStatusVariant(status: DocumentLineStatus) {
   switch (status) {
     case "DONE":
@@ -85,6 +96,8 @@ export function documentHasExecution(document: {
   lines: LineQuantities[];
 }): boolean {
   if (document.status === "COMPLETED") return true;
+  // What was counted before the document was cancelled never happened.
+  if (document.status === "CANCELLED") return false;
   return document.lines.some(
     (line) => printedQuantities(line, document.status).done > 0,
   );

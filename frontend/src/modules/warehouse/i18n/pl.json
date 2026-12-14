@@ -157,7 +157,8 @@
       "status": "Status",
       "partner": "Kontrahent",
       "createdAt": "Utworzono",
-      "total": "Suma"
+      "total": "Suma",
+      "currency": "Waluta"
     },
     "deleteSuccess_one": "Usunięto 1 szkic",
     "deleteSuccess_few": "Usunięto {{count}} szkice",
@@ -758,6 +759,8 @@
     "taxHandlingSimplex": "Jedna stawka dla całego dokumentu",
     "taxHandlingPerLine": "Stawka VAT na każdej pozycji",
     "defaultTaxRate": "Domyślna stawka VAT (%)",
+    "defaultTaxRateEmpty": "Przy pustym polu dokumenty dostają {{rate}}%.",
+    "organizationCurrency": "Waluta organizacji ({{currency}})",
     "requirePartnerTaxId": "Wymagaj NIP partnera",
     "requireUnitPrice": "Wymagaj ceny jednostkowej na każdej pozycji",
     "partnerRequirements": "Wymagania dla partnerów",

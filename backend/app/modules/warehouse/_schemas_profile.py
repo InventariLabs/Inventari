@@ -134,6 +134,9 @@ class DocumentProfileSchema(BaseModel):
     approval_required_for_types: list[str] | None
     pick_order_strategy: str | None = None
     tracking_url_templates: dict[str, str] | None = None
+    # The rate documents apply while ``default_tax_rate`` is empty: the
+    # standard rate of the organization's country, when one is known.
+    country_tax_rate: Decimal | None = None
     created_at: datetime
     updated_at: datetime
 

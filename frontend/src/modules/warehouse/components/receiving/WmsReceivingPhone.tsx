@@ -514,6 +514,12 @@ export default function WmsReceivingPhone({
     (ln) => ln.status !== "pending" && Number(ln.held_quantity) > 0,
   );
   const done = lines.length - open.length;
+  // "The rest did not come" is said of goods somebody was waiting for. A
+  // line with no order behind it, carrying only a count the sheet typed,
+  // was never owed: its stepper goes to zero instead.
+  const somethingAwaited = open.some(
+    (ln) => ln.from_order || !ln.expected_is_count,
+  );
   const percent = lines.length ? Math.round((done / lines.length) * 100) : 0;
   const quantity = line ? (counts[line.id] ?? startingCount(line)) : 0;
   const isLast = open.length === 1;
@@ -703,15 +709,17 @@ export default function WmsReceivingPhone({
                 onTargetChange={(ln, target) => void onTargetChange(ln, target)}
               />
             </Card>
-            <Button
-              variant="outline"
-              size="lg"
-              className="w-full"
-              disabled={isLoading}
-              onClick={() => setAskRest(true)}
-            >
-              {t("receiving.phone.rest")}
-            </Button>
+            {somethingAwaited && (
+              <Button
+                variant="outline"
+                size="lg"
+                className="w-full"
+                disabled={isLoading}
+                onClick={() => setAskRest(true)}
+              >
+                {t("receiving.phone.rest")}
+              </Button>
+            )}
           </>
         ) : (
           <p className="text-sm text-on-secondary">

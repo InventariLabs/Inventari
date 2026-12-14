@@ -286,6 +286,20 @@ describe("DocumentListItem content", () => {
     expect(screen.queryByText(/1,234\.50/)).not.toBeInTheDocument();
   });
 
+  it.each(["CORRECTION", "SCRAP"] as const)(
+    "quotes what a posted %s is worth, though its form asks no price",
+    (type) => {
+      render(
+        <DocumentListItem
+          doc={buildDocument({ type, total_gross: "-83.70", currency: "PLN" })}
+          {...baseProps}
+        />,
+      );
+
+      expect(screen.getByText(/83\.70/)).toBeInTheDocument();
+    },
+  );
+
   it("quotes no amount while the profile does not track value", () => {
     valueTracking = false;
 
