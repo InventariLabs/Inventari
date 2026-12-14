@@ -91,6 +91,9 @@ says what the release does rather than what changed since them.
   documents get. The warehouse profile API adds `country_tax_rate`.
 - The audit log shows a status change as one "from → to" line, names a stock
   take's statuses in your language and calls a draft by its kind.
+- Scanning: the place a scan will file into stays in sight while the camera is
+  off or has failed, with the control that clears it, so a location set from
+  its label is not active yet invisible outside the toast and the add form.
 - Recipes and meal plans: an ingredient's own price reads and reopens per
   kilogram or litre instead of per gram, and its confirm control is a button;
   the cost lines add up to the total; product suggestions fit a phone; a recipe

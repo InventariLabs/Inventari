@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/Input";
 import { DynamicIcon } from "@/components/ui/DynamicIcon";
 import { ScannerReadyHint } from "@/components/ui/ScannerReadyHint";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { cn } from "@/lib/utils";
 import { useTorchAvailable } from "@/module-sdk";
 import { useScannerInput } from "@/hooks/useScannerInput";
 import type { StorageContext } from "@/store/scanStore";
@@ -46,6 +47,72 @@ export interface LookupFailure {
   onSearch?: () => void;
   /** Adding the product for a code nothing recognized, when the reader may. */
   onAdd?: () => void;
+}
+
+/**
+ * The place a scan files into. The two full-screen panels that replace the
+ * viewfinder cover the HUD, so the badge is drawn inside them as well: a
+ * toast disappears, and the reader needs the place in sight while typing a
+ * code by hand.
+ */
+function StorageContextBadge({
+  context,
+  onClear,
+  onPanel = false,
+}: {
+  context: StorageContext;
+  onClear: () => void;
+  /** On a light panel, where the video's translucent black would not read. */
+  onPanel?: boolean;
+}) {
+  const { t: tScan } = useTranslation(["scan", "common"]);
+  return (
+    <div
+      data-testid="scan-storage-context"
+      className={cn(
+        "max-w-full border rounded-full px-4 py-2 flex items-center gap-3 text-left",
+        onPanel
+          ? "bg-surface-card border-border shadow-sm"
+          : "bg-black/40 backdrop-blur-xl border-white/10 animate-in slide-in-from-top-4 duration-500 pointer-events-auto",
+      )}
+    >
+      <div className="w-8 h-8 bg-accent-500 rounded-full flex items-center justify-center text-white shadow-lg shadow-accent-500/20">
+        <DynamicIcon name={context.icon} size={18} strokeWidth={2.5} />
+      </div>
+      <div className="min-w-0 pr-2">
+        <p
+          className={cn(
+            "text-[10px] font-medium uppercase tracking-widest leading-none mb-0.5",
+            onPanel ? "text-on-muted" : "text-accent-400",
+          )}
+        >
+          {tScan("storageContextTitle")}
+        </p>
+        <p
+          className={cn(
+            "font-medium text-xs truncate max-w-[120px]",
+            onPanel ? "text-on" : "text-white",
+          )}
+        >
+          {context.name}
+        </p>
+      </div>
+      <Button
+        variant="ghost"
+        size="iconSm"
+        onClick={onClear}
+        aria-label={tScan("clearStorageContext")}
+        className={cn(
+          "rounded-full",
+          onPanel
+            ? "text-on-muted hover:bg-surface-raised hover:text-on"
+            : "hover:bg-surface-card/10 text-white/40 hover:text-white",
+        )}
+      >
+        <X size={14} />
+      </Button>
+    </div>
+  );
 }
 
 /**
@@ -229,34 +296,13 @@ export default function ScanCameraView({
           </Button>
         </div>
 
-        {/* Storage Context Bubble */}
-        {storageContext && (
-          <div className="bg-black/40 backdrop-blur-xl border border-white/10 rounded-full px-4 py-2 flex items-center gap-3 animate-in slide-in-from-top-4 duration-500 pointer-events-auto">
-            <div className="w-8 h-8 bg-accent-500 rounded-full flex items-center justify-center text-white shadow-lg shadow-accent-500/20">
-              <DynamicIcon
-                name={storageContext.icon}
-                size={18}
-                strokeWidth={2.5}
-              />
-            </div>
-            <div className="min-w-0 pr-2">
-              <p className="text-[10px] font-medium text-accent-400 uppercase tracking-widest leading-none mb-0.5">
-                {tScan("storageContextTitle")}
-              </p>
-              <p className="text-white font-medium text-xs truncate max-w-[120px]">
-                {storageContext.name}
-              </p>
-            </div>
-            <Button
-              variant="ghost"
-              size="iconSm"
-              onClick={onClearStorageContext}
-              aria-label={tScan("clearStorageContext")}
-              className="hover:bg-surface-card/10 rounded-full text-white/40 hover:text-white"
-            >
-              <X size={14} />
-            </Button>
-          </div>
+        {/* Storage Context Bubble. Only while the viewfinder is the surface:
+            a panel below covers it whole, and carries the badge itself. */}
+        {storageContext && isCameraActive && !scannerError && (
+          <StorageContextBadge
+            context={storageContext}
+            onClear={onClearStorageContext}
+          />
         )}
 
         {hasTorch && (
@@ -284,7 +330,19 @@ export default function ScanCameraView({
 
       {/* Desktop Mode / Camera Not Active Overlay */}
       {!isCameraActive && !scannerError && (
-        <div className="absolute inset-0 z-50 bg-surface flex flex-col items-center overflow-y-auto [justify-content:safe_center] p-10 text-center animate-in fade-in">
+        <div
+          data-testid="scan-camera-off"
+          className="absolute inset-0 z-50 bg-surface flex flex-col items-center overflow-y-auto [justify-content:safe_center] p-10 text-center animate-in fade-in"
+        >
+          {storageContext && (
+            <div className="mb-10">
+              <StorageContextBadge
+                context={storageContext}
+                onClear={onClearStorageContext}
+                onPanel
+              />
+            </div>
+          )}
           <div className="w-32 h-32 bg-surface-card text-primary-600 rounded-2xl flex items-center justify-center mb-10 shadow-md ring-1 ring-gray-100">
             <Camera size={64} strokeWidth={1.2} />
           </div>
@@ -308,7 +366,19 @@ export default function ScanCameraView({
 
       {/* Error Overlay */}
       {scannerError && (
-        <div className="absolute inset-0 z-50 bg-surface-card/95 backdrop-blur-xl flex flex-col items-center overflow-y-auto [justify-content:safe_center] p-10 text-center animate-in fade-in">
+        <div
+          data-testid="scan-camera-error"
+          className="absolute inset-0 z-50 bg-surface-card/95 backdrop-blur-xl flex flex-col items-center overflow-y-auto [justify-content:safe_center] p-10 text-center animate-in fade-in"
+        >
+          {storageContext && (
+            <div className="mb-10">
+              <StorageContextBadge
+                context={storageContext}
+                onClear={onClearStorageContext}
+                onPanel
+              />
+            </div>
+          )}
           <div className="w-20 h-20 bg-red-50 text-red-500 rounded-xl flex items-center justify-center mb-6 shadow-sm">
             <X size={40} />
           </div>
