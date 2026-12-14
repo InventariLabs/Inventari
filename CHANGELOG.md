@@ -73,6 +73,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Adding a product in a warehouse workspace opens the quantity field empty and
+  saves it as 0; a home workspace still starts at 1. On a phone, the action bar
+  of the issue and move goods screens no longer hides form fields or the
+  add-partner button: scrolling a field or a button into view clears the bar.
+  The receive and issue screens name a partner by its role (supplier, customer)
+  where the role is known and by one word otherwise, in all six languages.
 - Rentals: a booking's units keep one order on every read, so the units shown
   at hand-out and on return stay in the same order and do not swap places
   between two reads.

@@ -23,10 +23,18 @@ describe("AppShell — the shell root pads scrolls past the fixed bars", () => {
     expect(desktopBlock).toMatch(/scroll-padding-top\s*:[^;]*6\.25rem/);
   });
 
-  it("clears the fixed phone module navigation at the bottom", () => {
+  it("clears the fixed phone module navigation and a pinned action bar at the bottom", () => {
     expect(shellBlock).toMatch(
       /scroll-padding-bottom\s*:[^;]*var\(--mobile-nav-height\)[^;]*env\(safe-area-inset-bottom/,
     );
-    expect(desktopBlock).toMatch(/scroll-padding-bottom\s*:\s*0\b/);
+    expect(shellBlock).toMatch(
+      /scroll-padding-bottom\s*:[^;]*var\(--sticky-action-clearance/,
+    );
+  });
+
+  it("clears a pinned action bar on a wide screen too, and nothing when there is none", () => {
+    expect(desktopBlock).toMatch(
+      /scroll-padding-bottom\s*:[^;]*var\(--sticky-action-clearance,\s*0px\)/,
+    );
   });
 });

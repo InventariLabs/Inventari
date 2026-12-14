@@ -1050,7 +1050,7 @@
       "documents": "Nur Kommissionierliste: die Lieferungen auf dem Blatt — Nummer und ihr Code128 (code128_img, code128_width_mm, code128_height_mm)",
       "is_adjustment": "Wahr für den Beleg, mit dem die Differenzen einer Inventur gebucht werden",
       "is_correction": "Wahr, wenn der Beleg eine Korrektur ist",
-      "is_external": "Wahr für Belege mit Geschäftspartner (IN, PZ, OUT, WZ)",
+      "is_external": "Wahr für Belege mit Partner (IN, PZ, OUT, WZ)",
       "is_external_in": "Wahr für Wareneingänge (IN, PZ)",
       "is_external_out": "Wahr für Warenausgänge (OUT, WZ)",
       "is_internal": "Wahr für interne Belege (PW, RW, INT, MM)",
@@ -1066,10 +1066,10 @@
       },
       "packages": "Nur Packliste: die gedruckten Packstücke, je eines pro Blatt — number, count, code, code128_img, weight_kg und lines",
       "partner": {
-        "name": "Name des Geschäftspartners (Lieferant/Kunde)",
-        "code": "Code des Geschäftspartners",
-        "tax_id": "Steuernummer des Geschäftspartners (USt-IdNr.)",
-        "address": "Adresse des Geschäftspartners, Ländername übersetzt"
+        "name": "Name des Partners (Lieferant/Kunde)",
+        "code": "Code des Partners",
+        "tax_id": "Steuernummer des Partners (USt-IdNr.)",
+        "address": "Adresse des Partners, Ländername übersetzt"
       },
       "pick_lines": "Nur Kommissionierliste: die Positionen in Laufreihenfolge — shelf_code, shelf_name, quantity, unit, name, sku, lot und document_number",
       "print_dates": "Druckenswerte Datumsangaben als [{label, value}] — eine, die die vorige wiederholt, entfällt",

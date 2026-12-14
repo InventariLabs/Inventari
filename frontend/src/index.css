@@ -432,21 +432,24 @@
    scrolls into view (a focus with the keyboard open, in a low window) would
    land beneath them. On a phone the module navigation is fixed to the bottom
    too: a control scrolled just into view would otherwise sit under it and a
-   tap would reach the bar instead. The tabs show from `md:`, as in
-   ModuleShell. The shell marks the root while it is mounted: screens outside
-   it (the first-day setup, the sign-in form) have no fixed bar to clear, and
-   a row tapped near the top must not be dragged under a band that is not
-   there. */
+   tap would reach the bar instead. A screen with a pinned action footer
+   publishes that footer's height and gap as `--sticky-action-clearance`, so
+   scrolling a field or a button into view clears the action bar as well. The
+   tabs show from `md:`, as in ModuleShell. The shell marks the root while it
+   is mounted: screens outside it (the first-day setup, the sign-in form) have
+   no fixed bar to clear, and a row tapped near the top must not be dragged
+   under a band that is not there. */
 html.app-shell {
   scroll-padding-top: calc(3.5rem + var(--app-notice-height, 0px));
   scroll-padding-bottom: calc(
-    var(--mobile-nav-height) + env(safe-area-inset-bottom, 0px)
+    var(--mobile-nav-height) + env(safe-area-inset-bottom, 0px) +
+      var(--sticky-action-clearance, 0px)
   );
 }
 @media (min-width: 768px) {
   html.app-shell {
     scroll-padding-top: calc(6.25rem + var(--app-notice-height, 0px));
-    scroll-padding-bottom: 0;
+    scroll-padding-bottom: var(--sticky-action-clearance, 0px);
   }
 }
 

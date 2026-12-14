@@ -170,6 +170,12 @@ export function computeFieldDefinitions({
       fieldDef.visible = false;
     }
 
+    if (key === "quantity" && profileContext === "equipment") {
+      // A warehouse catalogues goods before they arrive: an empty amount is
+      // zero stock, not a missing answer.
+      fieldDef.required = false;
+    }
+
     if (key === "weight") {
       // A continuous unit means the quantity already carries the weight or
       // volume, so there is nothing left for a separate weight field to hold.

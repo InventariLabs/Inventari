@@ -5,14 +5,14 @@
     "description": "Aparatem telefonu przyjmuj, wydawaj, przenoś i licz towar"
   },
   "subtitle": "Przyjęcia, wydania, przesunięcia i rejestr",
-  "searchPlaceholder": "Numer, referencja, kontrahent…",
+  "searchPlaceholder": "Numer, referencja, partner…",
   "filters": {
     "discrepancyCode": "Kod różnicy",
     "allDiscrepancyCodes": "Wszystkie kody różnic",
     "type": "Typ",
     "status": "Status",
     "title": "Filtry",
-    "partnerFilter": "Dokumenty kontrahenta {{name}}",
+    "partnerFilter": "Dokumenty partnera {{name}}",
     "dateFrom": "Od",
     "dateTo": "Do"
   },
@@ -112,7 +112,7 @@
     "editTitle": "Edytuj dokument",
     "guardName": "Formularz dokumentu",
     "discardTitle": "Odrzucić ten dokument?",
-    "discardMessage": "Wprowadzony kontrahent, miejsca i pozycje zostaną utracone. Tej operacji nie można cofnąć.",
+    "discardMessage": "Wprowadzony partner, miejsca i pozycje zostaną utracone. Tej operacji nie można cofnąć.",
     "discardConfirm": "Odrzuć",
     "discardCancel": "Wróć do edycji",
     "documentSectionEyebrow": "Ustawienia dokumentu",
@@ -123,8 +123,8 @@
     "selectPartnerRequired": "Wybierz partnera",
     "searchPartner": "Szukaj partnera…",
     "noPartnersFound": "Nie znaleziono partnerów",
-    "noSuppliersFound": "Nie znaleziono dostawców — to pole pokazuje tylko kontrahentów, którzy mogą dostarczać towar.",
-    "noCustomersFound": "Nie znaleziono odbiorców — to pole pokazuje tylko kontrahentów, do których można wysyłać.",
+    "noSuppliersFound": "Nie znaleziono dostawców — to pole pokazuje tylko partnerów, którzy mogą dostarczać towar.",
+    "noCustomersFound": "Nie znaleziono klientów — to pole pokazuje tylko partnerów, do których można wysyłać.",
     "searchLocation": "Szukaj miejsca…",
     "productSearchFailed": "Wyszukiwanie produktów nie powiodło się",
     "noLocationsFound": "Nie znaleziono miejsca",
@@ -132,7 +132,7 @@
     "noOfferableLocations": "Nie ma tu żadnego miejsca, które może przechowywać towar — dodaj je najpierw.",
     "openModuleDataSettings": "Otwórz ustawienia",
     "createNewPartner": "Utwórz nowego partnera",
-    "enablePartnersNotice": "Włącz moduł Partnerzy, aby przypisać dostawcę lub odbiorcę.",
+    "enablePartnersNotice": "Włącz moduł Partnerzy, aby przypisać dostawcę lub klienta.",
     "enablePartnersLink": "Włącz Partnerów",
     "selectSource": "Wybierz miejsce źródłowe",
     "selectTarget": "Wybierz miejsce docelowe",
@@ -155,7 +155,7 @@
       "number": "Numer",
       "type": "Typ",
       "status": "Status",
-      "partner": "Kontrahent",
+      "partner": "Partner",
       "createdAt": "Utworzono",
       "total": "Suma",
       "currency": "Waluta"
@@ -383,7 +383,7 @@
   },
   "empty": {
     "noResultsTitle": "Brak dokumentów dla tego filtra",
-    "noResultsSubtitle": "Spróbuj innego numeru, kontrahenta albo zakresu dat, lub wyczyść filtry, żeby zobaczyć wszystkie.",
+    "noResultsSubtitle": "Spróbuj innego numeru, partnera albo zakresu dat, lub wyczyść filtry, żeby zobaczyć wszystkie.",
     "clearFilters": "Wyczyść filtry"
   },
   "gettingStarted": {
@@ -935,8 +935,8 @@
     "all": "Wszystkie",
     "groupBy": "Grupuj wg",
     "groupBy_type": "Typ",
-    "groupBy_partner": "Kontrahent",
-    "noPartnerGroup": "Bez kontrahenta",
+    "groupBy_partner": "Partner",
+    "noPartnerGroup": "Bez partnera",
     "noLocationGroup": "Bez miejsca",
     "groupBy_location": "Miejsce",
     "groupBy_month": "Miesiąc",
@@ -961,7 +961,7 @@
     "exportFailed": "Nie udało się wyeksportować rejestru",
     "emptyGoToDocuments": "Przejdź do dokumentów",
     "colDocument": "Dokument",
-    "colPartner": "Kontrahent lub miejsce",
+    "colPartner": "Partner lub miejsce",
     "colDate": "Data",
     "colTracking": "Śledzenie",
     "includesScrap": "Dokumenty złomowania w tych sumach: {{total}}, każdy po koszcie odpisu.",
@@ -1142,7 +1142,7 @@
       "documents": "Tylko lista kompletacji: wydania na arkuszu — numer i jego kod Code128 (code128_img, code128_width_mm, code128_height_mm)",
       "is_adjustment": "Prawda dla dokumentu, którym księguje się różnice z inwentaryzacji",
       "is_correction": "Prawda, gdy dokument jest korektą",
-      "is_external": "Prawda dla dokumentów z kontrahentem (IN, PZ, OUT, WZ)",
+      "is_external": "Prawda dla dokumentów z partnerem (IN, PZ, OUT, WZ)",
       "is_external_in": "Prawda dla przyjęć (IN, PZ)",
       "is_external_out": "Prawda dla wydań (OUT, WZ)",
       "is_internal": "Prawda dla dokumentów wewnętrznych (PW, RW, INT, MM)",
@@ -1158,10 +1158,10 @@
       },
       "packages": "Tylko list pakowy: drukowane paczki, po jednej na arkusz — number, count, code, code128_img, weight_kg i lines",
       "partner": {
-        "name": "Nazwa kontrahenta (dostawcy lub odbiorcy)",
-        "code": "Kod kontrahenta",
-        "tax_id": "NIP kontrahenta (numer VAT/NIP)",
-        "address": "Adres kontrahenta, nazwa kraju w języku wydruku"
+        "name": "Nazwa partnera (dostawcy lub klienta)",
+        "code": "Kod partnera",
+        "tax_id": "NIP partnera (numer VAT/NIP)",
+        "address": "Adres partnera, nazwa kraju w języku wydruku"
       },
       "pick_lines": "Tylko lista kompletacji: pozycje w kolejności obchodu — shelf_code, shelf_name, quantity, unit, name, sku, lot i document_number",
       "print_dates": "Daty warte wydruku, jako [{label, value}] — data powtarzająca poprzednią jest pomijana",
@@ -2019,7 +2019,7 @@
   "history": {
     "title": "Historia",
     "subtitle": "Wszystko, co ruszyło towar na dokumencie. Każdy wpis ma swój dokument do wydruku i dla księgowości. Ilość zmieniona na produkcie jest w Ruchach magazynowych.",
-    "searchPlaceholder": "Produkt, kontrahent albo numer dokumentu",
+    "searchPlaceholder": "Produkt, partner albo numer dokumentu",
     "filterLabel": "Pokaż",
     "chips": {
       "all": "Wszystko",
@@ -2468,7 +2468,7 @@
       "noCustomer": "Wybierz klienta.",
       "postFailed": "Nie udało się przyjąć dostawy.",
       "needsExpiry": "Brakuje daty „ważne do”: {{products}}. Wpisz ją przy pozycji.",
-      "openPartner": "Otwórz kontrahenta",
+      "openPartner": "Otwórz partnera",
       "saveFailed": "Nie udało się zapisać szkicu.",
       "previewFailed": "Nie udało się ustalić, gdzie trafią pozycje. Plan powstanie z reguł przy przyjęciu.",
       "startFailed": "Nie udało się rozpocząć przyjęcia. Przyjęcie czeka jako szkic."
