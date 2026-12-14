@@ -20,7 +20,7 @@ interface DocumentPartnerTaxIdWarningProps {
  * has none. Warehouse documents still confirm and complete: this says the
  * number is missing and offers the partner where it is filled in.
  */
-export function PartnerTaxIdWarning({
+function PartnerTaxIdWarning({
   partnerId,
   partnerName,
 }: PartnerTaxIdWarningProps) {
@@ -29,7 +29,7 @@ export function PartnerTaxIdWarning({
   return (
     <div
       role="status"
-      className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-on-warning dark:border-amber-800/60 dark:bg-amber-500/10"
+      className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-on-warning"
     >
       <p>
         {name

@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { toast } from "sonner";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 import { signInWith } from "@/test/auth";
+import { warehouseDocument } from "@/test/factories/documents";
 import { useDocumentActions } from "../hooks/useDocumentActions";
 
 // Where Execute leads asks the picking session; these tests are about the
@@ -577,7 +578,7 @@ describe("useDocumentActions partner tax id refusal", () => {
       () =>
         useDocumentActions({
           docId: "doc-1",
-          doc: { partner_id: "partner-1" } as unknown as WarehouseDocument,
+          doc: warehouseDocument({ partner_id: "partner-1" }),
           duplicateMutation: { mutateAsync: vi.fn() },
           confirmMutation: refusing(),
           postNowMutation: stubMutation(),
