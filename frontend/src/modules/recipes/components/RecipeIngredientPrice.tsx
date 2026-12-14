@@ -158,6 +158,7 @@ export function RecipeIngredientPrice({
           size="sm"
           onClick={() => setEditing(false)}
           leftIcon={<Check size={16} />}
+          aria-label={t("form.confirm_named", { name: ing.name })}
         >
           {t("common:actions.confirm")}
         </Button>

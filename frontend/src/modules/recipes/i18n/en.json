@@ -150,6 +150,7 @@
     "ingredient_unlink": "Unlink from inventory",
     "remove_ingredient": "Remove",
     "ingredient_price_label": "Price",
+    "confirm_named": "Confirm: {{name}}",
     "ingredient_price_currency_hint": "The saved price is in {{stored}}. A price entered here is saved in {{current}} — amounts are not converted.",
     "kcal_placeholder": "0",
     "edit_kcal": "Edit kcal",

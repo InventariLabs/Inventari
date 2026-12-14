@@ -149,6 +149,7 @@
     "ingredient_unlink": "Dissocier de l'inventaire",
     "remove_ingredient": "Supprimer",
     "ingredient_price_label": "Prix",
+    "confirm_named": "Confirmer : {{name}}",
     "ingredient_price_currency_hint": "Le prix enregistré est en {{stored}}. Un prix saisi ici est enregistré en {{current}} — les montants ne sont pas convertis.",
     "kcal_placeholder": "0",
     "edit_kcal": "Modifier les kcal",

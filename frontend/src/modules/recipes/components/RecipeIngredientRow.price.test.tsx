@@ -174,7 +174,9 @@ describe("RecipeIngredientRow — the price of an ingredient", () => {
     await renderRow({ price: "4", price_uom_id: "u-kg" });
     await userEvent.click(screen.getByRole("button", { name: "Price" }));
 
-    const confirm = screen.getByRole("button", { name: "Confirm" });
+    const confirm = screen.getByRole("button", {
+      name: "Confirm: Curing salt",
+    });
     expect(confirm, "a lone tick reads as a ticked box").toHaveTextContent(
       "Confirm",
     );

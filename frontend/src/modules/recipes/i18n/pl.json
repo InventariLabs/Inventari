@@ -167,6 +167,7 @@
     "ingredient_unlink": "Usuń powiązanie z zapasami",
     "remove_ingredient": "Usuń",
     "ingredient_price_label": "Cena",
+    "confirm_named": "Potwierdź: {{name}}",
     "ingredient_price_currency_hint": "Zapisana cena jest w {{stored}}. Cena wpisana tutaj zostanie zapisana w {{current}} — kwoty nie są przeliczane.",
     "kcal_placeholder": "0",
     "edit_kcal": "Edytuj kcal",
