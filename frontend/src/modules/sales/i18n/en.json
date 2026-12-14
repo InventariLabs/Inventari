@@ -343,7 +343,8 @@
     "shelfLifeHint": "Share of a product’s shelf life still ahead when the goods leave. Leave empty to ship any.",
     "shelfLifeRange": "A whole number from 1 to 100",
     "shelfLifeShown": "Takes goods with at least {{percent}}% of shelf life left",
-    "standingAsOffer": "Write standing orders as offers"
+    "standingAsOffer": "Write standing orders as offers",
+    "guardName": "The terms form"
   },
   "import": {
     "title": "Import orders",

@@ -343,7 +343,8 @@
     "shelfLifeHint": "Parte de la vida útil que debe quedar al enviar. Vacío: enviar cualquiera.",
     "shelfLifeRange": "Un número entero de 1 a 100",
     "shelfLifeShown": "Acepta productos con al menos el {{percent}} % de vida útil",
-    "standingAsOffer": "Crear los pedidos periódicos como ofertas"
+    "standingAsOffer": "Crear los pedidos periódicos como ofertas",
+    "guardName": "El formulario de condiciones"
   },
   "import": {
     "title": "Importar pedidos",

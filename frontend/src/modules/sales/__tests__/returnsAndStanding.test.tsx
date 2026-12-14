@@ -15,6 +15,7 @@ import {
   PageHeaderContext,
   type PageHeaderData,
 } from "@/hooks/useModulePageHeader";
+import { useFormGuardStore } from "@/store/formGuardStore";
 
 import { StandingOrders } from "../components/StandingOrders";
 import { TermsForm } from "../components/TermsForm";
@@ -328,5 +329,37 @@ describe("a customer's standing orders", () => {
         standing_as_offer: true,
       }),
     );
+  });
+
+  it("asks before leaving only after the customer's terms were changed", async () => {
+    server.use(
+      http.get("/api/v1/sales/price-lists", () =>
+        HttpResponse.json({ items: [] }),
+      ),
+    );
+    useFormGuardStore.getState().setDirtyForm(null);
+    const user = renderPage(
+      <TermsForm
+        partnerId={PARTNER_ID}
+        terms={{
+          partner_id: PARTNER_ID,
+          price_list_id: null,
+          payment_terms_days: 14,
+          delivery_address: null,
+          min_shelf_life_percent: 60,
+          standing_as_offer: false,
+          version: 2,
+        }}
+        onClose={() => {}}
+      />,
+    );
+
+    expect(useFormGuardStore.getState().dirtyForm).toBeNull();
+    await user.clear(screen.getByLabelText("Minimum shelf life left, %"));
+    await user.type(screen.getByLabelText("Minimum shelf life left, %"), "65");
+    await waitFor(() =>
+      expect(useFormGuardStore.getState().dirtyForm).toBe("The terms form"),
+    );
+    useFormGuardStore.getState().setDirtyForm(null);
   });
 });

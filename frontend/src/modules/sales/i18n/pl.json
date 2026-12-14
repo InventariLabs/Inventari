@@ -345,7 +345,8 @@
     "shelfLifeHint": "Jaka część terminu przydatności musi zostać przy wydaniu. Puste: wydawaj każdy towar.",
     "shelfLifeRange": "Liczba całkowita od 1 do 100",
     "shelfLifeShown": "Przyjmuje towar z co najmniej {{percent}}% terminu",
-    "standingAsOffer": "Zamówienia stałe twórz jako oferty"
+    "standingAsOffer": "Zamówienia stałe twórz jako oferty",
+    "guardName": "Formularz warunków"
   },
   "import": {
     "title": "Import zamówień",

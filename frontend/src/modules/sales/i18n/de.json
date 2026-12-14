@@ -343,7 +343,8 @@
     "shelfLifeHint": "Anteil der Haltbarkeit, der beim Versand noch übrig sein muss. Leer: alles liefern.",
     "shelfLifeRange": "Eine ganze Zahl von 1 bis 100",
     "shelfLifeShown": "Nimmt Ware mit mindestens {{percent}} % Restlaufzeit",
-    "standingAsOffer": "Daueraufträge als Angebote anlegen"
+    "standingAsOffer": "Daueraufträge als Angebote anlegen",
+    "guardName": "Das Konditionenformular"
   },
   "import": {
     "title": "Aufträge importieren",

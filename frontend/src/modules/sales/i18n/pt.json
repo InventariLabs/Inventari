@@ -343,7 +343,8 @@
     "shelfLifeHint": "Parte da validade que tem de restar no envio. Vazio: enviar qualquer um.",
     "shelfLifeRange": "Um número inteiro de 1 a 100",
     "shelfLifeShown": "Aceita produtos com pelo menos {{percent}}% da validade",
-    "standingAsOffer": "Criar os pedidos recorrentes como propostas"
+    "standingAsOffer": "Criar os pedidos recorrentes como propostas",
+    "guardName": "O formulário de condições"
   },
   "import": {
     "title": "Importar pedidos",

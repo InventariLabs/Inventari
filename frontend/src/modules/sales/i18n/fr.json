@@ -343,7 +343,8 @@
     "shelfLifeHint": "Part de la durée de vie restant à l’expédition. Vide : tout expédier.",
     "shelfLifeRange": "Un nombre entier de 1 à 100",
     "shelfLifeShown": "Accepte les produits avec au moins {{percent}} % de durée de vie",
-    "standingAsOffer": "Créer les commandes récurrentes comme offres"
+    "standingAsOffer": "Créer les commandes récurrentes comme offres",
+    "guardName": "Le formulaire de conditions"
   },
   "import": {
     "title": "Importer des commandes",
