@@ -73,6 +73,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Rentals: a booking's units keep one order on every read, so the units shown
+  at hand-out and on return stay in the same order and do not swap places
+  between two reads.
 - Warehouse documents: a number typed in lower case on the scan page finds its
   document. Both CSV exports of documents read in your language, with type and
   status in words and a decimal comma where you write one; the export of

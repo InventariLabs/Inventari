@@ -175,7 +175,9 @@ class RentalBooking(CoreModelBase):
         order_by='RentalBookingLine.created_at',
     )
     units: Mapped[list['RentalBookingUnit']] = relationship(
-        back_populates='booking', cascade='all, delete-orphan'
+        back_populates='booking',
+        cascade='all, delete-orphan',
+        order_by='RentalBookingUnit.created_at, RentalBookingUnit.id',
     )
 
     @property
@@ -235,7 +237,9 @@ class RentalBookingLine(CoreModelBase):
 
     booking: Mapped[RentalBooking] = relationship(back_populates='lines')
     units: Mapped[list['RentalBookingUnit']] = relationship(
-        back_populates='line', cascade='all, delete-orphan'
+        back_populates='line',
+        cascade='all, delete-orphan',
+        order_by='RentalBookingUnit.created_at, RentalBookingUnit.id',
     )
 
     @property
