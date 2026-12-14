@@ -16,9 +16,10 @@ import {
  */
 
 const GS = "\x1d";
-/** 31 December 2030 as a label writes it, and as the API does. */
-const YYMMDD = "301231";
-const ISO = "2030-12-31";
+/** The end of a year well ahead, as a label writes it and as the API does. */
+const YEAR = String(new Date().getFullYear() + 3);
+const YYMMDD = `${YEAR.slice(2)}1231`;
+const ISO = `${YEAR}-12-31`;
 
 /** A lot followed by another element: only the separator tells them apart. */
 function elements(product: SeededProduct, lot: string): string {
@@ -70,7 +71,7 @@ test.describe("camera", () => {
       { timeout: 20000 },
     );
     await expect(page.getByRole("combobox", { name: "Expiry" })).toContainText(
-      "2030",
+      YEAR,
     );
     await camera.hide();
 
@@ -119,7 +120,7 @@ test.describe("camera", () => {
     );
     await expect(
       card.getByRole("combobox", { name: "Expiry date" }),
-    ).toContainText("2030");
+    ).toContainText(YEAR);
     // Nothing is booked until the person says so.
     expect(await seed.onHand(yeast, shelf)).toBe(0);
     await card.getByRole("button", { name: "Close", pressed: true }).click();
@@ -167,7 +168,7 @@ test.describe("scan field", () => {
       "DL-7",
     );
     await expect(page.getByRole("combobox", { name: "Expiry" })).toContainText(
-      "2030",
+      YEAR,
     );
     await page.getByRole("button", { name: "Receive into stock" }).click();
 

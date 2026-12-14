@@ -1314,11 +1314,15 @@ describe("absorbReaderPlayAbort", () => {
     await playAndDrain(document.getElementById("b") as HTMLVideoElement);
     expect(unhandled).toHaveLength(1);
   });
+});
+
+describe("useScanCamera — GS1 codes", () => {
+  beforeEach(fakeClock);
 
   it("counts one symbol two decoders write differently, and keeps its separators", async () => {
-    const MockQr = Html5Qrcode as unknown as { rejectError: unknown };
-    MockQr.rejectError = null;
-    const start = vi.spyOn(Html5Qrcode.prototype, "start");
+    const start = vi
+      .spyOn(Html5Qrcode.prototype, "start")
+      .mockResolvedValue(null);
     const onCodeScanned = vi.fn();
 
     document.body.innerHTML = '<div id="qr-reader"></div>';

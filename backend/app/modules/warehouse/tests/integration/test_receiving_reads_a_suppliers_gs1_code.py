@@ -24,19 +24,27 @@ from app.modules.warehouse.tests.integration.test_receiving_asks_lot_and_expiry 
     _start_session,
 )
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 GTIN13 = '9506000134352'
 GS = '\x1d'
-EXPIRY = '2027-12-31'
-ELEMENT_STRING = f']C1010{GTIN13}10LOT-7{GS}17271231'
-DIGITAL_LINK = f'https://id.example.com/01/0{GTIN13}/10/LOT-7?17=271231'
+# `YYMMDD` stands for the expiry date, which the clock decides.
+ELEMENT_STRING = f']C1010{GTIN13}10LOT-7{GS}17YYMMDD'
+DIGITAL_LINK = f'https://id.example.com/01/0{GTIN13}/10/LOT-7?17=YYMMDD'
 SUPPLIER_CODES = [
     ELEMENT_STRING,
-    f']d2010{GTIN13}1727123110LOT-7',
-    f'(01)0{GTIN13}(10)LOT-7(17)271231',
+    f']d2010{GTIN13}17YYMMDD10LOT-7',
+    f'(01)0{GTIN13}(10)LOT-7(17)YYMMDD',
     DIGITAL_LINK,
 ]
+
+
+def _expiry() -> date:
+    return date(date.today().year + 1, 12, 31)
+
+
+def _dated(code: str) -> str:
+    return code.replace('YYMMDD', f'{_expiry():%y%m%d}')
 
 
 @pytest.fixture
@@ -84,10 +92,12 @@ def test_a_suppliers_code_is_confirmed_and_then_booked(
     doc_auth_headers: dict[str, str],
     receipt: tuple[str, str],
 ) -> None:
-    asked = _scan(client, doc_auth_headers, receipt, code)
+    expiry = _expiry().isoformat()
+
+    asked = _scan(client, doc_auth_headers, receipt, _dated(code))
 
     assert asked['status'] == 'confirm_lot'
-    assert (asked['lot_name'], asked['expiry_date']) == ('LOT-7', EXPIRY)
+    assert (asked['lot_name'], asked['expiry_date']) == ('LOT-7', expiry)
     assert asked['code'] == GTIN13
     assert asked['received_quantity'] == 0
 
@@ -103,7 +113,7 @@ def test_a_suppliers_code_is_confirmed_and_then_booked(
     assert booked['status'] == 'received'
     assert booked['received_quantity'] == 2.0
     line = _line_of(client, doc_auth_headers, receipt[0])
-    assert (line['batch_number'], line['expiry_date']) == ('LOT-7', EXPIRY)
+    assert (line['batch_number'], line['expiry_date']) == ('LOT-7', expiry)
 
 
 def test_another_lot_is_a_further_lot_of_the_line(
@@ -118,7 +128,7 @@ def test_another_lot_is_a_further_lot_of_the_line(
             receipt,
             GTIN13,
             batch_number=lot,
-            expiry_date=EXPIRY,
+            expiry_date=_expiry().isoformat(),
         )
         assert booked['status'] == 'received'
 
@@ -135,10 +145,13 @@ def test_the_phones_scan_answers_with_the_lot_and_counts_nothing(
     doc_auth_headers: dict[str, str],
     receipt: tuple[str, str],
 ) -> None:
-    answer = _scan(client, doc_auth_headers, receipt, ELEMENT_STRING, identify=True)
+    code = _dated(ELEMENT_STRING)
+
+    answer = _scan(client, doc_auth_headers, receipt, code, identify=True)
 
     assert answer['status'] == 'identified'
-    assert (answer['lot_name'], answer['expiry_date']) == ('LOT-7', EXPIRY)
+    expiry = _expiry().isoformat()
+    assert (answer['lot_name'], answer['expiry_date']) == ('LOT-7', expiry)
     assert answer['received_quantity'] == 0
 
 
@@ -174,7 +187,7 @@ def test_a_gtin_no_product_has_is_what_the_answer_offers(
     doc_auth_headers: dict[str, str],
     receipt: tuple[str, str],
 ) -> None:
-    unknown = f'(01)05901234123457(10)LOT-7(17){date(2027, 1, 1):%y%m%d}'
+    unknown = _dated('(01)05901234123457(10)LOT-7(17)YYMMDD')
 
     scan = _scan(client, doc_auth_headers, receipt, unknown)
 
@@ -190,7 +203,8 @@ def test_the_scan_screen_finds_the_product_of_a_suppliers_code(
     product: ProductTemplate,
 ) -> None:
     resp = client.get(
-        f'/api/v1/labels/scan/{quote(code, safe="")}', headers=doc_auth_headers
+        f'/api/v1/labels/scan/{quote(_dated(code), safe="")}',
+        headers=doc_auth_headers,
     )
 
     assert resp.status_code == status.HTTP_200_OK, resp.text
@@ -223,9 +237,9 @@ def test_the_receive_screen_reads_what_a_code_says(
         assert resp.status_code == status.HTTP_200_OK, resp.text
         return resp.json()
 
-    assert read(DIGITAL_LINK) == {
+    assert read(_dated(DIGITAL_LINK)) == {
         'product_code': GTIN13,
         'batch_number': 'LOT-7',
-        'expiry_date': EXPIRY,
+        'expiry_date': _expiry().isoformat(),
     }
     assert read(GTIN13) is None

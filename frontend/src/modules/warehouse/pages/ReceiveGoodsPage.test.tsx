@@ -530,6 +530,9 @@ function holdAPhone() {
   }));
 }
 
+// The year after this one, so that the date read is never a past one.
+const expiryYear = new Date().getFullYear() + 1;
+
 describe("ReceiveGoodsPage", () => {
   it("offers only places that may hold stock, never another module's", async () => {
     // A receipt puts goods down: it asks for the stock slice, which leaves
@@ -1492,7 +1495,7 @@ describe("ReceiveGoodsPage", () => {
   const goods = {
     product_code: "9506000134352",
     batch_number: "LOT-7",
-    expiry_date: "2027-12-31",
+    expiry_date: `${expiryYear}-12-31`,
   };
 
   it("fills the row's lot and date from a supplier's code", async () => {
@@ -1518,7 +1521,9 @@ describe("ReceiveGoodsPage", () => {
     await user.type(scan, "21A{Enter}");
 
     expect(await screen.findByLabelText("Lot")).toHaveValue("LOT-7");
-    expect(screen.getByLabelText("Expiry")).toHaveTextContent(/2027/);
+    expect(screen.getByLabelText("Expiry")).toHaveTextContent(
+      String(expiryYear),
+    );
     expect(state.readGs1).toHaveBeenCalledWith(`${supplierCode}\x1d21A`);
   });
 
@@ -3016,7 +3021,7 @@ describe("ReceiveGoodsPage", () => {
       state.readGs1.mockResolvedValueOnce({
         product_code: "9506000134352",
         batch_number: "LOT-7",
-        expiry_date: "2027-12-31",
+        expiry_date: `${expiryYear}-12-31`,
       });
       renderAt("/warehouse/receive");
 
@@ -3028,7 +3033,9 @@ describe("ReceiveGoodsPage", () => {
 
       const lot = await screen.findByLabelText("Lot");
       expect(lot).toHaveValue("LOT-7");
-      expect(screen.getByLabelText("Expiry")).toHaveTextContent(/2027/);
+      expect(screen.getByLabelText("Expiry")).toHaveTextContent(
+        String(expiryYear),
+      );
       // Cleared to be typed again, the field stays.
       await user.clear(lot);
       expect(screen.getByLabelText("Lot")).toHaveValue("");

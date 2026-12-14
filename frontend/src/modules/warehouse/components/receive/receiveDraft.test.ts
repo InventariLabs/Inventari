@@ -554,15 +554,18 @@ describe("numbers typed on the sheet", () => {
   });
 });
 
+// The year after this one, so that the date read is never a past one.
+const EXPIRY = `${new Date().getFullYear() + 1}-12-31`;
+
 describe("withScannedProduct — a code that names a lot", () => {
-  const read = { batchNumber: "LOT-7", expiryDate: "2027-12-31" };
+  const read = { batchNumber: "LOT-7", expiryDate: EXPIRY };
   const rows = (lines: ReceiveDraftLine[]) =>
     lines.map((row) => [row.batchNumber, row.expiryDate, row.quantity]);
 
   it("opens a row of a new product under it", () => {
     const result = withScannedProduct([], rice, read);
 
-    expect(rows(result.lines)).toEqual([["LOT-7", "2027-12-31", "1"]]);
+    expect(rows(result.lines)).toEqual([["LOT-7", EXPIRY, "1"]]);
   });
 
   it("fills the row waiting for its lot, and keeps the count", () => {
@@ -570,7 +573,7 @@ describe("withScannedProduct — a code that names a lot", () => {
 
     const result = withScannedProduct([waiting], rice, read);
 
-    expect(rows(result.lines)).toEqual([["LOT-7", "2027-12-31", "40"]]);
+    expect(rows(result.lines)).toEqual([["LOT-7", EXPIRY, "40"]]);
     expect(result.focusKey).toBe(waiting.key);
   });
 
@@ -586,7 +589,7 @@ describe("withScannedProduct — a code that names a lot", () => {
   it("gives another lot a row of its own, against the same order line", () => {
     const held = line({
       batchNumber: "LOT-6",
-      expiryDate: "2027-12-31",
+      expiryDate: EXPIRY,
       quantity: "3",
       sourcePoLineId: "pol-1",
     });
@@ -594,8 +597,8 @@ describe("withScannedProduct — a code that names a lot", () => {
     const result = withScannedProduct([held], rice, read);
 
     expect(rows(result.lines)).toEqual([
-      ["LOT-6", "2027-12-31", "3"],
-      ["LOT-7", "2027-12-31", "1"],
+      ["LOT-6", EXPIRY, "3"],
+      ["LOT-7", EXPIRY, "1"],
     ]);
     expect(result.lines[1].sourcePoLineId).toBe("pol-1");
     expect(result.focusKey).toBe(result.lines[1].key);
@@ -606,6 +609,6 @@ describe("withScannedProduct — a code that names a lot", () => {
 
     const result = withScannedProduct([held], rice, read);
 
-    expect(rows(result.lines)).toEqual([["LOT-7", "2027-12-31", "3"]]);
+    expect(rows(result.lines)).toEqual([["LOT-7", EXPIRY, "3"]]);
   });
 });

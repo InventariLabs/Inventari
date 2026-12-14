@@ -6,8 +6,8 @@ from app.core.gs1 import Gs1Code, parse_gs1
 
 GS = '\x1d'
 GTIN = '09506000134352'
-TODAY = date(2026, 12, 14)
-WHOLE = Gs1Code(gtin=GTIN, lot='AB-12/x', expiry=date(2027, 12, 31))
+TODAY = date(2020, 12, 14)
+WHOLE = Gs1Code(gtin=GTIN, lot='AB-12/x', expiry=date(2021, 12, 31))
 
 
 def read(code: str) -> Gs1Code | None:
@@ -17,16 +17,16 @@ def read(code: str) -> Gs1Code | None:
 @pytest.mark.parametrize(
     'code',
     [
-        f'(01){GTIN}(17)271231(10)AB-12/x',
-        f'(01){GTIN}(10)AB-12/x(17)271231',
-        f'01{GTIN}1727123110AB-12/x',
-        f'01{GTIN}10AB-12/x{GS}17271231',
-        f']C101{GTIN}10AB-12/x{GS}17271231',
-        f']d201{GTIN}17271231{GS}10AB-12/x',
-        f']Q301{GTIN}10AB-12/x{GS}17271231',
-        f'{GS}01{GTIN}10AB-12/x{GS}17271231',
-        f'https://id.example.com/01/{GTIN}/10/AB-12%2Fx?17=271231',
-        f'HTTPS://brand.example/some/path/01/{GTIN}/22/A/10/AB-12%2Fx/21/9?17=271231',
+        f'(01){GTIN}(17)211231(10)AB-12/x',
+        f'(01){GTIN}(10)AB-12/x(17)211231',
+        f'01{GTIN}1721123110AB-12/x',
+        f'01{GTIN}10AB-12/x{GS}17211231',
+        f']C101{GTIN}10AB-12/x{GS}17211231',
+        f']d201{GTIN}17211231{GS}10AB-12/x',
+        f']Q301{GTIN}10AB-12/x{GS}17211231',
+        f'{GS}01{GTIN}10AB-12/x{GS}17211231',
+        f'https://id.example.com/01/{GTIN}/10/AB-12%2Fx?17=211231',
+        f'HTTPS://brand.example/some/path/01/{GTIN}/22/A/10/AB-12%2Fx/21/9?17=211231',
     ],
 )
 def test_both_syntaxes_read_the_same_goods(code: str) -> None:
@@ -36,9 +36,9 @@ def test_both_syntaxes_read_the_same_goods(code: str) -> None:
 @pytest.mark.parametrize(
     'code',
     [
-        f'(01){GTIN}(21)SERIAL9(30)12(17)271231(10)AB-12/x',
-        f'01{GTIN}21SERIAL9{GS}3012{GS}3103000250{"17271231"}10AB-12/x',
-        f'01{GTIN}17271231240PART{GS}10AB-12/x{GS}21SERIAL9',
+        f'(01){GTIN}(21)SERIAL9(30)12(17)211231(10)AB-12/x',
+        f'01{GTIN}21SERIAL9{GS}3012{GS}3103000250{"17211231"}10AB-12/x',
+        f'01{GTIN}17211231240PART{GS}10AB-12/x{GS}21SERIAL9',
     ],
 )
 def test_an_element_that_is_not_read_keeps_the_others(code: str) -> None:
@@ -69,26 +69,28 @@ def test_a_shorter_gtin_in_a_link_is_padded() -> None:
 
 
 def test_day_00_is_the_end_of_the_month() -> None:
-    code = read(f'(01){GTIN}(15)280200(17)270400')
+    code = read(f'(01){GTIN}(15)200200(17)190400')
     assert code is not None
-    assert code.best_before == date(2028, 2, 29)
-    assert code.expiry == date(2027, 4, 30)
+    assert code.best_before == date(2020, 2, 29)
+    assert code.expiry == date(2019, 4, 30)
 
 
 def test_the_expiry_is_the_lot_date_and_the_best_before_without_it() -> None:
-    both = read(f'(01){GTIN}(15)270101(17)270601')
-    best_before_only = read(f'https://example.com/01/{GTIN}?15=270101')
+    both = read(f'(01){GTIN}(15)200101(17)200601')
+    best_before_only = read(f'https://example.com/01/{GTIN}?15=200101')
     assert both is not None and best_before_only is not None
-    assert both.lot_date == date(2027, 6, 1)
-    assert best_before_only.lot_date == date(2027, 1, 1)
+    assert both.lot_date == date(2020, 6, 1)
+    assert best_before_only.lot_date == date(2020, 1, 1)
 
 
 @pytest.mark.parametrize(
     ('yymmdd', 'today', 'expected'),
     [
-        ('760101', date(2026, 1, 1), date(2076, 1, 1)),
-        ('770101', date(2026, 1, 1), date(1977, 1, 1)),
-        ('050101', date(2090, 1, 1), date(2105, 1, 1)),
+        # 50 years ahead stays ahead, 51 is the century before.
+        ('760101', date(1926, 1, 1), date(1976, 1, 1)),
+        ('770101', date(1926, 1, 1), date(1877, 1, 1)),
+        # 50 years or more behind is the century after.
+        ('460101', date(1896, 1, 1), date(1946, 1, 1)),
     ],
 )
 def test_the_century_follows_the_general_specifications(
@@ -112,9 +114,9 @@ def test_a_lot_longer_than_the_element_holds_is_not_guessed() -> None:
     'code',
     [
         '(01)09506000134353(10)AB',
-        '0109506000134353' + '17271231',
+        '0109506000134353' + '17211231',
         'https://example.com/01/09506000134353/10/AB',
-        '(10)AB(17)271231',
+        '(10)AB(17)211231',
         '9506000134352',
         '09506000134352',
         '0195060001343',

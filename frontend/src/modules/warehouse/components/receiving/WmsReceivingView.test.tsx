@@ -1854,6 +1854,9 @@ describe("WmsReceivingView — the quantity a scan stands for", () => {
   });
 });
 
+// The year after this one, so that the date read is never a past one.
+const EXPIRY = `${new Date().getFullYear() + 1}-12-31`;
+
 describe("a supplier's GS1 code on the receiving screen", () => {
   const SCAN = `/api/v1/warehouse/documents/${DOCUMENT_ID}/receiving/:sessionId/scan`;
 
@@ -1880,7 +1883,7 @@ describe("a supplier's GS1 code on the receiving screen", () => {
   const read = (lot: string) => ({
     status: "confirm_lot",
     lot_name: lot,
-    expiry_date: "2027-12-31",
+    expiry_date: EXPIRY,
     code: "9506000134352",
   });
 
@@ -1906,7 +1909,7 @@ describe("a supplier's GS1 code on the receiving screen", () => {
     expect(sent[1]).toMatchObject({
       barcode: "9506000134352",
       batch_number: "LOT-7",
-      expiry_date: "2027-12-31",
+      expiry_date: EXPIRY,
     });
   });
 
