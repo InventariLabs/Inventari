@@ -265,7 +265,7 @@
     "noMoveTargets": "Nulle part où déplacer cet emplacement",
     "moveTo": "Déplacer vers…",
     "moveToTop": "Premier niveau",
-    "archiveOrDelete": "Archiver ou supprimer…"
+    "archive": "Archiver…"
   },
   "card": {
     "unit_one": "enregistrement",

@@ -104,6 +104,10 @@ says what the release does rather than what changed since them.
 - Locations: choosing *Archive or delete…* in a tree row opens the archive
   question over the same screen instead of the location's Settings tab, where
   the action sat behind another menu.
+- Locations: a tree row's *Archive…* item opens the archive question over the
+  same screen instead of the location's Settings tab, where the action sat
+  behind another menu, and opening a row's menu no longer moves the selection
+  or the tab under it. Deleting stays in the location's Settings.
 - Recipes: the reference price on the cost tab is offered only to an account
   whose save the server accepts. A member who may run production but not
   change a formula no longer types a price and meets a refusal on save.

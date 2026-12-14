@@ -259,7 +259,7 @@
     "noMoveTargets": "Kein Ziel zum Verschieben dieses Lagerorts",
     "moveTo": "Verschieben nach…",
     "moveToTop": "Oberste Ebene",
-    "archiveOrDelete": "Archivieren oder löschen…"
+    "archive": "Archivieren…"
   },
   "card": {
     "unit_one": "Datensatz",

@@ -379,10 +379,13 @@ const TreeRow = memo(function TreeRow({
         tabIndex={tabbable ? 0 : -1}
         onClick={(event) => {
           // The row's menu renders in a portal, outside this element in the
-          // DOM, yet React still bubbles its clicks here. A menu item is the
-          // row's action, not a request to open the row, so it must not
-          // re-select what it was chosen for.
+          // DOM, yet React still bubbles its clicks here; its trigger sits
+          // inside the row. Both are the row's actions, not a request to open
+          // the row, so neither may re-select it — doing so moves the URL,
+          // resets the tab and drops the reader's place before they chose
+          // anything.
           if (!event.currentTarget.contains(event.target as Node)) return;
+          if ((event.target as HTMLElement).closest("[data-tree-menu]")) return;
           onSelect(node.id);
         }}
         onKeyDown={onKeyDown}
@@ -494,7 +497,7 @@ const TreeRow = memo(function TreeRow({
                 },
                 {
                   id: "archive",
-                  label: t("reorg.archiveOrDelete"),
+                  label: t("reorg.archive"),
                   onSelect: () => onArchive(node),
                 },
               ]}
