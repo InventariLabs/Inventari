@@ -303,11 +303,7 @@
     "closedEmptyDone": "Potwierdzono, że {{location}} jest puste.",
     "closedCountedDone": "Zamknięto {{location}}.",
     "closedBy": "Zamknięte przez: {{name}}",
-    "closedEmptyBy": "Potwierdzone jako puste przez: {{name}}",
-    "closeUnsaved_one": "Jedna pozycja w tym miejscu ma niezapisane zmiany. Zapisz ją przed zamknięciem miejsca.",
-    "closeUnsaved_few": "{{count}} pozycje w tym miejscu mają niezapisane zmiany. Zapisz je przed zamknięciem miejsca.",
-    "closeUnsaved_many": "{{count}} pozycji w tym miejscu ma niezapisane zmiany. Zapisz je przed zamknięciem miejsca.",
-    "closeUnsaved_other": "{{count}} pozycji w tym miejscu ma niezapisane zmiany. Zapisz je przed zamknięciem miejsca."
+    "closedEmptyBy": "Potwierdzone jako puste przez: {{name}}"
   },
   "count": {
     "action": "Policz miejsce",

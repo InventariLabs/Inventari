@@ -271,9 +271,7 @@
     "closedEmptyDone": "{{location}} confirmé comme vide.",
     "closedCountedDone": "{{location}} clôturé.",
     "closedBy": "Clôturé par {{name}}",
-    "closedEmptyBy": "Confirmé vide par {{name}}",
-    "closeUnsaved_one": "Une ligne de cet emplacement a des modifications non enregistrées. Enregistrez-la avant de clôturer l'emplacement.",
-    "closeUnsaved_other": "{{count}} lignes de cet emplacement ont des modifications non enregistrées. Enregistrez-les avant de clôturer l'emplacement."
+    "closedEmptyBy": "Confirmé vide par {{name}}"
   },
   "count": {
     "action": "Compter un emplacement",

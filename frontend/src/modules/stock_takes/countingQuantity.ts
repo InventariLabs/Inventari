@@ -21,10 +21,10 @@ import { decimalForInput, stepText, toAmount } from "@/utils/formatters";
  * A quantity as the box should show it: "2.100" off the wire reads "2.1", and
  * "2,1" to a reader who writes a decimal comma.
  *
- * Every route into the box goes through here — seeding from the stock take,
- * putting a refused count back, and the step buttons — because a box that
- * shows the column's padding in one moment and 3.3499999999999996 in the
- * next is three different rules wearing one field.
+ * Every route into the box goes through here — seeding from the stock take
+ * and the step buttons — because a box that shows the column's padding in
+ * one moment and 3.3499999999999996 in the next is different rules wearing
+ * one field.
  */
 export function countedText(value: string | number | null | undefined): string {
   return decimalForInput(value, 3);

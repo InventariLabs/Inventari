@@ -10,6 +10,7 @@ import {
 import type {
   CountedLocation,
   StockTake,
+  StockTakeItem,
 } from "@/modules/stock_takes/types/stock-takes";
 import {
   useCloseStockTakeLocation,
@@ -22,8 +23,10 @@ interface Options {
   /** The count as the server holds it: its rows and its place. */
   stockTake: StockTake | undefined;
   confirm: ReturnType<typeof useConfirm>["confirm"];
-  /** Whether a row's boxes hold something the server does not know yet. */
-  isUnsaved: (itemId: string) => boolean;
+  /** Saves the rows whose boxes still hold a count, or returns null on refusal. */
+  flushPending: (itemIds?: string[]) => Promise<StockTakeItem[] | null>;
+  onSaveError: (itemId: string, message: string) => void;
+  onSaveSuccess: (itemId: string) => void;
   surplusMutation: ReturnType<typeof useAddStockTakeItem>;
   countMutation: ReturnType<typeof useCountStockTakeItem>;
   /** The counting screen's save queue: a find waits for the saves before it. */
@@ -53,7 +56,9 @@ interface Options {
 export function useShelfCounting({
   stockTake,
   confirm,
-  isUnsaved,
+  flushPending,
+  onSaveError,
+  onSaveSuccess,
   surplusMutation,
   countMutation,
   savesRef,
@@ -71,21 +76,17 @@ export function useShelfCounting({
    * Done with the shelf: what nobody counted on it is counted as 0, and a
    * shelf with nothing on it is confirmed as empty. The confirmation names
    * how many rows that is and never what they held — a blind count stays
-   * blind. A number still in its box would be overwritten by that 0, so the
-   * shelf is not closed over one.
+   * blind. A number still in its box is saved first; a save that fails stops
+   * the close and leaves its row marked.
    */
   const closeShelf = async () => {
     if (!shelf) return;
-    const onShelf = (stockTake?.items ?? []).filter(
-      (line) => line.location_id === shelf.id,
-    );
-    const unsaved = onShelf.filter(
-      (line) => line.item_id && isUnsaved(line.item_id),
-    ).length;
-    if (unsaved > 0) {
-      toast.error(t("shelf.closeUnsaved", { count: unsaved }));
-      return;
-    }
+    const onShelfIds = (stockTake?.items ?? [])
+      .filter((line) => line.location_id === shelf.id && line.item_id)
+      .map((line) => line.item_id as string);
+    const savedLines = await flushPending(onShelfIds);
+    if (!savedLines) return;
+    const onShelf = savedLines.filter((line) => line.location_id === shelf.id);
     const uncounted = onShelf.filter((line) => line.counted_quantity == null);
     const empty = onShelf.every(
       (line) => toAmount(line.counted_quantity) === 0,
@@ -131,6 +132,7 @@ export function useShelfCounting({
           quantity: 1,
           shelfId: onShelf.id,
         });
+        onSaveSuccess(itemId);
         if (!created.item_id) return;
         createdLinesRef.current[created.item_id] = created.id;
         handleQuantityChange(
@@ -148,11 +150,14 @@ export function useShelfCounting({
           stockTakeItemId: lineId,
           quantity: countedAmount(next) ?? 0,
         });
+        onSaveSuccess(recordId);
       }
     };
     savesRef.current = trackSave(
       savesRef.current.then(write).catch((error: Error) => {
-        toast.error(extractApiError(error, t("errors.saveFailed")));
+        const message = extractApiError(error, t("errors.saveFailed"));
+        onSaveError(itemId, message);
+        toast.error(message);
       }),
     );
   };

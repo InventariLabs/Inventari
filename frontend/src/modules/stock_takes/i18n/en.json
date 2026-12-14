@@ -271,9 +271,7 @@
     "closedEmptyDone": "{{location}} confirmed as empty.",
     "closedCountedDone": "{{location}} closed.",
     "closedBy": "Closed by {{name}}",
-    "closedEmptyBy": "Confirmed empty by {{name}}",
-    "closeUnsaved_one": "One line at this location has changes that are not saved. Save it before closing the location.",
-    "closeUnsaved_other": "{{count}} lines at this location have changes that are not saved. Save them before closing the location."
+    "closedEmptyBy": "Confirmed empty by {{name}}"
   },
   "count": {
     "action": "Count a location",

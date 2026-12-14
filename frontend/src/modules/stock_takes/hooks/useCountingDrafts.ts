@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { SetStateAction } from "react";
 import type { StockTake } from "@/modules/stock_takes/types/stock-takes";
 import type { StockTakeDiscrepancyCode } from "@/modules/stock_takes/discrepancyCodes";
 import {
@@ -10,6 +11,22 @@ import {
 export interface DraftReason {
   code: StockTakeDiscrepancyCode | "";
   note: string;
+}
+
+function useRecordState<T>(
+  initial: T,
+): [T, (action: SetStateAction<T>) => void, { current: T }] {
+  const [value, setValue] = useState(initial);
+  const ref = useRef(value);
+  const set = useCallback((action: SetStateAction<T>) => {
+    const next =
+      typeof action === "function"
+        ? (action as (prev: T) => T)(ref.current)
+        : action;
+    ref.current = next;
+    setValue(next);
+  }, []);
+  return [value, set, ref];
 }
 
 /**
@@ -33,14 +50,20 @@ export interface DraftReason {
  * different answer from a count of none.
  */
 export function useCountingDrafts(stockTake: StockTake | undefined) {
-  const [countedQuantities, setCountedQuantities] = useState<
+  const [countedQuantities, setCountedQuantities, countedRef] = useRecordState<
     Record<string, string>
   >({});
-  const [notes, setNotes] = useState<Record<string, string>>({});
-  const [reasons, setReasons] = useState<Record<string, DraftReason>>({});
+  const [notes, setNotes, notesRef] = useRecordState<Record<string, string>>(
+    {},
+  );
+  const [reasons, setReasons, reasonsRef] = useRecordState<
+    Record<string, DraftReason>
+  >({});
   // Which rows have had a save attempted — the reason field says what is
   // missing only once somebody has tried, the way every form here does.
-  const [triedToSave, setTriedToSave] = useState<Record<string, boolean>>({});
+  const [triedToSave, setTriedToSave] = useRecordState<Record<string, boolean>>(
+    {},
+  );
 
   const seededRef = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -84,17 +107,13 @@ export function useCountingDrafts(stockTake: StockTake | undefined) {
       });
       return next;
     });
-  }, [stockTake]);
+  }, [stockTake, setCountedQuantities, setNotes, setReasons]);
 
-  // What the boxes hold right now. A scan is answered after a round trip,
-  // and the render its handler was made in may already be a count behind.
-  // It is updated as the box is, not only when React re-renders: two scans
-  // answered back to back must each add to what the previous one left.
-  const draftsRef = useRef(countedQuantities);
-
-  /** What the box now holds, exactly as it was typed. */
+  /** What the box now holds, exactly as it was typed. A scan is answered
+   * after a round trip, and the render its handler was made in may already be
+   * a count behind; the ref updates with the box, not only on re-render, so
+   * two scans answered back to back each add to what the previous one left. */
   const handleQuantityChange = (itemId: string, text: string) => {
-    draftsRef.current = { ...draftsRef.current, [itemId]: text };
     setCountedQuantities((prev) => ({ ...prev, [itemId]: text }));
   };
 
@@ -104,25 +123,25 @@ export function useCountingDrafts(stockTake: StockTake | undefined) {
     // one step is 3.3499999999999996 in binary floating point, and the
     // number a person reads back off the shelf must not say that.
     const next = countedText(
-      Math.max(0, (countedAmount(draftsRef.current[itemId]) ?? 0) + delta),
+      Math.max(0, (countedAmount(countedRef.current[itemId]) ?? 0) + delta),
     );
-    draftsRef.current = { ...draftsRef.current, [itemId]: next };
     setCountedQuantities((prev) => ({ ...prev, [itemId]: next }));
   };
 
-  draftsRef.current = countedQuantities;
-
   /** What the box reads with one more in it, as of now. */
   const oneMoreThan = (itemId: string) =>
-    countedText((countedAmount(draftsRef.current[itemId]) ?? 0) + 1);
+    countedText((countedAmount(countedRef.current[itemId]) ?? 0) + 1);
 
   return {
     countedQuantities,
     setCountedQuantities,
+    countedRef,
     notes,
     setNotes,
+    notesRef,
     reasons,
     setReasons,
+    reasonsRef,
     triedToSave,
     setTriedToSave,
     handleQuantityChange,

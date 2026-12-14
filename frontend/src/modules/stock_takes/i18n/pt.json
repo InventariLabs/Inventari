@@ -271,9 +271,7 @@
     "closedEmptyDone": "{{location}} confirmado como vazio.",
     "closedCountedDone": "{{location}} encerrado.",
     "closedBy": "Encerrado por {{name}}",
-    "closedEmptyBy": "Confirmado como vazio por {{name}}",
-    "closeUnsaved_one": "Uma linha neste local tem alterações não salvas. Salve-a antes de encerrar o local.",
-    "closeUnsaved_other": "{{count}} linhas neste local têm alterações não salvas. Salve-as antes de encerrar o local."
+    "closedEmptyBy": "Confirmado como vazio por {{name}}"
   },
   "count": {
     "action": "Contar um local",

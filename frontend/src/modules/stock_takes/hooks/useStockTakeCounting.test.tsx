@@ -164,10 +164,9 @@ describe("useStockTakeCounting", () => {
     expect(result.current.countedQuantities["item-1"]).toBe("3.35");
   });
 
-  // A refused save puts the previous count back. It came off the wire as
-  // "2.150" — the scale the column is stored in, not the one the box shows
-  // everywhere else.
-  it("puts a refused count back the way the box writes it", async () => {
+  // A refused save keeps the number in the box and marks the row with the
+  // reason, so the reader can retry without retyping.
+  it("keeps a refused count in its box and records the row's error", async () => {
     server.use(
       http.get("/api/v1/stock-takes/:id", () =>
         HttpResponse.json({
@@ -190,8 +189,9 @@ describe("useStockTakeCounting", () => {
     });
 
     await waitFor(() =>
-      expect(result.current.countedQuantities["item-1"]).toBe("2.15"),
+      expect(result.current.saveErrors["item-1"]).toBe("refused"),
     );
+    expect(result.current.countedQuantities["item-1"]).toBe("7");
   });
 
   it("names the row whose count could not be saved, not only its product", async () => {

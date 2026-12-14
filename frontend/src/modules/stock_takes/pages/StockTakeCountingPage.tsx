@@ -25,11 +25,11 @@ import { useCanWrite } from "@/hooks/useCanWrite";
 function CompleteButton({
   onClick,
   completing,
-  saving,
+  failed,
 }: {
   onClick: () => void;
   completing: boolean;
-  saving: boolean;
+  failed: boolean;
 }) {
   const { t } = useTranslation(["stock_takes"]);
   return (
@@ -39,7 +39,7 @@ function CompleteButton({
       variant="primary"
       data-testid="stock-take-complete-btn"
       onClick={onClick}
-      disabled={completing || saving}
+      disabled={completing || failed}
       className="px-4 py-2"
     >
       <CheckCircle size={18} />
@@ -84,13 +84,13 @@ export default function StockTakeCountingPage() {
     locationLevels,
     countedQuantities,
     notes,
-    setNotes,
+    handleNoteChange,
     reasons,
+    saveErrors,
     handleReasonChange,
     triedToSave,
     countMutation,
     completeMutation,
-    isSavingCounts,
     handleQuantityChange,
     handleQuantityStep,
     handleAddItem,
@@ -119,6 +119,8 @@ export default function StockTakeCountingPage() {
     searchElsewhere,
     searchNote,
   } = useStockTakeCounting(id);
+
+  const hasSaveErrors = Object.keys(saveErrors).length > 0;
 
   // choosing a fuzzy search hit must not silently add +1 to the
   // wrong product — it scrolls to the card and highlights it; only an
@@ -219,7 +221,7 @@ export default function StockTakeCountingPage() {
           key="complete"
           onClick={handleComplete}
           completing={completeMutation.isPending}
-          saving={isSavingCounts}
+          failed={hasSaveErrors}
         />,
       );
     }
@@ -236,7 +238,7 @@ export default function StockTakeCountingPage() {
     handleCancel,
     handleComplete,
     completeMutation.isPending,
-    isSavingCounts,
+    hasSaveErrors,
     t,
   ]);
 
@@ -360,6 +362,7 @@ export default function StockTakeCountingPage() {
         countedQuantities={countedQuantities}
         notes={notes}
         reasons={reasons}
+        saveErrors={saveErrors}
         triedToSave={triedToSave}
         reasonRequired={stockTake.tolerance_percent != null}
         stockTakeStatus={stockTake.status}
@@ -372,9 +375,7 @@ export default function StockTakeCountingPage() {
         hasDiscrepancy={hasDiscrepancy}
         getDiscrepancyType={getDiscrepancyType}
         isUnsaved={isUnsaved}
-        onNoteChange={(itemId, value) =>
-          setNotes((prev) => ({ ...prev, [itemId]: value }))
-        }
+        onNoteChange={handleNoteChange}
         onReasonChange={handleReasonChange}
         onQuantityChange={handleQuantityChange}
         onQuantityStep={handleQuantityStep}

@@ -271,9 +271,7 @@
     "closedEmptyDone": "{{location}} als leer bestätigt.",
     "closedCountedDone": "{{location}} abgeschlossen.",
     "closedBy": "Abgeschlossen von {{name}}",
-    "closedEmptyBy": "Als leer bestätigt von {{name}}",
-    "closeUnsaved_one": "Eine Zeile an diesem Lagerort hat nicht gespeicherte Änderungen. Speichern Sie sie, bevor Sie den Lagerort abschließen.",
-    "closeUnsaved_other": "{{count}} Zeilen an diesem Lagerort haben nicht gespeicherte Änderungen. Speichern Sie sie, bevor Sie den Lagerort abschließen."
+    "closedEmptyBy": "Als leer bestätigt von {{name}}"
   },
   "count": {
     "action": "Lagerplatz zählen",
