@@ -77,14 +77,23 @@
     "filters": {
       "all": "All",
       "late": "Late",
-      "waiting": "Waiting for goods"
+      "waiting": "Waiting for goods",
+      "confirm": "To confirm"
     },
     "owedTitle": "To pay now",
     "owedHint": "Shipped value less payments, by customer.",
     "dueOn": "due {{date}}",
     "recordPayment": "Record payment",
     "promised": "delivery {{date}}",
-    "standing": "Standing orders that need you"
+    "standing": "Standing orders that need you",
+    "toConfirm": "To confirm",
+    "toConfirmNote": "from customers, through the link",
+    "confirmHint": "A customer's order reserves nothing and has no WZ yet, so the warehouse does not see it. Only confirming reserves.",
+    "wants": "wants it on {{date}}",
+    "lessThanAsked": "Less {{product}} free than asked",
+    "checkAndConfirm": "Check and confirm",
+    "confirmFrom_one": "Confirm the order from {{who}} — {{count}} line",
+    "confirmFrom_other": "Confirm the order from {{who}} — {{count}} lines"
   },
   "todo": {
     "late": "{{who}}: delivery date has passed",
@@ -610,5 +619,87 @@
     "everyDays_other": "every {{count}} days",
     "everyWeeks_one": "every week",
     "everyWeeks_other": "every {{count}} weeks"
+  },
+  "incoming": {
+    "sent": "{{who}} · sent {{when}}",
+    "refuse": "Refuse",
+    "confirm": "Confirm and reserve",
+    "viaLink": "From the customer, through the link",
+    "nextTitle": "Next step",
+    "next": "The customer is waiting for a confirmation and nothing is reserved yet. Check the quantities and the day. Confirming reserves the goods with a WZ and e-mails the customer; what you change, they see beside what they asked for.",
+    "progress": {
+      "title": "Progress",
+      "received": "From the customer",
+      "confirmed": "Confirmed",
+      "shipped": "Shipped",
+      "closed": "Closed"
+    },
+    "details": "Order details",
+    "customer": "Customer",
+    "wanted": "The customer wants it on",
+    "noDay": "No day given",
+    "promised": "Promised for",
+    "differs": "not what the customer asked",
+    "priceList": "Price list",
+    "payment": "Payment",
+    "afterShipment": "Bank transfer, {{days}} from shipment",
+    "note": "Customer's note",
+    "rate": "Rate ({{currency}})",
+    "addDelivery": "Add delivery",
+    "asked": "Customer asked",
+    "confirming": "You confirm",
+    "confirmingOf": "You confirm: {{name}}",
+    "availability": "Availability",
+    "vat": "VAT",
+    "takenOff": "taken off",
+    "added": "added by you",
+    "customerSent": "The customer sent",
+    "removeTitle": "Remove {{name}}?",
+    "removeHint": "The customer will see that they do not get this line.",
+    "priceFrom": "price from {{quantity}} pcs",
+    "none": "None available",
+    "nothingPlanned": "None available and nothing planned",
+    "rest": "What about the rest?",
+    "separately": "Backorder, delivered separately",
+    "removeLine": "Remove line",
+    "deliveryName": "Delivery",
+    "deliveryPrice": "Net price of the delivery",
+    "deliveryTax": "VAT rate %",
+    "deliveryTaxHint": "Leave empty to use the usual rate.",
+    "lines_one": "{{count}} line",
+    "lines_other": "{{count}} lines"
+  },
+  "history": {
+    "title": "History",
+    "receiptMailed": "The customer was e-mailed ({{email}}) that the order waits for confirmation",
+    "notified": "Notified: {{names}}",
+    "mailTo": "mail to {{email}}",
+    "forDay": "for {{date}}",
+    "confirmed": "Order confirmed",
+    "withdrawn": "Withdrawn by the customer",
+    "refused": "Refused by {{name}}: {{reason}}",
+    "cancelled": "Cancelled by {{name}}"
+  },
+  "refuse": {
+    "title": "Refuse order {{number}}",
+    "viaLink": "through the link",
+    "sameAs": "the same as {{number}} of {{when}}",
+    "quick": "Quick reason",
+    "reasons": {
+      "twice": "It came twice",
+      "day": "We do not deliver that day",
+      "gone": "The goods will be gone for long",
+      "other": "Another reason"
+    },
+    "texts": {
+      "twiceAs": "The same as {{number}}, it came twice. We are handling that one.",
+      "twice": "The order came twice. We are handling the other one.",
+      "day": "We do not deliver on the day you chose.",
+      "gone": "These goods will not be available for a long time."
+    },
+    "reason": "Reason for the customer",
+    "hint": "The customer reads this on their page and in the e-mail. An order cannot be refused without a reason.",
+    "effect": "Refusing closes the order without a shipment and takes nothing off the stock, because nothing was reserved. The history keeps who refused.",
+    "submit": "Refuse and tell the customer"
   }
 }

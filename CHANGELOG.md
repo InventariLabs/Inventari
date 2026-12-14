@@ -80,6 +80,17 @@ says what the release does rather than what changed since them.
   the sender, and with lines matched to products and quantities; a line that
   fits no single product says so and waits for you. Nothing is saved until you
   save the order.
+- Sales has the seller's side of an order a customer sends. It waits with what
+  was asked (quantities, day and total) beside what you confirm, and confirming
+  never overwrites it. The order's screen says what the shelf is short of and
+  offers what to do about it, and adds a delivery line; the confirmation e-mail
+  and PDF say what you changed. Refusing needs a reason the customer is sent.
+  Start counts these orders and lists them first. The page a customer orders
+  from is not there yet.
+- For a module: `sales_api` answers a customer's offer at their own prices,
+  prices a basket, writes a waiting order once per key, withdraws it and reads
+  a partner's orders, and `register_confirmation_block` adds a block at the end
+  of the order confirmation e-mail.
 - For a module: `app.core.module_sdk` exports `require_any_permission`, for a
   route that more than one grant opens. A settings field may be `nullable`, so
   an empty value is an answer of its own (the form saves null instead of

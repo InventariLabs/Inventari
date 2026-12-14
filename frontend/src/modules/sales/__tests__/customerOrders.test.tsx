@@ -1,0 +1,496 @@
+import React from "react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { http, HttpResponse } from "msw";
+
+import { server } from "@/test/mocks/server";
+import { signInWith, signOut } from "@/test/auth";
+import { withModules } from "@/test/moduleList";
+import { ModulesProvider } from "@/contexts/ModulesContext";
+import {
+  PageHeaderContext,
+  type PageHeaderData,
+} from "@/hooks/useModulePageHeader";
+import { onePage } from "@/test/mocks/page";
+
+import OrderDetailPage from "../pages/OrderDetailPage";
+import StartPage from "../pages/StartPage";
+
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
+}));
+
+// The real DateInput is a popover calendar; these tests only need the day
+// the screen sends.
+vi.mock("@/components/ui/DateInput", () => ({
+  DateInput: (props: {
+    label: string;
+    value: string;
+    onChange: (value: string) => void;
+  }) => (
+    <input
+      aria-label={props.label}
+      value={props.value}
+      onChange={(event) => props.onChange(event.target.value)}
+    />
+  ),
+}));
+
+const ORDER_ID = "33333333-3333-4333-8333-333333333333";
+
+/** One product of the waiting order, with what the shelf has of it. */
+const PRODUCTS = [
+  { key: "jam", name: "Strawberry jam", asked: "24.000", free: "12.000" },
+  { key: "cherry", name: "Cherry jam", asked: "6.000", free: "20.000" },
+  { key: "syrup", name: "Elder syrup", asked: "12.000", free: "0.000" },
+];
+
+const line = (product: (typeof PRODUCTS)[number], quantity: string) => ({
+  id: `line-${product.key}`,
+  line_number: 1,
+  product_template_id: `product-${product.key}`,
+  name: product.name,
+  is_stock: true,
+  quantity,
+  uom_id: null,
+  unit_price: "10.00",
+  discount_percent: "0",
+  tax_rate: "5",
+  price_source: "list_row",
+  price_source_name: "Cafes",
+  line_net: "240.00",
+  line_tax: "12.00",
+  line_gross: "252.00",
+  quantity_shipped: "0.000",
+  quantity_reserved: "0.000",
+  quantity_returned: "0.000",
+});
+
+const waiting = {
+  id: ORDER_ID,
+  number: "ZK/2026/045",
+  status: "AWAITING",
+  shipping_state: "awaiting",
+  origin: "link",
+  urgent: false,
+  partner_id: "partner-1",
+  partner_name: "Cafe Rose",
+  promised_date: "2026-12-07",
+  customer_reference: null,
+  delivery_address: "3 Linden Street",
+  payment_terms_days: 14,
+  currency: null,
+  exchange_rate: null,
+  dispatch_location_id: null,
+  version: 1,
+  ended_by: null,
+  ended_by_name: null,
+  ended_reason: null,
+  ended_at: null,
+  confirmed_at: null,
+  created_at: "2026-12-04T10:14:00Z",
+  late: false,
+  money: {
+    total_net: "458.46",
+    total_tax: "22.92",
+    total_gross: "481.38",
+    paid: "0.00",
+    shipped_gross: "0.00",
+    owed_now: "0.00",
+    balance_to_return: "0.00",
+    payment_state: "unpaid",
+    due_on: null,
+  },
+  lines: PRODUCTS.map((product) => line(product, product.asked)),
+  documents: [],
+  payments: [],
+  invoice_records: [],
+  same_as: null,
+  asked: {
+    wanted_date: "2026-12-07",
+    customer_reference: null,
+    note: "Before nine, please.",
+    total_gross: "645.81",
+    lines: PRODUCTS.map((product) => ({
+      line_id: `line-${product.key}`,
+      product_template_id: `product-${product.key}`,
+      name: product.name,
+      quantity: product.asked,
+      unit: "pcs",
+      price_from_quantity: product.key === "syrup" ? "12" : null,
+    })),
+  },
+  history: [
+    {
+      at: "2026-12-04T10:14:30Z",
+      kind: "receipt_mailed",
+      email: "cafe@example.com",
+    },
+    {
+      at: "2026-12-04T10:15:00Z",
+      kind: "team_notified",
+      names: ["Dorothy", "Kamil"],
+      email: "orders@example.com",
+    },
+  ],
+};
+
+interface Sent {
+  method: string;
+  path: string;
+  body: Record<string, unknown>;
+}
+
+/** The waiting order behind the API, recording what the screen writes. */
+function serve(order: object = waiting) {
+  const sent: Sent[] = [];
+  let version = 1;
+  const record = async ({ request }: { request: Request }) => {
+    const body = (await request.json()) as Record<string, unknown>;
+    sent.push({
+      method: request.method,
+      path: new URL(request.url).pathname.split(ORDER_ID)[1] ?? "",
+      body,
+    });
+    version += 1;
+    return HttpResponse.json({ ...order, version });
+  };
+  server.use(
+    http.get("/api/v1/sales/orders/:id", () => HttpResponse.json(order)),
+    http.get("/api/v1/sales/supply", ({ request }) => {
+      const id = new URL(request.url).searchParams.get("product_template_id");
+      const product = PRODUCTS.find((p) => id === `product-${p.key}`);
+      return HttpResponse.json({
+        product_id: id,
+        available: product?.free ?? "0",
+        sources: [],
+      });
+    }),
+    http.patch("/api/v1/sales/orders/:id/lines/:lineId", record),
+    http.patch("/api/v1/sales/orders/:id", record),
+    http.post("/api/v1/sales/orders/:id/confirm", record),
+    http.post("/api/v1/sales/orders/:id/refuse", record),
+    http.post("/api/v1/sales/orders/:id/lines", record),
+  );
+  return sent;
+}
+
+function renderPage(element: React.ReactElement, route: string, path: string) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  function HeaderHost({ children }: { children: React.ReactNode }) {
+    const [data, setData] = React.useState<PageHeaderData>({});
+    return (
+      <PageHeaderContext.Provider value={{ data, setHeader: setData }}>
+        {data.actions}
+        {children}
+      </PageHeaderContext.Provider>
+    );
+  }
+  render(
+    <QueryClientProvider client={queryClient}>
+      <ModulesProvider>
+        <MemoryRouter initialEntries={[route]}>
+          <HeaderHost>
+            <Routes>
+              <Route path={path} element={element} />
+            </Routes>
+          </HeaderHost>
+        </MemoryRouter>
+      </ModulesProvider>
+    </QueryClientProvider>,
+  );
+  return userEvent.setup();
+}
+
+const renderOrder = () =>
+  renderPage(
+    <OrderDetailPage />,
+    `/sales/orders/${ORDER_ID}`,
+    "/sales/orders/:id",
+  );
+
+beforeEach(() => {
+  signInWith(["sales:read", "sales:write"]);
+  withModules("sales", "warehouse", "partners");
+  server.use(
+    http.get("/api/v1/sales/price-lists", () => HttpResponse.json(onePage([]))),
+  );
+});
+
+afterEach(() => {
+  signOut();
+});
+
+describe("a customer's waiting order", () => {
+  it("shows what was asked beside what will be confirmed, with the history", async () => {
+    serve();
+    renderOrder();
+    expect(
+      await screen.findByRole("button", { name: "Confirm and reserve" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Refuse" })).toBeInTheDocument();
+    expect(screen.getByText("The customer wants it on")).toBeInTheDocument();
+    expect(screen.getByLabelText("Promised for")).toHaveValue("2026-12-07");
+    expect(
+      screen.queryByText("not what the customer asked"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByLabelText("You confirm: Strawberry jam")).toHaveValue(
+      "24",
+    );
+    expect(screen.getByText("24 pcs")).toBeInTheDocument();
+    expect(screen.getByText("price from 12 pcs")).toBeInTheDocument();
+    expect(screen.getByText("The customer sent")).toBeInTheDocument();
+    expect(screen.getByText(/645\.81/)).toBeInTheDocument();
+    expect(
+      await screen.findByText("12 available, 12 short."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("None available and nothing planned"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Only 12" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "12 as a backorder" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      screen.getByRole("button", { name: "Backorder, delivered separately" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      screen.getByRole("button", { name: "Remove line Elder syrup" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/24 × Strawberry jam, 6 × Cherry jam/, {
+        selector: "li span",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/cafe@example\.com/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Notified: Dorothy, Kamil · mail to orders@example\.com/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("marks a promised day that is not the wanted one", async () => {
+    serve({ ...waiting, promised_date: "2026-12-09" });
+    renderOrder();
+    expect(
+      await screen.findByText("not what the customer asked"),
+    ).toBeInTheDocument();
+  });
+
+  it("stores what was typed before it confirms, on the version that left", async () => {
+    const sent = serve();
+    const user = renderOrder();
+    const field = await screen.findByLabelText("You confirm: Cherry jam");
+    await user.clear(field);
+    await user.type(field, "4");
+    await user.click(
+      screen.getByRole("button", { name: "Confirm and reserve" }),
+    );
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[0]).toMatchObject({
+      path: "/lines/line-cherry",
+      body: { version: 1, quantity: "4" },
+    });
+    expect(sent[1]).toMatchObject({ path: "/confirm", body: { version: 2 } });
+  });
+
+  it("does not confirm when a change could not be stored", async () => {
+    const sent = serve();
+    let refused = false;
+    server.use(
+      http.patch("/api/v1/sales/orders/:id/lines/:lineId", () => {
+        refused = true;
+        return HttpResponse.json({ detail: "no" }, { status: 409 });
+      }),
+    );
+    const user = renderOrder();
+    await user.click(await screen.findByRole("button", { name: "Only 12" }));
+    await user.click(
+      screen.getByRole("button", { name: "Confirm and reserve" }),
+    );
+    await waitFor(() => expect(refused).toBe(true));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(sent).toEqual([]);
+  });
+
+  it("adds a delivery line that is not goods", async () => {
+    const sent = serve();
+    const user = renderOrder();
+    await user.click(
+      await screen.findByRole("button", { name: "Add delivery" }),
+    );
+    const dialog = screen.getByRole("dialog");
+    await user.type(
+      within(dialog).getByLabelText("Net price of the delivery"),
+      "15,50",
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: "Add delivery" }),
+    );
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({
+      path: "/lines",
+      body: {
+        name: "Delivery",
+        is_stock: false,
+        quantity: "1",
+        unit_price: "15.50",
+      },
+    });
+  });
+
+  it("is refused only with a reason, which a quick reason writes", async () => {
+    const sent = serve({
+      ...waiting,
+      same_as: {
+        id: "other",
+        number: "ZK/2026/044",
+        created_at: "2026-12-04T09:48:00Z",
+      },
+    });
+    const user = renderOrder();
+    await user.click(await screen.findByRole("button", { name: "Refuse" }));
+    const dialog = screen.getByRole("dialog");
+    const send = within(dialog).getByRole("button", {
+      name: "Refuse and tell the customer",
+    });
+    expect(send).toBeDisabled();
+    // A quick reason only writes the text, also when there is one already:
+    // nothing is sent until asked.
+    await user.click(
+      within(dialog).getByRole("button", { name: "Another reason" }),
+    );
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: "We do not deliver that day",
+      }),
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: "It came twice" }),
+    );
+    const reason =
+      "The same as ZK/2026/044, it came twice. We are handling that one.";
+    expect(within(dialog).getByRole("textbox")).toHaveValue(reason);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(sent).toEqual([]);
+    await user.click(send);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({
+      path: "/refuse",
+      body: { version: 1, reason },
+    });
+  });
+
+  it("says who refused it, and why, once refused", async () => {
+    serve({
+      ...waiting,
+      status: "CANCELLED",
+      shipping_state: "cancelled",
+      ended_by: "seller",
+      ended_by_name: "Dorothy",
+      ended_reason: "It came twice.",
+      ended_at: "2026-12-04T10:40:00Z",
+    });
+    renderOrder();
+    expect(
+      await screen.findByText("Refused by Dorothy: It came twice."),
+    ).toBeInTheDocument();
+  });
+});
+
+const startWith = (toConfirm: number) => ({
+  counts: {
+    late: 0,
+    ready_to_ship: 1,
+    waiting_for_goods: 0,
+    goods_arrived: 0,
+    owed_now: "0.00",
+    owed_orders: 0,
+    to_confirm: toConfirm,
+  },
+  todo: [
+    ...(toConfirm
+      ? [
+          {
+            order_id: ORDER_ID,
+            number: "ZK/2026/045",
+            partner_name: "Cafe Rose",
+            kind: "confirm",
+            line_count: 3,
+            received_at: "2026-12-04T10:14:00Z",
+            wanted_date: "2026-12-07",
+            short_lines: ["Strawberry jam"],
+          },
+        ]
+      : []),
+    {
+      order_id: "other",
+      number: "ZK/2026/041",
+      partner_name: "Anna",
+      kind: "ready",
+    },
+  ],
+  owed: [],
+  awaiting_confirmation: toConfirm
+    ? [
+        {
+          id: ORDER_ID,
+          number: "ZK/2026/045",
+          partner_name: "Cafe Rose",
+          total_gross: "481.38",
+          currency: null,
+          created_at: "2026-12-04T10:14:00Z",
+        },
+      ]
+    : [],
+});
+
+describe("the start screen with a customer's order waiting", () => {
+  const renderStart = (toConfirm: number) => {
+    server.use(
+      http.get("/api/v1/sales/start", () =>
+        HttpResponse.json(startWith(toConfirm)),
+      ),
+    );
+    return renderPage(<StartPage />, "/sales", "/sales");
+  };
+
+  it("counts it, offers the filter and lists it first with what is short", async () => {
+    const user = renderStart(1);
+    expect(
+      await screen.findByText("from customers, through the link"),
+    ).toBeInTheDocument();
+    // Both to-do rows, in the order the screen lists them.
+    const [first] = screen
+      .getAllByRole("link")
+      .filter((link) =>
+        [ORDER_ID, "other"].some(
+          (id) => link.getAttribute("href") === `/sales/orders/${id}`,
+        ),
+      );
+    expect(first).toHaveTextContent(
+      "Confirm the order from Cafe Rose — 3 lines",
+    );
+    expect(first).toHaveTextContent(/wants it on .*7/);
+    expect(first).toHaveTextContent("Less Strawberry jam free than asked");
+    // Listed once: not again in the card of other waiting orders.
+    expect(screen.getAllByText(/ZK\/2026\/045/)).toHaveLength(1);
+    await user.selectOptions(screen.getByLabelText("Show"), "To confirm");
+    expect(screen.queryByText(/Anna/)).not.toBeInTheDocument();
+  });
+
+  it("has no tile and no filter while none waits", async () => {
+    renderStart(0);
+    expect(await screen.findByText(/Anna/)).toBeInTheDocument();
+    expect(screen.queryByText("To confirm")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("option", { name: "To confirm" }),
+    ).not.toBeInTheDocument();
+  });
+});
