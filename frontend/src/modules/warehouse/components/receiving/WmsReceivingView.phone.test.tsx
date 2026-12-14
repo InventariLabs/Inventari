@@ -870,6 +870,50 @@ describe("WmsReceivingView on a phone", () => {
     await waitFor(() => expect(targeted).toEqual(["doc-plums"]));
   });
 
+  it("says a scanned shelf label is archived, not that it is not a location", async () => {
+    serveDocument();
+    serveLocations([
+      { id: "hala", name: "Hala B", settings: { archived: true } },
+    ]);
+    server.use(
+      http.post(`${BASE}/start`, () => HttpResponse.json(reopened())),
+      http.get(`${BASE}/session-1`, () => HttpResponse.json(reopened())),
+      http.get("/api/v1/labels/scan/:code", () =>
+        HttpResponse.json({
+          status: "archived",
+          label_code: "LOC-KIG9",
+          action: "show_archived_info",
+          location: {
+            id: "hala",
+            name: "Hala B",
+            icon: "shelf",
+            archived: true,
+          },
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    const card = await screen.findByRole("region", { name: "Damson Plums" });
+    await user.click(
+      within(card).getByRole("button", { name: "I'm putting it elsewhere" }),
+    );
+    await user.type(
+      within(card).getByPlaceholderText("Scan the location label"),
+      "LOC-KIG9{Enter}",
+    );
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "This location is archived: Hala B",
+      ),
+    );
+    expect(toast.error).not.toHaveBeenCalledWith(
+      "That is not a location label",
+    );
+  });
+
   it("asks for a shelf when nothing names one, without the plan's jargon", async () => {
     serveDocument();
     serveLocations([

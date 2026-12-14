@@ -302,6 +302,12 @@ export function PutawaySheet({
         }));
         return true;
       }
+      if (result.action === "show_archived_info" && result.location) {
+        toast.error(
+          t("scan:result.archivedLocation", { name: result.location.name }),
+        );
+        return true;
+      }
       toast.error(t("receiving.phone.notALocation"));
       return true;
     },

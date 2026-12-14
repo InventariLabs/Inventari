@@ -59,12 +59,14 @@
     "notInStock": "Nicht auf Lager: {{product}}",
     "foundInHistory": "In der Historie gefunden: {{product}}",
     "archivedReadOnly": "{{product}} ist archiviert. Sie können es ansehen, aber nur wer Produkte ändern darf, kann es zurückholen",
+    "archivedLocation": "Dieser Lagerort ist archiviert: {{name}}",
     "document": "Dokument: {{number}}"
   },
   "elsewhere": {
     "product": "Das ist ein Produkt: {{name}}",
     "blankLabel": "Das ist ein leeres Etikett: {{name}}",
     "archived": "Das ist ein archivierter Datensatz: {{name}}",
+    "archivedLocation": "Das ist ein archivierter Lagerort: {{name}}",
     "storage": "Das ist ein Lagerort: {{name}}",
     "document": "Das ist Beleg {{name}}",
     "description": "Dieser Bildschirm verarbeitet eine andere Art von Code.",

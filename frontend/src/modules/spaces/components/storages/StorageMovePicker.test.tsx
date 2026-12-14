@@ -1,6 +1,7 @@
-import { render, screen } from "@/test/utils";
+import { render, screen, waitFor } from "@/test/utils";
 import { describe, it, expect, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { serveLocations } from "@/test/serveLocations";
@@ -186,6 +187,51 @@ describe("StorageMovePicker — choosing where it goes", () => {
       await screen.findByRole("button", { name: /Cold Room/ }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("StorageMovePicker — an archived place is not a destination", () => {
+  it("refuses an archived label scanned into the field, and says it is archived", async () => {
+    serveLocations([
+      ...FLOOR,
+      {
+        id: "hala",
+        name: "Hala B",
+        parent_id: null,
+        settings: { archived: true },
+      },
+    ]);
+    const onPick = renderPicker(["zone"]);
+    await screen.findByRole("treeitem", { name: /Pantry Building/ });
+    const error = vi.spyOn(toast, "error").mockImplementation(() => "");
+    server.use(
+      http.get("/api/v1/labels/scan/:code", () =>
+        HttpResponse.json({
+          status: "archived",
+          label_code: "LOC-KIG9",
+          action: "show_archived_info",
+          location: {
+            id: "hala",
+            name: "Hala B",
+            icon: "📦",
+            archived: true,
+          },
+        }),
+      ),
+    );
+
+    const scan = screen.getByLabelText("Scan a location label…");
+    await userEvent.type(scan, "LOC-KIG9{enter}");
+
+    await waitFor(() =>
+      expect(error).toHaveBeenCalledWith(
+        expect.stringContaining("is archived"),
+      ),
+    );
+    expect(onPick).not.toHaveBeenCalled();
+    // The field keeps what was scanned, so the next label is one keystroke away.
+    expect(scan).toHaveValue("LOC-KIG9");
+    error.mockRestore();
   });
 });
 

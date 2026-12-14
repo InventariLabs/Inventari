@@ -67,10 +67,11 @@ const show = (
   onUseAsContext?: () => void,
   onClose = vi.fn(),
   offerLabel = false,
+  archived = false,
 ) => {
   render(
     <LocationContentsSheet
-      location={{ id: "rack", name: "Rack" }}
+      location={{ id: "rack", name: "Rack", ...(archived && { archived }) }}
       onClose={onClose}
       onUseAsContext={onUseAsContext}
       offerLabel={offerLabel}
@@ -177,6 +178,33 @@ describe("LocationContentsSheet", () => {
     expect(
       screen.queryByRole("button", { name: "Use as scan context" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("names an archived place as archived and offers only opening it", async () => {
+    answer([row({})]);
+    show(vi.fn(), vi.fn(), true, true);
+    await screen.findByText("Flour");
+
+    expect(screen.getByText("Archived")).toBeVisible();
+    expect(
+      screen.getByText(
+        "This location is archived. Restore it to store products here again.",
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Open location" }),
+    ).toBeInTheDocument();
+
+    // Nothing that expects the place to take goods again: no scan context, no
+    // move, no count, no new sticker.
+    for (const name of [
+      "Use as scan context",
+      "Print label",
+      "Start a stock take",
+      "Move",
+    ]) {
+      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+    }
   });
 
   it("opens the location, starts a count there and moves it", async () => {

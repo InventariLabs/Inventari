@@ -84,6 +84,8 @@ async def _validate_parent_id(
     Checks, in order:
     - the parent exists and belongs to the same organization (404),
     - the parent is not the edited node itself (400),
+    - the parent is not archived (400): an archived place is off the lists
+      and hides its subtree, so filing a live place under it would strand it,
     - the parent is not a descendant of the edited node (409 STORAGE_CYCLE).
     """
     if parent_id is None:
@@ -91,6 +93,8 @@ async def _validate_parent_id(
     if storage_id is not None and parent_id == storage_id:
         raise ServiceRejectionError('storage_own_parent')
     parent = await _get_parent_in_org(db, organization_id, parent_id)
+    if (parent.settings or {}).get('archived') is True:
+        raise ServiceRejectionError('storage_parent_archived')
     if storage_id is not None and await is_descendant_async(
         db, parent.organization_id, storage_id, parent_id
     ):

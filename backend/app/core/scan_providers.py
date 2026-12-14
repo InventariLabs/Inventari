@@ -45,21 +45,37 @@ async def _scalars_all(db: AsyncSession, query: Select[Any]) -> list[Any]:
 
 
 def _storage_context(storage: StorageLocation, label_code: str) -> LabelScanResponse:
-    """The answer to a scan that names a shelf: the shelf becomes the context."""
+    """The answer to a scan that names a shelf: the shelf becomes the context.
+
+    An archived shelf takes no more stock and cannot be a scan context, so the
+    answer names it as archived instead — every scan provider reads the place
+    through here, and a caller that only knows the live actions therefore
+    offers none of them.
+    """
+    location = {
+        'id': str(storage.id),
+        'name': storage.name,
+        'icon': storage.storage_type.icon if storage.storage_type else '📦',
+        'type_code': storage.storage_type.type_code
+        if storage.storage_type
+        else 'GENERIC',
+    }
+    if (storage.settings or {}).get('archived') is True:
+        return LabelScanResponse(
+            status='archived',
+            label_code=label_code,
+            message_key='scan:result.archivedLocation',
+            message_params={'name': storage.name},
+            action='show_archived_info',
+            location={**location, 'archived': True},
+        )
     return LabelScanResponse(
         status='storage_context',
         label_code=label_code,
         message_key='scan:storageContextSet',
         message_params={'name': storage.name},
         action='set_storage_context',
-        location={
-            'id': str(storage.id),
-            'name': storage.name,
-            'icon': storage.storage_type.icon if storage.storage_type else '📦',
-            'type_code': storage.storage_type.type_code
-            if storage.storage_type
-            else 'GENERIC',
-        },
+        location=location,
     )
 
 

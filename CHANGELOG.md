@@ -105,6 +105,13 @@ says what the release does rather than what changed since them.
   over it, says the copy may be out of date and offers to try again, as a
   warehouse document does. Modules get the same notice from the SDK as
   `StaleRecordNotice`.
+- A location's label that names an archived place no longer opens it as a
+  working place: the scanner says it is archived and offers only opening it,
+  without *Use as scan context* or *Move*, and a scan context remembered on
+  the device for a place archived since is dropped instead of being shown and
+  then ignored by the add form. A label scanned into the move dialog names no
+  destination when the place is archived, and filing a location under an
+  archived one is refused rather than leaving it off the lists.
 - Statistics and the overview: the total on Statistics matches Stock on date to
   the grosz, and a category keeps the spend of a record deleted later, so the
   rows add up to it; waste, costs and savings suggestions are in your language;

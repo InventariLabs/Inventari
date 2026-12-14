@@ -426,6 +426,7 @@
     "titleOne": "Przenieś do…",
     "searchPlaceholder": "Szukaj miejsca docelowego",
     "scanNotTarget": "„{{code}}” jest przenoszone lub leży wewnątrz przenoszonego miejsca, więc nie może być celem.",
+    "scanArchived": "„{{code}}” jest zarchiwizowane, więc nie może być celem.",
     "targetsLabel": "Miejsca docelowe",
     "moved_one": "Przeniesiono miejsce",
     "moved_other": "Przeniesiono {{count}} miejsc",

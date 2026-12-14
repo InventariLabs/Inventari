@@ -64,6 +64,53 @@ class TestStorageParentValidation:
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
 
+    def test_update_parent_to_an_archived_location_returns_400(
+        self, client, auth_headers, db_session, test_user
+    ):
+        """An archived place is off the lists and hides its subtree, so a live
+        place filed under it would disappear from every screen that lists it."""
+        archived = self._make_storage(db_session, test_user, 'Archived')
+        site = self._make_storage(db_session, test_user, 'Site')
+        client.post(
+            f'/api/v1/locations/{archived.id}/archive',
+            headers=auth_headers,
+            json={},
+        )
+
+        response = client.put(
+            f'/api/v1/locations/{site.id}',
+            headers=auth_headers,
+            json={'parent_id': str(archived.id)},
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.json()['detail']['code'] == 'STORAGE_PARENT_ARCHIVED'
+        unchanged = client.get(
+            f'/api/v1/locations/{site.id}', headers=auth_headers
+        ).json()
+        assert unchanged['parent_id'] is None
+
+    def test_create_under_an_archived_location_returns_400(
+        self, client, auth_headers, db_session, test_user
+    ):
+        """A new place would disappear with the archived branch it was filed
+        under, exactly as a moved one would."""
+        archived = self._make_storage(db_session, test_user, 'Archived')
+        client.post(
+            f'/api/v1/locations/{archived.id}/archive',
+            headers=auth_headers,
+            json={},
+        )
+
+        response = client.post(
+            '/api/v1/locations',
+            headers=auth_headers,
+            json={'name': 'New location', 'parent_id': str(archived.id)},
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.json()['detail']['code'] == 'STORAGE_PARENT_ARCHIVED'
+
     def test_update_parent_cross_org_returns_404(
         self, client, auth_headers, db_session, test_user
     ):

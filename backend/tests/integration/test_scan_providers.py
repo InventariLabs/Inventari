@@ -218,6 +218,47 @@ class TestStorageScanProvider:
         assert result.action == 'set_storage_context'
 
     @pytest.mark.asyncio
+    async def test_handle_archived_storage_is_named_not_offered(
+        self,
+        provider,
+        real_async_db_session: AsyncSession,
+        async_test_user,
+    ):
+        """An archived place is still named by its sticker, but offers nothing.
+
+        The answer must not be ``set_storage_context``: every scanning screen
+        takes that action to mean the place is live, and the add form then
+        drops the place it would not offer.
+        """
+        db = real_async_db_session
+        storage_type = await _make_storage_type(db)
+        short_code = _unique_short_code('LOC')
+        storage = StorageLocation(
+            organization_id=async_test_user.organization_id,
+            created_by=async_test_user.id,
+            storage_type_id=storage_type.id,
+            name='Hala B',
+            short_code=short_code,
+            usage=LocationUsage.INTERNAL,
+            settings={'archived': True},
+        )
+        db.add(storage)
+        await db.commit()
+
+        result = await provider.handle(
+            short_code, async_test_user, real_async_db_session
+        )
+
+        assert result is not None
+        assert result.status == 'archived'
+        assert result.action == 'show_archived_info'
+        assert result.location is not None
+        assert result.location['id'] == str(storage.id)
+        assert result.location['name'] == 'Hala B'
+        assert result.location['archived'] is True
+        assert result.quick_actions is None
+
+    @pytest.mark.asyncio
     async def test_handle_storage_not_found(
         self,
         provider,
@@ -318,6 +359,50 @@ class TestLabelPoolScanProvider:
         for code in invalid_codes:
             result = await provider.can_handle(code)
             assert result is False
+
+    @pytest.mark.asyncio
+    async def test_handle_storage_label_targeting_an_archived_place(
+        self,
+        provider,
+        real_async_db_session: AsyncSession,
+        async_test_user,
+    ):
+        """A pool label aimed at an archived place answers the same as its own
+        sticker: named, archived, and no live-place action. Both providers read
+        the place through one helper, so neither can offer it."""
+        db = real_async_db_session
+        storage_type = await _make_storage_type(db)
+        storage_location = await _make_storage_location(
+            db,
+            async_test_user.organization_id,
+            async_test_user.id,
+            storage_type.id,
+        )
+        storage_location.settings = {'archived': True}
+        await db.commit()
+        short_code = _unique_short_code('STM')
+
+        label = LabelPool(
+            organization_id=async_test_user.organization_id,
+            short_code=short_code,
+            label_type='STORAGE',
+            target_storage_location_id=storage_location.id,
+            is_assigned=True,
+            created_by=async_test_user.id,
+        )
+        db.add(label)
+        await db.commit()
+
+        result = await provider.handle(
+            short_code, async_test_user, real_async_db_session
+        )
+
+        assert result is not None
+        assert result.status == 'archived'
+        assert result.action == 'show_archived_info'
+        assert result.location is not None
+        assert result.location['archived'] is True
+        assert result.location['id'] == str(storage_location.id)
 
     @pytest.mark.asyncio
     async def test_handle_label_not_found(

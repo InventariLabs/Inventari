@@ -4,8 +4,9 @@ import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
 import { onePage } from "@/test/mocks/page";
 import { fireEvent, render, screen, waitFor, within } from "@/test/utils";
-import { gate } from "@/test/time";
+import { gate, settle } from "@/test/time";
 import { server } from "@/test/mocks/server";
+import { scanWithHardwareScanner } from "@/test/scanner";
 import { signInWith, signOut } from "@/test/auth";
 import { useFormGuardStore } from "@/store/formGuardStore";
 import DocumentsLocationsPage from "./DocumentsLocationsPage";
@@ -331,6 +332,40 @@ function serveOverview(options?: {
 }
 
 describe("DocumentsLocationsPage — the shelves of one warehouse", () => {
+  it("does not call a scanned archived shelf missing", async () => {
+    serveOverview();
+    let scanned = false;
+    server.use(
+      http.get("/api/v1/labels/scan/:code", () => {
+        scanned = true;
+        return HttpResponse.json({
+          status: "archived",
+          label_code: "LOC-KIG9",
+          action: "show_archived_info",
+          location: {
+            id: "hala",
+            name: "Hala B",
+            icon: "📦",
+            archived: true,
+          },
+        });
+      }),
+    );
+    const error = vi.spyOn(toast, "error").mockImplementation(() => "");
+    render(<DocumentsLocationsPage />);
+    await screen.findByText("Shelf A");
+    error.mockClear();
+
+    scanWithHardwareScanner("LOC-KIG9");
+
+    await waitFor(() => expect(scanned).toBe(true));
+    await settle();
+    // The shared offer names the archived place; this page must not look it
+    // up as a live row and report it missing.
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
+  });
+
   it("shows the walk order, mix, limits and occupancy of each shelf", async () => {
     serveOverview();
     render(<DocumentsLocationsPage />);

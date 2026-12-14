@@ -1087,6 +1087,7 @@ class ErrorMessages(TypedDict):
     storage_archive_target_is_self: str
     storage_archive_target_archived: str
     storage_restore_parent_archived: str
+    storage_parent_archived: str
     storage_delete_blocked_by_references: str
     storage_delete_concurrent_movements: str
     sole_administrator_cannot_leave: str

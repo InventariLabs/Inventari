@@ -396,6 +396,7 @@
     "titleOne": "Move to…",
     "searchPlaceholder": "Search the destination",
     "scanNotTarget": "“{{code}}” is being moved, or lies inside something that is, so it cannot be the destination.",
+    "scanArchived": "“{{code}}” is archived, so it cannot be the destination.",
     "targetsLabel": "Destination locations",
     "moved_one": "Location moved",
     "moved_other": "{{count}} locations moved",

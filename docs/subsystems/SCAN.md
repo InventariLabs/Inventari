@@ -32,6 +32,10 @@ organization does know (see below). A module that registers a provider of
 its own picks its priority against this table and says in its own docs what
 it answers.
 
+An archived place is not a storage context: its sticker still answers by
+name, but as archived, so no scanning screen offers to put goods there or to
+make it the context of the next scan.
+
 ## Identity: the catalogue row owns the code
 
 A product's code belongs to its `ProductTemplate` — that is where a receipt
