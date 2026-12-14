@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from "@/test/utils";
+import { render, screen, fireEvent, within } from "@/test/utils";
 import { describe, it, expect, vi } from "vitest";
 import { scanWithHardwareScanner } from "@/test/scanner";
 import ScanCameraView from "./ScanCameraView";
@@ -222,6 +222,72 @@ describe("ScanCameraView — typing a code by hand", () => {
 
     const root = container.firstElementChild as HTMLElement;
     expect(root.className).not.toMatch(/\[&_video\]/);
+  });
+});
+
+describe("ScanCameraView — the place a scan files into", () => {
+  const storageContext = { id: "rack", name: "Rack 7", icon: "📦" };
+
+  it("is shown over the running camera", () => {
+    render(
+      <ScanCameraView
+        {...baseProps}
+        isCameraActive
+        storageContext={storageContext}
+      />,
+    );
+
+    const badge = screen.getByTestId("scan-storage-context");
+    expect(within(badge).getByText("Scan location")).toBeVisible();
+    expect(within(badge).getByText("Rack 7")).toBeVisible();
+  });
+
+  // The camera-off panel covers the whole viewfinder, so a badge left in the
+  // HUD behind it is on the page and invisible to the reader.
+  it("stays in sight in the panel that replaces the camera on a desktop", () => {
+    render(<ScanCameraView {...baseProps} storageContext={storageContext} />);
+
+    const panel = screen.getByTestId("scan-camera-off");
+    expect(within(panel).getByTestId("scan-storage-context")).toBeVisible();
+    expect(within(panel).getByText("Rack 7")).toBeVisible();
+  });
+
+  it("stays in sight beside a camera that refused", () => {
+    render(
+      <ScanCameraView
+        {...baseProps}
+        scannerError="Permission denied"
+        storageContext={storageContext}
+      />,
+    );
+
+    const panel = screen.getByTestId("scan-camera-error");
+    expect(within(panel).getByTestId("scan-storage-context")).toBeVisible();
+    expect(within(panel).getByText("Rack 7")).toBeVisible();
+  });
+
+  it("can be cleared from the panel that shows it", () => {
+    const onClearStorageContext = vi.fn();
+    render(
+      <ScanCameraView
+        {...baseProps}
+        storageContext={storageContext}
+        onClearStorageContext={onClearStorageContext}
+      />,
+    );
+
+    const panel = screen.getByTestId("scan-camera-off");
+    fireEvent.click(
+      within(panel).getByRole("button", { name: "Clear the location" }),
+    );
+
+    expect(onClearStorageContext).toHaveBeenCalledTimes(1);
+  });
+
+  it("is absent when no place is set", () => {
+    render(<ScanCameraView {...baseProps} />);
+
+    expect(screen.queryByTestId("scan-storage-context")).toBeNull();
   });
 });
 
