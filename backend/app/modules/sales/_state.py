@@ -27,7 +27,7 @@ def stock_lines(order: SalesOrder) -> list[SalesOrderLine]:
 
 
 def fully_shipped(line: SalesOrderLine) -> bool:
-    return line.quantity_shipped >= line.quantity
+    return line.quantity_delivered >= line.quantity
 
 
 def shipping_state(order: SalesOrder, today: date) -> str:
@@ -48,7 +48,7 @@ def shipping_state(order: SalesOrder, today: date) -> str:
         return 'shipped' if complete else 'closed_remainder'
     if stock and complete:
         return 'shipped'
-    if any(line.quantity_shipped > ZERO for line in stock):
+    if any(line.quantity_delivered > ZERO for line in stock):
         return 'partly_shipped'
     return 'confirmed'
 
@@ -58,7 +58,7 @@ def reserve_state(line: SalesOrderLine) -> str | None:
 
     if not line.is_stock:
         return None
-    held = line.quantity_reserved + line.quantity_shipped
+    held = line.quantity_reserved + line.quantity_delivered
     if held >= line.quantity:
         return 'full'
     return 'partial' if held > ZERO else 'none'
@@ -117,7 +117,7 @@ def services_billed(order: SalesOrder) -> bool:
 
     if order.status == 'CLOSED':
         return True
-    return any(line.quantity_shipped > ZERO for line in stock_lines(order))
+    return any(line.quantity_delivered > ZERO for line in stock_lines(order))
 
 
 def shipped_value(order: SalesOrder) -> Decimal:
@@ -139,12 +139,28 @@ def shipped_value(order: SalesOrder) -> Decimal:
     return quantise(total)
 
 
+def returned_value(order: SalesOrder) -> Decimal:
+    """The gross value of the goods that came back."""
+
+    total = ZERO
+    for line in stock_lines(order):
+        if line.quantity_returned > ZERO and line.unit_price is not None:
+            amounts = warehouse_api.line_amounts(
+                line.quantity_returned, line.unit_price, line.tax_rate
+            )
+            total += amounts.gross or ZERO
+    return quantise(total)
+
+
 def order_money(order: SalesOrder) -> OrderMoney:
     """Paid against the whole value, owed now against what shipped.
 
     An advance before anything shipped is not an overpayment; only an order that is
     closed or cancelled with more paid than shipped shows a balance to return, and a
     refund is a negative payment. The payment term counts from the shipment.
+
+    Returned goods are neither owed for nor paid towards: what was paid beyond the
+    rest is a balance to return once nothing more is to ship.
     """
 
     total_gross = _sum(line.line_gross for line in order.lines)
@@ -152,10 +168,15 @@ def order_money(order: SalesOrder) -> OrderMoney:
     shipped_gross = shipped_value(order)
     owed = max(ZERO, shipped_gross - paid)
     over = max(ZERO, paid - shipped_gross)
-    ended = order.status in {'CLOSED', 'CANCELLED'}
+    returned = returned_value(order)
+    stock = stock_lines(order)
+    ended = order.status in {'CLOSED', 'CANCELLED'} or (
+        returned > ZERO and all(fully_shipped(line) for line in stock)
+    )
+    payable = total_gross - returned
     if paid <= ZERO:
         payment_state = 'unpaid'
-    elif paid >= total_gross and total_gross > ZERO:
+    elif paid >= payable and total_gross > ZERO:
         payment_state = 'paid'
     elif shipped_gross <= ZERO:
         payment_state = 'advance'

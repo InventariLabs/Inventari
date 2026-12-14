@@ -293,6 +293,7 @@ async def write_shipment_records(
         key = str((row.meta_data.get('sales') or {}).get('order_line_id'))
         if (
             row.document_status != 'COMPLETED'
+            or row.returns_line_id is not None
             or row.document_completed_at is None
             or row.document_id in recorded
             or key not in lines

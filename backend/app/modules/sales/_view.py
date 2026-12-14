@@ -11,13 +11,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.public_api import core_api
 
 from ._invoice import order_records, record_out
-from ._promises import unreserved
+from ._promises import is_on, unreserved
 from ._reserve import (
     DocumentRead,
     available_for,
     dispatch_location,
     locked_reason,
     read_documents,
+    short_dated,
 )
 from ._state import is_late, order_money, reserve_state, shipping_state
 from .models import SalesOrder, SalesOrderLine
@@ -111,10 +112,13 @@ async def order_out(db: AsyncSession, org_id: UUID, order: SalesOrder) -> OrderO
             out.locked_reason = locked_reason(line, documents)
             if (
                 line.is_stock
-                and line.quantity_reserved + line.quantity_shipped < line.quantity
+                and line.quantity_reserved + line.quantity_delivered < line.quantity
             ):
                 out.goods_available = (
-                    await available_for(db, org_id, line, place) or None
+                    await available_for(db, org_id, order, line, place) or None
+                )
+                out.short_dated = (
+                    await short_dated(db, org_id, order, line, place) or None
                 )
         lines.append(out)
     money = order_money(order)
@@ -145,6 +149,7 @@ async def order_out(db: AsyncSession, org_id: UUID, order: SalesOrder) -> OrderO
         confirmed_at=order.confirmed_at,
         created_at=order.created_at,
         late=is_late(order, today),
+        can_order_from_supplier=await is_on(db, org_id, 'purchase_orders'),
         money=MoneyOut(**money.__dict__),
         lines=lines,
         documents=[_document_out(read) for read in documents],

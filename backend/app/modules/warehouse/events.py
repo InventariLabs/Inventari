@@ -17,3 +17,4 @@ class DocumentEvent(StrEnum):
     COMPLETED = 'document.completed'
     CANCELLED = 'document.cancelled'
     SHIPPED = 'document.shipped'
+    RETURNED = 'document.returned'

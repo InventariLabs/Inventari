@@ -302,7 +302,13 @@ async def save_terms(
         await insert_first(db, row, 'sales_terms_exist')
         return row
     _bump(row, version, 'sales_terms_exist')
-    for field in ('price_list_id', 'payment_terms_days', 'delivery_address'):
+    for field in (
+        'price_list_id',
+        'payment_terms_days',
+        'delivery_address',
+        'min_shelf_life_percent',
+        'standing_as_offer',
+    ):
         if field in sent:
             setattr(row, field, sent[field])
     await db.flush()

@@ -463,6 +463,7 @@ async def _plan_under_the_anchors_async(
     lot_id: UUID | None = None,
     require_active_lot: bool = True,
     file_when_emptied: bool = False,
+    expires_from: date | None = None,
 ) -> DrawPlan:
     """Lock the groups a draw may take from, then plan it from their records.
 
@@ -495,6 +496,7 @@ async def _plan_under_the_anchors_async(
             any_owner=any_owner,
             lot_id=lot_id,
             require_active_lot=require_active_lot,
+            expires_from=expires_from,
         )
         unheld = {
             (product_template_id, draw.storage_location_id) for draw in plan.draws
@@ -567,6 +569,7 @@ async def take_from_the_records_async(
     reference_type: str | None = None,
     reference_id: UUID | None = None,
     file_when_emptied: bool = False,
+    expires_from: date | None = None,
 ) -> list[QuantConsumption]:
     """Take ``quantity`` off the records the draw plan names, one write each.
 
@@ -598,6 +601,9 @@ async def take_from_the_records_async(
     terms: a dispatch may not consume a held batch, a scrap of the batch the
     operator confirmed is how the recall leaves the building.
 
+    *expires_from* takes only records that last to that day, as
+    :func:`plan_draw_async` reads it.
+
     *file_when_emptied* is for a door that uses stock up (a production run):
     a record the draw takes to nothing is filed under the Consumed place and
     leaves the products list, like one used up by hand.
@@ -627,6 +633,7 @@ async def take_from_the_records_async(
         lot_id=lot_id,
         require_active_lot=require_active_lot,
         file_when_emptied=file_when_emptied,
+        expires_from=expires_from,
     )
     if storage_location_id is None:
         if plan.free < quantity:

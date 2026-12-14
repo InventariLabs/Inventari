@@ -92,6 +92,7 @@ from ._documents_dtos import (
 from ._production_dtos import (
     BatchBaseDTO,
     BatchInputDTO,
+    DemandDTO,
     LabelRulesDTO,
     LabelStatementDTO,
     RecipeInputDTO,
@@ -217,6 +218,7 @@ __all__ = [
     'DocumentFilterDTO',
     'BatchBaseDTO',
     'BatchInputDTO',
+    'DemandDTO',
     'LabelRulesDTO',
     'LabelStatementDTO',
     'RecipeInputDTO',

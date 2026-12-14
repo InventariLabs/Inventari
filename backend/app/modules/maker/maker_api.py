@@ -38,6 +38,7 @@ from . import (
 from ._schemas_breakdown import CostBreakdownResponse
 from ._schemas_production import ProductionOrderCreate
 from ._schemas_recipes import BoMLineCreateForRecipe, RecipeCreate
+from .demand import DemandProvider, register_demand_provider
 from .label_rules import LabelRulesProvider, register_label_rules
 from .models import BoMLine, ProductionOrder, ProductionOrderLine, ProductionPortion
 
@@ -328,6 +329,14 @@ class MakerAPI:
         same name again replaces it.
         """
         register_label_rules(module, provider)
+
+    def register_demand_provider(self, module: str, provider: DemandProvider) -> None:
+        """Tell production what *module* expects to be asked for on coming days.
+
+        The planning screen lists it beside the planned runs. The provider is asked
+        only while its module is enabled for the organization.
+        """
+        register_demand_provider(module, provider)
 
     async def create_recipe_async(
         self,

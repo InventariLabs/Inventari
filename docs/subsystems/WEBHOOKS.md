@@ -189,6 +189,23 @@ the document profile are read first, then the built-in ones (InPost, DHL,
 DPD, GLS, Poczta Polska, UPS, FedEx). `package_count` is the dispatch's
 packages, `0` when it was not packed.
 
+### Goods on their way back — `document.returned`
+
+Writing a return of a completed document emits `document.returned`: a customer
+return of a dispatch, or a return to a supplier of a receipt. The goods have
+not moved yet; `document.completed` for the return says when they have.
+
+```json
+"data": {
+  "document_id": "…",
+  "document_type": "IN",
+  "original_document_id": "…"
+}
+```
+
+`document_id` is the return and `original_document_id` the document whose
+goods it gives back.
+
 ### What the document events say moved
 
 `document.confirmed`, `document.completed`, `document.cancelled` and

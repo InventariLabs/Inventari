@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
+from importlib.util import find_spec
+
 from app.core.contracts.events import (
     EventPayload,
     SalesOrderCancelledPayload,
@@ -10,18 +13,43 @@ from app.core.contracts.events import (
 from app.core.module_sdk import (
     ModuleContext,
     define_module,
+    get_logger,
     register_api_key_scope,
 )
 from app.core.public_api import core_api
 from app.core.public_api.llm import LlmCapability
 from app.modules.warehouse.warehouse_api import warehouse_api
 
-from ._events import SOURCE_EVENTS, read_back_document, source_reader
+from ._events import (
+    SOURCE_EVENTS,
+    read_back_document,
+    read_returned_document,
+    source_reader,
+)
 from ._reading import PHOTO_PURPOSE, TEXT_PURPOSE, photo_probe, text_probe
 from ._settlement import book_settlement
+from ._standing import coming_demand, due_standing_ids, write_due_order
 from ._work_items import list_work_items_async
 from .events import SalesEvent, SalesInvoiceReadyPayload
 from .router import router
+
+logger = get_logger(__name__)
+
+#: How often the due standing orders are written.
+STANDING_INTERVAL = timedelta(hours=1)
+
+
+def _register_demand_provider() -> None:
+    """Show production planning what standing orders will ask for.
+
+    Registered at import; production asks only while this module is enabled for the
+    organization, and a tree without production has nothing to tell.
+    """
+
+    if find_spec('app.modules.maker') is not None:
+        from app.modules.maker.maker_api import maker_api
+
+        maker_api.register_demand_provider('sales', coming_demand)
 
 
 def _register_work_item_provider() -> None:
@@ -65,6 +93,7 @@ core_api.llm.register_purpose(
 
 _register_work_item_provider()
 _register_line_remainder_owner()
+_register_demand_provider()
 # A settlement with a partner is an order here: the warehouse hands it over
 # while this module is enabled for the organization asking.
 warehouse_api.register_partner_settlement_booker('sales', book_settlement)
@@ -92,8 +121,44 @@ def register_event_payloads() -> None:
     )
 
 
+async def _write_due_orders(context: ModuleContext) -> None:
+    """One scheduled pass: every organization with the module on, one commit per order."""
+
+    async with context.global_session() as db:
+        organizations = await core_api.organizations.list_all_async(db)
+        enabled = [
+            organization.id
+            for organization in organizations
+            if await core_api.organizations.is_module_enabled_async(
+                db, organization.id, 'sales'
+            )
+        ]
+    for org_id in enabled:
+        async with context.tenant_session(org_id) as session:
+            due = await due_standing_ids(session.raw_session, org_id)
+        for standing_id in due:
+            try:
+                async with context.tenant_session(org_id) as session:
+                    await write_due_order(session.raw_session, org_id, standing_id)
+                    await session.commit()
+                    await core_api.events.flush_pending_async(session.raw_session)
+            except Exception:  # one order must not stop the others
+                logger.exception('[sales] standing order %s failed', standing_id)
+
+
 def _on_startup(context: ModuleContext) -> None:
     register_event_payloads()
+
+    async def _returned(payload: EventPayload) -> None:
+        await read_returned_document(payload, context)
+
+    context.subscribe('document.returned', _returned)
+    core_api.scheduler.register_task(
+        'standing_orders',
+        STANDING_INTERVAL,
+        lambda: _write_due_orders(context),
+        module_name='sales',
+    )
 
     async def _read(payload: EventPayload) -> None:
         await read_back_document(payload, context)

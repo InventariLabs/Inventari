@@ -10,7 +10,7 @@ from app.core.module_sdk import ModuleContext, get_logger
 from app.core.public_api import core_api
 
 from ._promises import reread_source
-from ._workflow import on_document_change
+from ._workflow import on_document_change, on_document_returned
 
 logger = get_logger(__name__)
 
@@ -20,6 +20,7 @@ SOURCE_EVENTS = {
     'maker.batch_finished': ('run', 'batch_id'),
     'maker.batch_moved': ('run', 'batch_id'),
     'maker.batch_cancelled': ('run', 'batch_id'),
+    'purchase_order.confirmed': ('purchase', 'po_id'),
     'purchase_order.cancelled': ('purchase', 'po_id'),
     'purchase_order.completed': ('purchase', 'po_id'),
     'purchase_order.received_short': ('purchase', 'po_id'),
@@ -54,6 +55,28 @@ def source_reader(
             )
 
     return _read
+
+
+async def read_returned_document(payload: EventPayload, context: ModuleContext) -> None:
+    """Put a return of a WZ on the order the WZ belongs to."""
+
+    org_id_text = getattr(payload, 'organization_id', None)
+    document_id = getattr(payload, 'document_id', None)
+    original_id = getattr(payload, 'original_document_id', None)
+    if not org_id_text or not document_id or not original_id:
+        return
+    try:
+        async with context.tenant_session(org_id_text) as db:
+            if await on_document_returned(
+                db.raw_session,
+                UUID(org_id_text),
+                UUID(str(document_id)),
+                UUID(str(original_id)),
+            ):
+                await db.commit()
+                await core_api.events.flush_pending_async(db.raw_session)
+    except Exception:  # EventBus swallows handler errors by design
+        logger.exception('[sales] could not put a return on its order')
 
 
 async def read_back_document(payload: EventPayload, context: ModuleContext) -> None:

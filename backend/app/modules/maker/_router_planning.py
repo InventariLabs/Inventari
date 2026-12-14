@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date as date_type
+from datetime import timedelta
 from decimal import ROUND_UP, Decimal
 from uuid import UUID
 
@@ -17,11 +18,14 @@ from app.core.deps import (
     require_permission,
 )
 from app.core.exceptions import map_service_errors
+from app.core.module_sdk import PaginatedResponse
 from app.core.modules import require_module
+from app.core.public_api import core_api
 from app.i18n.service import get_current_lang
 
-from . import planning_needs, production_service
+from . import demand, planning_needs, production_service
 from ._schemas_planning import (
+    ComingDemandRead,
     NeedRowRead,
     NeedsRead,
     NeedsScope,
@@ -64,6 +68,35 @@ async def get_combined_needs(
         purchasing=view.purchasing,
         run_count=view.run_count,
         unmeasured=view.unmeasured,
+    )
+
+
+@router.get('/demand', response_model=PaginatedResponse[ComingDemandRead])
+@map_service_errors
+async def get_coming_demand(
+    days: int = Query(28, ge=1, le=92),
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+    org_id: UUID = Depends(require_org),
+) -> PaginatedResponse[ComingDemandRead]:
+    """What will be asked for over the coming days that no order says yet."""
+
+    today = await core_api.organizations.today_async(db, org_id)
+    rows = await demand.made_demand_async(
+        db, org_id, today, today + timedelta(days=days)
+    )
+    found = [
+        ComingDemandRead(
+            template_id=row.product_template_id,
+            name=name,
+            day=row.day,
+            quantity=row.quantity,
+            uom_symbol=symbol,
+            note=row.note,
+        )
+        for row, name, symbol in rows
+    ]
+    return PaginatedResponse[ComingDemandRead].from_full_list(
+        found, offset=0, limit=max(len(found), 1)
     )
 
 

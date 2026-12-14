@@ -1,0 +1,209 @@
+"""Standing orders: the customer's order written on its days, and seen by production."""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Callable
+from datetime import date, timedelta
+from typing import Any
+
+import pytest
+import time_machine
+from fastapi.testclient import TestClient
+from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
+
+from app import database
+from app.core.context import ModuleContext
+from app.core.events import event_bus
+from app.core.testing import ModuleTestHelper
+from app.models.partner import Partner
+from app.models.product_template import ProductTemplate
+from app.models.user import User
+from app.modules.sales.module import _write_due_orders
+
+from ._scene import API
+from ._sources import InDays
+
+pytestmark = pytest.mark.integration
+
+
+def _standing(
+    client: TestClient,
+    headers: dict[str, str],
+    customer: Partner,
+    product: ProductTemplate,
+    next_date: str,
+    **extra: Any,
+) -> dict[str, Any]:
+    response = client.post(
+        f'{API}/partners/{customer.id}/standing-orders',
+        headers=headers,
+        json={
+            'every_days': 7,
+            'next_date': next_date,
+            'lines': [{'product_template_id': str(product.id), 'quantity': '12'}],
+            **extra,
+        },
+    )
+    assert response.status_code == 201, response.text
+    body: dict[str, Any] = response.json()
+    return body
+
+
+def _orders(client: TestClient, headers: dict[str, str]) -> list[dict[str, Any]]:
+    response = client.get(f'{API}/orders', headers=headers)
+    assert response.status_code == 200, response.text
+    rows: list[dict[str, Any]] = response.json()['items']
+    return [
+        client.get(f'{API}/orders/{row["id"]}', headers=headers).json() for row in rows
+    ]
+
+
+@pytest.fixture
+def hourly_pass(
+    monkeypatch: pytest.MonkeyPatch, async_engine_fixture: AsyncEngine
+) -> Callable[[], None]:
+    """The scheduled pass as startup registers it, on the test's database."""
+
+    monkeypatch.setattr(
+        database,
+        'AsyncSessionLocal',
+        async_sessionmaker(bind=async_engine_fixture, expire_on_commit=False),
+    )
+    return lambda: asyncio.run(_write_due_orders(ModuleContext(event_bus=event_bus)))
+
+
+class TestAStandingOrderWritesTheOrderOnItsDays:
+    @pytest.mark.parametrize(
+        ('as_offer', 'status'), [(False, 'CONFIRMED'), (True, 'OFFER')]
+    )
+    def test_the_order_is_written_on_its_day_at_that_days_price(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        headers: dict[str, str],
+        sales_user: User,
+        customer: Partner,
+        syrup: ProductTemplate,
+        trading: dict[str, Any],
+        hourly_pass: Callable[[], None],
+        frozen_clock: time_machine.Traveller,
+        as_offer: bool,
+        status: str,
+    ) -> None:
+        terms = client.put(
+            f'{API}/partners/{customer.id}/terms',
+            headers=headers,
+            json={'standing_as_offer': as_offer},
+        )
+        assert terms.status_code == 200, terms.text
+        day = date.today() + timedelta(days=7)
+        _standing(client, headers, customer, syrup, day.isoformat())
+        hourly_pass()
+        assert _orders(client, headers) == []
+        dearer = client.put(
+            f'{API}/prices/base/{syrup.id}',
+            headers=headers,
+            json={'price': '13.00', 'version': 1},
+        )
+        assert dearer.status_code == 200, dearer.text
+
+        frozen_clock.shift(timedelta(days=7))
+        headers = h.get_auth_headers(sales_user)
+        hourly_pass()
+        hourly_pass()
+
+        [order] = _orders(client, headers)
+        assert (order['status'], order['origin']) == (status, 'standing')
+        assert order['promised_date'] == day.isoformat()
+        [line] = order['lines']
+        assert (line['quantity'], line['unit_price']) == ('12.000', '13.00')
+        [standing] = client.get(
+            f'{API}/partners/{customer.id}/standing-orders', headers=headers
+        ).json()['items']
+        assert standing['next_date'] == (day + timedelta(days=7)).isoformat()
+        assert standing['problem'] is None
+
+    def test_days_missed_leave_one_order_and_the_end_date_stops_it(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        headers: dict[str, str],
+        sales_user: User,
+        customer: Partner,
+        syrup: ProductTemplate,
+        trading: dict[str, Any],
+        hourly_pass: Callable[[], None],
+        frozen_clock: time_machine.Traveller,
+    ) -> None:
+        today = date.today()
+        _standing(
+            client,
+            headers,
+            customer,
+            syrup,
+            today.isoformat(),
+            end_date=(today + timedelta(days=21)).isoformat(),
+        )
+
+        frozen_clock.shift(timedelta(days=22))
+        headers = h.get_auth_headers(sales_user)
+        hourly_pass()
+        frozen_clock.shift(timedelta(days=30))
+        headers = h.get_auth_headers(sales_user)
+        hourly_pass()
+
+        assert len(_orders(client, headers)) == 1
+        [standing] = client.get(
+            f'{API}/partners/{customer.id}/standing-orders', headers=headers
+        ).json()['items']
+        assert standing['ended'] is True
+
+    def test_a_day_the_order_cannot_be_written_on_is_said_on_start(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        customer: Partner,
+        syrup: ProductTemplate,
+        trading: dict[str, Any],
+        hourly_pass: Callable[[], None],
+    ) -> None:
+        _standing(client, headers, customer, syrup, date.today().isoformat())
+        gone = client.delete(f'{API}/prices/base/{syrup.id}', headers=headers)
+        assert gone.status_code == 204, gone.text
+
+        hourly_pass()
+
+        assert _orders(client, headers) == []
+        start = client.get(f'{API}/start', headers=headers).json()
+        [problem] = start['standing_problems']
+        assert problem['partner_name'] == 'Café Aroma'
+        assert 'Raspberry syrup' in problem['problem']
+
+
+class TestProductionSeesTheComingDemand:
+    def test_the_days_still_to_come_are_listed_for_production(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        making: None,
+        customer: Partner,
+        syrup: ProductTemplate,
+        in_days: InDays,
+    ) -> None:
+        _standing(client, headers, customer, syrup, in_days(3))
+
+        response = client.get(
+            '/api/v1/maker/production/needs/demand',
+            headers=headers,
+            params={'days': 14},
+        )
+
+        assert response.status_code == 200, response.text
+        assert [
+            (row['name'], row['day'], row['quantity'], row['note'])
+            for row in response.json()['items']
+        ] == [
+            ('Raspberry syrup', in_days(3), '12.000', 'Café Aroma'),
+            ('Raspberry syrup', in_days(10), '12.000', 'Café Aroma'),
+        ]
