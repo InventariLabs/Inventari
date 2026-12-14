@@ -9,6 +9,7 @@ import UnifiedFieldRenderer from "../UnifiedFieldRenderer";
 import type { TemplateUnitPrompt } from "@/modules/inventory/hooks/useItemForm";
 import { LocationCombobox } from "@/module-sdk";
 import ExistingProductSuggestions from "./ExistingProductSuggestions";
+import { PurchasePriceNote } from "./PurchasePriceNote";
 
 export interface CategoriesFailure {
   error: unknown;
@@ -284,6 +285,9 @@ export default function ProductFormContent({
           {/* An empty picker keeps its place in the form: the way forward sits
               under the field, not in a panel that replaces the page. */}
           {storageGate && <div className="mt-1.5">{storageGate}</div>}
+          {!readOnly && storageValue && (
+            <PurchasePriceNote locationId={storageValue} />
+          )}
           {/* Below the control, not above it: a row of its own above the
               label started this column ~24px lower than the name field
               beside it, and the two never lined up. */}

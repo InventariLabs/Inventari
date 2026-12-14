@@ -243,23 +243,20 @@ async def _update_stats_after_delivery(
     webhook.last_triggered_at = datetime.now(UTC)
     webhook.last_status_code = status_code
 
+    # A channel the breaker cut off stays cut off until somebody turns it back
+    # on, and its tally stays the one that tripped it, the number the notice
+    # gave. A test ping still reaches the channel: passing proves the receiver
+    # answers, which is not that decision, and failing is not the same cut-off
+    # to count, journal and announce again. Turning it on clears the mark.
+    if webhook.auto_disabled_at is not None:
+        return
+
     if is_success:
-        # A channel the breaker cut off stays cut off until somebody turns it
-        # back on, and the tally is what its card says tripped it. A passing
-        # test ping proves the receiver answers; it is not that decision.
-        if webhook.auto_disabled_at is None:
-            webhook.consecutive_failures = 0
+        webhook.consecutive_failures = 0
     else:
         webhook.consecutive_failures = (webhook.consecutive_failures or 0) + 1
 
-        # The cut-off is one event. A test ping still reaches a channel the
-        # breaker switched off, and each failing one must not journal and
-        # announce the same cut-off again; the mark is cleared only when a
-        # person turns the channel back on, which opens the next one.
-        if (
-            webhook.consecutive_failures >= threshold
-            and webhook.auto_disabled_at is None
-        ):
+        if webhook.consecutive_failures >= threshold:
             webhook.is_active = False
             webhook.auto_disabled_at = datetime.now(UTC)
             logger.warning(

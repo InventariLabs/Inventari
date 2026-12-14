@@ -187,8 +187,8 @@
       }
     },
     "seeForLocation": "Bestände dieses Lagerorts",
-    "rows_one": "Datensatz",
-    "rows_other": "Datensätze",
+    "rows_one": "Bestandszeile",
+    "rows_other": "Bestandszeilen",
     "atPartner": "bei {{partner}}"
   },
   "lots": {

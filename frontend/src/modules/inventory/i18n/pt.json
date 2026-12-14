@@ -187,8 +187,8 @@
       }
     },
     "seeForLocation": "Níveis de estoque deste local",
-    "rows_one": "registro de estoque",
-    "rows_other": "registros de estoque",
+    "rows_one": "linha de estoque",
+    "rows_other": "linhas de estoque",
     "atPartner": "em {{partner}}"
   },
   "lots": {

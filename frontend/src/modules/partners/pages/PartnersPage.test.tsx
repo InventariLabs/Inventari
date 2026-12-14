@@ -59,10 +59,16 @@ let mockListParams: Record<string, unknown> | undefined;
 let mockPartners: Partner[] = manyPartners;
 let mockTotal = 30;
 let mockDetailPartner: Partner | undefined;
+// How many partners there are at all, where that differs from the list's.
+let mockEveryTotal: number | undefined;
 
 vi.mock("@/modules/partners/hooks/usePartners", () => ({
   usePartnerStock: () => ({ data: undefined, isError: false }),
   usePartners: (params?: Record<string, unknown>) => {
+    // The count of every partner, asked for by itself when the list is empty.
+    if (params?.limit === 1) {
+      return { data: { total: mockEveryTotal ?? mockTotal } };
+    }
     mockListParams = params;
     const offset = Number(params?.offset ?? 0);
     return {
@@ -112,6 +118,22 @@ describe("PartnersPage with no partners", () => {
     const create = screen.getByRole("button", { name: "New partner" });
     expect(create).toHaveClass("border");
     expect(create).not.toHaveClass("bg-primary-700");
+  });
+});
+
+describe("PartnersPage with partners, none of them matching", () => {
+  it("says nothing matches, not that there is no partner", async () => {
+    mockPartners = [];
+    mockTotal = 0;
+    mockEveryTotal = 12;
+    render(<PartnersPage />, { address: "/partners?status=inactive" });
+
+    expect(await screen.findByText("No partners match")).toBeInTheDocument();
+    expect(screen.queryByText("No partners found")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "New partner" }),
+    ).not.toBeInTheDocument();
+    mockEveryTotal = undefined;
   });
 });
 

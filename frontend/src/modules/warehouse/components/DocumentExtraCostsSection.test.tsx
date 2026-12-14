@@ -66,6 +66,14 @@ describe("DocumentExtraCostsSection", () => {
     expect(screen.getByText(/12[.,]00/)).toBeInTheDocument();
   });
 
+  it("writes the document's currency in the amount box", () => {
+    renderWithProviders(<DocumentExtraCostsSection documentId="doc-1" />);
+
+    // The receipt's currency, not the organization's (PLN here).
+    const box = screen.getByLabelText("Amount").parentElement!;
+    expect(box).toHaveTextContent("$");
+  });
+
   it("sends the cost the way the form was filled in", async () => {
     const user = userEvent.setup();
     renderWithProviders(<DocumentExtraCostsSection documentId="doc-1" />);

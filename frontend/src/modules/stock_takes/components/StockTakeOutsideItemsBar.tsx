@@ -26,7 +26,7 @@ export default function StockTakeOutsideItemsBar({ items, onAdd }: Props) {
       <ul className="space-y-1">
         {items.map((item) => (
           <li key={item.id} className="flex items-center justify-between gap-2">
-            <span className="text-sm text-on-secondary truncate">
+            <span className="row-name text-sm text-on-secondary">
               {item.name}
             </span>
             <Button

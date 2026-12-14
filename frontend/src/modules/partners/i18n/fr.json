@@ -12,6 +12,8 @@
   "searchPlaceholder": "Rechercher par nom, code, ID fiscal, e-mail…",
   "noPartners": "Aucun partenaire trouvé",
   "noPartnersDesc": "Ajoutez votre premier partenaire pour commencer",
+  "noMatches": "Aucun partenaire ne correspond",
+  "noMatchesDesc": "Modifiez la recherche ou choisissez un autre onglet.",
   "stats": {
     "documents_one": "{{count}} document",
     "documents_other": "{{count}} documents",

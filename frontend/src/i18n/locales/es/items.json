@@ -440,6 +440,10 @@
   "configureStorageTitle": "Configurar ubicación",
   "manageStorages": "Gestionar ubicaciones",
   "manageStoragesTitle": "Abrir la lista de ubicaciones",
+  "priceNote": {
+    "place": "Para anotar aquí un precio de compra, añade «Precio» a los campos seguidos de esta ubicación.",
+    "setting": "La casilla del precio de compra aparece al activar «Mostrar valor del inventario» en los ajustes del módulo Estadísticas."
+  },
   "uom": {
     "recentlyUsed": "Usados recientemente"
   },

@@ -73,6 +73,21 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Receiving: a phone opens *Receive goods* at its title, with the scan field
+  still taking a scanner's code, and a draft receipt's delivery-cost box shows
+  the currency. A stock count's banner for goods outside the count shows their
+  whole names.
+- Stock levels count *stock lines* rather than records, whose number on the
+  product list is a different one for the same stock.
+- Partners: a tab or search that matches nobody says so, instead of saying
+  there is no partner yet.
+- Adding a product in a place that offers no purchase price box says how to get
+  one.
+- Removing stock counted in grams or millilitres asks for the amount instead of
+  offering 1.
+- Webhooks: a test sent to a webhook that was switched off automatically no
+  longer raises its failure count, so the card and the notice give the same
+  number.
 - Locations: choosing *Archive or delete…* in a tree row opens the archive
   question over the same screen instead of the location's Settings tab, where
   the action sat behind another menu.

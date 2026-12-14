@@ -493,6 +493,10 @@
   "configureStorageTitle": "Konfiguruj miejsce",
   "manageStorages": "Zarządzaj miejscami",
   "manageStoragesTitle": "Otwórz listę miejsc",
+  "priceNote": {
+    "place": "Aby wpisać tu cenę zakupu, dodaj „Cena” do śledzonych pól tego miejsca.",
+    "setting": "Pole ceny zakupu pojawia się po włączeniu „Pokaż wartość zapasów” w ustawieniach modułu Statystyki."
+  },
   "uom": {
     "recentlyUsed": "Ostatnio używane"
   },

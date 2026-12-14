@@ -440,6 +440,10 @@
   "configureStorageTitle": "Configurer l'emplacement",
   "manageStorages": "Gérer les emplacements",
   "manageStoragesTitle": "Ouvrir la liste des emplacements",
+  "priceNote": {
+    "place": "Pour saisir ici un prix d'achat, ajoutez « Prix » aux champs suivis de cet emplacement.",
+    "setting": "La case du prix d'achat apparaît avec « Afficher la valeur du stock » dans les paramètres du module Statistiques."
+  },
   "uom": {
     "recentlyUsed": "Récemment utilisés"
   },

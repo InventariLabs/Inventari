@@ -439,6 +439,10 @@
   "configureStorageTitle": "Configure location",
   "manageStorages": "Manage locations",
   "manageStoragesTitle": "Open the location list",
+  "priceNote": {
+    "place": "To enter a purchase price here, add “Price” to this location's tracked fields.",
+    "setting": "The purchase price box comes with “Show inventory value” in the Statistics module settings."
+  },
   "uom": {
     "recentlyUsed": "Recently used"
   },
