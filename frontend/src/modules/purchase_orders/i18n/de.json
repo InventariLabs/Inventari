@@ -67,7 +67,7 @@
   "cancelOrderAction": "Bestellung stornieren",
   "keepOrderAction": "Bestellung behalten",
   "approvalWorkflowMissingForAdmin": "Diese Bestellung braucht eine Freigabe, aber es gibt noch keinen Freigabe-Workflow. Legen Sie einen an und bestätigen Sie die Bestellung dann erneut.",
-  "confirmOrderNoWorkflow": "Diese Bestellung braucht eine Genehmigung, doch es gibt noch keinen Genehmigungsablauf, daher kann sie nicht bestätigt werden. Bitten Sie Ihren Administrator, einen anzulegen.",
+  "confirmOrderNoWorkflow": "Diese Bestellung braucht eine Freigabe, doch es gibt noch keinen Freigabe-Workflow, daher kann sie nicht bestätigt werden. Bitten Sie Ihren Administrator, einen anzulegen.",
   "receiveDelivery": "Lieferung annehmen",
   "receiveDeliveryNoPartner": "Die Bestellung nennt keinen Lieferanten.",
   "details": "Bestelldetails",
