@@ -95,6 +95,13 @@ describe("ModuleTile phone label", () => {
     expect(labelOf("Wypożyczenia")).toHaveClass("text-[10px]");
   });
 
+  it("keeps a long word whole inside a longer name", () => {
+    // The launcher's longest Portuguese name, "Controle de equipamentos",
+    // needs its twelve-letter word at the micro size to stay inside the
+    // two lines a phone tile shows.
+    expect(labelOf("Controle de equipamentos")).toHaveClass("text-[10px]");
+  });
+
   it("leaves a short name at the regular size", () => {
     expect(labelOf("Inventory")).toHaveClass("text-xs");
   });
