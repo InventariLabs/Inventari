@@ -23,10 +23,10 @@ type LocationComboboxProps = Omit<
   scope?: LocationScope;
   /**
    * Whether the picker offers to make a place that is not on the list.
-   * On by default: a destination the reader cannot find is one they should
-   * be able to create without leaving the task. Off where the screen already
-   * owns that door or where a place cannot be created from inside it (the
-   * new-place sheet's own parent field).
+   * Off by default: only a destination picker — a place the reader is
+   * putting something into now — should create a place in place. A source, a
+   * filter, a count or a setting chooses among the places that exist; there
+   * a new empty place is meaningless.
    */
   creatable?: boolean;
   /** Places this pick leaves out of the offer. */
@@ -46,7 +46,7 @@ export function LocationCombobox({
   value,
   onChange,
   except,
-  creatable = true,
+  creatable = false,
   onCreateNew,
   createLabel,
   ...rest
@@ -95,6 +95,7 @@ export function LocationCombobox({
         createLabel={
           create ? (createLabel ?? t("locations:addNew.title")) : undefined
         }
+        alwaysOfferCreate={Boolean(create)}
         // A search that failed says nothing about whether there are places: the
         // panel says it failed and offers a retry, not "no results".
         emptyMessage={

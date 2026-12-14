@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { makeStorageSummary } from "@/test/factories/storage";
+import { signInWith, signOut } from "@/test/auth";
 import { QueryWrapper } from "@/test/queryWrapper";
 import { serveLocations } from "@/test/serveLocations";
 import { LocationCombobox } from "./LocationCombobox";
@@ -136,11 +137,20 @@ describe("LocationCombobox — a search that matches only a module's places", ()
 });
 
 describe("LocationCombobox — creating a new place", () => {
+  beforeEach(() => {
+    signInWith(["locations:read", "locations:write"]);
+  });
+
+  afterEach(() => {
+    signOut();
+  });
+
   function StatefulPicker({ onChange }: { onChange: (id: string) => void }) {
     const [value, setValue] = useState("");
     return (
       <LocationCombobox
         label="To"
+        creatable
         value={value}
         onChange={(id) => {
           setValue(id);
@@ -150,6 +160,73 @@ describe("LocationCombobox — creating a new place", () => {
       />
     );
   }
+
+  it("offers to create before anything is typed, beside the places already listed", async () => {
+    serveLocations([{ id: "wh", name: "Warehouse" }]);
+    render(
+      <QueryWrapper>
+        <LocationCombobox
+          label="To"
+          creatable
+          value=""
+          onChange={vi.fn()}
+          scope={{ purpose: "stock" }}
+        />
+      </QueryWrapper>,
+    );
+
+    fireEvent.click(screen.getByRole("combobox", { name: "To" }));
+    await screen.findByText("Warehouse");
+    expect(
+      screen.getByRole("button", { name: /add new location/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("offers no create door on a picker that is not a destination", async () => {
+    serveLocations([{ id: "wh", name: "Warehouse" }]);
+    render(
+      <QueryWrapper>
+        <LocationCombobox
+          label="To"
+          value=""
+          onChange={vi.fn()}
+          scope={{ purpose: "stock" }}
+        />
+      </QueryWrapper>,
+    );
+
+    fireEvent.click(screen.getByRole("combobox", { name: "To" }));
+    await screen.findByText("Warehouse");
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "New shelf" },
+    });
+    expect(await screen.findByText("No results")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /add new location/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers no create door to a reader who may not write locations", async () => {
+    signInWith(["locations:read"]);
+    serveLocations([{ id: "wh", name: "Warehouse" }]);
+    render(
+      <QueryWrapper>
+        <LocationCombobox
+          label="To"
+          creatable
+          value=""
+          onChange={vi.fn()}
+          scope={{ purpose: "stock" }}
+        />
+      </QueryWrapper>,
+    );
+
+    fireEvent.click(screen.getByRole("combobox", { name: "To" }));
+    await screen.findByText("Warehouse");
+    expect(
+      screen.queryByRole("button", { name: /add new location/i }),
+    ).not.toBeInTheDocument();
+  });
 
   it("creates the typed place under a parent and selects it", async () => {
     const rows = [

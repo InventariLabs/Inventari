@@ -293,6 +293,7 @@ function LocationField({
           id="maker-create-storage"
           label={t("create.storageLabel")}
           scope={OUTPUT_LOCATION_SCOPE}
+          creatable
           value={value}
           onChange={onChange}
           title={t("create.storageLabel")}

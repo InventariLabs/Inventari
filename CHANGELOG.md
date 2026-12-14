@@ -73,12 +73,13 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
-- Move goods and the other place pickers now offer *Add new location* with a
-  name and an optional parent, and select the new place without leaving the
-  screen or losing the lines already entered. The Warehouse menu on a phone
-  links to Places, and the locations list names the hidden places it leaves
-  out (such as the Equipment module's Equipment Store) instead of only
-  counting them.
+- Move goods and the other destination place pickers now offer *Add new
+  location* with a name and an optional parent, and select the new place
+  without leaving the screen or losing the lines already entered; sources,
+  filters, counts and settings still choose only among places that already
+  exist. The Warehouse menu on a phone links to Places once, and the
+  locations list names the hidden places it leaves out (such as the Equipment
+  module's Equipment Store) instead of only counting them.
 - Rentals: a booking's units keep one order on every read, so the units shown
   at hand-out and on return stay in the same order and do not swap places
   between two reads.

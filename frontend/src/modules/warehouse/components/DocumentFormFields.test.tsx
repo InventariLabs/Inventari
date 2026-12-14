@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { render, screen, within } from "@/test/utils";
+import { signInWith, signOut } from "@/test/auth";
 import { DocumentFormFields } from "./DocumentFormFields";
 import { serveLocations } from "@/test/serveLocations";
 import type { DocumentType } from "@/modules/warehouse/types";
@@ -168,6 +169,26 @@ describe("DocumentFormFields", () => {
       "aria-required",
       "true",
     );
+  });
+
+  it("offers to create a place on the destination field, never on the source", () => {
+    signInWith(["locations:read", "locations:write"]);
+    try {
+      render(
+        <DocumentFormFields
+          {...baseProps}
+          docType="INT"
+          requiresPartner={false}
+          requiresSource={true}
+          requiresTarget={true}
+        />,
+      );
+      expect(
+        screen.getAllByRole("button", { name: /add new location/i }),
+      ).toHaveLength(1);
+    } finally {
+      signOut();
+    }
   });
 
   it("hides target location when requiresTarget is false", () => {

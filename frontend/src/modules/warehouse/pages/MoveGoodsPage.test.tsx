@@ -88,7 +88,9 @@ vi.mock("@/modules/warehouse/hooks/useDocuments", () => ({
   useUndoDocument: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
-// A native <select> stands in for the searchable picker.
+// A native <select> stands in for the searchable picker. Its create door
+// follows the real combobox: beside existing rows it shows only when the
+// caller asks for it always (a destination picker), or when nothing is listed.
 vi.mock("@/components/ui/SearchableCombobox", () => ({
   SearchableCombobox: ({
     options,
@@ -99,6 +101,7 @@ vi.mock("@/components/ui/SearchableCombobox", () => ({
     id,
     onCreateNew,
     createLabel,
+    alwaysOfferCreate,
   }: {
     options: { id: string; name: string }[];
     value: string;
@@ -108,6 +111,7 @@ vi.mock("@/components/ui/SearchableCombobox", () => ({
     id?: string;
     onCreateNew?: (query: string) => void;
     createLabel?: string;
+    alwaysOfferCreate?: boolean;
   }) => (
     <div>
       <select
@@ -124,15 +128,17 @@ vi.mock("@/components/ui/SearchableCombobox", () => ({
           </option>
         ))}
       </select>
-      {onCreateNew && createLabel && (
-        <button
-          type="button"
-          id={id ? `${id}-create` : undefined}
-          onClick={() => onCreateNew("")}
-        >
-          {createLabel}
-        </button>
-      )}
+      {onCreateNew &&
+        createLabel &&
+        (alwaysOfferCreate || options.length === 0) && (
+          <button
+            type="button"
+            id={id ? `${id}-create` : undefined}
+            onClick={() => onCreateNew("")}
+          >
+            {createLabel}
+          </button>
+        )}
       {error && <p role="alert">{error}</p>}
     </div>
   ),
@@ -381,6 +387,10 @@ describe("MoveGoodsPage", () => {
     );
     expect(await screen.findByText("2 lines")).toBeInTheDocument();
 
+    // Only the destination is a place goods are put into; the source is not
+    // offered a new place to issue goods from.
+    expect(document.getElementById("move-source-create")).toBeNull();
+    expect(document.getElementById("move-target-create")).not.toBeNull();
     await user.click(document.getElementById("move-target-create")!);
     const sheet = await screen.findByRole("dialog", {
       name: "Add new location",

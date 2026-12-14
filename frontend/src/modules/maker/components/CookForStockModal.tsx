@@ -466,6 +466,7 @@ export function CookForStockModal({
               label={t("cookForStock.storageLabel")}
               title={t("cookForStock.storageLabel")}
               scope={OUTPUT_LOCATION_SCOPE}
+              creatable
               value={storageId}
               onChange={setStorageId}
               placeholder={t("cookForStock.storagePlaceholder")}

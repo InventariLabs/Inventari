@@ -170,7 +170,8 @@ export function ShelfSelect({
         clearLabel={followPlan}
         wrapperClassName={wrapperClassName}
         onCreateNew={startCreate}
-        createLabel={t("locations:addNew.title")}
+        createLabel={startCreate ? t("locations:addNew.title") : undefined}
+        alwaysOfferCreate={Boolean(startCreate)}
       />
       {picker.error && (
         <InlineQueryError error={picker.error} onRetry={picker.retry} />

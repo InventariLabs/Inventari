@@ -22,14 +22,18 @@ export function LocationField({
   scope = { purpose: "stock" },
   value,
   onChange,
-  creatable = true,
+  creatable = false,
   onCreateNew,
   createLabel,
   ...rest
 }: Omit<SearchableComboboxProps, "options" | "loading" | "onSearchChange"> & {
   except?: ReadonlyArray<string | null | undefined>;
   scope?: LocationScope;
-  /** Whether the picker offers to make a place that is not on the list. */
+  /**
+   * Whether the picker offers to make a place that is not on the list. Off
+   * by default; only a destination field — where goods are put — creates a
+   * place, never a source or a selector.
+   */
   creatable?: boolean;
 }) {
   const { t } = useTranslation();
@@ -58,6 +62,7 @@ export function LocationField({
         createLabel={
           create ? (createLabel ?? t("locations:addNew.title")) : undefined
         }
+        alwaysOfferCreate={Boolean(create)}
       />
       {picker.error && (
         <InlineQueryError

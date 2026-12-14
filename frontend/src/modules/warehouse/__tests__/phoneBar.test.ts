@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Camera } from "lucide-react";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 import "../module";
+import "@/modules/inventory/module";
 import warehouseEn from "../i18n/en.json";
 import inventoryEn from "@/modules/inventory/i18n/en.json";
 import warehousePl from "../i18n/pl.json";
@@ -35,7 +36,7 @@ describe("the warehouse module's navigation", () => {
       "/warehouse/todo",
       "/warehouse/board",
       "/warehouse/history",
-      "/warehouse/locations",
+      "/inventory/locations",
       "/warehouse/location-settings",
       "/warehouse/settings",
     ]);
@@ -56,7 +57,7 @@ describe("the warehouse module's navigation", () => {
       .sort(byMobileOrder)
       .map((item) => item.path);
     expect(more).toEqual([
-      "/warehouse/locations",
+      "/inventory/locations",
       "/warehouse/location-settings",
       "/warehouse/settings",
     ]);
@@ -64,8 +65,27 @@ describe("the warehouse module's navigation", () => {
       items.find((item) => item.path === "/warehouse/board")?.showOnMobile,
     ).toBe(false);
     expect(
-      items.find((item) => item.path === "/warehouse/locations")?.labelKey,
+      items.find((item) => item.path === "/inventory/locations")?.labelKey,
     ).toBe("inventory:nav.storages");
+  });
+
+  it("shows Places once in focus mode, where the kept core nav already offers it", () => {
+    const warehouse = moduleRegistry.getModule("warehouse")!;
+    const shellItems = moduleRegistry.getShellNavItems(warehouse, "warehouse");
+    const places = shellItems.filter(
+      (item) => item.labelKey === "inventory:nav.storages",
+    );
+    expect(places).toHaveLength(1);
+    expect(places[0].path).toBe("/inventory/locations");
+
+    const desktopPlaces = shellItems
+      .filter((item) => item.showOnDesktop !== false)
+      .filter((item) => item.labelKey === "inventory:nav.storages");
+    expect(desktopPlaces).toHaveLength(1);
+    const morePlaces = shellItems
+      .filter((item) => item.showOnMobile !== false && !item.mobileBar)
+      .filter((item) => item.labelKey === "inventory:nav.storages");
+    expect(morePlaces).toHaveLength(1);
   });
 
   it("counts the approvals waiting on Start, where they are tasks", () => {
