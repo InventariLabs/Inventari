@@ -38,6 +38,7 @@ import {
   formatQuantityLocale,
 } from "@/utils/formatters";
 import { DocumentStatusBadge } from "@/modules/warehouse/components/DocumentStatusBadge";
+import { DocumentPartnerTaxIdWarning } from "@/modules/warehouse/components/PartnerTaxIdWarning";
 import { managerOnlyNoteKey } from "@/modules/warehouse/components/DocumentActionButtons";
 import {
   executionPanelVisible,
@@ -846,6 +847,7 @@ export default function DocumentDetailPage() {
         unknown={approvalUnknown}
         query={requirementQuery}
       />
+      <DocumentPartnerTaxIdWarning document={doc} partners={pp.partners} />
 
       {/* The session is open over the document: say so where the reader
           lands, with the two ways out — the same two the scanning sheet

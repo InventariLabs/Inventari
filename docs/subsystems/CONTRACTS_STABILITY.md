@@ -224,7 +224,7 @@ when one is missing.
 | `fill_line_tax_rates_async` | experimental | put the rate a document line would take — the product's, its category's, then the profile's default — on your module's own priced lines that name none; the purchase orders' lines are priced this way |
 | `line_amounts` | experimental | the net, the tax and the gross of one priced line, rounded as the document rounds them, so an order's lines add up to what its WZ is worth; returns `LineAmountsDTO` |
 | `list_document_lines_async` | experimental | where each line of a document stands — its planned and done quantity and the `meta_data` your module wrote on it — as `DocumentLineStateDTO`, to read shipped quantities back from the documents you created |
-| `partner_lacks_required_tax_id_async` | experimental | the partner's name when the document profile demands a tax id the partner has not got, otherwise `None`; ask it before creating a document that would be refused for it |
+| `partner_lacks_required_tax_id_async` | experimental | the partner's name when the invoicing hand-off demands a tax id the partner has not got, otherwise `None`; the profile entry or, when it has none, the country default decides — a warehouse document only warns on that default |
 | `default_dispatch_location_async` | experimental | the place the warehouse takes goods from for a dispatch when nothing says otherwise, or `None` |
 | `hold_document_async` | experimental | park a confirmed document for your module outside a confirmation |
 | `release_document_async` | experimental | let a document your module holds go on, posting it when the one-step action submitted it |

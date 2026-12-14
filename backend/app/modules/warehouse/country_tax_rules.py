@@ -29,8 +29,9 @@ class CountryTaxRule:
 
     #: Standard VAT rate the country applies when the profile names none.
     default_tax_rate: Decimal
-    #: Whether a document naming a partner must see that partner's tax id
-    #: before it can be confirmed.
+    #: Whether the country's default expects a partner's tax id. A warehouse
+    #: document warns when the partner has none and can still confirm; an
+    #: invoice keeps the requirement strict.
     require_partner_tax_id: bool
     #: The reduced rates the country's law knows besides the standard one —
     #: food, books, medicine. Offered to an organization as a starting rate
@@ -108,11 +109,12 @@ def get_country_rule(country: str | None) -> CountryTaxRule | None:
 
 
 def country_requires_partner_tax_id(country: str | None) -> bool:
-    """Whether the country's documents demand a partner's tax id.
+    """Whether the country's default expects a partner's tax id.
 
-    The one place that default is read: the offer the settings screen shows
-    and the check at confirmation both ask here, so they cannot drift apart.
-    A country with no row, or no country at all, requires nothing.
+    The one place that default is read: the offer the settings screen shows,
+    the warehouse warning policy and the strict invoice check all ask here, so
+    they cannot drift apart. A country with no row, or no country at all,
+    expects nothing.
     """
     rule = get_country_rule(country)
     return rule.require_partner_tax_id if rule else False

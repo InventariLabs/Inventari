@@ -727,11 +727,11 @@
     "printLayoutScope": "Diese Auswahl druckt jedes Dokument, das keine Vorlage seines Typs hat. Eine Vorlage für einen Dokumenttyp (im Bildschirm „Vorlagen“) gewinnt weiterhin für diesen Typ.",
     "layoutStandard": "Standardlayout",
     "layoutPlPz": "PL-PZ-Layout",
-    "requirePartnerTaxIdHint": "Wird bei der Bestätigung eines Belegs geprüft, und nur bei Belegen mit angegebenem Partner. Die Nummer wird so gespeichert, wie sie eingegeben wurde — ohne Formatprüfung.",
-    "requirePartnerTaxIdFromCountryYes": "Gemäß Land ({{country}}): Die Steuer-ID des Partners ist erforderlich. Zum Festlegen für dieses Profil an- oder abwählen.",
-    "requirePartnerTaxIdFromCountryNo": "Gemäß Land ({{country}}): Die Steuer-ID des Partners ist nicht erforderlich. Zum Festlegen für dieses Profil an- oder abwählen.",
-    "requirePartnerTaxIdFromNoCountry": "Für die Organisation ist kein Land festgelegt, daher ist keine Steuer-ID erforderlich. Anwählen, um sie für dieses Profil zu verlangen.",
-    "requirePartnerTaxIdFromUnknownCountry": "Das Land der Organisation konnte noch nicht gelesen werden, daher ist unbekannt, was es verlangt. Anwählen, um die Steuer-ID für dieses Profil zu verlangen.",
+    "requirePartnerTaxIdHint": "Wenn angehakt, wird die Bestätigung eines Belegs mit einem Partner ohne Steuer-ID abgelehnt. Gemäß einem Land, das sie erwartet, ist eine fehlende Nummer nur eine Warnung. Die Nummer wird so gespeichert, wie sie eingegeben wurde — ohne Formatprüfung.",
+    "requirePartnerTaxIdFromCountryYes": "Gemäß dem Land ({{country}}): eine fehlende Steuer-ID des Partners wird als Warnung angezeigt. Anwählen, um Belege ohne sie in diesem Profil abzulehnen.",
+    "requirePartnerTaxIdFromCountryNo": "Gemäß dem Land ({{country}}): Die Steuer-ID des Partners ist nicht erforderlich. Anwählen, um sie in diesem Profil zu verlangen.",
+    "requirePartnerTaxIdFromNoCountry": "Für die Organisation ist kein Land festgelegt, daher ist keine Steuer-ID erforderlich. Anwählen, um sie in diesem Profil zu verlangen und Belege ohne sie abzulehnen.",
+    "requirePartnerTaxIdFromUnknownCountry": "Das Land der Organisation konnte noch nicht gelesen werden, daher ist unbekannt, was es verlangt. Anwählen, um die Steuer-ID zu verlangen und Belege ohne sie in diesem Profil abzulehnen.",
     "requirePartnerTaxIdOwn": "Für dieses Profil festgelegt, unabhängig vom Land.",
     "requirePartnerTaxIdFollowCountry": "Wieder dem Land folgen",
     "applyPresetConfirmTitle": "Diese Vorlage anwenden?",
@@ -2317,6 +2317,11 @@
     "unpricedLines": "Positionen ohne Preis: {{total}}. Sie werden ohne Wert gebucht und fehlen in den Summen des Belegregisters.",
     "addLot": "Weitere Charge hinzufügen",
     "addLotFor": "Weitere Charge von {{product}} hinzufügen"
+  },
+  "partnerTaxIdWarning": {
+    "message": "Partner „{{name}}“ hat keine Steuer-ID. Der Beleg kann trotzdem bestätigt und abgeschlossen werden; tragen Sie die Nummer beim Partner ein, sobald es Ihnen passt.",
+    "messageNoName": "Dieser Partner hat keine Steuer-ID. Der Beleg kann trotzdem bestätigt und abgeschlossen werden; tragen Sie die Nummer beim Partner ein, sobald es Ihnen passt.",
+    "openPartner": "Partner öffnen"
   },
   "posted": {
     "pendingTitle": "Zur Genehmigung gesendet",

@@ -62312,6 +62312,11 @@
               }
             ]
           },
+          "partner_tax_id_warning": {
+            "type": "boolean",
+            "title": "Partner Tax Id Warning",
+            "default": false
+          },
           "corrects_document_id": {
             "anyOf": [
               {
@@ -91229,6 +91234,11 @@
                 "type": "null"
               }
             ]
+          },
+          "partner_tax_id_warning": {
+            "type": "boolean",
+            "title": "Partner Tax Id Warning",
+            "default": false
           },
           "corrects_document_id": {
             "anyOf": [

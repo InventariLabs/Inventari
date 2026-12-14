@@ -218,6 +218,7 @@ function IssueForm({
       <ActionFooter
         count={draft.entered.length}
         error={draft.postError}
+        errorFix={draft.postErrorFix}
         pending={draft.isPosting}
         label={postLabel(t, purpose)}
         onPost={() =>

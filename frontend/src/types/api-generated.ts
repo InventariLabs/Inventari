@@ -17775,6 +17775,11 @@ export interface components {
             /** Partner Id */
             partner_id: string | null;
             partner_snapshot: components["schemas"]["PartnerSnapshot"] | null;
+            /**
+             * Partner Tax Id Warning
+             * @default false
+             */
+            partner_tax_id_warning: boolean;
             /** Corrects Document Id */
             corrects_document_id: string | null;
             /** Corrects Document Type */
@@ -28085,6 +28090,11 @@ export interface components {
             /** Partner Id */
             partner_id: string | null;
             partner_snapshot: components["schemas"]["PartnerSnapshot"] | null;
+            /**
+             * Partner Tax Id Warning
+             * @default false
+             */
+            partner_tax_id_warning: boolean;
             /** Corrects Document Id */
             corrects_document_id: string | null;
             /** Corrects Document Type */

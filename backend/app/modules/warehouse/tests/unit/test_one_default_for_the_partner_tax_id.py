@@ -72,5 +72,74 @@ class TestBothReadersAskTheSameFunction:
         assert asked == ['ZZ', 'ZZ']
 
 
+@pytest.mark.unit
+class TestTheWarehousePolicy:
+    async def test_the_country_default_warns_and_an_explicit_entry_decides(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async def org_of(_db: Any, _org_id: Any) -> Any:
+            return SimpleNamespace(country='PL')
+
+        monkeypatch.setattr(
+            document_profile_service.core_api.organizations, 'get_async', org_of
+        )
+        db: Any = None
+        inherited: Any = SimpleNamespace(require_partner_tax_id=None)
+        explicit_yes: Any = SimpleNamespace(require_partner_tax_id=True)
+        explicit_no: Any = SimpleNamespace(require_partner_tax_id=False)
+
+        assert (
+            await document_profile_service.resolve_partner_tax_id_policy(
+                db, uuid4(), inherited
+            )
+            == 'warn'
+        )
+        assert (
+            await document_profile_service.resolve_partner_tax_id_policy(
+                db, uuid4(), explicit_yes
+            )
+            == 'required'
+        )
+        assert (
+            await document_profile_service.resolve_partner_tax_id_policy(
+                db, uuid4(), explicit_no
+            )
+            == 'none'
+        )
+
+    async def test_the_offer_and_the_warning_policy_ask_the_same_default(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        asked: list[str | None] = []
+
+        def answer(country: str | None) -> bool:
+            asked.append(country)
+            return True
+
+        async def org_of(_db: Any, _org_id: Any) -> Any:
+            return SimpleNamespace(country='ZZ')
+
+        monkeypatch.setattr(tax_rate_router, 'country_requires_partner_tax_id', answer)
+        monkeypatch.setattr(
+            document_profile_service, 'country_requires_partner_tax_id', answer
+        )
+        monkeypatch.setattr(
+            document_profile_service.core_api.organizations, 'get_async', org_of
+        )
+        monkeypatch.setattr(tax_rate_router, '_org_country', _country_zz)
+
+        user: Any = SimpleNamespace(organization_id=uuid4())
+        db: Any = None
+        inherited: Any = SimpleNamespace(require_partner_tax_id=None)
+        offer = await tax_rate_router.country_rates(current_user=user, db=db)
+        policy = await document_profile_service.resolve_partner_tax_id_policy(
+            db, uuid4(), inherited
+        )
+
+        assert offer.require_partner_tax_id is True
+        assert policy == 'warn'
+        assert asked == ['ZZ', 'ZZ']
+
+
 async def _country_zz(_db: Any, _org_id: Any) -> str:
     return 'ZZ'

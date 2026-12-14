@@ -805,11 +805,11 @@
     "printLayoutScope": "Ten wybór drukuje każdy dokument, który nie ma szablonu swojego typu. Szablon zapisany dla typu dokumentu (na ekranie Szablony wydruków) wygrywa dla tego typu.",
     "layoutStandard": "Układ standardowy",
     "layoutPlPz": "Układ PZ (PL)",
-    "requirePartnerTaxIdHint": "Sprawdzane przy akceptacji dokumentu i tylko dla dokumentów, na których wskazano partnera. Numer zapisuje się tak, jak wpisano — format nie jest sprawdzany.",
-    "requirePartnerTaxIdFromCountryYes": "Zgodnie z krajem ({{country}}): NIP partnera jest wymagany. Zaznacz lub odznacz, żeby ustawić to osobno dla tego profilu.",
-    "requirePartnerTaxIdFromCountryNo": "Zgodnie z krajem ({{country}}): NIP partnera nie jest wymagany. Zaznacz lub odznacz, żeby ustawić to osobno dla tego profilu.",
-    "requirePartnerTaxIdFromNoCountry": "Organizacja nie ma ustawionego kraju, więc NIP nie jest wymagany. Zaznacz, żeby wymagać go w tym profilu.",
-    "requirePartnerTaxIdFromUnknownCountry": "Kraju organizacji jeszcze nie udało się odczytać, więc nie wiadomo, czego wymaga. Zaznacz, żeby wymagać NIP-u w tym profilu.",
+    "requirePartnerTaxIdHint": "Po zaznaczeniu potwierdzenie dokumentu, na którym wskazano partnera bez NIP-u, zostaje odrzucone. Zgodnie z krajem, który go oczekuje, brak numeru jest tylko ostrzeżeniem. Numer zapisuje się tak, jak wpisano — format nie jest sprawdzany.",
+    "requirePartnerTaxIdFromCountryYes": "Zgodnie z krajem ({{country}}): brak NIP-u partnera jest pokazywany jako ostrzeżenie. Zaznacz, żeby odrzucać dokumenty bez niego w tym profilu.",
+    "requirePartnerTaxIdFromCountryNo": "Zgodnie z krajem ({{country}}): NIP partnera nie jest wymagany. Zaznacz, żeby wymagać go w tym profilu.",
+    "requirePartnerTaxIdFromNoCountry": "Organizacja nie ma ustawionego kraju, więc NIP nie jest wymagany. Zaznacz, żeby wymagać go w tym profilu i odrzucać dokumenty bez niego.",
+    "requirePartnerTaxIdFromUnknownCountry": "Kraju organizacji jeszcze nie udało się odczytać, więc nie wiadomo, czego wymaga. Zaznacz, żeby wymagać NIP-u i odrzucać dokumenty bez niego w tym profilu.",
     "requirePartnerTaxIdOwn": "Ustawione w tym profilu, niezależnie od kraju.",
     "requirePartnerTaxIdFollowCountry": "Wróć do reguły kraju",
     "applyPresetConfirmTitle": "Zastosować ten szablon?",
@@ -2495,6 +2495,11 @@
     "unpricedLines": "Pozycje bez ceny: {{total}}. Zostaną przyjęte bez wartości i nie wejdą do sum w rejestrze.",
     "addLot": "Dodaj kolejną partię",
     "addLotFor": "Dodaj kolejną partię produktu {{product}}"
+  },
+  "partnerTaxIdWarning": {
+    "message": "Kontrahent „{{name}}” nie ma NIP-u. Dokument można nadal potwierdzić i zrealizować; NIP dopisz na kontrahencie, gdy będzie to możliwe.",
+    "messageNoName": "Ten kontrahent nie ma NIP-u. Dokument można nadal potwierdzić i zrealizować; NIP dopisz na kontrahencie, gdy będzie to możliwe.",
+    "openPartner": "Otwórz kontrahenta"
   },
   "posted": {
     "pendingTitle": "Wysłano do akceptacji",

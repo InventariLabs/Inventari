@@ -88,6 +88,13 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Warehouse documents: a partner without a tax ID no longer blocks the first
+  receipt or dispatch in Poland, France or Spain — the document shows the
+  missing number as a warning and still confirms. Turning on **Require partner
+  tax ID** in the warehouse configuration keeps the refusal strict, and its
+  message links to the partner where the number is filled in; the settings
+  screen now describes the inherited warning truthfully. Sales orders keep the
+  country's requirement strict for the invoice hand-off.
 - Rentals: a booking's units keep one order on every read, so the units shown
   at hand-out and on return stay in the same order and do not swap places
   between two reads.

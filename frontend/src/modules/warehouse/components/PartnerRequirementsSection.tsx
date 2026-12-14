@@ -21,9 +21,10 @@ interface PartnerRequirementsSectionProps {
  * cheaper than the reader finding out from a document that confirmed when they
  * expected a refusal.
  *
- * With no entry of its own the profile follows the country, and confirmation
- * answers with the country's rule — so the checkbox shows that rule and says
- * where it came from, instead of an unchecked box over a refusal.
+ * With no entry of its own the profile follows the country. The country's
+ * default only warns about a missing number, so an inherited rule leaves the
+ * box unticked and says so; ticking it makes the requirement the profile's own
+ * and refuses documents without the number.
  */
 export function PartnerRequirementsSection({
   requireTaxId,
@@ -47,7 +48,7 @@ export function PartnerRequirementsSection({
         </p>
       </div>
       <Checkbox
-        checked={requireTaxId ?? countryRequires}
+        checked={requireTaxId ?? false}
         aria-describedby={sourceId}
         onChange={(e) => onRequireTaxIdChange(e.target.checked)}
         className="h-4 w-4 cursor-pointer"
