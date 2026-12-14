@@ -1271,8 +1271,8 @@ describe("StoragesPage — one screen", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Actions for Freezer" }),
     );
-    // The row is chosen by the same press, so the open location's own Move
-    // button is on screen too; the menu's is the one inside its popover.
+    // Opening the menu does not choose the row, so the open location's own
+    // Move button is on screen too; the menu's is the one inside its popover.
     const menu = await screen.findByRole("dialog", {
       name: "Actions for Freezer",
     });
@@ -1293,7 +1293,7 @@ describe("StoragesPage — one screen", () => {
     expect(reorgs).toHaveLength(0);
   });
 
-  it("opens the archive question from a tree row's menu, on the screen the reader is on", async () => {
+  it("opens the archive question from a tree row's menu without moving the reader", async () => {
     const archived: string[] = [];
     server.use(
       http.get("/api/v1/locations/:id/summary", ({ params }) =>
@@ -1307,27 +1307,36 @@ describe("StoragesPage — one screen", () => {
         return HttpResponse.json(detailFor(String(params.id)));
       }),
     );
-    renderPage("/inventory/locations/zone");
+    renderPage("/inventory/locations/zone?configure=true");
 
     const treeView = await screen.findByRole("tree", { name: "Locations" });
     await userEvent.click(
       within(treeView).getByRole("button", { name: "Actions for Freezer" }),
     );
+    // The menu acts on Freezer, so it leaves the chosen place and its tab
+    // where they were: the reader's place is not lost before they pick.
+    expect(
+      screen.getByRole("tab", { name: "Settings", hidden: true }),
+    ).toHaveAttribute("aria-selected", "true");
+    expect(
+      screen.getByRole("heading", { name: "Dry Goods", hidden: true }),
+    ).toBeInTheDocument();
+
     await userEvent.click(
-      await screen.findByRole("button", { name: "Archive or delete…" }),
+      await screen.findByRole("button", { name: "Archive…" }),
     );
 
     const question = await screen.findByRole("alertdialog", {
       name: "Archive “Freezer”",
     });
     // The row's action opens over the same screen; it does not navigate to a
-    // settings tab where archive and delete sit another menu deep. The
-    // question hides the page behind it from the accessibility tree.
+    // settings tab where archive sits another menu deep. The question hides
+    // the page behind it from the accessibility tree.
     expect(
-      screen.getByRole("tab", { name: "Contents", hidden: true }),
+      screen.getByRole("tab", { name: "Settings", hidden: true }),
     ).toHaveAttribute("aria-selected", "true");
     expect(
-      screen.getByRole("heading", { name: "Freezer", hidden: true }),
+      screen.getByRole("heading", { name: "Dry Goods", hidden: true }),
     ).toBeInTheDocument();
     // The question cannot be answered until it knows what the place holds.
     await waitFor(() =>

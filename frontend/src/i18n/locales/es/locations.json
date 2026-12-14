@@ -271,7 +271,7 @@
     "noMoveTargets": "No hay dónde mover esta ubicación",
     "moveTo": "Mover a…",
     "moveToTop": "Nivel superior",
-    "archiveOrDelete": "Archivar o eliminar…"
+    "archive": "Archivar…"
   },
   "card": {
     "unit_one": "registro",

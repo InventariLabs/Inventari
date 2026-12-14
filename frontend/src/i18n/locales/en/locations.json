@@ -265,7 +265,7 @@
     "noMoveTargets": "Nowhere to move this location",
     "moveTo": "Move to…",
     "moveToTop": "Top level",
-    "archiveOrDelete": "Archive or delete…"
+    "archive": "Archive…"
   },
   "card": {
     "unit_one": "record",

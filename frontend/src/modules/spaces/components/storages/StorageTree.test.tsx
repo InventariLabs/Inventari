@@ -307,15 +307,29 @@ describe("StorageTree — rows a writer can act on", () => {
     expect(onMoveTo).toHaveBeenCalledWith("freezer");
   });
 
+  it("opens a row's menu without choosing the row under it", async () => {
+    const { onSelect } = renderWritable();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Actions for Freezer" }),
+    );
+
+    expect(
+      await screen.findByRole("button", { name: "Move to…" }),
+    ).toBeInTheDocument();
+    // The trigger sits inside the row, so its click bubbles here. Choosing a
+    // row would move the URL and reset the tab before anything was picked.
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
   it("opens the archive question for the row whose menu was opened, without opening the row", async () => {
     const { onArchive, onSelect } = renderWritable();
 
     await userEvent.click(
       screen.getByRole("button", { name: "Actions for Freezer" }),
     );
-    onSelect.mockClear();
     await userEvent.click(
-      await screen.findByRole("button", { name: "Archive or delete…" }),
+      await screen.findByRole("button", { name: "Archive…" }),
     );
 
     expect(onArchive).toHaveBeenCalledWith(nodes[1]);
