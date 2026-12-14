@@ -12,6 +12,8 @@
   "searchPlaceholder": "Nach Name, Code, Steuer-ID, E-Mail suchen…",
   "noPartners": "Keine Partner gefunden",
   "noPartnersDesc": "Fügen Sie Ihren ersten Partner hinzu, um zu beginnen",
+  "noMatches": "Keine passenden Partner",
+  "noMatchesDesc": "Ändern Sie die Suche oder wählen Sie einen anderen Reiter.",
   "stats": {
     "documents_one": "{{count}} Beleg",
     "documents_other": "{{count}} Belege",

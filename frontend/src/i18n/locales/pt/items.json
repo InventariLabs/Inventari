@@ -129,6 +129,7 @@
     "addOneUnit": "Adicionar {{amount}}",
     "consume": "Retirar",
     "consume1unitFor": "Retirar {{amount}} de {{name}}",
+    "consumeFor": "Retirar parte de {{name}}",
     "addOneUnitFor": "Adicionar {{amount}} a {{name}}",
     "editFor": "Editar {{name}}",
     "deleteFor": "Excluir {{name}}"
@@ -441,6 +442,10 @@
   "configureStorageTitle": "Configurar local",
   "manageStorages": "Gerenciar locais",
   "manageStoragesTitle": "Abrir a lista de locais",
+  "priceNote": {
+    "place": "Para informar um preço de compra aqui, adicione “Preço” aos campos controlados deste local.",
+    "setting": "O campo do preço de compra aparece ao ativar “Mostrar valor do inventário” nas configurações do módulo Estatísticas."
+  },
   "uom": {
     "recentlyUsed": "Usadas recentemente"
   },

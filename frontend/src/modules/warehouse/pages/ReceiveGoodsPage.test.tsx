@@ -2630,6 +2630,20 @@ describe("ReceiveGoodsPage", () => {
         .mockResolvedValue({ id: "doc-9", status: "CONFIRMED" });
     });
 
+    it("puts the cursor in the scan field without moving the page to it", () => {
+      // A phone draws the field below the fold: a focus that scrolls opens the
+      // page with its title and the choice of the goods' source off screen.
+      const focus = vi.spyOn(HTMLInputElement.prototype, "focus");
+      renderPage();
+
+      const scan = screen.getByRole("combobox", {
+        name: "Scan or search a product",
+      });
+      expect(scan).toHaveFocus();
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+      focus.mockRestore();
+    });
+
     it("puts what the order expects above the question the order has answered", async () => {
       renderAt("/warehouse/receive?order=po-1");
 

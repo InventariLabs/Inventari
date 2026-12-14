@@ -187,8 +187,8 @@
       }
     },
     "seeForLocation": "Niveles de stock de esta ubicación",
-    "rows_one": "registro",
-    "rows_other": "registros",
+    "rows_one": "línea de stock",
+    "rows_other": "líneas de stock",
     "atPartner": "en {{partner}}"
   },
   "lots": {

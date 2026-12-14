@@ -12,6 +12,8 @@
   "searchPlaceholder": "Search by name, code, tax ID, email…",
   "noPartners": "No partners found",
   "noPartnersDesc": "Add your first partner to get started",
+  "noMatches": "No partners match",
+  "noMatchesDesc": "Change the search or pick another tab.",
   "stats": {
     "documents_one": "{{count}} document",
     "documents_few": "{{count}} documents",

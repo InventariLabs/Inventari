@@ -195,10 +195,10 @@
       }
     },
     "seeForLocation": "Stany magazynowe tego miejsca",
-    "rows_one": "rekord",
-    "rows_few": "rekordy",
-    "rows_many": "rekordów",
-    "rows_other": "rekordu",
+    "rows_one": "pozycja stanu",
+    "rows_few": "pozycje stanu",
+    "rows_many": "pozycji stanu",
+    "rows_other": "pozycji stanu",
     "atPartner": "u partnera {{partner}}"
   },
   "lots": {

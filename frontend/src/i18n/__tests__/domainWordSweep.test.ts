@@ -1,8 +1,8 @@
 /**
  * Wording that docs/MODULE_NAMES.md ("Domain vocabulary") settled for words the
  * English gate cannot read: the place stock is kept is Lagerort in German
- * everywhere, a product's stock row is a record, and the work-mode card calls
- * what it lists a module and the page it sends to by that page's title.
+ * everywhere, a row of the stock register is a stock line, and the work-mode card
+ * calls what it lists a module and the page it sends to by that page's title.
  */
 import { describe, expect, it } from "vitest";
 
@@ -40,10 +40,10 @@ describe("domain word sweep", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("counts the stock register in records, not stock entries", () => {
-    expect(inventoryEn.stock.rows_one).toBe("record");
-    expect(inventoryEn.stock.rows_other).toBe("records");
-    expect(inventoryPl.stock.rows_one).toBe("rekord");
+  it("counts the stock register in stock lines, not records or entries", () => {
+    expect(inventoryEn.stock.rows_one).toBe("stock line");
+    expect(inventoryEn.stock.rows_other).toBe("stock lines");
+    expect(inventoryPl.stock.rows_one).toBe("pozycja stanu");
   });
 
   it("names the module page as the page is titled and keeps one word on the work-mode card", () => {

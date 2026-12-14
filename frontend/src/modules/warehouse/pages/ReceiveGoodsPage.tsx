@@ -1305,9 +1305,11 @@ export default function ReceiveGoodsPage() {
     setTargetLocationId,
   );
 
-  // The scan field is where the work starts; the result screen has none.
+  // The scan field is where the work starts; the result screen has none. It
+  // takes the focus without the page moving: a phone would otherwise open with
+  // the title and the choice of where the goods come from above the screen.
   useEffect(() => {
-    if (!result) scanRef.current?.focus();
+    if (!result) scanRef.current?.focus({ preventScroll: true });
   }, [result]);
 
   const plan = useReceiptPlan(lines, targetLocationId || null);

@@ -12,6 +12,8 @@
   "searchPlaceholder": "Buscar por nombre, código, ID fiscal, correo…",
   "noPartners": "No se encontraron socios",
   "noPartnersDesc": "Añada su primer socio para comenzar",
+  "noMatches": "Ningún socio coincide",
+  "noMatchesDesc": "Cambia la búsqueda o elige otra pestaña.",
   "stats": {
     "documents_one": "{{count}} documento",
     "documents_other": "{{count}} documentos",

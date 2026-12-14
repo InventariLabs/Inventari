@@ -144,6 +144,34 @@ describe("ItemMobileCard — quick actions keep their own touch targets", () => 
     ).toBeDisabled();
   });
 
+  // The remove sheet opens empty for a record counted in grams; the card's
+  // button that opens it says so instead of promising one gram.
+  it("names no amount on the remove button of a record counted in grams", () => {
+    render(
+      <ItemMobileCard
+        item={makeItem({
+          quantity: "800",
+          uom_id: "uom-g",
+          uom: {
+            id: "uom-g",
+            name: "g",
+            symbol: "g",
+            category_name: "Weight",
+            rounding: "0.001000",
+          },
+        })}
+        {...baseProps()}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", {
+        name: "Remove some of Rack 42U Open Frame",
+      }),
+    ).toBeEnabled();
+    expect(screen.queryByRole("button", { name: /Remove 1/ })).toBeNull();
+  });
+
   // jsdom has no layout, so this pins the classes that make the geometry:
   // two full 44 px buttons in one column, spaced by a gap, with nothing that
   // grows a hit area past its box (a pseudo-element inset, a negative margin).

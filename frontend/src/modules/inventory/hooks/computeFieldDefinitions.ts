@@ -68,7 +68,7 @@ const TRACKED_FIELD_ALIASES: Record<string, string> = {
  * The product fields a location asks for: its own tracked-field toggles and
  * those a level above sets, in the product form's words.
  */
-function trackedFieldKeys(
+export function trackedFieldKeys(
   location: StorageLocationSummary | undefined,
 ): string[] {
   return [

@@ -254,6 +254,35 @@ describe("ConsumeDialog", () => {
     expect(screen.getByRole("button", { name: /^Remove 0\.5/ })).toBeEnabled();
   });
 
+  // One gram of an 800 g bag is not an amount anybody takes.
+  it.each(["g", "ml"])(
+    "asks for the amount of a record counted in %s instead of offering one",
+    (symbol) => {
+      render(
+        <ConsumeDialog
+          open
+          item={{
+            ...item,
+            quantity: "800",
+            uom_id: `uom-${symbol}`,
+            uom: {
+              id: `uom-${symbol}`,
+              name: symbol,
+              symbol,
+              category_name: symbol === "g" ? "Weight" : "Volume",
+              rounding: "0.001000",
+            },
+          }}
+          onConfirm={vi.fn()}
+          onCancel={vi.fn()}
+        />,
+      );
+
+      expect(screen.getByLabelText("Quantity to remove")).toHaveValue(null);
+      expect(screen.getByRole("button", { name: "Remove" })).toBeDisabled();
+    },
+  );
+
   // An item counted in kilograms could not give up half of one. The floor
   // was a whole unit for every unit of measure, so 0.5 was raised to 1 and a
   // whole kilogram left the shelf.

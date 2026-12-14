@@ -12,6 +12,8 @@
   "searchPlaceholder": "Buscar por nome, código, CNPJ/CPF, e-mail…",
   "noPartners": "Nenhum parceiro encontrado",
   "noPartnersDesc": "Adicione seu primeiro parceiro para começar",
+  "noMatches": "Nenhum parceiro corresponde",
+  "noMatchesDesc": "Altere a busca ou escolha outra aba.",
   "stats": {
     "documents_one": "{{count}} documento",
     "documents_few": "{{count}} documentos",

@@ -215,7 +215,8 @@ class TestTheChannelLeavesATrace:
 
         Test pings still reach a channel the breaker switched off, and each
         failing one must not write the same "disabled by the circuit breaker"
-        row again — one cut-off is one System entry.
+        row again — one cut-off is one System entry — nor raise the tally the
+        card shows past the number the entry and the notice gave.
         """
         from app.modules.webhooks._webhook_delivery import _update_stats_after_delivery
 
@@ -246,7 +247,7 @@ class TestTheChannelLeavesATrace:
                 )
                 await session.commit()
 
-            assert endpoint.consecutive_failures == 5
+            assert endpoint.consecutive_failures == 2
             assert endpoint.is_active is False
             entries = (
                 await session.scalars(

@@ -39,6 +39,7 @@ import { toAmount } from "@/utils/formatters";
 import { useAtPartnerName } from "@/module-sdk";
 import { isOpenedRecord } from "./ItemUseBy";
 import { oneUnitOf } from "../../hooks/useAddOneUnit";
+import { removeTriggerWords } from "../../lib/removeAmount";
 import type { Item, CategoryDTO, StorageLocationSummary } from "@/types";
 import { itemSku, productCode } from "@/types";
 
@@ -308,7 +309,7 @@ function ItemTableRowBase({
   // The row's icon actions say what they do in one place: these words are
   // the accessible name and the tooltip both, so the two cannot drift.
   const oneUnit = oneUnitOf(t, item);
-  const consumeLabel = t("items:actions.consume1unit", { amount: oneUnit });
+  const remove = removeTriggerWords(t, item);
   const addOneLabel = t("items:actions.addOneUnit", { amount: oneUnit });
   const editLabel = t("items:actions.edit");
   // Every row carries the same three words, so the accessible name adds the
@@ -563,14 +564,14 @@ function ItemTableRowBase({
                 onClick={() => onConsume(item.id)}
                 disabled={removeOneBlocked(consumingId === item.id, qty)}
                 className="relative group/tooltip text-on-muted hover:text-accent-600 hover:bg-accent-50"
-                aria-label={t("items:actions.consume1unitFor", forProduct)}
+                aria-label={remove.name}
               >
                 {consumingId === item.id ? (
                   <span className="text-[10px] font-medium">…</span>
                 ) : (
                   <CircleMinus size={16} />
                 )}
-                <Tooltip label={consumeLabel} />
+                <Tooltip label={remove.label} />
               </Button>
               {/* The opposite of the button beside it. "+1" existed only in the
               actions sheet, one click deeper than the action it undoes. */}

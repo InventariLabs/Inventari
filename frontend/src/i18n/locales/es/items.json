@@ -129,6 +129,7 @@
     "addOneUnit": "Añadir {{amount}}",
     "consume": "Retirar",
     "consume1unitFor": "Retirar {{amount}} de {{name}}",
+    "consumeFor": "Retirar parte de {{name}}",
     "addOneUnitFor": "Añadir {{amount}} a {{name}}",
     "editFor": "Editar {{name}}",
     "deleteFor": "Eliminar {{name}}"
@@ -441,6 +442,10 @@
   "configureStorageTitle": "Configurar ubicación",
   "manageStorages": "Gestionar ubicaciones",
   "manageStoragesTitle": "Abrir la lista de ubicaciones",
+  "priceNote": {
+    "place": "Para anotar aquí un precio de compra, añade «Precio» a los campos seguidos de esta ubicación.",
+    "setting": "La casilla del precio de compra aparece al activar «Mostrar valor del inventario» en los ajustes del módulo Estadísticas."
+  },
   "uom": {
     "recentlyUsed": "Usados recientemente"
   },
