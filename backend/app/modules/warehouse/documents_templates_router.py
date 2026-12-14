@@ -15,7 +15,11 @@ from app.core.deps import (
     read_only_post,
     require_org,
 )
-from app.core.exceptions import NotFoundException, ServiceRejectionError
+from app.core.exceptions import (
+    NotFoundException,
+    ServiceRejectionError,
+    template_render_refusal,
+)
 from app.core.module_sdk import PaginatedResponse
 from app.core.modules import require_module
 from app.core.print_identity import IssuerContext
@@ -643,9 +647,7 @@ async def preview_template(
     except Exception as exc:  # a draft template is user input
         # A half-written layout is the normal state of the editor; saying
         # which line Jinja objected to beats an empty frame.
-        raise ServiceRejectionError(
-            'template_import_not_renderable', detail=str(exc)
-        ) from exc
+        raise template_render_refusal(exc) from exc
     return TemplatePreviewResponse(html=html)
 
 

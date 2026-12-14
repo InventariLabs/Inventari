@@ -73,6 +73,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Templates: the preview and an imported layout file refuse a block left open
+  with a sentence in the reader's language that names the block and the tag
+  that closes it, instead of the template library's English sentence.
 - Locations: choosing *Archive or delete…* in a tree row opens the archive
   question over the same screen instead of the location's Settings tab, where
   the action sat behind another menu.

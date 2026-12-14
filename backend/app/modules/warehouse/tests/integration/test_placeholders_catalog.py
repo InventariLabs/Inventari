@@ -235,6 +235,22 @@ class TestTemplatePreviewEndpoint:
         for english in ('Acme Supplies', 'Cold Storage', 'Example Item', 'Shelf'):
             assert english not in html
 
+    def test_an_unclosed_block_is_refused_in_the_readers_language(
+        self, client: TestClient, doc_auth_headers: dict[str, str]
+    ) -> None:
+        """The preview shares the editor's refusal, so a half-typed block is
+        named in the reader's words here too."""
+        resp = client.post(
+            self.URL,
+            headers={**doc_auth_headers, 'Accept-Language': 'pl'},
+            json={'body_html': '<p>{% for line in lines %}{{ line.product_name }}</p>'},
+        )
+
+        assert resp.status_code == status.HTTP_400_BAD_REQUEST, resp.text
+        assert 'blok „for” nie jest zamknięty' in resp.text
+        assert 'endfor' in resp.text
+        assert 'innermost' not in resp.text
+
     def test_a_layout_with_a_fixed_language_previews_in_it_alone(
         self, client: TestClient, doc_auth_headers: dict[str, str]
     ) -> None:

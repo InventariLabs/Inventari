@@ -405,6 +405,7 @@ ERRORS_PT: ErrorMessages = {
     'template_import_invalid_field': 'O campo "{field}" está ausente ou não é válido.',
     'template_import_unknown_placeholders': 'O modelo faz referência a campos que não existem: {placeholders}.',
     'template_import_not_renderable': 'Não foi possível renderizar o modelo: {detail}',
+    'template_import_unclosed': 'Não foi possível renderizar o modelo: linha {line}: o bloco «{block}» não está fechado. Adicione a etiqueta «end{block}».',
     'template_not_saved_syntax': 'O modelo não foi guardado: linha {line}: {detail}',
     'model_not_found': 'Modelo de equipamento não encontrado',
     'widget_not_found': 'Widget não encontrado',
