@@ -324,6 +324,12 @@ says what the release does rather than what changed since them.
   cost tab says what it is for, and is a shop price where savings are counted;
   and the audit log gives quantities their units and a typed price its
   currency (entries already written keep their bare numbers).
+- A new recipe's fields take their message away as soon as the value can be
+  saved: a chosen unit clears *Pick a unit.*, and a fixed amount, name,
+  expected loss or batch size clears its own. An ingredient added after a
+  refused save stays quiet until the next save, even when the same product is
+  added again, and a name refused as taken gives way to the missing name once
+  the field is cleared.
 - An empty approval queue's "Go to documents" opens the documents list instead
   of the history of movements, so the way out lands where its label says.
 - The over-receipt ceiling in the warehouse configuration now reads 0 the way
