@@ -462,6 +462,11 @@ class DocumentSchema(BaseModel):
     status: DocumentStatus
     partner_id: UUID | None
     partner_snapshot: PartnerSnapshot | None
+    #: True when the country's default asks for the partner's tax id and the
+    #: partner named on this document has none: the document still confirms,
+    #: and the screen shows the gap as a warning. Transient — populated on
+    #: read and by the transitions that answer with the document.
+    partner_tax_id_warning: bool = False
     corrects_document_id: UUID | None
     # The type of the document this one corrects, read from the stored
     # ``corrects_document_id`` relation. A correction's lines are signed

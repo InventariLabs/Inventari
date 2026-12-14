@@ -66,6 +66,33 @@ class TestConfirmingHoldsTheGoodsTheWayTheWarehouseWould:
         assert _documents_of_type(db_session, sales_org) == 0
         assert read(client, headers, offer['id'])['status'] == 'OFFER'
 
+    def test_a_customer_without_a_tax_id_is_refused_under_the_country_default(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        db_session: Session,
+        sales_org: Organization,
+        customer: Partner,
+        syrup: ProductTemplate,
+        stocked: Item,
+        trading: dict[str, Any],
+    ) -> None:
+        """The invoicing hand-off keeps the country's requirement strict: a
+        Polish organization cannot confirm an order for a customer without a
+        tax id even when the document profile leaves the question to the
+        country."""
+        sales_org.country = 'PL'
+        customer.tax_id = None
+        db_session.commit()
+        offer = order_of(client, headers, customer, [stock_line(syrup)], as_offer=True)
+        refused = client.post(
+            f'{API}/orders/{offer["id"]}/confirm', headers=headers, json={}
+        )
+        assert refused.status_code == 400, refused.text
+        assert refused.json()['detail']['code'] == 'SALES_TAX_ID_REQUIRED'
+        assert _documents_of_type(db_session, sales_org) == 0
+        assert read(client, headers, offer['id'])['status'] == 'OFFER'
+
     def test_confirming_twice_leaves_one_wz(
         self,
         client: TestClient,

@@ -751,13 +751,14 @@ type AfterSave = (id: string) => Promise<void>;
 function usePhoneDoor(
   canWrite: boolean,
   saveDraft: (then: AfterSave) => Promise<void>,
+  partnerId: string,
 ): PhoneDoor | null {
   const { t } = useTranslation("warehouse");
   const navigate = useNavigate();
   const isPhone = useMediaQuery(PHONE_QUERY);
   const [starting, setStarting] = useState(false);
   const confirmReceipt = useConfirmDocument();
-  const toastConfirmRefusal = useConfirmRefusalToast();
+  const toastConfirmRefusal = useConfirmRefusalToast(partnerId);
   const userId = useAuthStore((state) => state.user?.id);
   const assign = useAssignWorkItem();
 
@@ -1449,7 +1450,7 @@ export default function ReceiveGoodsPage() {
   // While the phone starts, the receipt it is making is open already: the
   // open-receipts warning is not shown, or it names that very receipt as
   // one to receive the rest through.
-  const phoneDoor = usePhoneDoor(canWrite, finishLater);
+  const phoneDoor = usePhoneDoor(canWrite, finishLater, partnerId);
 
   useReceiveHeader(result?.document ?? null);
 

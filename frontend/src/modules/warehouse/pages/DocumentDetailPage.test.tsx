@@ -404,6 +404,26 @@ describe("DocumentDetailPage", () => {
     ]);
   });
 
+  it("shows the missing partner tax ID as a warning with a link to the partner", async () => {
+    showDocument(
+      buildDocument({
+        partner_snapshot: { name: "ACME Supplies", tax_id: null },
+        partner_tax_id_warning: true,
+      }),
+    );
+
+    await renderWithRoute();
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "ACME Supplies has no tax ID",
+    );
+    expect(
+      screen.getByRole("link", { name: "Open the partner" }),
+    ).toHaveAttribute("href", "/partners?edit=partner-1");
+    // Let the place lookups the page starts settle before the test ends.
+    expect(await screen.findByText("Receiving")).toBeInTheDocument();
+  });
+
   it("shows partner, source, target, and scheduled date metadata", async () => {
     await renderWithRoute();
 

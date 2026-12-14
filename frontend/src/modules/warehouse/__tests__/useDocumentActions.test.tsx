@@ -549,3 +549,54 @@ describe("useDocumentActions refusal for a missing approval workflow", () => {
     expect(toast.error).toHaveBeenCalledWith(sentence);
   });
 });
+
+describe("useDocumentActions partner tax id refusal", () => {
+  const sentence = "Partner Supplier has no tax ID.";
+  const refusing = () => ({
+    mutate: vi.fn(
+      (_id: string, opts?: { onError?: (err: unknown) => void }) => {
+        opts?.onError?.({
+          isAxiosError: true,
+          response: {
+            data: {
+              detail: {
+                code: "DOCUMENT_PARTNER_TAX_ID_REQUIRED",
+                message: sentence,
+              },
+            },
+          },
+        });
+      },
+    ),
+    isPending: false,
+  });
+
+  it("links the refusal to the partner where the number is filled in", () => {
+    signInWith([]);
+    const { result } = renderHook(
+      () =>
+        useDocumentActions({
+          docId: "doc-1",
+          doc: { partner_id: "partner-1" } as unknown as WarehouseDocument,
+          duplicateMutation: { mutateAsync: vi.fn() },
+          confirmMutation: refusing(),
+          postNowMutation: stubMutation(),
+          completeMutation: stubMutation(),
+          cancelMutation: stubMutation(),
+          deleteMutation: stubMutation(),
+          undoMutation: stubMutation(),
+        }),
+      { wrapper },
+    );
+    act(() => {
+      result.current.setConfirmAction("confirm");
+    });
+    act(() => {
+      result.current.handleAction();
+    });
+
+    expect(toast.error).toHaveBeenCalledWith(sentence, {
+      action: expect.objectContaining({ label: "Open the partner" }),
+    });
+  });
+});

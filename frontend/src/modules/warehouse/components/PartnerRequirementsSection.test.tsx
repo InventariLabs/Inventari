@@ -71,12 +71,15 @@ describe("PartnerRequirementsSection", () => {
     );
   });
 
-  it("shows the country's requirement when the profile has no entry", () => {
+  it("shows the country's default as a warning when the profile has no entry", () => {
     fixtures.offer = { country: "FR", require_partner_tax_id: true, rates: [] };
     renderSection(null);
-    expect(box()).toBeChecked();
+    expect(box()).not.toBeChecked();
     expect(screen.getByTestId("tax-id-source")).toHaveTextContent(
-      "Following the country (FR): a partner's tax ID is required",
+      "Following the country (FR): a missing partner tax ID is shown as a warning",
+    );
+    expect(screen.getByTestId("tax-id-source")).toHaveTextContent(
+      "Tick to refuse documents without one for this profile",
     );
   });
 
@@ -138,6 +141,14 @@ describe("PartnerRequirementsSection", () => {
       rates: [],
     };
     const onChange = renderSection(null);
+    await userEvent.click(box());
+    expect(onChange).toHaveBeenCalledWith(true);
+  });
+
+  it("turns the country's warning into a requirement that refuses when ticked", async () => {
+    fixtures.offer = { country: "PL", require_partner_tax_id: true, rates: [] };
+    const onChange = renderSection(null);
+    expect(box()).not.toBeChecked();
     await userEvent.click(box());
     expect(onChange).toHaveBeenCalledWith(true);
   });

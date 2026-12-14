@@ -879,11 +879,13 @@ class WarehouseAPI:
     async def partner_lacks_required_tax_id_async(
         self, db: AsyncSession, org_id: UUID, partner_id: UUID
     ) -> str | None:
-        """The partner's name when confirming a dispatch to it would be refused for its tax id.
+        """The partner's name when an invoice needs a tax id the partner has not got.
 
         The organization's document profile (else its country's rule) decides
         whether a tax id is demanded; a private person is never asked for one.
-        ``None`` when the confirmation would not be refused for this reason.
+        Unlike a warehouse document, which warns on the country default, the
+        invoice hand-off keeps that default strict. ``None`` when the tax id
+        is not demanded or the partner has one.
         """
 
         profile = await get_or_create_profile(db, org_id)

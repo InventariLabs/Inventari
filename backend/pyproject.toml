@@ -862,6 +862,12 @@ ignore_names = [
     # exclude above covers, only the assignment sits in a scanned service.
     "reversed_by_id",
     "reversed_by_number",
+    # The same class: the warning a warehouse document carries on the read
+    # path and the confirm/post transitions when the country's default asks
+    # for the partner's tax id and the partner has none. ``DocumentSchema``
+    # serializes it and the screen renders it; the assignment is the only
+    # place the scan sees.
+    "partner_tax_id_warning",
     # The same, on a line: what a return can still take, what the shelf still
     # holds and which document already restates it — stamped by the document
     # read and serialized by ``DocumentLineSchema``.

@@ -285,7 +285,7 @@ export function useDocumentActions({
   const navigate = useNavigate();
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null);
   const [isPdfDownloading, setIsPdfDownloading] = useState(false);
-  const toastConfirmRefusal = useConfirmRefusalToast();
+  const toastConfirmRefusal = useConfirmRefusalToast(doc?.partner_id);
   const [executionOpen, setExecutionOpen] = useState(false);
   const door = useExecuteDoor(doc, executionOpen, setExecutionOpen);
 

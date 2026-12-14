@@ -727,11 +727,11 @@
     "printLayoutScope": "Ce choix imprime tout document qui n'a pas de modèle de son type. Un modèle écrit pour un type de document (écran « Modèles ») garde la priorité pour ce type.",
     "layoutStandard": "Mise en page standard",
     "layoutPlPz": "Mise en page PL PZ",
-    "requirePartnerTaxIdHint": "Vérifié à la confirmation du document, et uniquement pour les documents qui nomment un partenaire. Le numéro est enregistré tel quel — aucun format n'est imposé.",
-    "requirePartnerTaxIdFromCountryYes": "Selon le pays ({{country}}) : l'ID fiscal du partenaire est exigé. Cochez ou décochez pour le fixer pour ce profil.",
-    "requirePartnerTaxIdFromCountryNo": "Selon le pays ({{country}}) : l'ID fiscal du partenaire n'est pas exigé. Cochez ou décochez pour le fixer pour ce profil.",
-    "requirePartnerTaxIdFromNoCountry": "Aucun pays n'est défini pour l'organisation : aucun ID fiscal n'est exigé. Cochez pour l'exiger dans ce profil.",
-    "requirePartnerTaxIdFromUnknownCountry": "Le pays de l'organisation n'a pas pu être lu pour l'instant, donc ce qu'il exige est inconnu. Cochez pour exiger l'ID fiscal dans ce profil.",
+    "requirePartnerTaxIdHint": "Coché, la confirmation d'un document qui nomme un partenaire sans ID fiscal est refusée. Selon un pays qui l'attend, un numéro manquant n'est qu'un avertissement. Le numéro est enregistré tel quel — aucun format n'est imposé.",
+    "requirePartnerTaxIdFromCountryYes": "Selon le pays ({{country}}) : l'absence d'ID fiscal du partenaire est affichée comme un avertissement. Cochez pour refuser les documents sans ID dans ce profil.",
+    "requirePartnerTaxIdFromCountryNo": "Selon le pays ({{country}}) : l'ID fiscal du partenaire n'est pas exigé. Cochez pour l'exiger dans ce profil.",
+    "requirePartnerTaxIdFromNoCountry": "Aucun pays n'est défini pour l'organisation : aucun ID fiscal n'est exigé. Cochez pour l'exiger dans ce profil et refuser les documents sans ID.",
+    "requirePartnerTaxIdFromUnknownCountry": "Le pays de l'organisation n'a pas pu être lu pour l'instant, donc ce qu'il exige est inconnu. Cochez pour exiger l'ID fiscal et refuser les documents sans ID dans ce profil.",
     "requirePartnerTaxIdOwn": "Fixé pour ce profil, quel que soit le pays.",
     "requirePartnerTaxIdFollowCountry": "Suivre à nouveau le pays",
     "applyPresetConfirmTitle": "Appliquer ce modèle ?",
@@ -2317,6 +2317,11 @@
     "unpricedLines": "Lignes sans prix : {{total}}. Elles seront enregistrées sans valeur et absentes des totaux du registre.",
     "addLot": "Ajouter un autre lot",
     "addLotFor": "Ajouter un autre lot de {{product}}"
+  },
+  "partnerTaxIdWarning": {
+    "message": "Le partenaire « {{name}} » n'a pas d'ID fiscal. Le document peut tout de même être confirmé et terminé ; ajoutez le numéro sur le partenaire quand vous le pourrez.",
+    "messageNoName": "Ce partenaire n'a pas d'ID fiscal. Le document peut tout de même être confirmé et terminé ; ajoutez le numéro sur le partenaire quand vous le pourrez.",
+    "openPartner": "Ouvrir le partenaire"
   },
   "posted": {
     "pendingTitle": "Envoyé pour approbation",

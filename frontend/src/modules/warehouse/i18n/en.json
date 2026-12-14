@@ -727,11 +727,11 @@
     "printLayoutScope": "This choice prints every document that has no template of its own type. A template written for a document type (on the Templates screen) still wins for that type.",
     "layoutStandard": "Standard layout",
     "layoutPlPz": "PL PZ layout",
-    "requirePartnerTaxIdHint": "Checked when a document is confirmed, and only for documents that name a partner. The ID is stored as written — no format is enforced.",
-    "requirePartnerTaxIdFromCountryYes": "Following the country ({{country}}): a partner's tax ID is required. Tick or untick to set it for this profile instead.",
-    "requirePartnerTaxIdFromCountryNo": "Following the country ({{country}}): a partner's tax ID is not required. Tick or untick to set it for this profile instead.",
-    "requirePartnerTaxIdFromNoCountry": "No country is set for the organization, so no tax ID is required. Tick to require it for this profile.",
-    "requirePartnerTaxIdFromUnknownCountry": "The organization's country could not be read yet, so what it requires is not known. Tick to require the tax ID for this profile.",
+    "requirePartnerTaxIdHint": "When ticked, confirming a document that names a partner without a tax ID is refused. Left to a country that expects one, a missing number is only a warning. The ID is stored as written — no format is enforced.",
+    "requirePartnerTaxIdFromCountryYes": "Following the country ({{country}}): a missing partner tax ID is shown as a warning. Tick to refuse documents without one for this profile.",
+    "requirePartnerTaxIdFromCountryNo": "Following the country ({{country}}): a partner's tax ID is not required. Tick to require it for this profile.",
+    "requirePartnerTaxIdFromNoCountry": "No country is set for the organization, so no tax ID is required. Tick to require it for this profile and refuse documents without one.",
+    "requirePartnerTaxIdFromUnknownCountry": "The organization's country could not be read yet, so what it requires is not known. Tick to require the tax ID and refuse documents without one for this profile.",
     "requirePartnerTaxIdOwn": "Set for this profile, whatever the country says.",
     "requirePartnerTaxIdFollowCountry": "Follow the country again",
     "applyPresetConfirmTitle": "Apply this preset?",
@@ -2317,6 +2317,11 @@
     "unpricedLines": "Lines without a price: {{total}}. They will be posted without a value and left out of the register totals.",
     "addLot": "Add another lot",
     "addLotFor": "Add another lot of {{product}}"
+  },
+  "partnerTaxIdWarning": {
+    "message": "{{name}} has no tax ID. You can still confirm and complete documents for this partner; add it on the partner when you are ready.",
+    "messageNoName": "This partner has no tax ID. You can still confirm and complete the document; add it on the partner when you are ready.",
+    "openPartner": "Open the partner"
   },
   "posted": {
     "pendingTitle": "Sent for approval",
