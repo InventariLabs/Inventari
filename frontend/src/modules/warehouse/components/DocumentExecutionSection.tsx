@@ -37,6 +37,8 @@ interface DocumentExecutionSectionProps {
 
 interface UnitQuantities {
   unit: string | null;
+  /** How many distinct products the summed quantity covers. */
+  productCount: number;
   planned: number;
   executed: number;
   added: number;
@@ -53,6 +55,12 @@ const formatQuantity = (value: number) =>
  * 30 pack is not "62.5", and a line with no unit is a group of its own
  * (docs/subsystems/UOM.md — only what shares a measure is added up). The
  * detail page has always shown each line in its own unit.
+ *
+ * A unit's summed quantity is one product's own measure only while the unit
+ * holds one product: two batches of the same product are still eight pieces
+ * of it. So each group also says how many products it covers, and a named
+ * unit that mixes several is left out of every figure — "6/10 pcs." for two
+ * products of three and seven is a number about no product.
  */
 function buildUnitQuantities(document: WarehouseDocument): UnitQuantities[] {
   // A correction's lines are signed deltas on the document it corrects, and
@@ -85,8 +93,34 @@ function buildUnitQuantities(document: WarehouseDocument): UnitQuantities[] {
           ? lineExecuted
           : linePlanned;
       }
-      return { unit: group.unit, planned, executed, added, removed };
+      // The product identity the server counts its unit groups by, so the
+      // same two lines read as one product on both.
+      const productCount = new Set(
+        group.lines.map(
+          (line) =>
+            line.product_template_id || line.item_id || line.name || line.id,
+        ),
+      ).size;
+      return {
+        unit: group.unit,
+        productCount,
+        planned,
+        executed,
+        added,
+        removed,
+      };
     },
+  );
+}
+
+/**
+ * The groups whose sum is one product's own measure. A group with no unit
+ * never named a measure, and its bare quantity already says so; a group that
+ * mixes products has no figure of its own at all.
+ */
+function printableGroups(groups: UnitQuantities[]): UnitQuantities[] {
+  return groups.filter(
+    (group) => group.unit === null || group.productCount <= 1,
   );
 }
 
@@ -136,6 +170,11 @@ interface SummaryContext {
  * saying they measured different things. During execution both counts are
  * named. The quantity half keeps one pair per unit: a catalogue names a
  * quantity, never a common measure for unlike ones.
+ *
+ * A unit that holds several products has no quantity of its own, so its pair
+ * is left out and the finished positions stand in its place — the rule the
+ * receiving summary and the documents list already follow. Each product's
+ * own quantity stays on the line list.
  */
 function buildSummaryText(
   t: TranslateFn,
@@ -153,14 +192,20 @@ function buildSummaryText(
     removedQty,
     groups,
   } = context;
+  const printedGroups = printableGroups(groups);
+  const lineCount = t("detail.executionSummaryLines", {
+    doneLines: doneCount,
+    totalLines: document.lines.length,
+  });
   if (isCorrection) {
+    if (printedGroups.length === 0) return lineCount;
     return t("detail.correctionSummary", {
       added: singleUnit
         ? formatQuantity(addedQty)
-        : formatAmounts(t, groups, (group) => group.added),
+        : formatAmounts(t, printedGroups, (group) => group.added),
       removed: singleUnit
         ? formatQuantity(removedQty)
-        : formatAmounts(t, groups, (group) => group.removed),
+        : formatAmounts(t, printedGroups, (group) => group.removed),
     });
   }
   // A quantity is only a measurement with its unit: a single-unit sentence
@@ -170,25 +215,33 @@ function buildSummaryText(
   // by printing the plain pair.
   const namedUnit = singleUnit ? Boolean(groups[0]?.unit) : false;
   if (isExecutionPhase) {
-    return singleUnit && !namedUnit
-      ? t("detail.executionSummaryDetailed", {
-          doneLines: doneCount,
-          totalLines: document.lines.length,
-          doneUnits: formatQuantity(executedQuantity),
-          plannedUnits: formatQuantity(plannedQuantity),
-        })
+    if (singleUnit && !namedUnit) {
+      return t("detail.executionSummaryDetailed", {
+        doneLines: doneCount,
+        totalLines: document.lines.length,
+        doneUnits: formatQuantity(executedQuantity),
+        plannedUnits: formatQuantity(plannedQuantity),
+      });
+    }
+    return printedGroups.length === 0
+      ? lineCount
       : t("detail.executionSummaryDetailedPerUnit", {
           doneLines: doneCount,
           totalLines: document.lines.length,
-          progress: formatPairs(t, groups),
+          progress: formatPairs(t, printedGroups),
         });
   }
-  return singleUnit && !namedUnit
-    ? t("detail.executionSummary", {
-        done: formatQuantity(executedQuantity),
-        expected: formatQuantity(plannedQuantity),
-      })
-    : t("detail.executionSummaryPerUnit", { progress: formatPairs(t, groups) });
+  if (singleUnit && !namedUnit) {
+    return t("detail.executionSummary", {
+      done: formatQuantity(executedQuantity),
+      expected: formatQuantity(plannedQuantity),
+    });
+  }
+  return printedGroups.length === 0
+    ? lineCount
+    : t("detail.executionSummaryPerUnit", {
+        progress: formatPairs(t, printedGroups),
+      });
 }
 
 export function DocumentExecutionSection({
@@ -237,6 +290,14 @@ export function DocumentExecutionSection({
     pick: (group: UnitQuantities) => number,
   ) =>
     singleUnit ? formatQuantity(total) : formatAmounts(t, unitQuantities, pick);
+  // A tile carries the document's own totals, so it cannot pass off part of
+  // them as the whole: a document that mixes products in a unit keeps no
+  // quantity tile, and its line count stands beside it. The summary names
+  // each remaining unit itself.
+  const mixedUnit = unitQuantities.some(
+    (group) => group.unit !== null && group.productCount > 1,
+  );
+  const quantityTiles = !mixedUnit;
 
   const tiles: SummaryTile[] = isCorrection
     ? [
@@ -247,20 +308,24 @@ export function DocumentExecutionSection({
           label: t("detail.snapshotLines"),
           value: String(document.lines.length),
         },
-        {
-          key: "added",
-          icon: PlusCircle,
-          iconClassName: "text-accent-600",
-          label: t("detail.snapshotDeltaPlus"),
-          value: formatAmountValue(addedQty, (group) => group.added),
-        },
-        {
-          key: "removed",
-          icon: MinusCircle,
-          iconClassName: "text-red-600",
-          label: t("detail.snapshotDeltaMinus"),
-          value: formatAmountValue(removedQty, (group) => group.removed),
-        },
+        ...(quantityTiles
+          ? [
+              {
+                key: "added",
+                icon: PlusCircle,
+                iconClassName: "text-accent-600",
+                label: t("detail.snapshotDeltaPlus"),
+                value: formatAmountValue(addedQty, (group) => group.added),
+              },
+              {
+                key: "removed",
+                icon: MinusCircle,
+                iconClassName: "text-red-600",
+                label: t("detail.snapshotDeltaMinus"),
+                value: formatAmountValue(removedQty, (group) => group.removed),
+              },
+            ]
+          : []),
       ]
     : isExecutionPhase
       ? [
@@ -301,13 +366,20 @@ export function DocumentExecutionSection({
             label: t("detail.snapshotLines"),
             value: String(document.lines.length),
           },
-          {
-            key: "planned",
-            icon: Package,
-            iconClassName: "text-on-muted",
-            label: t("detail.snapshotPlanned"),
-            value: formatAmountValue(plannedQuantity, (group) => group.planned),
-          },
+          ...(quantityTiles
+            ? [
+                {
+                  key: "planned",
+                  icon: Package,
+                  iconClassName: "text-on-muted",
+                  label: t("detail.snapshotPlanned"),
+                  value: formatAmountValue(
+                    plannedQuantity,
+                    (group) => group.planned,
+                  ),
+                },
+              ]
+            : []),
         ];
 
   const summaryText = buildSummaryText(t, document, {
@@ -345,17 +417,22 @@ export function DocumentExecutionSection({
           </div>
           <div className="flex items-center gap-3">
             <p className="text-sm text-on-secondary">{summaryText}</p>
-            {/* A bar needs one denominator; several units have none. */}
-            {!isCorrection && singleUnit && plannedQuantity > 0 && (
-              <div className="h-1.5 w-24 bg-surface-raised rounded-full overflow-hidden border border-border/50">
-                <div
-                  className="h-full bg-accent-600 transition-all duration-500"
-                  style={{
-                    width: `${Math.min(100, (executedQuantity / plannedQuantity) * 100)}%`,
-                  }}
-                />
-              </div>
-            )}
+            {/* A bar needs one denominator that means something: several
+                units have none, and neither does a unit that adds up
+                different products. */}
+            {!isCorrection &&
+              singleUnit &&
+              plannedQuantity > 0 &&
+              !mixedUnit && (
+                <div className="h-1.5 w-24 bg-surface-raised rounded-full overflow-hidden border border-border/50">
+                  <div
+                    className="h-full bg-accent-600 transition-all duration-500"
+                    style={{
+                      width: `${Math.min(100, (executedQuantity / plannedQuantity) * 100)}%`,
+                    }}
+                  />
+                </div>
+              )}
           </div>
           {/* The instruction strip belongs to the phase where closing is
               a click away. A COMPLETED document's only actions are PDF and
