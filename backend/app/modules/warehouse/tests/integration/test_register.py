@@ -1027,6 +1027,21 @@ class TestDocumentRegisterTotals:
         ]
         assert typed['summary']['total_net'] == '30.00'
 
+        # A group that holds both sides carries the same split, so a month or
+        # a partner total is not one figure describing neither.
+        grouped = client.get(
+            _summary_url(today, today, group_by='month'), headers=doc_auth_headers
+        ).json()
+        month = grouped['groups'][0]
+        assert month['total_net'] == '55.00'
+        month_by_direction = {d['direction']: d for d in month['totals_by_direction']}
+        assert month_by_direction['in']['document_count'] == 1
+        assert month_by_direction['in']['total_net'] == '20.00'
+        assert month_by_direction['out']['document_count'] == 2
+        assert month_by_direction['out']['total_net'] == '35.00'
+        assert month_by_direction['other']['document_count'] == 1
+        assert month_by_direction['other']['total_net'] is None
+
 
 @pytest.mark.integration
 class TestDocumentRegisterCsv:

@@ -55,6 +55,11 @@ _DIRECTION_ORDER: tuple[Literal['in', 'out', 'other'], ...] = ('in', 'out', 'oth
 # render it in one answer.
 DEFAULT_ROWS_LIMIT = 50
 
+# One ``GROUP BY`` row's money: currency, net, tax, gross. A bucket with a
+# currency but no figure still counts — two currencies make the scope
+# multi-currency, and the split has to say so.
+_CurrencyBucket = tuple[str | None, Decimal | None, Decimal | None, Decimal | None]
+
 
 def _direction_column() -> ColumnElement[str]:
     """The side of the register a document's money belongs to."""
@@ -219,7 +224,7 @@ def _group_column(
 
 
 def _fold_currency_totals(
-    buckets: list[tuple[str | None, Decimal | None, Decimal | None, Decimal | None]],
+    buckets: list[_CurrencyBucket],
 ) -> tuple[
     Decimal | None,
     Decimal | None,
@@ -261,6 +266,36 @@ def _fold_currency_totals(
         only = totals[0]
         return only.total_net, only.total_tax, only.total_gross, only.currency, totals
     return None, None, None, None, totals
+
+
+def _direction_totals(
+    buckets: dict[str, list[_CurrencyBucket]],
+    counts: dict[str, int],
+) -> list[RegisterDirectionTotal]:
+    """One line per side of the money, in the order the reader expects.
+
+    The summary and each group split their money the same way, so the answer
+    a card states and the answer a group header states agree line for line.
+    """
+    totals: list[RegisterDirectionTotal] = []
+    for direction in _DIRECTION_ORDER:
+        if direction not in buckets:
+            continue
+        net, tax, gross, currency, by_currency = _fold_currency_totals(
+            buckets[direction]
+        )
+        totals.append(
+            RegisterDirectionTotal(
+                direction=direction,
+                document_count=counts[direction],
+                total_net=net,
+                total_tax=tax,
+                total_gross=gross,
+                currency=currency,
+                totals_by_currency=by_currency,
+            )
+        )
+    return totals
 
 
 async def get_register_summary_async(
@@ -323,11 +358,13 @@ async def get_register_summary_async(
     )
     agg_rows = result.all()
 
-    buckets_by_key: dict[str, list[tuple[str | None, Any, Any, Any]]] = {}
+    buckets_by_key: dict[str, list[_CurrencyBucket]] = {}
     counts: dict[str, int] = {}
     labels: dict[str, str | None] = {}
-    direction_buckets: dict[str, list[tuple[str | None, Any, Any, Any]]] = {}
+    direction_buckets: dict[str, list[_CurrencyBucket]] = {}
     direction_counts: dict[str, int] = {}
+    group_direction_buckets: dict[str, dict[str, list[_CurrencyBucket]]] = {}
+    group_direction_counts: dict[str, dict[str, int]] = {}
     for row in agg_rows:
         # A NULL group (no partner / no location) keeps its anonymous key so
         # the frontend can name the absence; the label stays None.
@@ -344,9 +381,13 @@ async def get_register_summary_async(
         direction_counts[row.direction] = (
             direction_counts.get(row.direction, 0) + row.doc_count
         )
+        group_buckets = group_direction_buckets.setdefault(key, {})
+        group_buckets.setdefault(row.direction, []).append(bucket)
+        group_counts = group_direction_counts.setdefault(key, {})
+        group_counts[row.direction] = group_counts.get(row.direction, 0) + row.doc_count
 
     groups: list[RegisterGroup] = []
-    window_buckets: list[tuple[str | None, Any, Any, Any]] = []
+    window_buckets: list[_CurrencyBucket] = []
     # By what the reader sees; the key only settles the order of namesakes.
     for key in sorted(buckets_by_key, key=lambda k: (labels[k] or '', k)):
         buckets = buckets_by_key[key]
@@ -361,29 +402,15 @@ async def get_register_summary_async(
                 total_gross=gross,
                 currency=currency,
                 totals_by_currency=by_currency,
+                totals_by_direction=_direction_totals(
+                    group_direction_buckets[key], group_direction_counts[key]
+                ),
             )
         )
         window_buckets.extend(buckets)
 
     net, tax, gross, currency, by_currency = _fold_currency_totals(window_buckets)
-    totals_by_direction = []
-    for direction in _DIRECTION_ORDER:
-        if direction not in direction_buckets:
-            continue
-        d_net, d_tax, d_gross, d_currency, d_by_currency = _fold_currency_totals(
-            direction_buckets[direction]
-        )
-        totals_by_direction.append(
-            RegisterDirectionTotal(
-                direction=direction,
-                document_count=direction_counts[direction],
-                total_net=d_net,
-                total_tax=d_tax,
-                total_gross=d_gross,
-                currency=d_currency,
-                totals_by_currency=d_by_currency,
-            )
-        )
+    totals_by_direction = _direction_totals(direction_buckets, direction_counts)
     # Whether the register has anything to put in a carrier column at all.
     # Asked over the same window as the rows, so a column shown here is one
     # some row under it can fill.
