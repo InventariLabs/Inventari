@@ -67,7 +67,7 @@ and the static assets the frontend serves.
 | `cffi` | 2.1.0 | MIT-0 |  |
 | `charset-normalizer` | 3.4.9 | MIT |  |
 | `click` | 8.4.2 | BSD-3-Clause |  |
-| `cryptography` | 50.0.2 | Apache-2.0 OR BSD-3-Clause |  |
+| `cryptography` | 51.0.1 | Apache-2.0 OR BSD-3-Clause |  |
 | `cssselect2` | 0.9.0 | BSD |  |
 | `Deprecated` | 1.3.1 | MIT |  |
 | `distro` | 1.9.0 | Apache-2.0 |  |

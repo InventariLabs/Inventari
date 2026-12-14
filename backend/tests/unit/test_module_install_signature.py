@@ -19,7 +19,12 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from app.cli import module_packaging
-from app.cli._module_signing import module_tree_digest, sign_module, signed_payload
+from app.cli._module_signing import (
+    module_tree_digest,
+    sign_module,
+    signed_payload,
+    verify_module_signature,
+)
 from app.config import settings
 
 MODULE_YAML = (
@@ -576,6 +581,38 @@ class TestSignatureFormat:
             b'version: 1.2.3\n'
             b'sha256: 216fcb782bb39cb9acc7c0068e288803e1f76ac4cdb697895e53ee3ae4a9c523\n'
         )
+
+
+class TestSignatureFromCryptography50:
+    """A package signature written by the released library keeps verifying."""
+
+    PUBLIC_KEY = 'A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg='
+    SIGNATURE_JSON = (
+        '{\n'
+        '  "format": 1,\n'
+        '  "algorithm": "ed25519",\n'
+        '  "key_id": "publisher-1",\n'
+        '  "signature": "N7jeGcUvqzUjRSeb3OhFzXFtSThnQjf1ogAGYvm9belDi2HN'
+        'Q7hz9c3xD+0+FXtBBdgERe40dH+YpMpUHwUjAw=="\n'
+        '}\n'
+    )
+
+    def test_a_signature_made_with_cryptography_50_verifies(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        source = _make_package(tmp_path)
+        (source / 'module.sig').write_text(self.SIGNATURE_JSON, encoding='utf-8')
+        monkeypatch.setattr(
+            settings,
+            'MODULE_SIGNING_PUBLIC_KEYS',
+            f'publisher-1={self.PUBLIC_KEY}',
+        )
+
+        result = verify_module_signature(source, PROBE_META)
+
+        assert result.ok is True
+        assert result.outcome == 'verified'
+        assert result.key_id == 'publisher-1'
 
 
 class TestTheTrustedKeySetting:

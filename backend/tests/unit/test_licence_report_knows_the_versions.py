@@ -56,6 +56,23 @@ def test_matching_versions_leave_nothing_to_say():
     assert version_mismatches(reported, locked) == []
 
 
+def test_a_version_the_lock_resolves_for_another_environment_is_current():
+    """A marker-split package resolves to one version per interpreter."""
+    reported = {'cffi': ('cffi', '2.1.0')}
+    locked = {'cffi': ('2.1.0', '2.1.1')}
+
+    assert version_mismatches(reported, locked) == []
+
+
+def test_two_locked_versions_of_one_name_report_as_one_drift():
+    reported = {'cffi': ('cffi', '2.0.0')}
+    locked = {'cffi': ('2.1.0', '2.1.1')}
+
+    problems = version_mismatches(reported, locked)
+
+    assert problems == ['cffi: report says 2.0.0, uv.lock says 2.1.0 or 2.1.1']
+
+
 def test_a_package_the_lock_does_not_hold_is_left_to_the_departure_check():
     """Missing from the lock is a different complaint, made elsewhere.
 
