@@ -36,6 +36,7 @@ from ._stock_executor_helpers import (
     line_source_shelf,
 )
 from .document_line_split import date_line_by_goods_taken_async
+from .line_shelf_life import line_expires_from
 from .models import Document, DocumentLine
 
 if TYPE_CHECKING:
@@ -133,6 +134,7 @@ async def _take_the_line_off_the_records(
         source_document_id=doc.id,
         history_changes=_base_history(doc),
         require_active_lot=require_active_lot,
+        expires_from=await line_expires_from(db, doc.organization_id, line.meta_data),
         # The owner scope follows the one rule every door answers by (the
         # owner comes from the document line — docs/subsystems/STOCK.md):
         # a line that names no owner does not restrict, which is exactly

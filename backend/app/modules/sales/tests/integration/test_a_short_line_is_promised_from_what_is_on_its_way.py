@@ -7,6 +7,8 @@ purchase orders their choices are not offered at all.
 from __future__ import annotations
 
 import uuid
+from datetime import date
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -19,9 +21,10 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.modules.maker.models import ProductionOrder
+from app.modules.purchase_orders.models import PartnerPricelist
 
-from ._scene import API, order_of, place, stock_line
-from ._sources import InDays, confirmed_purchase, planned_run
+from ._scene import API, order_of, place, read, stock_line
+from ._sources import PURCHASES, InDays, confirmed_purchase, planned_run
 
 pytestmark = pytest.mark.integration
 
@@ -223,3 +226,58 @@ class TestAShortLineIsPromised:
         assert offered['sources'] == []
         assert offered['can_plan_run'] is False
         assert refused == [400, 400]
+
+
+@pytest.mark.usefixtures('frozen_clock')
+class TestAShortLineIsOrderedFromASupplier:
+    def test_one_action_drafts_the_order_and_promises_the_line_from_it(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        db_session: Session,
+        sales_org: Organization,
+        making: None,
+        customer: Partner,
+        supplier: Partner,
+        syrup: ProductTemplate,
+    ) -> None:
+        db_session.add(
+            PartnerPricelist(
+                organization_id=sales_org.id,
+                partner_id=supplier.id,
+                product_template_id=syrup.id,
+                unit_price=Decimal('4.20'),
+                currency='EUR',
+                valid_from=date.today(),
+            )
+        )
+        db_session.commit()
+        order = order_of(client, headers, customer, [stock_line(syrup, '30')])
+        assert order['can_order_from_supplier'] is True
+        [line] = order['lines']
+
+        response = client.post(
+            f'{API}/orders/{order["id"]}/lines/{line["id"]}/supplier-order',
+            headers=headers,
+            json={'version': order['version']},
+        )
+
+        assert response.status_code == 201, response.text
+        [promise] = response.json()['lines'][0]['promises']
+        assert (promise['source_type'], promise['quantity']) == ('purchase', '30.000')
+        [bought] = client.get(PURCHASES, headers=headers).json()['items']
+        assert bought['number'] == promise['source_number']
+        assert (bought['status'], bought['partner_id']) == ('DRAFT', str(supplier.id))
+
+        confirmed = client.post(f'{PURCHASES}/{bought["id"]}/confirm', headers=headers)
+
+        assert confirmed.status_code == 200, confirmed.text
+        [kept] = read(client, headers, order['id'])['lines'][0]['promises']
+        assert kept['quantity'] == '30.000'
+
+        again = client.post(
+            f'{API}/orders/{order["id"]}/lines/{line["id"]}/supplier-order',
+            headers=headers,
+            json={'version': read(client, headers, order['id'])['version']},
+        )
+        assert again.status_code == 400, again.text

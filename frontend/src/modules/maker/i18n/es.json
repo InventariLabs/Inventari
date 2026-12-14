@@ -952,7 +952,11 @@
       "failed": "No se pudieron planificar los lotes."
     },
     "running": "en curso, espera hasta el {{date}}",
-    "runningNow": "en curso"
+    "runningNow": "en curso",
+    "demand": {
+      "title": "Previsto, aún sin pedido",
+      "hint": "Lo que pedirán los pedidos periódicos en las próximas cuatro semanas."
+    }
   },
   "overproduction": {
     "warning": "Son {{extra}} más de los {{planned}} previstos. Si no cambias abajo los ingredientes, el coste por unidad saldrá mucho más bajo que el de un lote real.",

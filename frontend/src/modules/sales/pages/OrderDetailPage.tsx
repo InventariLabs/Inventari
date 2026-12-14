@@ -36,6 +36,7 @@ import {
   ReserveLabel,
 } from "../components/OrderStateBadge";
 import { LinePromises, PromiseSheet } from "../components/Promises";
+import { ReturnSheet, canComeBack } from "../components/ReturnSheet";
 import { SalesTabs } from "../components/SalesTabs";
 import { UrgentBadge } from "../components/Urgent";
 import {
@@ -52,6 +53,7 @@ type Dialog =
   | { kind: "header" }
   | { kind: "addLines" }
   | { kind: "confirm" }
+  | { kind: "return" }
   | { kind: "line"; line: OrderLine }
   | { kind: "promise"; line: OrderLine; quantity: number }
   | { kind: "end"; action: "cancel" | "close" | "refuse" };
@@ -166,6 +168,9 @@ function OrderBody({ order }: { order: Order }) {
       ) : null}
       {dialog?.kind === "confirm" ? (
         <ConfirmSheet order={order} onClose={() => setDialog(null)} />
+      ) : null}
+      {dialog?.kind === "return" ? (
+        <ReturnSheet order={order} onClose={() => setDialog(null)} />
       ) : null}
       {dialog?.kind === "promise" ? (
         <PromiseSheet
@@ -315,14 +320,24 @@ function LinesCard({
     <Card className="p-0">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
         <h2 className="m-0 text-base font-semibold">{t("detail.lines")}</h2>
-        {editable ? (
-          <Button
-            variant="outline"
-            onClick={() => onDialog({ kind: "addLines" })}
-          >
-            {t("detail.addLines")}
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {canWrite && order.lines.some(canComeBack) ? (
+            <Button
+              variant="outline"
+              onClick={() => onDialog({ kind: "return" })}
+            >
+              {t("detail.return")}
+            </Button>
+          ) : null}
+          {editable ? (
+            <Button
+              variant="outline"
+              onClick={() => onDialog({ kind: "addLines" })}
+            >
+              {t("detail.addLines")}
+            </Button>
+          ) : null}
+        </div>
       </div>
       <ul className="m-0 mt-2 list-none p-0">
         {order.lines.map((line) => (
@@ -356,6 +371,20 @@ function LinesCard({
                   })}
                 </span>
               ) : null}
+              {Number(line.quantity_returned) > 0 ? (
+                <span className="block text-sm text-on-secondary">
+                  {t("detail.returned", {
+                    returned: formatQty(line.quantity_returned),
+                  })}
+                </span>
+              ) : null}
+              {line.short_dated ? (
+                <span className="block text-sm text-on-warning">
+                  {t("detail.shortDated", {
+                    quantity: formatQty(line.short_dated),
+                  })}
+                </span>
+              ) : null}
             </span>
             {line.reserve_state ? (
               <Badge
@@ -376,7 +405,8 @@ function LinesCard({
                 >
                   {t("common.edit")}
                 </Button>
-                {Number(line.quantity_shipped) === 0 ? (
+                {Number(line.quantity_shipped) === 0 &&
+                Number(line.quantity_returned) === 0 ? (
                   <>
                     <span
                       aria-hidden="true"
@@ -525,7 +555,13 @@ function DocumentsCard({ order }: { order: Order }) {
             >
               {doc.number ?? <DocumentStateLabel state={doc.state} />}
             </Link>
-            <Badge variant={doc.state === "shipped" ? "success" : "info"}>
+            <Badge
+              variant={
+                doc.state === "shipped" || doc.state === "returned"
+                  ? "success"
+                  : "info"
+              }
+            >
               <DocumentStateLabel state={doc.state} />
             </Badge>
           </li>

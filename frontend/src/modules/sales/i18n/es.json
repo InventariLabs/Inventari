@@ -83,7 +83,8 @@
     "owedHint": "Valor enviado menos pagos, por cliente.",
     "dueOn": "vence {{date}}",
     "recordPayment": "Registrar pago",
-    "promised": "prometido para el {{date}}"
+    "promised": "prometido para el {{date}}",
+    "standing": "Pedidos periódicos por revisar"
   },
   "todo": {
     "late": "{{who}}: pasó la fecha prometida",
@@ -124,7 +125,8 @@
     "origin": {
       "imported": "Importado",
       "message": "De un mensaje",
-      "link": "Del enlace del cliente"
+      "link": "Del enlace del cliente",
+      "standing": "Pedido periódico"
     }
   },
   "new": {
@@ -240,14 +242,19 @@
     "details": "Datos",
     "currency": "Moneda",
     "termsDays_one": "{{count}} día",
-    "termsDays_other": "{{count}} días"
+    "termsDays_other": "{{count}} días",
+    "return": "Registrar devolución",
+    "returned": "devuelto {{returned}}",
+    "shortDated": "{{quantity}} en existencias caducan demasiado pronto para este cliente"
   },
   "documents": {
     "reserved": "Reservado",
     "waiting_approval": "Reservado, espera aprobación",
     "sent_back": "Devuelto de la aprobación",
     "shipped": "Enviado",
-    "cancelled": "Cancelado"
+    "cancelled": "Cancelado",
+    "return_expected": "Devolución prevista",
+    "returned": "Devuelto"
   },
   "invoice": {
     "title": "Factura",
@@ -331,7 +338,13 @@
     "noOrders": "Este socio aún no tiene pedidos.",
     "terms": "Condiciones",
     "noTerms": "Aún sin condiciones fijas.",
-    "noList": "Sin lista de precios"
+    "noList": "Sin lista de precios",
+    "shelfLife": "Vida útil restante mínima, %",
+    "shelfLifeHint": "Parte de la vida útil que debe quedar al enviar. Vacío: enviar cualquiera.",
+    "shelfLifeRange": "Un número entero de 1 a 100",
+    "shelfLifeShown": "Acepta productos con al menos el {{percent}} % de vida útil",
+    "standingAsOffer": "Crear los pedidos periódicos como ofertas",
+    "guardName": "El formulario de condiciones"
   },
   "import": {
     "title": "Importar pedidos",
@@ -390,6 +403,14 @@
       "consignment": {
         "title": "Liquida con un socio que vende en depósito",
         "body": "En la pestaña Ventas del socio, escribe cuánto queda de la mercancía y pulsa «Liquidar lo vendido». Se crean el pedido y su WZ con los precios del socio."
+      },
+      "returns": {
+        "title": "Recibir devoluciones",
+        "body": "«Registrar devolución» en un pedido enviado crea un documento de devolución. Al recibir la mercancía, el pedido muestra menos enviado y el informe de margen reduce el mes en que volvió."
+      },
+      "standing": {
+        "title": "Configurar pedidos periódicos",
+        "body": "En la pestaña Ventas del socio, indique qué pide y cada cuánto. Cada pedido se crea en su día, confirmado o como oferta, según las condiciones del cliente. La planificación de producción muestra lo que viene."
       }
     },
     "rulesTitle": "Conviene saber",
@@ -403,7 +424,8 @@
       "promise": "Lo que falta de una línea se puede prometer desde un lote de producción con fecha o un pedido de compra abierto. El WZ se crea solo cuando llega la mercancía, y un origen aplazado o escaso aparece en el pedido y en Start.",
       "urgent": "Quién recibe la mercancía que llega lo deciden: urgente, luego la fecha de entrega, luego la del pedido; lo que un WZ ya retiene nunca se quita.",
       "message": "Un pedido por correo, mensaje de texto o lista fotografiada: con una conexión de IA elegida para ello en los ajustes de IA, «Desde un mensaje» prepara las líneas. Una línea que no encaja con un único producto lo indica, y no se guarda nada hasta que guarde el pedido.",
-      "cost": "Un envío de coste desconocido, o en otra moneda, cuenta en las ventas pero no en el margen. Los servicios y cargos nunca suben el margen."
+      "cost": "Un envío de coste desconocido, o en otra moneda, cuenta en las ventas pero no en el margen. Los servicios y cargos nunca suben el margen.",
+      "shelfLife": "Un cliente puede exigir una vida útil restante mínima. Su WZ toma entonces solo existencias que la cumplan, y una línea imposible dice cuánto caduca demasiado pronto. La ficha del producto necesita una vida útil."
     },
     "csvTitle": "La hoja para importar pedidos",
     "csvIntro": "Un CSV u hoja simple con fila de encabezado; usted indica qué columna es cuál. Una fila es una línea de pedido.",
@@ -479,7 +501,9 @@
     "sourceLabel": "De dónde",
     "newRun": "Planificar un lote nuevo",
     "none": "No hay nada en camino ni se puede planificar un lote; la línea queda pendiente.",
-    "save": "Prometer"
+    "save": "Prometer",
+    "order": "Pedir {{quantity}} a un proveedor",
+    "orderNamed": "Pedir a un proveedor: {{name}}"
   },
   "message": {
     "button": "Desde un mensaje",
@@ -544,5 +568,51 @@
     "explain": "La mercancía en el estante del socio es tuya y cuenta como existencias. La liquidación crea un pedido y saca lo vendido del estante con un WZ; el resto se queda.",
     "settle": "Liquidar lo vendido",
     "settled": "Lo vendido está liquidado"
+  },
+  "return": {
+    "title": "Devolución del cliente",
+    "hint": "La devolución está pendiente de recepción. La cantidad enviada baja cuando se recibe la mercancía.",
+    "quantityOf": "Cantidad que vuelve: {{name}}",
+    "shipped": "enviado {{shipped}}",
+    "over": "Más de lo enviado",
+    "reasonLabel": "Motivo de la devolución",
+    "chooseReason": "Elija un motivo",
+    "reason": {
+      "DAMAGED": "Dañado",
+      "WRONG_ITEM": "Producto incorrecto",
+      "QUALITY": "Calidad",
+      "NOT_NEEDED": "Ya no se necesita",
+      "OTHER": "Otro"
+    },
+    "notes": "Nota",
+    "save": "Registrar la devolución"
+  },
+  "standing": {
+    "title": "Pedidos periódicos",
+    "add": "Nuevo pedido periódico",
+    "editTitle": "Pedido periódico",
+    "none": "Este socio no tiene pedidos periódicos.",
+    "hint": "Cada día de vencimiento se crea un pedido con los precios de ese día.",
+    "every": "Cada",
+    "unit": "Unidad",
+    "units": {
+      "days": "días",
+      "weeks": "semanas"
+    },
+    "nextDate": "Próximo pedido el",
+    "endDate": "Termina el (opcional)",
+    "next": "próximo {{date}}",
+    "until": "hasta {{date}}",
+    "ended": "Finalizado",
+    "editNamed": "Editar pedido periódico: {{goods}}",
+    "removeNamed": "Quitar pedido periódico: {{goods}}",
+    "removeTitle": "¿Quitar este pedido periódico?",
+    "removeHint": "Los pedidos ya creados se conservan.",
+    "everyDays_one": "cada día",
+    "everyDays_many": "cada {{count}} días",
+    "everyDays_other": "cada {{count}} días",
+    "everyWeeks_one": "cada semana",
+    "everyWeeks_many": "cada {{count}} semanas",
+    "everyWeeks_other": "cada {{count}} semanas"
   }
 }

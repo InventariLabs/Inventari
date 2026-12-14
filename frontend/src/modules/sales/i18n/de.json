@@ -83,7 +83,8 @@
     "owedHint": "Gelieferter Wert abzüglich Zahlungen, je Kunde.",
     "dueOn": "fällig {{date}}",
     "recordPayment": "Zahlung erfassen",
-    "promised": "zugesagt für {{date}}"
+    "promised": "zugesagt für {{date}}",
+    "standing": "Daueraufträge, die Sie brauchen"
   },
   "todo": {
     "late": "{{who}}: zugesagter Termin überschritten",
@@ -124,7 +125,8 @@
     "origin": {
       "imported": "Importiert",
       "message": "Aus einer Nachricht",
-      "link": "Über den Kundenlink"
+      "link": "Über den Kundenlink",
+      "standing": "Dauerauftrag"
     }
   },
   "new": {
@@ -240,14 +242,19 @@
     "details": "Angaben",
     "currency": "Währung",
     "termsDays_one": "{{count}} Tag",
-    "termsDays_other": "{{count}} Tage"
+    "termsDays_other": "{{count}} Tage",
+    "return": "Rücksendung erfassen",
+    "returned": "zurückgegeben {{returned}}",
+    "shortDated": "{{quantity}} im Bestand laufen für diesen Kunden zu früh ab"
   },
   "documents": {
     "reserved": "Reserviert",
     "waiting_approval": "Reserviert, wartet auf Genehmigung",
     "sent_back": "Aus der Genehmigung zurück",
     "shipped": "Geliefert",
-    "cancelled": "Storniert"
+    "cancelled": "Storniert",
+    "return_expected": "Rücksendung erwartet",
+    "returned": "Zurückgegeben"
   },
   "invoice": {
     "title": "Rechnung",
@@ -331,7 +338,13 @@
     "noOrders": "Dieser Partner hat noch keine Aufträge.",
     "terms": "Konditionen",
     "noTerms": "Noch keine festen Konditionen.",
-    "noList": "Keine Preisliste"
+    "noList": "Keine Preisliste",
+    "shelfLife": "Mindestrestlaufzeit, %",
+    "shelfLifeHint": "Anteil der Haltbarkeit, der beim Versand noch übrig sein muss. Leer: alles liefern.",
+    "shelfLifeRange": "Eine ganze Zahl von 1 bis 100",
+    "shelfLifeShown": "Nimmt Ware mit mindestens {{percent}} % Restlaufzeit",
+    "standingAsOffer": "Daueraufträge als Angebote anlegen",
+    "guardName": "Das Konditionenformular"
   },
   "import": {
     "title": "Aufträge importieren",
@@ -390,6 +403,14 @@
       "consignment": {
         "title": "Mit einem Kommissionspartner abrechnen",
         "body": "Auf der Registerkarte Verkauf des Partners eintragen, was von der Ware bei ihm übrig ist, und „Verkauftes abrechnen“ drücken. So entstehen der Auftrag und sein WZ zu den Preisen des Partners."
+      },
+      "returns": {
+        "title": "Ware zurücknehmen",
+        "body": "„Rücksendung erfassen“ bei einem gelieferten Auftrag legt einen Rücksendebeleg an. Nach der Annahme der Ware zeigt der Auftrag weniger geliefert und der Margenbericht mindert den Monat, in dem die Ware zurückkam."
+      },
+      "standing": {
+        "title": "Daueraufträge einrichten",
+        "body": "Auf dem Verkaufs-Tab des Partners festlegen, was er wie oft bezieht. Jeder Auftrag entsteht an seinem Tag, bestätigt oder als Angebot, je nach Kundenkonditionen. Die Produktionsplanung zeigt, was kommt."
       }
     },
     "rulesTitle": "Gut zu wissen",
@@ -403,7 +424,8 @@
       "promise": "Eine fehlende Menge kann aus einer terminierten Produktionscharge oder einer offenen Bestellung zugesagt werden. Der WZ entsteht von selbst, wenn die Ware eintrifft; eine verschobene oder zu kleine Quelle erscheint in der Bestellung und auf Start.",
       "urgent": "Wer eintreffende Ware bekommt, entscheiden: dringend, dann Liefertermin, dann Bestelldatum. Was ein WZ schon hält, wird nie weggenommen.",
       "message": "Eine Bestellung aus E-Mail, Textnachricht oder fotografierter Liste: Ist dafür in den KI-Einstellungen eine Verbindung gewählt, entwirft „Aus Nachricht“ die Positionen. Eine Position, zu der nicht genau ein Produkt passt, sagt das, und gespeichert wird erst, wenn Sie die Bestellung speichern.",
-      "cost": "Ein Versand mit unbekannten Kosten oder in anderer Währung zählt zum Umsatz, aber nicht zur Marge. Leistungen und Gebühren erhöhen die Marge nie."
+      "cost": "Ein Versand mit unbekannten Kosten oder in anderer Währung zählt zum Umsatz, aber nicht zur Marge. Leistungen und Gebühren erhöhen die Marge nie.",
+      "shelfLife": "Ein Kunde kann eine Mindestrestlaufzeit verlangen. Sein WZ nimmt dann nur passende Bestände, und eine nicht erfüllbare Position nennt die zu kurz haltbare Menge. Das Produkt braucht eine Haltbarkeit auf seiner Karte."
     },
     "csvTitle": "Die Tabelle für den Auftragsimport",
     "csvIntro": "Eine einfache CSV oder Tabelle mit Kopfzeile; Sie ordnen die Spalten zu. Eine Zeile ist eine Position eines Auftrags.",
@@ -479,7 +501,9 @@
     "sourceLabel": "Woher",
     "newRun": "Neue Charge planen",
     "none": "Nichts ist unterwegs und keine Charge planbar; die Position bleibt ein Rückstand.",
-    "save": "Zusagen"
+    "save": "Zusagen",
+    "order": "{{quantity}} beim Lieferanten bestellen",
+    "orderNamed": "Beim Lieferanten bestellen: {{name}}"
   },
   "message": {
     "button": "Aus Nachricht",
@@ -542,5 +566,49 @@
     "explain": "Die Ware im Regal des Partners gehört Ihnen und zählt zum Bestand. Die Abrechnung legt einen Auftrag an und bucht das Verkaufte mit einem WZ aus dem Regal aus; der Rest bleibt.",
     "settle": "Verkauftes abrechnen",
     "settled": "Das Verkaufte ist abgerechnet"
+  },
+  "return": {
+    "title": "Rücksendung vom Kunden",
+    "hint": "Die Rücksendung wartet auf die Annahme. Die gelieferte Menge sinkt, sobald die Ware angenommen ist.",
+    "quantityOf": "Zurückkommende Menge: {{name}}",
+    "shipped": "geliefert {{shipped}}",
+    "over": "Mehr als geliefert",
+    "reasonLabel": "Grund der Rücksendung",
+    "chooseReason": "Grund wählen",
+    "reason": {
+      "DAMAGED": "Beschädigt",
+      "WRONG_ITEM": "Falsches Produkt",
+      "QUALITY": "Qualität",
+      "NOT_NEEDED": "Nicht mehr benötigt",
+      "OTHER": "Sonstiges"
+    },
+    "notes": "Notiz",
+    "save": "Rücksendung erfassen"
+  },
+  "standing": {
+    "title": "Daueraufträge",
+    "add": "Neuer Dauerauftrag",
+    "editTitle": "Dauerauftrag",
+    "none": "Für diesen Partner gibt es keine Daueraufträge.",
+    "hint": "An jedem Fälligkeitstag entsteht ein Auftrag zu den Preisen dieses Tages.",
+    "every": "Alle",
+    "unit": "Einheit",
+    "units": {
+      "days": "Tage",
+      "weeks": "Wochen"
+    },
+    "nextDate": "Nächster Auftrag am",
+    "endDate": "Endet am (optional)",
+    "next": "nächster {{date}}",
+    "until": "bis {{date}}",
+    "ended": "Beendet",
+    "editNamed": "Dauerauftrag bearbeiten: {{goods}}",
+    "removeNamed": "Dauerauftrag entfernen: {{goods}}",
+    "removeTitle": "Diesen Dauerauftrag entfernen?",
+    "removeHint": "Bereits angelegte Aufträge bleiben.",
+    "everyDays_one": "jeden Tag",
+    "everyDays_other": "alle {{count}} Tage",
+    "everyWeeks_one": "jede Woche",
+    "everyWeeks_other": "alle {{count}} Wochen"
   }
 }

@@ -25,6 +25,7 @@ from . import _prices, _queries
 from ._journal import journal
 from ._pricing import resolve_price
 from ._settings import get_settings, save_settings
+from ._standing import standing_problems
 from .models import SalesOrder, SalesPriceList
 from .schemas import (
     BasePriceIn,
@@ -83,7 +84,9 @@ def register_price_routes(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
     ) -> StartOut:
-        return await _queries.start(db, org_id)
+        out = await _queries.start(db, org_id)
+        out.standing_problems = await standing_problems(db, org_id)
+        return out
 
     @router.get('/prices', response_model=PaginatedResponse[PriceLine])
     async def prices(

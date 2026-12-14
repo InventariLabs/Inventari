@@ -63,6 +63,14 @@ class ErrorMessages(TypedDict):
     sales_promise_over_source: str
     sales_promise_source_gone: str
     sales_run_needs_day: str
+    sales_return_over_shipped: str
+    sales_return_needs_note: str
+    sales_nothing_short: str
+    sales_purchasing_off: str
+    sales_standing_order_not_found: str
+    sales_standing_stale: str
+    sales_standing_starts_in_past: str
+    sales_standing_ends_before_start: str
     sales_stock_line_needs_product: str
     sales_line_needs_name: str
     sales_refusal_needs_reason: str

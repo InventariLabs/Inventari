@@ -103,3 +103,15 @@ class PlanIntermediatesRead(BaseModel):
     """Output for POST /production/needs/plan-intermediates."""
 
     runs: list[PlannedIntermediateRead]
+
+
+class ComingDemandRead(BaseModel):
+    """A made product somebody will ask for on a day, before any order says so."""
+
+    template_id: UUID
+    name: str
+    day: date
+    quantity: Decimal
+    uom_symbol: str | None
+    #: Who asks.
+    note: str | None

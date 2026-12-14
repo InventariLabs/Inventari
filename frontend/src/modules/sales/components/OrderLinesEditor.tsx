@@ -38,6 +38,7 @@ export function OrderLinesEditor({
   currency,
   onChange,
   supply,
+  standing = false,
 }: {
   lines: LineDraft[];
   partnerId: string;
@@ -45,7 +46,9 @@ export function OrderLinesEditor({
   currency?: string;
   onChange: (lines: LineDraft[]) => void;
   /** Set where a short line can be promised: the place the order ships from. */
-  supply?: { dispatchLocationId: string | null };
+  supply?: { dispatchLocationId: string | null; wantedOn?: string };
+  /** Lines of a standing order: a product takes the price of the day it is written. */
+  standing?: boolean;
 }) {
   const { t } = useTranslation("sales");
   const [focusKey, setFocusKey] = useState<number | null>(null);
@@ -130,7 +133,8 @@ export function OrderLinesEditor({
                 />
               </div>
             ) : null}
-            {line.kind === "product" &&
+            {!standing &&
+            line.kind === "product" &&
             line.product &&
             !priceInCurrency(line.product, currency) ? (
               <div className="w-36">
@@ -166,16 +170,18 @@ export function OrderLinesEditor({
                 }}
               />
             </div>
-            <div className="w-24">
-              <Input
-                label={t("lines.discount")}
-                inputMode="decimal"
-                value={line.discount}
-                onChange={(event) =>
-                  update(line.key, { discount: event.target.value })
-                }
-              />
-            </div>
+            {standing ? null : (
+              <div className="w-24">
+                <Input
+                  label={t("lines.discount")}
+                  inputMode="decimal"
+                  value={line.discount}
+                  onChange={(event) =>
+                    update(line.key, { discount: event.target.value })
+                  }
+                />
+              </div>
+            )}
             <Button
               variant="ghostDanger"
               aria-label={t("lines.removeNamed", {
@@ -190,6 +196,8 @@ export function OrderLinesEditor({
               <LineSupply
                 line={line}
                 dispatchLocationId={supply.dispatchLocationId}
+                partnerId={partnerId}
+                wantedOn={supply.wantedOn}
                 onChange={(patch) => update(line.key, patch)}
               />
             ) : null}

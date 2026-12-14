@@ -260,6 +260,9 @@ describe("the goods at a partner", () => {
       http.get("/api/v1/sales/partners/:id/terms", () =>
         HttpResponse.json(null),
       ),
+      http.get("/api/v1/sales/partners/:id/standing-orders", () =>
+        HttpResponse.json({ items: [] }),
+      ),
     );
     renderWithin(
       <PartnerSales

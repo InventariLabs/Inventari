@@ -21,10 +21,14 @@ const quantityOf = (value: number) => String(Math.round(value * 1000) / 1000);
 export function LineSupply({
   line,
   dispatchLocationId,
+  partnerId,
+  wantedOn,
   onChange,
 }: {
   line: LineDraft;
   dispatchLocationId: string | null;
+  partnerId?: string;
+  wantedOn?: string;
   onChange: (patch: Partial<LineDraft>) => void;
 }) {
   const { t } = useTranslation("sales");
@@ -33,6 +37,8 @@ export function LineSupply({
     line.product?.id ?? "",
     dispatchLocationId,
     wanted > 0,
+    partnerId,
+    wantedOn,
   );
 
   if (supply.isError) {

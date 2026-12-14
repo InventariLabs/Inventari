@@ -58,6 +58,21 @@ says what the release does rather than what changed since them.
   `maker.batch_cancelled` beside `maker.batch_finished`;
   `purchase_orders_api` reads open order lines and announces
   `purchase_order.received_short`.
+- Sales takes goods back. **Record a return** on a shipped order writes a
+  customer return that waits in the warehouse; once the goods are received,
+  the order shows less shipped and the Sales and margin report lowers the
+  month they came back in.
+- Sales writes standing orders: the same goods for a customer every so many
+  days or weeks, up to an end date if there is one. Each due order is written
+  as an offer or confirmed, as the customer's terms say, at that day's prices,
+  and Start names one that could not be written. With Production on, its plan
+  lists what these orders will ask for before they are written.
+- Sales keeps short-dated goods from a customer who asks for a minimum of the
+  shelf life left, set in the customer's terms: neither the WZ's reservation
+  nor its completion takes a record below it, and confirming says what is left
+  waiting. With purchase orders on, one step writes a draft purchase order for
+  a short line, to the supplier with the best price, and promises the line from
+  it.
 - The Sales module drafts an order from a pasted e-mail or text message, or
   from a photo of a list, also a handwritten one. Each of the two has its own
   connection in the AI settings, and without one its way in is not shown. The
@@ -888,6 +903,14 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- A customer return is announced as `document.returned`, so a webhook or an
+  automation can follow it.
+- For module authors: `warehouse_api.create_customer_return_async` writes a
+  customer return against the lines of a shipped WZ;
+  `warehouse_api.shelf_life_meta` marks a dispatch line that takes only goods
+  with so many days left; the stock API's draw takes `expires_from` for the
+  same; and `maker_api.register_demand_provider` adds demand that no order
+  states yet to Production's plan.
 - Settling with a partner shows the money the priced sales come to before
   they are booked, and names the currency at each price.
 - The document list, the register and a document say why an amount is in a

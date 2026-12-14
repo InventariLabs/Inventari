@@ -952,7 +952,11 @@
       "failed": "Não foi possível planejar os lotes."
     },
     "running": "em curso, aguarda até {{date}}",
-    "runningNow": "em curso"
+    "runningNow": "em curso",
+    "demand": {
+      "title": "Esperado, ainda sem pedido",
+      "hint": "O que os pedidos recorrentes vão pedir nas próximas quatro semanas."
+    }
   },
   "fromIngredients": {
     "source": {

@@ -19,18 +19,22 @@ lines and its WZs; payments as records and what is owed now; the data an invoici
 needs, as a copy and as a CSV; a PDF confirmation and sending it; an import of orders from a
 sheet; the partner's Sales tab; the start screen and what waits for a person; the sales and
 margin report of a period, per product and per customer, for those who may see margin; and
-settling with a partner who sells on commission, as an order shipped from their place.
+settling with a partner who sells on commission, as an order shipped from their place;
+goods sent back, recorded against the order they left on; standing orders, written for a
+customer on their days; the shelf life a customer asks to have left on what they get; and
+ordering a short line from a supplier.
 
 ## Outside the boundary
 **Stock and its documents.** The warehouse owns the reservation, the WZ, the numbering and
 the money of a line; sales asks it through `warehouse_api` and never writes its tables.
 **Invoices and tax filings** are made in the customer's own program; sales hands over the
-data and keeps the invoice's number. **A page where the customer orders for themselves** and
-**a link back from a WZ to its order** are later steps.
+data and keeps the invoice's number. **Receiving a return** is the warehouse's work: sales
+asks for the return and reads it back. **A page where the customer orders for themselves**
+and **a link back from a WZ to its order** are later steps.
 
 ## Own concepts / Borrowed
 **Own:** order, offer, order line, payment, base price, price list, customer price, a
-customer's terms, promise. **Borrowed:** the partner and the product (CoreAPI); the document,
+customer's terms, promise, standing order. **Borrowed:** the partner and the product (CoreAPI); the document,
 the reservation and the amounts of a line (`warehouse_api`); planned runs (`maker_api`) and
 purchase order lines (`purchase_orders_api`), both optional.
 
@@ -44,6 +48,10 @@ purchase order lines (`purchase_orders_api`), both optional.
 - **No margin on an unknown cost.** Goods shipped with no known cost, or a cost in other
   money than the organization's, count in sales and are shown apart; services and fees never
   raise the margin.
+- **No order for a day that was missed.** A standing order whose days passed unwritten
+  writes the latest one only, so a customer is not sent the same goods twice over.
+- **Nothing undated for a customer who asks for shelf life.** A record with no expiry date
+  cannot show that it meets the minimum.
 - **No cost kept on the order.** The report reads what the dispatch posted
   (`core_api.valuation.get_document_line_costs_async`).
 - **No upsert on a first save.** A first save of a price or a customer's terms is a plain

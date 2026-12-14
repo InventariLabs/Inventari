@@ -266,7 +266,9 @@ export function LineSheet({
 }) {
   const { t } = useTranslation("sales");
   const update = useUpdateLine();
-  const shipped = Number(line.quantity_shipped) > 0;
+  // Goods that went out and came back still went out at this price.
+  const shipped =
+    Number(line.quantity_shipped) + Number(line.quantity_returned) > 0;
   const storedPrice =
     line.list_price === null ? "" : String(Number(line.list_price));
   const [quantity, setQuantity] = useState(String(Number(line.quantity)));
@@ -422,7 +424,10 @@ export function AddLinesSheet({
           onChange={setLines}
           supply={
             order.status === "CONFIRMED"
-              ? { dispatchLocationId: order.dispatch_location_id }
+              ? {
+                  dispatchLocationId: order.dispatch_location_id,
+                  wantedOn: order.promised_date ?? undefined,
+                }
               : undefined
           }
         />

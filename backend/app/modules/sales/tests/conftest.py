@@ -41,6 +41,7 @@ def _sales_event_subscription() -> Iterator[None]:
     from app.modules.sales._events import (
         SOURCE_EVENTS,
         read_back_document,
+        read_returned_document,
         source_reader,
     )
 
@@ -49,9 +50,13 @@ def _sales_event_subscription() -> Iterator[None]:
     async def _read(payload: EventPayload) -> None:
         await read_back_document(payload, context)
 
+    async def _returned(payload: EventPayload) -> None:
+        await read_returned_document(payload, context)
+
     heard: list[tuple[str, Any]] = [
         ('document.completed', _read),
         ('document.cancelled', _read),
+        ('document.returned', _returned),
     ]
     heard += [(event, source_reader(event, context)) for event in SOURCE_EVENTS]
     # Under the module's identity, as the loader's startup subscribes.

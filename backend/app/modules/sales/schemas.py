@@ -10,7 +10,16 @@ from decimal import Decimal
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, PlainSerializer
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    PlainSerializer,
+    model_validator,
+)
+
+from app.core.module_sdk import ServiceRejectionError
+from app.modules.warehouse.schemas import ReturnReasonCode
 
 #: A quantity, an amount and a price always travel with their own number of places,
 #: whether they were just written or read back, so a client compares strings safely.
@@ -181,6 +190,86 @@ class ReserveRequest(BaseModel):
     version: int | None = None
 
 
+class SalesReturnLine(BaseModel):
+    line_id: UUID
+    quantity: Decimal = Field(gt=0, max_digits=12, decimal_places=3)
+
+
+class SalesReturnRequest(BaseModel):
+    """Goods the customer sends back, by order line."""
+
+    version: int | None = None
+    lines: list[SalesReturnLine] = Field(min_length=1)
+    reason_code: ReturnReasonCode
+    #: Required when the reason is ``OTHER``.
+    notes: str | None = Field(default=None, max_length=2000)
+
+    @model_validator(mode='after')
+    def other_needs_a_note(self) -> SalesReturnRequest:
+        if (
+            self.reason_code == ReturnReasonCode.OTHER
+            and not (self.notes or '').strip()
+        ):
+            raise ServiceRejectionError('sales_return_needs_note')
+        return self
+
+
+class StandingLineIn(BaseModel):
+    """A product, or a fee named and priced by hand."""
+
+    product_template_id: UUID | None = None
+    name: str | None = Field(default=None, max_length=255)
+    quantity: Decimal = Field(gt=0, max_digits=12, decimal_places=3)
+    #: For a fee only; a product takes the customer's price of the day.
+    unit_price: Decimal | None = Field(
+        default=None, ge=0, max_digits=14, decimal_places=6
+    )
+
+
+class StandingIn(BaseModel):
+    #: Seven for every week, on the weekday of ``next_date``.
+    every_days: int = Field(ge=1, le=365)
+    #: The day the next order is written; today or later.
+    next_date: date
+    end_date: date | None = None
+    lines: list[StandingLineIn] = Field(min_length=1)
+    #: Named when an existing standing order is changed.
+    version: int | None = None
+
+    @model_validator(mode='after')
+    def ends_after_it_starts(self) -> StandingIn:
+        if self.end_date is not None and self.end_date < self.next_date:
+            raise ServiceRejectionError('sales_standing_ends_before_start')
+        return self
+
+
+class StandingLineOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    product_template_id: UUID | None
+    name: str | None
+    quantity: Qty
+    unit_price: Price | None
+
+
+class StandingOut(BaseModel):
+    id: UUID
+    partner_id: UUID
+    every_days: int
+    next_date: date
+    end_date: date | None
+    #: The end date has passed: no more orders are written.
+    ended: bool
+    #: Why the last due order was not written or not confirmed.
+    problem: str | None
+    version: int
+    lines: list[StandingLineOut]
+
+
+class SupplierOrderRequest(BaseModel):
+    version: int | None = None
+
+
 class LineOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -201,13 +290,17 @@ class LineOut(BaseModel):
     line_net: Money | None
     line_tax: Money | None
     line_gross: Money | None
+    #: What the customer keeps: shipped, less what came back.
     quantity_shipped: Qty
+    quantity_returned: Qty
     quantity_reserved: Qty
     note: str | None
     #: ``full``, ``partial`` or ``none``; empty for a fee or a service.
     reserve_state: str | None = None
     #: The goods have arrived for a line that waits: "reserve what is there now".
     goods_available: Qty | None = None
+    #: On the shelf, but with less shelf life left than this customer accepts.
+    short_dated: Qty | None = None
     #: Why this line cannot change now (``shipped``, ``picking``, ``approval``).
     locked_reason: str | None = None
     #: What the line waits for from runs and deliveries.
@@ -219,7 +312,8 @@ class DocumentOut(BaseModel):
     number: str | None = None
     status: str | None = None
     held_by: str | None = None
-    #: ``reserved``, ``waiting_approval``, ``sent_back``, ``shipped``, ``cancelled``.
+    #: ``reserved``, ``waiting_approval``, ``sent_back``, ``shipped``, ``cancelled``,
+    #: and for a return ``return_expected`` or ``returned``.
     state: str
 
 
@@ -383,6 +477,8 @@ class OrderOut(BaseModel):
     confirmed_at: datetime | None
     created_at: datetime
     late: bool
+    #: Purchase orders are on, so a short line can be ordered from a supplier.
+    can_order_from_supplier: bool = False
     money: MoneyOut
     lines: list[LineOut]
     documents: list[DocumentOut]
@@ -413,6 +509,10 @@ class TermsIn(BaseModel):
     price_list_id: UUID | None = None
     payment_terms_days: int | None = Field(default=None, ge=0, le=365)
     delivery_address: str | None = None
+    #: The share of a product's shelf life this customer's goods must still have.
+    min_shelf_life_percent: int | None = Field(default=None, ge=1, le=100)
+    #: Standing orders are written as offers instead of confirmed orders.
+    standing_as_offer: bool = False
     #: Absent on a first save; the stored number when it is changed.
     version: int | None = None
 
@@ -424,6 +524,8 @@ class TermsOut(BaseModel):
     price_list_id: UUID | None
     payment_terms_days: int | None
     delivery_address: str | None
+    min_shelf_life_percent: int | None
+    standing_as_offer: bool
     version: int
 
 
@@ -511,6 +613,12 @@ class SalesProductHit(BaseModel):
     tax_rate: Decimal | None
 
 
+class StandingProblem(BaseModel):
+    partner_id: UUID
+    partner_name: str | None
+    problem: str
+
+
 class StartCounts(BaseModel):
     late: int
     ready_to_ship: int
@@ -548,6 +656,8 @@ class StartOut(BaseModel):
     todo: list[StartTodo]
     owed: list[StartOwed]
     awaiting_confirmation: list[OrderRow]
+    #: Standing orders whose last due order needs a person.
+    standing_problems: list[StandingProblem] = Field(default_factory=list)
 
 
 class PartnerSalesOut(BaseModel):

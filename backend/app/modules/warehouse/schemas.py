@@ -1007,4 +1007,6 @@ class DocumentLineStateDTO(BaseModel):
     product_template_id: UUID | None = None
     expected_quantity: Decimal
     done_quantity: Decimal
+    #: On a return that brings goods back in: the line they left on.
+    returns_line_id: UUID | None = None
     meta_data: dict[str, dict[str, Any]] = Field(default_factory=dict)

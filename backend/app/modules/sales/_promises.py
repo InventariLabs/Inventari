@@ -9,21 +9,32 @@ are installed and enabled for the organization.
 from __future__ import annotations
 
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_UP, Decimal
 from importlib.util import find_spec
 from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import BatchInputDTO, IncomingSupplyDTO, UserContextDTO
+from app.core.contracts import (
+    BatchInputDTO,
+    IncomingSupplyDTO,
+    PurchaseOrderCreateInput,
+    PurchaseOrderLineInput,
+    UserContextDTO,
+)
 from app.core.db_utils import acquire_advisory_lock
-from app.core.module_sdk import ServiceRejectionError, get_logger
+from app.core.module_sdk import (
+    EntityNotFoundError,
+    ServiceRejectionError,
+    get_logger,
+)
 from app.core.public_api import core_api
 
 from ._journal import journal_order
 from ._orders import MODULE, load_order, touch
 from ._reserve import dispatch_location, dispatch_place, reserve
+from ._shelf_life import expires_from
 from .models import SalesOrder, SalesOrderLine, SalesPromise
 from .schemas import PromiseInput, SupplyOut, SupplySourceOut
 
@@ -32,7 +43,10 @@ from .schemas import PromiseInput, SupplyOut, SupplySourceOut
 if find_spec('app.modules.maker') is not None:
     from app.modules.maker.maker_api import maker_api
 if find_spec('app.modules.purchase_orders') is not None:
-    from app.modules.purchase_orders.purchase_orders_api import purchase_orders_api
+    from app.modules.purchase_orders.purchase_orders_api import (
+        best_offer,
+        purchase_orders_api,
+    )
 
 logger = get_logger(__name__)
 
@@ -98,12 +112,24 @@ async def supply_for(
     chosen_place: UUID | None,
     *,
     may_plan_runs: bool,
+    partner_id: UUID | None = None,
+    wanted_on: date | None = None,
 ) -> SupplyOut:
-    """The shelf and the dated sources a short line of this product can draw on."""
+    """The shelf and the dated sources a short line of this product can draw on.
+
+    With a customer, the shelf counts only what has the shelf life that customer asks for.
+    """
 
     place = await dispatch_place(db, org_id, chosen_place)
     plan = await core_api.stock.plan_draw_async(
-        db, org_id, template_id, place, None, by_record=True, any_owner=False
+        db,
+        org_id,
+        template_id,
+        place,
+        None,
+        by_record=True,
+        any_owner=False,
+        expires_from=await expires_from(db, org_id, partner_id, template_id, wanted_on),
     )
     found = [
         (kind, source)
@@ -137,7 +163,7 @@ async def supply_for(
 
 
 def unreserved(line: SalesOrderLine) -> Decimal:
-    return max(line.quantity - line.quantity_shipped - line.quantity_reserved, ZERO)
+    return max(line.quantity - line.quantity_delivered - line.quantity_reserved, ZERO)
 
 
 def unpromised(order: SalesOrder, line: SalesOrderLine) -> Decimal:
@@ -273,6 +299,87 @@ async def _plan_run(
     )
 
 
+async def order_from_supplier(
+    db: AsyncSession,
+    org_id: UUID,
+    order: SalesOrder,
+    line: SalesOrderLine,
+    user: UserContextDTO,
+) -> None:
+    """A draft purchase order for what a confirmed line lacks, and the promise from it.
+
+    The supplier whose price is lowest for the quantity, in that supplier's unit; with
+    no price on record the draft names no supplier and the buyer picks one. The order
+    is locked by the caller.
+    """
+
+    if order.status != 'CONFIRMED':
+        raise ServiceRejectionError('sales_promise_needs_confirmed')
+    quantity = unpromised(order, line)
+    template_id = line.product_template_id
+    if not line.is_stock or template_id is None or quantity <= ZERO:
+        raise ServiceRejectionError('sales_nothing_short', line=line.name)
+    if not await is_on(db, org_id, 'purchase_orders'):
+        raise ServiceRejectionError('sales_purchasing_off')
+    product = await core_api.product_templates.get_async(db, org_id, template_id)
+    if product is None:
+        raise EntityNotFoundError('product_template')
+    needed = await core_api.uoms.to_stock_uom_async(
+        db, org_id, template_id, quantity, line.uom_id
+    )
+    uoms = {u.id: u for u in await core_api.uoms.list_for_org_async(db, org_id)}
+    today = await core_api.organizations.today_async(db, org_id)
+    org = await core_api.organizations.get_async(db, org_id)
+    offer = best_offer(
+        needed,
+        product,
+        await purchase_orders_api.list_supplier_prices_for_template_async(
+            db, org_id, template_id, active_on=today
+        ),
+        uoms,
+        (org.currency if org else None) or 'USD',
+    )
+    uom_id = offer.uom_id if offer else product.uom_id
+    ordered = offer.quantity if offer else needed
+    created = await purchase_orders_api.create_purchase_order_async(
+        db,
+        org_id,
+        PurchaseOrderCreateInput(
+            partner_id=offer.partner_id if offer else None,
+            currency=offer.currency if offer else None,
+            scheduled_date=max(
+                line.promised_date or order.promised_date or today, today
+            ),
+            notes=order.number,
+            lines=[
+                PurchaseOrderLineInput(
+                    product_template_id=template_id,
+                    name=product.name,
+                    quantity_ordered=ordered.quantize(
+                        Decimal('0.001'), rounding=ROUND_UP
+                    ),
+                    uom_id=uom_id,
+                    unit_price=offer.unit_price if offer else None,
+                )
+            ],
+        ),
+        user.id,
+    )
+    [source] = await purchase_orders_api.line_supply_async(
+        db, org_id, order_ids=[created.id]
+    )
+    await add_promise(
+        db,
+        org_id,
+        order,
+        line,
+        PromiseInput(
+            source_type='purchase', source_id=source.source_id, quantity=quantity
+        ),
+        user,
+    )
+
+
 def release_promises(order: SalesOrder, line_id: UUID | None = None) -> None:
     """Forget the promises of an ended order, or of a removed line."""
 
@@ -390,6 +497,34 @@ def _lose(promise: SalesPromise, change: str) -> None:
     promise.missing = promise.quantity
 
 
+async def _follow_rewritten_lines(
+    db: AsyncSession, org_id: UUID, group_id: UUID, claims: list[Claim]
+) -> None:
+    """Keep a promise on its purchase order through an edit of the draft.
+
+    Editing a draft gives its lines new ids, and moving its date may renumber it; the
+    promise stays with the order's line of the same product, under the number it has now.
+    """
+
+    lines = await purchase_orders_api.line_supply_async(
+        db, org_id, order_ids=[group_id]
+    )
+    by_id = {source.source_id: source for source in lines}
+    by_product = {source.product_template_id: source for source in reversed(lines)}
+    for _, line, promise in claims:
+        source = by_id.get(promise.source_id)
+        if source is None and line.product_template_id is not None:
+            source = by_product.get(line.product_template_id)
+        if source is None:
+            continue
+        if (promise.source_id, promise.source_number) != (
+            source.source_id,
+            source.number,
+        ):
+            promise.source_id = source.source_id
+            promise.source_number = source.number
+
+
 async def reread_source(
     db: AsyncSession, org_id: UUID, source_type: str, group_id: UUID
 ) -> None:
@@ -404,6 +539,8 @@ async def reread_source(
     claims = await _claims(db, org_id, source_type, group_id)
     if not claims:
         return
+    if source_type == 'purchase':
+        await _follow_rewritten_lines(db, org_id, group_id, claims)
     sources = await _read_sources(
         db, org_id, source_type, [p.source_id for _, _, p in claims]
     )

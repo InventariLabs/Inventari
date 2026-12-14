@@ -243,6 +243,7 @@ async def _hold_rows(
         row
         for row in rows
         if row.document_status in {'CONFIRMED', 'PENDING_APPROVAL'}
+        and row.returns_line_id is None
         and str((row.meta_data.get(MODULE) or {}).get('order_line_id')) == str(line_id)
     ]
 
@@ -295,8 +296,9 @@ async def update_line(
     if line is None:
         raise EntityNotFoundError('sales_order_line')
     priced = sent & {'unit_price', 'discount_percent', 'tax_rate'}
-    if line.quantity_shipped > ZERO and (
-        priced or (data.quantity is not None and data.quantity < line.quantity_shipped)
+    if line.quantity_delivered > ZERO and (
+        priced
+        or (data.quantity is not None and data.quantity < line.quantity_delivered)
     ):
         raise ServiceRejectionError('sales_line_shipped', line=line.name)
 
@@ -306,7 +308,7 @@ async def update_line(
         data.quantity if 'quantity' in sent and data.quantity else line.quantity
     )
     if confirmed and line.is_stock and before_hold > ZERO:
-        desired = new_quantity - line.quantity_shipped
+        desired = new_quantity - line.quantity_delivered
         rows = await _hold_rows(db, org_id, order, line.id)
         if desired < before_hold:
             await _lower_hold(
@@ -340,7 +342,7 @@ async def update_line(
         if (
             line.is_stock
             and before_hold > ZERO
-            and line.quantity - line.quantity_shipped > line.quantity_reserved
+            and line.quantity - line.quantity_delivered > line.quantity_reserved
         ):
             await reserve(db, org_id, order, user_id, only={line.id})
         trim_promises(order)
@@ -453,7 +455,7 @@ async def remove_line(
     line = next((ln for ln in order.lines if ln.id == line_id), None)
     if line is None:
         raise EntityNotFoundError('sales_order_line')
-    if line.quantity_shipped > ZERO:
+    if line.quantity_delivered > ZERO:
         raise ServiceRejectionError('sales_line_shipped', line=line.name)
     if len(order.lines) == 1:
         raise ServiceRejectionError('sales_lines_required')
@@ -502,10 +504,10 @@ async def add_payment(
     return payment
 
 
-async def on_document_change(db: AsyncSession, org_id: UUID, document_id: UUID) -> bool:
-    """Read the order back after one of its WZs completed or was cancelled."""
-
-    order_id = await db.scalar(
+async def _order_of_document(
+    db: AsyncSession, org_id: UUID, document_id: UUID
+) -> UUID | None:
+    return await db.scalar(
         select(SalesOrderDocument.order_id)
         .join(SalesOrder, SalesOrder.id == SalesOrderDocument.order_id)
         .where(
@@ -513,6 +515,32 @@ async def on_document_change(db: AsyncSession, org_id: UUID, document_id: UUID) 
             SalesOrder.organization_id == org_id,
         )
     )
+
+
+async def on_document_returned(
+    db: AsyncSession, org_id: UUID, document_id: UUID, original_id: UUID
+) -> bool:
+    """Put a return of one of an order's documents on that order, and read it back.
+
+    A return made in the warehouse is found the same way as one made from the order.
+    """
+
+    order_id = await _order_of_document(db, org_id, original_id)
+    if order_id is None:
+        return False
+    order = await load_order(db, org_id, order_id, for_update=True)
+    if all(link.document_id != document_id for link in order.documents):
+        order.documents.append(SalesOrderDocument(document_id=document_id))
+        touch(order)
+        await db.flush()
+    await recompute(db, org_id, order)
+    return True
+
+
+async def on_document_change(db: AsyncSession, org_id: UUID, document_id: UUID) -> bool:
+    """Read the order back after one of its documents completed or was cancelled."""
+
+    order_id = await _order_of_document(db, org_id, document_id)
     if order_id is None:
         return False
     order = await load_order(db, org_id, order_id, for_update=True)

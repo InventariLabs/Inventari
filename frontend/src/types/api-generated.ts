@@ -4189,6 +4189,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/maker/production/needs/demand": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Coming Demand
+         * @description What will be asked for over the coming days that no order says yet.
+         */
+        get: operations["get_coming_demand_api_v1_maker_production_needs_demand_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/maker/production/needs/order": {
         parameters: {
             query?: never;
@@ -8440,6 +8460,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales/orders/{order_id}/lines/{line_id}/supplier-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Order From A Supplier
+         * @description A draft purchase order for what the line lacks, and the promise from it.
+         */
+        post: operations["order_from_a_supplier_api_v1_sales_orders__order_id__lines__line_id__supplier_order_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales/orders/{order_id}/payments": {
         parameters: {
             query?: never;
@@ -8526,6 +8566,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales/orders/{order_id}/returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Return From Order
+         * @description Record that the customer sends goods back; the warehouse receives them.
+         */
+        post: operations["return_from_order_api_v1_sales_orders__order_id__returns_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales/orders/{order_id}/send": {
         parameters: {
             query?: never;
@@ -8591,6 +8651,24 @@ export interface paths {
         get: operations["partner_sales_api_v1_sales_partners__partner_id__sales_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/partners/{partner_id}/standing-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Orders */
+        get: operations["list_orders_api_v1_sales_partners__partner_id__standing_orders_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_api_v1_sales_partners__partner_id__standing_orders_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8822,6 +8900,24 @@ export interface paths {
         put: operations["write_settings_api_v1_sales_settings_put"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/standing-orders/{standing_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update */
+        put: operations["update_api_v1_sales_standing_orders__standing_id__put"];
+        post?: never;
+        /** Remove */
+        delete: operations["remove_api_v1_sales_standing_orders__standing_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -16238,6 +16334,30 @@ export interface components {
              */
             closed_at: string;
         };
+        /**
+         * ComingDemandRead
+         * @description A made product somebody will ask for on a day, before any order says so.
+         */
+        ComingDemandRead: {
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Quantity */
+            quantity: string;
+            /** Uom Symbol */
+            uom_symbol: string | null;
+            /** Note */
+            note: string | null;
+        };
         /** ConfirmRequest */
         ConfirmRequest: {
             /** Version */
@@ -21211,6 +21331,8 @@ export interface components {
             line_gross: string | null;
             /** Quantity Shipped */
             quantity_shipped: string;
+            /** Quantity Returned */
+            quantity_returned: string;
             /** Quantity Reserved */
             quantity_reserved: string;
             /** Note */
@@ -21219,6 +21341,8 @@ export interface components {
             reserve_state?: string | null;
             /** Goods Available */
             goods_available?: string | null;
+            /** Short Dated */
+            short_dated?: string | null;
             /** Locked Reason */
             locked_reason?: string | null;
             /** Promises */
@@ -22823,6 +22947,11 @@ export interface components {
             created_at: string;
             /** Late */
             late: boolean;
+            /**
+             * Can Order From Supplier
+             * @default false
+             */
+            can_order_from_supplier: boolean;
             money: components["schemas"]["MoneyOut"];
             /** Lines */
             lines: components["schemas"]["LineOut"][];
@@ -23682,6 +23811,24 @@ export interface components {
         PaginatedResponse_CategoryTaxRateOut_: {
             /** Items */
             items: components["schemas"]["CategoryTaxRateOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Has More */
+            has_more: boolean;
+            /**
+             * Total Capped
+             * @default false
+             */
+            total_capped: boolean;
+        };
+        /** PaginatedResponse[ComingDemandRead] */
+        PaginatedResponse_ComingDemandRead_: {
+            /** Items */
+            items: components["schemas"]["ComingDemandRead"][];
             /** Total */
             total: number;
             /** Limit */
@@ -24600,6 +24747,24 @@ export interface components {
         PaginatedResponse_ShoppingList_: {
             /** Items */
             items: components["schemas"]["ShoppingList"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Has More */
+            has_more: boolean;
+            /**
+             * Total Capped
+             * @default false
+             */
+            total_capped: boolean;
+        };
+        /** PaginatedResponse[StandingOut] */
+        PaginatedResponse_StandingOut_: {
+            /** Items */
+            items: components["schemas"]["StandingOut"][];
             /** Total */
             total: number;
             /** Limit */
@@ -30599,6 +30764,29 @@ export interface components {
             /** Customers */
             customers: components["schemas"]["ReportCustomer"][];
         };
+        /** SalesReturnLine */
+        SalesReturnLine: {
+            /**
+             * Line Id
+             * Format: uuid
+             */
+            line_id: string;
+            /** Quantity */
+            quantity: number | string;
+        };
+        /**
+         * SalesReturnRequest
+         * @description Goods the customer sends back, by order line.
+         */
+        SalesReturnRequest: {
+            /** Version */
+            version?: number | null;
+            /** Lines */
+            lines: components["schemas"]["SalesReturnLine"][];
+            reason_code: components["schemas"]["ReturnReasonCode"];
+            /** Notes */
+            notes?: string | null;
+        };
         /** SavingsOpportunity */
         SavingsOpportunity: {
             /** Product Name */
@@ -31270,6 +31458,89 @@ export interface components {
              */
             approver_user_ids: string[];
         };
+        /** StandingIn */
+        StandingIn: {
+            /** Every Days */
+            every_days: number;
+            /**
+             * Next Date
+             * Format: date
+             */
+            next_date: string;
+            /** End Date */
+            end_date?: string | null;
+            /** Lines */
+            lines: components["schemas"]["StandingLineIn"][];
+            /** Version */
+            version?: number | null;
+        };
+        /**
+         * StandingLineIn
+         * @description A product, or a fee named and priced by hand.
+         */
+        StandingLineIn: {
+            /** Product Template Id */
+            product_template_id?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Quantity */
+            quantity: number | string;
+            /** Unit Price */
+            unit_price?: number | string | null;
+        };
+        /** StandingLineOut */
+        StandingLineOut: {
+            /** Product Template Id */
+            product_template_id: string | null;
+            /** Name */
+            name: string | null;
+            /** Quantity */
+            quantity: string;
+            /** Unit Price */
+            unit_price: string | null;
+        };
+        /** StandingOut */
+        StandingOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Partner Id
+             * Format: uuid
+             */
+            partner_id: string;
+            /** Every Days */
+            every_days: number;
+            /**
+             * Next Date
+             * Format: date
+             */
+            next_date: string;
+            /** End Date */
+            end_date: string | null;
+            /** Ended */
+            ended: boolean;
+            /** Problem */
+            problem: string | null;
+            /** Version */
+            version: number;
+            /** Lines */
+            lines: components["schemas"]["StandingLineOut"][];
+        };
+        /** StandingProblem */
+        StandingProblem: {
+            /**
+             * Partner Id
+             * Format: uuid
+             */
+            partner_id: string;
+            /** Partner Name */
+            partner_name: string | null;
+            /** Problem */
+            problem: string;
+        };
         /** StartCounts */
         StartCounts: {
             /** Late */
@@ -31294,6 +31565,8 @@ export interface components {
             owed: components["schemas"]["StartOwed"][];
             /** Awaiting Confirmation */
             awaiting_confirmation: components["schemas"]["OrderRow"][];
+            /** Standing Problems */
+            standing_problems?: components["schemas"]["StandingProblem"][];
         };
         /** StartOwed */
         StartOwed: {
@@ -33114,6 +33387,11 @@ export interface components {
             /** Score */
             score: number;
         };
+        /** SupplierOrderRequest */
+        SupplierOrderRequest: {
+            /** Version */
+            version?: number | null;
+        };
         /**
          * SupplyOut
          * @description What a short line can be given: the shelf now, and what is on its way.
@@ -33312,6 +33590,10 @@ export interface components {
             payment_terms_days?: number | null;
             /** Delivery Address */
             delivery_address?: string | null;
+            /** Min Shelf Life Percent */
+            min_shelf_life_percent?: number | null;
+            /** Standing As Offer */
+            standing_as_offer?: boolean;
             /** Version */
             version?: number | null;
         };
@@ -33328,6 +33610,10 @@ export interface components {
             payment_terms_days: number | null;
             /** Delivery Address */
             delivery_address: string | null;
+            /** Min Shelf Life Percent */
+            min_shelf_life_percent: number | null;
+            /** Standing As Offer */
+            standing_as_offer: boolean;
             /** Version */
             version: number;
         };
@@ -43223,6 +43509,37 @@ export interface operations {
             };
         };
     };
+    get_coming_demand_api_v1_maker_production_needs_demand_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_ComingDemandRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     order_missing_api_v1_maker_production_needs_order_post: {
         parameters: {
             query?: never;
@@ -52046,6 +52363,42 @@ export interface operations {
             };
         };
     };
+    order_from_a_supplier_api_v1_sales_orders__order_id__lines__line_id__supplier_order_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+                line_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_payments_api_v1_sales_orders__order_id__payments_get: {
         parameters: {
             query?: {
@@ -52248,6 +52601,41 @@ export interface operations {
             };
         };
     };
+    return_from_order_api_v1_sales_orders__order_id__returns_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesReturnRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     send_api_v1_sales_orders__order_id__send_post: {
         parameters: {
             query?: never;
@@ -52363,6 +52751,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PartnerSalesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_orders_api_v1_sales_partners__partner_id__standing_orders_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_StandingOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_api_v1_sales_partners__partner_id__standing_orders_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StandingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandingOut"];
                 };
             };
             /** @description Validation Error */
@@ -52983,6 +53437,70 @@ export interface operations {
             };
         };
     };
+    update_api_v1_sales_standing_orders__standing_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                standing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StandingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_api_v1_sales_standing_orders__standing_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                standing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     start_api_v1_sales_start_get: {
         parameters: {
             query?: never;
@@ -53008,6 +53526,8 @@ export interface operations {
             query: {
                 product_template_id: string;
                 dispatch_location_id?: string | null;
+                partner_id?: string | null;
+                wanted_on?: string | null;
             };
             header?: never;
             path?: never;

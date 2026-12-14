@@ -46,7 +46,8 @@ def _unshipped_stock_line() -> ColumnElement[bool]:
     return exists().where(
         SalesOrderLine.order_id == SalesOrder.id,
         SalesOrderLine.is_stock.is_(True),
-        SalesOrderLine.quantity_shipped < SalesOrderLine.quantity,
+        SalesOrderLine.quantity_shipped + SalesOrderLine.quantity_returned
+        < SalesOrderLine.quantity,
     )
 
 
@@ -146,7 +147,7 @@ class Work:
 
 def _waits(order: SalesOrder) -> bool:
     return any(
-        line.quantity - line.quantity_shipped - line.quantity_reserved > ZERO
+        line.quantity - line.quantity_delivered - line.quantity_reserved > ZERO
         for line in stock_lines(order)
     )
 
@@ -191,11 +192,14 @@ async def open_work(db: AsyncSession, org_id: UUID, today: date) -> list[Work]:
         item = None
         if _waits(order):
             documents = await read_documents(db, org_id, order)
-            sent_back = next((d for d in documents if d.status == 'DRAFT'), None)
+            sent_back = next(
+                (d for d in documents if d.status == 'DRAFT' and not d.brings_back),
+                None,
+            )
             place = await dispatch_location(db, org_id, order)
             arrived = False
             for line in stock_lines(order):
-                if await available_for(db, org_id, line, place) > ZERO:
+                if await available_for(db, org_id, order, line, place) > ZERO:
                     arrived = True
                     break
             if sent_back is not None:
@@ -209,7 +213,12 @@ async def open_work(db: AsyncSession, org_id: UUID, today: date) -> list[Work]:
         if item is None and held:
             documents = await read_documents(db, org_id, order)
             open_doc = next(
-                (d for d in documents if d.status in {'CONFIRMED', 'PENDING_APPROVAL'}),
+                (
+                    d
+                    for d in documents
+                    if d.status in {'CONFIRMED', 'PENDING_APPROVAL'}
+                    and not d.brings_back
+                ),
                 None,
             )
             item = Work(

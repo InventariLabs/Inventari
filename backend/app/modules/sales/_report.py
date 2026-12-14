@@ -76,6 +76,22 @@ def _known_cost(
     return cost.value
 
 
+def _returned_cost(
+    row: DocumentLineStateDTO,
+    shipped: dict[UUID, DocumentLineStateDTO],
+    costs: dict[UUID, DocumentLineCostDTO],
+    currency: str | None,
+) -> Decimal | None:
+    """The share of what the dispatched line had cost that came back with this row."""
+
+    assert row.returns_line_id is not None
+    left = shipped.get(row.returns_line_id)
+    cost = _known_cost(costs.get(row.returns_line_id), currency)
+    if left is None or cost is None or left.done_quantity <= ZERO:
+        return None
+    return quantise(cost * row.done_quantity / left.done_quantity)
+
+
 def _goods_sales(
     order: SalesOrder,
     rows: list[DocumentLineStateDTO],
@@ -83,20 +99,30 @@ def _goods_sales(
     zone: tzinfo,
     currency: str | None,
 ) -> list[Sale]:
-    """The order's shipped rows added up per line, day and whether the cost is known."""
+    """The order's rows added up per line, day, direction and whether the cost is known.
+
+    A return counts against the day its goods came back, with the cost they left at.
+    """
 
     lines = {str(line.id): line for line in order.lines}
-    parts: dict[tuple[str, date, bool], tuple[Decimal, Decimal]] = {}
+    dispatched = {row.id: row for row in rows if row.returns_line_id is None}
+    parts: dict[tuple[str, date, bool, bool], tuple[Decimal, Decimal]] = {}
     for row in rows:
         key = str((row.meta_data.get('sales') or {}).get('order_line_id'))
         if key not in lines or row.document_completed_at is None:
             continue
-        cost = _known_cost(costs.get(row.id), currency)
-        part = (key, row.document_completed_at.astimezone(zone).date(), cost is None)
+        back = row.returns_line_id is not None
+        cost = (
+            _returned_cost(row, dispatched, costs, currency)
+            if back
+            else _known_cost(costs.get(row.id), currency)
+        )
+        day = row.document_completed_at.astimezone(zone).date()
+        part = (key, day, back, cost is None)
         quantity, spent = parts.get(part, (ZERO, ZERO))
         parts[part] = (quantity + row.done_quantity, spent + (cost or ZERO))
     sales: list[Sale] = []
-    for (key, day, unknown), (quantity, spent) in parts.items():
+    for (key, day, back, unknown), (quantity, spent) in parts.items():
         line = lines[key]
         if quantity <= ZERO or line.unit_price is None:
             continue
@@ -104,8 +130,16 @@ def _goods_sales(
         converted = in_organization_currency(net or ZERO, order, currency)
         if converted is None:
             continue
+        sign = -1 if back else 1
         sales.append(
-            Sale(day, order, line, quantity, converted, None if unknown else spent)
+            Sale(
+                day,
+                order,
+                line,
+                sign * quantity,
+                sign * converted,
+                None if unknown else sign * spent,
+            )
         )
     return sales
 
@@ -146,6 +180,7 @@ async def sales_in_period(
                     SalesOrder.organization_id == org_id,
                     or_(
                         SalesOrder.last_shipped_on >= date_from,
+                        SalesOrder.last_returned_on >= date_from,
                         and_(
                             SalesOrder.status == 'CLOSED',
                             SalesOrder.ended_at >= since,
@@ -170,7 +205,11 @@ async def sales_in_period(
     for order in orders:
         rows = shipped.get(order.id, [])
         first = min(
-            (r.document_completed_at for r in rows if r.document_completed_at),
+            (
+                r.document_completed_at
+                for r in rows
+                if r.document_completed_at and r.returns_line_id is None
+            ),
             default=order.ended_at if order.status == 'CLOSED' else None,
         )
         sales += _goods_sales(order, rows, costs, zone, currency)
