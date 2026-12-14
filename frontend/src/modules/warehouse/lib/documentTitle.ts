@@ -8,6 +8,11 @@ type Translate = (key: string, options?: Record<string, unknown>) => string;
  */
 const DRAFT_IDENTIFIER = /^DRAFT-[0-9A-F]{11}[A-F]$/;
 
+/** A document's kind in words; one this build does not know stays as sent. */
+export function documentTypeWord(t: Translate, doc: { type: string }): string {
+  return t(`warehouse:types.${doc.type}`, { defaultValue: doc.type });
+}
+
 /**
  * What a document is called on screen. A confirmed document is its number; a
  * draft has none yet, and its raw identifier ("DRAFT-3CB4B1BD5F1C") reads as
@@ -20,7 +25,7 @@ export function documentTitle(
 ): string {
   if (!DRAFT_IDENTIFIER.test(doc.number)) return doc.number;
   return t("warehouse:draftTitle", {
-    type: t(`warehouse:types.${doc.type}`, { defaultValue: doc.type }),
+    type: documentTypeWord(t, doc),
     suffix: doc.number.slice(-4),
   });
 }

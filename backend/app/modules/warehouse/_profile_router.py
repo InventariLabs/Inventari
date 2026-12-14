@@ -40,9 +40,10 @@ async def _profile_answer(
     db: AsyncSession, org_id: UUID, profile: DocumentProfile
 ) -> DocumentProfileSchema:
     """The stored profile, beside what stands in for an empty rate."""
-    answer = DocumentProfileSchema.model_validate(profile)
-    answer.country_tax_rate = await country_tax_rate_async(db, org_id)
-    return answer
+    country_rate = await country_tax_rate_async(db, org_id)
+    return DocumentProfileSchema.model_validate(profile).model_copy(
+        update={'country_tax_rate': country_rate}
+    )
 
 
 @router.get('/profile', response_model=DocumentProfileSchema)

@@ -740,6 +740,13 @@ function fieldValueWord(
 /** The fields a stock take's entries write its status under. */
 const STATUS_FIELDS = new Set(["status", "old_status", "new_status"]);
 
+const STOCK_TAKE_STATUS_KEYS = new Map([
+  ["draft", "stock_takes:statuses.draft"],
+  ["in_progress", "stock_takes:statuses.in_progress"],
+  ["completed", "stock_takes:statuses.completed"],
+  ["cancelled", "stock_takes:statuses.cancelled"],
+]);
+
 /**
  * A stock take's status in the words of its own screen. The journal stores it
  * in lowercase (`in_progress`), which the capitalised codes of the catalogue
@@ -750,9 +757,9 @@ function stockTakeStatusWord(
   value: string,
   t: TranslateFn,
 ): string {
-  if (!STATUS_FIELDS.has(leaf) || !/^[a-z_]+$/.test(value)) return "";
-  // i18n-keys: draft | in_progress | completed | cancelled
-  return t(`stock_takes:statuses.${value}`, { defaultValue: "" });
+  const key = STOCK_TAKE_STATUS_KEYS.get(value);
+  if (!key || !STATUS_FIELDS.has(leaf)) return "";
+  return t(key, { defaultValue: "" });
 }
 
 /**
@@ -1126,8 +1133,8 @@ function flatFields(
 
 /**
  * A status that moved, written flat as its old and new value, is one line
- * from one to the other. As two lines the new status fell behind "Show the
- * whole change" and the row told only what the record used to be.
+ * from one to the other. As two lines the new status would sit behind "Show
+ * the whole change", leaving the row without what the record became.
  */
 function asStatusMove(lines: AuditChange[]): AuditChange[] {
   const was = lines.find((line) => line.path === "old_status");

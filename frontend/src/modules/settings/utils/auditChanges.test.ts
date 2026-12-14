@@ -1258,7 +1258,7 @@ describe("a status an entry writes as its old and new value", () => {
   const screenT = namespacedT({
     common: plCommon,
     stock_takes: plStockTakes,
-  }) as never;
+  });
 
   it("reads as one move, so a row says what the record became", () => {
     const changes = auditChanges(

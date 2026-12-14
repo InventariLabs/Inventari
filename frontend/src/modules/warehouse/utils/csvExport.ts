@@ -1,9 +1,23 @@
 import { toCsv } from "@/lib/csv";
-import { documentTitle } from "@/modules/warehouse/lib/documentTitle";
-import type { WarehouseDocumentRow } from "@/modules/warehouse/types";
+import {
+  documentTitle,
+  documentTypeWord,
+} from "@/modules/warehouse/lib/documentTitle";
+import type {
+  DocumentStatus,
+  WarehouseDocumentRow,
+} from "@/modules/warehouse/types";
 import { formatDateTime, formatLocale } from "@/utils/formatters";
 
 type TFunc = (key: string, options?: Record<string, unknown>) => string;
+
+const STATUS_KEYS: Record<DocumentStatus, string> = {
+  DRAFT: "warehouse:status.DRAFT",
+  PENDING_APPROVAL: "warehouse:status.PENDING_APPROVAL",
+  CONFIRMED: "warehouse:status.CONFIRMED",
+  COMPLETED: "warehouse:status.COMPLETED",
+  CANCELLED: "warehouse:status.CANCELLED",
+};
 
 /**
  * The chosen documents as the list names them: kinds and statuses in words,
@@ -34,8 +48,8 @@ export function exportDocumentsCsv(
     const total = d.total_gross ?? d.total_net;
     return [
       documentTitle(t, d),
-      t(`warehouse:types.${d.type}`, { defaultValue: d.type }),
-      t(`warehouse:status.${d.status}`, { defaultValue: d.status }),
+      documentTypeWord(t, d),
+      t(STATUS_KEYS[d.status as DocumentStatus] ?? d.status),
       d.partner_snapshot?.name ?? "",
       formatDateTime(d.created_at),
       total == null ? "" : amount.format(Number(total)),
