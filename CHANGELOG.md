@@ -55,9 +55,10 @@ says what the release does rather than what changed since them.
   that booked nothing and a read-only packing screen no longer offer what
   cannot be done; a purchase order line takes its price from the supplier's
   list and offers only units its product can be counted in; a completed order
-  shows when it was received (`completed_at` on its linked receipts) and
-  confirming above a threshold with no approval workflow says it will be
-  refused; bulk price changes say that stock value keeps the receipt prices.
+  shows when it was received (`completed_at` on its linked receipts), and a
+  confirmation that would be refused for want of an approval workflow offers
+  the way to create one instead of a button that fails; bulk price changes say
+  that stock value keeps the receipt prices.
   On a phone, cost variances, putaway rules and supplier prices are cards, the
   price comparison shows each offer's minimum quantity, and the partner list
   keeps names whole and its actions on screen. The new stock take dialog and

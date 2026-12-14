@@ -91,7 +91,22 @@ function queueSentence(
 }
 
 /**
- * What confirming THIS order will actually do, as a sentence.
+ * What confirming this order would do, and whether it can be done at all.
+ *
+ * `message` is the sentence the dialog says; `refused` is true where the
+ * server would answer that confirmation with a refusal, so the dialog offers
+ * the way out instead of a button that cannot work.
+ */
+export interface POConfirmOffer {
+  /** What confirming this order does, for the dialog to say. */
+  message: string;
+  /** The server refuses the confirmation: no approval workflow exists. */
+  refused: boolean;
+}
+
+/**
+ * What confirming THIS order will actually do, and whether it can be done at
+ * all.
  *
  * The dialog names what this organization configured, not a default with a
  * condition for the reader to resolve. Reading `approval_required` as the
@@ -129,8 +144,13 @@ function queueSentence(
  * the queue, and whether anybody could decide it there: the sentence must not
  * call a dead end "the approval queue". The reading above stands in until
  * then, and for an organization with the approvals module off.
+ *
+ * `refused` is the other half of that reading: the confirmation itself is
+ * refused (backend `confirm_purchase_order`, `po_approval_workflow_missing`)
+ * when the order needs an approval and no workflow can take it, so a dialog
+ * that carries this sentence must not offer the confirmation.
  */
-export function usePOConfirmMessage(po: PurchaseOrder | null): string {
+export function usePOConfirmOffer(po: PurchaseOrder | null): POConfirmOffer {
   const { t } = useTranslation(["purchase_orders", "approvals"]);
   const isAdmin = useHasPermission("admin:access");
   const { data: settings } = usePOSettings();
@@ -162,21 +182,26 @@ export function usePOConfirmMessage(po: PurchaseOrder | null): string {
     );
     // Pricing the lines is a way out only where the missing price is what
     // sends the order to approval: the threshold is the one rule in play.
-    return threshold != null &&
+    const message =
+      threshold != null &&
       !settings?.approval_required &&
       !crossCurrency &&
       totalUnstatable
-      ? `${t("confirmOrderUnpriced", {
-          threshold: formatMoney(threshold, orgCurrency),
-        })} ${consequence}`
-      : consequence;
+        ? `${t("confirmOrderUnpriced", {
+            threshold: formatMoney(threshold, orgCurrency),
+          })} ${consequence}`
+        : consequence;
+    return { message, refused: workflowMissing };
   }
   if (threshold != null) {
-    return t("confirmOrderDescriptionThreshold", {
-      threshold: formatMoney(threshold, orgCurrency),
-    });
+    return {
+      message: t("confirmOrderDescriptionThreshold", {
+        threshold: formatMoney(threshold, orgCurrency),
+      }),
+      refused: false,
+    };
   }
-  return t("confirmOrderDescription");
+  return { message: t("confirmOrderDescription"), refused: false };
 }
 
 /**

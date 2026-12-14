@@ -4,6 +4,7 @@ import { AlertTriangle } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { useModules } from "@/contexts/ModulesContext";
+import { NEW_PO_WORKFLOW_PATH } from "../lib/approvalWorkflow";
 import { usePOApprovalWorkflowConfigured } from "../hooks/usePurchaseOrders";
 
 interface POApprovalWorkflowWarningProps {
@@ -58,7 +59,7 @@ export function POApprovalWorkflowWarning({
             : "settings.workflowMissing.description",
         ),
         action: t("settings.workflowMissing.action"),
-        to: "/approvals/workflows?new=1&target=purchase_order",
+        to: NEW_PO_WORKFLOW_PATH,
       }
     : {
         text: t(
