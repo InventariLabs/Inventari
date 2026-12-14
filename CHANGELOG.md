@@ -766,6 +766,9 @@ says what the release does rather than what changed since them.
   switched off is marked as needing it in a form opened afterwards, and an
   endpoint that listens only to such events shows as silent, both without a
   reload.
+- The public demo's rental borrowers carry a tag for their instance on their
+  e-mail address, so the mail catcher shows which sandbox a reminder came
+  from instead of stacking every sandbox's mail as duplicates.
 
 ### Added
 
