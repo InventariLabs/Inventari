@@ -83,7 +83,9 @@ says what the release does rather than what changed since them.
   A script that reads either file gets words where it got codes.
   Lists show what a correction or a write-off was worth. A cancelled document
   no longer calls its lines done, on screen or in print, and a printed receipt
-  keeps its signature fields on a page with its last lines.
+  keeps its signature fields on a page with its last lines. Each printed line
+  stays whole on one page with its number and status when a document runs over
+  a page.
 - Undoing a receipt, or raising an issue by correction, leaves no empty record
   on the products list or in a stock take: a record it empties goes to
   Consumed, as one used up by hand does.
@@ -109,8 +111,9 @@ says what the release does rather than what changed since them.
   that are switched off; a small amount taken by a run reads as its stock
   movement does; a refusal naming a unit no longer ends with two full stops.
 - Receiving: a phone opens *Receive goods* at its title, with the scan field
-  still taking a scanner's code. A stock count's banner for goods outside the
-  count shows their whole names.
+  still taking a scanner's code, and the receive start button opens the receipt
+  instead of the bottom bar's History tab. A stock count's banner for goods
+  outside the count shows their whole names.
 - Stock levels count *stock lines* rather than records, whose number on the
   product list is a different one for the same stock.
 - Partners: a tab or search that matches nobody says so, instead of saying

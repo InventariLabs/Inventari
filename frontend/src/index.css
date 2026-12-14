@@ -430,16 +430,23 @@
 
 /* The bar is fixed and the module tabs stick under it, so a field the browser
    scrolls into view (a focus with the keyboard open, in a low window) would
-   land beneath them. The tabs show from `md:`, as in ModuleShell. The shell
-   marks the root while it is mounted: screens outside it (the first-day
-   setup, the sign-in form) have no fixed bar to clear, and a row tapped near
-   the top must not be dragged under a band that is not there. */
+   land beneath them. On a phone the module navigation is fixed to the bottom
+   too: a control scrolled just into view would otherwise sit under it and a
+   tap would reach the bar instead. The tabs show from `md:`, as in
+   ModuleShell. The shell marks the root while it is mounted: screens outside
+   it (the first-day setup, the sign-in form) have no fixed bar to clear, and
+   a row tapped near the top must not be dragged under a band that is not
+   there. */
 html.app-shell {
   scroll-padding-top: calc(3.5rem + var(--app-notice-height, 0px));
+  scroll-padding-bottom: calc(
+    var(--mobile-nav-height) + env(safe-area-inset-bottom, 0px)
+  );
 }
 @media (min-width: 768px) {
   html.app-shell {
     scroll-padding-top: calc(6.25rem + var(--app-notice-height, 0px));
+    scroll-padding-bottom: 0;
   }
 }
 
