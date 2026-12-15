@@ -6,6 +6,7 @@ holding a link reads: nothing of Sales' or the core's shapes passes through.
 
 from __future__ import annotations
 
+import re
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
@@ -26,6 +27,9 @@ LINES_LIMIT = 200
 LinkState = Literal['active', 'off']
 Availability = Literal['words', 'exact']
 
+#: The loose shape the module's mail delivery accepts: one @, a dotted domain.
+_EMAIL_ADDRESS = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+
 
 class OrderLinkSettings(BaseModel):
     """Kept in the organization's module settings."""
@@ -37,20 +41,23 @@ class OrderLinkSettings(BaseModel):
         default_factory=lambda: [0, 1, 2, 3, 4, 5, 6], min_length=1
     )
     availability: Availability = 'words'
-    seller_email: str | None = Field(
-        default=None, max_length=320, pattern=r'^[^@\s]+@[^@\s]+\.[^@\s]+$'
-    )
+    seller_email: str | None = Field(default=None, max_length=320)
     #: The language of the mail to that address; set on saving, not typed.
     seller_email_language: str = 'en'
     contact_phone: str | None = Field(default=None, max_length=50)
-    contact_email: str | None = Field(
-        default=None, max_length=320, pattern=r'^[^@\s]+@[^@\s]+\.[^@\s]+$'
-    )
+    contact_email: str | None = Field(default=None, max_length=320)
 
     @field_validator('seller_email', 'contact_phone', 'contact_email', mode='before')
     @classmethod
     def _blank_is_none(cls, value: object) -> object:
         return value.strip() or None if isinstance(value, str) else value
+
+    @field_validator('seller_email', 'contact_email')
+    @classmethod
+    def _email_shape(cls, value: str | None) -> str | None:
+        if value is not None and not _EMAIL_ADDRESS.match(value):
+            raise ServiceRejectionError('validation_email')
+        return value
 
 
 class OrderLinkSettingsOut(OrderLinkSettings):

@@ -27,6 +27,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Order link settings: a malformed e-mail address is refused on the field it
+  belongs to, naming in the message whether it is the address shown on the
+  customer's page or the one orders are sent to.
 - Sales: the Prices screen names the price list a price came from in the
   source column, in both a list's view and a customer's view, instead of
   showing "price list:" with nothing after it.

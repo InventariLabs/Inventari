@@ -65,6 +65,9 @@ export { useQueuedSearchParams } from "@/hooks/useQueuedSearchParams";
 // The sentence to show for a failed request: the server's own message, in the
 // reader's language, or the fallback the caller passes when there is none.
 export { extractApiError } from "@/lib/errors";
+// A 422's message for one named body field, or null: a form can put it under
+// the input the server objected to.
+export { extractFieldValidationError } from "@/lib/errors";
 // A refusal's machine-readable parts: its `code`, and a list of rows it names
 // (the conflicts a booking ran into), or null when the server sent neither.
 export { extractApiErrorCode, extractApiErrorRows } from "@/lib/errors";

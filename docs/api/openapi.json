@@ -78247,8 +78247,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 320,
-                "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+                "maxLength": 320
               },
               {
                 "type": "null"
@@ -78277,8 +78276,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 320,
-                "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+                "maxLength": 320
               },
               {
                 "type": "null"
@@ -78336,8 +78334,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 320,
-                "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+                "maxLength": 320
               },
               {
                 "type": "null"
@@ -78366,8 +78363,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 320,
-                "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+                "maxLength": 320
               },
               {
                 "type": "null"
