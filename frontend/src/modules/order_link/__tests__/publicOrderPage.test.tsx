@@ -261,8 +261,44 @@ describe("the customer's order page", () => {
       await screen.findByText("Changed at confirmation"),
     ).toBeInTheDocument();
     const struck = document.querySelectorAll("del");
-    expect([...struck].map((node) => node.textContent)).toContain("3 pcs");
+    expect([...struck].map((node) => node.textContent)).toContain("3 pcs.");
     expect(struck).toHaveLength(2);
+  });
+
+  it("writes product units in the reader's language", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            products: [
+              {
+                ...content.products[0],
+                min_quantity: "1.000",
+                free_quantity: "6.000",
+              },
+            ],
+            orders: [
+              {
+                ...order,
+                state: "confirmed",
+                lines: [{ ...order.lines[0], asked_quantity: "3.000" }],
+              },
+            ],
+          }),
+        ),
+      ),
+    );
+    await act(() => i18n.changeLanguage("pl"));
+    const view = open();
+
+    expect(await screen.findByText("co najmniej 1 szt.")).toBeInTheDocument();
+    expect(screen.getByText("wolne: 6 szt.")).toBeInTheDocument();
+    expect(screen.getByText(/\/ szt\.$/)).toBeInTheDocument();
+    expect(
+      [...document.querySelectorAll("del")].map((node) => node.textContent),
+    ).toContain("3 szt.");
+    view.unmount();
+    await act(() => i18n.changeLanguage("en"));
   });
 
   it("says nothing was changed about an order that was never confirmed", async () => {

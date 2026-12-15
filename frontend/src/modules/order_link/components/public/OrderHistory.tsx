@@ -6,7 +6,7 @@ import {
   Button,
   Card,
   cn,
-  formatQuantityLocale,
+  formatQuantityLocalized,
 } from "@/module-public-sdk";
 
 import type { PageOrder } from "../../api/publicOrder";
@@ -77,9 +77,6 @@ function Answered({ value, asked }: { value: string; asked?: string | null }) {
   );
 }
 
-const quantityText = (quantity: string, unit: string | null, locale: string) =>
-  [formatQuantityLocale(quantity, 3, locale), unit].filter(Boolean).join(" ");
-
 /** What was confirmed differently, the asked value struck through beside it. */
 function Changes({ order }: { order: PageOrder }) {
   const { t, i18n } = useTranslation("order_link");
@@ -106,12 +103,8 @@ function Changes({ order }: { order: PageOrder }) {
           <p key={index} className="m-0 break-words">
             {line.name}:{" "}
             <Answered
-              value={quantityText(line.quantity, line.unit, i18n.language)}
-              asked={quantityText(
-                line.asked_quantity,
-                line.unit,
-                i18n.language,
-              )}
+              value={formatQuantityLocalized(t, line.quantity, line.unit)}
+              asked={formatQuantityLocalized(t, line.asked_quantity, line.unit)}
             />
           </p>
         ) : null,
@@ -145,7 +138,7 @@ export function OrderLines({ order }: { order: PageOrder }) {
             className="flex items-baseline justify-between gap-3 border-b border-border py-2 last:border-b-0"
           >
             <span className="min-w-0 break-words">
-              {quantityText(line.quantity, line.unit, i18n.language)} ×{" "}
+              {formatQuantityLocalized(t, line.quantity, line.unit)} ×{" "}
               {line.name}
             </span>
             {line.line_gross !== null ? (

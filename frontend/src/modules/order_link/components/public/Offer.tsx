@@ -9,8 +9,9 @@ import {
   Card,
   categoryLabel,
   cn,
-  formatQuantityLocale,
+  formatQuantityLocalized,
   Input,
+  unitLabel,
 } from "@/module-public-sdk";
 
 import type {
@@ -189,9 +190,8 @@ function Product({
   const money = (amount: string) =>
     formatMoney(amount, currency, i18n.language);
   const amount = (quantity: string) =>
-    [formatQuantityLocale(quantity, 3, i18n.language), product.unit]
-      .filter(Boolean)
-      .join(" ");
+    formatQuantityLocalized(t, quantity, product.unit);
+  const unit = unitLabel(t, product.unit);
   const problem = quantityProblem(text, product);
 
   return (
@@ -213,10 +213,10 @@ function Product({
       </div>
       <div className="col-start-1 flex min-w-0 flex-col tabular-nums lg:col-start-2 lg:row-start-1 lg:text-right">
         <span className="text-on">
-          {product.unit
+          {unit
             ? t("public.pricePerUnit", {
                 price: money(product.net_price),
-                unit: product.unit,
+                unit,
               })
             : money(product.net_price)}
         </span>
