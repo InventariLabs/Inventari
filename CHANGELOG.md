@@ -75,6 +75,9 @@ says what the release does rather than what changed since them.
   waiting. With purchase orders on, one step writes a draft purchase order for
   a short line, to the supplier with the best price, and promises the line from
   it.
+- Sales: the first order on a fresh organization is dispatched from its only
+  place, so confirming it no longer stops for a dispatch place to be chosen on
+  Prices first.
 - The Sales module drafts an order from a pasted e-mail or text message, or
   from a photo of a list, also a handwritten one. Each of the two has its own
   connection in the AI settings, and without one its way in is not shown. The
