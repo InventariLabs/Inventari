@@ -236,7 +236,7 @@ describe("a customer's waiting order", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Refuse" })).toBeInTheDocument();
     expect(screen.getByText("The customer wants it on")).toBeInTheDocument();
-    expect(screen.getByLabelText("Promised for")).toHaveValue("2026-12-07");
+    expect(screen.getByLabelText("Delivery date")).toHaveValue("2026-12-07");
     expect(
       screen.queryByText("not what the customer asked"),
     ).not.toBeInTheDocument();

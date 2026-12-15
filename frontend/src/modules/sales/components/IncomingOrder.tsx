@@ -150,10 +150,9 @@ function Details({
   const day = (value: string | null | undefined) =>
     value ? formatDateInZone(value, undefined) : t("incoming.noDay");
   const priceList = order.lines.find((line) => line.price_source_name);
+  const termsDays = order.payment_terms_days;
   const terms =
-    order.payment_terms_days == null
-      ? null
-      : t("detail.termsDays", { count: order.payment_terms_days });
+    termsDays == null ? null : t("detail.termsDays", { count: termsDays });
   const differs =
     Boolean(asked?.wanted_date) && asked?.wanted_date !== order.promised_date;
   const facts: Array<[string, string | null | undefined]> = [
@@ -429,8 +428,9 @@ function Line({
           {money(line.line_net, order.currency)}
         </span>
       </div>
-      {canWrite && asked && available !== null ? (
+      {asked && available !== null ? (
         <Shortage
+          canWrite={canWrite}
           name={line.name}
           asked={Number(asked.quantity)}
           quantity={quantity}
@@ -522,6 +522,7 @@ function Availability({
 
 /** What to do with a line the shelf cannot give in full as it was asked. */
 function Shortage({
+  canWrite,
   name,
   asked,
   quantity,
@@ -529,6 +530,7 @@ function Shortage({
   onQuantity,
   onRemove,
 }: {
+  canWrite: boolean;
   name: string;
   asked: number;
   quantity: number;
@@ -553,7 +555,7 @@ function Shortage({
           },
         ]
       : [{ label: t("incoming.separately"), value: asked }];
-  return (
+  return canWrite ? (
     <div
       role="group"
       aria-label={t("supply.choices", { name })}
@@ -584,7 +586,7 @@ function Shortage({
         </Button>
       )}
     </div>
-  );
+  ) : null;
 }
 
 /** A delivery fee: a line that never reaches the WZ. */

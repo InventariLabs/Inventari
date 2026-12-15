@@ -88,7 +88,7 @@
     "standing": "Standing orders that need you",
     "toConfirm": "To confirm",
     "toConfirmNote": "from customers, through the link",
-    "confirmHint": "A customer's order reserves nothing and has no WZ yet, so the warehouse does not see it. Only confirming reserves.",
+    "confirmHint": "A customer's order reserves nothing and has no WZ yet, so nobody picking sees it. Only confirming reserves.",
     "wants": "wants it on {{date}}",
     "lessThanAsked": "Less {{product}} free than asked",
     "checkAndConfirm": "Check and confirm",
@@ -638,7 +638,7 @@
     "customer": "Customer",
     "wanted": "The customer wants it on",
     "noDay": "No day given",
-    "promised": "Promised for",
+    "promised": "Delivery date",
     "differs": "not what the customer asked",
     "priceList": "Price list",
     "payment": "Payment",
@@ -651,7 +651,7 @@
     "confirmingOf": "You confirm: {{name}}",
     "availability": "Availability",
     "vat": "VAT",
-    "takenOff": "taken off",
+    "takenOff": "removed",
     "added": "added by you",
     "customerSent": "The customer sent",
     "removeTitle": "Remove {{name}}?",
@@ -699,7 +699,7 @@
     },
     "reason": "Reason for the customer",
     "hint": "The customer reads this on their page and in the e-mail. An order cannot be refused without a reason.",
-    "effect": "Refusing closes the order without a shipment and takes nothing off the stock, because nothing was reserved. The history keeps who refused.",
+    "effect": "Refusing closes the order without a shipment and removes nothing from the stock, because nothing was reserved. The history keeps who refused.",
     "submit": "Refuse and tell the customer"
   }
 }
