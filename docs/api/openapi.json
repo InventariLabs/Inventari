@@ -85585,6 +85585,17 @@
             ],
             "title": "Source"
           },
+          "source_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Name"
+          },
           "tax_rate": {
             "anyOf": [
               {

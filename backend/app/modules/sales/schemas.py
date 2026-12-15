@@ -737,6 +737,8 @@ class PriceLine(BaseModel):
     #: The price the chosen list or customer gives and where it comes from.
     price: Decimal | None
     source: str | None
+    #: The list's name for the two list sources.
+    source_name: str | None = None
     tax_rate: Decimal | None
     #: The stored number of the base price (base scope) or the customer's own price
     #: (customer scope), to name when it is changed; None when there is none yet.

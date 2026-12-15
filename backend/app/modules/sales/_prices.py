@@ -386,6 +386,7 @@ async def price_table(
             base_price=bases.get(product.id),
             price=resolved.price if resolved else None,
             source=(resolved.source if resolved else None),
+            source_name=(resolved.source_name if resolved else None),
             tax_rate=rate,
             version=(
                 base_rows[product.id].version
