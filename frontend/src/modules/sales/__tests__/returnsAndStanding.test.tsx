@@ -267,6 +267,8 @@ describe("a short line with purchase orders on", () => {
 
 describe("a customer's standing orders", () => {
   it("prints its next and last dates in the reader's date format", async () => {
+    const nextDate = format(addDays(new Date(), 7), "yyyy-MM-dd");
+    const endDate = format(addDays(new Date(), 45), "yyyy-MM-dd");
     server.use(
       http.get("/api/v1/sales/partners/:id/standing-orders", () =>
         HttpResponse.json({
@@ -275,8 +277,8 @@ describe("a customer's standing orders", () => {
               id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
               partner_id: PARTNER_ID,
               every_days: 7,
-              next_date: "2026-12-22",
-              end_date: "2027-01-31",
+              next_date: nextDate,
+              end_date: endDate,
               ended: false,
               problem: null,
               version: 1,
@@ -295,12 +297,14 @@ describe("a customer's standing orders", () => {
     );
     renderPage(<StandingOrders partnerId={PARTNER_ID} canWrite />);
     expect(
-      await screen.findByText(new RegExp(`next ${formatDate("2026-12-22")}`)),
+      await screen.findByText(new RegExp(`next ${formatDate(nextDate)}`)),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(new RegExp(`until ${formatDate("2027-01-31")}`)),
+      screen.getByText(new RegExp(`until ${formatDate(endDate)}`)),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/2026-12-22|2027-01-31/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(new RegExp(`${nextDate}|${endDate}`)),
+    ).not.toBeInTheDocument();
   });
 
   it("writes one for every second week", async () => {

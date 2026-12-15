@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
-import { addDays } from "date-fns";
+import { addDays, format } from "date-fns";
 
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
@@ -211,6 +211,8 @@ describe("the start screen", () => {
   });
 
   it("prints the owed due date and the promised delivery in the reader's date format", async () => {
+    const promisedDate = format(addDays(new Date(), 1), "yyyy-MM-dd");
+    const dueDate = format(addDays(new Date(), 14), "yyyy-MM-dd");
     server.use(
       http.get("/api/v1/sales/start", () =>
         HttpResponse.json({
@@ -221,7 +223,7 @@ describe("the start screen", () => {
               number: "ZK/2026/0001",
               partner_name: "Cafe Rose",
               kind: "arrived",
-              promised_date: "2026-12-15",
+              promised_date: promisedDate,
             },
           ],
           owed: [
@@ -230,7 +232,7 @@ describe("the start screen", () => {
               number: "ZK/2026/0001",
               partner_name: "Cafe Rose",
               owed_now: "240.00",
-              due_on: "2026-12-29",
+              due_on: dueDate,
               currency: "PLN",
             },
           ],
@@ -240,15 +242,13 @@ describe("the start screen", () => {
     await withLanguage("pl", async () => {
       renderPage(<StartPage />);
       expect(
-        await screen.findByText(
-          new RegExp(`termin ${formatDate("2026-12-29")}`),
-        ),
+        await screen.findByText(new RegExp(`termin ${formatDate(dueDate)}`)),
       ).toBeInTheDocument();
       expect(
-        screen.getByText(new RegExp(`obiecane na ${formatDate("2026-12-15")}`)),
+        screen.getByText(new RegExp(`obiecane na ${formatDate(promisedDate)}`)),
       ).toBeInTheDocument();
       expect(
-        screen.queryByText(/2026-12-29|2026-12-15/),
+        screen.queryByText(new RegExp(`${dueDate}|${promisedDate}`)),
       ).not.toBeInTheDocument();
     });
   });
@@ -303,21 +303,24 @@ describe("an order", () => {
   });
 
   it("prints the order's money and delivery dates in the reader's date format", async () => {
+    const promisedDate = format(addDays(new Date(), 5), "yyyy-MM-dd");
+    const dueDate = format(addDays(new Date(), 14), "yyyy-MM-dd");
+    const paidDate = format(addDays(new Date(), -1), "yyyy-MM-dd");
     server.use(
       http.get("/api/v1/sales/orders/:id", () =>
         HttpResponse.json({
           ...order,
-          promised_date: "2026-12-19",
-          money: { ...money, due_on: "2026-12-29" },
+          promised_date: promisedDate,
+          money: { ...money, due_on: dueDate },
           payments: [
             {
               id: "77777777-7777-4777-8777-777777777777",
               order_id: ORDER_ID,
-              paid_on: "2026-12-15",
+              paid_on: paidDate,
               amount: "100.00",
               method: "cash",
               note: null,
-              created_at: "2026-12-15T10:00:00Z",
+              created_at: new Date().toISOString(),
             },
           ],
         }),
@@ -328,14 +331,14 @@ describe("an order", () => {
       `/sales/orders/${ORDER_ID}`,
       "/sales/orders/:id",
     );
+    expect(await screen.findByText(formatDate(dueDate))).toBeInTheDocument();
     expect(
-      await screen.findByText(formatDate("2026-12-29")),
+      screen.getByText(new RegExp(`^${formatDate(paidDate)} · cash`)),
     ).toBeInTheDocument();
+    expect(screen.getByText(formatDate(promisedDate))).toBeInTheDocument();
     expect(
-      screen.getByText(new RegExp(`^${formatDate("2026-12-15")} · cash`)),
-    ).toBeInTheDocument();
-    expect(screen.getByText(formatDate("2026-12-19"))).toBeInTheDocument();
-    expect(screen.queryByText(/2026-12-\d{2}/)).not.toBeInTheDocument();
+      screen.queryByText(new RegExp(`${promisedDate}|${dueDate}|${paidDate}`)),
+    ).not.toBeInTheDocument();
   });
 
   it("says what is owed now and keeps the balance to return off an open order", async () => {
