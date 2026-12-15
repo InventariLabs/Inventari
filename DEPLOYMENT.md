@@ -589,7 +589,7 @@ release's tag, stops if the new compose files require a value `.env` does not
 give (and lists the other names the example has and `.env` lacks), writes the
 release into `INVENTARI_VERSION`, downloads the images, takes a backup with the
 running backup service and copies it to
-`backups/before-update-<release>-<time>`, recreates the services, runs
+`backups/before-update-<old version>-<date>-<time>`, recreates the services, runs
 `db upgrade` and waits until the backend and the address answer. After a step
 that failed, the same line continues; while an update is unfinished the file
 `.inventari-update` in the installation records it, and once the services have
@@ -747,8 +747,8 @@ tag you came from, rebuild, and follow *Putting a backup back* below with
 `FROM=before-update`:
 
 After the one-command `update`, the backup is the directory its messages name,
-`backups/before-update-<release>-<time>`: `FROM` is that directory's name
-without `backups/`, the tag you came from is the release in it with a `v`
+`backups/before-update-<old version>-<date>-<time>`: `FROM` is that directory's name
+without `backups/`, the tag you came from is the old version in it with a `v`
 before it, and the steps are those of the published images.
 
 ```bash

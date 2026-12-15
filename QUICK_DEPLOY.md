@@ -105,12 +105,14 @@ what to do. Then, on the server, run:
 curl -fsSL https://github.com/InventariLabs/Inventari/releases/latest/download/install.sh | sh -s -- update
 ```
 
-It asks nothing. It fetches the newest release into `/opt/inventari`, stops if
-that release needs a value your `.env` lacks, downloads its images, takes a
-backup and sets it aside as `backups/before-update-<your release>-<time>` —
-the way back if the update fails — then recreates the services, migrates the
-database and waits for the address to answer. No service changes before the
-backup is set aside.
+It asks nothing. It fetches the newest release into `/opt/inventari` and stops
+if that release needs a value your `.env` lacks. Then it downloads the
+release's images and takes a backup. The backup is kept as
+`backups/before-update-<old version>-<date>-<time>` (the date and time are UTC),
+for example `backups/before-update-0.13.0-20261215-103000`: it is the way back
+if the update fails. Only then does it recreate the services, migrate the
+database and wait for the address to answer. No service changes before the
+backup is kept.
 
 When a step fails, it says which one and what to check; run the line again once
 that is fixed, and it continues. On an installation already at the newest
