@@ -221,7 +221,7 @@ const startWithActions = {
       partner_name: "Cafe Rose",
       currency: "EUR",
       owed_now: "61.50",
-      due_on: "2026-12-20",
+      due_on: addDays(new Date(), 30).toISOString().slice(0, 10),
     },
   ],
 };
