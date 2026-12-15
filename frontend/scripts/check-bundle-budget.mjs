@@ -1222,6 +1222,17 @@ const dist = join(root, "dist");
  * under theirs (app first paint 385.1 of 390, login 310.9 of 315, start 518.8
  * of 530, receive 479.9 of 480, issue 481.1 of 485, history 488.7 of 500,
  * products 507.7 of 510, initial 200.1 of 245).
+ *
+ * Re-measured 2026-12-15 on the merge with creating a place from a destination
+ * picker. The receive screen measures 481.3 KiB gz against its 480: the line
+ * stands at 479.9 and the branch, on its own base, at 479.2. What grew is the
+ * new-place sheet, which the location picker now opens and which therefore
+ * ships in the module SDK chunk the screen loads (25.1 to 26.3 KiB gz), and
+ * the sheet is a door the receiving reader uses on that screen. The receive
+ * phone budget moves a step of five, to 485, beside a fresh measurement; the
+ * others stand under theirs (app first paint 385.2 of 390, login 311.0 of
+ * 315, launcher 405.1 of 410, start 520.4 of 530, issue 482.6 of 485, history
+ * 490.2 of 500, products 509.0 of 510, initial 200.1 of 245).
  */
 const BUDGETS = {
   initial: 245,
