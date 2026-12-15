@@ -1211,6 +1211,17 @@ const dist = join(root, "dist");
  * 305.9 of 310, login 310.9 of 315, launcher 404.9 of 405, start 518.3 of 530,
  * receive 479.8 of 480, issue 481.0 of 485, history 488.6 of 500, products
  * 507.6 of 510).
+ *
+ * Re-measured 2026-12-15 on the merge with the start screen listing a person's
+ * own unfinished warehouse drafts. The line stands at launcher 404.9 KiB gz
+ * against its 405; with that branch it reaches 405.0, just over. The branch
+ * adds the draft rows' copy in six languages to the warehouse catalog every
+ * signed-in start loads, and the App chunk is 52.6 KiB gz over initial. The
+ * launcher phone budget moves a step of five, to 410, beside a fresh
+ * measurement (launcher 6020 ms, 491.2 KiB on the wire); the others stand
+ * under theirs (app first paint 385.1 of 390, login 310.9 of 315, start 518.8
+ * of 530, receive 479.9 of 480, issue 481.1 of 485, history 488.7 of 500,
+ * products 507.7 of 510, initial 200.1 of 245).
  */
 const BUDGETS = {
   initial: 245,
