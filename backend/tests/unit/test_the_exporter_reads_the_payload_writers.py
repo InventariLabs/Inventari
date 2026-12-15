@@ -498,6 +498,58 @@ def test_an_act_named_beside_the_changed_fields_is_read(
     assert 'approval' in payload['keys']
 
 
+def test_a_journal_helper_that_forwards_kwargs_contributes_its_call_sites(
+    collect_keys, tmp_path: Path
+) -> None:
+    """A module's journal helper takes its snapshot keys as keyword arguments.
+
+    `journal(..., scope='base')` writes `scope` into the entry and
+    `journal_order(..., origin='typed')` writes `origin`; the helper's own
+    ``**snapshot`` names neither, so reading only dict literals left them out
+    of the catalogue requirement. The walk follows the helper chain from
+    ``log_action_async`` and reads every keyword its callers hand it. A name
+    hung beside its id is the id's label, not a field of the record.
+    """
+    root = _write_app(
+        tmp_path,
+        {
+            'modules/shop/_journal.py': (
+                'async def log(db, **snapshot):\n'
+                '    await core_api.audit_log.log_action_async(\n'
+                '        db, snapshot={key: value for key, value in snapshot.items()}\n'
+                '    )\n'
+                '\n'
+                '\n'
+                'async def log_order(db, **extra):\n'
+                '    await log(db, act="create", number="1", **extra)\n'
+            ),
+            'modules/shop/router.py': (
+                'from ._journal import log, log_order\n'
+                '\n'
+                '\n'
+                'async def route():\n'
+                '    await log(\n'
+                '        db, scope="base", price=1,\n'
+                '        product_template_id=product_id,\n'
+                '        product_template_name=name,\n'
+                '    )\n'
+                '    await log_order(\n'
+                '        db, origin="typed",\n'
+                '        partner_id=partner_id, partner_name=partner,\n'
+                '    )\n'
+            ),
+        },
+    )
+
+    payload = collect_keys(root)
+
+    assert {'scope', 'price', 'product_template_id', 'act', 'number', 'origin'} <= set(
+        payload['keys']
+    )
+    assert 'product_template_name' not in payload['keys']
+    assert 'partner_name' not in payload['keys']
+
+
 def test_the_values_a_journalling_writer_can_show_come_from_every_typing_style(
     collect_keys, tmp_path: Path
 ) -> None:

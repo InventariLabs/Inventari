@@ -2189,6 +2189,37 @@ describe("AuditLogPage — the breaker's rows name their actor", () => {
   });
 });
 
+describe("AuditLogPage — a sales order act reads in words", () => {
+  const closing = {
+    id: "s-close",
+    organization_id: "org-1",
+    user_id: "u1",
+    user_email: "admin@example.com",
+    action: "UPDATE",
+    target_type: "sales_order",
+    target_id: "25d82a2b-0000-4000-8000-000000000001",
+    snapshot: {
+      act: "close",
+      number: "ZK/2026/001",
+      status: "CLOSED",
+    },
+    reason: null,
+    meta_data: null,
+    created_at: "2025-12-07T17:20:00Z",
+  };
+
+  it("calls the act closed and keeps the raw code out of the details", async () => {
+    await withLanguage("pl", async () => {
+      stubAudit(closing);
+      renderPage();
+
+      expect(await screen.findAllByText("Zamknięto")).not.toHaveLength(0);
+      expect(screen.queryByText(/act:/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/^close$/)).not.toBeInTheDocument();
+    });
+  });
+});
+
 describe("AuditLogPage — a rental booking reads in words", () => {
   const extension = {
     id: "r-extend",

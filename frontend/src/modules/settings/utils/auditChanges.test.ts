@@ -2136,3 +2136,106 @@ describe("a quantity and a typed price in the journal", () => {
     ]);
   });
 });
+
+describe("the sales journal reads in the reader's words", () => {
+  const screenT = namespacedT({ common: plCommon });
+  const salesKeys = [
+    "act",
+    "confirmed",
+    "customer_reference",
+    "delivery_address",
+    "discount_percent",
+    "dispatch_location_id",
+    "exchange_rate",
+    "external_invoice_number",
+    "min_shelf_life_percent",
+    "origin",
+    "payment_terms_days",
+    "price_list_id",
+    "promised_date",
+    "rule_percent",
+    "row_id",
+    "standing_as_offer",
+    "standing_order",
+    "urgent",
+    "valid_until",
+  ];
+
+  it.each([
+    ["en", enCommon],
+    ["pl", plCommon],
+    ["de", deCommon],
+    ["fr", frCommon],
+    ["es", esCommon],
+    ["pt", ptCommon],
+  ])("names every sales field in %s", (_language, catalog) => {
+    for (const key of salesKeys) {
+      expect(
+        auditFieldLabel(key, catalogueT(catalog)),
+        `${_language}: ${key}`,
+      ).not.toBe(key);
+    }
+  });
+
+  it("hides the act the Action column words", () => {
+    const changes = auditChanges(
+      { number: "ZK/2026/001", act: "close", status: "CLOSED" },
+      "UPDATE",
+      undefined,
+      screenT,
+    );
+
+    expect(changes.map((change) => change.path)).toEqual(["status"]);
+    expect(JSON.stringify(changes)).not.toContain("close");
+  });
+
+  it("words the scope of a price and how an order came in", () => {
+    const changes = auditChanges(
+      { scope: "base", origin: "imported" },
+      "CREATE",
+      undefined,
+      screenT,
+    );
+
+    expect(changes).toEqual([
+      { path: "scope", from: null, to: "Ceny bazowe" },
+      { path: "origin", from: null, to: "Zaimportowane" },
+    ]);
+  });
+
+  it("reads a comma-joined list of fields through the catalogue", () => {
+    const changes = auditChanges(
+      {
+        name: "Café Aroma",
+        fields: "delivery_address,payment_terms_days",
+      },
+      "UPDATE",
+      undefined,
+      catalogueT(plCommon),
+    );
+
+    expect(changes).toEqual([
+      {
+        path: "fields",
+        from: null,
+        to: "Adres dostawy, Dni na zapłatę",
+      },
+    ]);
+  });
+
+  it("names the price list on both sides of a terms change", () => {
+    const changes = auditChanges(
+      {
+        before: { price_list_id: "a", price_list_name: "Cafés" },
+        after: { price_list_id: "b", price_list_name: "Bulk" },
+      },
+      "UPDATE",
+      undefined,
+      screenT,
+    );
+
+    expect(changes).toEqual([
+      { path: "price_list_id", from: "Cafés", to: "Bulk" },
+    ]);
+  });
+});
