@@ -95,6 +95,35 @@ const WORKFLOW_ACTIONS: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * The acts a sales order or price list writes in a snapshot's `act` beside an
+ * UPDATE row.
+ *
+ * The Action column words them, the way a rental booking's `action` reads
+ * there. Written out in the Detail column too, the reader met the code
+ * (`act: close`) instead of the word the screen uses.
+ */
+const SALES_ACTS: ReadonlySet<string> = new Set([
+  "create",
+  "edit",
+  "confirm",
+  "reserve",
+  "return",
+  "add_line",
+  "edit_line",
+  "remove_line",
+  "payment",
+  "send",
+  "cancel",
+  "close",
+  "refuse",
+  "promise",
+  "invoice_outcome",
+  "invoice_reopen",
+  "add_row",
+  "remove_row",
+]);
+
+/**
  * How a snapshot names its own record, or null when it does not.
  *
  * The identity is already in the record: reading it costs no query, which is
@@ -1064,6 +1093,29 @@ function purposeWord(
 }
 
 /**
+ * The fields a writer says moved, in the reader's words.
+ *
+ * The item update writes the names as a list, the sales order and terms
+ * writers as one comma-joined string; both are field names, so both read
+ * through the same catalogue. A name no catalogue knows stays raw, exactly
+ * as that field's own line would.
+ */
+function fieldsListText(value: unknown, t: TranslateFn): string | null {
+  const fields = Array.isArray(value)
+    ? value
+    : typeof value === "string"
+      ? value.split(",").map((field) => field.trim())
+      : null;
+  if (!fields) return null;
+  return (
+    fields
+      .filter((field) => String(field).trim() !== "")
+      .map((field) => auditFieldLabel(String(field), t))
+      .join(", ") || "—"
+  );
+}
+
+/**
  * The snapshot's own fields, minus its identity and minus the two sides.
  *
  * What an entry came with, read the same way whether it is all an entry has
@@ -1089,6 +1141,13 @@ function flatFields(
           key === "action" &&
           typeof value === "string" &&
           WORKFLOW_ACTIONS.has(value)
+        ) &&
+        // The same rule for the act a sales order or price list writes as
+        // `act`: the Action column names it from the same table.
+        !(
+          key === "act" &&
+          typeof value === "string" &&
+          SALES_ACTS.has(value)
         ) &&
         key !== OWNER_MODULE_KEY &&
         !MEASURE_KEYS.has(key) &&
@@ -1121,10 +1180,10 @@ function flatFields(
         (key === FIELD_DEFINITIONS_KEY
           ? fieldDefinitionNames(value, t)
           : undefined) ??
-        (key === FIELDS_KEY && Array.isArray(value) && t
-          ? value
-              .map((field) => auditFieldLabel(String(field), t))
-              .join(", ") || "—"
+        (key === FIELDS_KEY &&
+        t &&
+        (Array.isArray(value) || typeof value === "string")
+          ? (fieldsListText(value, t) ?? "—")
           : (sessionStatusWord(key, value, t) ??
             leafText(key, value, resolveId, t))),
     }));

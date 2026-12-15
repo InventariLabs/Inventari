@@ -2189,6 +2189,72 @@ describe("AuditLogPage — the breaker's rows name their actor", () => {
   });
 });
 
+describe("AuditLogPage — a sales order act reads in words", () => {
+  const closing = {
+    id: "s-close",
+    organization_id: "org-1",
+    user_id: "u1",
+    user_email: "admin@example.com",
+    action: "UPDATE",
+    target_type: "sales_order",
+    target_id: "25d82a2b-0000-4000-8000-000000000001",
+    snapshot: {
+      act: "close",
+      number: "ZK/2026/001",
+      status: "CLOSED",
+    },
+    reason: null,
+    meta_data: null,
+    created_at: "2025-12-07T17:20:00Z",
+  };
+
+  it("calls the act closed and keeps the raw code out of the details", async () => {
+    await withLanguage("pl", async () => {
+      stubAudit(closing);
+      renderPage();
+
+      expect(await screen.findAllByText("Zamknięto")).not.toHaveLength(0);
+      expect(screen.queryByText(/act:/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/^close$/)).not.toBeInTheDocument();
+    });
+  });
+
+  const typed = {
+    id: "s-typed",
+    organization_id: "org-1",
+    user_id: "u1",
+    user_email: "admin@example.com",
+    action: "CREATE",
+    target_type: "sales_order",
+    target_id: "25d82a2b-0000-4000-8000-000000000002",
+    snapshot: {
+      act: "create",
+      number: "ZK/2026/002",
+      origin: "typed",
+      status: "OFFER",
+    },
+    reason: null,
+    meta_data: null,
+    created_at: "2025-12-07T17:20:00Z",
+  };
+
+  it("words the origin of an order typed by hand", async () => {
+    await withLanguage("pl", async () => {
+      stubAudit(typed);
+      renderPage();
+
+      expect(
+        await screen.findAllByText(
+          (_, element) =>
+            element?.tagName === "DIV" &&
+            element.textContent === "Źródło: Wpisane ręcznie",
+        ),
+      ).not.toHaveLength(0);
+      expect(screen.queryByText(/typed/)).not.toBeInTheDocument();
+    });
+  });
+});
+
 describe("AuditLogPage — a rental booking reads in words", () => {
   const extension = {
     id: "r-extend",

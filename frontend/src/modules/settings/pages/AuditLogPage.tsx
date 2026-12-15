@@ -101,6 +101,32 @@ const RENTAL_ACTION_LABELS: Record<string, string> = {
   CANCEL: "settings.audit.rentalActions.CANCEL",
 };
 
+/**
+ * What a sales order or price list row's `act` says happened, in the words
+ * its own screen uses. The row's audit action is CREATE or UPDATE; the act
+ * is the verb the person performed — "Close", "Payment", "Add price".
+ */
+const SALES_ACTION_LABELS: Record<string, string> = {
+  create: "settings.audit.salesActions.create",
+  edit: "settings.audit.salesActions.edit",
+  confirm: "settings.audit.salesActions.confirm",
+  reserve: "settings.audit.salesActions.reserve",
+  return: "settings.audit.salesActions.return",
+  add_line: "settings.audit.salesActions.add_line",
+  edit_line: "settings.audit.salesActions.edit_line",
+  remove_line: "settings.audit.salesActions.remove_line",
+  payment: "settings.audit.salesActions.payment",
+  send: "settings.audit.salesActions.send",
+  cancel: "settings.audit.salesActions.cancel",
+  close: "settings.audit.salesActions.close",
+  refuse: "settings.audit.salesActions.refuse",
+  promise: "settings.audit.salesActions.promise",
+  invoice_outcome: "settings.audit.salesActions.invoice_outcome",
+  invoice_reopen: "settings.audit.salesActions.invoice_reopen",
+  add_row: "settings.audit.salesActions.add_row",
+  remove_row: "settings.audit.salesActions.remove_row",
+};
+
 type ActionVariant = NonNullable<BadgeProps["variant"]>;
 
 const ACTION_VARIANT: Record<string, ActionVariant> = {
@@ -126,6 +152,10 @@ function actionLabel(
     if (typeof verb === "string" && RENTAL_ACTION_LABELS[verb]) {
       return t(RENTAL_ACTION_LABELS[verb]);
     }
+  }
+  const act = row?.snapshot?.act;
+  if (typeof act === "string" && SALES_ACTION_LABELS[act]) {
+    return t(SALES_ACTION_LABELS[act]);
   }
   const own = row && TARGET_ACTION_LABELS[row.target_type]?.[action];
   if (own) return own(t);

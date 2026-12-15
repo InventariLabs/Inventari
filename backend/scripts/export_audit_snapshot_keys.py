@@ -226,17 +226,131 @@ def _imports_of(tree: ast.AST, package: str) -> dict[str, str]:
     return imports
 
 
-def _read_call(node: ast.Call, keys: set[str]) -> bool:
+def _named_parameters(
+    func: ast.FunctionDef | ast.AsyncFunctionDef,
+) -> tuple[set[str], str | None]:
+    """The named parameters and the ``**kwargs`` name of a function."""
+    args = func.args
+    named = {arg.arg for arg in (*args.posonlyargs, *args.args, *args.kwonlyargs)}
+    return named, (args.kwarg.arg if args.kwarg is not None else None)
+
+
+def _call_qualified(call: ast.Call, module: str, imports: dict[str, str]) -> str:
+    """The qualified name of a plain-function call, through the file's imports."""
+    func = call.func
+    if isinstance(func, ast.Name):
+        return imports.get(func.id, f'{module}.{func.id}')
+    return ''
+
+
+def _forwards_kwargs(
+    func: ast.FunctionDef | ast.AsyncFunctionDef,
+    module: str,
+    imports: dict[str, str],
+    wrappers: dict[str, tuple[set[str], str]],
+    kwarg_name: str,
+) -> bool:
+    """Whether this function writes its own ``**kwargs`` into the journal.
+
+    Two shapes in the tree do that: a helper that hands the keyword mapping
+    straight to ``log_action_async(snapshot={...})`` (``_journal.journal``)
+    and a helper that forwards ``**extra`` to another such helper
+    (``_journal.journal_order``). Either one makes every keyword the caller
+    passes a snapshot key, which no literal at the wrapper's own call site
+    shows.
+    """
+    for node in ast.walk(func):
+        if isinstance(node, ast.Call):
+            if _call_name(node) in ('log_action_async', 'log_action'):
+                return True
+            callee = _call_qualified(node, module, imports)
+            if callee in wrappers and any(
+                keyword.arg is None
+                and any(
+                    isinstance(part, ast.Name) and part.id == kwarg_name
+                    for part in ast.walk(keyword.value)
+                )
+                for keyword in node.keywords
+            ):
+                return True
+        if (
+            isinstance(node, ast.keyword)
+            and node.arg == 'snapshot'
+            and any(
+                isinstance(part, ast.Name) and part.id == kwarg_name
+                for part in ast.walk(node.value)
+            )
+        ):
+            return True
+    return False
+
+
+def journal_wrappers(
+    parsed: list[tuple[str, str, ast.AST, dict[str, str]]],
+) -> dict[str, tuple[set[str], str]]:
+    """The helpers that pass their own ``**kwargs`` into the audit journal.
+
+    Keys reach the writer as keyword arguments at call sites such as
+    ``journal(..., scope='base')`` or ``journal_order(..., payload`` —
+    the wrapper signature never names them. Resolving the wrappers first
+    (direct writers, then forwarders) lets the walk read those call sites.
+    """
+    wrappers: dict[str, tuple[set[str], str]] = {}
+    functions = []
+    for module, _package, tree, imports in parsed:
+        for node in ast.walk(tree):
+            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            named, kwarg = _named_parameters(node)
+            if kwarg is not None:
+                functions.append(
+                    (f'{module}.{node.name}', node, named, kwarg, module, imports)
+                )
+
+    for qualified, node, named, kwarg, module, imports in functions:
+        if _forwards_kwargs(node, module, imports, wrappers, kwarg):
+            wrappers[qualified] = (named, kwarg)
+
+    changed = True
+    while changed:
+        changed = False
+        for qualified, node, named, kwarg, module, imports in functions:
+            if qualified in wrappers:
+                continue
+            if _forwards_kwargs(node, module, imports, wrappers, kwarg):
+                wrappers[qualified] = (named, kwarg)
+                changed = True
+    return wrappers
+
+
+def _read_call(
+    node: ast.Call,
+    keys: set[str],
+    module: str = '',
+    imports: dict[str, str] | None = None,
+    wrappers: dict[str, tuple[set[str], str]] | None = None,
+) -> bool:
     """One call site's contribution to the artefact.
 
     Snapshot keywords are harvested into `keys`; a funnel call answers
     whether it cuts its `keys=` from something no literal names (the
-    state that makes the declaring file uncovered).
+    state that makes the declaring file uncovered). A call to a journal
+    wrapper contributes the keyword names its caller hands the wrapper.
     """
     dynamic_funnel_keys = False
     for keyword in node.keywords:
         if keyword.arg in SNAPSHOT_KEYWORDS:
             keys.update(nested_dict_keys(keyword.value))
+    if wrappers and module and imports is not None:
+        wrapper = wrappers.get(_call_qualified(node, module, imports))
+        if wrapper is not None:
+            named, _kwarg = wrapper
+            handed = [
+                keyword.arg
+                for keyword in node.keywords
+                if keyword.arg is not None and keyword.arg not in named
+            ]
+            keys.update(_without_reference_labels(handed))
     if _call_name(node) == CONFIG_FUNNEL:
         funnel_keys = _literal_keys_argument(node)
         if funnel_keys is None:
@@ -247,7 +361,10 @@ def _read_call(node: ast.Call, keys: set[str]) -> bool:
 
 
 def collect(
-    tree: ast.AST, module: str, package: str
+    tree: ast.AST,
+    module: str,
+    package: str,
+    wrappers: dict[str, tuple[set[str], str]] | None = None,
 ) -> tuple[set[str], list[tuple[str, str]], bool, dict[str, str]]:
     """The literal keys of one file, its payload declarations, its funnel,
     its imports.
@@ -260,9 +377,14 @@ def collect(
     declarations: list[tuple[str, str]] = []
     dynamic_funnel_keys = False
 
+    # A name the file defines itself resolves to its own module.
+    imports = _imports_of(tree, package)
+
     for node in ast.walk(tree):
         if isinstance(node, ast.Call):
-            dynamic_funnel_keys = _read_call(node, keys) or dynamic_funnel_keys
+            dynamic_funnel_keys = (
+                _read_call(node, keys, module, imports, wrappers) or dynamic_funnel_keys
+            )
         elif isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
             if any(part in node.name for part in BUILDER_NAME_PARTS):
                 keys.update(returned_dict_keys(node))
@@ -276,9 +398,6 @@ def collect(
                     pair = constant_strings(node.value)
                     if len(pair) == 2:
                         declarations.append((pair[0], pair[1]))
-
-    # A name the file defines itself resolves to its own module.
-    imports = _imports_of(tree, package)
 
     def qualified(local: str) -> str:
         return imports.get(local, f'{module}.{local}')
@@ -899,6 +1018,7 @@ def collect_keys(root: Path) -> CollectedKeys:
     transitions: list[Transitions] = []
     aliases: dict[str, str] = {}
     files = 0
+    parsed: list[tuple[str, str, ast.AST, dict[str, str]]] = []
     for path in sorted(root.rglob('*.py')):
         if 'tests' in path.parts or '__pycache__' in path.parts:
             continue
@@ -920,8 +1040,13 @@ def collect_keys(root: Path) -> CollectedKeys:
             module = '.'.join(['app'] + parts)
             package = module.rpartition('.')[0] or module
         tree = ast.parse(path.read_text(encoding='utf-8'))
-        tree_keys, file_declarations, dynamic_funnel_keys, file_imports = collect(
-            tree, module, package
+        file_imports = _imports_of(tree, package)
+        parsed.append((module, package, tree, file_imports))
+
+    wrappers = journal_wrappers(parsed)
+    for module, package, tree, file_imports in parsed:
+        tree_keys, file_declarations, dynamic_funnel_keys, _ = collect(
+            tree, module, package, wrappers
         )
         keys.update(tree_keys)
         target_types.update(audit_target_types(tree))

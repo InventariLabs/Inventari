@@ -1082,6 +1082,11 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- The audit log's Sales entries read in your language: an order's act is a
+  word in the Action column, a customer's terms show the old and the new
+  value, a price row names its product and minimum quantity, and a dispatch
+  location is named rather than printed as an identifier. The list of fields
+  an order or line edit changed is translated as well.
 - The attestation endpoints moved from `/public/attestation/...` to
   `/public/equipment/attestation/...`. Links already sent by e-mail keep
   opening, because the page stays at `/public/attestation/<token>`; a script
