@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw";
 import userEvent from "@testing-library/user-event";
 
 import { signInWith, signOut } from "@/test/auth";
+import { withLanguage } from "@/test/mocks/i18n";
 import { withModules } from "@/test/moduleList";
 import { onePage } from "@/test/mocks/page";
 import { server } from "@/test/mocks/server";
@@ -175,6 +176,26 @@ describe("the order lines editor", () => {
     // euro order: the picker asked for euros and the line takes a typed price.
     expect(asked).toBe("EUR");
     expect(await screen.findByLabelText("Net price")).toBeInTheDocument();
+  });
+
+  it("names the product's price in the reader's money format", async () => {
+    server.use(
+      http.get("/api/v1/sales/products/search", () =>
+        HttpResponse.json(onePage([{ ...HIT, price: "8.500000" }])),
+      ),
+    );
+    withModules("sales");
+    await withLanguage("pl", async () => {
+      const user = userEvent.setup();
+      render(<Harness currency="USD" />);
+
+      await user.click(screen.getByRole("combobox", { name: "Produkt" }));
+      await user.type(
+        screen.getByRole("textbox", { name: "Nazwa, SKU lub kod kreskowy" }),
+        "raspberry",
+      );
+      expect(await screen.findByText(/SYR-1 · 8,50\s*USD/)).toBeInTheDocument();
+    });
   });
 });
 

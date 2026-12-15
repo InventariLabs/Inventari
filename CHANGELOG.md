@@ -59,6 +59,9 @@ says what the release does rather than what changed since them.
   cost": the month shows a dash where there is no costed sale left to take a
   percentage of, and a customer who bought only a service says "service",
   while goods whose cost is genuinely unknown keep the "no cost" badge.
+- Sales prices in the Prices fields and the new-order product picker read in
+  the reader's money format with two decimals, so 11.500000 shows as 11,50 USD
+  in Polish instead of six dotted decimals.
 - Sales promises what is short. A line can take part now and the rest from a
   dated production run or an open purchase order, or plan a run for it on the
   spot; when the run or the delivery comes in, the WZ for the promised

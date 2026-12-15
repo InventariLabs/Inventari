@@ -11,6 +11,7 @@ import {
   priceInCurrency,
   type LineDraft,
 } from "../lib/lines";
+import { useMoney } from "../lib/money";
 import { LineSupply } from "./LineSupply";
 
 const productFieldId = (key: number) => `sales-line-product-${key}`;
@@ -250,6 +251,7 @@ function ProductField({
   onAfterSelect: () => void;
 }) {
   const { t } = useTranslation("sales");
+  const money = useMoney();
   const [query, setQuery] = useState("");
   const hits = useProductSearch(query, partnerId || undefined, currency);
   const known = useRef(new Map<string, NonNullable<LineDraft["product"]>>());
@@ -266,7 +268,7 @@ function ProductField({
   const options = (hits.data?.items ?? []).map((hit) => ({
     id: hit.id,
     name: hit.name,
-    path: [hit.sku, hit.price ? `${hit.price}` : null]
+    path: [hit.sku, hit.price ? money(hit.price, currency) : null]
       .filter(Boolean)
       .join(" · "),
   }));
