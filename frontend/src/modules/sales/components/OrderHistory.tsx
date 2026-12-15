@@ -1,9 +1,13 @@
 import { useTranslation } from "react-i18next";
 
-import { Card, formatDateInZone, formatDateTime } from "@/module-sdk";
+import {
+  Card,
+  formatDateInZone,
+  formatDateTime,
+  formatQuantityLocalized,
+} from "@/module-sdk";
 
 import type { OrderHistoryEntry, Order } from "../api/sales";
-import { formatQty } from "../lib/money";
 import { OriginLabel } from "./OrderStateBadge";
 
 /** What happened to an order a customer sent, oldest first. */
@@ -12,7 +16,10 @@ export function OrderHistory({ order }: { order: Order }) {
   const { asked } = order;
   if (!asked) return null;
   const lines = asked.lines
-    .map((line) => `${formatQty(line.quantity)} × ${line.name}`)
+    .map(
+      (line) =>
+        `${formatQuantityLocalized(t, line.quantity, line.unit)} × ${line.name}`,
+    )
     .join(", ");
   const told = (entry: OrderHistoryEntry) => {
     if (entry.kind === "receipt_mailed") {

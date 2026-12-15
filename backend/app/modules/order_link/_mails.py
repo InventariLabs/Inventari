@@ -11,13 +11,19 @@ import re
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
+from typing import cast
 from uuid import UUID
 
 from babel.numbers import format_currency, format_decimal
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import PartnerDTO
-from app.core.module_sdk import after_commit, format_date_for
+from app.core.module_sdk import (
+    Language,
+    after_commit,
+    format_date_for,
+    get_unit_label,
+)
 from app.core.public_api import core_api
 
 _ADDRESS = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
@@ -244,6 +250,7 @@ class OrderedLine:
     name: str
     quantity: Decimal
     gross: Decimal
+    unit: str | None = None
 
 
 @dataclass(frozen=True)
@@ -269,9 +276,18 @@ def _lines_html(order: OrderedSummary, lang: str, text: dict[str, str]) -> str:
             return format_currency(amount, order.currency, locale=locale)
         return format_decimal(amount, format='#,##0.00', locale=locale)
 
+    def amount(line: OrderedLine) -> str:
+        value = format_decimal(
+            line.quantity.normalize(), locale=locale, decimal_quantization=False
+        )
+        if not line.unit:
+            return value
+        label = get_unit_label(line.unit, cast(Language, lang[:2]))
+        return f'{value} {html.escape(label)}'
+
     rows = ''.join(
-        f'<li>{format_decimal(line.quantity.normalize(), locale=locale, decimal_quantization=False)}'
-        f' × {html.escape(line.name)}: {html.escape(money(line.gross))}</li>'
+        f'<li>{amount(line)} × {html.escape(line.name)}: '
+        f'{html.escape(money(line.gross))}</li>'
         for line in order.lines
     )
     after = [f'{text["total"]}: {money(order.total_gross)}']

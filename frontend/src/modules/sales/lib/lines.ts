@@ -1,3 +1,5 @@
+import { decimalForInput } from "@/module-sdk";
+
 import type {
   LineInput,
   OrderDraftLine,
@@ -127,10 +129,10 @@ export function draftsFrom(lines: LineInput[]): LineDraft[] {
           price_source: null,
         }
       : null,
-    quantity: String(Number(line.quantity ?? 1)),
+    quantity: decimalForInput(line.quantity ?? 1),
     discount:
       line.discount_percent && Number(line.discount_percent) > 0
-        ? String(Number(line.discount_percent))
+        ? decimalForInput(line.discount_percent)
         : "",
     // The old order's price is not today's; the server prices the line again.
     pricePending: Boolean(line.product_template_id),
@@ -155,6 +157,6 @@ export function draftsFromMessage(lines: OrderDraftLine[]): LineDraft[] {
           price_source: line.price_source ?? null,
         }
       : null,
-    quantity: line.quantity === null ? "" : String(Number(line.quantity)),
+    quantity: line.quantity === null ? "" : decimalForInput(line.quantity),
   }));
 }

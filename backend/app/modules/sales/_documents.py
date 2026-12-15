@@ -10,17 +10,20 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
-from typing import Any, TypedDict
+from typing import Any, TypedDict, cast
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db_utils import after_commit
 from app.core.module_sdk import (
+    Language,
     ServiceRejectionError,
     acting_for,
     format_date_for,
     get_logger,
+    get_unit_label,
+    stated_quantity,
 )
 from app.core.pdf_base_service import PdfServiceBase
 from app.core.print_identity import build_issuer_context
@@ -263,8 +266,8 @@ class _Change:
     after: str
 
 
-def _quantity(value: Decimal) -> str:
-    return f'{value.normalize():f}'
+def _quantity(value: Decimal, lang: str) -> str:
+    return stated_quantity(value, cast(Language, lang[:2]))
 
 
 def confirmation_changes(
@@ -293,17 +296,20 @@ def confirmation_changes(
         line = lines.pop(sent.line_id, None)
         now = line.quantity if line else Decimal('0')
         if now != sent.quantity:
-            unit = f' {sent.unit}' if sent.unit else ''
+            label = (
+                get_unit_label(sent.unit, cast(Language, lang[:2])) if sent.unit else ''
+            )
+            unit = f' {label}' if label else ''
             changes.append(
                 _Change(
                     sent.name,
-                    f'{_quantity(sent.quantity)}{unit}',
-                    f'{_quantity(now)}{unit}',
+                    f'{_quantity(sent.quantity, lang)}{unit}',
+                    f'{_quantity(now, lang)}{unit}',
                 )
             )
     # Goods the seller added; an added fee or delivery is in the totals.
     changes += [
-        _Change(line.name, '0', _quantity(line.quantity))
+        _Change(line.name, '0', _quantity(line.quantity, lang))
         for line in lines.values()
         if line.is_stock
     ]
@@ -356,7 +362,7 @@ async def order_pdf(
             {
                 'number': line.line_number,
                 'name': line.name,
-                'quantity': f'{line.quantity.normalize():f}',
+                'quantity': _quantity(line.quantity, lang),
                 'unit_price': line.unit_price if line.unit_price is not None else '—',
                 'discount': line.discount_percent if line.discount_percent else '',
                 'tax': line.tax_rate if line.tax_rate is not None else '',

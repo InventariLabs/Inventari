@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import {
   DateInput,
+  decimalForInput,
   FormSheetFooter,
   formatDateInZone,
   Input,
@@ -272,17 +273,17 @@ export function LineSheet({
   // Goods that went out and came back still went out at this price.
   const shipped =
     Number(line.quantity_shipped) + Number(line.quantity_returned) > 0;
+  const initialQuantity = decimalForInput(line.quantity);
+  const initialDiscount = decimalForInput(line.discount_percent);
   const storedPrice =
-    line.list_price === null ? "" : String(Number(line.list_price));
-  const [quantity, setQuantity] = useState(String(Number(line.quantity)));
-  const [discount, setDiscount] = useState(
-    String(Number(line.discount_percent)),
-  );
+    line.list_price === null ? "" : decimalForInput(line.list_price);
+  const [quantity, setQuantity] = useState(initialQuantity);
+  const [discount, setDiscount] = useState(initialDiscount);
   const [price, setPrice] = useState(storedPrice);
   const [note, setNote] = useState(line.note ?? "");
   useFormGuard(
-    quantity !== String(Number(line.quantity)) ||
-      discount !== String(Number(line.discount_percent)) ||
+    quantity !== initialQuantity ||
+      discount !== initialDiscount ||
       price !== storedPrice ||
       note !== (line.note ?? ""),
     t("guardName"),

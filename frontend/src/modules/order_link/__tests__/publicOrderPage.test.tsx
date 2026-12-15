@@ -301,6 +301,40 @@ describe("the customer's order page", () => {
     await act(() => i18n.changeLanguage("en"));
   });
 
+  it("fills the last order's quantities with the reader's decimal mark", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            last_order: {
+              number: "ZK/0",
+              lines: [
+                {
+                  product_id: "p-1",
+                  name: "Jam",
+                  quantity: "2.500",
+                },
+              ],
+            },
+          }),
+        ),
+      ),
+    );
+    await act(() => i18n.changeLanguage("pl"));
+    const view = open();
+    const user = userEvent.setup();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Jak ostatnio" }),
+    );
+
+    expect(
+      await screen.findByRole("textbox", { name: "Ilość: Jam" }),
+    ).toHaveValue("2,5");
+    view.unmount();
+    await act(() => i18n.changeLanguage("en"));
+  });
+
   it("says nothing was changed about an order that was never confirmed", async () => {
     server.use(
       http.get(`${ROOT}/page`, () =>

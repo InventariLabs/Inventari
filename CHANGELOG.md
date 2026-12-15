@@ -24,9 +24,15 @@ says what the release does rather than what changed since them.
   off on the partner's page, and the module lists all of them. It works only
   on a server a customer can reach from the internet; DEPLOYMENT.md says what
   it exposes.
+- Order link writes quantities with the translated unit and the reader's
+  decimal separator in the customer's mails and on their page, including the
+  field filled by "Same as last time".
 
 ### Fixed
 
+- Sales: the confirmation mail and PDF write changed quantities with the
+  reader's unit word and decimal separator, and the seller's order screens
+  and refusal dialog write quantities in the reader's decimal format.
 - Sales: the Prices screen names the price list a price came from in the
   source column, in both a list's view and a customer's view, instead of
   showing "price list:" with nothing after it.
@@ -1112,6 +1118,9 @@ says what the release does rather than what changed since them.
   sends the call again with the chosen `expiry_date` and the other as
   `rejected_expiry_date`. Modules restate a lot's date with
   `core_api.stock.set_lot_expiry_async`.
+- For module authors, `app.core.module_sdk` exports `Language`,
+  `get_unit_label` and `stated_quantity`, so a module can write quantities and
+  unit labels in the reader's language.
 
 ### Changed
 

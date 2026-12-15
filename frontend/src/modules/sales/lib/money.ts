@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 
-import { useOrganizationCurrency } from "@/module-sdk";
+import { formatQuantityLocale, useOrganizationCurrency } from "@/module-sdk";
 
 /** A string amount from the API, shown with its currency in the reader's locale. */
 function formatMoney(
@@ -38,9 +38,10 @@ export function useMoney() {
     formatMoney(amount, currency ?? organizationCurrency, i18n.language);
 }
 
-/** A quantity string without trailing zeros: "30.000" reads "30". */
+/** A quantity string without trailing zeros, in the reader's decimal mark. */
 export function formatQty(value: string | null | undefined): string {
   if (value === null || value === undefined) return "—";
   const number = Number(value);
-  return Number.isFinite(number) ? String(number) : value;
+  if (!Number.isFinite(number)) return value;
+  return formatQuantityLocale(value) || String(number);
 }
