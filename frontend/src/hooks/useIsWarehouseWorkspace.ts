@@ -1,5 +1,5 @@
 import { useActiveProfile } from "@/hooks/useActiveProfile";
-import { useFocusModule } from "@/modules/settings/hooks/useModules";
+import { useFocusModuleOptional } from "@/contexts/ModulesContext";
 
 /**
  * Whether this organization works as an equipment and warehouse business.
@@ -12,7 +12,7 @@ import { useFocusModule } from "@/modules/settings/hooks/useModules";
  */
 export function useIsWarehouseWorkspace(): boolean {
   const profile = useActiveProfile();
-  const { focusModule } = useFocusModule();
+  const focusModule = useFocusModuleOptional();
   return (
     profile?.seed_profile === "equipment_wms" || focusModule === "warehouse"
   );

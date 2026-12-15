@@ -3,13 +3,16 @@ import { addDays, format } from "date-fns";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
-import { ModulesProvider } from "@/contexts/ModulesContext";
+import {
+  ModulesProvider,
+  useFocusModuleOptional,
+} from "@/contexts/ModulesContext";
 import { QueryWrapper } from "@/test/queryWrapper";
 import { server } from "@/test/mocks/server";
 import { useFormMemoryStore } from "@/store/formMemoryStore";
 import { useItemForm } from "./useItemForm";
 import { useQuickAdd } from "./useQuickAdd";
-import { useFocusModule } from "@/modules/settings/hooks/useModules";
+import { useAuthStore } from "@/store/authStore";
 
 const activeProfile = { seed_profile: null as string | null };
 vi.mock("@/hooks/useActiveProfile", () => ({
@@ -22,8 +25,17 @@ vi.mock("sonner", () => ({
   toast: { info: vi.fn(), success: vi.fn(), error: vi.fn(), warning: vi.fn() },
 }));
 
+// The organization's focus comes from the signed-in shell's module context.
+function ShellWrapper({ children }: { children: React.ReactNode }) {
+  return (
+    <QueryWrapper>
+      <ModulesProvider>{children}</ModulesProvider>
+    </QueryWrapper>
+  );
+}
+
 function renderItemForm(props: Parameters<typeof useItemForm>[0]) {
-  return renderHook(() => useItemForm(props), { wrapper: QueryWrapper });
+  return renderHook(() => useItemForm(props), { wrapper: ShellWrapper });
 }
 
 function submitNewProduct(result: { current: ReturnType<typeof useItemForm> }) {
@@ -53,6 +65,7 @@ const quantityField = (result: { current: ReturnType<typeof useItemForm> }) =>
   result.current.fieldDefinitions.find((f) => f.key === "quantity");
 
 beforeEach(() => {
+  useAuthStore.setState({ isAuthenticated: true, isLoading: false });
   activeProfile.seed_profile = null;
   useFormMemoryStore.getState().clear();
 });
@@ -236,14 +249,12 @@ describe("useItemForm — only the quantity rule follows a focused warehouse", (
             weight: "2",
           },
         }),
-        focus: useFocusModule(),
+        focus: useFocusModuleOptional(),
       }),
-      { wrapper: QueryWrapper },
+      { wrapper: ShellWrapper },
     );
 
-    await waitFor(() =>
-      expect(result.current.focus.focusModule).toBe("warehouse"),
-    );
+    await waitFor(() => expect(result.current.focus).toBe("warehouse"));
     const definitions = result.current.form.fieldDefinitions;
     const visible = (key: string) =>
       definitions.find((f) => f.key === key)?.visible;

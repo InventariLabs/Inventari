@@ -34,6 +34,7 @@ vi.mock("@/contexts/ModulesContext", () => ({
   // QuickAddModal reaches this through useItemForm; without it the untagged
   // label case renders against a provider that is not mounted here.
   useEnabledModulesOptional: () => [],
+  useFocusModuleOptional: () => null,
 }));
 
 // Mock API
