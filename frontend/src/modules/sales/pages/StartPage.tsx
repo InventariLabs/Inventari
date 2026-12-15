@@ -225,7 +225,7 @@ function StartBody({
                   to={`/sales/orders/${row.id}`}
                   className="flex flex-wrap items-center gap-3 px-4 py-3 text-inherit no-underline hover:bg-surface-raised"
                 >
-                  <span className="min-w-0 flex-1">
+                  <span className="min-w-0 flex-[1_1_240px]">
                     <span className="block text-sm font-semibold">
                       {row.partner_name ?? "—"}
                     </span>
