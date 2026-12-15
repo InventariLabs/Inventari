@@ -120,6 +120,9 @@ const GENERIC_KEYS = [
   "templates.placeholders.partner.address",
   "history.searchPlaceholder",
   "receive.errors.openPartner",
+  "partnerTaxIdWarning.message",
+  "partnerTaxIdWarning.messageNoName",
+  "partnerTaxIdWarning.openPartner",
 ];
 
 const SUPPLIER_ROLE_KEYS = [

@@ -2511,9 +2511,9 @@
     "lotUnclear": "Kod nie pokazuje, gdzie kończy się numer partii, więc nie został wpisany. Przepisz go z opakowania."
   },
   "partnerTaxIdWarning": {
-    "message": "Kontrahent „{{name}}” nie ma NIP-u. Dokument można nadal potwierdzić i zrealizować; NIP dopisz na kontrahencie, gdy będzie to możliwe.",
-    "messageNoName": "Ten kontrahent nie ma NIP-u. Dokument można nadal potwierdzić i zrealizować; NIP dopisz na kontrahencie, gdy będzie to możliwe.",
-    "openPartner": "Otwórz kontrahenta"
+    "message": "Partner „{{name}}” nie ma NIP-u. Dokument można nadal potwierdzić i zrealizować; NIP dopisz u partnera, gdy będzie to możliwe.",
+    "messageNoName": "Ten partner nie ma NIP-u. Dokument można nadal potwierdzić i zrealizować; NIP dopisz u partnera, gdy będzie to możliwe.",
+    "openPartner": "Otwórz partnera"
   },
   "posted": {
     "pendingTitle": "Wysłano do akceptacji",

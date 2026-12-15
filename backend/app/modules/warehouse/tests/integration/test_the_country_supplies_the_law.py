@@ -40,6 +40,16 @@ def _apply_preset(client: TestClient, headers: dict[str, str], name: str) -> Non
     assert response.status_code == status.HTTP_200_OK, response.text
 
 
+def _require_tax_id(client: TestClient, headers: dict[str, str]) -> None:
+    """The profile refuses a partner without a tax id; the country only warns."""
+    response = client.put(
+        '/api/v1/warehouse/profile',
+        headers=headers,
+        json={'require_partner_tax_id': True},
+    )
+    assert response.status_code == status.HTTP_200_OK, response.text
+
+
 def _create_in(
     client: TestClient,
     headers: dict[str, str],
@@ -343,6 +353,7 @@ class TestTheCountrySuppliesTheTaxIdRequirement:
         assert not doc_partner.tax_id
         _set_country(db_session, doc_org, 'PL')
         _apply_preset(client, doc_auth_headers, 'Full Value')
+        _require_tax_id(client, doc_auth_headers)
         doc = _create_in(
             client, doc_auth_headers, doc_partner, doc_target_location, doc_template
         )
@@ -374,6 +385,7 @@ class TestTheCountrySuppliesTheTaxIdRequirement:
         says customer even though the document direction is a receipt."""
         _set_country(db_session, doc_org, 'PL')
         _apply_preset(client, doc_auth_headers, 'Full Value')
+        _require_tax_id(client, doc_auth_headers)
         customer_id = _create_customer(
             client, doc_auth_headers, 'Jan Kowalski', is_consumer=False
         )
@@ -409,6 +421,7 @@ class TestTheCountrySuppliesTheTaxIdRequirement:
         assert not doc_partner.tax_id
         _set_country(db_session, doc_org, 'PL')
         _apply_preset(client, doc_auth_headers, 'Full Value')
+        _require_tax_id(client, doc_auth_headers)
         doc = _create_out_to(
             client,
             doc_auth_headers,
