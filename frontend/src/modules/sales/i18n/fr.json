@@ -87,7 +87,7 @@
     "promised": "promis pour le {{date}}",
     "standing": "Commandes récurrentes à vérifier",
     "toConfirm": "À confirmer",
-    "toConfirmNote": "de clients, via le lien",
+    "toConfirmNote": "de clients",
     "confirmHint": "Une commande de client ne réserve rien et n'a pas encore de bon de sortie : l'entrepôt ne la voit pas. Seule la confirmation réserve.",
     "wants": "la souhaite le {{date}}",
     "lessThanAsked": "{{product}} : moins de libre que demandé",

@@ -87,7 +87,7 @@
     "promised": "prometido para el {{date}}",
     "standing": "Pedidos periódicos por revisar",
     "toConfirm": "Por confirmar",
-    "toConfirmNote": "de clientes, por el enlace",
+    "toConfirmNote": "de clientes",
     "confirmHint": "Un pedido de cliente no reserva nada y todavía no tiene salida, así que el almacén no lo ve. Solo la confirmación reserva.",
     "wants": "lo quiere el {{date}}",
     "lessThanAsked": "{{product}}: hay menos libre de lo pedido",

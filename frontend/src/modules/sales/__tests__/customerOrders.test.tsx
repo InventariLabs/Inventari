@@ -510,9 +510,7 @@ describe("the start screen with a customer's order waiting", () => {
 
   it("counts it, offers the filter and lists it first with what is short", async () => {
     const user = renderStart(1);
-    expect(
-      await screen.findByText("from customers, through the link"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("from customers")).toBeInTheDocument();
     // Both to-do rows, in the order the screen lists them.
     const [first] = screen
       .getAllByRole("link")
