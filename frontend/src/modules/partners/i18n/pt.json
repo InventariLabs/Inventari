@@ -148,5 +148,9 @@
     "value": "Valor",
     "total": "Valor total"
   },
-  "inlineCreateSuccessAddress": "Parceiro \"{{name}}\" criado. Adicione o endereço antes de emitir um documento com endereço."
+  "inlineCreateSuccessAddress": "Parceiro \"{{name}}\" criado. Adicione o endereço antes de emitir um documento com endereço.",
+  "inlineCreateSuccessSupplier": "Fornecedor \"{{name}}\" criado. Adicione o ID fiscal e o endereço antes de emitir um documento com endereço.",
+  "inlineCreateSuccessCustomer": "Cliente \"{{name}}\" criado. Adicione o ID fiscal e o endereço antes de emitir um documento com endereço.",
+  "inlineCreateSuccessAddressSupplier": "Fornecedor \"{{name}}\" criado. Adicione o endereço antes de emitir um documento com endereço.",
+  "inlineCreateSuccessAddressCustomer": "Cliente \"{{name}}\" criado. Adicione o endereço antes de emitir um documento com endereço."
 }

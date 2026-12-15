@@ -146,5 +146,9 @@
     "value": "Valor",
     "total": "Valor total"
   },
-  "inlineCreateSuccessAddress": "Socio «{{name}}» creado. Añada su dirección antes de emitir un documento con dirección."
+  "inlineCreateSuccessAddress": "Socio «{{name}}» creado. Añada su dirección antes de emitir un documento con dirección.",
+  "inlineCreateSuccessSupplier": "Proveedor «{{name}}» creado. Añada su ID fiscal y su dirección antes de emitir un documento con dirección.",
+  "inlineCreateSuccessCustomer": "Cliente «{{name}}» creado. Añada su ID fiscal y su dirección antes de emitir un documento con dirección.",
+  "inlineCreateSuccessAddressSupplier": "Proveedor «{{name}}» creado. Añada su dirección antes de emitir un documento con dirección.",
+  "inlineCreateSuccessAddressCustomer": "Cliente «{{name}}» creado. Añada su dirección antes de emitir un documento con dirección."
 }

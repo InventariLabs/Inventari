@@ -30,6 +30,7 @@ import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useReturnTarget } from "@/hooks/useReturnTarget";
 import { useModules } from "@/contexts/ModulesContext";
 import { usePartnerPicker } from "@/hooks/usePartnerPicker";
+import { partnerRoleOf, type PartnerRole } from "@/hooks/partnerRoles";
 import {
   useOpenPurchaseOrders,
   useOrderSupplier,
@@ -432,9 +433,11 @@ function useReceiveHeader(posted: WarehouseDocument | null) {
 /** The result panel, fed by the sheet the reader had just filled in. */
 function ReceiveResult({
   posted,
+  partnerRole,
   onAnother,
 }: {
   posted: PostedReceipt;
+  partnerRole: PartnerRole | null;
   onAnother: () => void;
 }) {
   const { t } = useTranslation("warehouse");
@@ -446,6 +449,7 @@ function ReceiveResult({
       <PostedActionResult
         document={document}
         action="receive"
+        partnerRole={partnerRole}
         lineCount={document.lines.length}
         waitingIn={waitingInReceiving(document, receivingModes)}
         details={successDetails(t, {
@@ -1467,6 +1471,7 @@ export default function ReceiveGoodsPage() {
     return (
       <ReceiveResult
         posted={result}
+        partnerRole={partnerRoleOf(partnerPicker.selectedType)}
         onAnother={() => {
           setResult(null);
           setLines([]);

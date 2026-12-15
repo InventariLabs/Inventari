@@ -104,9 +104,10 @@ says what the release does rather than what changed since them.
   still asks for its quantity so clearing it cannot wipe the stock. On a phone,
   the action bar of the issue and move goods screens no longer hides form
   fields or the add-partner button: scrolling a field or a button into view
-  clears the bar. The receive and issue screens and the server's refusals name
-  a partner by its role (supplier, customer) where the role is known and by one
-  word otherwise, in all six languages.
+  clears the bar. The receive and issue screens, the server's refusals, the
+  missing-tax-ID warning and the notice after adding a partner name a partner
+  by its role (supplier, customer) where the role is known and by one word
+  otherwise, in all six languages.
 - Warehouse documents: a partner without a tax ID no longer blocks the first
   receipt or dispatch in Poland, France or Spain — the document shows the
   missing number as a warning and still confirms. Turning on **Require partner

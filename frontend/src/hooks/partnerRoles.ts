@@ -32,3 +32,22 @@ export const PARTNER_TYPES: readonly PartnerType[] = [
   "MANUFACTURER",
   "EMPLOYEE",
 ];
+
+/** The role word a partner record calls for, when its type names one role. */
+export type PartnerRole = "supplier" | "customer";
+
+/**
+ * The supplier or customer word for a partner type, mirroring the server's
+ * `partner_role_sentence_key`: a partner that is both (or neither) role has
+ * no single role word, so the caller falls back to the generic partner word.
+ */
+export function partnerRoleOf(
+  type: string | null | undefined,
+): PartnerRole | null {
+  if (!type) return null;
+  const isCustomer = CUSTOMER_ROLE_TYPES.includes(type as PartnerType);
+  const isSupplier = SUPPLIER_ROLE_TYPES.includes(type as PartnerType);
+  if (isCustomer && !isSupplier) return "customer";
+  if (isSupplier && !isCustomer) return "supplier";
+  return null;
+}

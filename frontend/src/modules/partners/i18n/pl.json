@@ -152,5 +152,9 @@
     "value": "Wartość",
     "total": "Wartość razem"
   },
-  "inlineCreateSuccessAddress": "Partner „{{name}}” został utworzony. Przed wystawieniem dokumentu z adresem uzupełnij adres."
+  "inlineCreateSuccessAddress": "Partner „{{name}}” został utworzony. Przed wystawieniem dokumentu z adresem uzupełnij adres.",
+  "inlineCreateSuccessSupplier": "Dostawca „{{name}}” został utworzony. Przed wystawieniem dokumentu z adresem uzupełnij NIP i adres.",
+  "inlineCreateSuccessCustomer": "Klient „{{name}}” został utworzony. Przed wystawieniem dokumentu z adresem uzupełnij NIP i adres.",
+  "inlineCreateSuccessAddressSupplier": "Dostawca „{{name}}” został utworzony. Przed wystawieniem dokumentu z adresem uzupełnij adres.",
+  "inlineCreateSuccessAddressCustomer": "Klient „{{name}}” został utworzony. Przed wystawieniem dokumentu z adresem uzupełnij adres."
 }

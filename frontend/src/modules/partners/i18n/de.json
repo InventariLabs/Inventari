@@ -146,5 +146,9 @@
     "value": "Wert",
     "total": "Gesamtwert"
   },
-  "inlineCreateSuccessAddress": "Partner „{{name}}“ wurde erstellt. Ergänzen Sie die Adresse, bevor Sie ein Dokument mit Adresse ausstellen."
+  "inlineCreateSuccessAddress": "Partner „{{name}}“ wurde erstellt. Ergänzen Sie die Adresse, bevor Sie ein Dokument mit Adresse ausstellen.",
+  "inlineCreateSuccessSupplier": "Lieferant „{{name}}“ wurde erstellt. Ergänzen Sie Steuer-ID und Adresse, bevor Sie ein Dokument mit Adresse ausstellen.",
+  "inlineCreateSuccessCustomer": "Kunde „{{name}}“ wurde erstellt. Ergänzen Sie Steuer-ID und Adresse, bevor Sie ein Dokument mit Adresse ausstellen.",
+  "inlineCreateSuccessAddressSupplier": "Lieferant „{{name}}“ wurde erstellt. Ergänzen Sie die Adresse, bevor Sie ein Dokument mit Adresse ausstellen.",
+  "inlineCreateSuccessAddressCustomer": "Kunde „{{name}}“ wurde erstellt. Ergänzen Sie die Adresse, bevor Sie ein Dokument mit Adresse ausstellen."
 }

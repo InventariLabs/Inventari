@@ -2513,7 +2513,17 @@
   "partnerTaxIdWarning": {
     "message": "Partner „{{name}}” nie ma NIP-u. Dokument można nadal potwierdzić i zrealizować; NIP dopisz u partnera, gdy będzie to możliwe.",
     "messageNoName": "Ten partner nie ma NIP-u. Dokument można nadal potwierdzić i zrealizować; NIP dopisz u partnera, gdy będzie to możliwe.",
-    "openPartner": "Otwórz partnera"
+    "openPartner": "Otwórz partnera",
+    "supplier": {
+      "message": "Dostawca „{{name}}” nie ma NIP-u. Dokument można nadal potwierdzić i zrealizować; NIP dopisz u dostawcy, gdy będzie to możliwe.",
+      "messageNoName": "Ten dostawca nie ma NIP-u. Dokument można nadal potwierdzić i zrealizować; NIP dopisz u dostawcy, gdy będzie to możliwe.",
+      "open": "Otwórz dostawcę"
+    },
+    "customer": {
+      "message": "Klient „{{name}}” nie ma NIP-u. Dokument można nadal potwierdzić i zrealizować; NIP dopisz u klienta, gdy będzie to możliwe.",
+      "messageNoName": "Ten klient nie ma NIP-u. Dokument można nadal potwierdzić i zrealizować; NIP dopisz u klienta, gdy będzie to możliwe.",
+      "open": "Otwórz klienta"
+    }
   },
   "posted": {
     "pendingTitle": "Wysłano do akceptacji",

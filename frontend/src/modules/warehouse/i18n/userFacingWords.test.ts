@@ -137,6 +137,9 @@ const SUPPLIER_ROLE_KEYS = [
   "form.noSuppliersFound",
   "detail.discrepancyCodes.SURPLUS",
   "picker.receiveSubtitle",
+  "partnerTaxIdWarning.supplier.message",
+  "partnerTaxIdWarning.supplier.messageNoName",
+  "partnerTaxIdWarning.supplier.open",
 ];
 
 const CUSTOMER_ROLE_KEYS = [
@@ -151,6 +154,9 @@ const CUSTOMER_ROLE_KEYS = [
   "receive.errors.noCustomer",
   "form.noCustomersFound",
   "start.actions.issue.subtitle",
+  "partnerTaxIdWarning.customer.message",
+  "partnerTaxIdWarning.customer.messageNoName",
+  "partnerTaxIdWarning.customer.open",
 ];
 
 const BOTH_ROLE_KEYS = [
@@ -185,6 +191,20 @@ describe.each(Object.entries(CATALOGUES))(
         expect(valueOf(catalog, key), key).toMatch(
           ROLE_WORDS[language].customer,
         );
+      }
+    });
+
+    it("does not fall back to the generic word in a tax-ID warning whose role is known", () => {
+      const roleOnly = [
+        "partnerTaxIdWarning.supplier.message",
+        "partnerTaxIdWarning.supplier.messageNoName",
+        "partnerTaxIdWarning.supplier.open",
+        "partnerTaxIdWarning.customer.message",
+        "partnerTaxIdWarning.customer.messageNoName",
+        "partnerTaxIdWarning.customer.open",
+      ];
+      for (const key of roleOnly) {
+        expect(valueOf(catalog, key), key).not.toMatch(GENERIC_WORD[language]);
       }
     });
 

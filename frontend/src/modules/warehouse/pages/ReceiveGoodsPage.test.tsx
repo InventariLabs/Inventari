@@ -84,6 +84,7 @@ vi.mock("@/hooks/useModulePageHeader", () => ({
 vi.mock("@/hooks/usePartnerPicker", () => ({
   usePartnerPicker: () => ({
     options: [{ id: "partner-1", name: "Hurtownia Kowalski" }],
+    selectedType: "SUPPLIER",
     setSearch: vi.fn(),
     loading: false,
     error: null,
@@ -725,6 +726,25 @@ describe("ReceiveGoodsPage", () => {
     );
     // A customer has no purchase orders waiting: none is looked for.
     expect(ordersHook).toHaveBeenLastCalledWith(null);
+  });
+
+  it("names a supplier on the tax-ID warning after posting a receipt", async () => {
+    const user = userEvent.setup();
+    state.postNew.mockResolvedValueOnce({
+      ...posted(),
+      partner_id: "partner-1",
+      partner_snapshot: { name: "Dostawca Testowy", tax_id: null },
+      partner_tax_id_warning: true,
+    });
+    renderPage();
+
+    await user.selectOptions(screen.getByLabelText("From"), "partner-1");
+    await screen.findByText("Jasmine Rice");
+    await user.click(screen.getByRole("button", { name: /Receive/ }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Supplier Dostawca Testowy has no tax ID",
+    );
   });
 
   it("books an internal receipt without a partner and adds it to stock", async () => {

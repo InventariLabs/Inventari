@@ -98,6 +98,7 @@ export function usePartnerPicker(
 
   return {
     options: pinned ? [pinned, ...options] : options,
+    selectedType: seen?.type as PartnerType | undefined,
     setSearch,
     // Typed text the server has not been asked about yet is also "on its
     // way": the rows on screen answer the previous query.

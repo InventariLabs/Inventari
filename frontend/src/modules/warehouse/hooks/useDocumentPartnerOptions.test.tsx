@@ -72,4 +72,12 @@ describe("useDocumentPartnerOptions", () => {
       expect.objectContaining({ id: supplier.id, name: supplier.name }),
     );
   });
+
+  it("carries the chosen partner's role for sentences that name it", () => {
+    const { result } = renderHook(() =>
+      useDocumentPartnerOptions({ type: "IN" }, supplier.id),
+    );
+
+    expect(result.current.partnerRole).toBe("supplier");
+  });
 });

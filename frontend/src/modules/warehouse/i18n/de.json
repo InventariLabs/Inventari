@@ -2335,7 +2335,17 @@
   "partnerTaxIdWarning": {
     "message": "Partner „{{name}}“ hat keine Steuer-ID. Der Beleg kann trotzdem bestätigt und abgeschlossen werden; tragen Sie die Nummer beim Partner ein, sobald es Ihnen passt.",
     "messageNoName": "Dieser Partner hat keine Steuer-ID. Der Beleg kann trotzdem bestätigt und abgeschlossen werden; tragen Sie die Nummer beim Partner ein, sobald es Ihnen passt.",
-    "openPartner": "Partner öffnen"
+    "openPartner": "Partner öffnen",
+    "supplier": {
+      "message": "Lieferant „{{name}}“ hat keine Steuer-ID. Der Beleg kann trotzdem bestätigt und abgeschlossen werden; tragen Sie die Nummer beim Lieferanten ein, sobald es Ihnen passt.",
+      "messageNoName": "Dieser Lieferant hat keine Steuer-ID. Der Beleg kann trotzdem bestätigt und abgeschlossen werden; tragen Sie die Nummer beim Lieferanten ein, sobald es Ihnen passt.",
+      "open": "Lieferant öffnen"
+    },
+    "customer": {
+      "message": "Kunde „{{name}}“ hat keine Steuer-ID. Der Beleg kann trotzdem bestätigt und abgeschlossen werden; tragen Sie die Nummer beim Kunden ein, sobald es Ihnen passt.",
+      "messageNoName": "Dieser Kunde hat keine Steuer-ID. Der Beleg kann trotzdem bestätigt und abgeschlossen werden; tragen Sie die Nummer beim Kunden ein, sobald es Ihnen passt.",
+      "open": "Kunde öffnen"
+    }
   },
   "posted": {
     "pendingTitle": "Zur Genehmigung gesendet",
