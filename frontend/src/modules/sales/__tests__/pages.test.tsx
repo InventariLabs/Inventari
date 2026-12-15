@@ -768,6 +768,7 @@ describe("the prices screen", () => {
         base_price: "11.500000",
         price: "11.500000",
         source: "base",
+        source_name: null,
         tax_rate: "23",
         version: 1,
       },
@@ -831,6 +832,41 @@ describe("the prices screen", () => {
       expect(row).not.toBeNull();
       expect(row).toHaveTextContent("/ szt.");
       expect(row).not.toHaveTextContent("/ pcs");
+    });
+  });
+
+  it("names the price list a price comes from in the source column", async () => {
+    server.use(
+      http.get("/api/v1/sales/prices", () =>
+        HttpResponse.json({
+          ...prices,
+          items: [
+            {
+              ...prices.items[0],
+              source: "list_row",
+              source_name: "Kawiarnie",
+              price: "9.000000",
+            },
+            {
+              ...prices.items[0],
+              product_template_id: "22222222-2222-4222-8222-222222222222",
+              name: "Green tea",
+              source: "list_rule",
+              source_name: "Kawiarnie",
+              price: "10.350000",
+            },
+          ],
+        }),
+      ),
+    );
+    await withLanguage("pl", async () => {
+      renderPage(<PricesPage />, "/sales/prices");
+      const syrup = (await screen.findByText("Raspberry syrup")).closest("tr");
+      const tea = (await screen.findByText("Green tea")).closest("tr");
+      expect(syrup).not.toBeNull();
+      expect(tea).not.toBeNull();
+      expect(syrup).toHaveTextContent("cennik: Kawiarnie");
+      expect(tea).toHaveTextContent("cennik: Kawiarnie");
     });
   });
 

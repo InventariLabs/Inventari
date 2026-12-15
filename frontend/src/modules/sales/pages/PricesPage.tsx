@@ -248,7 +248,7 @@ function PriceTable({
               <td className="px-4 py-2">
                 {line.source ? (
                   <Badge variant="outline">
-                    <PriceSource source={line.source} />
+                    <PriceSource source={line.source} name={line.source_name} />
                   </Badge>
                 ) : null}
               </td>

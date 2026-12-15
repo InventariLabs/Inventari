@@ -55,6 +55,9 @@ says what the release does rather than what changed since them.
   flight, so it keeps showing the customer it is saving.
   inside its row on a phone; and the new-order sheet cannot change while its
   save is in flight, so it keeps showing the customer it is saving.
+- Sales: the Prices screen names the price list a price came from in the
+  source column, in both a list's view and a customer's view, instead of
+  showing "price list:" with nothing after it.
 - Sales and margin no longer calls a product whose goods all came back "no
   cost": the month shows a dash where there is no costed sale left to take a
   percentage of, and a customer who bought only a service says "service",

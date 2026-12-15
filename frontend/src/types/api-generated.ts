@@ -26221,6 +26221,8 @@ export interface components {
             price: string | null;
             /** Source */
             source: string | null;
+            /** Source Name */
+            source_name?: string | null;
             /** Tax Rate */
             tax_rate: string | null;
             /** Version */
