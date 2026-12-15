@@ -30517,6 +30517,8 @@ export interface components {
             orders: number;
             /** Sales */
             sales: string;
+            /** Services */
+            services: string;
             /** Sales Without Cost */
             sales_without_cost: string;
             /** Margin */

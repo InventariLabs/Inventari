@@ -219,11 +219,12 @@ function ProductTable({ rows }: { rows: ReportProduct[] }) {
                   {money(row.cost)}
                 </td>
                 <td className="px-4 py-2 text-right tabular-nums">
-                  {row.is_service ? (
-                    <span className="text-on-muted">{t("report.service")}</span>
-                  ) : (
-                    <Margin value={row.margin_percent} bar />
-                  )}
+                  <Margin
+                    value={row.margin_percent}
+                    service={row.is_service}
+                    unknown={Number(row.sales_without_cost) > 0}
+                    bar
+                  />
                 </td>
               </tr>
             ))}
@@ -234,10 +235,27 @@ function ProductTable({ rows }: { rows: ReportProduct[] }) {
   );
 }
 
-function Margin({ value, bar }: { value: string | null; bar?: boolean }) {
+function Margin({
+  value,
+  service,
+  unknown,
+  bar,
+}: {
+  value: string | null;
+  service?: boolean;
+  unknown?: boolean;
+  bar?: boolean;
+}) {
   const { t } = useTranslation("sales");
+  if (service) {
+    return <span className="text-on-muted">{t("report.service")}</span>;
+  }
   if (value === null) {
-    return <Badge variant="secondary">{t("report.noCost")}</Badge>;
+    return unknown ? (
+      <Badge variant="secondary">{t("report.noCost")}</Badge>
+    ) : (
+      <span className="text-on-muted">—</span>
+    );
   }
   const width = Math.min(Math.max(Number(value), 0), 100);
   return (
@@ -291,7 +309,14 @@ function CustomerTable({ rows }: { rows: ReportCustomer[] }) {
                   {money(row.sales)}
                 </td>
                 <td className="px-4 py-2 text-right tabular-nums">
-                  <Margin value={row.margin_percent} />
+                  <Margin
+                    value={row.margin_percent}
+                    service={
+                      Number(row.services) !== 0 &&
+                      Number(row.services) === Number(row.sales)
+                    }
+                    unknown={Number(row.sales_without_cost) > 0}
+                  />
                 </td>
               </tr>
             ))}

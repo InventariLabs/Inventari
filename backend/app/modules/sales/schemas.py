@@ -866,6 +866,8 @@ class ReportCustomer(BaseModel):
     name: str | None
     orders: int
     sales: Money
+    #: The part of sales that is services and fees, so a reader can tell it apart.
+    services: Money
     sales_without_cost: Money
     margin: Money | None
     margin_percent: Decimal | None

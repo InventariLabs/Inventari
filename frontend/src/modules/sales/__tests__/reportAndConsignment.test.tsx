@@ -78,9 +78,64 @@ const report = {
       name: "Cafe Rose",
       orders: 1,
       sales: "232.50",
+      services: "15.00",
       sales_without_cost: "97.50",
       margin: "40.00",
       margin_percent: "33.3",
+    },
+  ],
+};
+
+const nettedReport = {
+  date_from: "2026-11-01",
+  date_to: "2026-11-30",
+  currency: "USD",
+  totals: {
+    sales: "12.50",
+    services: "12.50",
+    without_cost: "0.00",
+    cost: "0.00",
+    margin: "0.00",
+    margin_percent: null,
+    owed_now: "12.50",
+    owing_customers: 1,
+  },
+  products: [
+    {
+      product_template_id: PRODUCT_ID,
+      name: "Raspberry syrup",
+      is_service: false,
+      quantity: "0.000",
+      unit: "pcs",
+      sales: "0.00",
+      sales_without_cost: "0.00",
+      cost: "0.00",
+      margin: "0.00",
+      margin_percent: null,
+    },
+    {
+      product_template_id: null,
+      name: "Delivery",
+      is_service: true,
+      quantity: "1.000",
+      unit: null,
+      sales: "12.50",
+      sales_without_cost: "0.00",
+      cost: null,
+      margin: null,
+      margin_percent: null,
+    },
+  ],
+  customers: [
+    {
+      partner_id: PARTNER_ID,
+      name: "Kawiarnia Polna",
+      orders: 1,
+      sales: "12.50",
+      services: "12.50",
+      sales_without_cost: "0.00",
+      margin: null,
+      margin_percent: null,
     },
   ],
 };
@@ -175,6 +230,26 @@ describe("the sales and margin report", () => {
       expect((await screen.findAllByText("5 szt.")).length).toBeGreaterThan(0);
       expect(screen.queryByText(/5 pcs/)).not.toBeInTheDocument();
     });
+  });
+
+  it("does not call a fully returned product or a service-only customer 'no cost'", async () => {
+    server.use(
+      http.get("/api/v1/sales/report", () => HttpResponse.json(nettedReport)),
+    );
+    renderWithin(<ReportPage />);
+
+    expect(await screen.findByText(/12\.50 services/)).toBeInTheDocument();
+    expect(screen.queryByText(/without a known cost/)).not.toBeInTheDocument();
+    const products = screen.getByRole("table", { name: "By product" });
+    const syrup = within(products).getByRole("row", { name: /Raspberry/ });
+    expect(within(syrup).queryByText("no cost")).not.toBeInTheDocument();
+    expect(within(syrup).getByText("—")).toBeInTheDocument();
+    const customers = screen.getByRole("table", { name: "By customer" });
+    const kawiarnia = within(customers).getByRole("row", {
+      name: /Kawiarnia Polna/,
+    });
+    expect(within(kawiarnia).getByText("service")).toBeInTheDocument();
+    expect(within(kawiarnia).queryByText("no cost")).not.toBeInTheDocument();
   });
 
   it("is refused in words to a reader without the margin permission", async () => {
