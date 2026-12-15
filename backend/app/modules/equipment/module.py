@@ -2,6 +2,7 @@ import importlib.util
 from typing import Any
 from uuid import UUID
 
+from fastapi import APIRouter
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import get_logger
@@ -194,15 +195,13 @@ class EquipmentModule(BaseModule):
 
         return router
 
-    def register_public_routes(self) -> Any:
+    def register_public_routes(self) -> APIRouter:
         from .router_public import router_public
 
         return router_public
 
     def on_startup(self, context: Any) -> None:
         from datetime import timedelta
-
-        from app.core.logging import get_logger
 
         log = get_logger(__name__)
 
