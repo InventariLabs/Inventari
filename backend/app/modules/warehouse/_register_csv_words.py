@@ -31,7 +31,7 @@ _HEADERS_PL = (
     'Numer dokumentu',
     'Typ',
     'Data',
-    'Kontrahent',
+    'Partner',
     'Z miejsca',
     'Do miejsca',
     'Netto',

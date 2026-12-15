@@ -81,7 +81,7 @@ class TestPartnerServiceRefusalsSpeakPolish:
 
         assert resp.status_code == 409, resp.text
         assert _message(resp) == (
-            'Kontrahent o nazwie "Hurtownia Duplikat" i typie "Dostawca" już istnieje.'
+            'Partner o nazwie "Hurtownia Duplikat" i typie "Dostawca" już istnieje.'
         )
         assert resp.json()['detail']['code'] == 'PARTNER_NAME_EXISTS'
 
@@ -102,7 +102,7 @@ class TestPartnerServiceRefusalsSpeakPolish:
         )
 
         assert resp.status_code == 409, resp.text
-        assert _message(resp) == 'Kontrahent o kodzie "DUP-1" już istnieje.'
+        assert _message(resp) == 'Partner o kodzie "DUP-1" już istnieje.'
         assert resp.json()['detail']['code'] == 'PARTNER_CODE_EXISTS'
 
     def test_deleting_a_partner_an_open_order_names_speaks_polish(
@@ -141,8 +141,8 @@ class TestPartnerServiceRefusalsSpeakPolish:
 
         assert resp.status_code == 409, resp.text
         assert _message(resp) == (
-            'Nie można usunąć kontrahenta: 1 otwarte zamówienie zakupowe '
-            'odwołuje się do tego kontrahenta'
+            'Nie można usunąć partnera: 1 otwarte zamówienie zakupowe '
+            'odwołuje się do tego partnera'
         )
 
 
@@ -174,7 +174,7 @@ class TestPartnerImportRefusalsSpeakPolish:
         assert body['errors'] == [
             {
                 'row': 1,
-                'error': 'Brak nazwy kontrahenta',
+                'error': 'Brak nazwy partnera',
                 'code': 'PARTNER_IMPORT_NAME_MISSING',
             }
         ]
@@ -208,7 +208,7 @@ class TestPartnerImportRefusalsSpeakPolish:
             {
                 'row': 2,
                 'error': (
-                    'Duplikat kontrahenta: "Stary dostawca" ma już tę nazwę lub '
+                    'Duplikat partnera: "Stary dostawca" ma już tę nazwę lub '
                     'ten numer identyfikacji podatkowej'
                 ),
                 'code': 'PARTNER_IMPORT_DUPLICATE',

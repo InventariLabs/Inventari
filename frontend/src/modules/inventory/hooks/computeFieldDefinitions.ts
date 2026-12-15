@@ -30,6 +30,10 @@ interface ComputeContext {
   /** The context the organization's product profile gives a category that
    * carries none of its own — a category the user made. */
   profileContext?: string;
+  /** Whether this is the new-product form. An existing record keeps its
+   * amount required: only a catalogue being stocked from scratch can leave
+   * the field empty and mean zero. Defaults to an edit. */
+  isCreate?: boolean;
 }
 
 // A chosen category speaks for itself; one with no context of its own (made
@@ -92,6 +96,7 @@ export function computeFieldDefinitions({
   showInventoryValue = true,
   scannedAsFood = false,
   profileContext,
+  isCreate = false,
 }: ComputeContext): FieldDefinition[] {
   const definedFields: FieldDefinition[] = [];
   const processedKeys = new Set<string>();
@@ -170,9 +175,11 @@ export function computeFieldDefinitions({
       fieldDef.visible = false;
     }
 
-    if (key === "quantity" && profileContext === "equipment") {
-      // A warehouse catalogues goods before they arrive: an empty amount is
-      // zero stock, not a missing answer.
+    if (key === "quantity" && profileContext === "equipment" && isCreate) {
+      // A warehouse catalogues goods before they arrive: an empty amount on
+      // a new product is zero stock, not a missing answer. Editing a record
+      // still asks for its amount — an empty field there saved as 0 and
+      // wiped the stock the record already held.
       fieldDef.required = false;
     }
 

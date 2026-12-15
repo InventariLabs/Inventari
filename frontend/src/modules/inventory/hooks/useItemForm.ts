@@ -46,11 +46,10 @@ import {
   type PendingUnitChoice,
 } from "./useUnitChoice";
 import { formatQuantityLocalized, makeTDynamic } from "@/lib/i18nHelpers";
-import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { getLabel } from "@/modules/inventory/components/FieldRenderers/helpers";
 import type { CoreFormName } from "@/lib/moduleRegistry/moduleInterfaces";
 import type { StorageLocationSummary } from "@/types";
-import { useLocationsById } from "@/module-sdk";
+import { useIsWarehouseWorkspace, useLocationsById } from "@/module-sdk";
 import type { LocationScope } from "@/module-sdk";
 import { useStorageOffer } from "./useStorageOffer";
 import { frozenExpiry, useProposedExpiry } from "./useProposedExpiry";
@@ -473,8 +472,9 @@ export function useItemForm({
   const tDyn = makeTDynamic(t);
   const { lastItem, setLastItem } = useFormMemoryStore();
   // A warehouse catalogues goods before they arrive, so a new product there
-  // starts with no amount and saves 0; a home keeps its one piece.
-  const warehouseProfile = useActiveProfile()?.seed_profile === "equipment_wms";
+  // starts with no amount and saves 0; a home keeps its one piece. The
+  // warehouse can be the organization's profile or its one focused module.
+  const warehouseProfile = useIsWarehouseWorkspace();
   const defaultQuantity = warehouseProfile ? "" : "1";
 
   const [formData, setFormData] = useState<ItemFormData>(() =>
@@ -630,6 +630,7 @@ export function useItemForm({
     selectedStorage,
     uomCategoryName,
     scannedAsFood: Boolean(formData.metadata?.off_enriched),
+    isCreate: form === "item_create",
   });
 
   const handleInputChange = useCallback(

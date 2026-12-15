@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useActiveProfile } from "@/hooks/useActiveProfile";
+import { useIsWarehouseWorkspace } from "@/module-sdk";
 import { useShowInventoryValue } from "@/modules/shared/hooks/useShowInventoryValue";
 import type {
   CategoryDTO,
@@ -16,6 +16,8 @@ interface UseFieldDefinitionsProps {
   selectedStorage: StorageLocationSummary | undefined;
   uomCategoryName: string | null;
   scannedAsFood?: boolean;
+  /** Whether the form creates a product; its quantity may start empty. */
+  isCreate?: boolean;
 }
 
 /**
@@ -32,14 +34,13 @@ export function useFieldDefinitions({
   selectedStorage,
   uomCategoryName,
   scannedAsFood,
+  isCreate = false,
 }: UseFieldDefinitionsProps): FieldDefinition[] {
   const showInventoryValue = useShowInventoryValue();
   // A category the user made carries no context, so the profile speaks for
   // it: a cable in an equipment and warehouse workspace has no freeze date.
-  const profileContext =
-    useActiveProfile()?.seed_profile === "equipment_wms"
-      ? "equipment"
-      : undefined;
+  const warehouseWorkspace = useIsWarehouseWorkspace();
+  const profileContext = warehouseWorkspace ? "equipment" : undefined;
 
   return useMemo(
     () =>
@@ -50,6 +51,7 @@ export function useFieldDefinitions({
         showInventoryValue,
         scannedAsFood,
         profileContext,
+        isCreate,
       }),
     [
       selectedCategory,
@@ -58,6 +60,7 @@ export function useFieldDefinitions({
       showInventoryValue,
       scannedAsFood,
       profileContext,
+      isCreate,
     ],
   );
 }

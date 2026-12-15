@@ -1,8 +1,10 @@
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { http, HttpResponse } from "msw";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import { QueryWrapper } from "@/test/queryWrapper";
+import { server } from "@/test/mocks/server";
 import { useFormMemoryStore } from "@/store/formMemoryStore";
 import { useItemForm } from "./useItemForm";
 import { useQuickAdd } from "./useQuickAdd";
@@ -31,6 +33,22 @@ function submitNewProduct(result: { current: ReturnType<typeof useItemForm> }) {
     result.current.submit();
   });
 }
+
+function focusOn(module: string | null) {
+  server.use(
+    http.get("/api/v1/modules/focus", () =>
+      HttpResponse.json({
+        applied: module !== null,
+        focus_module: module,
+        enabled_modules: module ? [module] : [],
+        diff: null,
+      }),
+    ),
+  );
+}
+
+const quantityField = (result: { current: ReturnType<typeof useItemForm> }) =>
+  result.current.fieldDefinitions.find((f) => f.key === "quantity");
 
 beforeEach(() => {
   activeProfile.seed_profile = null;
@@ -65,6 +83,24 @@ describe("useItemForm — a new product's starting quantity follows the workspac
     expect(onSubmit.mock.calls[0][0].quantity).toBe(1);
   });
 
+  it("starts empty where the one chosen module is the warehouse", async () => {
+    // the one-module choice keeps the neutral profile, so the profile id
+    // alone cannot say this is a warehouse business.
+    activeProfile.seed_profile = "clean_core";
+    focusOn("warehouse");
+    const onSubmit = vi.fn();
+    const { result } = renderItemForm({ onSubmit });
+
+    await waitFor(() => expect(result.current.formData.quantity).toBe(""));
+    expect(quantityField(result)?.required).toBe(false);
+
+    submitNewProduct(result);
+
+    expect(result.current.errors.quantity).toBeUndefined();
+    expect(onSubmit).toHaveBeenCalledOnce();
+    expect(onSubmit.mock.calls[0][0].quantity).toBe(0);
+  });
+
   it("clears the home default when the workspace profile arrives after first paint", async () => {
     activeProfile.seed_profile = null;
     const onSubmit = vi.fn();
@@ -94,6 +130,29 @@ describe("useItemForm — a new product's starting quantity follows the workspac
       expect(result.current.formData.name).toBe("Existing cable"),
     );
     expect(result.current.formData.quantity).toBe("1");
+  });
+
+  it("still requires the quantity of an existing warehouse product", async () => {
+    // Clearing the amount used to save 0 and wipe the stock the record held;
+    // only the new-product form may accept an empty field.
+    activeProfile.seed_profile = "equipment_wms";
+    const onSubmit = vi.fn();
+    const { result } = renderItemForm({
+      onSubmit,
+      form: "item_edit",
+      initialData: { name: "Existing cable", quantity: "10" },
+    });
+
+    await waitFor(() =>
+      expect(result.current.formData.name).toBe("Existing cable"),
+    );
+    expect(quantityField(result)?.required).toBe(true);
+
+    act(() => result.current.handleInputChange("quantity", ""));
+    act(() => result.current.submit());
+
+    expect(result.current.errors.quantity).toBeDefined();
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });
 
