@@ -69,6 +69,7 @@
     "owedCustomers": "Commandes : {{orders}}",
     "nothingYet": "Pas encore de commandes",
     "nothingYetHint": "Saisissez la première commande ou offre, ou importez des commandes depuis un tableur.",
+    "nothingYetHintReadOnly": "Les commandes et offres saisies par votre équipe apparaîtront ici.",
     "awaiting": "De clients, à confirmer",
     "awaitingHint": "Elles attendent votre réponse ; rien n'est encore réservé.",
     "todo": "À faire",
@@ -93,11 +94,14 @@
     "lessThanAsked": "{{product}} : moins de libre que demandé",
     "checkAndConfirm": "Vérifier et confirmer",
     "confirmFrom_one": "Confirmer la commande de {{who}} — {{count}} ligne",
-    "confirmFrom_other": "Confirmer la commande de {{who}} — {{count}} lignes"
+    "confirmFrom_other": "Confirmer la commande de {{who}} — {{count}} lignes",
+    "confirmFromReadOnly_one": "Commande de {{who}} — {{count}} ligne",
+    "confirmFromReadOnly_other": "Commande de {{who}} — {{count}} lignes"
   },
   "todo": {
     "late": "{{who}} : la date promise est dépassée",
     "arrived": "{{who}} : la marchandise est arrivée, réservez ce qui est là",
+    "arrivedReadOnly": "{{who}} : la marchandise est arrivée",
     "waiting": "{{who}} : attend de la marchandise",
     "ready": "{{who}} : prête à expédier",
     "sent_back": "{{who}} : le bon de sortie est revenu de l'approbation",

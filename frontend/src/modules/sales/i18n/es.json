@@ -69,6 +69,7 @@
     "owedCustomers": "Pedidos: {{orders}}",
     "nothingYet": "Aún no hay pedidos",
     "nothingYetHint": "Escriba el primer pedido u oferta, o traiga pedidos desde una hoja.",
+    "nothingYetHintReadOnly": "Los pedidos y ofertas que escriba su equipo aparecerán aquí.",
     "awaiting": "De clientes, por confirmar",
     "awaitingHint": "Esperan su respuesta; aún no se reserva nada.",
     "todo": "Por hacer",
@@ -93,11 +94,14 @@
     "lessThanAsked": "{{product}}: hay menos libre de lo pedido",
     "checkAndConfirm": "Revisar y confirmar",
     "confirmFrom_one": "Confirme el pedido de {{who}} — {{count}} línea",
-    "confirmFrom_other": "Confirme el pedido de {{who}} — {{count}} líneas"
+    "confirmFrom_other": "Confirme el pedido de {{who}} — {{count}} líneas",
+    "confirmFromReadOnly_one": "Pedido de {{who}} — {{count}} línea",
+    "confirmFromReadOnly_other": "Pedido de {{who}} — {{count}} líneas"
   },
   "todo": {
     "late": "{{who}}: pasó la fecha prometida",
     "arrived": "{{who}}: llegó la mercancía, reserve lo que hay",
+    "arrivedReadOnly": "{{who}}: llegó la mercancía",
     "waiting": "{{who}}: espera mercancía",
     "ready": "{{who}}: listo para enviar",
     "sent_back": "{{who}}: la salida volvió de la aprobación",

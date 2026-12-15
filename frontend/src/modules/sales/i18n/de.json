@@ -69,6 +69,7 @@
     "owedCustomers": "Aufträge: {{orders}}",
     "nothingYet": "Noch keine Aufträge",
     "nothingYetHint": "Schreiben Sie den ersten Auftrag oder das erste Angebot oder lesen Sie Aufträge aus einer Tabelle ein.",
+    "nothingYetHintReadOnly": "Aufträge und Angebote erscheinen hier, sobald Ihr Team sie schreibt.",
     "awaiting": "Von Kunden, zu bestätigen",
     "awaitingHint": "Diese warten auf Sie; noch ist nichts für sie reserviert.",
     "todo": "Zu erledigen",
@@ -93,11 +94,14 @@
     "lessThanAsked": "{{product}}: weniger frei als gewünscht",
     "checkAndConfirm": "Prüfen und bestätigen",
     "confirmFrom_one": "Auftrag von {{who}} bestätigen — {{count}} Position",
-    "confirmFrom_other": "Auftrag von {{who}} bestätigen — {{count}} Positionen"
+    "confirmFrom_other": "Auftrag von {{who}} bestätigen — {{count}} Positionen",
+    "confirmFromReadOnly_one": "Auftrag von {{who}} — {{count}} Position",
+    "confirmFromReadOnly_other": "Auftrag von {{who}} — {{count}} Positionen"
   },
   "todo": {
     "late": "{{who}}: zugesagter Termin überschritten",
     "arrived": "{{who}}: die Ware ist da, reservieren Sie, was vorhanden ist",
+    "arrivedReadOnly": "{{who}}: die Ware ist da",
     "waiting": "{{who}}: wartet auf Ware",
     "ready": "{{who}}: versandbereit",
     "sent_back": "{{who}}: der Lieferschein kam aus der Genehmigung zurück",

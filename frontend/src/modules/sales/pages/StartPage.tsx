@@ -112,7 +112,12 @@ export default function StartPage() {
       <ReadOnlyNotice module="sales" />
       <QueryResult query={start}>
         {(data) => (
-          <StartBody data={data} filter={filter} onFilter={setFilter} />
+          <StartBody
+            data={data}
+            filter={filter}
+            onFilter={setFilter}
+            canWrite={canWrite}
+          />
         )}
       </QueryResult>
     </div>
@@ -123,10 +128,12 @@ function StartBody({
   data,
   filter,
   onFilter,
+  canWrite,
 }: {
   data: Start;
   filter: Filter;
   onFilter: (filter: Filter) => void;
+  canWrite: boolean;
 }) {
   const { t } = useTranslation("sales");
   const money = useMoney();
@@ -181,7 +188,11 @@ function StartBody({
         <EmptyState
           icon={ClipboardList}
           title={t("start.nothingYet")}
-          description={t("start.nothingYetHint")}
+          description={
+            canWrite
+              ? t("start.nothingYetHint")
+              : t("start.nothingYetHintReadOnly")
+          }
         />
       ) : null}
 
@@ -275,11 +286,16 @@ function StartBody({
           <ul className="m-0 list-none p-0">
             {todo.map((item) =>
               item.kind === "confirm" ? (
-                <ConfirmRow key={`${item.order_id}-confirm`} item={item} />
+                <ConfirmRow
+                  key={`${item.order_id}-confirm`}
+                  item={item}
+                  canWrite={canWrite}
+                />
               ) : (
                 <TodoRow
                   key={`${item.order_id}-${item.kind}-${item.document_number}`}
                   item={item}
+                  canWrite={canWrite}
                 />
               ),
             )}
@@ -321,9 +337,11 @@ function StartBody({
                   <span className="text-sm font-semibold tabular-nums">
                     {money(row.owed_now, row.currency)}
                   </span>
-                  <span className="text-sm text-on-secondary">
-                    {t("start.recordPayment")}
-                  </span>
+                  {canWrite && (
+                    <span className="text-sm text-on-secondary">
+                      {t("start.recordPayment")}
+                    </span>
+                  )}
                 </Link>
               </li>
             ))}
@@ -352,12 +370,15 @@ function Counter({
   );
 }
 
-function TodoRow({ item }: { item: StartTodo }) {
+function TodoRow({ item, canWrite }: { item: StartTodo; canWrite: boolean }) {
   const { t } = useTranslation("sales");
   const kind = Object.hasOwn(TODO_KEYS, item.kind)
     ? (item.kind as keyof typeof TODO_KEYS)
     : "ready";
-  const title = t(TODO_KEYS[kind].title, { who: item.partner_name ?? "—" });
+  const title =
+    kind === "arrived" && !canWrite
+      ? t("todo.arrivedReadOnly", { who: item.partner_name ?? "—" })
+      : t(TODO_KEYS[kind].title, { who: item.partner_name ?? "—" });
   const badge = t(TODO_KEYS[kind].badge);
   return (
     <li className="border-t border-border">
@@ -396,8 +417,16 @@ function TodoRow({ item }: { item: StartTodo }) {
 }
 
 /** An order a customer sent: the day they want it and what there is less of. */
-function ConfirmRow({ item }: { item: StartTodo }) {
+function ConfirmRow({
+  item,
+  canWrite,
+}: {
+  item: StartTodo;
+  canWrite: boolean;
+}) {
   const { t } = useTranslation("sales");
+  const who = item.partner_name ?? "—";
+  const count = item.line_count ?? 0;
   return (
     <li className="border-t border-border">
       <Link
@@ -406,10 +435,9 @@ function ConfirmRow({ item }: { item: StartTodo }) {
       >
         <span className="min-w-0 flex-[1_1_240px]">
           <span className="block text-sm font-semibold">
-            {t("start.confirmFrom", {
-              who: item.partner_name ?? "—",
-              count: item.line_count ?? 0,
-            })}
+            {canWrite
+              ? t("start.confirmFrom", { who, count })
+              : t("start.confirmFromReadOnly", { who, count })}
           </span>
           <span className="block text-sm text-on-muted break-words">
             {[
@@ -432,9 +460,11 @@ function ConfirmRow({ item }: { item: StartTodo }) {
         </span>
         {item.urgent ? <UrgentBadge /> : null}
         <Badge variant="warning">{t("todoBadge.confirm")}</Badge>
-        <span className="text-sm text-on-secondary">
-          {t("start.checkAndConfirm")}
-        </span>
+        {canWrite ? (
+          <span className="text-sm text-on-secondary">
+            {t("start.checkAndConfirm")}
+          </span>
+        ) : null}
       </Link>
     </li>
   );
