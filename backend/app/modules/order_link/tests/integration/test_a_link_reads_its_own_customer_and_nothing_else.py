@@ -9,6 +9,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.testing import ModuleTestHelper
+from app.models.category import Category
+from app.models.item import Item
 from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
@@ -117,6 +119,26 @@ class TestEachLinkShowsItsOwnPrices:
         assert response.status_code == 200, response.text
         assert response.json()['lines'][0]['short'] is True
         assert '100.000' not in response.text
+
+
+class TestTheOfferIsGroupedByCategory:
+    def test_a_product_is_listed_under_the_category_it_is_filed_in(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        sales_org: Organization,
+        stocked: Item,
+        token: str,
+    ) -> None:
+        preserves = Category(
+            name='Preserves', code='PRESERVES', organization_id=sales_org.id
+        )
+        h.db.add(preserves)
+        h.db.flush()
+        stocked.category_id = preserves.id
+        h.db.commit()
+
+        assert _products(client, token)['Raspberry syrup']['category'] == 'Preserves'
 
 
 class TestAnotherCustomersOrderIsNoOrder:
