@@ -276,6 +276,21 @@ describe("a customer's waiting order", () => {
     ).toBeInTheDocument();
   });
 
+  it("labels the quantity to confirm on each line, beside what was asked", async () => {
+    serve();
+    renderOrder();
+    await screen.findByRole("button", { name: "Confirm and reserve" });
+    const row = screen
+      .getAllByRole("listitem")
+      .find((item) => item.textContent?.includes("Strawberry jam"));
+    expect(row).toBeDefined();
+    expect(within(row!).getByText("Customer asked:")).toBeInTheDocument();
+    expect(within(row!).getByText("You confirm:")).toBeInTheDocument();
+    expect(
+      within(row!).getByLabelText("You confirm: Strawberry jam"),
+    ).toBeInTheDocument();
+  });
+
   it("marks a promised day that is not the wanted one", async () => {
     serve({ ...waiting, promised_date: "2026-12-09" });
     renderOrder();

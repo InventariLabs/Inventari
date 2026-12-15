@@ -387,6 +387,7 @@ function Line({
           {asked ? `${formatQty(asked.quantity)} ${asked.unit ?? ""}` : "—"}
         </span>
         <span>
+          <span className={label}>{t("incoming.confirming")}: </span>
           {canWrite ? (
             <QuantityField
               key={line.quantity}
