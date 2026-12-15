@@ -382,7 +382,8 @@
         "people": "Osoby",
         "apiKeys": "Klucze API",
         "key": "Klucz API",
-        "system": "System"
+        "system": "System",
+        "customerLink": "Link klienta"
       },
       "actions": {
         "CREATE": "Utworzenie",
@@ -758,7 +759,15 @@
         "standing_as_offer": "Zamówienia stałe jako oferty",
         "standing_order": "Zamówienie stałe",
         "urgent": "Pilne",
-        "valid_until": "Oferta ważna do"
+        "valid_until": "Oferta ważna do",
+        "lead_days": "Dni na przygotowanie",
+        "cutoff_hour": "Godzina graniczna",
+        "delivery_days": "Dni dostaw",
+        "availability": "Dostępność",
+        "seller_email": "Mail na adres",
+        "seller_email_language": "Język e-maila",
+        "contact_phone": "Telefon na stronie",
+        "contact_email": "E-mail na stronie"
       },
       "showWholeChange": "Pokaż całą zmianę",
       "showLess": "Pokaż mniej",
@@ -933,7 +942,9 @@
         "origin_typed": "Wpisane ręcznie",
         "scope_base": "Ceny bazowe",
         "scope_list": "Cennik",
-        "scope_customer": "Ceny klienta"
+        "scope_customer": "Ceny klienta",
+        "availability_words": "Słownie",
+        "availability_exact": "Dokładne ilości"
       },
       "rentalActions": {
         "PICKUP": "Wydanie",
@@ -974,6 +985,14 @@
         "invoice_reopen": "Otwarto zapis faktury",
         "add_row": "Dodano cenę",
         "remove_row": "Usunięto cenę"
+      },
+      "orderLinkActions": {
+        "issued": "Wydano link",
+        "replaced": "Zastąpiono link",
+        "switched_off": "Wyłączono link",
+        "sent": "Wysłano link",
+        "order_received": "Odebrano zamówienie",
+        "order_withdrawn": "Wycofano zamówienie"
       }
     },
     "shell": {

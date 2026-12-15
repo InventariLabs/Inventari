@@ -371,7 +371,10 @@ class TestTheTokenStaysOut:
         received = next(
             e for e in entries if (e.snapshot or {})['act'] == 'order_received'
         )
-        assert received.user_id is None and received.meta_data == {'ip': 'testclient'}
+        assert received.user_id is None and received.meta_data == {
+            'actor': {'type': 'customer_link'},
+            'ip': 'testclient',
+        }
         stored = h.db.query(OrderLink).all()
         assert all(
             secret not in str(vars(link))

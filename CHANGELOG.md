@@ -24,9 +24,16 @@ says what the release does rather than what changed since them.
   off on the partner's page, and the module lists all of them. It works only
   on a server a customer can reach from the internet; DEPLOYMENT.md says what
   it exposes.
+- The order link's entries in the audit log name the customer, word each link
+  event and its settings changes in the reader's language, say when an action
+  came through the customer's link instead of reading as an unknown user, and
+  name the person who saved the settings.
 
 ### Fixed
 
+- Saving a module's settings through the shared settings API is attributed to
+  the signed-in person who saved them instead of "System" when the caller
+  passes who saved them; calls with no user still say the system acted.
 - Sales: the Prices screen names the price list a price came from in the
   source column, in both a list's view and a customer's view, instead of
   showing "price list:" with nothing after it.

@@ -307,7 +307,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `list_system_settings_async` | `(db: AsyncSession) -> list[dict[str, Any]]` | READ | Return all global system settings rows (model pricing, default limits). |
 | `migrate_settings_async` | `(db: AsyncSession, module_name: str, migrate: Callable[..., Any]) -> int` | WRITE | Async: rewrite every organization's settings blob for *module_name*. |
 | `public_address` | `() -> str` | READ | The address this installation is reached at, without a trailing slash. |
-| `set_bulk_async` | `(db: AsyncSession, organization_id: UUID, module_name: str, values: JSONObject) -> None` | WRITE | Async: set multiple module settings at once (shallow merge). |
+| `set_bulk_async` | `(db: AsyncSession, organization_id: UUID, module_name: str, values: JSONObject, user: UserContextDTO \| None=None) -> None` | WRITE | Async: set multiple module settings at once (shallow merge). |
 | `set_system_setting_async` | `(db: AsyncSession, key: str, value: JSONValue, updated_by: UUID \| None=None) -> tuple[str, JSONValue, datetime \| None]` | WRITE | Upsert a global system setting; invalidates the in-process cache. |
 
 ---

@@ -127,6 +127,21 @@ const SALES_ACTION_LABELS: Record<string, string> = {
   remove_row: "settings.audit.salesActions.remove_row",
 };
 
+/**
+ * What an order link row's `act` says happened, in the words its owner's
+ * screen uses. The row's audit action is CREATE or UPDATE; the act is the
+ * event the link recorded — issued, replaced, sent, switched off, or an
+ * order the customer sent or withdrew through it.
+ */
+const ORDER_LINK_ACTION_LABELS: Record<string, string> = {
+  issued: "settings.audit.orderLinkActions.issued",
+  replaced: "settings.audit.orderLinkActions.replaced",
+  switched_off: "settings.audit.orderLinkActions.switched_off",
+  sent: "settings.audit.orderLinkActions.sent",
+  order_received: "settings.audit.orderLinkActions.order_received",
+  order_withdrawn: "settings.audit.orderLinkActions.order_withdrawn",
+};
+
 type ActionVariant = NonNullable<BadgeProps["variant"]>;
 
 const ACTION_VARIANT: Record<string, ActionVariant> = {
@@ -154,8 +169,9 @@ function actionLabel(
     }
   }
   const act = row?.snapshot?.act;
-  if (typeof act === "string" && SALES_ACTION_LABELS[act]) {
-    return t(SALES_ACTION_LABELS[act]);
+  if (typeof act === "string") {
+    const labelKey = SALES_ACTION_LABELS[act] ?? ORDER_LINK_ACTION_LABELS[act];
+    if (labelKey) return t(labelKey);
   }
   const own = row && TARGET_ACTION_LABELS[row.target_type]?.[action];
   if (own) return own(t);

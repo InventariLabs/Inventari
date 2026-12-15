@@ -12,6 +12,7 @@ from __future__ import annotations
 import pytest
 from sqlalchemy import select
 
+from app.core.contracts import UserContextDTO
 from app.core.public_api import core_api
 from app.core.testing import auth_headers_for
 from app.models.audit_log import AuditLog
@@ -108,6 +109,29 @@ class TestSettingsWritesReachTheJournal:
         assert entry.snapshot['after']['delivery_timeout_seconds'] == 7
         # No account travels with the call: the entry says the system acted.
         assert entry.meta_data == {'actor': {'type': 'system'}}
+
+    async def test_a_module_writing_settings_for_a_person_names_them(
+        self,
+        real_async_db_session,
+        async_test_household,
+        async_test_user,
+    ):
+        await core_api.settings.set_bulk_async(
+            real_async_db_session,
+            async_test_household.id,
+            'webhooks',
+            {'delivery_timeout_seconds': 8},
+            user=UserContextDTO(
+                id=async_test_user.id,
+                organization_id=async_test_household.id,
+            ),
+        )
+
+        (entry,) = await _entries(
+            real_async_db_session, async_test_household, target_type='module'
+        )
+        assert entry.user_id == async_test_user.id
+        assert entry.meta_data is None
 
     async def test_binding_a_purpose_names_the_connection_and_the_user(
         self,

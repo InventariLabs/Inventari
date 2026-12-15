@@ -1254,6 +1254,107 @@ function namespacedT(
   return lookup as unknown as Parameters<typeof auditFieldLabel>[1];
 }
 
+describe("auditChanges order link events", () => {
+  const orderLinkFields = [
+    "lead_days",
+    "cutoff_hour",
+    "delivery_days",
+    "availability",
+    "seller_email",
+    "seller_email_language",
+    "contact_phone",
+    "contact_email",
+  ];
+
+  it.each([
+    ["en", enCommon],
+    ["pl", plCommon],
+    ["de", deCommon],
+    ["fr", frCommon],
+    ["es", esCommon],
+    ["pt", ptCommon],
+  ])("names the order link settings in %s", (language, catalog) => {
+    for (const key of orderLinkFields) {
+      expect(
+        auditFieldLabel(key, catalogueT(catalog)),
+        `${language}: ${key}`,
+      ).not.toBe(key);
+    }
+    const values = (
+      catalog as {
+        settings: { audit: { values: Record<string, string> } };
+      }
+    ).settings.audit.values;
+    expect(
+      values.availability_words,
+      `${language}: availability_words`,
+    ).toBeTruthy();
+    expect(
+      values.availability_exact,
+      `${language}: availability_exact`,
+    ).toBeTruthy();
+    const audit = (
+      catalog as {
+        settings: {
+          audit: {
+            actor: Record<string, string>;
+            orderLinkActions: Record<string, string>;
+          };
+        };
+      }
+    ).settings.audit;
+    for (const act of [
+      "issued",
+      "replaced",
+      "switched_off",
+      "sent",
+      "order_received",
+      "order_withdrawn",
+    ]) {
+      expect(
+        audit.orderLinkActions[act],
+        `${language}: orderLinkActions.${act}`,
+      ).toBeTruthy();
+    }
+    expect(
+      audit.actor.customerLink,
+      `${language}: actor.customerLink`,
+    ).toBeTruthy();
+  });
+
+  it("words the availability the customer sees", () => {
+    const changes = auditChanges(
+      { before: { availability: "words" }, after: { availability: "exact" } },
+      "UPDATE",
+      undefined,
+      namespacedT({ common: plCommon }),
+    );
+
+    expect(changes).toEqual([
+      { path: "availability", from: "Słownie", to: "Dokładne ilości" },
+    ]);
+  });
+
+  it.each([
+    "issued",
+    "replaced",
+    "switched_off",
+    "sent",
+    "order_received",
+    "order_withdrawn",
+  ])("hides the act the Action column words: %s", (act) => {
+    const changes = auditChanges(
+      { name: "Café Aroma", act, email: "cafe@example.com" },
+      "UPDATE",
+      undefined,
+      namespacedT({ common: plCommon }),
+    );
+
+    expect(changes.map((change) => change.path)).toEqual(["email"]);
+    expect(JSON.stringify(changes)).not.toContain(act);
+  });
+});
+
 describe("a status an entry writes as its old and new value", () => {
   const screenT = namespacedT({
     common: plCommon,

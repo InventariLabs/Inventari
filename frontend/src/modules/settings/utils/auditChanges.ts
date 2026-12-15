@@ -124,6 +124,20 @@ const SALES_ACTS: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * The acts an order link writes in a snapshot's `act` beside its CREATE or
+ * UPDATE row. The Action column words them, and the Detail column hides the
+ * code the same way it hides a sales order's act.
+ */
+const ORDER_LINK_ACTS: ReadonlySet<string> = new Set([
+  "issued",
+  "replaced",
+  "switched_off",
+  "sent",
+  "order_received",
+  "order_withdrawn",
+]);
+
+/**
  * How a snapshot names its own record, or null when it does not.
  *
  * The identity is already in the record: reading it costs no query, which is
@@ -1142,12 +1156,12 @@ function flatFields(
           typeof value === "string" &&
           WORKFLOW_ACTIONS.has(value)
         ) &&
-        // The same rule for the act a sales order or price list writes as
-        // `act`: the Action column names it from the same table.
+        // The same rule for the act a sales order, price list or order link
+        // writes as `act`: the Action column names it from the same table.
         !(
           key === "act" &&
           typeof value === "string" &&
-          SALES_ACTS.has(value)
+          (SALES_ACTS.has(value) || ORDER_LINK_ACTS.has(value))
         ) &&
         key !== OWNER_MODULE_KEY &&
         !MEASURE_KEYS.has(key) &&

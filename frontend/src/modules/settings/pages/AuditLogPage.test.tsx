@@ -2255,6 +2255,141 @@ describe("AuditLogPage — a sales order act reads in words", () => {
   });
 });
 
+describe("AuditLogPage — an order link event reads in words", () => {
+  const acts = [
+    ["issued", "Wydano link"],
+    ["replaced", "Zastąpiono link"],
+    ["switched_off", "Wyłączono link"],
+    ["sent", "Wysłano link"],
+    ["order_received", "Odebrano zamówienie"],
+    ["order_withdrawn", "Wycofano zamówienie"],
+  ] as const;
+
+  it.each(acts)("calls %s %s and hides the raw act", async (act, label) => {
+    await withLanguage("pl", async () => {
+      stubAudit({
+        id: `link-${act}`,
+        organization_id: "org-1",
+        user_id: "u1",
+        user_email: "admin@example.com",
+        action: "UPDATE",
+        target_type: "order_link",
+        target_id: "25d82a2b-0000-4000-8000-000000000001",
+        snapshot: { name: "Kawiarnia Lipowa", act, number: "ZK/2026/001" },
+        reason: null,
+        meta_data: null,
+        created_at: "2025-12-07T17:20:00Z",
+      });
+      renderPage();
+
+      expect(await screen.findAllByText(label)).not.toHaveLength(0);
+      expect(
+        screen.getAllByText("Kawiarnia Lipowa").length,
+      ).toBeGreaterThanOrEqual(1);
+      expect(screen.queryByText(/Działanie/)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(new RegExp(`^${act}$`)),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it("names the customer and says an order came through the link", async () => {
+    await withLanguage("pl", async () => {
+      stubAudit({
+        id: "link-received",
+        organization_id: "org-1",
+        user_id: null,
+        user_email: null,
+        action: "UPDATE",
+        target_type: "order_link",
+        target_id: "25d82a2b-0000-4000-8000-000000000001",
+        snapshot: {
+          name: "Kawiarnia Lipowa",
+          act: "order_received",
+          number: "ZK/2026/001",
+        },
+        reason: null,
+        meta_data: { actor: { type: "customer_link" }, ip: "192.0.2.1" },
+        created_at: "2025-12-07T17:20:00Z",
+      });
+      renderPage();
+
+      expect(
+        await screen.findAllByText("Odebrano zamówienie"),
+      ).not.toHaveLength(0);
+      expect(
+        screen.getAllByText("Kawiarnia Lipowa").length,
+      ).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText("Link klienta").length).toBeGreaterThanOrEqual(
+        1,
+      );
+      expect(screen.queryByText("Nieznany użytkownik")).toBeNull();
+      expect(screen.queryByText(/order_received/)).toBeNull();
+    });
+  });
+
+  it("names the saved settings fields and the person who saved them", async () => {
+    await withLanguage("pl", async () => {
+      server.use(
+        http.get("/api/v1/modules/order_link/settings", () =>
+          HttpResponse.json({
+            settings: {},
+            settings_schema: { properties: {} },
+          }),
+        ),
+      );
+      stubAudit({
+        id: "link-settings",
+        organization_id: "org-1",
+        user_id: "u1",
+        user_email: "admin@example.com",
+        action: "UPDATE",
+        target_type: "module",
+        target_id: "org-1",
+        snapshot: {
+          name: "order_link",
+          before: {
+            cutoff_hour: null,
+            availability: "words",
+            contact_email: null,
+          },
+          after: {
+            cutoff_hour: 17,
+            availability: "exact",
+            contact_email: "orders@example.com",
+          },
+        },
+        reason: null,
+        meta_data: null,
+        created_at: "2025-12-07T17:20:00Z",
+      });
+      renderPage();
+
+      const line = (text: string) => (_: unknown, element: Element | null) =>
+        element?.tagName === "DIV" && element.textContent === text;
+      expect(
+        await screen.findAllByText(line("Godzina graniczna: — → 17")),
+      ).not.toHaveLength(0);
+      expect(
+        screen.getAllByText(line("Dostępność: Słownie → Dokładne ilości")),
+      ).not.toHaveLength(0);
+      await userEvent.click(
+        screen.getByRole("button", { name: /Pokaż całą zmianę/ }),
+      );
+      expect(
+        screen.getAllByText(line("E-mail na stronie: — → orders@example.com")),
+      ).not.toHaveLength(0);
+      expect(
+        screen.queryByText(/cutoff_hour|availability|contact_email/),
+      ).toBeNull();
+      expect(
+        screen.getAllByText("admin@example.com").length,
+      ).toBeGreaterThanOrEqual(1);
+      expect(screen.queryByText("System")).toBeNull();
+    });
+  });
+});
+
 describe("AuditLogPage — a rental booking reads in words", () => {
   const extension = {
     id: "r-extend",

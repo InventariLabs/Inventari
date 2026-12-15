@@ -380,7 +380,8 @@
         "people": "Personen",
         "apiKeys": "API-Schlüssel",
         "key": "API-Schlüssel",
-        "system": "System"
+        "system": "System",
+        "customerLink": "Kundenlink"
       },
       "actions": {
         "CREATE": "Erstellung",
@@ -756,7 +757,15 @@
         "standing_as_offer": "Daueraufträge als Angebote",
         "standing_order": "Dauerauftrag",
         "urgent": "Dringend",
-        "valid_until": "Angebot gültig bis"
+        "valid_until": "Angebot gültig bis",
+        "lead_days": "Vorlauftage",
+        "cutoff_hour": "Annahmeschluss",
+        "delivery_days": "Liefertage",
+        "availability": "Verfügbarkeit",
+        "seller_email": "E-Mail an",
+        "seller_email_language": "Sprache der E-Mail",
+        "contact_phone": "Telefon auf der Seite",
+        "contact_email": "E-Mail auf der Seite"
       },
       "showWholeChange": "Ganze Änderung anzeigen",
       "showLess": "Weniger anzeigen",
@@ -931,7 +940,9 @@
         "origin_typed": "Von Hand eingetragen",
         "scope_base": "Basispreise",
         "scope_list": "Preisliste",
-        "scope_customer": "Kundenpreise"
+        "scope_customer": "Kundenpreise",
+        "availability_words": "In Worten",
+        "availability_exact": "Genaue Mengen"
       },
       "rentalActions": {
         "PICKUP": "Ausgabe",
@@ -972,6 +983,14 @@
         "invoice_reopen": "Rechnungsdatensatz wieder geöffnet",
         "add_row": "Preis hinzugefügt",
         "remove_row": "Preis entfernt"
+      },
+      "orderLinkActions": {
+        "issued": "Link ausgestellt",
+        "replaced": "Link ersetzt",
+        "switched_off": "Link abgeschaltet",
+        "sent": "Link gesendet",
+        "order_received": "Bestellung eingegangen",
+        "order_withdrawn": "Bestellung zurückgezogen"
       }
     },
     "shell": {
