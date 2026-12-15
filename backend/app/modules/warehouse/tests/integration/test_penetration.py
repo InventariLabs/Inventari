@@ -270,7 +270,7 @@ class TestDocumentsInputValidation:
             headers=doc_auth_headers,
         )
         assert resp.status_code == 400
-        assert 'requires a supplier' in resp.json()['detail']['message']
+        assert 'requires a partner' in resp.json()['detail']['message']
 
     def test_in_type_without_target_is_refused(
         self, client: TestClient, doc_auth_headers: dict[str, str], doc_partner: Partner

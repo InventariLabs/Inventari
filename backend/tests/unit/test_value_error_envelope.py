@@ -142,6 +142,27 @@ async def test_a_keyed_rejection_answers_with_its_key_as_the_code_in_every_langu
     )
 
 
+async def test_a_sentence_key_varies_only_the_words_not_the_released_code() -> None:
+    """A released code stays on the wire while the sentence names the role."""
+    from app.core.exceptions import ServiceRejectionError
+
+    set_current_lang('en')
+    exc = ServiceRejectionError(
+        'partner_not_found', sentence_key='partner_not_found_supplier'
+    )
+    assert exc.code == 'PARTNER_NOT_FOUND'
+    assert str(exc) == get_error_message('partner_not_found_supplier', 'en')
+    set_current_lang('pl')
+    try:
+        resp = await value_error_handler(_request(), exc)
+    finally:
+        set_current_lang(None)
+
+    detail = json.loads(resp.body)['detail']
+    assert detail['code'] == 'PARTNER_NOT_FOUND'
+    assert detail['message'] == get_error_message('partner_not_found_supplier', 'pl')
+
+
 async def test_the_response_translates_in_the_readers_language_not_the_raises() -> None:
     """The key wins over the build-time sentence.
 

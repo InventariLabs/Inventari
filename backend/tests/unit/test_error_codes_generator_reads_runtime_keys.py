@@ -200,3 +200,17 @@ def test_the_real_focus_and_profile_refusals_are_listed_by_their_wire_codes() ->
     assert ('profile_switch_unknown_modules', 'unknown_module') in refusals
     assert ('module_dependency_cycle', None) in refusals
     assert ('focus_mode_module_unregistered', None) not in refusals
+
+
+def test_a_role_sentence_key_is_not_a_released_wire_code() -> None:
+    refusals = _generator().raised_refusals(SCRIPT.parents[1] / 'app')
+    for key in (
+        'partner_not_found',
+        'partner_has_no_email',
+        'po_email_invalid_address',
+        'document_partner_tax_id_required',
+        'document_type_requires_partner',
+    ):
+        assert (key, None) in refusals
+        assert (f'{key}_supplier', None) not in refusals
+        assert (f'{key}_customer', None) not in refusals

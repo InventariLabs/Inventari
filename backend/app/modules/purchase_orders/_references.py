@@ -31,7 +31,9 @@ async def ensure_references_visible(
         partner_id is not None
         and await core_api.partners.get_async(db, org_id, partner_id) is None
     ):
-        raise ServiceRejectionError('partner_not_found_supplier')
+        raise ServiceRejectionError(
+            'partner_not_found', sentence_key='partner_not_found_supplier'
+        )
     if (
         template_id is not None
         and not await core_api.product_templates.exists_for_org_async(

@@ -63,6 +63,7 @@ from .document_profile_service import (
 )
 from .document_stock_executor import execute_stock_operations
 from .document_type_config_service import get_type_config
+from .document_validation_service import partner_role_sentence_key
 from .document_value_service import recompute_document_values
 from .events import DocumentEvent
 from .inventory_period_service import check_stock_change_period_open_async
@@ -404,14 +405,14 @@ async def confirm_document(
             and not partner_dto.tax_id
             and not partner_dto.is_consumer
         ):
-            tax_id_key = (
-                'document_partner_tax_id_required_supplier'
-                if dt.is_external_in(doc.type)
-                else 'document_partner_tax_id_required_customer'
-                if dt.is_external_out(doc.type)
-                else 'document_partner_tax_id_required'
+            sentence_key = partner_role_sentence_key(
+                'document_partner_tax_id_required', partner_dto.type
             )
-            raise ServiceRejectionError(tax_id_key, name=partner_dto.name)
+            raise ServiceRejectionError(
+                'document_partner_tax_id_required',
+                sentence_key=sentence_key,
+                name=partner_dto.name,
+            )
 
     _require_positive_quantities(doc)
     _require_stock_rows_on_lines(doc)

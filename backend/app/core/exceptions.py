@@ -190,9 +190,16 @@ class ServiceRejectionError(ValueError):
     lang: Language | None = None
 
     def __init__(
-        self, key: str, /, *, plural: int | None = None, **kwargs: Any
+        self,
+        key: str,
+        /,
+        *,
+        sentence_key: str | None = None,
+        plural: int | None = None,
+        **kwargs: Any,
     ) -> None:
         self.key = key
+        self.sentence_key = sentence_key
         self.plural = plural
         self.kwargs = kwargs
         super().__init__(self.sentence(get_current_lang()))
@@ -200,15 +207,18 @@ class ServiceRejectionError(ValueError):
     def sentence(self, lang: Language) -> str:
         """The refusal's sentence in *lang*, for every layer that translates it again.
 
-        *plural* is the number the sentence's counted noun agrees with ("line 1
-        names", "lines 1, 4 name"). The handlers translate a refusal again in the
-        request language from the key; a refusal that needed the plural lookup
-        could not travel as one, so it was raised as a plain ``ValueError`` and
-        answered ``VALIDATION_ERROR`` instead of its key.
+        ``sentence_key`` names a catalogue key used only for the words, while
+        ``key`` stays the released code a client branches on. *plural* is the
+        number the sentence's counted noun agrees with ("line 1 names", "lines
+        1, 4 name"). The handlers translate a refusal again in the request
+        language from the key; a refusal that needed the plural lookup could not
+        travel as one, so it was raised as a plain ``ValueError`` and answered
+        ``VALIDATION_ERROR`` instead of its key.
         """
+        key = self.sentence_key or self.key
         if self.plural is None:
-            return get_error_message(self.key, lang, **self.kwargs)
-        return get_plural_error_message(self.key, self.plural, lang, **self.kwargs)
+            return get_error_message(key, lang, **self.kwargs)
+        return get_plural_error_message(key, self.plural, lang, **self.kwargs)
 
     @property
     def code(self) -> str:
@@ -249,10 +259,17 @@ class FieldRejectionError(ServiceRejectionError):
         /,
         *,
         field: str,
+        sentence_key: str | None = None,
         plural: int | None = None,
         **kwargs: object,
     ) -> None:
-        super().__init__(key, field=field, plural=plural, **kwargs)
+        super().__init__(
+            key,
+            field=field,
+            sentence_key=sentence_key,
+            plural=plural,
+            **kwargs,
+        )
         self.field = field
 
 
@@ -304,7 +321,7 @@ class CodedRejectionError(ServiceRejectionError):
 
     def sentence(self, lang: Language) -> str:
         return get_error_message(
-            self.key,
+            self.sentence_key or self.key,
             lang,
             **{
                 name: ', '.join(map(str, value))

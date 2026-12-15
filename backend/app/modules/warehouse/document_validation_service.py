@@ -91,6 +91,21 @@ _PARTNER_ROLE_REFUSALS = {
 }
 
 
+def partner_role_sentence_key(base_key: str, partner_type: str | None) -> str:
+    """The sentence naming *partner_type*'s role, or *base_key* when it is unclear.
+
+    A receipt can carry a customer returning goods and an issue a supplier
+    taking them back, so the document's direction does not tell the role.
+    The partner's own type does — except when it is both sides (``BOTH``),
+    where the generic word is the only one that fits every direction.
+    """
+    if partner_type in CUSTOMER_ROLE_TYPES and partner_type not in SUPPLIER_ROLE_TYPES:
+        return f'{base_key}_customer'
+    if partner_type in SUPPLIER_ROLE_TYPES and partner_type not in CUSTOMER_ROLE_TYPES:
+        return f'{base_key}_supplier'
+    return base_key
+
+
 async def validate_partner_async(
     db: AsyncSession, org_id: UUID, partner_id: UUID, doc_type: str | None = None
 ) -> PartnerDTO | None:
@@ -103,14 +118,7 @@ async def validate_partner_async(
     """
     partner = await core_api.partners.get_async(db, org_id, partner_id)
     if not partner:
-        partner_key = (
-            'partner_not_found_supplier'
-            if dt.is_external_in(doc_type or '')
-            else 'partner_not_found_customer'
-            if dt.is_external_out(doc_type or '')
-            else 'partner_not_found'
-        )
-        raise ServiceRejectionError(partner_key)
+        raise ServiceRejectionError('partner_not_found')
     allowed = PARTNER_TYPES_BY_DOC_TYPE.get(doc_type or '')
     if allowed and partner.type not in allowed:
         raise ServiceRejectionError(_PARTNER_ROLE_REFUSALS[doc_type or ''])

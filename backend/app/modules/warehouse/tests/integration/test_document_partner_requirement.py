@@ -77,10 +77,10 @@ class TestPartnerRequirementByModule:
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         detail = response.json()['detail']
-        assert detail['code'] == 'DOCUMENT_TYPE_REQUIRES_PARTNER_SUPPLIER'
-        assert 'requires a supplier' in detail['message']
+        assert detail['code'] == 'DOCUMENT_TYPE_REQUIRES_PARTNER'
+        assert 'requires a partner' in detail['message']
 
-    def test_out_without_partner_rejected_names_the_customer(
+    def test_out_without_partner_rejected_uses_the_generic_word(
         self,
         client: TestClient,
         doc_auth_headers: dict[str, str],
@@ -110,8 +110,8 @@ class TestPartnerRequirementByModule:
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         detail = response.json()['detail']
-        assert detail['code'] == 'DOCUMENT_TYPE_REQUIRES_PARTNER_CUSTOMER'
-        assert 'requires a customer' in detail['message']
+        assert detail['code'] == 'DOCUMENT_TYPE_REQUIRES_PARTNER'
+        assert 'requires a partner' in detail['message']
 
 
 @pytest.mark.integration

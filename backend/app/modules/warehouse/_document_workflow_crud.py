@@ -757,14 +757,9 @@ async def create_document(
         org = await core_api.organizations.get_async(db, org_id)
         enabled = set(org.enabled_modules or []) if org else set()
         if not enabled or 'partners' in enabled:
-            partner_key = (
-                'document_type_requires_partner_supplier'
-                if dt.is_external_in(data.type)
-                else 'document_type_requires_partner_customer'
-                if dt.is_external_out(data.type)
-                else 'document_type_requires_partner'
-            )
-            raise ServiceRejectionError(partner_key)
+            # No partner is named yet, so its role is unknown: a receipt can
+            # be a customer's return and an issue a return to a supplier.
+            raise ServiceRejectionError('document_type_requires_partner')
 
     await validate_locations_async(
         db,
