@@ -12,6 +12,7 @@ import {
   QueryResult,
   ReadOnlyNotice,
   SettingsSaveBar,
+  useFormGuard,
   useHasPermission,
   useModulePageHeader,
   usePageSavePart,
@@ -112,6 +113,7 @@ function Form({ saved }: { saved: OrderLinkSettingsOut }) {
 
   const dirty =
     JSON.stringify(form) !== stored || leadDays !== String(saved.lead_days);
+  useFormGuard(dirty, t("settings.title"));
   // `save` is refused by the server for a value it does not take.
   usePageSavePart("order_link", dirty, () =>
     save.mutateAsync({ ...form, lead_days: Number(leadDays) }),

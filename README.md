@@ -369,6 +369,9 @@ rather than a narrowed table.
 - **Rentals** — equipment promised to a partner, a member or an outside
   borrower for a window, a calendar of what is free, hand-out and return unit
   by unit, and the loans that are late.
+- **Order link** — a standing private page for each customer, with their own
+  prices and availability in words, an order that waits for confirmation, and
+  a link you issue, send, replace or switch off.
 - **Production** — recipes, batches over a day or several, started from the
   output wanted or from the ingredients put in, a plan of the week with what is
   missing and orders for it, dated batches with best-before, labels and a
@@ -465,6 +468,7 @@ how to add your own.
 | **Approvals** | Multi-stage configurable approval workflows |
 | **Partners** | Suppliers, customers and service providers for B2B workflows |
 | **Sales** | Customer orders and offers that hold the goods through a WZ, customer prices, partial shipping and payments |
+| **Order link** | A private page for each customer to order from at their own prices; you confirm every order |
 
 ### Kitchen
 | Module | Description |

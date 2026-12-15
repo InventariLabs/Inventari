@@ -143,15 +143,14 @@ export function Offer({
             : t("public.noProducts")}
         </p>
       ) : null}
-      {categories.map((category) => (
+      {categories.map((category, index) => (
         <section
-          key={`${category.code ?? ""}\u0000${category.name ?? ""}`}
+          key={category.code || `other-${index}`}
           className="flex flex-col"
         >
           <h3 className="m-0 border-b border-border pb-1 text-xs font-medium uppercase text-on-muted">
-            {category.code || category.name
-              ? categoryLabel(t, category.code, category.name ?? "")
-              : t("public.otherCategory")}
+            {categoryLabel(t, category.code, category.name ?? "") ||
+              t("public.otherCategory")}
           </h3>
           <ul className="m-0 list-none p-0">
             {category.products.map((product) => (
