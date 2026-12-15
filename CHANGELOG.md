@@ -119,6 +119,8 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Sales: on a phone the Prices screen shows each product as a card, so VAT,
+  cost and margin are readable without scrolling the table sideways.
 - Sales shows unit words in your language on prices, the sales and margin
   report, a customer's order lines and removed lines, and goods left at a
   partner, instead of the raw symbol such as "pcs" on a Polish screen.
