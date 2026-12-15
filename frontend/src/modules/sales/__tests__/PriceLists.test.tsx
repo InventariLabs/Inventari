@@ -21,6 +21,17 @@ const LIST = {
   version: 1,
 };
 
+const PRODUCT = {
+  id: "11111111-1111-4111-8111-111111111111",
+  name: "Raspberry syrup",
+  sku: "SYR-1",
+  barcode: "5901234123457",
+  uom_id: null,
+  price: "11.500000",
+  price_source: "base",
+  tax_rate: "23",
+};
+
 beforeEach(() => {
   signInWith(["sales:read", "sales:write", "sales:manage"]);
   withModules("sales");
@@ -84,5 +95,36 @@ describe("the price lists panel", () => {
         "The price list form",
       ),
     );
+  });
+
+  it("keeps the chosen product name visible before the row is added", async () => {
+    server.use(
+      http.get("/api/v1/sales/price-lists", () =>
+        HttpResponse.json(onePage([LIST])),
+      ),
+      http.get("/api/v1/sales/products/search", () =>
+        HttpResponse.json(onePage([PRODUCT])),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<PriceLists canManage />);
+
+    await user.click(await screen.findByRole("combobox", { name: "Product" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      "raspberry",
+    );
+    await user.click(
+      await screen.findByRole("button", { name: /Raspberry syrup/ }),
+    );
+
+    const picker = screen.getByRole("combobox", { name: "Product" });
+    expect(picker).toHaveTextContent("Raspberry syrup");
+    expect(picker).not.toHaveTextContent("Choose a product");
+
+    await user.click(picker);
+    expect(
+      await screen.findByRole("button", { name: /Raspberry syrup/ }),
+    ).toBeInTheDocument();
   });
 });

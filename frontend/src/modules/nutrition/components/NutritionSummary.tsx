@@ -1,5 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { unitLabel } from "@/lib/i18nHelpers";
 import type { SlotDataMap } from "@/lib/moduleRegistry/slotProps";
 import { formatQuantityLocale } from "@/utils/formatters";
 import CommunityDataNote from "./CommunityDataNote";
@@ -63,7 +64,7 @@ const NutritionSummary: React.FC<Props> = ({ data }) => {
                 {formatVal(f.value)}
               </span>
               <span className="text-[10px] font-medium text-on-muted uppercase">
-                {f.unit}
+                {unitLabel(t, f.unit)}
               </span>
             </div>
           </div>

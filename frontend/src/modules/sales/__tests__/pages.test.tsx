@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
-import { addDays } from "date-fns";
+import { addDays, format } from "date-fns";
 
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
@@ -16,6 +16,9 @@ import {
   type PageHeaderData,
 } from "@/hooks/useModulePageHeader";
 import { onePage } from "@/test/mocks/page";
+import { withLanguage } from "@/test/mocks/i18n";
+import { formatDate } from "@/utils/formatters";
+import { mockPhoneViewport } from "@/test/viewport";
 
 import OrderDetailPage from "../pages/OrderDetailPage";
 import NewOrderPage from "../pages/NewOrderPage";
@@ -198,6 +201,34 @@ afterEach(() => {
   signOut();
 });
 
+const startWithActions = {
+  ...start,
+  counts: { ...start.counts, to_confirm: 1 },
+  todo: [
+    {
+      order_id: ORDER_ID,
+      number: "ZK/2026/045",
+      partner_name: "Cafe Rose",
+      kind: "confirm",
+      line_count: 3,
+      received_at: "2026-12-04T10:14:00Z",
+      wanted_date: "2026-12-07",
+      short_lines: ["Strawberry jam"],
+    },
+    ...start.todo,
+  ],
+  owed: [
+    {
+      order_id: ORDER_ID,
+      number: "ZK/2026/0001",
+      partner_name: "Cafe Rose",
+      currency: "EUR",
+      owed_now: "61.50",
+      due_on: addDays(new Date(), 30).toISOString().slice(0, 10),
+    },
+  ],
+};
+
 describe("the start screen", () => {
   it("counts what waits and lists what a person has to do", async () => {
     renderPage(<StartPage />);
@@ -206,6 +237,49 @@ describe("the start screen", () => {
     expect(
       await screen.findByText(/Cafe Rose: the goods arrived/),
     ).toBeInTheDocument();
+  });
+
+  it("prints the owed due date and the promised delivery in the reader's date format", async () => {
+    const promisedDate = format(addDays(new Date(), 1), "yyyy-MM-dd");
+    const dueDate = format(addDays(new Date(), 14), "yyyy-MM-dd");
+    server.use(
+      http.get("/api/v1/sales/start", () =>
+        HttpResponse.json({
+          ...start,
+          todo: [
+            {
+              order_id: ORDER_ID,
+              number: "ZK/2026/0001",
+              partner_name: "Cafe Rose",
+              kind: "arrived",
+              promised_date: promisedDate,
+            },
+          ],
+          owed: [
+            {
+              order_id: ORDER_ID,
+              number: "ZK/2026/0001",
+              partner_name: "Cafe Rose",
+              owed_now: "240.00",
+              due_on: dueDate,
+              currency: "PLN",
+            },
+          ],
+        }),
+      ),
+    );
+    await withLanguage("pl", async () => {
+      renderPage(<StartPage />);
+      expect(
+        await screen.findByText(new RegExp(`termin ${formatDate(dueDate)}`)),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(new RegExp(`obiecane na ${formatDate(promisedDate)}`)),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(new RegExp(`${dueDate}|${promisedDate}`)),
+      ).not.toBeInTheDocument();
+    });
   });
 
   it("keeps a long order number inside its to-confirm row on a phone", async () => {
@@ -242,6 +316,117 @@ describe("the start screen", () => {
     // narrower than it, so it cannot run into the amount beside it.
     expect(number).toHaveClass("break-words");
   });
+
+  it("offers a writer the payment and confirmation actions on the Start rows", async () => {
+    server.use(
+      http.get("/api/v1/sales/start", () =>
+        HttpResponse.json(startWithActions),
+      ),
+    );
+    renderPage(<StartPage />);
+    expect(await screen.findByText("Record payment")).toBeInTheDocument();
+    expect(screen.getByText("Check and confirm")).toBeInTheDocument();
+    expect(
+      screen.getByText("Confirm the order from Cafe Rose — 3 lines"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Cafe Rose: the goods arrived, reserve what is there"),
+    ).toBeInTheDocument();
+  });
+
+  it("invites a reader to no action on the owed and customer-order rows", async () => {
+    signInWith(["sales:read"]);
+    server.use(
+      http.get("/api/v1/sales/start", () =>
+        HttpResponse.json(startWithActions),
+      ),
+    );
+    renderPage(<StartPage />);
+    expect(
+      await screen.findByText("You can view this, not change it"),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText("Order from Cafe Rose — 3 lines"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Cafe Rose: the goods arrived"),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/ZK\/2026\/045/)).toBeInTheDocument();
+    expect(screen.queryByText("Record payment")).not.toBeInTheDocument();
+    expect(screen.queryByText("Check and confirm")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Confirm the order from/),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/reserve what is there/)).not.toBeInTheDocument();
+  });
+
+  it("shows a reader with no orders a plain empty screen", async () => {
+    signInWith(["sales:read"]);
+    server.use(
+      http.get("/api/v1/sales/start", () =>
+        HttpResponse.json({
+          counts: {
+            late: 0,
+            ready_to_ship: 0,
+            waiting_for_goods: 0,
+            goods_arrived: 0,
+            owed_now: "0.00",
+            owed_orders: 0,
+            to_confirm: 0,
+          },
+          todo: [],
+          owed: [],
+          awaiting_confirmation: [],
+        }),
+      ),
+    );
+    renderPage(<StartPage />);
+    expect(
+      await screen.findByText(
+        "Orders and offers written by your team will appear here.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Write the first order or offer/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("gives a waiting order's customer, number and date the row's width on a phone", async () => {
+    server.use(
+      http.get("/api/v1/sales/start", () =>
+        HttpResponse.json({
+          ...start,
+          awaiting_confirmation: [
+            {
+              id: ORDER_ID,
+              number: "SO/2026/007",
+              status: "AWAITING",
+              urgent: false,
+              shipping_state: "waiting",
+              payment_state: "unpaid",
+              origin: "typed",
+              partner_id: PARTNER_ID,
+              partner_name: "Kawiarnia Polna",
+              promised_date: null,
+              customer_reference: null,
+              currency: "USD",
+              total_gross: "42.50",
+              owed_now: "42.50",
+              late: false,
+              created_at: addDays(new Date(), -1).toISOString(),
+            },
+          ],
+        }),
+      ),
+    );
+    renderPage(<StartPage />);
+    const number = await screen.findByText(/SO\/2026\/007/);
+    const column = number.parentElement;
+    // A 240 px basis makes the amount and state badge wrap below the text
+    // instead of squeezing the customer, number and date into a narrow column.
+    expect(column).toHaveClass("min-w-0");
+    expect(column).toHaveClass("flex-[1_1_240px]");
+  });
 });
 
 describe("an order", () => {
@@ -255,6 +440,45 @@ describe("an order", () => {
     expect(
       screen.getByText("Reserved, waiting for approval"),
     ).toBeInTheDocument();
+  });
+
+  it("prints the order's money and delivery dates in the reader's date format", async () => {
+    const promisedDate = format(addDays(new Date(), 5), "yyyy-MM-dd");
+    const dueDate = format(addDays(new Date(), 14), "yyyy-MM-dd");
+    const paidDate = format(addDays(new Date(), -1), "yyyy-MM-dd");
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({
+          ...order,
+          promised_date: promisedDate,
+          money: { ...money, due_on: dueDate },
+          payments: [
+            {
+              id: "77777777-7777-4777-8777-777777777777",
+              order_id: ORDER_ID,
+              paid_on: paidDate,
+              amount: "100.00",
+              method: "cash",
+              note: null,
+              created_at: new Date().toISOString(),
+            },
+          ],
+        }),
+      ),
+    );
+    renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+    expect(await screen.findByText(formatDate(dueDate))).toBeInTheDocument();
+    expect(
+      screen.getByText(new RegExp(`^${formatDate(paidDate)} · cash`)),
+    ).toBeInTheDocument();
+    expect(screen.getByText(formatDate(promisedDate))).toBeInTheDocument();
+    expect(
+      screen.queryByText(new RegExp(`${promisedDate}|${dueDate}|${paidDate}`)),
+    ).not.toBeInTheDocument();
   });
 
   it("says what is owed now and keeps the balance to return off an open order", async () => {
@@ -344,7 +568,15 @@ describe("an order", () => {
     const sheet = await screen.findByRole("dialog", {
       name: "Confirm the offer",
     });
-    expect(within(sheet).getByText(/2026-11-01/)).toBeInTheDocument();
+    expect(
+      screen.getByText(`valid until ${formatDate("2026-11-01")}`),
+    ).toBeInTheDocument();
+    expect(
+      within(sheet).getByText(
+        new RegExp(`This offer was valid until ${formatDate("2026-11-01")}`),
+      ),
+    ).toBeInTheDocument();
+    expect(within(sheet).queryByText(/2026-11-01/)).not.toBeInTheDocument();
     const newDate = addDays(new Date(), 30).toISOString().slice(0, 10);
     await user.type(within(sheet).getByLabelText("Offer valid until"), newDate);
     await user.click(within(sheet).getByRole("button", { name: "Confirm" }));
@@ -665,6 +897,7 @@ describe("the prices screen", () => {
         base_price: "11.500000",
         price: "11.500000",
         source: "base",
+        source_name: null,
         tax_rate: "23",
         version: 1,
       },
@@ -673,6 +906,25 @@ describe("the prices screen", () => {
     offset: 0,
     limit: 50,
   };
+  const CUSTOMER = {
+    id: PARTNER_ID,
+    name: "Delikatesy Pod Zegarem",
+    type: "customer",
+    is_active: true,
+  };
+
+  async function pickCustomer(user: ReturnType<typeof renderPage>) {
+    await user.selectOptions(screen.getByLabelText("Show"), "customer");
+    const customer = await screen.findByRole("combobox", { name: "Customer" });
+    await user.click(customer);
+    await user.type(
+      screen.getByRole("textbox", { name: "Search customers" }),
+      "Delikatesy",
+    );
+    await user.click(
+      await screen.findByRole("button", { name: /Delikatesy Pod Zegarem/ }),
+    );
+  }
 
   it("names the Partners module instead of an empty customer list when it is off", async () => {
     withModules("sales", "warehouse");
@@ -690,6 +942,17 @@ describe("the prices screen", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("says why a writer without the manage right cannot change prices or settings", async () => {
+    server.use(
+      http.get("/api/v1/sales/prices", () => HttpResponse.json(prices)),
+    );
+    renderPage(<PricesPage />, "/sales/prices");
+
+    const note = await screen.findByRole("note");
+    expect(note).toHaveTextContent("You can use this, not reconfigure it");
+    expect(note).not.toHaveTextContent("You can view this, not change it");
+  });
+
   it("shows no cost or margin column without the margin permission", async () => {
     server.use(
       http.get("/api/v1/sales/prices", () => HttpResponse.json(prices)),
@@ -697,6 +960,54 @@ describe("the prices screen", () => {
     renderPage(<PricesPage />, "/sales/prices");
     expect(await screen.findByText("Raspberry syrup")).toBeInTheDocument();
     expect(screen.queryByText("Margin")).not.toBeInTheDocument();
+  });
+
+  it("prints the product unit in the reader's language", async () => {
+    server.use(
+      http.get("/api/v1/sales/prices", () => HttpResponse.json(prices)),
+    );
+    await withLanguage("pl", async () => {
+      renderPage(<PricesPage />, "/sales/prices");
+      const row = (await screen.findByText("Raspberry syrup")).closest("tr");
+      expect(row).not.toBeNull();
+      expect(row).toHaveTextContent("/ szt.");
+      expect(row).not.toHaveTextContent("/ pcs");
+    });
+  });
+
+  it("names the price list a price comes from in the source column", async () => {
+    server.use(
+      http.get("/api/v1/sales/prices", () =>
+        HttpResponse.json({
+          ...prices,
+          items: [
+            {
+              ...prices.items[0],
+              source: "list_row",
+              source_name: "Kawiarnie",
+              price: "9.000000",
+            },
+            {
+              ...prices.items[0],
+              product_template_id: "22222222-2222-4222-8222-222222222222",
+              name: "Green tea",
+              source: "list_rule",
+              source_name: "Kawiarnie",
+              price: "10.350000",
+            },
+          ],
+        }),
+      ),
+    );
+    await withLanguage("pl", async () => {
+      renderPage(<PricesPage />, "/sales/prices");
+      const syrup = (await screen.findByText("Raspberry syrup")).closest("tr");
+      const tea = (await screen.findByText("Green tea")).closest("tr");
+      expect(syrup).not.toBeNull();
+      expect(tea).not.toBeNull();
+      expect(syrup).toHaveTextContent("cennik: Kawiarnie");
+      expect(tea).toHaveTextContent("cennik: Kawiarnie");
+    });
   });
 
   it("says no cost when the cost is unknown, for those who may see it", async () => {
@@ -721,5 +1032,255 @@ describe("the prices screen", () => {
     expect(row).not.toBeNull();
     expect(within(row as HTMLElement).getByText("no cost")).toBeInTheDocument();
     expect(screen.getByText("Margin")).toBeInTheDocument();
+  });
+
+  it("removes a base price when its field is cleared", async () => {
+    signInWith(["sales:read", "sales:write", "sales:manage"]);
+    let removed = false;
+    const deleted: Array<string | undefined> = [];
+    server.use(
+      http.get("/api/v1/sales/prices", () =>
+        HttpResponse.json({
+          ...prices,
+          items: [
+            {
+              ...prices.items[0],
+              base_price: removed ? null : "11.500000",
+              price: removed ? null : "11.500000",
+              source: removed ? null : "base",
+              version: removed ? null : 1,
+            },
+          ],
+        }),
+      ),
+      http.delete("/api/v1/sales/prices/base/:productId", ({ params }) => {
+        deleted.push(params.productId as string | undefined);
+        removed = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.get("/api/v1/sales/settings", () =>
+        HttpResponse.json({
+          dispatch_location_id: null,
+          default_dispatch_location_id: null,
+        }),
+      ),
+    );
+    const user = renderPage(<PricesPage />, "/sales/prices");
+    const price = await screen.findByLabelText("Price of Raspberry syrup");
+    await waitFor(() => expect(price).toHaveValue("PLN\u00a011.50"));
+
+    await user.clear(price);
+    await user.tab();
+
+    await waitFor(() => expect(deleted).toEqual([PRODUCT_ID]));
+    await waitFor(() => expect(price).toHaveValue(""));
+  });
+
+  it("removes a customer's own price when its field is cleared and shows the fallback", async () => {
+    let removed = false;
+    const deleted: Array<[string | undefined, string | undefined]> = [];
+    server.use(
+      http.get("/api/v1/partners", () =>
+        HttpResponse.json(onePage([CUSTOMER])),
+      ),
+      http.get("/api/v1/partners/:id", () => HttpResponse.json(CUSTOMER)),
+      http.get("/api/v1/sales/prices", () =>
+        HttpResponse.json({
+          ...prices,
+          items: [
+            {
+              ...prices.items[0],
+              price: removed ? "10.350000" : "8.500000",
+              source: removed ? "list_rule" : "customer",
+              version: removed ? null : 1,
+            },
+          ],
+        }),
+      ),
+      http.delete(
+        "/api/v1/sales/prices/customers/:partnerId/:productId",
+        ({ params }) => {
+          deleted.push([
+            params.partnerId as string | undefined,
+            params.productId as string | undefined,
+          ]);
+          removed = true;
+          return new HttpResponse(null, { status: 204 });
+        },
+      ),
+    );
+    const user = renderPage(<PricesPage />, "/sales/prices");
+    await pickCustomer(user);
+    const price = await screen.findByLabelText("Price of Raspberry syrup");
+    await waitFor(() => expect(price).toHaveValue("PLN\u00a08.50"));
+
+    await user.clear(price);
+    await user.tab();
+
+    await waitFor(() => expect(deleted).toEqual([[PARTNER_ID, PRODUCT_ID]]));
+    await waitFor(() => expect(price).toHaveValue("PLN\u00a010.35"));
+  });
+
+  it("restores a customer's list price when cleared and sends no delete", async () => {
+    let deletes = 0;
+    server.use(
+      http.get("/api/v1/partners", () =>
+        HttpResponse.json(onePage([CUSTOMER])),
+      ),
+      http.get("/api/v1/partners/:id", () => HttpResponse.json(CUSTOMER)),
+      http.get("/api/v1/sales/prices", () =>
+        HttpResponse.json({
+          ...prices,
+          items: [
+            {
+              ...prices.items[0],
+              price: "10.350000",
+              source: "list_rule",
+              version: null,
+            },
+          ],
+        }),
+      ),
+      http.delete(
+        "/api/v1/sales/prices/customers/:partnerId/:productId",
+        () => {
+          deletes += 1;
+          return new HttpResponse(null, { status: 204 });
+        },
+      ),
+    );
+    const user = renderPage(<PricesPage />, "/sales/prices");
+    await pickCustomer(user);
+    const price = await screen.findByLabelText("Price of Raspberry syrup");
+    await waitFor(() => expect(price).toHaveValue("PLN\u00a010.35"));
+
+    await user.clear(price);
+    await user.tab();
+
+    expect(price).toHaveValue("PLN\u00a010.35");
+    expect(deletes).toBe(0);
+  });
+
+  it("shows a price in the reader's money format after saving it", async () => {
+    signInWith(["sales:read", "sales:write", "sales:manage"]);
+    let saved = "11.500000";
+    const sent: Array<{ price?: string }> = [];
+    server.use(
+      http.get("/api/v1/organizations/my", () =>
+        HttpResponse.json({
+          id: "1",
+          name: "Test Organization",
+          currency: "USD",
+        }),
+      ),
+      http.get("/api/v1/sales/prices", () =>
+        HttpResponse.json({
+          ...prices,
+          items: [{ ...prices.items[0], price: saved }],
+        }),
+      ),
+      http.put("/api/v1/sales/prices/base/:productId", async ({ request }) => {
+        const body = (await request.json()) as { price?: string };
+        sent.push(body);
+        saved = body.price ?? saved;
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.get("/api/v1/sales/settings", () =>
+        HttpResponse.json({
+          dispatch_location_id: null,
+          default_dispatch_location_id: null,
+        }),
+      ),
+    );
+    await withLanguage("pl", async () => {
+      const user = renderPage(<PricesPage />, "/sales/prices");
+      const price = await screen.findByLabelText("Cena: Raspberry syrup");
+      await waitFor(() => expect(price).toHaveValue("11,50\u00a0USD"));
+
+      await user.clear(price);
+      await user.type(price, "12,50");
+      await user.tab();
+
+      await waitFor(() =>
+        expect(sent).toEqual([{ price: "12.50", version: 1 }]),
+      );
+      await waitFor(() => expect(price).toHaveValue("12,50\u00a0USD"));
+    });
+  });
+
+  it("shows half a unit with two decimals in the reader's money format", async () => {
+    signInWith(["sales:read", "sales:write", "sales:manage"]);
+    server.use(
+      http.get("/api/v1/organizations/my", () =>
+        HttpResponse.json({
+          id: "1",
+          name: "Test Organization",
+          currency: "USD",
+        }),
+      ),
+      http.get("/api/v1/sales/prices", () =>
+        HttpResponse.json({
+          ...prices,
+          items: [{ ...prices.items[0], price: "0.500000" }],
+        }),
+      ),
+      http.get("/api/v1/sales/settings", () =>
+        HttpResponse.json({
+          dispatch_location_id: null,
+          default_dispatch_location_id: null,
+        }),
+      ),
+    );
+    await withLanguage("pl", async () => {
+      renderPage(<PricesPage />, "/sales/prices");
+      const price = await screen.findByLabelText("Cena: Raspberry syrup");
+      await waitFor(() => expect(price).toHaveValue("0,50\u00a0USD"));
+    });
+  });
+
+  it("shows each price as a card on a phone, with VAT, cost and margin in view", async () => {
+    signInWith(["sales:read", "sales:write", "sales:manage", "sales:margin"]);
+    server.use(
+      http.get("/api/v1/sales/prices", () =>
+        HttpResponse.json({
+          ...prices,
+          items: [
+            {
+              ...prices.items[0],
+              cost: "5.000000",
+              margin_percent: "56.5",
+              no_cost: false,
+            },
+          ],
+        }),
+      ),
+      http.get("/api/v1/sales/settings", () =>
+        HttpResponse.json({
+          dispatch_location_id: null,
+          default_dispatch_location_id: null,
+        }),
+      ),
+    );
+    const realMatchMedia = vi.mocked(window.matchMedia).getMockImplementation();
+    mockPhoneViewport();
+    try {
+      renderPage(<PricesPage />, "/sales/prices");
+      expect(await screen.findByText("Raspberry syrup")).toBeInTheDocument();
+
+      expect(screen.queryByRole("table")).not.toBeInTheDocument();
+      const card = screen.getByTestId("price-card");
+      expect(within(card).getByText("Net price")).toBeInTheDocument();
+      expect(within(card).getByText("VAT")).toBeInTheDocument();
+      expect(within(card).getByText("23%")).toBeInTheDocument();
+      expect(within(card).getByText("Cost")).toBeInTheDocument();
+      expect(within(card).getByText("Margin")).toBeInTheDocument();
+      expect(within(card).getByText("56.5%")).toBeInTheDocument();
+      expect(within(card).getByText("base price")).toBeInTheDocument();
+      expect(
+        within(card).getByLabelText("Price of Raspberry syrup"),
+      ).toBeInTheDocument();
+    } finally {
+      vi.mocked(window.matchMedia).mockImplementation(realMatchMedia!);
+    }
   });
 });

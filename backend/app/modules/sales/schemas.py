@@ -749,6 +749,8 @@ class PriceLine(BaseModel):
     #: The price the chosen list or customer gives and where it comes from.
     price: Decimal | None
     source: str | None
+    #: The list's name for the two list sources.
+    source_name: str | None = None
     tax_rate: Decimal | None
     #: The stored number of the base price (base scope) or the customer's own price
     #: (customer scope), to name when it is changed; None when there is none yet.
@@ -878,6 +880,8 @@ class ReportCustomer(BaseModel):
     name: str | None
     orders: int
     sales: Money
+    #: The part of sales that is services and fees, so a reader can tell it apart.
+    services: Money
     sales_without_cost: Money
     margin: Money | None
     margin_percent: Decimal | None

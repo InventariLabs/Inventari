@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { Printer } from "lucide-react";
 
 import {
@@ -15,8 +16,11 @@ import {
   ReadOnlyNotice,
   SearchableCombobox,
   Table,
+  TableOrCards,
   Th,
   formatQuantityLocale,
+  decimalForInput,
+  unitLabel,
   useCanWrite,
   useDebounce,
   useHasPermission,
@@ -34,6 +38,8 @@ import { SettingsCard } from "../components/SettingsCard";
 import {
   usePriceLists,
   usePrices,
+  useRemoveBasePrice,
+  useRemoveCustomerPrice,
   useSetBasePrice,
   useSetCustomerPrice,
 } from "../hooks/useSales";
@@ -79,7 +85,7 @@ export default function PricesPage() {
   return (
     <div className="flex flex-col gap-5">
       <SalesTabs />
-      <ReadOnlyNotice module="sales" />
+      <ReadOnlyNotice module="sales" right="manage" />
       <Card className="flex flex-wrap items-end gap-3 p-4 print:hidden">
         <NativeSelect
           label={t("prices.scope")}
@@ -179,14 +185,7 @@ export default function PricesPage() {
   );
 }
 
-function PriceTable({
-  lines,
-  currency,
-  scope,
-  partnerId,
-  withMargin,
-  editable,
-}: {
+interface PriceListProps {
   lines: PriceLine[];
   /** The list's own currency; the organization's where it names none. */
   currency: string | null | undefined;
@@ -194,101 +193,262 @@ function PriceTable({
   partnerId: string;
   withMargin: boolean;
   editable: boolean;
-}) {
+}
+
+function taxRateText(line: PriceLine): string {
+  return line.tax_rate ? `${formatQuantityLocale(line.tax_rate)}%` : "—";
+}
+
+function marginText(line: PriceLine): string {
+  return line.margin_percent
+    ? `${formatQuantityLocale(line.margin_percent, 1)}%`
+    : "—";
+}
+
+function costText(
+  t: TFunction,
+  money: ReturnType<typeof useMoney>,
+  line: PriceLine,
+  currency: string | null | undefined,
+): string {
+  return line.no_cost ? t("prices.noCost") : money(line.cost, currency);
+}
+
+function PriceTable(props: PriceListProps) {
+  const { lines, currency, scope, partnerId, withMargin, editable } = props;
   const { t } = useTranslation("sales");
   const money = useMoney();
   return (
-    <Card className="overflow-x-auto p-0">
-      <Table caption={t("prices.title")} className="min-w-[34rem]">
-        <thead>
-          <tr>
-            <Th>{t("lines.product")}</Th>
-            <Th className="text-right">{t("prices.net")}</Th>
-            <Th>{t("prices.source")}</Th>
-            <Th className="text-right">{t("prices.vat")}</Th>
-            {withMargin ? (
-              <>
-                <Th className="text-right">{t("prices.cost")}</Th>
-                <Th className="text-right">{t("prices.margin")}</Th>
-              </>
-            ) : null}
-          </tr>
-        </thead>
-        <tbody>
-          {lines.map((line) => (
-            <tr
-              key={line.product_template_id}
-              className="border-b border-border last:border-b-0"
-            >
-              <td className="px-4 py-2">
-                {line.name}
-                {line.unit ? (
-                  <span className="text-on-muted"> / {line.unit}</span>
+    <TableOrCards
+      table={
+        <Card className="overflow-x-auto p-0">
+          <Table caption={t("prices.title")} className="min-w-[34rem]">
+            <thead>
+              <tr>
+                <Th>{t("lines.product")}</Th>
+                <Th className="text-right">{t("prices.net")}</Th>
+                <Th>{t("prices.source")}</Th>
+                <Th className="text-right">{t("prices.vat")}</Th>
+                {withMargin ? (
+                  <>
+                    <Th className="text-right">{t("prices.cost")}</Th>
+                    <Th className="text-right">{t("prices.margin")}</Th>
+                  </>
                 ) : null}
-              </td>
-              <td className="px-4 py-2 text-right tabular-nums">
+              </tr>
+            </thead>
+            <tbody>
+              {lines.map((line) => (
+                <tr
+                  key={line.product_template_id}
+                  className="border-b border-border last:border-b-0"
+                >
+                  <td className="px-4 py-2">
+                    {line.name}
+                    {line.unit ? (
+                      <span className="text-on-muted">
+                        {" "}
+                        / {unitLabel(t, line.unit)}
+                      </span>
+                    ) : null}
+                  </td>
+                  <td className="px-4 py-2 text-right tabular-nums">
+                    {editable ? (
+                      <PriceCell
+                        line={line}
+                        currency={currency}
+                        scope={scope}
+                        partnerId={partnerId}
+                      />
+                    ) : (
+                      money(line.price, currency)
+                    )}
+                  </td>
+                  <td className="px-4 py-2">
+                    {line.source ? (
+                      <Badge variant="outline">
+                        <PriceSource
+                          source={line.source}
+                          name={line.source_name}
+                        />
+                      </Badge>
+                    ) : null}
+                  </td>
+                  <td className="px-4 py-2 text-right tabular-nums">
+                    {taxRateText(line)}
+                  </td>
+                  {withMargin ? (
+                    <>
+                      <td className="px-4 py-2 text-right tabular-nums">
+                        {costText(t, money, line, currency)}
+                      </td>
+                      <td className="px-4 py-2 text-right tabular-nums">
+                        {marginText(line)}
+                      </td>
+                    </>
+                  ) : null}
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </Card>
+      }
+      cards={
+        <Card className="p-0">
+          <PriceCards {...props} />
+        </Card>
+      }
+    />
+  );
+}
+
+/** A phone gets one card per price: the table's six columns cut VAT, cost and
+ *  margin at 390 px. */
+function PriceCards({
+  lines,
+  currency,
+  scope,
+  partnerId,
+  withMargin,
+  editable,
+}: PriceListProps) {
+  const { t } = useTranslation("sales");
+  const money = useMoney();
+  return (
+    <ul className="divide-y divide-border text-sm">
+      {lines.map((line) => (
+        <li
+          key={line.product_template_id}
+          data-testid="price-card"
+          className="space-y-3 px-4 py-3"
+        >
+          <div className="min-w-0">
+            <p className="font-medium text-on break-words">
+              {line.name}
+              {line.unit ? (
+                <span className="text-on-muted">
+                  {" "}
+                  / {unitLabel(t, line.unit)}
+                </span>
+              ) : null}
+            </p>
+            {line.source ? (
+              <div className="mt-1">
+                <Badge variant="outline">
+                  <PriceSource source={line.source} name={line.source_name} />
+                </Badge>
+              </div>
+            ) : null}
+          </div>
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+            <div>
+              <dt className="text-[10px] font-medium uppercase tracking-wide text-on-muted">
+                {t("prices.net")}
+              </dt>
+              <dd className="mt-0.5 text-sm text-on tabular-nums">
                 {editable ? (
-                  <PriceCell line={line} scope={scope} partnerId={partnerId} />
+                  <PriceCell
+                    line={line}
+                    currency={currency}
+                    scope={scope}
+                    partnerId={partnerId}
+                  />
                 ) : (
                   money(line.price, currency)
                 )}
-              </td>
-              <td className="px-4 py-2">
-                {line.source ? (
-                  <Badge variant="outline">
-                    <PriceSource source={line.source} />
-                  </Badge>
-                ) : null}
-              </td>
-              <td className="px-4 py-2 text-right tabular-nums">
-                {line.tax_rate
-                  ? `${formatQuantityLocale(line.tax_rate)}%`
-                  : "—"}
-              </td>
-              {withMargin ? (
-                <>
-                  <td className="px-4 py-2 text-right tabular-nums">
-                    {line.no_cost
-                      ? t("prices.noCost")
-                      : money(line.cost, currency)}
-                  </td>
-                  <td className="px-4 py-2 text-right tabular-nums">
-                    {line.margin_percent
-                      ? `${formatQuantityLocale(line.margin_percent, 1)}%`
-                      : "—"}
-                  </td>
-                </>
-              ) : null}
-            </tr>
-          ))}
-        </tbody>
-      </Table>
-    </Card>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[10px] font-medium uppercase tracking-wide text-on-muted">
+                {t("prices.vat")}
+              </dt>
+              <dd className="mt-0.5 text-sm text-on tabular-nums">
+                {taxRateText(line)}
+              </dd>
+            </div>
+            {withMargin ? (
+              <>
+                <div>
+                  <dt className="text-[10px] font-medium uppercase tracking-wide text-on-muted">
+                    {t("prices.cost")}
+                  </dt>
+                  <dd className="mt-0.5 text-sm text-on tabular-nums">
+                    {costText(t, money, line, currency)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] font-medium uppercase tracking-wide text-on-muted">
+                    {t("prices.margin")}
+                  </dt>
+                  <dd className="mt-0.5 text-sm text-on tabular-nums">
+                    {marginText(line)}
+                  </dd>
+                </div>
+              </>
+            ) : null}
+          </dl>
+        </li>
+      ))}
+    </ul>
   );
 }
 
 function PriceCell({
   line,
+  currency,
   scope,
   partnerId,
 }: {
   line: PriceLine;
+  /** The list's own currency; the organization's where it names none. */
+  currency: string | null | undefined;
   scope: Scope;
   partnerId: string;
 }) {
   const { t } = useTranslation("sales");
+  const money = useMoney();
   const setBase = useSetBasePrice();
   const setCustomer = useSetCustomerPrice();
-  const [value, setValue] = useState(line.price ?? "");
-  useEffect(() => setValue(line.price ?? ""), [line.price]);
-  const save = () => {
-    const price = value.trim().replace(",", ".");
-    if (
-      price === "" ||
-      Number.isNaN(Number(price)) ||
-      price === (line.price ?? "")
-    )
+  const removeBase = useRemoveBasePrice();
+  const removeCustomer = useRemoveCustomerPrice();
+  // While the field is being typed in it holds the plain decimal; otherwise it
+  // shows the stored price in the reader's money format.
+  const [draft, setDraft] = useState<string | null>(null);
+  const shown =
+    line.price === null || line.price === undefined || line.price === ""
+      ? ""
+      : money(line.price, currency);
+  const value = draft ?? shown;
+  const startEditing = () => {
+    setDraft(
+      line.price === null || line.price === undefined || line.price === ""
+        ? ""
+        : decimalForInput(line.price),
+    );
+  };
+  const save = (text: string) => {
+    const price = text.trim().replace(",", ".");
+    if (price === "") {
+      if (scope === "base" && line.source === "base") {
+        removeBase.mutate(line.product_template_id);
+      } else if (scope === "customer" && line.source === "customer") {
+        removeCustomer.mutate({
+          partnerId,
+          productId: line.product_template_id,
+        });
+      }
       return;
+    }
+    const stored =
+      line.price === null || line.price === undefined || line.price === ""
+        ? null
+        : Number(line.price);
+    if (
+      Number.isNaN(Number(price)) ||
+      (stored !== null && Number(price) === stored)
+    ) {
+      return;
+    }
     if (scope === "base") {
       setBase.mutate({
         productId: line.product_template_id,
@@ -307,6 +467,12 @@ function PriceCell({
       });
     }
   };
+  const commit = () => {
+    if (draft === null) return;
+    const text = draft;
+    setDraft(null);
+    save(text);
+  };
   return (
     <Input
       aria-label={t("prices.priceOf", { name: line.name })}
@@ -314,10 +480,11 @@ function PriceCell({
       wrapperClassName="w-28"
       className="text-right"
       value={value}
-      onChange={(event) => setValue(event.target.value)}
-      onBlur={save}
+      onFocus={startEditing}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={commit}
       onKeyDown={(event) => {
-        if (event.key === "Enter") save();
+        if (event.key === "Enter") event.currentTarget.blur();
       }}
     />
   );

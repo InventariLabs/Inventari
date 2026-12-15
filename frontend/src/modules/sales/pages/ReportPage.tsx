@@ -14,6 +14,7 @@ import {
   Th,
   downloadBlob,
   formatQuantityLocale,
+  formatQuantityLocalized,
   useHasPermission,
   useModulePageHeader,
 } from "@/module-sdk";
@@ -30,10 +31,6 @@ import { useMoney } from "../lib/money";
 import { LAST_TWELVE, periodOf, recentMonths } from "../lib/periods";
 
 const percent = (value: string) => `${formatQuantityLocale(value, 1)}%`;
-
-/** "70 pcs"; a service, which has no unit, reads "1 ×". */
-const quantityOf = (row: ReportProduct) =>
-  `${formatQuantityLocale(row.quantity)} ${row.unit ?? "×"}`;
 
 export default function ReportPage() {
   const { t, i18n } = useTranslation("sales");
@@ -166,6 +163,11 @@ function Report({ data }: { data: SalesReport }) {
 function ProductTable({ rows }: { rows: ReportProduct[] }) {
   const { t } = useTranslation("sales");
   const money = useMoney();
+  /** "70 szt."; a service, which has no unit, reads "1 ×". */
+  const quantityOf = (row: ReportProduct) =>
+    row.unit
+      ? formatQuantityLocalized(t, row.quantity, row.unit)
+      : `${formatQuantityLocale(row.quantity)} ×`;
   return (
     <Card className="min-w-0 p-0 xl:col-span-3">
       <h2 className="m-0 px-4 py-3 text-base font-semibold">
@@ -217,11 +219,12 @@ function ProductTable({ rows }: { rows: ReportProduct[] }) {
                   {money(row.cost)}
                 </td>
                 <td className="px-4 py-2 text-right tabular-nums">
-                  {row.is_service ? (
-                    <span className="text-on-muted">{t("report.service")}</span>
-                  ) : (
-                    <Margin value={row.margin_percent} bar />
-                  )}
+                  <Margin
+                    value={row.margin_percent}
+                    service={row.is_service}
+                    unknown={Number(row.sales_without_cost) > 0}
+                    bar
+                  />
                 </td>
               </tr>
             ))}
@@ -232,10 +235,27 @@ function ProductTable({ rows }: { rows: ReportProduct[] }) {
   );
 }
 
-function Margin({ value, bar }: { value: string | null; bar?: boolean }) {
+function Margin({
+  value,
+  service,
+  unknown,
+  bar,
+}: {
+  value: string | null;
+  service?: boolean;
+  unknown?: boolean;
+  bar?: boolean;
+}) {
   const { t } = useTranslation("sales");
+  if (service) {
+    return <span className="text-on-muted">{t("report.service")}</span>;
+  }
   if (value === null) {
-    return <Badge variant="secondary">{t("report.noCost")}</Badge>;
+    return unknown ? (
+      <Badge variant="secondary">{t("report.noCost")}</Badge>
+    ) : (
+      <span className="text-on-muted">—</span>
+    );
   }
   const width = Math.min(Math.max(Number(value), 0), 100);
   return (
@@ -289,7 +309,14 @@ function CustomerTable({ rows }: { rows: ReportCustomer[] }) {
                   {money(row.sales)}
                 </td>
                 <td className="px-4 py-2 text-right tabular-nums">
-                  <Margin value={row.margin_percent} />
+                  <Margin
+                    value={row.margin_percent}
+                    service={
+                      Number(row.services) !== 0 &&
+                      Number(row.services) === Number(row.sales)
+                    }
+                    unknown={Number(row.sales_without_cost) > 0}
+                  />
                 </td>
               </tr>
             ))}

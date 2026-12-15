@@ -14,106 +14,51 @@ says what the release does rather than what changed since them.
 
 ### Not yet released
 
-- An Order link module, needing Sales, gives each customer a private page to
-  order from without an account: their own prices, what is in stock in words
-  or exact quantities, "Same as last time", the day they want the goods by
-  your lead days, cutoff hour and delivery days, and their earlier orders. An
-  order waits until you confirm it and reserves nothing before that; you are
-  notified, and the customer is told it arrived and later sees what you
-  changed. A link is issued, sent, replaced and switched off on the partner's
-  page, and the module lists all of them. It works only on a server a
-  customer can reach from the internet; DEPLOYMENT.md says what it exposes.
-- A Sales module takes customer orders and offers and holds the goods for them
-  through a WZ. An offer reserves nothing; confirming checks the customer's
-  tax id, draws the stock from the dispatch place and creates and confirms
-  the WZ, so what is promised cannot be sold twice. A WZ held by approvals
-  shows as reserved and waiting for approval, and a line with nothing on the
-  shelf waits, with "reserve what is there now" offered when the goods
-  arrive. The price of a line is taken once and kept with where it came from:
-  the customer's own price, then the customer's price list (a lower price from
-  a quantity beats a percent rule), then the base price. Prices are net and
-  lists show gross. Shipping follows the WZ, in parts if need be, and what
-  has shipped stays put. Payments are records, an advance is not an
-  overpayment, a refund is a negative payment, and "owed now" is the shipped
-  value less payments. The invoice is made in your own program: each shipment
-  leaves one frozen, versioned record to copy or download as CSV or JSON, and
-  an automation tool can take it through the `sales.invoice_ready` webhook and
-  an API key for invoicing, then report the invoice's number, link and id, or
-  why it failed. A confirmation can be taken as a PDF and sent by e-mail, orders come
-  in from a sheet and are answered once, and the partner's page has a Sales
-  tab with "Order as last time", which also shows the goods left at a partner
-  who sells on commission: type what remains and "Settle what sold" writes the
-  order and its WZ at the partner's prices. A Sales and margin report, for
-  those who may see margin, gives a period's sales, the cost of what was
-  shipped, the margin and what is owed, per product and per customer, with
-  CSV; goods whose cost is not known and services never raise the margin. The
-  module needs the warehouse, is switched off on its own and ships in the six
-  maintained languages with demo data and a guide page.
-- Sales: a price list's form asks before leaving as the price list, not as the
-  order; an order in another currency with no price for a product asks for the
-  price to be typed instead of refusing the save; a long order number stays
-  inside its row on a phone; and the new-order sheet cannot change while its
-  save is in flight, so it keeps showing the customer it is saving.
-- Sales promises what is short. A line can take part now and the rest from a
-  dated production run or an open purchase order, or plan a run for it on the
-  spot; when the run or the delivery comes in, the WZ for the promised
-  quantity is made by itself. "Urgent", then the promised date, then the order
-  date decide who is served first, and no order loses goods its WZ already
-  holds. A run or delivery that is moved, cancelled or short is shown on the
-  order and on the sales Start screen. Without the production or purchase
-  order modules their choices are not offered.
-- For module authors: `maker_api` reads planned output by product and day and
-  what became of a run, and announces `maker.batch_moved` and
-  `maker.batch_cancelled` beside `maker.batch_finished`;
-  `purchase_orders_api` reads open order lines and announces
-  `purchase_order.received_short`.
-- Sales takes goods back. **Record a return** on a shipped order writes a
-  customer return that waits in the warehouse; once the goods are received,
-  the order shows less shipped and the Sales and margin report lowers the
-  month they came back in.
-- Sales writes standing orders: the same goods for a customer every so many
-  days or weeks, up to an end date if there is one. Each due order is written
-  as an offer or confirmed, as the customer's terms say, at that day's prices,
-  and Start names one that could not be written. With Production on, its plan
-  lists what these orders will ask for before they are written.
-- Sales keeps short-dated goods from a customer who asks for a minimum of the
-  shelf life left, set in the customer's terms: neither the WZ's reservation
-  nor its completion takes a record below it, and confirming says what is left
-  waiting. With purchase orders on, one step writes a draft purchase order for
-  a short line, to the supplier with the best price, and promises the line from
-  it.
-- The Sales module drafts an order from a pasted e-mail or text message, or
-  from a photo of a list, also a handwritten one. Each of the two has its own
-  connection in the AI settings, and without one its way in is not shown. The
-  draft fills the new order with the customer, when one customer answers to
-  the sender, and with lines matched to products and quantities; a line that
-  fits no single product says so and waits for you. Nothing is saved until you
-  save the order.
-- Sales has the seller's side of an order a customer sends. It waits with what
-  was asked (quantities, day and total) beside what you confirm, and confirming
-  never overwrites it. The order's screen says what the shelf is short of and
-  offers what to do about it, and adds a delivery line; the confirmation e-mail
-  and PDF say what you changed. Refusing needs a reason the customer is sent.
-  Start counts these orders and lists them first. The page a customer orders
-  from is the Order link module's.
-- For a module: `sales_api` answers a customer's offer at their own prices,
-  prices a basket, writes a waiting order once per key, withdraws it and reads
-  a partner's orders, and `register_confirmation_block` adds a block at the end
-  of the order confirmation e-mail.
-- For a module: `app.core.module_sdk` also exports `after_commit` and
-  `acquire_advisory_lock`; `core_api.product_templates.category_names_async`
-  answers the category each product is mostly filed under; `@/module-sdk`
-  exports `ChoiceGroup`, and `@/module-public-sdk` `NativeSelect`, `Textarea`,
-  `useDebounce` and `extractApiErrorCode`. Every answer under `/public/`
-  carries `Cache-Control: no-store` and `X-Robots-Tag: noindex`.
-- For a module: `app.core.module_sdk` exports `require_any_permission`, for a
-  route that more than one grant opens. A settings field may be `nullable`, so
-  an empty value is an answer of its own (the form saves null instead of
-  refusing the box), and `define_module(on_upgrade_async_hook=...)` runs a
-  per-organization settings migration without a `BaseModule` subclass.
+- An Order link module, needing the sales module, gives each customer a
+  private page to order from without an account: their own prices, what is in
+  stock in words or exact quantities, "Same as last time", the day they want
+  the goods by your lead days, cutoff hour and delivery days, and their
+  earlier orders. An order waits until you confirm it and reserves nothing
+  before that; you are notified, and the customer is told it arrived and
+  later sees what you changed. A link is issued, sent, replaced and switched
+  off on the partner's page, and the module lists all of them. It works only
+  on a server a customer can reach from the internet; DEPLOYMENT.md says what
+  it exposes.
 
 ### Fixed
 
+- Sales: the Prices screen names the price list a price came from in the
+  source column, in both a list's view and a customer's view, instead of
+  showing "price list:" with nothing after it.
+- Sales prices in the Prices fields and the new-order product picker read in
+  the reader's money format with two decimals, so 11.500000 shows as 11,50 USD
+  in Polish instead of six dotted decimals.
+- Sales screens show dates the way your language writes them: due and payment
+  dates, delivery and offer dates, invoice shipment dates, standing-order dates
+  and promised delivery dates no longer appear as the stored ISO date.
+- Sales Start: on a phone, a customer's waiting order keeps its customer,
+  number and date in a readable column instead of squeezing them beside the
+  amount and state badge.
+- Sales: on a phone the Prices screen shows each product as a card, so VAT,
+  cost and margin are readable without scrolling the table sideways.
+- Sales: the Prices screen tells an account that can use the module but not
+  manage it why base prices, price lists and settings are read-only for it,
+  instead of showing them with no controls and no explanation.
+- Sales shows unit words in your language on prices, the sales and margin
+  report, a customer's order lines and removed lines, and goods left at a
+  partner, instead of the raw symbol such as "pcs" on a Polish screen.
+- Sales Start: orders imported from a sheet and waiting for confirmation are
+  counted under **To confirm** and listed in To do and its To confirm filter,
+  like the orders a customer sends through the link.
+- Sales: the Start screen no longer invites a read-only account to record a
+  payment, check and confirm an order, reserve arrived goods or write its first
+  order. The rows stay readable and the actions remain for those who may use
+  them.
+- Issue goods: the customer picker and the form that adds a missing partner
+  name the record by its role — customer here, supplier where the field takes
+  a supplier — in every language, so its label, placeholder, search, empty
+  message, required-field error and submit toast, create button and
+  quick-create form no longer mix in the generic partner word.
 - Warehouse documents: a partner without a tax ID no longer blocks the first
   receipt or dispatch in Poland, France or Spain — the document shows the
   missing number as a warning and still confirms. Turning on **Require partner
@@ -956,6 +901,108 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- A Sales module takes customer orders and offers and holds the goods for them
+  through a WZ. An offer reserves nothing; confirming checks the customer's
+  tax id, draws the stock from the dispatch place and creates and confirms
+  the WZ, so what is promised cannot be sold twice. A WZ held by approvals
+  shows as reserved and waiting for approval, and a line with nothing on the
+  shelf waits, with "reserve what is there now" offered when the goods
+  arrive. The price of a line is taken once and kept with where it came from:
+  the customer's own price, then the customer's price list (a lower price from
+  a quantity beats a percent rule), then the base price. Prices are net and
+  lists show gross. Shipping follows the WZ, in parts if need be, and what
+  has shipped stays put. Payments are records, an advance is not an
+  overpayment, a refund is a negative payment, and "owed now" is the shipped
+  value less payments. The invoice is made in your own program: each shipment
+  leaves one frozen, versioned record to copy or download as CSV or JSON, and
+  an automation tool can take it through the `sales.invoice_ready` webhook and
+  an API key for invoicing, then report the invoice's number, link and id, or
+  why it failed. A confirmation can be taken as a PDF and sent by e-mail,
+  orders come in from a sheet and are answered once, and the partner's page
+  has a Sales tab with "Order as last time", which also shows the goods left at
+  a partner who sells on commission: type what remains and "Settle what sold"
+  writes the order and its WZ at the partner's prices. A Sales and margin
+  report, for those who may see margin, gives a period's sales, the cost of
+  what was shipped, the margin and what is owed, per product and per customer,
+  with CSV; goods whose cost is not known and services never raise the margin.
+  The module needs the warehouse, is switched off on its own and ships in the
+  six maintained languages with demo data and a guide page.
+- Sales: a price list's form asks before leaving as the price list, not as the
+  order; a price list row's product picker keeps showing the chosen product
+  before the row is added; an order in another currency with no price for a
+  product asks for the price to be typed instead of refusing the save;
+  clearing a base price or a customer's own price on the Prices screen removes
+  it so the price falls back to the customer's price list or base price; a
+  long order number stays inside its row on a phone; and the new-order sheet
+  cannot change while its save is in flight, so it keeps showing the customer
+  it is saving.
+- Sales and margin shows a dash for a product whose goods all came back and
+  no costed sale is left to take a percentage of, and a customer who bought
+  only a service says "service", while goods whose cost is genuinely unknown
+  keep the "no cost" badge.
+- Sales promises what is short. A line can take part now and the rest from a
+  dated production run or an open purchase order, or plan a run for it on the
+  spot; when the run or the delivery comes in, the WZ for the promised
+  quantity is made by itself. "Urgent", then the promised date, then the order
+  date decide who is served first, and no order loses goods its WZ already
+  holds. A run or delivery that is moved, cancelled or short is shown on the
+  order and on the sales Start screen. Without the production or purchase
+  order modules their choices are not offered.
+- For module authors: `maker_api` reads planned output by product and day and
+  what became of a run, and announces `maker.batch_moved` and
+  `maker.batch_cancelled` beside `maker.batch_finished`;
+  `purchase_orders_api` reads open order lines and announces
+  `purchase_order.received_short`.
+- Sales takes goods back. **Record a return** on a shipped order writes a
+  customer return that waits in the warehouse; once the goods are received,
+  the order shows less shipped and the Sales and margin report lowers the
+  month they came back in.
+- Sales writes standing orders: the same goods for a customer every so many
+  days or weeks, up to an end date if there is one. Each due order is written
+  as an offer or confirmed, as the customer's terms say, at that day's prices,
+  and Start names one that could not be written. With Production on, its plan
+  lists what these orders will ask for before they are written.
+- Sales keeps short-dated goods from a customer who asks for a minimum of the
+  shelf life left, set in the customer's terms: neither the WZ's reservation
+  nor its completion takes a record below it, and confirming says what is left
+  waiting. With purchase orders on, one step writes a draft purchase order for
+  a short line, to the supplier with the best price, and promises the line from
+  it.
+- Sales: a customer's waiting order shows only the payment terms it carries,
+  such as "14 days from shipment", instead of naming a bank transfer nobody
+  agreed to.
+- Sales: the first order on a fresh organization is dispatched from its only
+  place, so confirming it no longer stops for a dispatch place to be chosen on
+  Prices first.
+- The Sales module drafts an order from a pasted e-mail or text message, or
+  from a photo of a list, also a handwritten one. Each of the two has its own
+  connection in the AI settings, and without one its way in is not shown. The
+  draft fills the new order with the customer, when one customer answers to
+  the sender, and with lines matched to products and quantities; a line that
+  fits no single product says so and waits for you. Nothing is saved until you
+  save the order.
+- Sales has the seller's side of an order a customer sends. It waits with what
+  was asked (quantities, day and total) beside what you confirm, and confirming
+  never overwrites it. The order's screen says what the shelf is short of and
+  offers what to do about it, and adds a delivery line; the confirmation e-mail
+  and PDF say what you changed. Refusing needs a reason the customer is sent.
+  Start counts these orders and lists them first. The page a customer orders
+  from is the Order link module's.
+- For a module: `sales_api` answers a customer's offer at their own prices,
+  prices a basket, writes a waiting order once per key, withdraws it and reads
+  a partner's orders, and `register_confirmation_block` adds a block at the end
+  of the order confirmation e-mail.
+- For a module: `app.core.module_sdk` also exports `after_commit` and
+  `acquire_advisory_lock`; `core_api.product_templates.category_names_async`
+  answers the category each product is mostly filed under; `@/module-sdk`
+  exports `ChoiceGroup`, and `@/module-public-sdk` `NativeSelect`, `Textarea`,
+  `useDebounce` and `extractApiErrorCode`. Every answer under `/public/`
+  carries `Cache-Control: no-store` and `X-Robots-Tag: noindex`.
+- For a module: `app.core.module_sdk` exports `require_any_permission`, for a
+  route that more than one grant opens. A settings field may be `nullable`, so
+  an empty value is an answer of its own (the form saves null instead of
+  refusing the box), and `define_module(on_upgrade_async_hook=...)` runs a
+  per-organization settings migration without a `BaseModule` subclass.
 - A module can have a page that opens without an account, from a link: it
   declares the page in `modules/<name>/public.ts`, gets its endpoints from
   `define_module(public_router=...)` under `/public/<module>/`, and writes the
@@ -966,6 +1013,8 @@ says what the release does rather than what changed since them.
   gives the address to start the link with.
 - A customer return is announced as `document.returned`, so a webhook or an
   automation can follow it.
+- For module authors: `@/module-sdk` exports `unitLabel`, so a module screen
+  can write a unit symbol in the reader's language on its own.
 - For module authors: `warehouse_api.create_customer_return_async` writes a
   customer return against the lines of a shipped WZ;
   `warehouse_api.shelf_life_meta` marks a dispatch line that takes only goods
@@ -1069,6 +1118,11 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- The audit log's Sales entries read in your language: an order's act is a
+  word in the Action column, a customer's terms show the old and the new
+  value, a price row names its product and minimum quantity, and a dispatch
+  location is named rather than printed as an identifier. The list of fields
+  an order or line edit changed is translated as well.
 - The attestation endpoints moved from `/public/attestation/...` to
   `/public/equipment/attestation/...`. Links already sent by e-mail keep
   opening, because the page stays at `/public/attestation/<token>`; a script

@@ -26816,6 +26816,8 @@ export interface components {
             price: string | null;
             /** Source */
             source: string | null;
+            /** Source Name */
+            source_name?: string | null;
             /** Tax Rate */
             tax_rate: string | null;
             /** Version */
@@ -31112,6 +31114,8 @@ export interface components {
             orders: number;
             /** Sales */
             sales: string;
+            /** Services */
+            services: string;
             /** Sales Without Cost */
             sales_without_cost: string;
             /** Margin */

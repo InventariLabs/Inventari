@@ -168,8 +168,9 @@ export {
 } from "@/hooks/partnerRoles";
 // The partner field of a form: a page of partners looked up as the reader types.
 export { usePartnerPicker } from "@/hooks/usePartnerPicker";
-// A quantity with its unit, in the reader's language.
-export { formatQuantityLocalized } from "@/lib/i18nHelpers";
+// A quantity with its unit, or a unit symbol on its own, in the reader's
+// language.
+export { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 
 // The design system. A module builds with these, never with raw HTML controls
 // or its own copy of a dialog.
@@ -325,7 +326,7 @@ export { default as LoadingSpinner } from "@/components/LoadingSpinner";
 // The organization's clock, for a form that asks a day and a time and must
 // store the instant, and for a stored instant shown back on that clock.
 export { zonedWallTimeToInstant, instantToZonedWall } from "@/utils/formatters";
-export { formatQuantityLocale } from "@/utils/formatters";
+export { decimalForInput, formatQuantityLocale } from "@/utils/formatters";
 // A line's money, rounded the way the server rounds it: a rate times a
 // quantity can land on half a grosz, where the float product falls a hair
 // short (67.5 × 0.018) and the currency's two places read it low.

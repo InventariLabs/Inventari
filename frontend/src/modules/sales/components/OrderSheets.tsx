@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import {
   DateInput,
   FormSheetFooter,
+  formatDateInZone,
   Input,
   Sheet,
   SheetBody,
@@ -232,7 +233,9 @@ export function ConfirmSheet({
       >
         <SheetBody className="flex flex-col gap-4 p-4">
           <p className="m-0 text-sm text-on-secondary">
-            {t("confirmSheet.expiredHint", { date: order.valid_until })}
+            {t("confirmSheet.expiredHint", {
+              date: formatDateInZone(order.valid_until, undefined),
+            })}
           </p>
           <DateInput
             label={t("new.validUntil")}

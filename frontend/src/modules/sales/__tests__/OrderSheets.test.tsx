@@ -6,6 +6,7 @@ import { addDays } from "date-fns";
 import { onePage } from "@/test/mocks/page";
 import { server } from "@/test/mocks/server";
 import { render, screen, waitFor } from "@/test/utils";
+import { formatDate } from "@/utils/formatters";
 
 import type { Order, OrderLine } from "../api/sales";
 import {
@@ -131,8 +132,11 @@ describe("an offer's valid-until date", () => {
 
     // The old date is named; the sheet cannot be sent without the new one.
     expect(
-      screen.getByText(/This offer was valid until 2026-11-30/),
+      screen.getByText(
+        `This offer was valid until ${formatDate("2026-11-30")}. Set a new date to confirm it.`,
+      ),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/2026-11-30/)).not.toBeInTheDocument();
     const submit = screen.getByRole("button", { name: "Confirm" });
     expect(submit).toBeDisabled();
     await user.type(screen.getByLabelText("Offer valid until"), newDate);

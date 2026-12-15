@@ -87624,6 +87624,17 @@
             ],
             "title": "Source"
           },
+          "source_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Name"
+          },
           "tax_rate": {
             "anyOf": [
               {
@@ -100136,6 +100147,10 @@
             "type": "string",
             "title": "Sales"
           },
+          "services": {
+            "type": "string",
+            "title": "Services"
+          },
           "sales_without_cost": {
             "type": "string",
             "title": "Sales Without Cost"
@@ -100169,6 +100184,7 @@
           "name",
           "orders",
           "sales",
+          "services",
           "sales_without_cost",
           "margin",
           "margin_percent"

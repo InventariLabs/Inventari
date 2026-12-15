@@ -15,10 +15,16 @@ from app.core.module_sdk import (
     get_current_user_context,
     require_org,
 )
+from app.core.public_api import core_api
 
 from . import _standing
 from ._journal import journal
 from .schemas import StandingIn, StandingOut
+
+
+async def _partner_name(db: AsyncSession, org_id: UUID, partner_id: UUID) -> str | None:
+    partner = await core_api.partners.get_async(db, org_id, partner_id)
+    return partner.name if partner else None
 
 
 def register_standing_routes(router: APIRouter) -> None:
@@ -61,6 +67,7 @@ def register_standing_routes(router: APIRouter) -> None:
             AuditAction.CREATE,
             AuditTargetType.SALES_TERMS,
             partner_id,
+            name=await _partner_name(db, org_id, partner_id),
             standing_order=row.id,
         )
         return _standing.standing_out(row)
@@ -86,6 +93,7 @@ def register_standing_routes(router: APIRouter) -> None:
             AuditAction.UPDATE,
             AuditTargetType.SALES_TERMS,
             row.partner_id,
+            name=await _partner_name(db, org_id, row.partner_id),
             standing_order=row.id,
         )
         return _standing.standing_out(row)
@@ -108,5 +116,6 @@ def register_standing_routes(router: APIRouter) -> None:
             AuditAction.HARD_DELETE,
             AuditTargetType.SALES_TERMS,
             partner_id,
+            name=await _partner_name(db, org_id, partner_id),
             standing_order=standing_id,
         )

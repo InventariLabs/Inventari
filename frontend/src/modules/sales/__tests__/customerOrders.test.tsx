@@ -15,6 +15,7 @@ import {
   type PageHeaderData,
 } from "@/hooks/useModulePageHeader";
 import { onePage } from "@/test/mocks/page";
+import { withLanguage } from "@/test/mocks/i18n";
 import { settle } from "@/test/time";
 
 import OrderDetailPage from "../pages/OrderDetailPage";
@@ -243,7 +244,7 @@ describe("a customer's waiting order", () => {
     expect(screen.getByLabelText("You confirm: Strawberry jam")).toHaveValue(
       "24",
     );
-    expect(screen.getByText("24 pcs")).toBeInTheDocument();
+    expect(screen.getByText("24 pcs.")).toBeInTheDocument();
     expect(screen.getByText("price from 12 pcs")).toBeInTheDocument();
     expect(screen.getByText("The customer sent")).toBeInTheDocument();
     expect(screen.getByText(/645\.81/)).toBeInTheDocument();
@@ -274,6 +275,28 @@ describe("a customer's waiting order", () => {
         /Notified: Dorothy, Kamil · mail to orders@example\.com/,
       ),
     ).toBeInTheDocument();
+  });
+
+  it("writes asked and taken-off quantities with the reader's unit word", async () => {
+    const withoutCherry = {
+      ...waiting,
+      lines: waiting.lines.filter((item) => item.id !== "line-cherry"),
+    };
+    await withLanguage("pl", async () => {
+      serve(withoutCherry);
+      renderOrder();
+      expect(await screen.findByText("24 szt.")).toBeInTheDocument();
+      expect(await screen.findByText(/6 szt\./)).toBeInTheDocument();
+      expect(screen.queryByText(/pcs/)).not.toBeInTheDocument();
+    });
+  });
+
+  it("shows the payment terms without naming a method nobody agreed", async () => {
+    serve();
+    renderOrder();
+    await screen.findByRole("button", { name: "Confirm and reserve" });
+    expect(screen.getByText("14 days from shipment")).toBeInTheDocument();
+    expect(screen.queryByText(/Bank transfer/)).not.toBeInTheDocument();
   });
 
   it("labels the quantity to confirm on each line, beside what was asked", async () => {
@@ -495,9 +518,7 @@ describe("the start screen with a customer's order waiting", () => {
 
   it("counts it, offers the filter and lists it first with what is short", async () => {
     const user = renderStart(1);
-    expect(
-      await screen.findByText("from customers, through the link"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("from customers")).toBeInTheDocument();
     // Both to-do rows, in the order the screen lists them.
     const [first] = screen
       .getAllByRole("link")

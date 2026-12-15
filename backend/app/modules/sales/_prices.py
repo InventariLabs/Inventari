@@ -231,7 +231,8 @@ async def add_row(
 
 async def remove_row(
     db: AsyncSession, org_id: UUID, list_id: UUID, row_id: UUID
-) -> None:
+) -> SalesPriceListRow:
+    """Delete one row and answer what it was, for the journal to name it."""
     row = await db.scalar(
         select(SalesPriceListRow)
         .where(
@@ -245,6 +246,7 @@ async def remove_row(
         raise EntityNotFoundError('sales_price')
     await db.delete(row)
     await db.flush()
+    return row
 
 
 async def delete_list(db: AsyncSession, org_id: UUID, list_id: UUID) -> None:
@@ -386,6 +388,7 @@ async def price_table(
             base_price=bases.get(product.id),
             price=resolved.price if resolved else None,
             source=(resolved.source if resolved else None),
+            source_name=(resolved.source_name if resolved else None),
             tax_rate=rate,
             version=(
                 base_rows[product.id].version

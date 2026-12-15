@@ -1246,6 +1246,16 @@ const dist = join(root, "dist");
  * others stand under theirs (initial 200.4, app first paint 385.8 of 390,
  * sign-in 306.7 of 310, login 311.5 of 315, start 518.9 of 530, issue 481.6 of
  * 485, history 489.2 of 500, products 508.2 of 510).
+ *
+ * Re-measured 2026-12-15 on the branch that words the Sales journal: the
+ * catalogue entries the journal reads for a sales order, a customer's terms,
+ * a price row and the dispatch setting reach the per-language chunk every
+ * first paint loads, and take products from 509.0 to 510.1 KiB gz against its
+ * 510. It is copy, not an import that walked into the screen. The products
+ * phone budget moves a step of five, to 515, beside a fresh measurement; the
+ * others stand under theirs (initial 200.4, app first paint 386.5 of 390,
+ * login 312.1 of 315, launcher 406.4 of 410, start 521.5 of 530, receive
+ * 482.4 of 485, issue 483.6 of 485, history 491.3 of 500).
  */
 const BUDGETS = {
   initial: 245,

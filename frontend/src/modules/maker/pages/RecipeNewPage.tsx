@@ -91,7 +91,7 @@ function ingredientIssues(
 ): DraftIngredientError {
   return {
     qty: positive(row.qty) ? undefined : t("newRecipe.errors.qty"),
-    unit: row.uomId ? undefined : t("newRecipe.errors.unit"),
+    unitMessage: row.uomId ? undefined : t("newRecipe.errors.unit"),
   };
 }
 
@@ -100,7 +100,7 @@ function validateDraft(t: TFunction<"maker">, draft: Draft): FormErrors {
   const ingredients: FormErrors["ingredients"] = {};
   for (const row of draft.rows) {
     const issues = ingredientIssues(t, row);
-    if (issues.qty || issues.unit) {
+    if (issues.qty || issues.unitMessage) {
       ingredients[row.key] = issues;
     }
   }
@@ -132,7 +132,8 @@ function shownIngredientErrors(
     if (!found) return {};
     return {
       qty: found.qty && !positive(row.qty) ? found.qty : undefined,
-      unit: found.unit && !row.uomId ? found.unit : undefined,
+      unitMessage:
+        found.unitMessage && !row.uomId ? found.unitMessage : undefined,
     };
   });
 }

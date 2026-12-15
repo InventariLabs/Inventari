@@ -11,6 +11,7 @@ import {
   ReadOnlyNotice,
   RecordNotFound,
   StaleRecordNotice,
+  formatDateInZone,
   formatDateTime,
   isNotFoundError,
   useCanWrite,
@@ -289,7 +290,9 @@ function StateCard({ order }: { order: Order }) {
       ) : null}
       {order.valid_until ? (
         <span className="text-sm text-on-muted">
-          {t("detail.validUntil", { date: order.valid_until })}
+          {t("detail.validUntil", {
+            date: formatDateInZone(order.valid_until, undefined),
+          })}
         </span>
       ) : null}
       {order.ended_at ? (
@@ -513,7 +516,9 @@ function MoneyCard({
         {totals.due_on ? (
           <>
             <dt className="text-on-muted">{t("detail.dueOn")}</dt>
-            <dd className="m-0 text-right">{totals.due_on}</dd>
+            <dd className="m-0 text-right">
+              {formatDateInZone(totals.due_on, undefined)}
+            </dd>
           </>
         ) : null}
       </dl>
@@ -525,7 +530,7 @@ function MoneyCard({
               className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2 text-sm last:border-b-0"
             >
               <span>
-                {payment.paid_on}
+                {formatDateInZone(payment.paid_on, undefined)}
                 {payment.method ? ` · ${payment.method}` : ""}
                 {payment.note ? ` · ${payment.note}` : ""}
               </span>
@@ -580,7 +585,12 @@ function HeaderCard({ order }: { order: Order }) {
   const { t } = useTranslation("sales");
   const termsDays = order.payment_terms_days;
   const facts: Array<[string, string | null | undefined]> = [
-    [t("new.promised"), order.promised_date],
+    [
+      t("new.promised"),
+      order.promised_date
+        ? formatDateInZone(order.promised_date, undefined)
+        : null,
+    ],
     [t("new.reference"), order.customer_reference],
     [
       t("new.terms"),

@@ -87,6 +87,31 @@ class TestALineTakesThePriceTheCustomerIsOwed:
         line = _line_of(order_of(client, headers, customer, [stock_line(syrup, '1')]))
         assert (line['price_source'], line['list_price']) == ('customer', '9.000000')
 
+    def test_a_removed_customer_price_falls_back_to_the_customers_list(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        customer: Partner,
+        syrup: ProductTemplate,
+        stocked: Item,
+        trading: dict[str, Any],
+    ) -> None:
+        price_list = _list(client, headers)
+        _row(client, headers, price_list['id'], syrup, '10.00')
+        _give_list(client, headers, customer, price_list['id'])
+        put = client.put(
+            f'{API}/prices/customers/{customer.id}/{syrup.id}',
+            headers=headers,
+            json={'price': '9.00'},
+        )
+        assert put.status_code == 200, put.text
+        gone = client.delete(
+            f'{API}/prices/customers/{customer.id}/{syrup.id}', headers=headers
+        )
+        assert gone.status_code == 204, gone.text
+        line = _line_of(order_of(client, headers, customer, [stock_line(syrup, '1')]))
+        assert (line['price_source'], line['list_price']) == ('list_row', '10.000000')
+
     def test_a_row_of_the_list_beats_the_lists_rule_and_the_highest_reached_minimum_wins(
         self,
         client: TestClient,

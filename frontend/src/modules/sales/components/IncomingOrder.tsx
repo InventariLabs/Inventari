@@ -15,6 +15,7 @@ import {
   SheetHeader,
   formatDateInZone,
   formatDateTime,
+  formatQuantityLocalized,
   useCanWrite,
   useFormGuard,
   useModulePageHeader,
@@ -289,7 +290,8 @@ function Lines({
           >
             <s className="min-w-0 break-words">{sent.name}</s>
             <span>
-              {t("incoming.asked")}: {formatQty(sent.quantity)} {sent.unit}
+              {t("incoming.asked")}:{" "}
+              {formatQuantityLocalized(t, sent.quantity, sent.unit)}
             </span>
             <Badge variant="outline">{t("incoming.takenOff")}</Badge>
           </li>
@@ -384,7 +386,7 @@ function Line({
         </span>
         <span>
           <span className={label}>{t("incoming.asked")}: </span>
-          {asked ? `${formatQty(asked.quantity)} ${asked.unit ?? ""}` : "—"}
+          {asked ? formatQuantityLocalized(t, asked.quantity, asked.unit) : "—"}
         </span>
         <span>
           <span className={label}>{t("incoming.confirming")}: </span>

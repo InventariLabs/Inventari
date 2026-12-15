@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Leaf, ChevronDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button";
+import { unitLabel } from "@/lib/i18nHelpers";
 import { formatQuantityLocale } from "@/utils/formatters";
 import { FOOD_CONTEXTS } from "@/config/systemFields";
 import CommunityDataNote from "./CommunityDataNote";
@@ -109,7 +110,9 @@ const ProductInfoDisplay: React.FC<Props> = ({ data }) => {
               <p className="font-medium text-on-secondary text-xs">
                 {formatVal(n.value)}
               </p>
-              <p className="text-[10px] text-on-muted">{n.unit}</p>
+              <p className="text-[10px] text-on-muted">
+                {unitLabel(t, n.unit)}
+              </p>
             </div>
           ))}
         </div>

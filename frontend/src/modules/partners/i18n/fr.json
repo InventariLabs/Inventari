@@ -91,7 +91,9 @@
     "edit": "Modifier",
     "deactivate": "Désactiver",
     "activate": "Activer",
-    "addPartner": "Ajouter un partenaire"
+    "addPartner": "Ajouter un partenaire",
+    "addCustomer": "Ajouter un client",
+    "addSupplier": "Ajouter un fournisseur"
   },
   "confirmDeactivateTitle": "Désactiver le partenaire",
   "confirmDeactivate": "Désactiver le partenaire « {{name}} » ? Il n'apparaîtra plus dans les filtres par défaut.",
@@ -108,6 +110,14 @@
   },
   "inlineCreateHint": "Création rapide d'un partenaire",
   "inlineCreateSuccess": "Partenaire « {{name}} » créé. Ajoutez son identifiant fiscal et son adresse avant d'émettre un document avec adresse.",
+  "inlineCreateCustomerTitle": "Nouveau client",
+  "inlineCreateSupplierTitle": "Nouveau fournisseur",
+  "inlineCreateCustomerHint": "Création rapide d'un client",
+  "inlineCreateSupplierHint": "Création rapide d'un fournisseur",
+  "inlineCreateCustomerSuccess": "Client « {{name}} » créé. Ajoutez son identifiant fiscal et son adresse avant d'émettre un document avec adresse.",
+  "inlineCreateSupplierSuccess": "Fournisseur « {{name}} » créé. Ajoutez son identifiant fiscal et son adresse avant d'émettre un document avec adresse.",
+  "inlineCreateCustomerSuccessAddress": "Client « {{name}} » créé. Ajoutez son adresse avant d'émettre un document avec adresse.",
+  "inlineCreateSupplierSuccessAddress": "Fournisseur « {{name}} » créé. Ajoutez son adresse avant d'émettre un document avec adresse.",
   "import": {
     "button": "Importer",
     "title": "Importer des partenaires",

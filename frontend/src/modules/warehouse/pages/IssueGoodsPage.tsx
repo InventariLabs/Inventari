@@ -98,9 +98,9 @@ function CustomerField({ draft }: { draft: ActionDraft }) {
         value={workspace.partnerId}
         onChange={workspace.setPartnerId}
         placeholder={t("receive.customerPlaceholder")}
-        searchPlaceholder={t("form.searchPartner")}
+        searchPlaceholder={t("receive.searchCustomers")}
         emptyMessage={t("form.noCustomersFound")}
-        createLabel={t("form.createNewPartner")}
+        createLabel={t("form.createNewCustomer")}
         onCreateNew={setNewPartnerName}
         title={t("issue.customer")}
       />

@@ -164,7 +164,7 @@ export interface LineItemsEditorLabels {
   emptyHint: string;
   item: string;
   quantity: string;
-  unit: string;
+  unitColumn: string;
   unitPrice: string;
   lineValue: string;
   taxRate: string;

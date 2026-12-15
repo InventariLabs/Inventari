@@ -250,6 +250,8 @@ class _Sum:
 
     @property
     def margin_percent(self) -> Decimal | None:
+        """Over the costed goods; ``None`` when they net to nothing to divide by."""
+
         margin = self.margin
         if margin is None or self.costed <= ZERO:
             return None
@@ -331,6 +333,7 @@ async def _customer_rows(
                 name=names.get(partner_id) if partner_id else None,
                 orders=len({sale.order.id for sale in group}),
                 sales=total.sales,
+                services=total.services,
                 sales_without_cost=total.without_cost,
                 margin=total.margin,
                 margin_percent=total.margin_percent,
