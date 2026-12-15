@@ -4,6 +4,7 @@ import { Camera, Loader2, Check, Save } from "lucide-react";
 import { visionApi } from "@/lib/api/vision";
 import { itemsApi } from "@/lib/api/items";
 import { extractApiError } from "@/lib/errors";
+import { unitLabel } from "@/lib/i18nHelpers";
 import type { ProductTemplateNutritionInfo } from "@/lib/api/productTemplates";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
@@ -262,7 +263,9 @@ const NutritionScanner: React.FC<Props> = ({
                   </p>
                   <p className="text-lg font-semibold text-on">
                     {(n.value as string | number) ?? "-"}{" "}
-                    <span className="text-[10px] text-on-muted">{n.unit}</span>
+                    <span className="text-[10px] text-on-muted">
+                      {unitLabel(t, n.unit)}
+                    </span>
                   </p>
                 </div>
               ))}

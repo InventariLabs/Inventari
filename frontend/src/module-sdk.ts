@@ -168,8 +168,9 @@ export {
 } from "@/hooks/partnerRoles";
 // The partner field of a form: a page of partners looked up as the reader types.
 export { usePartnerPicker } from "@/hooks/usePartnerPicker";
-// A quantity with its unit, in the reader's language.
-export { formatQuantityLocalized } from "@/lib/i18nHelpers";
+// A quantity with its unit, or a unit symbol on its own, in the reader's
+// language.
+export { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 
 // The design system. A module builds with these, never with raw HTML controls
 // or its own copy of a dialog.

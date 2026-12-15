@@ -14,6 +14,7 @@ import {
   Th,
   downloadBlob,
   formatQuantityLocale,
+  formatQuantityLocalized,
   useHasPermission,
   useModulePageHeader,
 } from "@/module-sdk";
@@ -30,10 +31,6 @@ import { useMoney } from "../lib/money";
 import { LAST_TWELVE, periodOf, recentMonths } from "../lib/periods";
 
 const percent = (value: string) => `${formatQuantityLocale(value, 1)}%`;
-
-/** "70 pcs"; a service, which has no unit, reads "1 ×". */
-const quantityOf = (row: ReportProduct) =>
-  `${formatQuantityLocale(row.quantity)} ${row.unit ?? "×"}`;
 
 export default function ReportPage() {
   const { t, i18n } = useTranslation("sales");
@@ -166,6 +163,11 @@ function Report({ data }: { data: SalesReport }) {
 function ProductTable({ rows }: { rows: ReportProduct[] }) {
   const { t } = useTranslation("sales");
   const money = useMoney();
+  /** "70 szt."; a service, which has no unit, reads "1 ×". */
+  const quantityOf = (row: ReportProduct) =>
+    row.unit
+      ? formatQuantityLocalized(t, row.quantity, row.unit)
+      : `${formatQuantityLocale(row.quantity)} ×`;
   return (
     <Card className="min-w-0 p-0 xl:col-span-3">
       <h2 className="m-0 px-4 py-3 text-base font-semibold">

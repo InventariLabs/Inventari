@@ -377,7 +377,7 @@ export function LineItemsEditor({
                 {labels.quantity}
               </p>
               <p className="text-[10px] font-medium uppercase tracking-widest text-on-muted">
-                {labels.unit}
+                {labels.unitColumn}
               </p>
               {features.valueFields && (
                 <>

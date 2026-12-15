@@ -28,10 +28,13 @@ import { formatQty } from "../lib/money";
 import { OrderLinesEditor } from "./OrderLinesEditor";
 
 /** Seven days read as a week: the interval in the unit a person would say. */
-function intervalOf(days: number): { count: number; unit: "days" | "weeks" } {
+function intervalOf(days: number): {
+  count: number;
+  span: "days" | "weeks";
+} {
   return days % 7 === 0
-    ? { count: days / 7, unit: "weeks" }
-    : { count: days, unit: "days" };
+    ? { count: days / 7, span: "weeks" }
+    : { count: days, span: "days" };
 }
 
 const EVERY_KEYS = {
@@ -115,7 +118,7 @@ function StandingRow({
       <span className="min-w-0 flex-[1_1_220px]">
         <span className="block text-sm font-semibold break-words">{goods}</span>
         <span className="block text-sm text-on-muted">
-          {t(EVERY_KEYS[every.unit], { count: every.count })}
+          {t(EVERY_KEYS[every.span], { count: every.count })}
           {order.ended
             ? null
             : ` · ${t("standing.next", { date: order.next_date })}`}
@@ -205,7 +208,7 @@ function StandingSheet({
   const save = useSaveStanding(partnerId);
   const first = intervalOf(order?.every_days ?? 7);
   const [count, setCount] = useState(String(first.count));
-  const [unit, setUnit] = useState(first.unit);
+  const [unit, setUnit] = useState(first.span);
   const [nextDate, setNextDate] = useState(order?.next_date ?? "");
   const [endDate, setEndDate] = useState(order?.end_date ?? "");
   const [lines, setLines] = useState<LineDraft[]>(() => draftsOf(order));

@@ -17,6 +17,7 @@ import {
   Table,
   Th,
   formatQuantityLocale,
+  unitLabel,
   useCanWrite,
   useDebounce,
   useHasPermission,
@@ -225,7 +226,10 @@ function PriceTable({
               <td className="px-4 py-2">
                 {line.name}
                 {line.unit ? (
-                  <span className="text-on-muted"> / {line.unit}</span>
+                  <span className="text-on-muted">
+                    {" "}
+                    / {unitLabel(t, line.unit)}
+                  </span>
                 ) : null}
               </td>
               <td className="px-4 py-2 text-right tabular-nums">

@@ -62,6 +62,49 @@ describe("rawUnitsIn", () => {
     expect(rawUnitsIn("a.tsx", text)).toEqual([]);
   });
 
+  it("reports a raw render of a unit field", () => {
+    expect(rawUnitsIn("a.tsx", "<span>{line.unit}</span>")).toEqual([
+      { file: "a.tsx", line: 1 },
+    ]);
+  });
+
+  it("reports a unit field interpolated into a translated sentence", () => {
+    const text = '{t("incoming.asked", { unit: sent.unit })}';
+    expect(rawUnitsIn("a.tsx", text)).toHaveLength(1);
+  });
+
+  it("accepts a unit field handed to a resolver", () => {
+    expect(
+      rawUnitsIn("a.tsx", "{formatQuantityLocalized(t, row.qty, row.unit)}"),
+    ).toEqual([]);
+    expect(rawUnitsIn("a.tsx", "{unitLabel(t, line.unit)}")).toEqual([]);
+  });
+
+  it("reports a unit field kept in a variable and rendered into JSX", () => {
+    const text = [
+      "function C() {",
+      "  const unit = line.unit;",
+      "  return <span>{unit}</span>;",
+      "}",
+    ].join("\n");
+    expect(rawUnitsIn("a.tsx", text)).toEqual([{ file: "a.tsx", line: 3 }]);
+  });
+
+  it("ignores a property path written inside a translated label key", () => {
+    // `"standing.unit"` names a translation key; it is prose, not a read of
+    // the record's unit.
+    expect(rawUnitsIn("a.tsx", '{t("standing.unit")}')).toEqual([]);
+  });
+
+  it("ignores a unit field assigned into a payload object", () => {
+    const text = [
+      "function f() {",
+      "  return { document, quantity: totals.quantity, unit: totals.unit };",
+      "}",
+    ].join("\n");
+    expect(rawUnitsIn("a.tsx", text)).toEqual([]);
+  });
+
   it("accepts a symbol handed to the documents resolver", () => {
     expect(
       rawUnitsIn("a.tsx", "{getDocumentUnitLabel(t, ln.uom_symbol)}"),
