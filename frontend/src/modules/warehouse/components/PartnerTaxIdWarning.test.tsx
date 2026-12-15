@@ -1,19 +1,16 @@
 import { render, screen } from "@/test/utils";
 import { describe, expect, it } from "vitest";
+import { warehouseDocument } from "@/test/factories/documents";
 import { DocumentPartnerTaxIdWarning } from "./PartnerTaxIdWarning";
 
 function warning(role?: "supplier" | "customer") {
   return render(
     <DocumentPartnerTaxIdWarning
-      document={
-        {
-          partner_id: "partner-1",
-          partner_snapshot: { name: "Dostawca Testowy", tax_id: null },
-          partner_tax_id_warning: true,
-        } as unknown as Parameters<
-          typeof DocumentPartnerTaxIdWarning
-        >[0]["document"]
-      }
+      document={warehouseDocument({
+        partner_id: "partner-1",
+        partner_snapshot: { name: "Dostawca Testowy", tax_id: null },
+        partner_tax_id_warning: true,
+      })}
       role={role}
     />,
   );
