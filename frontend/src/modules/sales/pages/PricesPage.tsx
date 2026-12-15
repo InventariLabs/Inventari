@@ -34,6 +34,8 @@ import { SettingsCard } from "../components/SettingsCard";
 import {
   usePriceLists,
   usePrices,
+  useRemoveBasePrice,
+  useRemoveCustomerPrice,
   useSetBasePrice,
   useSetCustomerPrice,
 } from "../hooks/useSales";
@@ -279,16 +281,37 @@ function PriceCell({
   const { t } = useTranslation("sales");
   const setBase = useSetBasePrice();
   const setCustomer = useSetCustomerPrice();
+  const removeBase = useRemoveBasePrice();
+  const removeCustomer = useRemoveCustomerPrice();
   const [value, setValue] = useState(line.price ?? "");
-  useEffect(() => setValue(line.price ?? ""), [line.price]);
+  useEffect(
+    () => setValue(line.price ?? ""),
+    [line.price, line.source, line.version],
+  );
   const save = () => {
     const price = value.trim().replace(",", ".");
-    if (
-      price === "" ||
-      Number.isNaN(Number(price)) ||
-      price === (line.price ?? "")
-    )
+    if (price === "") {
+      if (scope === "base" && line.source === "base") {
+        removeBase.mutate(line.product_template_id, {
+          onSettled: (_data, error) => {
+            if (error) setValue(line.price ?? "");
+          },
+        });
+      } else if (scope === "customer" && line.source === "customer") {
+        removeCustomer.mutate(
+          { partnerId, productId: line.product_template_id },
+          {
+            onSettled: (_data, error) => {
+              if (error) setValue(line.price ?? "");
+            },
+          },
+        );
+      } else {
+        setValue(line.price ?? "");
+      }
       return;
+    }
+    if (Number.isNaN(Number(price)) || price === (line.price ?? "")) return;
     if (scope === "base") {
       setBase.mutate({
         productId: line.product_template_id,

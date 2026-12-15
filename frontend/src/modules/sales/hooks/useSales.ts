@@ -319,6 +319,21 @@ export function useSetCustomerPrice() {
   );
 }
 
+export function useRemoveBasePrice() {
+  return useAppMutation(
+    (productId: string) => salesApi.removeBasePrice(productId),
+    invalidateSales,
+  );
+}
+
+export function useRemoveCustomerPrice() {
+  return useAppMutation(
+    ({ partnerId, productId }: { partnerId: string; productId: string }) =>
+      salesApi.removeCustomerPrice(partnerId, productId),
+    invalidateSales,
+  );
+}
+
 export function usePriceLists() {
   return useModuleQuery(MODULE, {
     queryKey: queryKeys.sales.priceLists(),
