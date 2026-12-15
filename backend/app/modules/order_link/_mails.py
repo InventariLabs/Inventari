@@ -13,6 +13,7 @@ from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
+from babel.numbers import format_currency, format_decimal
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import PartnerDTO
@@ -261,13 +262,19 @@ def _paragraph(text: str) -> str:
 
 
 def _lines_html(order: OrderedSummary, lang: str, text: dict[str, str]) -> str:
+    locale = lang.replace('-', '_')
+
+    def money(amount: Decimal) -> str:
+        if order.currency:
+            return format_currency(amount, order.currency, locale=locale)
+        return format_decimal(amount, format='#,##0.00', locale=locale)
+
     rows = ''.join(
-        f'<li>{html.escape(f"{line.quantity.normalize():f}")} × '
-        f'{html.escape(line.name)}: '
-        f'{line.gross:.2f} {html.escape(order.currency)}</li>'
+        f'<li>{format_decimal(line.quantity.normalize(), locale=locale, decimal_quantization=False)}'
+        f' × {html.escape(line.name)}: {html.escape(money(line.gross))}</li>'
         for line in order.lines
     )
-    after = [f'{text["total"]}: {order.total_gross:.2f} {order.currency}']
+    after = [f'{text["total"]}: {money(order.total_gross)}']
     if order.wanted_date:
         after.append(
             text['wanted'].format(day=format_date_for(lang, order.wanted_date))

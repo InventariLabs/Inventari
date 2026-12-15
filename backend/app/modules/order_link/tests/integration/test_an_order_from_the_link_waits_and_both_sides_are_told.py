@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
@@ -260,6 +261,20 @@ class TestBothSidesAreTold:
             'receipt_mailed',
             'team_notified',
         ]
+
+    def test_an_amount_in_a_mail_is_written_as_its_reader_writes_it(
+        self,
+        client: TestClient,
+        syrup: ProductTemplate,
+        token: str,
+        outbox: list[dict[str, Any]],
+    ) -> None:
+        outbox.clear()
+        send(client, token, (syrup, '2.5'), lang='de')
+
+        [received] = outbox
+        assert '2,5 × ' in received['html_content']
+        assert re.search(r'brutto: \d+,\d\d\xa0€', received['html_content'])
 
     def test_the_confirmation_ends_with_the_customers_link(
         self,
