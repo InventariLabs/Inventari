@@ -53,6 +53,9 @@ says what the release does rather than what changed since them.
   the Prices screen removes it so the price falls back to the customer's price
   list or base price; and the new-order sheet cannot change while its save is in
   flight, so it keeps showing the customer it is saving.
+- Sales prices in the Prices fields and the new-order product picker read in
+  the reader's money format with two decimals, so 11.500000 shows as 11,50 USD
+  in Polish instead of six dotted decimals.
 - Sales promises what is short. A line can take part now and the rest from a
   dated production run or an open purchase order, or plan a run for it on the
   spot; when the run or the delivery comes in, the WZ for the promised

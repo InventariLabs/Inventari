@@ -324,7 +324,7 @@ export { default as LoadingSpinner } from "@/components/LoadingSpinner";
 // The organization's clock, for a form that asks a day and a time and must
 // store the instant, and for a stored instant shown back on that clock.
 export { zonedWallTimeToInstant, instantToZonedWall } from "@/utils/formatters";
-export { formatQuantityLocale } from "@/utils/formatters";
+export { decimalForInput, formatQuantityLocale } from "@/utils/formatters";
 // A line's money, rounded the way the server rounds it: a rate times a
 // quantity can land on half a grosz, where the float product falls a hair
 // short (67.5 × 0.018) and the currency's two places read it low.

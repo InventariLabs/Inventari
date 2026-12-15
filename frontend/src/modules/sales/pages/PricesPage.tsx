@@ -17,6 +17,7 @@ import {
   Table,
   Th,
   formatQuantityLocale,
+  decimalForInput,
   useCanWrite,
   useDebounce,
   useHasPermission,
@@ -230,7 +231,12 @@ function PriceTable({
               </td>
               <td className="px-4 py-2 text-right tabular-nums">
                 {editable ? (
-                  <PriceCell line={line} scope={scope} partnerId={partnerId} />
+                  <PriceCell
+                    line={line}
+                    currency={currency}
+                    scope={scope}
+                    partnerId={partnerId}
+                  />
                 ) : (
                   money(line.price, currency)
                 )}
@@ -271,47 +277,60 @@ function PriceTable({
 
 function PriceCell({
   line,
+  currency,
   scope,
   partnerId,
 }: {
   line: PriceLine;
+  /** The list's own currency; the organization's where it names none. */
+  currency: string | null | undefined;
   scope: Scope;
   partnerId: string;
 }) {
   const { t } = useTranslation("sales");
+  const money = useMoney();
   const setBase = useSetBasePrice();
   const setCustomer = useSetCustomerPrice();
   const removeBase = useRemoveBasePrice();
   const removeCustomer = useRemoveCustomerPrice();
-  const [value, setValue] = useState(line.price ?? "");
-  useEffect(
-    () => setValue(line.price ?? ""),
-    [line.price, line.source, line.version],
-  );
-  const save = () => {
-    const price = value.trim().replace(",", ".");
+  // While the field is being typed in it holds the plain decimal; otherwise it
+  // shows the stored price in the reader's money format.
+  const [draft, setDraft] = useState<string | null>(null);
+  const shown =
+    line.price === null || line.price === undefined || line.price === ""
+      ? ""
+      : money(line.price, currency);
+  const value = draft ?? shown;
+  const startEditing = () => {
+    setDraft(
+      line.price === null || line.price === undefined || line.price === ""
+        ? ""
+        : decimalForInput(line.price),
+    );
+  };
+  const save = (text: string) => {
+    const price = text.trim().replace(",", ".");
     if (price === "") {
       if (scope === "base" && line.source === "base") {
-        removeBase.mutate(line.product_template_id, {
-          onSettled: (_data, error) => {
-            if (error) setValue(line.price ?? "");
-          },
-        });
+        removeBase.mutate(line.product_template_id);
       } else if (scope === "customer" && line.source === "customer") {
-        removeCustomer.mutate(
-          { partnerId, productId: line.product_template_id },
-          {
-            onSettled: (_data, error) => {
-              if (error) setValue(line.price ?? "");
-            },
-          },
-        );
-      } else {
-        setValue(line.price ?? "");
+        removeCustomer.mutate({
+          partnerId,
+          productId: line.product_template_id,
+        });
       }
       return;
     }
-    if (Number.isNaN(Number(price)) || price === (line.price ?? "")) return;
+    const stored =
+      line.price === null || line.price === undefined || line.price === ""
+        ? null
+        : Number(line.price);
+    if (
+      Number.isNaN(Number(price)) ||
+      (stored !== null && Number(price) === stored)
+    ) {
+      return;
+    }
     if (scope === "base") {
       setBase.mutate({
         productId: line.product_template_id,
@@ -330,6 +349,12 @@ function PriceCell({
       });
     }
   };
+  const commit = () => {
+    if (draft === null) return;
+    const text = draft;
+    setDraft(null);
+    save(text);
+  };
   return (
     <Input
       aria-label={t("prices.priceOf", { name: line.name })}
@@ -337,10 +362,11 @@ function PriceCell({
       wrapperClassName="w-28"
       className="text-right"
       value={value}
-      onChange={(event) => setValue(event.target.value)}
-      onBlur={save}
+      onFocus={startEditing}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={commit}
       onKeyDown={(event) => {
-        if (event.key === "Enter") save();
+        if (event.key === "Enter") event.currentTarget.blur();
       }}
     />
   );

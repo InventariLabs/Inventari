@@ -16,6 +16,7 @@ import {
   type PageHeaderData,
 } from "@/hooks/useModulePageHeader";
 import { onePage } from "@/test/mocks/page";
+import { withLanguage } from "@/test/mocks/i18n";
 
 import OrderDetailPage from "../pages/OrderDetailPage";
 import NewOrderPage from "../pages/NewOrderPage";
@@ -775,7 +776,7 @@ describe("the prices screen", () => {
     );
     const user = renderPage(<PricesPage />, "/sales/prices");
     const price = await screen.findByLabelText("Price of Raspberry syrup");
-    expect(price).toHaveValue("11.500000");
+    await waitFor(() => expect(price).toHaveValue("PLN\u00a011.50"));
 
     await user.clear(price);
     await user.tab();
@@ -820,13 +821,13 @@ describe("the prices screen", () => {
     const user = renderPage(<PricesPage />, "/sales/prices");
     await pickCustomer(user);
     const price = await screen.findByLabelText("Price of Raspberry syrup");
-    expect(price).toHaveValue("8.500000");
+    await waitFor(() => expect(price).toHaveValue("PLN\u00a08.50"));
 
     await user.clear(price);
     await user.tab();
 
     await waitFor(() => expect(deleted).toEqual([[PARTNER_ID, PRODUCT_ID]]));
-    await waitFor(() => expect(price).toHaveValue("10.350000"));
+    await waitFor(() => expect(price).toHaveValue("PLN\u00a010.35"));
   });
 
   it("restores a customer's list price when cleared and sends no delete", async () => {
@@ -860,12 +861,89 @@ describe("the prices screen", () => {
     const user = renderPage(<PricesPage />, "/sales/prices");
     await pickCustomer(user);
     const price = await screen.findByLabelText("Price of Raspberry syrup");
-    expect(price).toHaveValue("10.350000");
+    await waitFor(() => expect(price).toHaveValue("PLN\u00a010.35"));
 
     await user.clear(price);
     await user.tab();
 
-    expect(price).toHaveValue("10.350000");
+    expect(price).toHaveValue("PLN\u00a010.35");
     expect(deletes).toBe(0);
+  });
+
+  it("shows a price in the reader's money format after saving it", async () => {
+    signInWith(["sales:read", "sales:write", "sales:manage"]);
+    let saved = "11.500000";
+    const sent: Array<{ price?: string }> = [];
+    server.use(
+      http.get("/api/v1/organizations/my", () =>
+        HttpResponse.json({
+          id: "1",
+          name: "Test Organization",
+          currency: "USD",
+        }),
+      ),
+      http.get("/api/v1/sales/prices", () =>
+        HttpResponse.json({
+          ...prices,
+          items: [{ ...prices.items[0], price: saved }],
+        }),
+      ),
+      http.put("/api/v1/sales/prices/base/:productId", async ({ request }) => {
+        const body = (await request.json()) as { price?: string };
+        sent.push(body);
+        saved = body.price ?? saved;
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.get("/api/v1/sales/settings", () =>
+        HttpResponse.json({
+          dispatch_location_id: null,
+          default_dispatch_location_id: null,
+        }),
+      ),
+    );
+    await withLanguage("pl", async () => {
+      const user = renderPage(<PricesPage />, "/sales/prices");
+      const price = await screen.findByLabelText("Cena: Raspberry syrup");
+      await waitFor(() => expect(price).toHaveValue("11,50\u00a0USD"));
+
+      await user.clear(price);
+      await user.type(price, "12,50");
+      await user.tab();
+
+      await waitFor(() =>
+        expect(sent).toEqual([{ price: "12.50", version: 1 }]),
+      );
+      await waitFor(() => expect(price).toHaveValue("12,50\u00a0USD"));
+    });
+  });
+
+  it("shows half a unit with two decimals in the reader's money format", async () => {
+    signInWith(["sales:read", "sales:write", "sales:manage"]);
+    server.use(
+      http.get("/api/v1/organizations/my", () =>
+        HttpResponse.json({
+          id: "1",
+          name: "Test Organization",
+          currency: "USD",
+        }),
+      ),
+      http.get("/api/v1/sales/prices", () =>
+        HttpResponse.json({
+          ...prices,
+          items: [{ ...prices.items[0], price: "0.500000" }],
+        }),
+      ),
+      http.get("/api/v1/sales/settings", () =>
+        HttpResponse.json({
+          dispatch_location_id: null,
+          default_dispatch_location_id: null,
+        }),
+      ),
+    );
+    await withLanguage("pl", async () => {
+      renderPage(<PricesPage />, "/sales/prices");
+      const price = await screen.findByLabelText("Cena: Raspberry syrup");
+      await waitFor(() => expect(price).toHaveValue("0,50\u00a0USD"));
+    });
   });
 });
