@@ -265,6 +265,32 @@ describe("the customer's order page", () => {
     expect(struck).toHaveLength(2);
   });
 
+  it("shows a chevron on the lines toggle that turns as the lines open and close", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(live({ orders: [order] })),
+      ),
+    );
+    const user = userEvent.setup();
+    open();
+
+    const summary = (await screen.findByText("Lines")).closest("summary");
+    expect(summary).not.toBeNull();
+    const details = summary?.closest("details");
+    expect(details).not.toBeNull();
+    expect(details).not.toHaveAttribute("open");
+    expect(details).toHaveClass("group");
+    const chevron = summary!.querySelector("svg.lucide-chevron-down");
+    expect(chevron).not.toBeNull();
+    expect(chevron).toHaveAttribute("aria-hidden", "true");
+    expect(chevron).toHaveClass("group-open:rotate-180");
+
+    await user.click(summary!);
+    expect(details).toHaveAttribute("open");
+    await user.click(summary!);
+    expect(details).not.toHaveAttribute("open");
+  });
+
   it("writes product units in the reader's language", async () => {
     server.use(
       http.get(`${ROOT}/page`, () =>
