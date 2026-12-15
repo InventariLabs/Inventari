@@ -389,6 +389,43 @@ describe("the start screen", () => {
       screen.queryByText(/Write the first order or offer/),
     ).not.toBeInTheDocument();
   });
+
+  it("gives a waiting order's customer, number and date the row's width on a phone", async () => {
+    server.use(
+      http.get("/api/v1/sales/start", () =>
+        HttpResponse.json({
+          ...start,
+          awaiting_confirmation: [
+            {
+              id: ORDER_ID,
+              number: "SO/2026/007",
+              status: "AWAITING",
+              urgent: false,
+              shipping_state: "waiting",
+              payment_state: "unpaid",
+              origin: "typed",
+              partner_id: PARTNER_ID,
+              partner_name: "Kawiarnia Polna",
+              promised_date: null,
+              customer_reference: null,
+              currency: "USD",
+              total_gross: "42.50",
+              owed_now: "42.50",
+              late: false,
+              created_at: addDays(new Date(), -1).toISOString(),
+            },
+          ],
+        }),
+      ),
+    );
+    renderPage(<StartPage />);
+    const number = await screen.findByText(/SO\/2026\/007/);
+    const column = number.parentElement;
+    // A 240 px basis makes the amount and state badge wrap below the text
+    // instead of squeezing the customer, number and date into a narrow column.
+    expect(column).toHaveClass("min-w-0");
+    expect(column).toHaveClass("flex-[1_1_240px]");
+  });
 });
 
 describe("an order", () => {

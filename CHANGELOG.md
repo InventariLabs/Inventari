@@ -128,6 +128,9 @@ says what the release does rather than what changed since them.
 - Sales screens show dates the way your language writes them: due and payment
   dates, delivery and offer dates, invoice shipment dates, standing-order dates
   and promised delivery dates no longer appear as the stored ISO date.
+- Sales Start: on a phone, a customer's waiting order keeps its customer,
+  number and date in a readable column instead of squeezing them beside the
+  amount and state badge.
 - Sales shows unit words in your language on prices, the sales and margin
   report, a customer's order lines and removed lines, and goods left at a
   partner, instead of the raw symbol such as "pcs" on a Polish screen.
