@@ -3306,6 +3306,11 @@
           "kind": "KEYWORD_ONLY",
           "name": "public_router",
           "required": false
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "secret_columns",
+          "required": false
         }
       ]
     },

@@ -771,6 +771,39 @@ sed -i 's/^INVENTARI_VERSION=.*/INVENTARI_VERSION=<the version you came from>/' 
 docker compose pull
 ```
 
+## The order link: what it opens to the internet
+
+The **Order link** module gives each customer a private page, so it needs a
+server your customers can reach. On a home install reached only on your own
+network, the links it issues open for nobody outside it; the module's
+settings say so.
+
+Switched on for an organization, it answers these without an account:
+
+| Address | What it does |
+|---|---|
+| `/public/order` | the page itself (the application's own files) |
+| `GET /public/order-link/page` | the customer's name and delivery address, their prices, availability, earlier orders, your contact |
+| `POST /public/order-link/basket` | prices the quantities typed |
+| `POST /public/order-link/orders` | writes an order that waits for your confirmation |
+| `POST /public/order-link/orders/<id>/withdraw` | takes a waiting order back |
+| `POST /public/order-link/resend` | mails the current link to the customer's address, once a day, for thirty days after a link was replaced |
+
+- **The link is the key.** Whoever holds it reads that customer's page and can
+  order in their name. Replace or switch it off on the partner's page.
+- The token is after the `#`, which a browser does not send: it is in no
+  access log of yours or of a proxy. The page sends it in the `X-Order-Link`
+  header, so a proxy that logs request headers would record it.
+- The database holds the token's SHA-256 and a copy sealed with
+  `ENCRYPTION_KEY`, which `secrets reencrypt` rewrites with the rest
+  (*Rotating the encryption key*).
+- With availability set to exact quantities, everyone with a link sees your
+  free stock of what they may order.
+- Each address may read 30 times and write 10 times a minute, and three orders
+  of one link may wait at once.
+
+Switched off, every one of these answers as if the link did not exist.
+
 ## Community modules
 
 Community modules need the build from source: on the published images

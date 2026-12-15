@@ -12,6 +12,7 @@ from app.modules.sales.sales_api import ConfirmationOrder, sales_api
 
 from . import _mails
 from ._links import latest_link, link_address, token_of
+from .models import OrderLink
 from .router import router
 from .router_public import router_public
 
@@ -34,4 +35,8 @@ async def _confirmation_footer(
 # organization.
 sales_api.register_confirmation_block('order_link', _confirmation_footer)
 
-module = define_module(router=router, public_router=router_public)
+module = define_module(
+    router=router,
+    public_router=router_public,
+    secret_columns=[OrderLink.token_sealed],
+)

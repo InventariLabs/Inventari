@@ -47,6 +47,10 @@
       "name": "Sprzedaż",
       "description": "Oferty i zamówienia, które trzymają towar przez WZ, ceny klientów, wysyłki częściowe i płatności."
     },
+    "order_link": {
+      "name": "Zamówienia przez link",
+      "description": "Prywatna strona dla każdego klienta, na której zamawia po swoich cenach; każde zamówienie potwierdzasz."
+    },
     "example_widgets": {
       "name": "Przykładowe widżety",
       "description": "Moduł referencyjny pokazujący wzorce modułów Inventari: zarządzaj prostymi widżetami z nazwą, kolorem i liczbą."

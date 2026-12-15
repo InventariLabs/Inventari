@@ -118,6 +118,7 @@ class _ModuleSpec:
     on_upgrade_async_hook: Callable[[str, ModuleContext], Awaitable[None]] | None = None
     settings_schema: dict[str, Any] | None = None
     settings_check: Callable[[dict[str, Any]], None] | None = None
+    secret_columns: tuple[Any, ...] = ()
     default_settings: dict[str, Any] | None = None
 
 
@@ -236,6 +237,9 @@ class _DeclarativeModule(BaseModule):
     def get_default_settings(self) -> dict[str, object]:
         return dict(self._spec.default_settings or {})
 
+    def get_secret_columns(self) -> list[Any]:
+        return list(self._spec.secret_columns)
+
 
 def define_module(
     *,
@@ -260,6 +264,7 @@ def define_module(
     default_settings: dict[str, Any] | None = None,
     settings_check: Callable[[dict[str, Any]], None] | None = None,
     public_router: APIRouter | None = None,
+    secret_columns: list[Any] | None = None,
 ) -> BaseModule:
     """Create a ``BaseModule`` instance declaratively.
 
@@ -331,6 +336,10 @@ def define_module(
     public_router:
         Optional router of login-free endpoints, mounted under
         ``/public/<module>/``. See ``BaseModule.register_public_routes``.
+    secret_columns:
+        Columns of the module's own tables that hold values it sealed with
+        ``core_api.secrets.encrypt_for_module``, so that a key rotation
+        rewrites them. See ``BaseModule.get_secret_columns``.
     """
     if router is None and router_factory is None:
         raise OperatorError('Either router or router_factory must be provided')
@@ -367,6 +376,7 @@ def define_module(
             on_upgrade_async_hook=on_upgrade_async_hook,
             settings_schema=settings_schema,
             settings_check=settings_check,
+            secret_columns=tuple(secret_columns or ()),
             default_settings=default_settings,
         )
     )
