@@ -83,7 +83,7 @@ describe("useStockTakeCounting — closing a shelf with an unreadable box", () =
 
     act(() => {
       result.current.handleQuantityChange("item-1", "");
-      result.current.shelfCounting.setShelf(onShelf as never);
+      result.current.shelfCounting.setShelf(onShelf);
     });
     await act(async () => {
       await result.current.shelfCounting.closeShelf();
@@ -107,11 +107,8 @@ describe("useStockTakeCounting — a failed shelf find", () => {
     const onShelf = shelf("shelf-2");
 
     act(() => {
-      result.current.shelfCounting.setShelf(onShelf as never);
-      result.current.shelfCounting.countFoundOnShelf(
-        "outside-item",
-        onShelf as never,
-      );
+      result.current.shelfCounting.setShelf(onShelf);
+      result.current.shelfCounting.countFoundOnShelf("outside-item", onShelf);
     });
 
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
@@ -143,11 +140,8 @@ describe("useStockTakeCounting — a failed shelf find", () => {
     const onShelf = shelf("shelf-2");
 
     act(() => {
-      result.current.shelfCounting.setShelf(onShelf as never);
-      result.current.shelfCounting.countFoundOnShelf(
-        "item-1",
-        onShelf as never,
-      );
+      result.current.shelfCounting.setShelf(onShelf);
+      result.current.shelfCounting.countFoundOnShelf("item-1", onShelf);
     });
 
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
@@ -179,11 +173,8 @@ describe("useStockTakeCounting — a failed shelf find", () => {
     const onShelf = shelf("shelf-2");
 
     act(() => {
-      result.current.shelfCounting.setShelf(onShelf as never);
-      result.current.shelfCounting.countFoundOnShelf(
-        "scanned-id",
-        onShelf as never,
-      );
+      result.current.shelfCounting.setShelf(onShelf);
+      result.current.shelfCounting.countFoundOnShelf("scanned-id", onShelf);
     });
 
     await waitFor(() =>

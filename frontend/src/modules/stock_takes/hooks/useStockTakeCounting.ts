@@ -266,7 +266,7 @@ export function useStockTakeCounting(id: string | undefined) {
     localSavedRef.current.set(itemId, { ...previous, ...saved });
   };
   // A fresh server snapshot (a refetch after another counter's change) is
-  // the truth: our earlier local write no longer overrides it.
+  // the truth and replaces any local write kept until it arrived.
   useEffect(() => {
     const lines = stockTake?.items;
     if (!lines) return;
