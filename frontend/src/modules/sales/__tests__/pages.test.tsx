@@ -1283,4 +1283,34 @@ describe("the prices screen", () => {
       vi.mocked(window.matchMedia).mockImplementation(realMatchMedia!);
     }
   });
+
+  it("names the price list a card's price comes from on a phone", async () => {
+    signInWith(["sales:read"]);
+    server.use(
+      http.get("/api/v1/sales/prices", () =>
+        HttpResponse.json({
+          ...prices,
+          items: [
+            {
+              ...prices.items[0],
+              source: "list_row",
+              source_name: "Kawiarnie",
+              price: "9.000000",
+            },
+          ],
+        }),
+      ),
+    );
+    const realMatchMedia = vi.mocked(window.matchMedia).getMockImplementation();
+    mockPhoneViewport();
+    try {
+      await withLanguage("pl", async () => {
+        renderPage(<PricesPage />, "/sales/prices");
+        const card = await screen.findByTestId("price-card");
+        expect(within(card).getByText("cennik: Kawiarnie")).toBeInTheDocument();
+      });
+    } finally {
+      vi.mocked(window.matchMedia).mockImplementation(realMatchMedia!);
+    }
+  });
 });
