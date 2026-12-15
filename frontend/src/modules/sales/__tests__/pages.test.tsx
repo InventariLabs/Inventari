@@ -673,6 +673,25 @@ describe("the prices screen", () => {
     offset: 0,
     limit: 50,
   };
+  const CUSTOMER = {
+    id: PARTNER_ID,
+    name: "Delikatesy Pod Zegarem",
+    type: "customer",
+    is_active: true,
+  };
+
+  async function pickCustomer(user: ReturnType<typeof renderPage>) {
+    await user.selectOptions(screen.getByLabelText("Show"), "customer");
+    const customer = await screen.findByRole("combobox", { name: "Customer" });
+    await user.click(customer);
+    await user.type(
+      screen.getByRole("textbox", { name: "Search customers" }),
+      "Delikatesy",
+    );
+    await user.click(
+      await screen.findByRole("button", { name: /Delikatesy Pod Zegarem/ }),
+    );
+  }
 
   it("names the Partners module instead of an empty customer list when it is off", async () => {
     withModules("sales", "warehouse");
@@ -721,5 +740,132 @@ describe("the prices screen", () => {
     expect(row).not.toBeNull();
     expect(within(row as HTMLElement).getByText("no cost")).toBeInTheDocument();
     expect(screen.getByText("Margin")).toBeInTheDocument();
+  });
+
+  it("removes a base price when its field is cleared", async () => {
+    signInWith(["sales:read", "sales:write", "sales:manage"]);
+    let removed = false;
+    const deleted: Array<string | undefined> = [];
+    server.use(
+      http.get("/api/v1/sales/prices", () =>
+        HttpResponse.json({
+          ...prices,
+          items: [
+            {
+              ...prices.items[0],
+              base_price: removed ? null : "11.500000",
+              price: removed ? null : "11.500000",
+              source: removed ? null : "base",
+              version: removed ? null : 1,
+            },
+          ],
+        }),
+      ),
+      http.delete("/api/v1/sales/prices/base/:productId", ({ params }) => {
+        deleted.push(params.productId as string | undefined);
+        removed = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.get("/api/v1/sales/settings", () =>
+        HttpResponse.json({
+          dispatch_location_id: null,
+          default_dispatch_location_id: null,
+        }),
+      ),
+    );
+    const user = renderPage(<PricesPage />, "/sales/prices");
+    const price = await screen.findByLabelText("Price of Raspberry syrup");
+    expect(price).toHaveValue("11.500000");
+
+    await user.clear(price);
+    await user.tab();
+
+    await waitFor(() => expect(deleted).toEqual([PRODUCT_ID]));
+    await waitFor(() => expect(price).toHaveValue(""));
+  });
+
+  it("removes a customer's own price when its field is cleared and shows the fallback", async () => {
+    let removed = false;
+    const deleted: Array<[string | undefined, string | undefined]> = [];
+    server.use(
+      http.get("/api/v1/partners", () =>
+        HttpResponse.json(onePage([CUSTOMER])),
+      ),
+      http.get("/api/v1/partners/:id", () => HttpResponse.json(CUSTOMER)),
+      http.get("/api/v1/sales/prices", () =>
+        HttpResponse.json({
+          ...prices,
+          items: [
+            {
+              ...prices.items[0],
+              price: removed ? "10.350000" : "8.500000",
+              source: removed ? "list_rule" : "customer",
+              version: removed ? null : 1,
+            },
+          ],
+        }),
+      ),
+      http.delete(
+        "/api/v1/sales/prices/customers/:partnerId/:productId",
+        ({ params }) => {
+          deleted.push([
+            params.partnerId as string | undefined,
+            params.productId as string | undefined,
+          ]);
+          removed = true;
+          return new HttpResponse(null, { status: 204 });
+        },
+      ),
+    );
+    const user = renderPage(<PricesPage />, "/sales/prices");
+    await pickCustomer(user);
+    const price = await screen.findByLabelText("Price of Raspberry syrup");
+    expect(price).toHaveValue("8.500000");
+
+    await user.clear(price);
+    await user.tab();
+
+    await waitFor(() => expect(deleted).toEqual([[PARTNER_ID, PRODUCT_ID]]));
+    await waitFor(() => expect(price).toHaveValue("10.350000"));
+  });
+
+  it("restores a customer's list price when cleared and sends no delete", async () => {
+    let deletes = 0;
+    server.use(
+      http.get("/api/v1/partners", () =>
+        HttpResponse.json(onePage([CUSTOMER])),
+      ),
+      http.get("/api/v1/partners/:id", () => HttpResponse.json(CUSTOMER)),
+      http.get("/api/v1/sales/prices", () =>
+        HttpResponse.json({
+          ...prices,
+          items: [
+            {
+              ...prices.items[0],
+              price: "10.350000",
+              source: "list_rule",
+              version: null,
+            },
+          ],
+        }),
+      ),
+      http.delete(
+        "/api/v1/sales/prices/customers/:partnerId/:productId",
+        () => {
+          deletes += 1;
+          return new HttpResponse(null, { status: 204 });
+        },
+      ),
+    );
+    const user = renderPage(<PricesPage />, "/sales/prices");
+    await pickCustomer(user);
+    const price = await screen.findByLabelText("Price of Raspberry syrup");
+    expect(price).toHaveValue("10.350000");
+
+    await user.clear(price);
+    await user.tab();
+
+    expect(price).toHaveValue("10.350000");
+    expect(deletes).toBe(0);
   });
 });
