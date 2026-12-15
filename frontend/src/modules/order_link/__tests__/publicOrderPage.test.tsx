@@ -51,6 +51,7 @@ const content: Content = {
       product_id: "p-1",
       name: "Jam",
       category: "Preserves",
+      category_code: "preserves",
       unit: "pcs",
       net_price: "13.05",
       min_quantity: null,
@@ -90,6 +91,32 @@ function open(address = "/public/order#tok-1") {
 const quantity = () => screen.findByRole("textbox", { name: "Quantity: Jam" });
 
 describe("the customer's order page", () => {
+  it("names a seeded category in the reader's language through its code", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            products: [
+              {
+                ...content.products[0],
+                category: "Deli",
+                category_code: "deli",
+              },
+            ],
+          }),
+        ),
+      ),
+    );
+    open();
+
+    expect(
+      await screen.findByRole("heading", { name: "Cold cuts" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Deli" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("sends the token in its own header, prices on the server and sends the order", async () => {
     const seen: { url: string; token: string | null }[] = [];
     const sent: unknown[] = [];

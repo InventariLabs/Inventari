@@ -181,23 +181,28 @@ async def _products(
     categories = await core_api.product_templates.category_names_async(
         db, org_id, [product.product_template_id for product in offer.products]
     )
-    products = [
-        PageProduct(
-            product_id=product.product_template_id,
-            name=product.name,
-            category=categories.get(product.product_template_id),
-            unit=product.unit,
-            net_price=product.net_price,
-            min_quantity=product.min_quantity,
-            breaks=[
-                PageBreak(min_quantity=step.min_quantity, net_price=step.net_price)
-                for step in product.breaks
-            ],
-            in_stock=product.free_quantity > 0,
-            free_quantity=product.free_quantity if exact else None,
+    products: list[PageProduct] = []
+    for product in offer.products:
+        category, category_code = categories.get(
+            product.product_template_id, (None, None)
         )
-        for product in offer.products
-    ]
+        products.append(
+            PageProduct(
+                product_id=product.product_template_id,
+                name=product.name,
+                category=category,
+                category_code=category_code,
+                unit=product.unit,
+                net_price=product.net_price,
+                min_quantity=product.min_quantity,
+                breaks=[
+                    PageBreak(min_quantity=step.min_quantity, net_price=step.net_price)
+                    for step in product.breaks
+                ],
+                in_stock=product.free_quantity > 0,
+                free_quantity=product.free_quantity if exact else None,
+            )
+        )
     # By category, the unfiled last; the offer's own order by name stands within.
     products.sort(key=lambda p: (p.category is None, (p.category or '').casefold()))
     return products

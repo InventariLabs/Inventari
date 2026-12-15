@@ -24225,6 +24225,8 @@ export interface components {
             name: string;
             /** Category */
             category: string | null;
+            /** Category Code */
+            category_code: string | null;
             /** Unit */
             unit: string | null;
             /** Net Price */

@@ -156,6 +156,7 @@ class PageProduct(BaseModel):
     product_id: UUID
     name: str
     category: str | None
+    category_code: str | None
     unit: str | None
     net_price: Money
     min_quantity: Qty | None

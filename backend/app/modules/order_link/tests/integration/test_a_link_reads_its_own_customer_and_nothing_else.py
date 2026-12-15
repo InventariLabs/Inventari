@@ -168,6 +168,9 @@ class TestTheOfferIsGroupedByCategory:
         h.db.commit()
 
         assert _products(client, token)['Raspberry syrup']['category'] == 'Preserves'
+        assert (
+            _products(client, token)['Raspberry syrup']['category_code'] == 'PRESERVES'
+        )
 
 
 class TestAnotherCustomersOrderIsNoOrder:

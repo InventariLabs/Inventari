@@ -7,6 +7,7 @@ import {
   Badge,
   Button,
   Card,
+  categoryLabel,
   cn,
   formatQuantityLocale,
   Input,
@@ -52,7 +53,25 @@ export function Offer({
   const found = content.products.filter((product) =>
     product.name.toLocaleLowerCase().includes(wanted),
   );
-  const categories = [...new Set(found.map((product) => product.category))];
+  const groups = new Map<
+    string,
+    {
+      code: string | null;
+      name: string | null;
+      products: PageProduct[];
+    }
+  >();
+  for (const product of found) {
+    const key = `${product.category_code ?? ""}\u0000${product.category ?? ""}`;
+    const group = groups.get(key) ?? {
+      code: product.category_code,
+      name: product.category,
+      products: [],
+    };
+    group.products.push(product);
+    groups.set(key, group);
+  }
+  const categories = [...groups.values()];
   const last = content.last_order;
   const offered = new Set(content.products.map((p) => p.product_id));
   const again =
@@ -124,25 +143,28 @@ export function Offer({
         </p>
       ) : null}
       {categories.map((category) => (
-        <section key={category ?? ""} className="flex flex-col">
+        <section
+          key={`${category.code ?? ""}\u0000${category.name ?? ""}`}
+          className="flex flex-col"
+        >
           <h3 className="m-0 border-b border-border pb-1 text-xs font-medium uppercase text-on-muted">
-            {category ?? t("public.otherCategory")}
+            {category.code || category.name
+              ? categoryLabel(t, category.code, category.name ?? "")
+              : t("public.otherCategory")}
           </h3>
           <ul className="m-0 list-none p-0">
-            {found
-              .filter((product) => product.category === category)
-              .map((product) => (
-                <Product
-                  key={product.product_id}
-                  product={product}
-                  currency={content.currency}
-                  text={typed[product.product_id] ?? ""}
-                  line={priced?.find(
-                    (line) => line.product_id === product.product_id,
-                  )}
-                  onType={(text) => onType(product.product_id, text)}
-                />
-              ))}
+            {category.products.map((product) => (
+              <Product
+                key={product.product_id}
+                product={product}
+                currency={content.currency}
+                text={typed[product.product_id] ?? ""}
+                line={priced?.find(
+                  (line) => line.product_id === product.product_id,
+                )}
+                onType={(text) => onType(product.product_id, text)}
+              />
+            ))}
           </ul>
         </section>
       ))}

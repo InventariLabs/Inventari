@@ -86,8 +86,8 @@ class CoreProductTemplatesAPI:
     @reads
     async def category_names_async(
         self, db: AsyncSession, org_id: UUID, template_ids: Iterable[UUID]
-    ) -> dict[UUID, str]:
-        """id -> the category most of a product's records are filed under.
+    ) -> dict[UUID, tuple[str, str | None]]:
+        """id -> (name, code) of the category most of a product's records are filed under.
 
         A product has no category of its own: its records do. One that was
         never filed is absent.

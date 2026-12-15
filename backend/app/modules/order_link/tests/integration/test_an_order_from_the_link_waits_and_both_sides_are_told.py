@@ -427,6 +427,7 @@ class TestPublicAnswersListTheirFields:
             'product_id',
             'name',
             'category',
+            'category_code',
             'unit',
             'net_price',
             'min_quantity',

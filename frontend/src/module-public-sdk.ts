@@ -44,4 +44,4 @@ export { formatQuantityLocale } from "@/utils/formatters";
 
 export { useDebounce } from "@/hooks/useDebounce";
 export { cn } from "@/lib/utils";
-export { makeTDynamic } from "@/lib/i18nHelpers";
+export { categoryLabel, makeTDynamic } from "@/lib/i18nHelpers";

@@ -81023,6 +81023,17 @@
             ],
             "title": "Category"
           },
+          "category_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Code"
+          },
           "unit": {
             "anyOf": [
               {
@@ -81077,6 +81088,7 @@
           "product_id",
           "name",
           "category",
+          "category_code",
           "unit",
           "net_price",
           "min_quantity",

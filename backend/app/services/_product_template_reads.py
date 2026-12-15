@@ -97,30 +97,32 @@ async def list_templates_by_ids_async(
 
 async def category_names_by_ids_async(
     db: AsyncSession, org_id: UUID, template_ids: Iterable[UUID]
-) -> dict[UUID, str]:
+) -> dict[UUID, tuple[str, str | None]]:
     """For each template, the category most of this organization's records name.
 
-    Records that are gone count too, so a product made to order keeps the
-    category it was last filed under. A tie goes to the first name.
+    Returns ``(name, code)``: the name is the record's fallback and the code
+    lets a screen in the reader's language name a seeded category. Records
+    that are gone count too, so a product made to order keeps the category
+    it was last filed under. A tie goes to the first name.
     """
     ids = list(dict.fromkeys(template_ids))
     if not ids:
         return {}
     rows = await db.execute(
-        select(Item.template_id, Category.name)
+        select(Item.template_id, Category.name, Category.code)
         .join(Category, Category.id == Item.category_id)
         .where(
             Item.organization_id == org_id,
             in_ids(Item.template_id, ids),
         )
-        .group_by(Item.template_id, Category.name)
+        .group_by(Item.template_id, Category.name, Category.code)
         .order_by(Item.template_id, func.count().desc(), Category.name)
     )
-    names: dict[UUID, str] = {}
-    for template_id, name in rows.all():
+    categories: dict[UUID, tuple[str, str | None]] = {}
+    for template_id, name, code in rows.all():
         if template_id is not None:
-            names.setdefault(template_id, name)
-    return names
+            categories.setdefault(template_id, (name, code))
+    return categories
 
 
 async def names_and_units_by_ids_async(
