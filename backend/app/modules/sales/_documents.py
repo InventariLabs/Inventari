@@ -501,7 +501,6 @@ class _OrderMail(TypedDict):
     html_content: str
     attachment_bytes: bytes
     attachment_filename: str
-    organization_id: UUID
 
 
 async def _order_mail(
@@ -539,7 +538,6 @@ async def _order_mail(
         ),
         'attachment_bytes': await order_pdf(db, org_id, order, lang),
         'attachment_filename': f'{order.number.replace("/", "-")}.pdf',
-        'organization_id': org_id,
     }
 
 
@@ -556,7 +554,8 @@ async def send_order_email(db: AsyncSession, org_id: UUID, order: SalesOrder) ->
     if not _ADDRESS.match(address):
         raise ServiceRejectionError('po_email_invalid_address', email=address)
     await core_api.email.send_with_attachment_async(
-        **await _order_mail(db, org_id, order, address)
+        organization_id=org_id,
+        **await _order_mail(db, org_id, order, address),
     )
 
 
@@ -578,7 +577,7 @@ async def mail_confirmation(db: AsyncSession, org_id: UUID, order: SalesOrder) -
         return
 
     async def _send() -> None:
-        await core_api.email.send_with_attachment_async(**mail)
+        await core_api.email.send_with_attachment_async(organization_id=org_id, **mail)
 
     after_commit(db, _send)
 
