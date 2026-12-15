@@ -163,6 +163,7 @@ describe("the order link settings", () => {
     expect(
       await screen.findByText(/will not open such a link/),
     ).toBeInTheDocument();
+    expect(screen.getByText(/company's clock: Europe\/Warsaw/)).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "Save" }),
     ).not.toBeInTheDocument();

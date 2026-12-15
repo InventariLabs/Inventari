@@ -116,7 +116,7 @@ function Form({ saved }: { saved: SettingsOut }) {
     <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
       <Section
         title={t("settings.daySection")}
-        hint={t("settings.dayHint", { zone: saved.timezone })}
+        hint={t("settings.dayHint", { timezone: saved.timezone })}
       >
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Input

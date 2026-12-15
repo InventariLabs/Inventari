@@ -242,6 +242,13 @@ async def link_orders(
     return [order for order in orders if order.id in sent]
 
 
+async def own_currency(db: AsyncSession, org_id: UUID) -> str | None:
+    """What an order with no currency of its own is priced in."""
+
+    organization = await core_api.organizations.get_async(db, org_id)
+    return organization.currency if organization else None
+
+
 def waiting_of(orders: list[CustomerOrder]) -> int:
     return sum(1 for order in orders if order.state == 'waiting')
 
@@ -297,6 +304,7 @@ async def partner_link(db: AsyncSession, org_id: UUID, partner_id: UUID) -> Part
             waiting=waiting_of(orders),
             waiting_limit=WAITING_LIMIT,
         )
+    currency = await own_currency(db, org_id)
     return PartnerLink(
         link=detail,
         send_blocked=await _send_blocked(db, org_id, partner),
@@ -309,7 +317,7 @@ async def partner_link(db: AsyncSession, org_id: UUID, partner_id: UUID) -> Part
                 sent_at=order.sent_at,
                 line_count=len(order.lines),
                 total_gross=order.total_gross,
-                currency=order.currency,
+                currency=order.currency or currency,
             )
             for order in orders[:10]
         ],

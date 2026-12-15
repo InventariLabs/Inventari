@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router-dom";
 
+import i18n from "@/i18n/config";
 import { server } from "@/test/mocks/server";
 import { QueryWrapper } from "@/test/queryWrapper";
 import type { components } from "@/types/api-generated";
@@ -253,6 +254,19 @@ describe("the customer's order page", () => {
 
     expect(await screen.findByRole("status")).toHaveTextContent("Sent.");
     expect(screen.queryByText("Corner Cafe")).not.toBeInTheDocument();
+  });
+
+  it("ends each sentence about days with one full stop", async () => {
+    server.use(http.get(`${ROOT}/page`, () => HttpResponse.json(live())));
+    // Polish weekday names and German dates end in a dot of their own.
+    for (const lang of ["pl", "de"]) {
+      await act(() => i18n.changeLanguage(lang));
+      const view = open();
+      const hint = await screen.findByText(/12:00/);
+      expect(hint.textContent).not.toContain("..");
+      view.unmount();
+    }
+    await act(() => i18n.changeLanguage("en"));
   });
 
   it("knows nothing about an address with no token", async () => {

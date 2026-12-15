@@ -75,6 +75,21 @@ class TestWhatIsWritten:
         )
         assert count == 1
 
+    def test_an_amount_says_its_currency_to_both_sides(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        h: ModuleTestHelper,
+        syrup: ProductTemplate,
+        token: str,
+    ) -> None:
+        sent(client, token, (syrup, '2'))
+        partner_id = h.db.query(OrderLink).one().partner_id
+        tab = client.get(f'{API}/partners/{partner_id}/link', headers=headers).json()
+
+        assert read(client, token)['content']['orders'][0]['currency'] == 'EUR'
+        assert tab['orders'][0]['currency'] == 'EUR'
+
     def test_a_price_cannot_be_sent_in_and_the_total_is_the_confirmations(
         self,
         client: TestClient,

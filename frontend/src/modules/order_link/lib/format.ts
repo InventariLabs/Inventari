@@ -54,3 +54,11 @@ export function weekdayName(day: number, locale: string): string {
     timeZone: "UTC",
   }).format(new Date(Date.UTC(1970, 0, 5 + day)));
 }
+
+/**
+ * A short weekday or a date may end in a dot of its own ("pt.", "16.12."),
+ * which doubles the full stop of the sentence it closes.
+ */
+export function oneFullStop(sentence: string): string {
+  return sentence.replace(/(?<!\.)\.\.(?!\.)/g, ".");
+}

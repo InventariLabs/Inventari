@@ -17,7 +17,12 @@ import {
   useRefusalText,
   useSendOrder,
 } from "../../hooks/usePublicOrder";
-import { formatDay, formatMoney, weekdayName } from "../../lib/format";
+import {
+  formatDay,
+  formatMoney,
+  oneFullStop,
+  weekdayName,
+} from "../../lib/format";
 import {
   deliveryDates,
   quantityProblem,
@@ -103,9 +108,11 @@ export function OrderForm({
             {t("public.dayPassedTitle")}
           </p>
           <p className="m-0">
-            {t("public.dayPassedBody", {
-              day: formatDay(content.earliest_day, i18n.language),
-            })}
+            {oneFullStop(
+              t("public.dayPassedBody", {
+                day: formatDay(content.earliest_day, i18n.language),
+              }),
+            )}
           </p>
         </div>
       ) : null}
@@ -146,23 +153,25 @@ export function OrderForm({
             setDay(event.target.value);
             send.reset();
           }}
-          description={[
-            t("public.earliest", {
-              day: formatDay(content.earliest_day, i18n.language),
-            }),
-            content.cutoff_hour === null
-              ? ""
-              : t("public.cutoff", { hour: content.cutoff_hour }),
-            content.delivery_days.length === 7
-              ? ""
-              : t("public.deliveryDays", {
-                  days: content.delivery_days
-                    .map((weekday) => weekdayName(weekday, i18n.language))
-                    .join(", "),
-                }),
-          ]
-            .filter(Boolean)
-            .join(" ")}
+          description={oneFullStop(
+            [
+              t("public.earliest", {
+                day: formatDay(content.earliest_day, i18n.language),
+              }),
+              content.cutoff_hour === null
+                ? ""
+                : t("public.cutoff", { hour: content.cutoff_hour }),
+              content.delivery_days.length === 7
+                ? ""
+                : t("public.deliveryDays", {
+                    days: content.delivery_days
+                      .map((weekday) => weekdayName(weekday, i18n.language))
+                      .join(", "),
+                  }),
+            ]
+              .filter(Boolean)
+              .join(" "),
+          )}
         >
           {passed ? (
             <option value={day}>{formatDay(day, i18n.language)}</option>

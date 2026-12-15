@@ -29,6 +29,7 @@ from ._links import (
     journal,
     link_address,
     link_orders,
+    own_currency,
     token_hash,
     token_of,
     waiting_of,
@@ -136,11 +137,14 @@ async def live_visit(db: AsyncSession, token: str | None) -> Visit:
     return found
 
 
-def _order(order: CustomerOrder, units: dict[UUID, str | None]) -> PageOrder:
+def _order(
+    order: CustomerOrder, units: dict[UUID, str | None], currency: str | None
+) -> PageOrder:
     return PageOrder(
         **order.model_dump(
-            exclude={'lines', 'total_gross', 'asked_total_gross'},
+            exclude={'lines', 'total_gross', 'asked_total_gross', 'currency'},
         ),
+        currency=order.currency or currency,
         total_gross=order.total_gross,
         asked_total_gross=order.asked_total_gross,
         lines=[
@@ -208,6 +212,7 @@ async def _content(db: AsyncSession, found: Visit) -> PageContent:
         db, org_id, partner_id, limit=PAGE_ORDERS
     )
     units = await _units(db, org_id, orders)
+    currency = await own_currency(db, org_id)
     last = await sales_api.last_confirmed_lines_async(db, org_id, partner_id)
     return PageContent(
         customer_name=found.partner.name,
@@ -220,7 +225,7 @@ async def _content(db: AsyncSession, found: Visit) -> PageContent:
         earliest_day=earliest_for(settings, now),
         cutoff_hour=settings.cutoff_hour,
         delivery_days=settings.delivery_days,
-        orders=[_order(order, units) for order in orders],
+        orders=[_order(order, units, currency) for order in orders],
         last_order=PageLastOrder(
             number=last[0].order_number,
             lines=[
