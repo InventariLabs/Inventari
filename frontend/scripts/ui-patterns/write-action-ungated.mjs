@@ -319,26 +319,26 @@ const EXEMPT = new Map([
 ]);
 
 /**
- * The pages served without an account, read off the file that serves them.
+ * The pages served without an account, read off the files that declare them.
  *
- * `PublicApp.tsx` says of itself "everything reachable without an account,
- * and nothing else", and `Root.tsx` picks between it and `App` before either
- * is imported. A page mounted there has no session, so there is no account to
- * ask about and no permission to name — the confirmation link in an
- * attestation e-mail is the whole authorisation.
+ * Each `modules/<name>/public.ts` names a page `PublicApp` mounts, and
+ * `Root.tsx` picks that tree before the application is imported. A page there
+ * has no session, so there is no account to ask about and no permission to
+ * name — the link somebody was sent is the whole authorisation.
  *
- * Read rather than listed: adding a page to the public tree exempts it, and
- * moving it back out puts the rule back, with nothing to remember either way.
+ * Read rather than listed: declaring a page exempts it, and taking the
+ * declaration away puts the rule back, with nothing to remember either way.
  */
 function publicPages(files) {
-  const app = files.find((file) => file.path === "PublicApp.tsx");
-  if (!app) return new Set();
-
-  return new Set(
-    [...app.text.matchAll(/import\("@\/([^"]+)"\)/g)].map(
-      (match) => `${match[1]}.tsx`,
-    ),
-  );
+  const pages = new Set();
+  for (const file of files) {
+    const module = file.path.match(/^(modules\/[^/]+)\/public\.ts$/)?.[1];
+    if (!module) continue;
+    for (const match of file.text.matchAll(/import\("\.\/([^"]+)"\)/g)) {
+      pages.add(`${module}/${match[1]}.tsx`);
+    }
+  }
+  return pages;
 }
 
 /**

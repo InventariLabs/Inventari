@@ -355,6 +355,7 @@ class TestBuildSnapshot:
             'settings_schema',
             'default_settings',
             'settings_check',
+            'public_router',
         ]
 
     def test_a_registry_singleton_records_the_methods_a_module_calls(self):

@@ -1,6 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { api, useAppMutation } from "@/module-sdk";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { api, copyTextOrExplain, useAppMutation } from "@/module-sdk";
 import type {
+  PublicLink,
   Widget,
   WidgetCreateInput,
   WidgetPage,
@@ -51,5 +54,25 @@ export function useDeleteWidget() {
     (queryClient) => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
+  );
+}
+
+/**
+ * Makes the link that shows one widget without an account, and copies it.
+ */
+export function useCopyPublicLink() {
+  const { t } = useTranslation("example_widgets");
+  return useAppMutation<void, string>(
+    async (id) => {
+      const response = await api.post<PublicLink>(
+        `/example-widgets/${id}/public-link`,
+      );
+      const copied = await copyTextOrExplain(
+        response.data.url,
+        t("common:copy.failed"),
+      );
+      if (copied) toast.success(t("messages.linkCopied"));
+    },
+    () => {},
   );
 }

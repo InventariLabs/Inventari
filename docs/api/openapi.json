@@ -7375,6 +7375,57 @@
         }
       }
     },
+    "/api/v1/example-widgets/{widget_id}/public-link": {
+      "post": {
+        "tags": [
+          "Example Widgets"
+        ],
+        "summary": "Create Public Link",
+        "operationId": "create_public_link_api_v1_example_widgets__widget_id__public_link_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "widget_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Widget Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicLinkSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/items": {
       "get": {
         "tags": [
@@ -48532,13 +48583,14 @@
         }
       }
     },
-    "/public/attestation/{token}": {
+    "/public/equipment/attestation/{token}": {
       "get": {
         "tags": [
+          "Equipment",
           "Asset Attestation (Public)"
         ],
         "summary": "Get Attestation",
-        "operationId": "get_attestation_public_attestation__token__get",
+        "operationId": "get_attestation_public_equipment_attestation__token__get",
         "parameters": [
           {
             "name": "token",
@@ -48574,13 +48626,14 @@
         }
       }
     },
-    "/public/attestation/{token}/confirm": {
+    "/public/equipment/attestation/{token}/confirm": {
       "post": {
         "tags": [
+          "Equipment",
           "Asset Attestation (Public)"
         ],
         "summary": "Confirm Attestation",
-        "operationId": "confirm_attestation_public_attestation__token__confirm_post",
+        "operationId": "confirm_attestation_public_equipment_attestation__token__confirm_post",
         "parameters": [
           {
             "name": "token",
@@ -48616,13 +48669,14 @@
         }
       }
     },
-    "/public/attestation/{token}/dispute": {
+    "/public/equipment/attestation/{token}/dispute": {
       "post": {
         "tags": [
+          "Equipment",
           "Asset Attestation (Public)"
         ],
         "summary": "Dispute Attestation",
-        "operationId": "dispute_attestation_public_attestation__token__dispute_post",
+        "operationId": "dispute_attestation_public_equipment_attestation__token__dispute_post",
         "parameters": [
           {
             "name": "token",
@@ -48651,6 +48705,49 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AuditResponseSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/example-widgets/{token}": {
+      "get": {
+        "tags": [
+          "Example Widgets",
+          "Example Widgets (Public)"
+        ],
+        "summary": "Get Public Widget",
+        "operationId": "get_public_widget_public_example_widgets__token__get",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicWidgetSchema"
                 }
               }
             }
@@ -90152,6 +90249,38 @@
           "quantity"
         ],
         "title": "PromiseRequest"
+      },
+      "PublicLinkSchema": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "PublicLinkSchema"
+      },
+      "PublicWidgetSchema": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "quantity"
+        ],
+        "title": "PublicWidgetSchema",
+        "description": "What a stranger holding the link reads: these fields and no others."
       },
       "PurchaseOrderApprovalRequirement": {
         "properties": {

@@ -111,6 +111,7 @@ export const API_ROUTES = [
   "/api/v1/equipment/{item_id}/valuation",
   "/api/v1/example-widgets",
   "/api/v1/example-widgets/{widget_id}",
+  "/api/v1/example-widgets/{widget_id}/public-link",
   "/api/v1/items",
   "/api/v1/items/aggregates",
   "/api/v1/items/archived",
@@ -637,9 +638,10 @@ export const API_ROUTES = [
   "/api/v1/webhooks/events",
   "/health",
   "/health/ready",
-  "/public/attestation/{token}",
-  "/public/attestation/{token}/confirm",
-  "/public/attestation/{token}/dispute",
+  "/public/equipment/attestation/{token}",
+  "/public/equipment/attestation/{token}/confirm",
+  "/public/equipment/attestation/{token}/dispute",
+  "/public/example-widgets/{token}",
   "/public/invitation/{code}",
   "/uploads/{filepath}"
 ] as const;

@@ -62,7 +62,7 @@ def _launched_link(
 
 
 def _public_link(client: TestClient, token: str) -> dict[str, Any]:
-    response = client.get(f'/public/attestation/{token}')
+    response = client.get(f'/public/equipment/attestation/{token}')
     assert response.status_code == status.HTTP_200_OK, response.text
     return dict(response.json())
 
@@ -161,7 +161,7 @@ class TestAClosedLinkSaysSoBeforeTheClick:
         # to see. The closure still rides along for whoever asks.
         _checkout(client, eq_auth_headers, eq_item.id)
         token, campaign_id = _launched_link(client, eq_auth_headers, db_session)
-        confirmed = client.post(f'/public/attestation/{token}/confirm')
+        confirmed = client.post(f'/public/equipment/attestation/{token}/confirm')
         assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
         client.post(
             f'/api/v1/equipment/campaigns/{campaign_id}/cancel',

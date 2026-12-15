@@ -58,7 +58,7 @@ describe(" attestation failure has an addressee", () => {
   beforeEach(() => {
     vi.mocked(toast.error).mockClear();
     server.use(
-      http.get("/public/attestation/tok-1", () =>
+      http.get("/public/equipment/attestation/tok-1", () =>
         HttpResponse.json(pendingResponse),
       ),
     );
@@ -66,7 +66,7 @@ describe(" attestation failure has an addressee", () => {
 
   it("a failed confirm tells the visitor why", async () => {
     server.use(
-      http.post("/public/attestation/tok-1/confirm", () =>
+      http.post("/public/equipment/attestation/tok-1/confirm", () =>
         HttpResponse.json(
           { detail: "Attestation link has expired" },
           { status: 400 },
@@ -94,7 +94,7 @@ describe(" attestation failure has an addressee", () => {
 
   it("a failed dispute falls back to a visible message", async () => {
     server.use(
-      http.post("/public/attestation/tok-1/dispute", () =>
+      http.post("/public/equipment/attestation/tok-1/dispute", () =>
         HttpResponse.json({}, { status: 500 }),
       ),
     );
@@ -121,7 +121,7 @@ describe(" attestation failure has an addressee", () => {
 
   it("a server failure is not reported as a dead link", async () => {
     server.use(
-      http.get("/public/attestation/tok-1", () =>
+      http.get("/public/equipment/attestation/tok-1", () =>
         HttpResponse.json({ detail: "boom" }, { status: 500 }),
       ),
     );
@@ -136,7 +136,7 @@ describe(" attestation failure has an addressee", () => {
 
   it("a 404 is still a dead link", async () => {
     server.use(
-      http.get("/public/attestation/tok-1", () =>
+      http.get("/public/equipment/attestation/tok-1", () =>
         HttpResponse.json({ detail: "nope" }, { status: 404 }),
       ),
     );

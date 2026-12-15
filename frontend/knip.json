@@ -15,7 +15,9 @@
     // their exports count as public API.
     "src/components/ui/*.tsx", // design-system public surface
     "src/lib/moduleRegistry.ts",
-    "src/module-sdk.ts" // the surface a module may import — see the file's header
+    "src/module-sdk.ts", // the surface a module may import — see the file's header
+    "src/module-public-sdk.ts", // the same, for a page without an account
+    "src/modules/*/public.ts" // public page declarations, collected by publicRoutes.ts
   ],
   "project": ["src/**/*.{ts,tsx}", "tests/e2e/**/*.ts"],
   // An interface describing a request or response shape is part of the API

@@ -405,6 +405,15 @@ module = define_module(
 
 > **Routers and services do NOT receive `ModuleContext`.** If an endpoint needs to emit events, use `core_api.events.emit_transactional_async(db, event, payload)` (it rides the request's transaction), or `core_api.notifications` for in-app triggers.
 
+### Endpoints without an account
+
+`define_module(public_router=...)`, or `register_public_routes()` on a
+`BaseModule`, mounts a router under `/public/<module>/`. No session stands in
+front of it: each endpoint finds its organization from the token it was given,
+filters by it, and answers "not found" where the module is off. The guide's
+["A page without an account"](docs/FRONTEND_MODULE_GUIDE.md#a-page-without-an-account)
+has both halves.
+
 ### How far the automatic tenant filter reaches
 
 `AsyncModuleScopedSession.execute()` injects `WHERE organization_id = …` into

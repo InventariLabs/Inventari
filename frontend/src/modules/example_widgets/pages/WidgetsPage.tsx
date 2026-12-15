@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, Trash2 } from "lucide-react";
+import { Link2, Plus, Trash2 } from "lucide-react";
 import {
   Button,
   Card,
@@ -20,6 +20,7 @@ import {
 } from "@/module-sdk";
 import {
   useWidgets,
+  useCopyPublicLink,
   useCreateWidget,
   useUpdateWidget,
   useDeleteWidget,
@@ -68,6 +69,7 @@ export default function WidgetsPage() {
   const createWidget = useCreateWidget();
   const updateWidget = useUpdateWidget();
   const deleteWidget = useDeleteWidget();
+  const copyPublicLink = useCopyPublicLink();
 
   useEffect(() => {
     setHeader({
@@ -174,6 +176,7 @@ export default function WidgetsPage() {
                       updateWidget.mutate({ id: widget.id, data: patch })
                     }
                     onDelete={() => setPendingDelete(widget)}
+                    onCopyLink={() => copyPublicLink.mutate(widget.id)}
                   />
                 ))}
               </div>
@@ -205,11 +208,13 @@ function WidgetCard({
   canWrite,
   onUpdate,
   onDelete,
+  onCopyLink,
 }: {
   widget: Widget;
   canWrite: boolean;
   onUpdate: (data: { quantity: number }) => void;
   onDelete: () => void;
+  onCopyLink: () => void;
 }) {
   const { t } = useTranslation("example_widgets");
   const tDyn = makeTDynamic(t);
@@ -268,14 +273,25 @@ function WidgetCard({
             )}
           </div>
           {canWrite && (
-            <Button
-              variant="ghostDanger"
-              size="sm"
-              aria-label={t("actions.delete")}
-              onClick={onDelete}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={t("actions.copyLink", { name: widget.name })}
+                title={t("actions.copyLink", { name: widget.name })}
+                onClick={onCopyLink}
+              >
+                <Link2 className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghostDanger"
+                size="sm"
+                aria-label={t("actions.delete")}
+                onClick={onDelete}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
           )}
         </div>
       </CardContent>

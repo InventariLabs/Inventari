@@ -58,7 +58,7 @@ describe("the public attestation call speaks the pinned language", () => {
     await i18next.changeLanguage("pl");
     let seenLanguage: string | null = null;
     server.use(
-      http.get("/public/attestation/tok-1", ({ request }) => {
+      http.get("/public/equipment/attestation/tok-1", ({ request }) => {
         seenLanguage = request.headers.get("Accept-Language");
         return HttpResponse.json(pendingResponse);
       }),

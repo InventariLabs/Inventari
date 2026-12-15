@@ -165,11 +165,11 @@ class TestAttestationPerPerson:
         _launch(client, eq_auth_headers)
 
         token = _tokens(db_session)[0]
-        get_r = client.get(f'/public/attestation/{token}')
+        get_r = client.get(f'/public/equipment/attestation/{token}')
         assert get_r.status_code == status.HTTP_200_OK
         assert len(get_r.json()['items']) == 2
 
-        confirm_r = client.post(f'/public/attestation/{token}/confirm')
+        confirm_r = client.post(f'/public/equipment/attestation/{token}/confirm')
         assert confirm_r.status_code == status.HTTP_200_OK
 
         db_session.expire_all()
@@ -207,7 +207,7 @@ class TestAttestationPerPerson:
         target = next(i for i in response_row.items if i.item_name == 'Laptop B')
 
         dispute_r = client.post(
-            f'/public/attestation/{response_row.token}/dispute',
+            f'/public/equipment/attestation/{response_row.token}/dispute',
             json={
                 'dispute_type': 'DAMAGED',
                 'reason': 'Screen cracked',
@@ -269,7 +269,7 @@ class TestAttestationPerPerson:
         db_session.commit()
 
         dispute_r = client.post(
-            f'/public/attestation/{token}/dispute',
+            f'/public/equipment/attestation/{token}/dispute',
             json={
                 'dispute_type': 'DAMAGED',
                 'reason': 'Screen cracked in transit',
@@ -281,7 +281,7 @@ class TestAttestationPerPerson:
         assert dispute_r.json()['status'] == 'PENDING'
         assert dispute_r.json()['closed_reason'] is None
 
-        confirm_r = client.post(f'/public/attestation/{token}/confirm')
+        confirm_r = client.post(f'/public/equipment/attestation/{token}/confirm')
         assert confirm_r.status_code == status.HTTP_200_OK
         assert confirm_r.json()['status'] == 'DISPUTED'
 
@@ -336,7 +336,7 @@ class TestAttestationPerPerson:
 
         def report(name: str) -> None:
             r = client.post(
-                f'/public/attestation/{token}/dispute',
+                f'/public/equipment/attestation/{token}/dispute',
                 json={
                     'dispute_type': 'DAMAGED',
                     'reason': f'{name} broken',
@@ -368,7 +368,7 @@ class TestAttestationPerPerson:
         assert c_at > b_at
         assert datetime.fromisoformat(timeline_date('Laptop B')) == b_at
 
-        confirm_r = client.post(f'/public/attestation/{token}/confirm')
+        confirm_r = client.post(f'/public/equipment/attestation/{token}/confirm')
         assert confirm_r.status_code == status.HTTP_200_OK
         assert confirm_r.json()['status'] == 'DISPUTED'
 
@@ -406,7 +406,7 @@ class TestAttestationPerPerson:
         assert response_row is not None
         target = next(i for i in response_row.items if i.item_name == 'Laptop A')
         client.post(
-            f'/public/attestation/{response_row.token}/dispute',
+            f'/public/equipment/attestation/{response_row.token}/dispute',
             json={
                 'dispute_type': 'MISSING',
                 'reason': 'Left at the old office',
@@ -450,7 +450,7 @@ class TestAttestationPerPerson:
         assert response_row is not None
 
         dispute_r = client.post(
-            f'/public/attestation/{response_row.token}/dispute',
+            f'/public/equipment/attestation/{response_row.token}/dispute',
             json={'dispute_type': 'DAMAGED', 'reason': 'Missing'},
         )
         assert dispute_r.status_code == status.HTTP_400_BAD_REQUEST

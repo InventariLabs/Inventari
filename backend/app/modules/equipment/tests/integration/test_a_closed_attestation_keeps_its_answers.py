@@ -83,7 +83,10 @@ class TestAClosedAttestationKeepsItsAnswers:
         db_session: Session,
     ) -> None:
         token, campaign_id = _launched(client, eq_auth_headers, db_session, eq_item)
-        assert client.post(f'/public/attestation/{token}/confirm').status_code == 200
+        assert (
+            client.post(f'/public/equipment/attestation/{token}/confirm').status_code
+            == 200
+        )
         client.post(
             f'/api/v1/equipment/campaigns/{campaign_id}/complete',
             headers=eq_auth_headers,
@@ -158,7 +161,10 @@ class TestAClosedAttestationKeepsItsAnswers:
         db_session: Session,
     ) -> None:
         token, campaign_id = _launched(client, eq_auth_headers, db_session, eq_item)
-        assert client.post(f'/public/attestation/{token}/confirm').status_code == 200
+        assert (
+            client.post(f'/public/equipment/attestation/{token}/confirm').status_code
+            == 200
+        )
         _return_asset(db_session, eq_item)
 
         item = _only_item(client, eq_auth_headers, campaign_id)

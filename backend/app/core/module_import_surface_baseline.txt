@@ -73,7 +73,6 @@ equipment | owner=core | expires=2027-06-30 | equipment screens use the core sca
   app.core.file_import
   app.core.import_sheet
   app.core.interceptors
-  app.core.limiter
   app.core.logging
   app.core.migration_helpers
   app.core.module_ownership

@@ -920,6 +920,14 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- A module can have a page that opens without an account, from a link: it
+  declares the page in `modules/<name>/public.ts`, gets its endpoints from
+  `define_module(public_router=...)` under `/public/<module>/`, and writes the
+  page with `@/module-public-sdk`. The example widgets module shows one: its
+  "Copy link" button gives anyone holding the link the widget's name and
+  quantity. For such an endpoint `app.core.module_sdk` now exports `limiter`
+  and `catalogue_status_refusal`, and `core_api.settings.public_address()`
+  gives the address to start the link with.
 - A customer return is announced as `document.returned`, so a webhook or an
   automation can follow it.
 - For module authors: `warehouse_api.create_customer_return_async` writes a
@@ -1025,6 +1033,13 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- The attestation endpoints moved from `/public/attestation/...` to
+  `/public/equipment/attestation/...`. Links already sent by e-mail keep
+  opening, because the page stays at `/public/attestation/<token>`; a script
+  that called the endpoints directly has to use the new address. A link now
+  answers "not found" while the organization has Equipment switched off.
+- The crash report a page without an account offers to copy no longer carries
+  the part of the address after `#`.
 - The stack runs Valkey 9.1.5, with the security fixes of 9.1.4 and 9.1.5,
   and the demo's Mailpit is 1.34.0. Data written by Valkey 9.1.3 loads in
   place; Valkey stays on the 9.1 line because 9.2 writes an RDB version 9.1
