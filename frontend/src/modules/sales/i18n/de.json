@@ -87,7 +87,7 @@
     "promised": "zugesagt für {{date}}",
     "standing": "Daueraufträge, die Sie brauchen",
     "toConfirm": "Zu bestätigen",
-    "toConfirmNote": "von Kunden, über den Link",
+    "toConfirmNote": "von Kunden",
     "confirmHint": "Ein Kundenauftrag reserviert nichts und hat noch keinen Lieferschein, das Lager sieht ihn nicht. Erst die Bestätigung reserviert.",
     "wants": "gewünscht zum {{date}}",
     "lessThanAsked": "{{product}}: weniger frei als gewünscht",

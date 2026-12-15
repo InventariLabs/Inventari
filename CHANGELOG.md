@@ -99,6 +99,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Sales Start: orders imported from a sheet and waiting for confirmation are
+  counted under **To confirm** and listed in To do and its To confirm filter,
+  like the orders a customer sends through the link.
 - Warehouse documents: a partner without a tax ID no longer blocks the first
   receipt or dispatch in Poland, France or Spain — the document shows the
   missing number as a warning and still confirms. Turning on **Require partner

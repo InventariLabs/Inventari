@@ -87,7 +87,7 @@
     "promised": "delivery {{date}}",
     "standing": "Standing orders that need you",
     "toConfirm": "To confirm",
-    "toConfirmNote": "from customers, through the link",
+    "toConfirmNote": "from customers",
     "confirmHint": "A customer's order reserves nothing and has no WZ yet, so nobody picking sees it. Only confirming reserves.",
     "wants": "wants it on {{date}}",
     "lessThanAsked": "Less {{product}} free than asked",

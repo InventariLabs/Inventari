@@ -87,7 +87,7 @@
     "promised": "obiecane na {{date}}",
     "standing": "Zamówienia stałe do sprawdzenia",
     "toConfirm": "Do potwierdzenia",
-    "toConfirmNote": "od klientów, przez link",
+    "toConfirmNote": "od klientów",
     "confirmHint": "Zamówienie od klienta nic nie rezerwuje i nie ma jeszcze WZ, więc magazyn go nie widzi. Rezerwuje dopiero potwierdzenie.",
     "wants": "chce na {{date}}",
     "lessThanAsked": "{{product}}: wolnych mniej, niż chce",
