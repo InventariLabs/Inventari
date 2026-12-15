@@ -716,7 +716,7 @@ describe("DocumentFormModal", () => {
     });
 
     expect(
-      screen.getByText("Partner is required for this document type"),
+      screen.getByText("Supplier is required for this document type"),
     ).toBeInTheDocument();
     expect(
       screen.getByText("To location is required for this document type"),
@@ -740,7 +740,7 @@ describe("DocumentFormModal", () => {
 
     // All three errors present.
     expect(
-      screen.getByText("Partner is required for this document type"),
+      screen.getByText("Supplier is required for this document type"),
     ).toBeInTheDocument();
     expect(
       screen.getByText("To location is required for this document type"),
@@ -756,7 +756,7 @@ describe("DocumentFormModal", () => {
     });
     await waitFor(() => {
       expect(
-        screen.queryByText("Partner is required for this document type"),
+        screen.queryByText("Supplier is required for this document type"),
       ).not.toBeInTheDocument();
     });
     expect(
@@ -1315,7 +1315,7 @@ describe("DocumentFormModal", () => {
       await user.click(screen.getByRole("button", { name: "Create dispatch" }));
     });
     expect(
-      screen.getByText("Partner is required for this document type"),
+      screen.getByText("Customer is required for this document type"),
     ).toBeInTheDocument();
   });
 

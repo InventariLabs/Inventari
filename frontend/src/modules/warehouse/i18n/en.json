@@ -55,6 +55,8 @@
   },
   "fields": {
     "partner": "Partner",
+    "customer": "Customer",
+    "supplier": "Supplier",
     "sourceLocation": "From location",
     "targetLocation": "To location",
     "notes": "Notes",
@@ -119,6 +121,10 @@
     "linesSectionHint": "Add, scan, and refine document lines in one focused workspace.",
     "selectPartner": "Select partner (optional)",
     "selectPartnerRequired": "Select partner",
+    "selectCustomer": "Select customer (optional)",
+    "selectCustomerRequired": "Select customer",
+    "selectSupplier": "Select supplier (optional)",
+    "selectSupplierRequired": "Select supplier",
     "searchPartner": "Search partner…",
     "noPartnersFound": "No partners found",
     "noSuppliersFound": "No suppliers found — this field only lists suppliers who can supply goods.",
@@ -360,6 +366,8 @@
   },
   "errors": {
     "partnerRequired": "Partner is required for this document type",
+    "customerRequired": "Customer is required for this document type",
+    "supplierRequired": "Supplier is required for this document type",
     "sourceLocationRequired": "From location is required for this document type",
     "targetLocationRequired": "To location is required for this document type",
     "lineNameRequired": "Each manual line requires an item name",

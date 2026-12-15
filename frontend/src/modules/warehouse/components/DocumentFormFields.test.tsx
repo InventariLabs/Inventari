@@ -139,7 +139,7 @@ describe("DocumentFormFields", () => {
 
     // The picker must not offer to create a partner the list may be about to
     // show: it is told the list is loading.
-    expect(screen.getByLabelText("Partner")).toHaveAttribute(
+    expect(screen.getByLabelText("Supplier")).toHaveAttribute(
       "data-loading",
       "true",
     );
@@ -148,14 +148,14 @@ describe("DocumentFormFields", () => {
   it("does not hold the picker back once the partner list has arrived", () => {
     renderFields();
 
-    expect(screen.getByLabelText("Partner")).not.toHaveAttribute(
+    expect(screen.getByLabelText("Supplier")).not.toHaveAttribute(
       "data-loading",
     );
   });
 
   it("shows partner field for IN document", () => {
     render(<DocumentFormFields {...baseProps} />);
-    expect(screen.getByText("Partner")).toBeInTheDocument();
+    expect(screen.getByText("Supplier")).toBeInTheDocument();
   });
 
   it("hides partner field for INT document", () => {
@@ -166,7 +166,7 @@ describe("DocumentFormFields", () => {
         requiresPartner={false}
       />,
     );
-    expect(screen.queryByText("Partner")).not.toBeInTheDocument();
+    expect(screen.queryByText("Supplier")).not.toBeInTheDocument();
   });
 
   it("shows target location select when requiresTarget", () => {
@@ -225,7 +225,7 @@ describe("DocumentFormFields", () => {
   it("shows required asterisk on partner when requiresPartner", () => {
     render(<DocumentFormFields {...baseProps} requiresPartner={true} />);
     // The label's own text stays clean — the star is a hidden sibling.
-    const label = screen.getByText("Partner");
+    const label = screen.getByText("Supplier");
     expect(label.textContent).toContain("*");
   });
 
@@ -310,6 +310,23 @@ describe("DocumentFormFields", () => {
     expect(onPartnerCreate).toHaveBeenCalled();
   });
 
+  it("names every word of a supplier picker in the supplier role", () => {
+    render(<DocumentFormFields {...baseProps} onPartnerCreate={vi.fn()} />);
+    expect(screen.getByText("Supplier")).toBeInTheDocument();
+    expect(screen.getByText("Select supplier")).toBeInTheDocument();
+    const picker = screen.getByRole("combobox", { name: "Supplier" });
+    expect(picker).toHaveAttribute(
+      "data-search-placeholder",
+      "Search suppliers",
+    );
+    expect(picker).toHaveAttribute(
+      "data-empty-message",
+      "No suppliers found — this field only lists suppliers who can supply goods.",
+    );
+    expect(screen.getByText("Create new supplier")).toBeInTheDocument();
+    expect(screen.queryByText("Partner")).not.toBeInTheDocument();
+  });
+
   it("words an outgoing document's partner field as a customer", () => {
     render(
       <DocumentFormFields
@@ -318,7 +335,9 @@ describe("DocumentFormFields", () => {
         onPartnerCreate={vi.fn()}
       />,
     );
-    const picker = screen.getByRole("combobox", { name: "Partner" });
+    expect(screen.getByText("Customer")).toBeInTheDocument();
+    expect(screen.getByText("Select customer")).toBeInTheDocument();
+    const picker = screen.getByRole("combobox", { name: "Customer" });
     expect(picker).toHaveAttribute(
       "data-search-placeholder",
       "Search customers",
@@ -328,6 +347,7 @@ describe("DocumentFormFields", () => {
       "No customers found — this field only lists customers you can ship to.",
     );
     expect(screen.getByText("Create new customer")).toBeInTheDocument();
+    expect(screen.queryByText("Partner")).not.toBeInTheDocument();
   });
 
   it("takes the picker role from the caller over the document type", () => {
@@ -339,7 +359,9 @@ describe("DocumentFormFields", () => {
         onPartnerCreate={vi.fn()}
       />,
     );
-    const picker = screen.getByRole("combobox", { name: "Partner" });
+    expect(screen.getByText("Supplier")).toBeInTheDocument();
+    expect(screen.getByText("Select supplier")).toBeInTheDocument();
+    const picker = screen.getByRole("combobox", { name: "Supplier" });
     expect(picker).toHaveAttribute(
       "data-search-placeholder",
       "Search suppliers",
@@ -349,6 +371,29 @@ describe("DocumentFormFields", () => {
       "No suppliers found — this field only lists suppliers who can supply goods.",
     );
     expect(screen.getByText("Create new supplier")).toBeInTheDocument();
+    expect(screen.queryByText("Partner")).not.toBeInTheDocument();
+  });
+
+  it("keeps the generic partner word when the field takes either role", () => {
+    render(
+      <DocumentFormFields
+        {...baseProps}
+        docType="OUT"
+        partnerRole={null}
+        onPartnerCreate={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Partner")).toBeInTheDocument();
+    expect(screen.getByText("Select partner")).toBeInTheDocument();
+    const picker = screen.getByRole("combobox", { name: "Partner" });
+    expect(picker).toHaveAttribute(
+      "data-search-placeholder",
+      "Search partner…",
+    );
+    expect(picker).toHaveAttribute("data-empty-message", "No partners found");
+    expect(screen.getByText("Create new partner")).toBeInTheDocument();
+    expect(screen.queryByText("Supplier")).not.toBeInTheDocument();
+    expect(screen.queryByText("Customer")).not.toBeInTheDocument();
   });
 
   // With the Partners module disabled, show a notice instead of a dead
@@ -369,6 +414,8 @@ describe("DocumentFormFields", () => {
     expect(link).not.toHaveClass("text-primary-600");
     // Notice body text rendered.
     expect(screen.getByText(/Enable the Partners module/i)).toBeInTheDocument();
+    expect(screen.getByText("Supplier")).toBeInTheDocument();
+    expect(screen.queryByText("Partner")).not.toBeInTheDocument();
     // No "Create new supplier" dead action.
     expect(screen.queryByText("Create new supplier")).not.toBeInTheDocument();
   });

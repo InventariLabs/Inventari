@@ -277,7 +277,7 @@ test.describe("Documents — inline partner creation", () => {
     const partnerName = `E2E-Inline-Partner-${Date.now()}`;
     const form = page.getByRole("dialog");
     const partnerField = form
-      .getByRole("combobox", { name: /partner/i })
+      .getByRole("combobox", { name: /supplier/i })
       .first();
     await partnerField.click();
     await page

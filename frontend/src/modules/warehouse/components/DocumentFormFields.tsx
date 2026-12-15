@@ -28,6 +28,7 @@ export const FIELD_IDS = {
 function partnerFieldWords(
   partnerRole: PartnerRole | null | undefined,
   docType: string,
+  requiresPartner: boolean,
   t: (key: string) => string,
 ) {
   // The caller's role set knows of returns; a standalone field reads the
@@ -40,22 +41,37 @@ function partnerFieldWords(
       : partnerRole;
   if (role === "customer") {
     return {
+      label: t("fields.customer"),
+      placeholder: requiresPartner
+        ? t("form.selectCustomerRequired")
+        : t("form.selectCustomer"),
       searchPlaceholder: t("receive.searchCustomers"),
       emptyMessage: t("form.noCustomersFound"),
       createLabel: t("form.createNewCustomer"),
+      requiredError: t("errors.customerRequired"),
     };
   }
   if (role === "supplier") {
     return {
+      label: t("fields.supplier"),
+      placeholder: requiresPartner
+        ? t("form.selectSupplierRequired")
+        : t("form.selectSupplier"),
       searchPlaceholder: t("receive.searchPartner"),
       emptyMessage: t("form.noSuppliersFound"),
       createLabel: t("form.createNewSupplier"),
+      requiredError: t("errors.supplierRequired"),
     };
   }
   return {
+    label: t("fields.partner"),
+    placeholder: requiresPartner
+      ? t("form.selectPartnerRequired")
+      : t("form.selectPartner"),
     searchPlaceholder: t("form.searchPartner"),
     emptyMessage: t("form.noPartnersFound"),
     createLabel: t("form.createNewPartner"),
+    requiredError: t("errors.partnerRequired"),
   };
 }
 
@@ -152,7 +168,12 @@ export function DocumentFormFields({
   // gets the way out — the switch that reveals the hidden locations, on the
   // deep link that lands on the switch itself rather than the top of a long
   // settings page.
-  const partnerWords = partnerFieldWords(partnerRole, docType, t);
+  const partnerWords = partnerFieldWords(
+    partnerRole,
+    docType,
+    requiresPartner,
+    t,
+  );
 
   const locationsEmptyMessage =
     locationsEmptyReason === "module-data-hidden" ? (
@@ -180,7 +201,7 @@ export function DocumentFormFields({
           (partnersModuleDisabled ? (
             <div className="space-y-1.5">
               <p className="block text-xs font-medium uppercase text-on-secondary ml-1 tracking-wide">
-                {t("fields.partner")}
+                {partnerWords.label}
               </p>
               <div className="flex items-start gap-2 rounded-lg border border-border bg-surface-inset p-3 text-xs text-on-secondary">
                 <Info size={16} className="mt-0.5 shrink-0 text-on-muted" />
@@ -198,19 +219,21 @@ export function DocumentFormFields({
           ) : (
             <SearchableCombobox
               id={FIELD_IDS.partner}
-              label={t("fields.partner")}
+              label={partnerWords.label}
               required={requiresPartner}
               clearable={!requiresPartner}
-              error={errors.partner_id ? t(errors.partner_id) : undefined}
+              error={
+                errors.partner_id
+                  ? errors.partner_id === "errors.partnerRequired"
+                    ? partnerWords.requiredError
+                    : t(errors.partner_id)
+                  : undefined
+              }
               options={partners}
               onSearchChange={onPartnerSearch}
               value={partnerId}
               onChange={onPartnerIdChange}
-              placeholder={
-                requiresPartner
-                  ? t("form.selectPartnerRequired")
-                  : t("form.selectPartner")
-              }
+              placeholder={partnerWords.placeholder}
               searchPlaceholder={partnerWords.searchPlaceholder}
               // "No partners found" for a partner who exists but has the
               // wrong role reads as "this partner does not exist". Say
@@ -218,7 +241,7 @@ export function DocumentFormFields({
               // word when the field takes either role.
               emptyMessage={partnerWords.emptyMessage}
               createLabel={partnerWords.createLabel}
-              title={t("fields.partner")}
+              title={partnerWords.label}
               onCreateNew={onPartnerCreate}
               loading={partnersLoading}
             />

@@ -49,11 +49,16 @@ const GENERIC_KEYS = [
   "form.searchPartner",
   "form.noPartnersFound",
   "form.createNewPartner",
+  "errors.partnerRequired",
 ];
 
 const SUPPLIER_ROLE_KEYS = [
+  "fields.supplier",
+  "form.selectSupplier",
+  "form.selectSupplierRequired",
   "form.noSuppliersFound",
   "form.createNewSupplier",
+  "errors.supplierRequired",
   "receive.searchPartner",
   "receive.noSuppliers",
   "receive.fromPlaceholder",
@@ -63,8 +68,12 @@ const SUPPLIER_ROLE_KEYS = [
 ];
 
 const CUSTOMER_ROLE_KEYS = [
+  "fields.customer",
+  "form.selectCustomer",
+  "form.selectCustomerRequired",
   "form.noCustomersFound",
   "form.createNewCustomer",
+  "errors.customerRequired",
   "receive.searchCustomers",
   "receive.customerPlaceholder",
   "receive.errors.noCustomer",

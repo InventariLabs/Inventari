@@ -55,6 +55,8 @@
   },
   "fields": {
     "partner": "Partenaire",
+    "customer": "Client",
+    "supplier": "Fournisseur",
     "sourceLocation": "Emplacement source",
     "targetLocation": "Emplacement cible",
     "notes": "Notes",
@@ -119,6 +121,10 @@
     "linesSectionHint": "Ajoutez, scannez et affinez les lignes du document dans un espace de travail unique.",
     "selectPartner": "Sélectionner le partenaire (optionnel)",
     "selectPartnerRequired": "Sélectionner le partenaire",
+    "selectCustomer": "Sélectionner le client (optionnel)",
+    "selectCustomerRequired": "Sélectionner le client",
+    "selectSupplier": "Sélectionner le fournisseur (optionnel)",
+    "selectSupplierRequired": "Sélectionner le fournisseur",
     "searchPartner": "Rechercher un partenaire…",
     "noPartnersFound": "Aucun partenaire trouvé",
     "noSuppliersFound": "Aucun fournisseur trouvé — ce champ ne liste que les fournisseurs pouvant livrer des marchandises.",
@@ -360,6 +366,8 @@
   },
   "errors": {
     "partnerRequired": "Le partenaire est requis pour ce type de document",
+    "customerRequired": "Le client est requis pour ce type de document",
+    "supplierRequired": "Le fournisseur est requis pour ce type de document",
     "sourceLocationRequired": "L'emplacement source est requis pour ce type de document",
     "targetLocationRequired": "L'emplacement cible est requis pour ce type de document",
     "lineNameRequired": "Chaque ligne manuelle nécessite un nom d'article",

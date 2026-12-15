@@ -55,6 +55,8 @@
   },
   "fields": {
     "partner": "Partner",
+    "customer": "Klient",
+    "supplier": "Dostawca",
     "sourceLocation": "Z miejsca",
     "targetLocation": "Do miejsca",
     "notes": "Uwagi",
@@ -121,6 +123,10 @@
     "linesSectionHint": "Dodawaj, skanuj i dopracowuj pozycje dokumentu w jednym miejscu.",
     "selectPartner": "Wybierz partnera (opcjonalnie)",
     "selectPartnerRequired": "Wybierz partnera",
+    "selectCustomer": "Wybierz klienta (opcjonalnie)",
+    "selectCustomerRequired": "Wybierz klienta",
+    "selectSupplier": "Wybierz dostawcę (opcjonalnie)",
+    "selectSupplierRequired": "Wybierz dostawcę",
     "searchPartner": "Szukaj partnera…",
     "noPartnersFound": "Nie znaleziono partnerów",
     "noSuppliersFound": "Nie znaleziono dostawców — to pole pokazuje tylko dostawców, którzy mogą dostarczać towar.",
@@ -408,6 +414,8 @@
   },
   "errors": {
     "partnerRequired": "Partner jest wymagany dla tego typu dokumentu",
+    "customerRequired": "Klient jest wymagany dla tego typu dokumentu",
+    "supplierRequired": "Dostawca jest wymagany dla tego typu dokumentu",
     "sourceLocationRequired": "Miejsce źródłowe jest wymagane dla tego typu dokumentu",
     "targetLocationRequired": "Miejsce docelowe jest wymagane dla tego typu dokumentu",
     "lineNameRequired": "Każda ręczna pozycja wymaga nazwy",

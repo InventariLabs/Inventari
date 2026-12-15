@@ -55,6 +55,8 @@
   },
   "fields": {
     "partner": "Partner",
+    "customer": "Kunde",
+    "supplier": "Lieferant",
     "sourceLocation": "Quell-Lagerort",
     "targetLocation": "Ziel-Lagerort",
     "notes": "Notizen",
@@ -119,6 +121,10 @@
     "linesSectionHint": "Fügen Sie Positionen hinzu, scannen und verfeinern Sie sie in einem fokussierten Arbeitsbereich.",
     "selectPartner": "Partner auswählen (optional)",
     "selectPartnerRequired": "Partner auswählen",
+    "selectCustomer": "Kunden auswählen (optional)",
+    "selectCustomerRequired": "Kunden auswählen",
+    "selectSupplier": "Lieferanten auswählen (optional)",
+    "selectSupplierRequired": "Lieferanten auswählen",
     "searchPartner": "Partner suchen…",
     "noPartnersFound": "Keine Partner gefunden",
     "noSuppliersFound": "Keine Lieferanten gefunden — dieses Feld listet nur Lieferanten, die Waren liefern können.",
@@ -360,6 +366,8 @@
   },
   "errors": {
     "partnerRequired": "Partner ist für diesen Dokumenttyp erforderlich",
+    "customerRequired": "Kunde ist für diesen Dokumenttyp erforderlich",
+    "supplierRequired": "Lieferant ist für diesen Dokumenttyp erforderlich",
     "sourceLocationRequired": "Quell-Lagerort ist für diesen Dokumenttyp erforderlich",
     "targetLocationRequired": "Ziel-Lagerort ist für diesen Dokumenttyp erforderlich",
     "lineNameRequired": "Jede manuelle Position benötigt einen Artikelnamen",
