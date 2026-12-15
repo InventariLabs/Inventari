@@ -160,6 +160,23 @@ describe("ItemEditModal", () => {
     expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
   });
 
+  it("offers to create a place from the storage picker", async () => {
+    signInWith([
+      "items:read",
+      "items:write",
+      "locations:read",
+      "locations:write",
+    ]);
+    render(<ItemEditModal itemId="1" onClose={() => {}} />);
+    await screen.findByDisplayValue(/Test Item/i);
+
+    fireEvent.click(screen.getByRole("combobox", { name: /location/i }));
+
+    expect(
+      await screen.findByRole("button", { name: /add new location/i }),
+    ).toBeInTheDocument();
+  });
+
   it("asks for the stock threshold with no colon and no warning on an empty field", async () => {
     signInWith(["items:read", "items:write"]);
     render(<ItemEditModal itemId="1" onClose={() => {}} />);

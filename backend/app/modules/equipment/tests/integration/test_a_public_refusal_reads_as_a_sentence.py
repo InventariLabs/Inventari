@@ -98,7 +98,7 @@ class TestAPublicRefusalReadsAsASentence:
             headers=eq_auth_headers,
         ).raise_for_status()
 
-        refused = client.post(f'/public/attestation/{token}/confirm')
+        refused = client.post(f'/public/equipment/attestation/{token}/confirm')
 
         assert refused.status_code == status.HTTP_409_CONFLICT
         detail = _assert_sentence(refused.json()['detail'], 'CAMPAIGN_CLOSED')
@@ -118,7 +118,7 @@ class TestAPublicRefusalReadsAsASentence:
             headers=eq_auth_headers,
         ).raise_for_status()
         token = _token_out_of_the_row(db_session)
-        first = client.post(f'/public/attestation/{token}/confirm')
+        first = client.post(f'/public/equipment/attestation/{token}/confirm')
         assert first.status_code == status.HTTP_200_OK, first.text
 
         # The holder brings the equipment back through the app itself; the
@@ -133,7 +133,7 @@ class TestAPublicRefusalReadsAsASentence:
         assignment.checked_in_at = datetime.now(UTC)
         db_session.commit()
 
-        second = client.post(f'/public/attestation/{token}/confirm')
+        second = client.post(f'/public/equipment/attestation/{token}/confirm')
         assert second.status_code == status.HTTP_409_CONFLICT
         detail = _assert_sentence(
             second.json()['detail'], 'ASSIGNMENT_ALREADY_RETURNED'
@@ -158,7 +158,7 @@ class TestAPublicRefusalReadsAsASentence:
         )
 
         with caplog.at_level(logging.WARNING):
-            refused = client.post('/public/attestation/any-token/confirm')
+            refused = client.post('/public/equipment/attestation/any-token/confirm')
 
         assert refused.status_code == status.HTTP_400_BAD_REQUEST
         detail = _assert_sentence(refused.json()['detail'], 'ATTESTATION_REFUSED')

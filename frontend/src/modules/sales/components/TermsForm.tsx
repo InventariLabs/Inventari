@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
+  Checkbox,
   FormSheetFooter,
   InlineQueryError,
   Input,
@@ -10,10 +11,47 @@ import {
   SheetBody,
   SheetHeader,
   Textarea,
+  useFormGuard,
 } from "@/module-sdk";
 
 import type { Terms } from "../api/sales";
 import { usePriceLists, useSaveTerms } from "../hooks/useSales";
+
+type TermsDraft = {
+  listId: string;
+  days: string;
+  address: string;
+  shelfLife: string;
+  asOffer: boolean;
+};
+
+function draftFrom(terms: Terms | null): TermsDraft {
+  return {
+    listId: terms?.price_list_id ?? "",
+    days: terms?.payment_terms_days?.toString() ?? "",
+    address: terms?.delivery_address ?? "",
+    shelfLife: terms?.min_shelf_life_percent?.toString() ?? "",
+    asOffer: terms?.standing_as_offer ?? false,
+  };
+}
+
+function changedFrom(draft: TermsDraft, initial: TermsDraft): boolean {
+  return (
+    draft.listId !== initial.listId ||
+    draft.days !== initial.days ||
+    draft.address !== initial.address ||
+    draft.shelfLife !== initial.shelfLife ||
+    draft.asOffer !== initial.asOffer
+  );
+}
+
+function shareOf(text: string): { value: number | null; valid: boolean } {
+  const trimmed = text.trim();
+  if (!trimmed) return { value: null, valid: true };
+  const value = Number(trimmed);
+  const valid = Number.isInteger(value) && value >= 1 && value <= 100;
+  return { value: valid ? value : null, valid };
+}
 
 /** A customer's standing terms: which list prices them, how long they have to pay, where goods go. */
 export function TermsForm({
@@ -28,22 +66,27 @@ export function TermsForm({
   const { t } = useTranslation("sales");
   const save = useSaveTerms();
   const lists = usePriceLists();
-  const [listId, setListId] = useState(terms?.price_list_id ?? "");
-  const [days, setDays] = useState(terms?.payment_terms_days?.toString() ?? "");
-  const [address, setAddress] = useState(terms?.delivery_address ?? "");
-  const submit = () =>
+  const [initial] = useState(() => draftFrom(terms));
+  const [draft, setDraft] = useState(initial);
+  useFormGuard(changedFrom(draft, initial), t("partner.guardName"));
+  const share = shareOf(draft.shelfLife);
+  const submit = () => {
+    if (!share.valid) return;
     save.mutate(
       {
         partnerId,
         data: {
-          price_list_id: listId || null,
-          payment_terms_days: days.trim() ? Number(days) : null,
-          delivery_address: address.trim() || null,
+          price_list_id: draft.listId || null,
+          payment_terms_days: draft.days.trim() ? Number(draft.days) : null,
+          delivery_address: draft.address.trim() || null,
+          min_shelf_life_percent: share.value,
+          standing_as_offer: draft.asOffer,
           version: terms?.version,
         },
       },
       { onSuccess: onClose },
     );
+  };
   return (
     <Sheet open onClose={onClose} maxWidth="md" aria-label={t("partner.terms")}>
       <SheetHeader title={t("partner.terms")} onClose={onClose} />
@@ -57,8 +100,10 @@ export function TermsForm({
         <SheetBody className="flex flex-col gap-4 p-4">
           <NativeSelect
             label={t("prices.list")}
-            value={listId}
-            onChange={(event) => setListId(event.target.value)}
+            value={draft.listId}
+            onChange={(event) =>
+              setDraft((prev) => ({ ...prev, listId: event.target.value }))
+            }
           >
             <option value="">{t("partner.noList")}</option>
             {(lists.data?.items ?? []).map((list) => (
@@ -76,13 +121,37 @@ export function TermsForm({
           <Input
             label={t("new.terms")}
             inputMode="numeric"
-            value={days}
-            onChange={(event) => setDays(event.target.value)}
+            value={draft.days}
+            onChange={(event) =>
+              setDraft((prev) => ({ ...prev, days: event.target.value }))
+            }
           />
           <Textarea
             label={t("new.address")}
-            value={address}
-            onChange={(event) => setAddress(event.target.value)}
+            value={draft.address}
+            onChange={(event) =>
+              setDraft((prev) => ({ ...prev, address: event.target.value }))
+            }
+          />
+          <Input
+            label={t("partner.shelfLife")}
+            description={t("partner.shelfLifeHint")}
+            inputMode="numeric"
+            value={draft.shelfLife}
+            error={share.valid ? undefined : t("partner.shelfLifeRange")}
+            onChange={(event) =>
+              setDraft((prev) => ({
+                ...prev,
+                shelfLife: event.target.value,
+              }))
+            }
+          />
+          <Checkbox
+            label={t("partner.standingAsOffer")}
+            checked={draft.asOffer}
+            onChange={(event) =>
+              setDraft((prev) => ({ ...prev, asOffer: event.target.checked }))
+            }
           />
         </SheetBody>
         <FormSheetFooter
@@ -90,6 +159,7 @@ export function TermsForm({
           lineCount={0}
           cancelText={t("common.cancel")}
           submitText={t("common.save")}
+          submitDisabled={!share.valid}
           onCancel={onClose}
           onSubmit={submit}
         />

@@ -493,7 +493,7 @@ const CASES: Case[] = [
     element: <AttestationPublicPage />,
     path: "/attestation/:token",
     serves: {
-      [`/public/attestation/${ID}`]: {
+      [`/public/equipment/attestation/${ID}`]: {
         status: "PENDING",
         organization_name: "North School",
         deadline_day: dayAhead(30),

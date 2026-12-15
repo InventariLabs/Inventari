@@ -6,6 +6,7 @@ came from; a later change of a list never reaches an order already written.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from uuid import UUID
@@ -38,6 +39,8 @@ class ResolvedPrice:
     source: str
     #: The list's name for the two list sources.
     source_name: str | None = None
+    #: The quantity a list row's price starts at.
+    from_quantity: Decimal | None = None
 
 
 def discounted_unit_price(list_price: Decimal, discount_percent: Decimal) -> Decimal:
@@ -76,6 +79,107 @@ async def _organization_currency(db: AsyncSession, org_id: UUID) -> str | None:
     return org.currency if org else None
 
 
+@dataclass(frozen=True)
+class PriceBook:
+    """What one customer's price of a product is read from, for one currency.
+
+    The customer's own price, then their list's row or rule, then the base
+    price. Within the list a product's row beats the list's rule, and of the
+    rows the one with the highest minimum quantity the line reaches wins.
+    Customer prices and base prices are in the organization's currency; a list
+    carries its own currency, and a list or a price in another currency than
+    the order's is not in the book.
+    """
+
+    own: Mapping[UUID, Decimal]
+    base: Mapping[UUID, Decimal]
+    price_list: SalesPriceList | None
+
+    def resolve(
+        self, product_template_id: UUID, quantity: Decimal
+    ) -> ResolvedPrice | None:
+        """The price of *quantity* of the product; ``None`` when nothing gives one."""
+
+        own = self.own.get(product_template_id)
+        if own is not None:
+            return ResolvedPrice(own, 'customer')
+        base = self.base.get(product_template_id)
+        price_list = self.price_list
+        if price_list is not None:
+            reached = [
+                row
+                for row in price_list.rows
+                if row.product_template_id == product_template_id
+                and row.min_quantity <= quantity
+            ]
+            if reached:
+                best = max(reached, key=lambda row: row.min_quantity)
+                return ResolvedPrice(
+                    best.price, 'list_row', price_list.name, best.min_quantity
+                )
+            if price_list.rule_percent is not None and base is not None:
+                ruled = (base * (HUNDRED + price_list.rule_percent) / HUNDRED).quantize(
+                    PRICE_PLACES
+                )
+                return ResolvedPrice(ruled, 'list_rule', price_list.name)
+        if base is not None:
+            return ResolvedPrice(base, 'base')
+        return None
+
+    def products(self) -> set[UUID]:
+        """Every product some quantity of which has a price for this customer."""
+
+        rows = self.price_list.rows if self.price_list is not None else []
+        return {*self.own, *self.base, *(row.product_template_id for row in rows)}
+
+
+async def price_book(
+    db: AsyncSession,
+    org_id: UUID,
+    *,
+    partner_id: UUID | None,
+    currency: str | None,
+    product_template_id: UUID | None = None,
+) -> PriceBook:
+    """The customer's prices in *currency*: of one product, or of all of them."""
+
+    organization_currency = await _organization_currency(db, org_id)
+    order_currency = currency or organization_currency
+    in_house = order_currency == organization_currency
+
+    own: dict[UUID, Decimal] = {}
+    if partner_id is not None and in_house:
+        statement = select(
+            SalesCustomerPrice.product_template_id, SalesCustomerPrice.price
+        ).where(
+            SalesCustomerPrice.organization_id == org_id,
+            SalesCustomerPrice.partner_id == partner_id,
+        )
+        if product_template_id is not None:
+            statement = statement.where(
+                SalesCustomerPrice.product_template_id == product_template_id
+            )
+        own = dict((await db.execute(statement)).tuples().all())
+
+    base: dict[UUID, Decimal] = {}
+    if in_house:
+        statement = select(
+            SalesBasePrice.product_template_id, SalesBasePrice.price
+        ).where(SalesBasePrice.organization_id == org_id)
+        if product_template_id is not None:
+            statement = statement.where(
+                SalesBasePrice.product_template_id == product_template_id
+            )
+        base = dict((await db.execute(statement)).tuples().all())
+
+    price_list = await customer_list(db, org_id, partner_id)
+    if price_list is not None and (price_list.currency or organization_currency) != (
+        order_currency
+    ):
+        price_list = None
+    return PriceBook(own, base, price_list)
+
+
 async def resolve_price(
     db: AsyncSession,
     org_id: UUID,
@@ -85,60 +189,27 @@ async def resolve_price(
     quantity: Decimal,
     currency: str | None,
 ) -> ResolvedPrice | None:
-    """The customer's own price, then their list's row or rule, then the base price.
+    """The price of one line; ``None`` when nothing prices the product for this customer."""
 
-    Within the list a product's row beats the list's rule, and of the rows the
-    one with the highest minimum quantity the line reaches wins. Customer prices
-    and base prices are in the organization's currency; a list carries its own
-    currency, and a list or a price in another currency than the order's is not
-    applied. ``None`` when nothing prices the product for this customer.
-    """
+    book = await price_book(
+        db,
+        org_id,
+        partner_id=partner_id,
+        currency=currency,
+        product_template_id=product_template_id,
+    )
+    return book.resolve(product_template_id, quantity)
 
-    organization_currency = await _organization_currency(db, org_id)
-    order_currency = currency or organization_currency
-    in_house = order_currency == organization_currency
 
-    if partner_id is not None and in_house:
-        own = await db.scalar(
-            select(SalesCustomerPrice.price).where(
-                SalesCustomerPrice.organization_id == org_id,
-                SalesCustomerPrice.partner_id == partner_id,
-                SalesCustomerPrice.product_template_id == product_template_id,
-            )
-        )
-        if own is not None:
-            return ResolvedPrice(own, 'customer')
-
-    base = None
-    if in_house:
-        base = await db.scalar(
-            select(SalesBasePrice.price).where(
-                SalesBasePrice.organization_id == org_id,
-                SalesBasePrice.product_template_id == product_template_id,
-            )
-        )
+async def customer_currency(
+    db: AsyncSession, org_id: UUID, partner_id: UUID
+) -> str | None:
+    """The currency of this customer's own order: their price list's, else ours."""
 
     price_list = await customer_list(db, org_id, partner_id)
-    if price_list is not None and (price_list.currency or organization_currency) == (
-        order_currency
-    ):
-        reached = [
-            row
-            for row in price_list.rows
-            if row.product_template_id == product_template_id
-            and row.min_quantity <= quantity
-        ]
-        if reached:
-            best = max(reached, key=lambda row: row.min_quantity)
-            return ResolvedPrice(best.price, 'list_row', price_list.name)
-        if price_list.rule_percent is not None and base is not None:
-            ruled = (base * (HUNDRED + price_list.rule_percent) / HUNDRED).quantize(
-                PRICE_PLACES
-            )
-            return ResolvedPrice(ruled, 'list_rule', price_list.name)
-    if base is not None:
-        return ResolvedPrice(base, 'base')
-    return None
+    if price_list is not None and price_list.currency:
+        return price_list.currency
+    return await _organization_currency(db, org_id)
 
 
 async def customer_list(

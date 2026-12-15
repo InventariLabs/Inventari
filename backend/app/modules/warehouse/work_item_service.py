@@ -10,9 +10,10 @@ asks for it, at request time, as a ``WorkItemSchema``.
 
 A task keeps no state of its own. Starting a session moves its document to
 ``in_progress``; posting or cancelling the source removes the task; nothing
-here is ticked by hand except a custom task, which has no source to ask. What
-cannot be derived lives in ``WorkItemOverlay``: the person a task is for, and
-the custom tasks themselves.
+here is ticked by hand except a custom task, which has no source to ask. An
+unfinished draft a person typed is their own task, listed only for them.
+What cannot be derived lives in ``WorkItemOverlay``: the person a task is for,
+and the custom tasks themselves.
 """
 
 from __future__ import annotations
@@ -283,17 +284,19 @@ def _in_view(
     return view == 'all' or item.overdue
 
 
-#: Tasks that wait for somebody's call rather than for a day.
-_DECISION_KINDS = frozenset({'approve', 'backorder'})
+#: Tasks that lead without a day: decisions waiting for a person and the
+#: unfinished drafts that person started.
+_LEADING_KINDS = frozenset({'approve', 'backorder', 'draft'})
 
 
 def _order(item: WorkItemSchema) -> tuple[Any, ...]:
-    """Decisions, then the overdue, then by day, then the undated.
+    """Decisions and unfinished drafts, then the overdue, then by day, then the undated.
 
     A task with no day has nothing that falls due, so it comes after every
-    dated one instead of ahead of the overdue; only a decision, which waits
-    for a person, leads without a day. Among the decisions a backorder whose
-    stock has arrived goes first: it is the one that can be issued now.
+    dated one instead of ahead of the overdue; a decision, which waits for a
+    person, and a draft that person started lead without a day. Among the
+    decisions a backorder whose stock has arrived goes first: it is the one
+    that can be issued now.
     """
     if item.state == 'done':
         # What was finished lately, the latest first; the sources each hand
@@ -302,7 +305,7 @@ def _order(item: WorkItemSchema) -> tuple[Any, ...]:
         return (True, -done_at, item.key)
     return (
         False,
-        item.kind not in _DECISION_KINDS,
+        item.kind not in _LEADING_KINDS,
         item.stock_cover != 'full',
         item.due_date is None,
         item.due_date or date.min,
@@ -328,6 +331,7 @@ async def assemble_work_items_async(
     stage_updates: dict[UUID, WorkStage],
     backorders: list[Document],
     approvals: list[Document],
+    drafts: list[Document],
     documents_total: int,
     location_ids: list[UUID] | None = None,
     location_epochs: LocationEpochs | None = None,
@@ -359,7 +363,23 @@ async def assemble_work_items_async(
         done_since = window_start
     cover = await backorder_cover_async(db, org_id, backorders)
     tz = await core_api.organizations.timezone_async(db, org_id)
+    draft_items = [
+        _document_item(
+            doc,
+            kind='draft',
+            date_to=date_to,
+            zone=tz,
+            next_action='continue_draft',
+            scheduled=False,
+        )
+        for doc in drafts
+    ]
+    for item in draft_items:
+        # The draft belongs to the person who wrote it; that is what puts it
+        # in their *Mine* view without an assignment anybody could change.
+        item.assignee_id = user.id
     items = [
+        *draft_items,
         *(
             _document_item(
                 doc,

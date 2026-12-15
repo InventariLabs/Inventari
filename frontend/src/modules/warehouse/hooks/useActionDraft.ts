@@ -117,6 +117,7 @@ export function useActionDraft(initialType: DocumentType) {
   const picker = useDocumentPartnerOptions({ type: docType }, partnerId);
   const [attempted, setAttempted] = useState(false);
   const [postError, setPostError] = useState<string | null>(null);
+  const [postErrorCode, setPostErrorCode] = useState<string | null>(null);
   const [shortLines, setShortLines] = useState<Record<string, string>>({});
   // "No lines" is a fact about the list, not a failed post: it holds only
   // while the list is empty, and goes the moment a line exists.
@@ -191,6 +192,7 @@ export function useActionDraft(initialType: DocumentType) {
   if (shownFor !== body) {
     setShownFor(body);
     setPostError(null);
+    setPostErrorCode(null);
     setShortLines({});
   }
 
@@ -198,6 +200,7 @@ export function useActionDraft(initialType: DocumentType) {
     if (preparing.current) return;
     setAttempted(true);
     setPostError(null);
+    setPostErrorCode(null);
     setShortLines({});
     setNoLinesAsked(entered.length === 0);
     if (entered.length === 0) return;
@@ -212,6 +215,7 @@ export function useActionDraft(initialType: DocumentType) {
     const key = press.current.key;
     const fail = (error: unknown) => {
       setShortLines(shortLineErrors(error, workspace.lines));
+      setPostErrorCode(extractApiErrorCode(error));
       setPostError(
         answerWasLost(error)
           ? t("errors.postConnectionLost")
@@ -241,6 +245,7 @@ export function useActionDraft(initialType: DocumentType) {
     extensions
       .runBeforeSubmit()
       .then(send, (error: unknown) => {
+        setPostErrorCode(extractApiErrorCode(error));
         setPostError(extractApiError(error, t("errors.postNowFailed")));
       })
       .finally(() => {
@@ -259,6 +264,15 @@ export function useActionDraft(initialType: DocumentType) {
     postError:
       postError ??
       (noLinesAsked && entered.length === 0 ? t("lines.noLines") : null),
+    postErrorFix:
+      postErrorCode === "DOCUMENT_PARTNER_TAX_ID_REQUIRED" &&
+      docType === "OUT" &&
+      partnerId
+        ? {
+            to: `/partners?edit=${partnerId}`,
+            label: t("receive.errors.openPartner"),
+          }
+        : null,
     isPosting: post.isPending || isPreparing,
     submit,
   };

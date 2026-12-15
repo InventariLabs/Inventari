@@ -17,9 +17,9 @@ drops *all* inherited ``add_header`` directives the moment a location declares
 one of its own. Every block that sets a header must repeat the whole security
 set; two locations used to answer that way.
 
-The address is shared. ``/public/attestation/<token>`` is also a page of the
-SPA, so a browser navigation (``Accept: text/html``) must stay with the SPA —
-the split ``vite.config.ts`` makes for the dev server. This pins both halves in
+The prefix is shared. Pages of the SPA live under it too, some at the very
+address of the call they make, so a browser navigation (``Accept: text/html``)
+must stay with the SPA — the split ``vite.config.ts`` makes for the dev server. This pins both halves in
 both files, because a config file has no type checker and neither test
 container mounts the repository root.
 

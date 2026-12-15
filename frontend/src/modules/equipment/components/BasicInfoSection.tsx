@@ -126,6 +126,7 @@ export function BasicInfoSection({
             <LocationCombobox
               wrapperClassName="flex-1"
               id="equipment-location"
+              creatable={false}
               // The form's own shelves, not the organization's: tagged for
               // equipment, already holding its records, and the untagged
               // places every module shares. A warehouse document cannot take

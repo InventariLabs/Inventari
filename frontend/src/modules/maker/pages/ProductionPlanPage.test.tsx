@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
+import { addDays, format } from "date-fns";
 import {
   PageHeaderContext,
   type PageHeaderData,
@@ -10,11 +11,13 @@ import { signInWith } from "@/test/auth";
 import ProductionPlanPage from "./ProductionPlanPage";
 
 const list = vi.fn();
+const comingDemand = vi.fn();
 vi.mock("@/modules/maker/api/production", () => ({
   productionApi: { list: (params: unknown) => list(params) },
 }));
 vi.mock("@/modules/maker/api/planning", () => ({
   planningApi: {
+    comingDemand: () => comingDemand(),
     needs: vi.fn(async () => ({
       rows: [],
       purchasing: false,
@@ -50,6 +53,8 @@ function renderPlan() {
 describe("ProductionPlanPage", () => {
   beforeEach(() => {
     signInWith(["maker:write"]);
+    comingDemand.mockReset();
+    comingDemand.mockResolvedValue({ items: [] });
     list.mockReset();
     list.mockResolvedValue({
       items: [],
@@ -71,6 +76,25 @@ describe("ProductionPlanPage", () => {
     expect(params.planned_to).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(params.date_from).toBeUndefined();
     expect(params.date_to).toBeUndefined();
+  });
+
+  it("lists what is expected before any order says so", async () => {
+    comingDemand.mockResolvedValue({
+      items: [
+        {
+          template_id: "syrup",
+          name: "Raspberry syrup",
+          day: format(addDays(new Date(), 8), "yyyy-MM-dd"),
+          quantity: "12.000",
+          uom_symbol: "pcs",
+          note: "Café Aroma",
+        },
+      ],
+    });
+    renderPlan();
+
+    expect(await screen.findByText("Raspberry syrup")).toBeInTheDocument();
+    expect(screen.getByText(/Café Aroma/)).toBeInTheDocument();
   });
 
   // The empty list's button goes with the first batch; this one stays.

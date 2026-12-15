@@ -32,7 +32,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import (
     OpenOrderLineDTO,
-    PartnerPricelistDTO,
     ProductTemplateDTO,
     PurchaseOrderCreateInput,
     PurchaseOrderLineInput,
@@ -309,100 +308,6 @@ async def needs_for(
 # ---------------------------------------------------------------------------
 
 
-@dataclass(frozen=True)
-class _Offer:
-    partner_id: UUID
-    unit_price: Decimal
-    currency: str
-    uom_id: UUID | None
-    quantity: Decimal  # what to order, in the offer's unit
-    per_stock_unit: Decimal  # price per one stock unit, to compare offers
-    reached: bool = True  # the shortage reaches the offer's minimum quantity
-
-    @property
-    def total(self) -> Decimal:
-        return self.quantity * self.unit_price
-
-
-def _best_offer(
-    missing: Decimal,
-    template: ProductTemplateDTO,
-    prices: list[PartnerPricelistDTO],
-    uoms: dict[UUID, UomDTO],
-    house_currency: str,
-) -> _Offer | None:
-    """The cheapest supplier price, compared per stock unit, stated in its own unit.
-
-    Prices are only comparable within one currency, and no rate is held: an
-    offer in the organization's own currency comes first, and when nothing is
-    quoted in it one other currency is chosen whole (alphabetically), so a
-    4.00 in euros never beats 5.00 in zloty on the strength of the number.
-
-    A volume price the shortage does not reach is no price for it: it is
-    passed over for the cheapest offer the shortage does reach, and taken
-    only when the whole order it forces costs less than that one (or when
-    no offer is reached, then the cheapest order in total).
-
-    A supplier sells in its own unit (a 25 kg sack), and the quantity to order
-    is the missing quantity expressed in it, put up to a whole step of that
-    unit and to the supplier's minimum. An offer in a unit that has no bridge
-    to the product's stock unit cannot be compared or ordered and is passed
-    over.
-    """
-    stock_uom = uoms.get(template.uom_id) if template.uom_id else None
-    offers: list[_Offer] = []
-    for entry in prices:
-        offer_uom = uoms.get(entry.uom_id) if entry.uom_id else None
-        if offer_uom is None or stock_uom is None or offer_uom.id == stock_uom.id:
-            # A price that names no unit of its own is a price per the stock
-            # unit, and the order line says which unit that is.
-            quantity, per_stock, unit_uom = (
-                missing,
-                entry.unit_price,
-                entry.uom_id or template.uom_id,
-            )
-        else:
-            converted, ok = core_api.uoms.convert_for_product(
-                missing, stock_uom, offer_uom, template, uoms
-            )
-            one, one_ok = core_api.uoms.convert_for_product(
-                Decimal('1'), offer_uom, stock_uom, template, uoms
-            )
-            if not ok or not one_ok or one <= 0:
-                continue
-            quantity, per_stock, unit_uom = (
-                converted,
-                entry.unit_price / one,
-                entry.uom_id,
-            )
-        quantity = core_api.uoms.round_up(quantity, offer_uom or stock_uom)
-        reached = entry.min_quantity is None or quantity >= entry.min_quantity
-        if entry.min_quantity is not None:
-            quantity = max(quantity, entry.min_quantity)
-        offers.append(
-            _Offer(
-                entry.partner_id,
-                entry.unit_price,
-                entry.currency,
-                unit_uom,
-                quantity,
-                per_stock,
-                reached,
-            )
-        )
-    if not offers:
-        return None
-    # One currency whole: the house one if anyone quotes in it.
-    currency = min((o.currency for o in offers), key=lambda c: (c != house_currency, c))
-    pool = [o for o in offers if o.currency == currency]
-    within_reach = [o for o in pool if o.reached]
-    best = min(within_reach, key=lambda o: o.per_stock_unit) if within_reach else None
-    cheaper = [
-        o for o in pool if not o.reached and (best is None or o.total < best.total)
-    ]
-    return min(cheaper, key=lambda o: o.total) if cheaper else best
-
-
 @dataclass
 class OrderedLine:
     template_id: UUID
@@ -450,7 +355,11 @@ async def order_missing(
     the shopping list. One that has a recipe of its own is not bought: it is
     returned as something to make. Nothing missing, nothing created.
     """
-    from app.modules.purchase_orders.purchase_orders_api import purchase_orders_api
+    from app.modules.purchase_orders.purchase_orders_api import (
+        SupplierOffer,
+        best_offer,
+        purchase_orders_api,
+    )
 
     from .production_service import put_missing_on_shopping_list
 
@@ -471,7 +380,7 @@ async def order_missing(
         u.id: u for u in await core_api.uoms.list_for_org_async(db, organization_id)
     }
     # An order carries one currency, so a supplier quoting in two gets two.
-    by_partner: dict[tuple[UUID, str], list[tuple[NeedRow, _Offer]]] = {}
+    by_partner: dict[tuple[UUID, str], list[tuple[NeedRow, SupplierOffer]]] = {}
     unsupplied: list[NeedRow] = []
     # A price is active on the organization's day, not the server's: the
     # offer that ended yesterday locally must not be ordered from this
@@ -486,7 +395,7 @@ async def order_missing(
         prices = await purchase_orders_api.list_supplier_prices_for_template_async(
             db, organization_id, row.template_id, active_on=today
         )
-        offer = _best_offer(row.missing, template, prices, uoms, house_currency)
+        offer = best_offer(row.missing, template, prices, uoms, house_currency)
         if offer is None:
             unsupplied.append(row)
         else:

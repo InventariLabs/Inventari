@@ -5,7 +5,7 @@ import {
   type SearchableComboboxProps,
 } from "@/components/ui/SearchableCombobox";
 import { InlineQueryError } from "@/components/ui/QueryResult";
-import { useLocationPicker } from "@/module-sdk";
+import { useLocationPicker, useNewLocationSheet } from "@/module-sdk";
 import type { LocationScope } from "@/module-sdk";
 
 /**
@@ -21,13 +21,26 @@ export function LocationField({
   except,
   scope = { purpose: "stock" },
   value,
+  onChange,
+  creatable = false,
+  onCreateNew,
+  createLabel,
   ...rest
 }: Omit<SearchableComboboxProps, "options" | "loading" | "onSearchChange"> & {
   except?: ReadonlyArray<string | null | undefined>;
   scope?: LocationScope;
+  /**
+   * Whether the picker offers to make a place that is not on the list. Off
+   * by default; only a destination field — where goods are put — creates a
+   * place, never a source or a selector.
+   */
+  creatable?: boolean;
 }) {
   const { t } = useTranslation();
   const picker = useLocationPicker(scope, value);
+  const { startCreate, sheet: createSheet } = useNewLocationSheet((storage) =>
+    onChange(storage.id),
+  );
   // A place a module owns says whose it is.
   const options = picker.options
     .filter((option) => !except?.includes(option.id))
@@ -35,14 +48,21 @@ export function LocationField({
       ...option,
       badge: storageModuleBadge(t, contextTag),
     }));
+  const create = onCreateNew ?? (creatable ? startCreate : undefined);
   return (
     <>
       <SearchableCombobox
         {...rest}
         value={value}
+        onChange={onChange}
         options={options}
         loading={picker.loading}
         onSearchChange={picker.setSearch}
+        onCreateNew={create}
+        createLabel={
+          create ? (createLabel ?? t("locations:addNew.title")) : undefined
+        }
+        alwaysOfferCreate={Boolean(create)}
       />
       {picker.error && (
         <InlineQueryError
@@ -51,6 +71,7 @@ export function LocationField({
           className="sm:col-span-2"
         />
       )}
+      {createSheet}
     </>
   );
 }

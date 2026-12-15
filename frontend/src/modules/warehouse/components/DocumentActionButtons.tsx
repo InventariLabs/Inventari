@@ -215,7 +215,7 @@ function DraftActions({
           {t("warehouse:actions.cancelDocument")}
         </Button>
       )}
-      {canManage && (
+      {canDeleteDraft && (
         <Button
           variant="ghostDanger"
           size="sm"
@@ -378,6 +378,10 @@ interface DocumentActionButtonsProps {
   docType: string;
   /** The member who wrote the document: they may delete their own draft. */
   createdBy?: string;
+  /** The document this draft continues, when the application raised it. */
+  backorderId?: string | null;
+  /** The module that created this document through its API, when one owns it. */
+  createdByModule?: string | null;
   /** The document only records a movement another step already made: its
    * draft action keeps the record and moves no stock, and the button says
    * so instead of offering one of the stock verbs. */
@@ -434,6 +438,8 @@ export function DocumentActionButtons({
   docStatus,
   docType,
   createdBy,
+  backorderId,
+  createdByModule,
   stockAlreadyApplied,
   isApplyCorrectionPending,
   isCompletePending,
@@ -487,12 +493,18 @@ export function DocumentActionButtons({
     isCorrection && (isDraft || docStatus === "CONFIRMED");
   const canWrite = useCanWrite("warehouse");
   // Cancel and delete: the API checks warehouse:manage, and a member may
-  // also delete the correction draft they wrote. The screen asks for the
-  // same rights, not the role names, so a custom role holding the key is
-  // offered what the API accepts (backend/AGENTS.md §7, "gate on a
-  // permission, never on a role name").
+  // also discard the hand-typed draft they wrote. A backorder, a module's
+  // draft or a record of stock already applied stays a manager's to remove.
+  // The screen asks for the same rights, not the role names, so a custom
+  // role holding the key is offered what the API accepts (backend/AGENTS.md
+  // §7, "gate on a permission, never on a role name").
   const canManage = useCanManage("warehouse");
-  const canDeleteDraft = useCanDeleteDraft(createdBy);
+  const canDeleteDraft = useCanDeleteDraft({
+    createdBy,
+    backorderId,
+    createdByModule,
+    stockAlreadyApplied,
+  });
   // Cancelling a document that has already been confirmed is what releases
   // the stock it reserved, and the API does it for anyone holding
   // warehouse:manage. The screen offered it on a draft only, so a document

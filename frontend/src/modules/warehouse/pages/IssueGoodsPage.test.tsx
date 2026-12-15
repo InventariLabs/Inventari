@@ -512,6 +512,41 @@ describe("IssueGoodsPage", () => {
     );
   });
 
+  it("links a required partner tax ID refusal to the partner", async () => {
+    const user = userEvent.setup();
+    postMutate.mockImplementation((_payload, options) =>
+      options.onError({
+        isAxiosError: true,
+        response: {
+          status: 400,
+          data: {
+            detail: {
+              code: "DOCUMENT_PARTNER_TAX_ID_REQUIRED",
+              message: "Partner Acme Bistro has no tax ID",
+            },
+          },
+        },
+      }),
+    );
+    renderPage();
+
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Customer" }),
+      "c1",
+    );
+    await pickRice(user);
+    await user.click(
+      screen.getByRole("button", { name: "Issue to the customer" }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Partner Acme Bistro has no tax ID",
+    );
+    expect(
+      screen.getByRole("link", { name: "Open the partner" }),
+    ).toHaveAttribute("href", "/partners?edit=c1");
+  });
+
   it("marks the line a stock refusal is about", async () => {
     const user = userEvent.setup();
     postMutate.mockImplementation((_payload, options) =>

@@ -2,13 +2,12 @@
 /**
  * The anonymous tree must not reach the application.
  *
- * `/public/attestation/:token` is opened by an employee with no account, from
- * a link in an email, to tick off the equipment they hold. It used to be a
- * route inside `App`, whose first statement eagerly globs every `module.ts`
- * under `src/modules/` — so serving a list of ten asset names handed that
- * reader the whole product: the warehouse, the recipes, the approvals engine,
- * and the API clients and translations of modules whose data they have no
- * right to see.
+ * A page under `/public/` is opened by someone with no account, from a link:
+ * an employee ticking off the equipment they hold, say. `App`'s first
+ * statement eagerly globs every `module.ts` under `src/modules/`, so a route
+ * inside it would hand that reader the whole product: the warehouse, the
+ * recipes, the approvals engine, and the API clients and translations of
+ * modules whose data they have no right to see.
  *
  * `Root.tsx` chooses between `PublicApp` and `App` from the path before
  * either is imported. That separation is invisible in the type checker and in
@@ -26,8 +25,13 @@ import { specifiersOf, resolveSpecifier } from "./check-reachability.mjs";
 const ROOT = resolve(import.meta.dirname, "..");
 const SRC = resolve(ROOT, "src");
 
-/** Where the anonymous tree starts. */
+/**
+ * Where the anonymous tree starts, beside each module's declaration of a
+ * page. The declarations are found by name: `publicRoutes.ts` collects them
+ * with `import.meta.glob`, which the import walk below does not follow.
+ */
 const ENTRIES = ["PublicApp.tsx", "publicRoutes.ts"];
+const DECLARATION = /^modules\/[^/]+\/public\.ts$/;
 
 /**
  * What it must never reach, and why each one matters.
@@ -88,7 +92,10 @@ for (const entry of ENTRIES) {
   }
 }
 
-const via = closureFrom(ENTRIES);
+const via = closureFrom([
+  ...ENTRIES,
+  ...files.filter((rel) => DECLARATION.test(rel)).sort(),
+]);
 
 const hits = [];
 for (const [rel, path] of via) {

@@ -1,0 +1,663 @@
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Plus } from "lucide-react";
+
+import {
+  Badge,
+  Button,
+  Card,
+  ConfirmDialog,
+  DateInput,
+  FormSheetFooter,
+  Input,
+  Sheet,
+  SheetBody,
+  SheetHeader,
+  formatDateInZone,
+  formatDateTime,
+  useCanWrite,
+  useFormGuard,
+  useModulePageHeader,
+} from "@/module-sdk";
+
+import type { AskedOrderLine, Order, OrderLine } from "../api/sales";
+import { useOrderedSaves } from "../hooks/useOrderedSaves";
+import {
+  useAddLine,
+  useConfirmOrder,
+  useRemoveLine,
+  useSupply,
+} from "../hooks/useSales";
+import { formatQty, useMoney } from "../lib/money";
+import { OrderHistory } from "./OrderHistory";
+import { RefuseSheet } from "./RefuseSheet";
+import { UrgentBadge } from "./Urgent";
+
+const COLUMNS =
+  "lg:grid lg:grid-cols-[minmax(0,2fr)_6rem_8rem_minmax(0,1.5fr)_6rem_4rem_7rem] lg:items-start lg:gap-3";
+
+/** A quantity of three decimals at most, the way the API takes it. */
+const quantityOf = (value: number) => String(Math.round(value * 1000) / 1000);
+const typed = (value: string) => value.trim().replace(",", ".");
+
+type Saves = ReturnType<typeof useOrderedSaves>;
+
+/**
+ * An order a customer sent, before the seller confirms it: what was asked beside
+ * what will be confirmed. Every field is saved as it is left, so the totals shown
+ * are the server's.
+ */
+export function IncomingOrder({ order }: { order: Order }) {
+  const { t } = useTranslation("sales");
+  const { setHeader } = useModulePageHeader();
+  const canWrite = useCanWrite("sales");
+  const confirm = useConfirmOrder();
+  const saves = useOrderedSaves(order);
+  const [refusing, setRefusing] = useState(false);
+  const { after } = saves;
+  const confirmOrder = confirm.mutate;
+  const confirming = confirm.isPending;
+
+  useEffect(() => {
+    setHeader({
+      title: order.number,
+      subtitle: t("incoming.sent", {
+        who: order.partner_name ?? "—",
+        when: formatDateTime(order.created_at),
+      }),
+      backTo: "/sales/orders",
+      actions: canWrite ? (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => setRefusing(true)}>
+            {t("incoming.refuse")}
+          </Button>
+          <Button
+            variant="primary"
+            isLoading={confirming}
+            onClick={() =>
+              after((version) => confirmOrder({ id: order.id, version }))
+            }
+          >
+            {t("incoming.confirm")}
+          </Button>
+        </div>
+      ) : undefined,
+    });
+  }, [setHeader, t, order, canWrite, after, confirmOrder, confirming]);
+
+  return (
+    <>
+      <Card className="flex flex-wrap items-center gap-3 p-4">
+        <Badge variant="warning">{t("todoBadge.confirm")}</Badge>
+        <Badge variant="outline">{t("incoming.viaLink")}</Badge>
+        {order.urgent ? <UrgentBadge /> : null}
+      </Card>
+      <Card className="p-4">
+        <h2 className="m-0 mb-1 text-base font-semibold">
+          {t("incoming.nextTitle")}
+        </h2>
+        <p className="m-0 text-sm text-on-secondary">{t("incoming.next")}</p>
+        <Progress received={order.created_at} />
+      </Card>
+      <Details order={order} canWrite={canWrite} saves={saves} />
+      <Lines order={order} canWrite={canWrite} saves={saves} />
+      <OrderHistory order={order} />
+      {refusing ? (
+        <RefuseSheet order={order} onClose={() => setRefusing(false)} />
+      ) : null}
+    </>
+  );
+}
+
+/** Where the order stands: it has only arrived. */
+function Progress({ received }: { received: string }) {
+  const { t } = useTranslation("sales");
+  const steps = [
+    [t("incoming.progress.received"), formatDateTime(received)],
+    [t("incoming.progress.confirmed"), "—"],
+    [t("incoming.progress.shipped"), "—"],
+    [t("incoming.progress.closed"), "—"],
+  ];
+  return (
+    <ol
+      aria-label={t("incoming.progress.title")}
+      className="m-0 mt-3 grid list-none grid-cols-2 gap-2 border-t border-border p-0 pt-3 text-sm sm:grid-cols-4"
+    >
+      {steps.map(([label, when], index) => (
+        <li key={label} aria-current={index === 0 ? "step" : undefined}>
+          <span className={index === 0 ? "block font-semibold" : "block"}>
+            {label}
+          </span>
+          <span className="block text-on-muted">{when}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Details({
+  order,
+  canWrite,
+  saves,
+}: {
+  order: Order;
+  canWrite: boolean;
+  saves: Saves;
+}) {
+  const { t } = useTranslation("sales");
+  const asked = order.asked;
+  const [rate, setRate] = useState(order.exchange_rate ?? "");
+  const day = (value: string | null | undefined) =>
+    value ? formatDateInZone(value, undefined) : t("incoming.noDay");
+  const priceList = order.lines.find((line) => line.price_source_name);
+  const termsDays = order.payment_terms_days;
+  const terms =
+    termsDays == null ? null : t("detail.termsDays", { count: termsDays });
+  const differs =
+    Boolean(asked?.wanted_date) && asked?.wanted_date !== order.promised_date;
+  const facts: Array<[string, string | null | undefined]> = [
+    [t("incoming.customer"), order.partner_name],
+    [t("incoming.wanted"), day(asked?.wanted_date)],
+    [t("new.reference"), asked?.customer_reference || "—"],
+    [t("incoming.priceList"), priceList?.price_source_name],
+    [
+      t("incoming.payment"),
+      terms && t("incoming.afterShipment", { days: terms }),
+    ],
+    [t("new.address"), order.delivery_address],
+    [t("incoming.note"), asked?.note],
+  ];
+  const saveHeader = (header: {
+    promised_date?: string | null;
+    exchange_rate?: string;
+  }) => saves.save({ header });
+  return (
+    <Card className="p-4">
+      <h2 className="m-0 mb-2 text-base font-semibold">
+        {t("incoming.details")}
+      </h2>
+      <dl className="m-0 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+        {facts
+          .filter(([, value]) => value)
+          .map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-on-muted">{label}</dt>
+              <dd className="m-0 whitespace-pre-line break-words">{value}</dd>
+            </div>
+          ))}
+      </dl>
+      <div className="mt-3 flex flex-wrap items-end gap-3">
+        <div className="w-52">
+          <DateInput
+            label={t("incoming.promised")}
+            value={order.promised_date ?? ""}
+            disabled={!canWrite}
+            onChange={(value) => saveHeader({ promised_date: value || null })}
+          />
+        </div>
+        {differs ? (
+          <Badge variant="warning">{t("incoming.differs")}</Badge>
+        ) : null}
+        {order.currency ? (
+          <div className="w-40">
+            <Input
+              label={t("incoming.rate", { currency: order.currency })}
+              inputMode="decimal"
+              value={rate}
+              disabled={!canWrite}
+              onChange={(event) => setRate(event.target.value)}
+              onBlur={() => {
+                const value = typed(rate);
+                if (Number(value) > 0 && value !== order.exchange_rate) {
+                  saveHeader({ exchange_rate: value });
+                }
+              }}
+            />
+          </div>
+        ) : null}
+      </div>
+    </Card>
+  );
+}
+
+function Lines({
+  order,
+  canWrite,
+  saves,
+}: {
+  order: Order;
+  canWrite: boolean;
+  saves: Saves;
+}) {
+  const { t } = useTranslation("sales");
+  const money = useMoney();
+  const remove = useRemoveLine();
+  const [delivery, setDelivery] = useState(false);
+  const [removing, setRemoving] = useState<OrderLine | null>(null);
+  const asked = new Map(
+    (order.asked?.lines ?? []).map((line) => [line.line_id, line]),
+  );
+  const takenOff = (order.asked?.lines ?? []).filter(
+    (sent) => !order.lines.some((line) => line.id === sent.line_id),
+  );
+  const totals: Array<[string, string]> = [
+    [t("detail.net"), order.money.total_net],
+    [t("detail.tax"), order.money.total_tax],
+    [t("detail.gross"), order.money.total_gross],
+  ];
+  return (
+    <Card className="p-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+        <h2 className="m-0 text-base font-semibold">
+          {t("incoming.lines", { count: order.lines.length })}
+        </h2>
+        {canWrite ? (
+          <Button variant="outline" onClick={() => setDelivery(true)}>
+            <Plus className="mr-1.5 h-4 w-4" />
+            {t("incoming.addDelivery")}
+          </Button>
+        ) : null}
+      </div>
+      <div
+        aria-hidden="true"
+        className={`hidden border-t border-border px-4 py-2 text-sm text-on-muted ${COLUMNS}`}
+      >
+        <span>{t("lines.product")}</span>
+        <span>{t("incoming.asked")}</span>
+        <span>{t("incoming.confirming")}</span>
+        <span>{t("incoming.availability")}</span>
+        <span className="text-right">{t("lines.netPrice")}</span>
+        <span className="text-right">{t("incoming.vat")}</span>
+        <span className="text-right">{t("detail.net")}</span>
+      </div>
+      <ul className="m-0 list-none p-0">
+        {order.lines.map((line) => (
+          <Line
+            key={line.id}
+            order={order}
+            line={line}
+            asked={asked.get(line.id)}
+            canWrite={canWrite}
+            saves={saves}
+            onRemove={() => setRemoving(line)}
+          />
+        ))}
+        {takenOff.map((sent) => (
+          <li
+            key={sent.line_id}
+            className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-3 text-sm text-on-muted"
+          >
+            <s className="min-w-0 break-words">{sent.name}</s>
+            <span>
+              {t("incoming.asked")}: {formatQty(sent.quantity)} {sent.unit}
+            </span>
+            <Badge variant="outline">{t("incoming.takenOff")}</Badge>
+          </li>
+        ))}
+      </ul>
+      <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 border-t border-border px-4 py-3 text-sm">
+        {totals.map(([label, value]) => (
+          <div key={label} className="contents">
+            <dt className="text-on-muted">{label}</dt>
+            <dd className="m-0 text-right font-semibold tabular-nums">
+              {money(value, order.currency)}
+            </dd>
+          </div>
+        ))}
+        {order.asked ? (
+          <>
+            <dt className="text-on-muted">{t("incoming.customerSent")}</dt>
+            <dd className="m-0 text-right tabular-nums text-on-muted">
+              {money(order.asked.total_gross, order.currency)}
+            </dd>
+          </>
+        ) : null}
+      </dl>
+      {delivery ? (
+        <DeliverySheet order={order} onClose={() => setDelivery(false)} />
+      ) : null}
+      <ConfirmDialog
+        open={removing !== null}
+        title={t("incoming.removeTitle", { name: removing?.name ?? "" })}
+        message={t("incoming.removeHint")}
+        confirmLabel={t("common.remove")}
+        variant="danger"
+        onCancel={() => setRemoving(null)}
+        onConfirm={async () => {
+          if (!removing) return;
+          await remove.mutateAsync({
+            id: order.id,
+            lineId: removing.id,
+            version: order.version,
+          });
+          setRemoving(null);
+        }}
+      />
+    </Card>
+  );
+}
+
+function Line({
+  order,
+  line,
+  asked,
+  canWrite,
+  saves,
+  onRemove,
+}: {
+  order: Order;
+  line: OrderLine;
+  asked: AskedOrderLine | undefined;
+  canWrite: boolean;
+  saves: Saves;
+  onRemove: () => void;
+}) {
+  const { t } = useTranslation("sales");
+  const money = useMoney();
+  const quantity = Number(line.quantity);
+  const supply = useSupply(
+    line.product_template_id ?? "",
+    order.dispatch_location_id,
+    line.is_stock,
+    order.partner_id ?? undefined,
+    order.promised_date ?? undefined,
+  );
+  const available = supply.data ? Number(supply.data.available) : null;
+  const saveQuantity = (value: string) =>
+    saves.save({ lineId: line.id, line: { quantity: value } });
+  const label = "text-on-muted lg:hidden";
+  return (
+    <li className="border-t border-border px-4 py-3 text-sm">
+      <div className={`flex flex-col gap-2 ${COLUMNS}`}>
+        <span className="min-w-0 break-words">
+          <span className="block font-semibold">{line.name}</span>
+          {asked?.price_from_quantity ? (
+            <Badge variant="info">
+              {t("incoming.priceFrom", {
+                quantity: formatQty(asked.price_from_quantity),
+              })}
+            </Badge>
+          ) : null}
+          {!asked ? (
+            <Badge variant="outline">{t("incoming.added")}</Badge>
+          ) : null}
+        </span>
+        <span>
+          <span className={label}>{t("incoming.asked")}: </span>
+          {asked ? `${formatQty(asked.quantity)} ${asked.unit ?? ""}` : "—"}
+        </span>
+        <span>
+          <span className={label}>{t("incoming.confirming")}: </span>
+          {canWrite ? (
+            <QuantityField
+              key={line.quantity}
+              quantity={formatQty(line.quantity)}
+              name={line.name}
+              onSave={saveQuantity}
+            />
+          ) : (
+            formatQty(line.quantity)
+          )}
+        </span>
+        <span>
+          {supply.isError ? (
+            <span className="text-on-warning">{t("supply.failed")}</span>
+          ) : supply.isLoading ? (
+            <span role="status" aria-label={t("common:a11y.loading")}>
+              …
+            </span>
+          ) : line.is_stock && available !== null ? (
+            <Availability
+              available={available}
+              quantity={quantity}
+              planned={(supply.data?.sources.length ?? 0) > 0}
+            />
+          ) : (
+            "—"
+          )}
+        </span>
+        <span className="lg:text-right tabular-nums">
+          <span className={label}>{t("lines.netPrice")}: </span>
+          {money(line.unit_price, order.currency)}
+        </span>
+        <span className="lg:text-right tabular-nums">
+          <span className={label}>{t("incoming.vat")}: </span>
+          {line.tax_rate == null ? "—" : `${Number(line.tax_rate)}%`}
+        </span>
+        <span className="lg:text-right tabular-nums font-semibold">
+          <span className={label}>{t("detail.net")}: </span>
+          {money(line.line_net, order.currency)}
+        </span>
+      </div>
+      {asked && available !== null ? (
+        <Shortage
+          canWrite={canWrite}
+          name={line.name}
+          asked={Number(asked.quantity)}
+          quantity={quantity}
+          available={available}
+          onQuantity={(value) => saveQuantity(quantityOf(value))}
+          onRemove={onRemove}
+        />
+      ) : null}
+      {canWrite && !asked && order.lines.length > 1 ? (
+        <div className="mt-2 flex justify-end">
+          <Button
+            variant="ghostDanger"
+            size="sm"
+            aria-label={t("lines.removeNamed", { name: line.name })}
+            onClick={onRemove}
+          >
+            {t("common.remove")}
+          </Button>
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
+/** The confirmed quantity, saved when the field is left or Enter is pressed. */
+function QuantityField({
+  quantity,
+  name,
+  onSave,
+}: {
+  quantity: string;
+  name: string;
+  onSave: (quantity: string) => void;
+}) {
+  const { t } = useTranslation("sales");
+  const [value, setValue] = useState(quantity);
+  const leave = () => {
+    const next = typed(value);
+    if (!(Number(next) > 0)) setValue(quantity);
+    else if (Number(next) !== Number(quantity)) onSave(next);
+  };
+  return (
+    <Input
+      aria-label={t("incoming.confirmingOf", { name })}
+      inputMode="decimal"
+      value={value}
+      onChange={(event) => setValue(event.target.value)}
+      onBlur={leave}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") leave();
+      }}
+    />
+  );
+}
+
+function Availability({
+  available,
+  quantity,
+  planned,
+}: {
+  available: number;
+  quantity: number;
+  planned: boolean;
+}) {
+  const { t } = useTranslation("sales");
+  if (available >= quantity) {
+    return (
+      <span className="text-on-muted">
+        {t("supply.onShelf", {
+          available: quantityOf(available),
+          quantity: quantityOf(quantity),
+        })}
+      </span>
+    );
+  }
+  return (
+    <span className="font-semibold text-on-warning">
+      {available > 0
+        ? t("supply.short", {
+            available: quantityOf(available),
+            missing: quantityOf(quantity - available),
+          })
+        : planned
+          ? t("incoming.none")
+          : t("incoming.nothingPlanned")}
+    </span>
+  );
+}
+
+/** What to do with a line the shelf cannot give in full as it was asked. */
+function Shortage({
+  canWrite,
+  name,
+  asked,
+  quantity,
+  available,
+  onQuantity,
+  onRemove,
+}: {
+  canWrite: boolean;
+  name: string;
+  asked: number;
+  quantity: number;
+  available: number;
+  onQuantity: (quantity: number) => void;
+  onRemove: () => void;
+}) {
+  const { t } = useTranslation("sales");
+  if (available >= asked) return null;
+  const choices =
+    available > 0
+      ? [
+          {
+            label: t("supply.only", { available: quantityOf(available) }),
+            value: available,
+          },
+          {
+            label: t("supply.backorder", {
+              missing: quantityOf(asked - available),
+            }),
+            value: asked,
+          },
+        ]
+      : [{ label: t("incoming.separately"), value: asked }];
+  return canWrite ? (
+    <div
+      role="group"
+      aria-label={t("supply.choices", { name })}
+      className="mt-2 flex flex-wrap items-center gap-2"
+    >
+      <span className="text-on-muted">{t("incoming.rest")}</span>
+      {choices.map((choice) => (
+        <Button
+          key={choice.label}
+          size="sm"
+          variant={quantity === choice.value ? "success" : "outline"}
+          aria-pressed={quantity === choice.value}
+          onClick={() => {
+            if (quantity !== choice.value) onQuantity(choice.value);
+          }}
+        >
+          {choice.label}
+        </Button>
+      ))}
+      {available > 0 ? null : (
+        <Button
+          size="sm"
+          variant="ghostDanger"
+          aria-label={t("lines.removeNamed", { name })}
+          onClick={onRemove}
+        >
+          {t("incoming.removeLine")}
+        </Button>
+      )}
+    </div>
+  ) : null;
+}
+
+/** A delivery fee: a line that never reaches the WZ. */
+function DeliverySheet({
+  order,
+  onClose,
+}: {
+  order: Order;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation("sales");
+  const add = useAddLine();
+  const [price, setPrice] = useState("");
+  const [tax, setTax] = useState("");
+  useFormGuard(price !== "" || tax !== "", t("guardName"));
+  const valid = typed(price) !== "" && Number(typed(price)) >= 0;
+  const save = () => {
+    if (!valid) return;
+    add.mutate(
+      {
+        id: order.id,
+        version: order.version,
+        line: {
+          name: t("incoming.deliveryName"),
+          is_stock: false,
+          quantity: "1",
+          unit_price: typed(price),
+          discount_percent: "0",
+          ...(typed(tax) ? { tax_rate: typed(tax) } : {}),
+        },
+      },
+      { onSuccess: onClose },
+    );
+  };
+  const title = t("incoming.addDelivery");
+  return (
+    <Sheet open onClose={onClose} maxWidth="md" aria-label={title}>
+      <SheetHeader title={title} onClose={onClose} />
+      <form
+        className="flex min-h-0 flex-1 flex-col"
+        onSubmit={(event) => {
+          event.preventDefault();
+          save();
+        }}
+      >
+        <SheetBody className="flex flex-col gap-4 p-4">
+          <Input
+            label={t("incoming.deliveryPrice")}
+            inputMode="decimal"
+            value={price}
+            onChange={(event) => setPrice(event.target.value)}
+          />
+          <Input
+            label={t("incoming.deliveryTax")}
+            description={t("incoming.deliveryTaxHint")}
+            inputMode="decimal"
+            value={tax}
+            onChange={(event) => setTax(event.target.value)}
+          />
+        </SheetBody>
+        <FormSheetFooter
+          isPending={add.isPending}
+          lineCount={0}
+          cancelText={t("common.cancel")}
+          submitText={title}
+          submitDisabled={!valid}
+          onCancel={onClose}
+          onSubmit={save}
+        />
+      </form>
+    </Sheet>
+  );
+}

@@ -9,6 +9,7 @@ from ._router_orders import register_order_routes
 from ._router_prices import register_price_routes
 from ._router_report import register_report_routes
 from ._router_settlement import register_settlement_routes
+from ._router_standing import register_standing_routes
 
 router = APIRouter(dependencies=[Depends(require_module('sales'))])
 
@@ -20,6 +21,7 @@ register_price_routes(_screens)
 register_order_routes(_screens)
 register_report_routes(_screens)
 register_settlement_routes(_screens)
+register_standing_routes(_screens)
 router.include_router(_screens)
 
 # An invoicing key holds neither order permission; each of these routes guards its own.

@@ -77,13 +77,23 @@
     "filters": {
       "all": "Tout",
       "late": "En retard",
-      "waiting": "En attente de marchandise"
+      "waiting": "En attente de marchandise",
+      "confirm": "À confirmer"
     },
     "owedTitle": "À payer maintenant",
     "owedHint": "Valeur expédiée moins les paiements, par client.",
     "dueOn": "échéance {{date}}",
     "recordPayment": "Enregistrer un paiement",
-    "promised": "promis pour le {{date}}"
+    "promised": "promis pour le {{date}}",
+    "standing": "Commandes récurrentes à vérifier",
+    "toConfirm": "À confirmer",
+    "toConfirmNote": "de clients, via le lien",
+    "confirmHint": "Une commande de client ne réserve rien et n'a pas encore de bon de sortie : l'entrepôt ne la voit pas. Seule la confirmation réserve.",
+    "wants": "la souhaite le {{date}}",
+    "lessThanAsked": "{{product}} : moins de libre que demandé",
+    "checkAndConfirm": "Vérifier et confirmer",
+    "confirmFrom_one": "Confirmer la commande de {{who}} — {{count}} ligne",
+    "confirmFrom_other": "Confirmer la commande de {{who}} — {{count}} lignes"
   },
   "todo": {
     "late": "{{who}} : la date promise est dépassée",
@@ -124,7 +134,8 @@
     "origin": {
       "imported": "Importée",
       "message": "D'un message",
-      "link": "Via le lien du client"
+      "link": "Via le lien du client",
+      "standing": "Commande récurrente"
     }
   },
   "new": {
@@ -240,14 +251,19 @@
     "details": "Informations",
     "currency": "Devise",
     "termsDays_one": "{{count}} jour",
-    "termsDays_other": "{{count}} jours"
+    "termsDays_other": "{{count}} jours",
+    "return": "Saisir un retour",
+    "returned": "retourné {{returned}}",
+    "shortDated": "{{quantity}} en stock périment trop tôt pour ce client"
   },
   "documents": {
     "reserved": "Réservé",
     "waiting_approval": "Réservé, en attente d'approbation",
     "sent_back": "Revenu de l'approbation",
     "shipped": "Expédié",
-    "cancelled": "Annulé"
+    "cancelled": "Annulé",
+    "return_expected": "Retour attendu",
+    "returned": "Retourné"
   },
   "invoice": {
     "title": "Facture",
@@ -331,7 +347,13 @@
     "noOrders": "Ce partenaire n'a pas encore de commandes.",
     "terms": "Conditions",
     "noTerms": "Pas encore de conditions fixes.",
-    "noList": "Pas de liste de prix"
+    "noList": "Pas de liste de prix",
+    "shelfLife": "Durée de vie restante minimale, %",
+    "shelfLifeHint": "Part de la durée de vie restant à l’expédition. Vide : tout expédier.",
+    "shelfLifeRange": "Un nombre entier de 1 à 100",
+    "shelfLifeShown": "Accepte les produits avec au moins {{percent}} % de durée de vie",
+    "standingAsOffer": "Créer les commandes récurrentes comme offres",
+    "guardName": "Le formulaire de conditions"
   },
   "import": {
     "title": "Importer des commandes",
@@ -390,6 +412,14 @@
       "consignment": {
         "title": "Régler avec un partenaire en dépôt-vente",
         "body": "Dans l'onglet Ventes du partenaire, saisissez ce qui reste de la marchandise chez lui et appuyez sur « Régler les ventes ». La commande et son WZ sont créés aux prix du partenaire."
+      },
+      "returns": {
+        "title": "Reprendre de la marchandise",
+        "body": "« Saisir un retour » sur une commande expédiée crée un document de retour. Une fois la marchandise réceptionnée, la commande affiche moins d’expédié et le rapport de marge diminue le mois du retour."
+      },
+      "standing": {
+        "title": "Mettre en place des commandes récurrentes",
+        "body": "Sur l’onglet Ventes du partenaire, indiquez ce qu’il prend et à quelle fréquence. Chaque commande est créée le jour prévu, confirmée ou en offre, selon les conditions du client. La planification de production montre ce qui arrive."
       }
     },
     "rulesTitle": "Bon à savoir",
@@ -403,7 +433,8 @@
       "promise": "La part manquante d'une ligne peut être promise sur un lot de production daté ou une commande d'achat ouverte. Le WZ est créé tout seul à l'arrivée des marchandises, et une source reportée ou insuffisante apparaît sur la commande et sur Start.",
       "urgent": "Urgent, puis la date de livraison, puis la date de commande décident qui reçoit les arrivages ; ce qu'un WZ retient déjà n'est jamais repris.",
       "message": "Une commande reçue par e-mail, SMS ou liste photographiée : avec une connexion IA choisie dans les réglages IA, « Depuis un message » prépare les lignes. Une ligne à laquelle ne correspond pas un seul produit le signale, et rien n’est enregistré tant que vous n’enregistrez pas la commande.",
-      "cost": "Une expédition au coût inconnu, ou dans une autre devise, compte dans les ventes mais pas dans la marge. Les services et les frais n'augmentent jamais la marge."
+      "cost": "Une expédition au coût inconnu, ou dans une autre devise, compte dans les ventes mais pas dans la marge. Les services et les frais n'augmentent jamais la marge.",
+      "shelfLife": "Un client peut exiger une durée de vie restante minimale. Son WZ ne prend alors que les stocks conformes, et une ligne impossible indique la quantité à date trop courte. La fiche produit doit porter une durée de vie."
     },
     "csvTitle": "Le tableur pour importer des commandes",
     "csvIntro": "Un CSV ou tableur simple avec une ligne d'en-tête ; vous indiquez quelle colonne est quoi. Une ligne = une ligne de commande.",
@@ -479,7 +510,9 @@
     "sourceLabel": "Provenance",
     "newRun": "Planifier un nouveau lot",
     "none": "Rien n'est en route et aucun lot ne peut être planifié ; la ligne reste en reliquat.",
-    "save": "Promettre"
+    "save": "Promettre",
+    "order": "Commander {{quantity}} au fournisseur",
+    "orderNamed": "Commander au fournisseur : {{name}}"
   },
   "message": {
     "button": "Depuis un message",
@@ -544,5 +577,133 @@
     "explain": "La marchandise sur l'étagère du partenaire est à vous et compte dans le stock. Le règlement crée une commande et sort le vendu de l'étagère par un WZ ; le reste demeure.",
     "settle": "Régler les ventes",
     "settled": "Les ventes sont réglées"
+  },
+  "return": {
+    "title": "Retour du client",
+    "hint": "Le retour attend sa réception. La quantité expédiée diminue une fois la marchandise réceptionnée.",
+    "quantityOf": "Quantité retournée : {{name}}",
+    "shipped": "expédié {{shipped}}",
+    "over": "Plus que la quantité expédiée",
+    "reasonLabel": "Motif du retour",
+    "chooseReason": "Choisissez un motif",
+    "reason": {
+      "DAMAGED": "Endommagé",
+      "WRONG_ITEM": "Produit erroné",
+      "QUALITY": "Qualité",
+      "NOT_NEEDED": "N’est plus nécessaire",
+      "OTHER": "Autre"
+    },
+    "notes": "Note",
+    "save": "Enregistrer le retour"
+  },
+  "standing": {
+    "title": "Commandes récurrentes",
+    "add": "Nouvelle commande récurrente",
+    "editTitle": "Commande récurrente",
+    "none": "Aucune commande récurrente pour ce partenaire.",
+    "hint": "À chaque échéance, une commande est créée aux prix du jour.",
+    "every": "Tous les",
+    "unit": "Unité",
+    "units": {
+      "days": "jours",
+      "weeks": "semaines"
+    },
+    "nextDate": "Prochaine commande le",
+    "endDate": "Se termine le (facultatif)",
+    "next": "prochaine {{date}}",
+    "until": "jusqu’au {{date}}",
+    "ended": "Terminée",
+    "editNamed": "Modifier la commande récurrente : {{goods}}",
+    "removeNamed": "Supprimer la commande récurrente : {{goods}}",
+    "removeTitle": "Supprimer cette commande récurrente ?",
+    "removeHint": "Les commandes déjà créées restent.",
+    "everyDays_one": "chaque jour",
+    "everyDays_many": "tous les {{count}} jours",
+    "everyDays_other": "tous les {{count}} jours",
+    "everyWeeks_one": "chaque semaine",
+    "everyWeeks_many": "toutes les {{count}} semaines",
+    "everyWeeks_other": "toutes les {{count}} semaines"
+  },
+  "incoming": {
+    "sent": "{{who}} · envoyée le {{when}}",
+    "refuse": "Refuser",
+    "confirm": "Confirmer et réserver",
+    "viaLink": "Du client, via le lien",
+    "nextTitle": "Étape suivante",
+    "next": "Le client attend la confirmation et rien n'est encore réservé. Vérifiez les quantités et le jour. La confirmation réserve la marchandise par un bon de sortie et envoie un e-mail au client ; ce que vous changez, il le voit à côté de sa demande.",
+    "progress": {
+      "title": "Avancement",
+      "received": "Du client",
+      "confirmed": "Confirmée",
+      "shipped": "Expédiée",
+      "closed": "Clôturée"
+    },
+    "details": "Détails de la commande",
+    "customer": "Client",
+    "wanted": "Le client la souhaite le",
+    "noDay": "Aucun jour indiqué",
+    "promised": "Promise pour le",
+    "differs": "différent de la demande du client",
+    "priceList": "Liste de prix",
+    "payment": "Paiement",
+    "afterShipment": "Virement, {{days}} après expédition",
+    "note": "Note du client",
+    "rate": "Taux ({{currency}})",
+    "addDelivery": "Ajouter la livraison",
+    "asked": "Demandé",
+    "confirming": "Vous confirmez",
+    "confirmingOf": "Vous confirmez : {{name}}",
+    "availability": "Disponibilité",
+    "vat": "TVA",
+    "takenOff": "retirée",
+    "added": "ajoutée par vous",
+    "customerSent": "Envoyé par le client",
+    "removeTitle": "Retirer {{name}} ?",
+    "removeHint": "Le client verra qu'il ne reçoit pas cette ligne.",
+    "priceFrom": "prix dès {{quantity}} pièces",
+    "none": "Rien de disponible",
+    "nothingPlanned": "Rien de disponible et rien de prévu",
+    "rest": "Et le reste ?",
+    "separately": "Reliquat, livré séparément",
+    "removeLine": "Retirer la ligne",
+    "deliveryName": "Livraison",
+    "deliveryPrice": "Prix net de la livraison",
+    "deliveryTax": "Taux de TVA %",
+    "deliveryTaxHint": "Laissez vide pour le taux habituel.",
+    "lines_one": "{{count}} ligne",
+    "lines_other": "{{count}} lignes"
+  },
+  "history": {
+    "title": "Historique",
+    "receiptMailed": "Le client a reçu un e-mail ({{email}}) : la commande attend la confirmation",
+    "notified": "Prévenus : {{names}}",
+    "mailTo": "e-mail à {{email}}",
+    "forDay": "pour le {{date}}",
+    "confirmed": "Commande confirmée",
+    "withdrawn": "Retirée par le client",
+    "refused": "Refusée par {{name}} : {{reason}}",
+    "cancelled": "Annulée par {{name}}"
+  },
+  "refuse": {
+    "title": "Refuser la commande {{number}}",
+    "viaLink": "via le lien",
+    "sameAs": "identique à {{number}} du {{when}}",
+    "quick": "Motif rapide",
+    "reasons": {
+      "twice": "Reçue deux fois",
+      "day": "Pas de livraison ce jour-là",
+      "gone": "Marchandise absente longtemps",
+      "other": "Autre motif"
+    },
+    "texts": {
+      "twiceAs": "Identique à {{number}}, reçue deux fois. Nous traitons l'autre.",
+      "twice": "La commande est arrivée deux fois. Nous traitons l'autre.",
+      "day": "Nous ne livrons pas le jour choisi.",
+      "gone": "Cette marchandise ne sera pas disponible avant longtemps."
+    },
+    "reason": "Motif pour le client",
+    "hint": "Le client le lit sur sa page et dans l'e-mail. Sans motif, impossible de refuser.",
+    "effect": "Le refus clôt la commande sans expédition et ne retire rien du stock, car rien n'était réservé. L'historique garde qui a refusé.",
+    "submit": "Refuser et prévenir le client"
   }
 }

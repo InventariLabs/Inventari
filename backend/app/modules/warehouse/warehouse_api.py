@@ -22,6 +22,7 @@ from app.core.contracts import (
     ReplenishmentProposalDTO,
 )
 from app.core.db_utils import in_ids
+from app.core.exceptions import ServiceRejectionError
 from app.core.logging import get_logger
 from app.core.money import quantise
 from app.core.public_api import core_api
@@ -61,6 +62,7 @@ from .document_profile_service import (
     resolve_partner_tax_id_required,
 )
 from .document_query_service import number_matches
+from .document_return_service import create_return
 from .document_type_config_service import get_type_config
 from .document_value_service import (
     compute_line_gross,
@@ -68,6 +70,7 @@ from .document_value_service import (
 )
 from .document_workflow_service import confirm_document, create_document
 from .line_remainder_owners import register_line_remainder_owner
+from .line_shelf_life import shelf_life_meta
 from .models import Document, DocumentLine, DocumentStatus, PutawayCapacity
 from .partner_settlement import records_on_places_async, settled_places_async
 from .partner_settlement_bookers import (
@@ -324,6 +327,54 @@ class WarehouseAPI:
             add=add,
         )
 
+    async def create_customer_return_async(
+        self,
+        db: AsyncSession,
+        org_id: UUID,
+        document_id: UUID,
+        quantities: Mapping[UUID, Decimal],
+        user_id: UUID,
+        *,
+        reason_code: str,
+        notes: str | None = None,
+    ) -> Document:
+        """Record that a customer sends goods of a shipped dispatch back.
+
+        ``quantities`` is ``{line_id: quantity}``, lines of the completed
+        dispatch in each line's own unit. The return is confirmed, so it waits
+        in the warehouse's work, and no stock moves until it is completed
+        (``document.completed``); ``document.returned`` announces it at once.
+        ``reason_code`` is one of the return reasons, and ``OTHER`` needs
+        ``notes``. Refused as the return screen refuses: a document that is not
+        a completed dispatch, or more than is still there to give back.
+        Flushes; the caller commits.
+        """
+
+        original = await get_or_raise(db, org_id, document_id)
+        if not dt.is_dispatch(original.type):
+            raise ServiceRejectionError('document_return_type_not_eligible')
+        numbers = {line.id: line.line_number for line in original.lines}
+        if any(line_id not in numbers for line_id in quantities):
+            raise ServiceRejectionError('document_line_not_found')
+        returned = await create_return(
+            db,
+            document_id,
+            [
+                {
+                    'original_line_number': numbers[line_id],
+                    'return_quantity': quantity,
+                }
+                for line_id, quantity in quantities.items()
+            ],
+            org_id,
+            user_id,
+            notes=notes,
+            reason_code=reason_code,
+        )
+        return cast(
+            'Document', await confirm_document(db, org_id, returned.id, user_id)
+        )
+
     async def cancel_document_async(
         self,
         db: AsyncSession,
@@ -345,6 +396,17 @@ class WarehouseAPI:
         """
 
         return await cancel_document_async(db, org_id, document_id, module, user_id)
+
+    @staticmethod
+    def shelf_life_meta(days: int) -> dict[str, dict[str, object]]:
+        """``meta_data`` for a dispatch line whose goods must have *days* left.
+
+        When the dispatch completes it takes only records that last that long from
+        that day, and none without an expiry date. Merge it with your own module's
+        key.
+        """
+
+        return shelf_life_meta(days)
 
     @staticmethod
     def register_line_remainder_owner(module: str, claims: LineClaim) -> None:
@@ -853,7 +915,13 @@ class WarehouseAPI:
         if not document_ids:
             return []
         rows = await db.execute(
-            select(Document.id, Document.status, Document.completed_at, DocumentLine)
+            select(
+                Document.id,
+                Document.type,
+                Document.status,
+                Document.completed_at,
+                DocumentLine,
+            )
             .join(DocumentLine, DocumentLine.document_id == Document.id)
             .where(
                 Document.organization_id == org_id, in_ids(Document.id, document_ids)
@@ -871,19 +939,24 @@ class WarehouseAPI:
                 product_template_id=line.product_template_id,
                 expected_quantity=line.expected_quantity,
                 done_quantity=line.done_quantity,
+                returns_line_id=line.corrects_line_id
+                if dt.is_receipt(doc_type)
+                else None,
                 meta_data=dict(line.meta_data or {}),
             )
-            for doc_id, status, completed_at, line in rows.all()
+            for doc_id, doc_type, status, completed_at, line in rows.all()
         ]
 
     async def partner_lacks_required_tax_id_async(
         self, db: AsyncSession, org_id: UUID, partner_id: UUID
     ) -> str | None:
-        """The partner's name when confirming a dispatch to it would be refused for its tax id.
+        """The partner's name when an invoice needs a tax id the partner has not got.
 
         The organization's document profile (else its country's rule) decides
         whether a tax id is demanded; a private person is never asked for one.
-        ``None`` when the confirmation would not be refused for this reason.
+        Unlike a warehouse document, which warns on the country default, the
+        invoice hand-off keeps that default strict. ``None`` when the tax id
+        is not demanded or the partner has one.
         """
 
         profile = await get_or_create_profile(db, org_id)

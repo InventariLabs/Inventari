@@ -81,7 +81,11 @@ from app.core.llm.errors import (
 
 # Configure logging
 from app.core.logging import configure_logging, get_logger
-from app.core.module_identity import ModuleIdentityMiddleware, module_scope
+from app.core.module_identity import (
+    ModuleIdentityMiddleware,
+    module_name_from_api_path,
+    module_scope,
+)
 from app.core.module_registry import ModuleRegistry, module_registry
 from app.core.module_safety import core_api_url_names
 from app.core.scan_providers import (
@@ -596,7 +600,16 @@ api_v1_router.include_router(demo_router, prefix='/demo', tags=['Demo'])
 # Discover modules (always — TESTING mode still needs module imports so
 # SQLAlchemy mapper config can resolve cross-module string relationships.
 # Heavier lifecycle (on_startup, Redis, seeding) is gated in lifespan.)
-module_registry.discover_modules(extra_reserved_names=core_api_url_names(api_v1_router))
+# A module's login-free routes mount beside the core's under ``/public/``, so
+# the names the core answers to there are reserved like its ``/api/v1`` ones.
+_core_public_names = frozenset(
+    name
+    for route in invitation_public_router.routes
+    if (name := module_name_from_api_path(getattr(route, 'path', '')))
+)
+module_registry.discover_modules(
+    extra_reserved_names=core_api_url_names(api_v1_router) | _core_public_names
+)
 
 # Register core scan providers with explicit priorities
 scan_registry.register(StorageScanProvider(), priority=10)
@@ -732,15 +745,32 @@ _register_module_routes(module_registry, api_v1_router)
 # Mount v1 router to app
 app.include_router(api_v1_router)
 
-# Public (unauthenticated) attestation endpoints — registered outside /api/v1/
-try:
-    from app.modules.equipment.router_public import (
-        router_public as attestation_public_router,
-    )
 
-    app.include_router(attestation_public_router)
-except ImportError:
-    pass
+def _register_module_public_routes(registry: ModuleRegistry, target: FastAPI) -> None:
+    """Mount every module's login-free router under ``/public/<module>/``.
+
+    Outside ``/api/v1``: nothing signed in stands in front of these routes. A
+    module whose router cannot be mounted is degraded like any other.
+    """
+    for module in registry.get_all():
+        name = module.metadata.name
+        try:
+            public = module.register_public_routes()
+            if public is not None:
+                target.include_router(
+                    public,
+                    prefix=f'/public/{name.replace("_", "-")}',
+                    tags=[module.metadata.display_name],
+                )
+        except Exception as exc:  # one module's routes must not stop the others
+            logger.error(
+                f'[Startup] Failed to register public routes for {name}: {exc}',
+                exc_info=True,
+            )
+            registry.mark_degraded(name, 'routes')
+
+
+_register_module_public_routes(module_registry, app)
 
 # Public (unauthenticated) invitation check — registered outside /api/v1/
 app.include_router(invitation_public_router)

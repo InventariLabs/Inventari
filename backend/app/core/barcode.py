@@ -95,6 +95,18 @@ def validate_checksum(barcode: str | None) -> bool:
     return gtin_check_digit(barcode[:-1]) == barcode[-1]
 
 
+def is_carton_gtin(code: str | None) -> bool:
+    """Whether *code* is a GTIN-14 that names no single product.
+
+    Its first digit is the indicator: 1–8 name a pack of the product and 9 a
+    variable-measure item. Zero only pads a shorter GTIN. Such a code is
+    never offered as a product's barcode.
+    """
+    if code is None or len(code) != 14 or not (code.isascii() and code.isdigit()):
+        return False
+    return code[0] != '0' and gtin_check_digit(code[:-1]) == code[-1]
+
+
 def normalize_barcode(barcode: str | None) -> str | None:
     """Normalize a barcode to a canonical format.
 

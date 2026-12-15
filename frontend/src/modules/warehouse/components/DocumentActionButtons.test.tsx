@@ -126,6 +126,27 @@ describe("DocumentActionButtons permission gating", () => {
     expect(screen.queryByText("Delete")).not.toBeInTheDocument();
   });
 
+  it("offers a member delete on the draft receipt they wrote", () => {
+    grant("warehouse:read", "warehouse:write");
+    render(
+      <DocumentActionButtons {...baseProps} docType="IN" createdBy="user-1" />,
+    );
+    expect(screen.getByText("Delete")).toBeInTheDocument();
+    expect(screen.queryByText("Cancel document")).not.toBeInTheDocument();
+  });
+
+  it("keeps another member's draft receipt a manager's to delete", () => {
+    grant("warehouse:read", "warehouse:write");
+    render(
+      <DocumentActionButtons
+        {...baseProps}
+        docType="IN"
+        createdBy="another-user"
+      />,
+    );
+    expect(screen.queryByText("Delete")).not.toBeInTheDocument();
+  });
+
   it("keeps Apply correction on a CONFIRMED correction for retry", () => {
     render(
       <DocumentActionButtons

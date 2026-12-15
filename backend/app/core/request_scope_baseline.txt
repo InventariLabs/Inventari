@@ -23,7 +23,4 @@ app/api/users.py::activate_user
 app/api/users.py::block_user
 app/api/users.py::list_users
 app/api/users.py::unblock_user
-app/modules/equipment/router_public.py::confirm_attestation
-app/modules/equipment/router_public.py::dispute_attestation
-app/modules/equipment/router_public.py::get_attestation
 app/api/invitations_public.py::check_invitation

@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.barcode import normalize_barcode
 from app.core.contracts import StorageDTO
 from app.core.exceptions import ServiceRejectionError
+from app.core.module_sdk import parse_gs1
 
 from .models import DocumentLine, WmsPickSession, WmsPickSessionDocument
 
@@ -190,4 +191,6 @@ def _line_matches_scan(
     if line_template is not None:
         return line_template == template_id
     stored = normalize_barcode(line.barcode)
-    return stored is not None and stored == normalize_barcode(scanned_barcode)
+    gs1 = parse_gs1(scanned_barcode)
+    scanned = gs1.product_code if gs1 else normalize_barcode(scanned_barcode)
+    return stored is not None and stored == scanned

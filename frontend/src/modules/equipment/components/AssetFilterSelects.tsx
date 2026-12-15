@@ -31,6 +31,7 @@ export function LocationFilter({
     <LocationCombobox
       // The filter bar's controls are 12 px text; the field keeps its own
       // look, the width keeps it from taking the row.
+      creatable={false}
       wrapperClassName="w-56"
       scope={{ moduleScope: "equipment", includeUniversal: true }}
       value={value}

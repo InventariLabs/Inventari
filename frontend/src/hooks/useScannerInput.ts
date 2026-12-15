@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 import { scannedCode } from "@/lib/scan/scannedCode";
+import { GS1_SEPARATOR, isSeparatorKey } from "@/lib/scan/separatorKey";
 
 /**
  * Mark a field as one a hardware scanner may type into: the hook then takes a
@@ -36,6 +37,8 @@ const MAX_KEY_GAP_MS = 50;
 const MIN_CODE_LENGTH = 4;
 const SHORT_CODE_KEY_GAP_MS = 30;
 const TERMINATORS = new Set(["Enter", "Tab"]);
+/** Keys that type nothing and still do not end a burst. */
+const BURST_KEYS = new Set(["Unidentified", "Shift", "Control"]);
 /** A scanner's double read: the same code again within this window. */
 const REPEAT_WINDOW_MS = 300;
 
@@ -80,6 +83,17 @@ function wholeCode(target: EventTarget | null, burst: string): string {
   return held.length > burst.length && held.endsWith(burst) ? held : burst;
 }
 
+/** The character a key press adds to a burst; null when it types none. */
+function burstCharacter(event: KeyboardEvent): string | null {
+  if (isSeparatorKey(event)) {
+    // The browser must not act on the shortcut the separator looks like.
+    event.preventDefault();
+    return GS1_SEPARATOR;
+  }
+  if (event.ctrlKey || event.metaKey || event.altKey) return null;
+  return event.key.length === 1 ? event.key : null;
+}
+
 /** Put `value` back the way a person's edit would: React hears it too. */
 function restoreValue(field: HTMLInputElement, value: string) {
   if (field.value === value) return;
@@ -110,7 +124,8 @@ function restoreValue(field: HTMLInputElement, value: string) {
  * `SCANNER_KEEP_ATTRIBUTE` is taken the same way and then given back the value
  * it held before the scan. The same code
  * read again within 300 ms is a double read: its terminator is swallowed and
- * the code is not emitted a second time.
+ * the code is not emitted a second time. The separator of a GS1 code, which a
+ * scanner types as Ctrl+], stays in the code it is part of.
  */
 export function useScannerInput(
   onScan: (code: string) => void,
@@ -182,21 +197,18 @@ export function useScannerInput(
         reset();
         return;
       }
-      if (
-        event.key.length !== 1 ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey
-      ) {
+      const typed = burstCharacter(event);
+      if (typed === null) {
         // An IME keydown ("Unidentified", keyCode 229) belongs to the
         // insertion that follows it, and a scanner presses Shift for every
-        // capital it sends; any other key ends a burst.
-        if (event.key !== "Unidentified" && event.key !== "Shift") reset();
+        // capital it sends and Control for a separator; any other key ends
+        // a burst.
+        if (!BURST_KEYS.has(event.key)) reset();
         return;
       }
       if (!fresh) valueBefore = keepsValue(target) ? target.value : null;
       slowestGap = fresh ? Math.max(slowestGap, now - lastAt) : 0;
-      buffer = fresh ? buffer + event.key : event.key;
+      buffer = fresh ? buffer + typed : typed;
       lastAt = now;
     };
 

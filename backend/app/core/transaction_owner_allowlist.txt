@@ -80,3 +80,7 @@ rentals/module.py::_run_reminder_pass
 # shared with it is committed here.
 sales/_events.py::read_back_document
 sales/_events.py::source_reader_read
+sales/_events.py::read_returned_document
+# The scheduled pass that writes the due standing orders opens a tenant session
+# per order and commits each, so one that fails does not take the others with it.
+sales/module.py::_write_due_orders

@@ -40,10 +40,11 @@
     # Direct proxy to backend for API
     reverse_proxy /api/* backend:8000
 
-    # Public, unauthenticated API calls (/public/invitation/<code>,
-    # /public/attestation/<token>). The attestation address is also a page of
-    # the SPA, so a browser navigation (Accept: text/html) stays with the
-    # frontend — the split vite.config.ts makes for the dev server. Without
+    # Public, unauthenticated API calls (/public/invitation/<code>, and each
+    # module's under /public/<module>/). Pages of the SPA live under the same
+    # prefix, some at the very address of the call they make, so a browser
+    # navigation (Accept: text/html) stays with the frontend — the split
+    # vite.config.ts makes for the dev server. Without
     # this, a fetch fell through to the SPA fallback and read index.html as
     # a successful answer.
     @publicApi {

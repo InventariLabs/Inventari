@@ -28,7 +28,13 @@ export const queryKeys = {
       ["sales", "products", partnerId, q, currency] as const,
     rate: (currency: string) => ["sales", "rate", currency] as const,
     settings: () => ["sales", "settings"] as const,
-    supply: (productId: string, locationId: string) =>
-      ["sales", "supply", productId, locationId] as const,
+    supply: (
+      productId: string,
+      locationId: string,
+      partnerId = "",
+      wantedOn = "",
+    ) =>
+      ["sales", "supply", productId, locationId, partnerId, wantedOn] as const,
+    standing: (partnerId: string) => ["sales", "standing", partnerId] as const,
   },
 };

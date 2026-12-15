@@ -133,6 +133,7 @@ export function StepContent({
         {hasParents && (
           <LocationCombobox
             scope={{ purpose: "general" }}
+            creatable={false}
             value={parentId ?? ""}
             onChange={onSelectParent}
             label={t("locations:onboarding.parentLabel")}

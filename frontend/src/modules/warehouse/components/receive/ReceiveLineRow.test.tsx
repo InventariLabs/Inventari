@@ -3,7 +3,9 @@ import "@/modules/nutrition/module";
 import "@/modules/announcements/module";
 import { describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
-import { render, screen } from "@/test/utils";
+import { render, screen, within } from "@/test/utils";
+import { signInWith, signOut } from "@/test/auth";
+import { serveLocations } from "@/test/serveLocations";
 import { ReceiveLineRow } from "./ReceiveLineRow";
 import type { ReceiveDraftLine } from "./receiveDraft";
 import type { PutawayPreviewLine } from "@/modules/warehouse/api/putaway";
@@ -106,6 +108,34 @@ describe("ReceiveLineRow held goods", () => {
     expect(screen.getByLabelText(/Damaged or on hold: ThinkPad/)).toHaveValue(
       "2",
     );
+  });
+});
+
+describe("ReceiveLineRow — creating a destination shelf", () => {
+  it("offers to create a shelf before anything is typed, beside existing places", async () => {
+    signInWith(["locations:read", "locations:write"]);
+    serveLocations([
+      { id: "wh", name: "Warehouse" },
+      { id: "shelf-a", name: "Shelf A", parent_id: "wh" },
+    ]);
+    try {
+      const user = userEvent.setup();
+      renderRow({});
+
+      const picker = await screen.findByRole("combobox", {
+        name: "Line location",
+      });
+      await user.click(picker);
+      const panel = document.getElementById(
+        picker.getAttribute("aria-controls")!,
+      )!;
+      await within(panel).findByText("Shelf A");
+      expect(
+        within(panel).getByRole("button", { name: /add new location/i }),
+      ).toBeInTheDocument();
+    } finally {
+      signOut();
+    }
   });
 });
 

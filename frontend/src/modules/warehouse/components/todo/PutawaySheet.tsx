@@ -413,6 +413,7 @@ export function PutawaySheet({
           <>
             <LocationField
               label={t("todo.putawaySheet.location")}
+              creatable
               scope={{ purpose: "stock" }}
               except={receivingAreas}
               value={chosenId}

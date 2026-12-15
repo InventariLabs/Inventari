@@ -125,14 +125,17 @@ def refuse_foreign_module(module_name: str, *, api: str) -> None:
 def module_name_from_api_path(path: str) -> str | None:
     """The module name a request path mounts, in module-name shape.
 
-    ``/api/v1/purchase-orders/42`` → ``purchase_orders``; core segments
-    (``/api/v1/labels``) return a name too — the caller decides whether a
-    module actually answers to it.
+    ``/api/v1/purchase-orders/42`` → ``purchase_orders``, and the module's
+    login-free endpoints under ``/public/purchase-orders/…`` the same; core
+    segments (``/api/v1/labels``, ``/public/invitation``) return a name too —
+    the caller decides whether a module actually answers to it.
     """
     segments = [segment for segment in path.split('/') if segment]
-    if len(segments) < 3 or segments[0] != 'api' or segments[1] != 'v1':
-        return None
-    return segments[2].replace('-', '_')
+    if len(segments) >= 3 and segments[:2] == ['api', 'v1']:
+        return segments[2].replace('-', '_')
+    if len(segments) >= 2 and segments[0] == 'public':
+        return segments[1].replace('-', '_')
+    return None
 
 
 def _module_mounted_at(name: str) -> str | None:
@@ -243,6 +246,7 @@ __all__ = [
     'event_emission_refusal',
     'event_registration_refusal',
     'foreign_module_refusal',
+    'module_name_from_api_path',
     'module_scope',
     'refuse_foreign_module',
     'reset_module',

@@ -5626,6 +5626,9 @@
             }
           ]
         },
+        "public_address": {
+          "params": []
+        },
         "set_bulk_async": {
           "params": [
             {
@@ -6117,6 +6120,11 @@
               "kind": "KEYWORD_ONLY",
               "name": "among_shelves",
               "required": false
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "expires_from",
+              "required": false
             }
           ]
         },
@@ -6592,6 +6600,11 @@
             {
               "kind": "KEYWORD_ONLY",
               "name": "file_when_emptied",
+              "required": false
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "expires_from",
               "required": false
             }
           ]

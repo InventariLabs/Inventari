@@ -49,6 +49,7 @@ class CoreStockAPI:
         reference_type: str | None = None,
         reference_id: UUID | None = None,
         file_when_emptied: bool = False,
+        expires_from: date | None = None,
     ) -> list[QuantConsumptionDTO]:
         """Take ``quantity`` off the records the draw plan names, one write each.
 
@@ -68,6 +69,9 @@ class CoreStockAPI:
         because it consumes what is physically there. With
         *storage_location_id* None it takes from every shelf of the product
         — an ingredient, not an ingredient in a particular place.
+
+        *expires_from* takes only records that last to that day, as
+        :meth:`plan_draw_async` reads it.
 
         On one shelf a refusal is a ``StockUnavailableError`` (a
         ``ValueError``) whose ``code`` says which: ``NO_STOCK``, ``ALL_HELD``
@@ -104,6 +108,7 @@ class CoreStockAPI:
             reference_type=reference_type,
             reference_id=reference_id,
             file_when_emptied=file_when_emptied,
+            expires_from=expires_from,
         )
         return [
             QuantConsumptionDTO(
@@ -134,6 +139,7 @@ class CoreStockAPI:
         by_record: bool = False,
         except_document_id: UUID | None = None,
         among_shelves: Sequence[UUID] | None = None,
+        expires_from: date | None = None,
     ) -> list[QuantConsumptionDTO]:
         """Plan the draw ``take_from_the_records_async`` would make, read-only.
 
@@ -152,7 +158,9 @@ class CoreStockAPI:
         Returns the take summed per (shelf, batch, owner), in the order
         first drawn on — or, with *by_record*, one entry per stock record in
         the order drawn, each naming its ``record_id``: the record a line
-        that must name one would name. The plan takes no anchors: it is a
+        that must name one would name. *expires_from* passes over the records
+        that expire before that day, and those with no expiry date — for goods
+        that must still have some shelf life left. The plan takes no anchors: it is a
         forecast of the moment it was read, not a reservation — a shelf it
         names can give its stock to someone else before the taking call runs.
         """
@@ -172,6 +180,7 @@ class CoreStockAPI:
             require_active_lot=require_active_lot,
             except_document_id=except_document_id,
             among_shelves=among_shelves,
+            expires_from=expires_from,
         )
         if by_record:
             return [

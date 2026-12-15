@@ -10,6 +10,7 @@ import {
   binarizeLocally,
   whenDecodeCanvas,
   absorbReaderPlayAbort,
+  keepGs1Separators,
 } from "./useScanCamera";
 import { useTorchAvailable } from "./useTorchAvailable";
 import { logger } from "@/utils/logger";
@@ -1312,5 +1313,50 @@ describe("absorbReaderPlayAbort", () => {
     unhandled.length = 0;
     await playAndDrain(document.getElementById("b") as HTMLVideoElement);
     expect(unhandled).toHaveLength(1);
+  });
+});
+
+describe("useScanCamera — GS1 codes", () => {
+  beforeEach(fakeClock);
+
+  it("counts one symbol two decoders write differently, and keeps its separators", async () => {
+    const start = vi
+      .spyOn(Html5Qrcode.prototype, "start")
+      .mockResolvedValue(null);
+    const onCodeScanned = vi.fn();
+
+    document.body.innerHTML = '<div id="qr-reader"></div>';
+    const { result } = renderHook(() => useScanCamera({ onCodeScanned }));
+    act(() => {
+      result.current.setIsCameraActive(true);
+    });
+    await passTime(600);
+    await until(() => start.mock.calls.length > 0);
+
+    const read = start.mock.calls[0][2] as (text: string) => void;
+    const marked = "]C1010950600013435210LOT-7\x1d17271231";
+    act(() => {
+      read("010950600013435210LOT-7\x1d17271231");
+      read(marked);
+      // The same symbol again, still in view: not a second piece.
+      read("\x1d010950600013435210LOT-7\x1d17271231");
+    });
+
+    expect(onCodeScanned).toHaveBeenCalledExactlyOnceWith(marked);
+    start.mockRestore();
+    await act(async () => {
+      document.body.innerHTML = "";
+    });
+  });
+
+  it("tells both of the library's zxing readers to keep GS1 separators", () => {
+    const primaryDecoder = { hints: new Map<number, unknown>() };
+    const secondaryDecoder = { hints: new Map<number, unknown>() };
+
+    keepGs1Separators({ qrcode: { primaryDecoder, secondaryDecoder } });
+
+    // zxing's DecodeHintType.ASSUME_GS1.
+    expect(primaryDecoder.hints.get(7)).toBe(true);
+    expect(secondaryDecoder.hints.get(7)).toBe(true);
   });
 });

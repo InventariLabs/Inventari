@@ -727,11 +727,11 @@
     "printLayoutScope": "Diese Auswahl druckt jedes Dokument, das keine Vorlage seines Typs hat. Eine Vorlage für einen Dokumenttyp (im Bildschirm „Vorlagen“) gewinnt weiterhin für diesen Typ.",
     "layoutStandard": "Standardlayout",
     "layoutPlPz": "PL-PZ-Layout",
-    "requirePartnerTaxIdHint": "Wird bei der Bestätigung eines Belegs geprüft, und nur bei Belegen mit angegebenem Partner. Die Nummer wird so gespeichert, wie sie eingegeben wurde — ohne Formatprüfung.",
-    "requirePartnerTaxIdFromCountryYes": "Gemäß Land ({{country}}): Die Steuer-ID des Partners ist erforderlich. Zum Festlegen für dieses Profil an- oder abwählen.",
-    "requirePartnerTaxIdFromCountryNo": "Gemäß Land ({{country}}): Die Steuer-ID des Partners ist nicht erforderlich. Zum Festlegen für dieses Profil an- oder abwählen.",
-    "requirePartnerTaxIdFromNoCountry": "Für die Organisation ist kein Land festgelegt, daher ist keine Steuer-ID erforderlich. Anwählen, um sie für dieses Profil zu verlangen.",
-    "requirePartnerTaxIdFromUnknownCountry": "Das Land der Organisation konnte noch nicht gelesen werden, daher ist unbekannt, was es verlangt. Anwählen, um die Steuer-ID für dieses Profil zu verlangen.",
+    "requirePartnerTaxIdHint": "Wenn angehakt, wird die Bestätigung eines Belegs mit einem Partner ohne Steuer-ID abgelehnt. Gemäß einem Land, das sie erwartet, ist eine fehlende Nummer nur eine Warnung. Die Nummer wird so gespeichert, wie sie eingegeben wurde — ohne Formatprüfung.",
+    "requirePartnerTaxIdFromCountryYes": "Gemäß dem Land ({{country}}): eine fehlende Steuer-ID des Partners wird als Warnung angezeigt. Anwählen, um Belege ohne sie in diesem Profil abzulehnen.",
+    "requirePartnerTaxIdFromCountryNo": "Gemäß dem Land ({{country}}): Die Steuer-ID des Partners ist nicht erforderlich. Anwählen, um sie in diesem Profil zu verlangen.",
+    "requirePartnerTaxIdFromNoCountry": "Für die Organisation ist kein Land festgelegt, daher ist keine Steuer-ID erforderlich. Anwählen, um sie in diesem Profil zu verlangen und Belege ohne sie abzulehnen.",
+    "requirePartnerTaxIdFromUnknownCountry": "Das Land der Organisation konnte noch nicht gelesen werden, daher ist unbekannt, was es verlangt. Anwählen, um die Steuer-ID zu verlangen und Belege ohne sie in diesem Profil abzulehnen.",
     "requirePartnerTaxIdOwn": "Für dieses Profil festgelegt, unabhängig vom Land.",
     "requirePartnerTaxIdFollowCountry": "Wieder dem Land folgen",
     "applyPresetConfirmTitle": "Diese Vorlage anwenden?",
@@ -1397,7 +1397,8 @@
       "doneMissingBackorder": "{{received}} von {{total}} Positionen sind im Bestand. Was nicht kam, wartet auf die Restlieferung {{number}}.",
       "doneMissingClosed": "{{received}} von {{total}} Positionen sind im Bestand. Was nicht kam, ist abgeschlossen: Es wird nichts mehr erwartet.",
       "doneMissingMixed": "{{received}} von {{total}} Positionen sind im Bestand. Ein Teil dessen, was nicht kam, wird noch erwartet, der Rest ist abgeschlossen: Das Dokument zeigt, was was ist.",
-      "doneMissingTwoPlaces": "{{received}} von {{total}} Positionen sind im Bestand. Was nicht kam, wird noch erwartet: ein Teil auf der Bestellung, ein Teil auf der Restlieferung {{number}}."
+      "doneMissingTwoPlaces": "{{received}} von {{total}} Positionen sind im Bestand. Was nicht kam, wird noch erwartet: ein Teil auf der Bestellung, ein Teil auf der Restlieferung {{number}}.",
+      "fromCode": "Aus dem Code gelesen. Mit der Verpackung vergleichen."
     },
     "start_receiving": "Wareneingang scannen",
     "title": "Wareneingang",
@@ -1475,7 +1476,8 @@
       "scanLot": "Chargennummer scannen",
       "expiry": "Verfallsdatum",
       "expiryRequired": "Geben Sie das Verfallsdatum von der Verpackung ein",
-      "confirm": "Annehmen"
+      "confirm": "Annehmen",
+      "codeHint": "Aus dem Code gelesen. Mit der Verpackung vergleichen."
     },
     "skip_confirm_title": "Diese Zeile überspringen?",
     "skip_confirm_message": "{{product}} wird in dieser Sitzung nicht eingebucht. Das Überspringen lässt sich in der Liste rückgängig machen.",
@@ -1524,6 +1526,9 @@
       "confirm": "Annehmen",
       "noNumber": "Ohne Chargennummer",
       "expires": "verfällt am {{date}}"
+    },
+    "carton": {
+      "title": "Kartoncode"
     }
   },
   "scanSession": {
@@ -1736,6 +1741,12 @@
     "emptySubtitle": "Für heute oder früher wird nichts erwartet, ist nichts geplant und wartet nichts.",
     "decisionsSubtitle": "Zum Entscheiden öffnen — nichts hier geschieht ohne Sie",
     "decisionQuarantine": "Quarantänebestände",
+    "continueDraft": "Fortsetzen",
+    "discardDraft": "Verwerfen",
+    "discardDraftAria": "Entwurf verwerfen: {{task}}",
+    "discardDraftTitle": "Diesen Entwurf verwerfen?",
+    "discardDraftMessage": "Die eingegebenen Positionen gehen verloren. Dies kann nicht rückgängig gemacht werden.",
+    "discardDraftKeep": "Entwurf behalten",
     "decisionOpenDraft": "Entwurf öffnen",
     "decisionReviewApproval": "Genehmigung prüfen",
     "decisionReviewHold": "Sperre prüfen",
@@ -1801,6 +1812,7 @@
       "approveAnon": "{{number}} genehmigen",
       "backorder": "Über den Rest von {{origin}} entscheiden",
       "backorderAnon": "Über den Rest von {{number}} entscheiden",
+      "draft": "Fertigstellen: {{number}}",
       "count": "Zählen: {{subject}}",
       "withItems_one": "{{lead}} — 1 Position",
       "withItems_other": "{{lead}} — {{count}} Positionen",
@@ -2316,7 +2328,14 @@
     },
     "unpricedLines": "Positionen ohne Preis: {{total}}. Sie werden ohne Wert gebucht und fehlen in den Summen des Belegregisters.",
     "addLot": "Weitere Charge hinzufügen",
-    "addLotFor": "Weitere Charge von {{product}} hinzufügen"
+    "addLotFor": "Weitere Charge von {{product}} hinzufügen",
+    "cartonCode": "{{code}} ist ein Kartoncode: Er bezeichnet ein Gebinde, nicht das einzelne Produkt. Wählen Sie das enthaltene Produkt und geben Sie ein, wie viel angekommen ist.",
+    "lotUnclear": "Der Code zeigt nicht, wo die Chargennummer endet, deshalb wurde sie nicht übernommen. Geben Sie sie von der Verpackung ein."
+  },
+  "partnerTaxIdWarning": {
+    "message": "Partner „{{name}}“ hat keine Steuer-ID. Der Beleg kann trotzdem bestätigt und abgeschlossen werden; tragen Sie die Nummer beim Partner ein, sobald es Ihnen passt.",
+    "messageNoName": "Dieser Partner hat keine Steuer-ID. Der Beleg kann trotzdem bestätigt und abgeschlossen werden; tragen Sie die Nummer beim Partner ein, sobald es Ihnen passt.",
+    "openPartner": "Partner öffnen"
   },
   "posted": {
     "pendingTitle": "Zur Genehmigung gesendet",
@@ -2387,6 +2406,7 @@
       "produce": "Produktion",
       "approve": "Genehmigung",
       "backorder": "Restmenge",
+      "draft": "Entwurf",
       "count": "Zählung",
       "custom": "Eigene Karte",
       "other": "Aufgabe",

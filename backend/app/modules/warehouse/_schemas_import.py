@@ -34,6 +34,20 @@ class ImportPreviewRow(RootModel[dict[str, ImportPreviewValue]]):
     root: dict[str, ImportPreviewValue]
 
 
+class ScannedGoods(BaseModel):
+    """What a supplier's GS1 code says about the goods it is on."""
+
+    #: The GTIN, in the form a product stores it.
+    product_code: str
+    batch_number: str | None = None
+    #: The code's expiry date, or its best-before when it has no expiry.
+    expiry_date: date | None = None
+    #: The GTIN names a pack of a product, not the product itself.
+    carton: bool = False
+    #: The code carried a lot that cannot be read off it.
+    lot_unclear: bool = False
+
+
 class ProductSearchResult(BaseModel):
     """Result from product search endpoint.
 

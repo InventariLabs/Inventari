@@ -62,6 +62,15 @@ class BaseModule(ABC):
         """Returns a FastAPI router with module endpoints."""
         pass
 
+    def register_public_routes(self) -> APIRouter | None:
+        """The router of the module's login-free endpoints, or ``None``.
+
+        Mounted under ``/public/<module>/`` with no session in front of it:
+        each endpoint takes a token, reads the organization from what the token
+        names, and answers "not found" where the module is off for it.
+        """
+        return None
+
     def register_services(self, container: ServiceContainer) -> None:
         """Register services in the global ServiceContainer."""
         pass

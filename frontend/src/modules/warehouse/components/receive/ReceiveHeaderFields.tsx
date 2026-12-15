@@ -269,6 +269,7 @@ export function ReceiveHeaderFields({
         )}
         <LocationCombobox
           id="receive-target-warehouse"
+          creatable
           label={t("receive.toWarehouse")}
           scope={{ purpose: "stock" }}
           value={targetLocationId}

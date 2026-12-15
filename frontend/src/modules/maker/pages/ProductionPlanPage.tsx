@@ -9,6 +9,7 @@ import { QueryFailure } from "@/components/ui/QueryResult";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { formatDateRange } from "@/utils/formatters";
+import { ComingDemandList } from "@/modules/maker/components/ComingDemandList";
 import { NeedsTable } from "@/modules/maker/components/NeedsTable";
 import { OrderMissingButton } from "@/modules/maker/components/OrderMissingButton";
 import { PlanCalendar } from "@/modules/maker/components/PlanCalendar";
@@ -224,6 +225,7 @@ export default function ProductionPlanPage() {
           </p>
         )}
       </section>
+      <ComingDemandList />
       <ProductionCreateSheet
         open={showCreate}
         startAs="planned"

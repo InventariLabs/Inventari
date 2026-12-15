@@ -17,6 +17,7 @@ from . import document_types as dt
 from ._document_day import zone_name
 from ._line_reversals import correctable_quantities_async
 from ._order_side import order_side_async
+from .document_profile_service import partner_tax_id_warns_async
 from .document_register_service import document_date_column
 from .models import (
     Document,
@@ -245,6 +246,9 @@ async def get_document(
         await attach_shipments_async(db, org_id, [doc])
         await _attach_returnable(db, org_id, doc)
         await _attach_source_orders(db, org_id, doc)
+        doc.partner_tax_id_warning = await partner_tax_id_warns_async(  # type: ignore[attr-defined]
+            db, org_id, doc.partner_id
+        )
     return doc
 
 

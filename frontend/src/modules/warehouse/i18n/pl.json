@@ -805,11 +805,11 @@
     "printLayoutScope": "Ten wybór drukuje każdy dokument, który nie ma szablonu swojego typu. Szablon zapisany dla typu dokumentu (na ekranie Szablony wydruków) wygrywa dla tego typu.",
     "layoutStandard": "Układ standardowy",
     "layoutPlPz": "Układ PZ (PL)",
-    "requirePartnerTaxIdHint": "Sprawdzane przy akceptacji dokumentu i tylko dla dokumentów, na których wskazano partnera. Numer zapisuje się tak, jak wpisano — format nie jest sprawdzany.",
-    "requirePartnerTaxIdFromCountryYes": "Zgodnie z krajem ({{country}}): NIP partnera jest wymagany. Zaznacz lub odznacz, żeby ustawić to osobno dla tego profilu.",
-    "requirePartnerTaxIdFromCountryNo": "Zgodnie z krajem ({{country}}): NIP partnera nie jest wymagany. Zaznacz lub odznacz, żeby ustawić to osobno dla tego profilu.",
-    "requirePartnerTaxIdFromNoCountry": "Organizacja nie ma ustawionego kraju, więc NIP nie jest wymagany. Zaznacz, żeby wymagać go w tym profilu.",
-    "requirePartnerTaxIdFromUnknownCountry": "Kraju organizacji jeszcze nie udało się odczytać, więc nie wiadomo, czego wymaga. Zaznacz, żeby wymagać NIP-u w tym profilu.",
+    "requirePartnerTaxIdHint": "Po zaznaczeniu potwierdzenie dokumentu, na którym wskazano partnera bez NIP-u, zostaje odrzucone. Zgodnie z krajem, który go oczekuje, brak numeru jest tylko ostrzeżeniem. Numer zapisuje się tak, jak wpisano — format nie jest sprawdzany.",
+    "requirePartnerTaxIdFromCountryYes": "Zgodnie z krajem ({{country}}): brak NIP-u partnera jest pokazywany jako ostrzeżenie. Zaznacz, żeby odrzucać dokumenty bez niego w tym profilu.",
+    "requirePartnerTaxIdFromCountryNo": "Zgodnie z krajem ({{country}}): NIP partnera nie jest wymagany. Zaznacz, żeby wymagać go w tym profilu.",
+    "requirePartnerTaxIdFromNoCountry": "Organizacja nie ma ustawionego kraju, więc NIP nie jest wymagany. Zaznacz, żeby wymagać go w tym profilu i odrzucać dokumenty bez niego.",
+    "requirePartnerTaxIdFromUnknownCountry": "Kraju organizacji jeszcze nie udało się odczytać, więc nie wiadomo, czego wymaga. Zaznacz, żeby wymagać NIP-u i odrzucać dokumenty bez niego w tym profilu.",
     "requirePartnerTaxIdOwn": "Ustawione w tym profilu, niezależnie od kraju.",
     "requirePartnerTaxIdFollowCountry": "Wróć do reguły kraju",
     "applyPresetConfirmTitle": "Zastosować ten szablon?",
@@ -1521,7 +1521,8 @@
       "doneMissingBackorder": "{{received}} z {{total}} pozycji jest na stanie. To, co nie przyjechało, czeka w dostawie uzupełniającej {{number}}.",
       "doneMissingClosed": "{{received}} z {{total}} pozycji jest na stanie. To, co nie przyjechało, jest zamknięte: nic już nie jest oczekiwane.",
       "doneMissingMixed": "{{received}} z {{total}} pozycji jest na stanie. Część tego, co nie przyjechało, jest nadal oczekiwana, reszta jest zamknięta: dokument pokazuje, co jest czym.",
-      "doneMissingTwoPlaces": "{{received}} z {{total}} pozycji jest na stanie. To, co nie przyjechało, jest nadal oczekiwane: część na zamówieniu, część w dostawie uzupełniającej {{number}}."
+      "doneMissingTwoPlaces": "{{received}} z {{total}} pozycji jest na stanie. To, co nie przyjechało, jest nadal oczekiwane: część na zamówieniu, część w dostawie uzupełniającej {{number}}.",
+      "fromCode": "Odczytane z kodu. Porównaj z opakowaniem."
     },
     "start_receiving": "Skanuj przyjęcie",
     "title": "Przyjmowanie towaru",
@@ -1599,7 +1600,8 @@
       "scanLot": "Zeskanuj numer partii",
       "expiry": "Ważne do",
       "expiryRequired": "Wpisz datę „ważne do” z opakowania",
-      "confirm": "Przyjmij"
+      "confirm": "Przyjmij",
+      "codeHint": "Odczytane z kodu. Porównaj z opakowaniem."
     },
     "skip_confirm_title": "Pominąć tę linię?",
     "skip_confirm_message": "Produkt {{product}} nie zostanie przyjęty w tej sesji. Pominięcie można cofnąć z listy.",
@@ -1648,6 +1650,9 @@
       "confirm": "Przyjmij",
       "noNumber": "Bez numeru partii",
       "expires": "ważne do {{date}}"
+    },
+    "carton": {
+      "title": "Kod kartonu"
     }
   },
   "scanSession": {
@@ -1866,6 +1871,12 @@
     "emptySubtitle": "Na dziś ani wcześniej nic nie jest oczekiwane, zaplanowane ani nie czeka.",
     "decisionsSubtitle": "Otwórz, żeby zdecydować — nic tutaj nie dzieje się bez Ciebie",
     "decisionQuarantine": "Towar w kwarantannie",
+    "continueDraft": "Kontynuuj",
+    "discardDraft": "Odrzuć",
+    "discardDraftAria": "Odrzuć szkic: {{task}}",
+    "discardDraftTitle": "Odrzucić ten szkic?",
+    "discardDraftMessage": "Wprowadzone pozycje zostaną utracone. Tej operacji nie można cofnąć.",
+    "discardDraftKeep": "Zostaw szkic",
     "decisionOpenDraft": "Otwórz szkic",
     "decisionReviewApproval": "Rozpatrz akceptację",
     "decisionReviewHold": "Rozpatrz zatrzymanie",
@@ -1931,6 +1942,7 @@
       "approveAnon": "Zaakceptuj {{number}}",
       "backorder": "Zdecyduj o reszcie z {{origin}}",
       "backorderAnon": "Zdecyduj o reszcie {{number}}",
+      "draft": "Dokończ: {{number}}",
       "count": "Policz: {{subject}}",
       "withItems_one": "{{lead}} — 1 pozycja",
       "withItems_few": "{{lead}} — {{count}} pozycje",
@@ -2494,7 +2506,14 @@
     },
     "unpricedLines": "Pozycje bez ceny: {{total}}. Zostaną przyjęte bez wartości i nie wejdą do sum w rejestrze.",
     "addLot": "Dodaj kolejną partię",
-    "addLotFor": "Dodaj kolejną partię produktu {{product}}"
+    "addLotFor": "Dodaj kolejną partię produktu {{product}}",
+    "cartonCode": "{{code}} to kod kartonu: oznacza opakowanie zbiorcze, a nie pojedynczy produkt. Wybierz produkt, który jest w środku, i wpisz, ile przyszło.",
+    "lotUnclear": "Kod nie pokazuje, gdzie kończy się numer partii, więc nie został wpisany. Przepisz go z opakowania."
+  },
+  "partnerTaxIdWarning": {
+    "message": "Kontrahent „{{name}}” nie ma NIP-u. Dokument można nadal potwierdzić i zrealizować; NIP dopisz na kontrahencie, gdy będzie to możliwe.",
+    "messageNoName": "Ten kontrahent nie ma NIP-u. Dokument można nadal potwierdzić i zrealizować; NIP dopisz na kontrahencie, gdy będzie to możliwe.",
+    "openPartner": "Otwórz kontrahenta"
   },
   "posted": {
     "pendingTitle": "Wysłano do akceptacji",
@@ -2573,6 +2592,7 @@
       "produce": "Produkcja",
       "approve": "Akceptacja",
       "backorder": "Reszta",
+      "draft": "Szkic",
       "count": "Liczenie",
       "custom": "Własna karta",
       "other": "Zadanie",

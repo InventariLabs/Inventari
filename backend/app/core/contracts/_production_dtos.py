@@ -123,3 +123,17 @@ __all__ = [
     'RecipeInputDTO',
     'RecipeLineInputDTO',
 ]
+
+
+class DemandDTO(BaseModel):
+    """Goods somebody will ask for on a day, before any order says so.
+
+    What a module tells production planning to expect (a standing order's coming days).
+    ``quantity`` is in the unit the product's stock is kept in.
+    """
+
+    product_template_id: UUID
+    day: date
+    quantity: Decimal
+    #: Who asks, or why: shown beside the figure.
+    note: str | None = None

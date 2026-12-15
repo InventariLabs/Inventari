@@ -216,6 +216,7 @@ export function DocumentFormFields({
           <LocationField
             id={FIELD_IDS.target}
             except={requiresSource ? [sourceLocationId] : undefined}
+            creatable
             label={t("fields.targetLocation")}
             required
             error={

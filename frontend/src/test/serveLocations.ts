@@ -59,6 +59,10 @@ export function serveLocations(
             params.get("exclude_module_contexts") !== "true" ||
             !row.context_tag,
         )
+        .filter(
+          (row) =>
+            params.get("module_owned_only") !== "true" || !!row.context_tag,
+        )
         .filter((row) => ids.length === 0 || ids.includes(row.id))
         .filter(
           (row) =>

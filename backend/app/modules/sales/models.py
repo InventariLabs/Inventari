@@ -32,7 +32,7 @@ from app.core.module_sdk import PRICE_MAX_DIGITS, PRICE_SCALE, CoreModelBase, ut
 #: derived from the lines, never stored here.
 ORDER_STATUSES = ('OFFER', 'AWAITING', 'CONFIRMED', 'CLOSED', 'CANCELLED')
 #: Where an order came from.
-ORDER_ORIGINS = ('typed', 'imported', 'message', 'link')
+ORDER_ORIGINS = ('typed', 'imported', 'message', 'link', 'standing')
 #: Who ended an order.
 ENDED_BY = ('seller', 'customer')
 #: Where an invoice record stands. ``READY`` waits for an invoice, ``SENT`` was
@@ -54,6 +54,13 @@ class SalesOrder(CoreModelBase):
         UniqueConstraint(
             'organization_id', 'number', name='uq_sales_orders_org_number'
         ),
+        Index(
+            'uq_sales_orders_submit_key',
+            'organization_id',
+            'partner_id',
+            'submit_key',
+            unique=True,
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -63,6 +70,14 @@ class SalesOrder(CoreModelBase):
     #: Served before the others when awaited goods arrive.
     urgent: Mapped[bool] = mapped_column(Boolean, default=False)
     origin: Mapped[str] = mapped_column(String(10), default='typed')
+    #: What the customer sent (``_customer.Asked``), written once with an order
+    #: the customer submitted and never rewritten: what the seller changes and
+    #: confirms stands on the order and its lines beside it.
+    asked: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    #: The submitting page's key: one key of one customer writes one order.
+    submit_key: Mapped[str | None] = mapped_column(String(64))
+    #: What the submitting module told the order's history, oldest first.
+    history: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
     partner_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('partners.id', ondelete='SET NULL'), index=True
     )
@@ -89,6 +104,8 @@ class SalesOrder(CoreModelBase):
     )
     #: Day of the latest completed shipment; the payment term counts from it.
     last_shipped_on: Mapped[date | None] = mapped_column(Date)
+    #: Day the latest returned goods came back in.
+    last_returned_on: Mapped[date | None] = mapped_column(Date)
     external_invoice_number: Mapped[str | None] = mapped_column(String(100))
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('users.id', ondelete='SET NULL')
@@ -162,8 +179,12 @@ class SalesOrderLine(CoreModelBase):
     line_net: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
     line_tax: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
     line_gross: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
-    #: Recomputed from every WZ of the order, from scratch, under its lock.
+    #: Recomputed from every WZ and return of the order, from scratch, under its
+    #: lock. Shipped is what the customer keeps: the returns are taken off it.
     quantity_shipped: Mapped[Decimal] = mapped_column(
+        Numeric(12, 3), default=Decimal('0.000')
+    )
+    quantity_returned: Mapped[Decimal] = mapped_column(
         Numeric(12, 3), default=Decimal('0.000')
     )
     quantity_reserved: Mapped[Decimal] = mapped_column(
@@ -172,6 +193,15 @@ class SalesOrderLine(CoreModelBase):
     note: Mapped[str | None] = mapped_column(Text)
 
     order: Mapped[SalesOrder] = relationship(back_populates='lines')
+
+    @property
+    def quantity_delivered(self) -> Decimal:
+        """What has left for this line, whether or not it came back.
+
+        The order does not owe returned goods a second time.
+        """
+
+        return self.quantity_shipped + self.quantity_returned
 
 
 class SalesOrderDocument(CoreModelBase):
@@ -393,7 +423,67 @@ class SalesCustomerTerms(CoreModelBase):
     )
     payment_terms_days: Mapped[int | None] = mapped_column(Integer)
     delivery_address: Mapped[str | None] = mapped_column(Text)
+    #: The share of a product's shelf life that must be left when its goods
+    #: reach this customer, in percent; empty asks for none.
+    min_shelf_life_percent: Mapped[int | None] = mapped_column(Integer)
+    #: The customer's standing orders are written as offers, not confirmed.
+    standing_as_offer: Mapped[bool] = mapped_column(Boolean, default=False)
     version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class SalesStandingOrder(CoreModelBase):
+    """The same goods for one customer every so many days."""
+
+    __tablename__ = 'sales_standing_orders'
+    __table_args__ = (Index('ix_sales_standing_orders_due', 'next_date'),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = _org_fk()
+    partner_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey('partners.id', ondelete='CASCADE'), index=True
+    )
+    every_days: Mapped[int] = mapped_column(Integer)
+    #: The day the next order is written; it moves on by ``every_days``.
+    next_date: Mapped[date] = mapped_column(Date)
+    #: The last day an order may be written on; empty never ends.
+    end_date: Mapped[date | None] = mapped_column(Date)
+    #: Why the last due order was not written, or not confirmed, as told then.
+    problem: Mapped[str | None] = mapped_column(Text)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey('users.id', ondelete='SET NULL')
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now
+    )
+
+    lines: Mapped[list['SalesStandingLine']] = relationship(
+        cascade='all, delete-orphan',
+        lazy='selectin',
+        order_by='SalesStandingLine.line_number',
+    )
+
+
+class SalesStandingLine(CoreModelBase):
+    """A product, or a fee with its price, of a standing order."""
+
+    __tablename__ = 'sales_standing_lines'
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = _org_fk()
+    standing_order_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey('sales_standing_orders.id', ondelete='CASCADE'), index=True
+    )
+    line_number: Mapped[int] = mapped_column(Integer, default=1)
+    product_template_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey('product_templates.id', ondelete='CASCADE')
+    )
+    name: Mapped[str | None] = mapped_column(String(255))
+    quantity: Mapped[Decimal] = mapped_column(Numeric(12, 3))
+    #: Only for a fee, which no price list prices; a product takes the day's price.
+    unit_price: Mapped[Decimal | None] = mapped_column(
+        Numeric(PRICE_MAX_DIGITS, PRICE_SCALE)
+    )
 
 
 class SalesCustomerPrice(CoreModelBase):

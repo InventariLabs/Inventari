@@ -3,14 +3,15 @@
 A profile carries two axes at once. A preset supplies the shape — how the
 organization works: numbering, type labels, visible line fields, print
 template, value tracking. The country supplies the law — the rate its
-documents apply and whether a partner must carry a tax id (see
+documents apply and whether a partner's tax id is expected (see
 ``country_tax_rules``). The profile row holds an explicit entry only when
 somebody made one; where it says ``None``, the organization answers, the
-same way ``default_currency`` defers to the organization currency.
+same way ``default_currency`` defers to the organization currency. On the
+warehouse documents that default only warns; an invoice keeps it strict.
 """
 
 from decimal import Decimal
-from typing import Any, cast
+from typing import Any, Literal, cast
 from uuid import UUID
 
 from sqlalchemy import select
@@ -298,16 +299,67 @@ async def country_tax_rate_async(db: AsyncSession, org_id: UUID) -> Decimal | No
     return rule.default_tax_rate if rule else None
 
 
+#: How a warehouse document treats a partner that has no tax id.
+#: ``required`` refuses a confirmation; ``warn`` lets it through and marks the
+#: document for the screen to warn about the missing number; ``none`` says
+#: nothing.
+PartnerTaxIdPolicy = Literal['required', 'warn', 'none']
+
+
+async def resolve_partner_tax_id_policy(
+    db: AsyncSession, org_id: UUID, profile: DocumentProfile
+) -> PartnerTaxIdPolicy:
+    """How the organization's warehouse documents treat a missing partner tax id.
+
+    An explicit entry in the profile decides: True refuses the document, False
+    asks nothing. With no entry the country answers, and the country's default
+    is a warning rather than a refusal — the person sees the missing number and
+    can go on. An invoice relies on the strict question in
+    ``resolve_partner_tax_id_required`` instead.
+    """
+    if profile.require_partner_tax_id is not None:
+        return 'required' if profile.require_partner_tax_id else 'none'
+    org = await core_api.organizations.get_async(db, org_id)
+    return (
+        'warn'
+        if country_requires_partner_tax_id(org.country if org else None)
+        else 'none'
+    )
+
+
+async def partner_tax_id_warns_async(
+    db: AsyncSession,
+    org_id: UUID,
+    partner_id: UUID | None,
+    profile: DocumentProfile | None = None,
+) -> bool:
+    """Whether a warehouse document naming *partner_id* should show a warning.
+
+    True only when the country's default asks for the number and the partner
+    is a business that has none: an explicit profile entry either refuses
+    elsewhere or asks nothing, and a private person is never asked for one.
+    """
+    if partner_id is None:
+        return False
+    if profile is None:
+        profile = await get_or_create_profile(db, org_id)
+    if await resolve_partner_tax_id_policy(db, org_id, profile) != 'warn':
+        return False
+    partner = await core_api.partners.get_async(db, org_id, partner_id)
+    return partner is not None and not partner.tax_id and not partner.is_consumer
+
+
 async def resolve_partner_tax_id_required(
     db: AsyncSession, org_id: UUID, profile: DocumentProfile
 ) -> bool:
-    """Whether the organization's documents demand a partner's tax id.
+    """Whether an invoice depends on a partner's tax id.
 
-    The profile field is tri-state: ``None`` is "no opinion", while True or
-    False is an explicit entry and wins over the country. With no opinion
-    the country answers — and a country with no row (or no country at all)
-    requires nothing, so an installation that never set one behaves as it
-    did before the country was read.
+    The strict reading of the same country default: the profile field is
+    tri-state, ``None`` is "no opinion", and True or False is an explicit entry
+    that wins over the country. With no opinion the country answers — and a
+    country with no row (or no country at all) requires nothing. Warehouse
+    documents warn on the country default instead (see
+    ``resolve_partner_tax_id_policy``).
     """
     if profile.require_partner_tax_id is not None:
         return profile.require_partner_tax_id

@@ -41,6 +41,8 @@ const state = vi.hoisted(() => ({
   assign: vi.fn(),
   undo: vi.fn(),
   search: vi.fn(),
+  // What the server reads off a code: nothing, unless a test says so.
+  readGs1: vi.fn(async (_code: string): Promise<unknown> => null),
   importResult: {} as Record<string, unknown>,
   // What the page asked the locations endpoint for.
   locationRequests: [] as URLSearchParams[],
@@ -255,7 +257,10 @@ vi.mock("@/hooks/useScanCamera", () => ({
 }));
 
 vi.mock("@/modules/warehouse/api/documents_products", () => ({
-  documentsProductsApi: { productSearch: state.search },
+  documentsProductsApi: {
+    productSearch: state.search,
+    readGs1: state.readGs1,
+  },
 }));
 
 vi.mock("@/components/ui/SearchableCombobox", () => ({
@@ -524,6 +529,9 @@ function holdAPhone() {
     dispatchEvent: vi.fn(),
   }));
 }
+
+// The year after this one, so that the date read is never a past one.
+const expiryYear = new Date().getFullYear() + 1;
 
 describe("ReceiveGoodsPage", () => {
   it("offers only places that may hold stock, never another module's", async () => {
@@ -1481,6 +1489,310 @@ describe("ReceiveGoodsPage", () => {
     ).toBeInTheDocument();
     // The unit picked in the offer is the unit the line counts in.
     expect(screen.getAllByText(/1 pcs\./).length).toBeGreaterThan(0);
+  });
+
+  const supplierCode = "]C101095060001343521727123110LOT-7";
+  const goods = {
+    product_code: "9506000134352",
+    batch_number: "LOT-7",
+    expiry_date: `${expiryYear}-12-31`,
+  };
+
+  it("fills the row's lot and date from a supplier's code", async () => {
+    const rice = {
+      product_template_id: "tpl-rice",
+      name: "Jasmine Rice",
+      sku: null,
+      barcode: goods.product_code,
+    };
+    state.search.mockImplementation(async (query: string) =>
+      query === goods.product_code ? [rice] : [],
+    );
+    state.readGs1.mockResolvedValueOnce(goods);
+    const user = userEvent.setup();
+    renderPage();
+    const scan = screen.getByRole("combobox", {
+      name: "Scan or search a product",
+    });
+    await user.click(scan);
+    await user.paste("]C101095060001343521727123110LOT-7");
+    // The separator, as a keyboard-wedge scanner types it, then more.
+    fireEvent.keyDown(scan, { key: "]", code: "BracketRight", ctrlKey: true });
+    await user.type(scan, "21A{Enter}");
+
+    expect(await screen.findByLabelText("Lot")).toHaveValue("LOT-7");
+    expect(screen.getByLabelText("Expiry")).toHaveTextContent(
+      String(expiryYear),
+    );
+    expect(state.readGs1).toHaveBeenCalledWith(`${supplierCode}\x1d21A`);
+  });
+
+  it("offers an unknown supplier code's GTIN, and keeps its lot", async () => {
+    state.search.mockResolvedValue([]);
+    state.readGs1.mockResolvedValueOnce(goods);
+    vi.mocked(createProductTemplate).mockResolvedValue({
+      product_template_id: "tpl-new",
+      name: goods.product_code,
+      sku: null,
+      barcode: goods.product_code,
+    });
+    const user = userEvent.setup();
+    renderPage();
+    const scan = screen.getByRole("combobox", {
+      name: "Scan or search a product",
+    });
+    await user.click(scan);
+    await user.paste(supplierCode);
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(scan).toHaveValue(goods.product_code));
+    await screen.findByText(/No product matches/);
+    await user.selectOptions(
+      screen.getByLabelText("Unit of measure"),
+      "uom-pcs",
+    );
+    await user.click(screen.getByTestId("receive-scan-create"));
+
+    expect(createProductTemplate).toHaveBeenCalledWith(
+      goods.product_code,
+      "uom-pcs",
+      { barcode: goods.product_code },
+    );
+    expect(await screen.findByLabelText("Lot")).toHaveValue("LOT-7");
+  });
+
+  const carton = "19506000134359";
+
+  /** The delivery's product, found by its name only: no code is on it. */
+  function serveRiceByName() {
+    state.search.mockImplementation(async (query: string) =>
+      query === "Rice"
+        ? [
+            {
+              product_template_id: "tpl-rice",
+              name: "Jasmine Rice",
+              sku: null,
+              barcode: null,
+            },
+          ]
+        : [],
+    );
+  }
+
+  it.each([
+    [
+      "a supplier's code",
+      `(01)${carton}(10)LOT-7`,
+      {
+        product_code: carton,
+        batch_number: "LOT-7",
+        expiry_date: `${expiryYear}-12-31`,
+        carton: true,
+      },
+    ],
+    ["a bare carton GTIN", carton, null],
+  ])(
+    "never offers %s as a barcode: the person picks the product",
+    async (_, code, read) => {
+      serveRiceByName();
+      if (read) state.readGs1.mockResolvedValueOnce(read);
+      const user = userEvent.setup();
+      renderPage();
+      const scan = screen.getByRole("combobox", {
+        name: "Scan or search a product",
+      });
+      await user.click(scan);
+      await user.paste(code);
+      await user.keyboard("{Enter}");
+
+      expect(
+        await screen.findByText(new RegExp(`${carton} is a carton code`)),
+      ).toBeInTheDocument();
+      expect(scan).toHaveValue("");
+      expect(screen.queryByTestId("receive-scan-create")).toBeNull();
+
+      await user.type(scan, "Rice");
+      await user.click(
+        await screen.findByRole("option", { name: "Jasmine Rice" }),
+      );
+
+      // How many the pack holds is for the person to type.
+      expect(
+        screen.getByLabelText("How many arrived: Jasmine Rice"),
+      ).toHaveValue("");
+      expect(screen.queryByText(/is a carton code/)).toBeNull();
+      if (read) {
+        expect(screen.getByLabelText("Lot")).toHaveValue("LOT-7");
+        expect(screen.getByLabelText("Expiry")).toHaveTextContent(
+          String(expiryYear),
+        );
+      }
+    },
+  );
+
+  it("clears the order's count when a carton's lot lands on its line", async () => {
+    serveRiceByName();
+    state.readGs1.mockResolvedValueOnce({
+      product_code: carton,
+      batch_number: "CT-7",
+      expiry_date: `${expiryYear}-12-31`,
+      carton: true,
+    });
+    const user = userEvent.setup();
+    renderAt("/warehouse/receive?order=po-1");
+    await screen.findByText("Jasmine Rice");
+    const arrived = screen.getByLabelText("How many arrived: Jasmine Rice");
+    expect(arrived).toHaveValue("40");
+    const scan = screen.getByRole("combobox", {
+      name: "Scan or search a product",
+    });
+
+    await user.click(scan);
+    await user.paste(`(01)${carton}(10)CT-7`);
+    await user.keyboard("{Enter}");
+    expect(await screen.findByText(/is a carton code/)).toBeInTheDocument();
+    await user.type(scan, "Rice");
+    await user.click(
+      await screen.findByRole("option", { name: "Jasmine Rice" }),
+    );
+
+    expect(arrived).toHaveValue("");
+    expect(screen.getByLabelText("Lot")).toHaveValue("CT-7");
+    expect(screen.getByLabelText("Expiry")).toHaveTextContent(
+      String(expiryYear),
+    );
+  });
+
+  it("keeps the count typed for a carton lot when its code is scanned again", async () => {
+    serveRiceByName();
+    const read = {
+      product_code: carton,
+      batch_number: "CT-7",
+      expiry_date: `${expiryYear}-12-31`,
+      carton: true,
+    };
+    state.readGs1.mockResolvedValueOnce(read).mockResolvedValueOnce(read);
+    const user = userEvent.setup();
+    renderAt("/warehouse/receive?order=po-1");
+    await screen.findByText("Jasmine Rice");
+    const scan = screen.getByRole("combobox", {
+      name: "Scan or search a product",
+    });
+    const scanCarton = async () => {
+      await user.click(scan);
+      await user.paste(`(01)${carton}(10)CT-7`);
+      await user.keyboard("{Enter}");
+      expect(await screen.findByText(/is a carton code/)).toBeInTheDocument();
+      await user.type(scan, "Rice");
+      await user.click(
+        await screen.findByRole("option", { name: "Jasmine Rice" }),
+      );
+    };
+
+    await scanCarton();
+    const arrived = screen.getByLabelText("How many arrived: Jasmine Rice");
+    expect(arrived).toHaveValue("");
+    await user.type(arrived, "5");
+
+    await scanCarton();
+
+    expect(screen.getByLabelText("How many arrived: Jasmine Rice")).toHaveValue(
+      "5",
+    );
+  });
+
+  it.each([
+    ["an order line", "/warehouse/receive?order=po-1"],
+    ["a fresh row", null],
+  ])(
+    "keeps the count typed for a bare carton on %s when its code is scanned again",
+    async (_, url) => {
+      serveRiceByName();
+      const user = userEvent.setup();
+      if (url) {
+        renderAt(url);
+        await screen.findByText("Jasmine Rice");
+      } else {
+        renderPage();
+      }
+      const scan = screen.getByRole("combobox", {
+        name: "Scan or search a product",
+      });
+      const scanCarton = async () => {
+        await user.click(scan);
+        await user.paste(carton);
+        await user.keyboard("{Enter}");
+        expect(
+          await screen.findByText(new RegExp(`${carton} is a carton code`)),
+        ).toBeInTheDocument();
+        await user.type(scan, "Rice");
+        await user.click(
+          await screen.findByRole("option", { name: "Jasmine Rice" }),
+        );
+      };
+
+      await scanCarton();
+      const arrived = screen.getByLabelText("How many arrived: Jasmine Rice");
+      expect(arrived).toHaveValue("");
+      await user.type(arrived, "5");
+
+      await scanCarton();
+
+      expect(
+        screen.getByLabelText("How many arrived: Jasmine Rice"),
+      ).toHaveValue("5");
+    },
+  );
+
+  it("offers no product under a carton GTIN that is only typed", async () => {
+    state.search.mockResolvedValue([]);
+    const user = userEvent.setup();
+    renderPage();
+    await user.type(
+      screen.getByRole("combobox", { name: "Scan or search a product" }),
+      carton,
+    );
+
+    expect(await screen.findByText(/is a carton code/)).toBeInTheDocument();
+    expect(screen.queryByTestId("receive-scan-create")).toBeNull();
+  });
+
+  it("leaves a lot the code does not show the end of to be typed", async () => {
+    state.search.mockImplementation(async (query: string) =>
+      query === goods.product_code
+        ? [
+            {
+              product_template_id: "tpl-rice",
+              name: "Jasmine Rice",
+              sku: null,
+              barcode: goods.product_code,
+            },
+          ]
+        : [],
+    );
+    state.readGs1.mockResolvedValueOnce({
+      product_code: goods.product_code,
+      batch_number: null,
+      expiry_date: null,
+      lot_unclear: true,
+    });
+    const user = userEvent.setup();
+    renderPage();
+    const scan = screen.getByRole("combobox", {
+      name: "Scan or search a product",
+    });
+    await user.click(scan);
+    await user.paste("010950600013435210ABC12317261231");
+    await user.keyboard("{Enter}");
+
+    const lot = await screen.findByLabelText("Lot");
+    expect(lot).toHaveValue("");
+    expect(
+      screen.getByText(/does not show where the lot number ends/),
+    ).toBeInTheDocument();
+    await user.type(lot, "ABC123");
+    expect(
+      screen.queryByText(/does not show where the lot number ends/),
+    ).toBeNull();
   });
 
   it("offers the creation clear of the lines card above a single row", async () => {
@@ -2919,6 +3231,49 @@ describe("ReceiveGoodsPage", () => {
         }),
       );
       expect(state.confirm).toHaveBeenCalledWith("doc-9");
+    });
+
+    it("lists a camera's supplier code with its lot and date", async () => {
+      const user = userEvent.setup();
+      ordersHook.mockImplementation(() => ({
+        orders: [],
+        isLoading: false,
+        error: null,
+        refetch: vi.fn(),
+      }));
+      state.search.mockImplementation(async (query: string) =>
+        query === "9506000134352"
+          ? [
+              {
+                product_template_id: "tpl-rice",
+                name: "Jasmine Rice",
+                sku: null,
+                barcode: query,
+              },
+            ]
+          : [],
+      );
+      state.readGs1.mockResolvedValueOnce({
+        product_code: "9506000134352",
+        batch_number: "LOT-7",
+        expiry_date: `${expiryYear}-12-31`,
+      });
+      renderAt("/warehouse/receive");
+
+      await user.click(screen.getByRole("button", { name: "Scan" }));
+      await waitFor(() => expect(camera.onCode).not.toBeNull());
+      await act(async () => {
+        camera.onCode?.("]d201095060001343521727123110LOT-7");
+      });
+
+      const lot = await screen.findByLabelText("Lot");
+      expect(lot).toHaveValue("LOT-7");
+      expect(screen.getByLabelText("Expiry")).toHaveTextContent(
+        String(expiryYear),
+      );
+      // Cleared to be typed again, the field stays.
+      await user.clear(lot);
+      expect(screen.getByLabelText("Lot")).toHaveValue("");
     });
 
     it("names a camera code the catalogue does not know", async () => {

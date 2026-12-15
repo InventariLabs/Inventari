@@ -611,6 +611,75 @@ namespace there.
 
 ---
 
+## A page without an account
+
+A link somebody opens with no account: a confirmation, a shared record. The
+reference is the example widgets module:
+`frontend/src/modules/example_widgets/pages/PublicWidgetPage.tsx` and
+`backend/app/modules/example_widgets/router_public.py`.
+
+Declare the page in `modules/<name>/public.ts`:
+
+```typescript
+import type { PublicPageDeclaration } from "@/module-public-sdk";
+
+const page: PublicPageDeclaration = {
+  path: "/public/warranty-tracker/:token",
+  titleKey: "warranty_tracker:public.pageTitle", // the tab's title
+  page: () => import("./pages/PublicWarrantyPage"),
+};
+
+export default page;
+```
+
+- **The path starts with `/public/`**; any other pattern is passed over. Begin
+  it with your module's hyphenated name. Only an address matching a declared
+  pattern is served without sign-in.
+- **The page imports from `@/module-public-sdk`**, never from `@/module-sdk`:
+  that one carries the application, and `check:public-bundle` fails a
+  declaration that reaches the module registry. A visitor gets no `module.ts`,
+  no signed-in client and no permission hooks.
+- **The page draws itself whole**: there is no shell around it, so it has its
+  own `<h1>` (`<CardTitle as="h1">`).
+- **It reads with `publicApi`** and keys the query with
+  `queryKeys.publicPage.read("warranty_tracker", token)`.
+- **Its words** come from your module's catalogs, in the language of `?lang=`
+  or the browser.
+
+### The endpoints it calls
+
+```python
+router_public = APIRouter(tags=['Warranties (Public)'])
+
+
+@router_public.get('/{token}', response_model=PublicWarrantySchema)
+@limiter.limit('30/minute')
+async def get_public_warranty(
+    token: str,
+    request: Request,
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+) -> PublicWarrantySchema: ...
+
+
+module = define_module(router=router, public_router=router_public)
+```
+
+A class-based module returns the router from `register_public_routes()`. Core
+mounts it under `/public/<module>/` (hyphenated) and runs it as your module.
+There is no session in front of it, so the endpoint answers for itself:
+
+- **The organization comes from the token**, never from anything else the
+  caller sends. A stored random token can expire and be replaced;
+  `core_api.secrets.encrypt_for_module` seals a pointer to one record without
+  a column, as the example does.
+- **Answer "not found"** for an unknown token and where
+  `core_api.organizations.is_module_enabled_async` says the module is off.
+- **Answer with a schema of its own** that holds only what a stranger may read,
+  and rate-limit the route with `limiter`.
+- **Start the link** with `core_api.settings.public_address()`.
+
+---
+
 ## Retiring one of your module's addresses
 
 `lib/legacyRedirects.tsx` is a table of addresses Core itself once answered (the

@@ -93,6 +93,13 @@ async def get_storages(
         False,
         description='Hide locations whose context_tag belongs to a vertical module',
     ),
+    module_owned_only: bool = Query(
+        False,
+        description=(
+            'Only locations whose context_tag belongs to a vertical module: '
+            'what exclude_module_contexts leaves out'
+        ),
+    ),
     module_scope: str | None = Query(
         None,
         description=(
@@ -175,7 +182,7 @@ async def get_storages(
     locations the organization has.
     """
     assert current_user.organization_id is not None, 'Organization required'
-    claimed_tags = _resolve_claimed_tags(exclude_module_contexts)
+    claimed_tags = _resolve_claimed_tags(exclude_module_contexts or module_owned_only)
     held_back = (
         set(await core_api.locations.held_back_async(db, current_user.organization_id))
         if exclude_held_back
@@ -187,6 +194,7 @@ async def get_storages(
         None if usage == 'all' else usage,
         context_tag=context_tag,
         claimed_tags=claimed_tags,
+        module_owned_only=module_owned_only,
         module_scope=module_scope,
         include_universal=include_universal,
         include_archived=include_archived,

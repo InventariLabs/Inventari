@@ -45,8 +45,9 @@ class CountryRateOffer(BaseModel):
 class CountryRatesOut(BaseModel):
     country: str | None
     rates: list[CountryRateOffer]
-    #: Whether the country's law has a document name its partner's tax id —
-    #: what a profile with no entry of its own inherits.
+    #: Whether the country's default expects a partner's tax id — what a
+    #: profile with no entry of its own inherits. A warehouse document warns
+    #: on that default; an explicit profile entry can still refuse.
     require_partner_tax_id: bool
 
 

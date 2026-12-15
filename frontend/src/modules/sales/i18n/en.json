@@ -77,13 +77,23 @@
     "filters": {
       "all": "All",
       "late": "Late",
-      "waiting": "Waiting for goods"
+      "waiting": "Waiting for goods",
+      "confirm": "To confirm"
     },
     "owedTitle": "To pay now",
     "owedHint": "Shipped value less payments, by customer.",
     "dueOn": "due {{date}}",
     "recordPayment": "Record payment",
-    "promised": "delivery {{date}}"
+    "promised": "delivery {{date}}",
+    "standing": "Standing orders that need you",
+    "toConfirm": "To confirm",
+    "toConfirmNote": "from customers, through the link",
+    "confirmHint": "A customer's order reserves nothing and has no WZ yet, so nobody picking sees it. Only confirming reserves.",
+    "wants": "wants it on {{date}}",
+    "lessThanAsked": "Less {{product}} free than asked",
+    "checkAndConfirm": "Check and confirm",
+    "confirmFrom_one": "Confirm the order from {{who}} — {{count}} line",
+    "confirmFrom_other": "Confirm the order from {{who}} — {{count}} lines"
   },
   "todo": {
     "late": "{{who}}: delivery date has passed",
@@ -124,7 +134,8 @@
     "origin": {
       "imported": "Imported",
       "message": "From a message",
-      "link": "From the customer's link"
+      "link": "From the customer's link",
+      "standing": "Standing order"
     }
   },
   "new": {
@@ -240,14 +251,19 @@
     "details": "Details",
     "currency": "Currency",
     "termsDays_one": "{{count}} day",
-    "termsDays_other": "{{count}} days"
+    "termsDays_other": "{{count}} days",
+    "return": "Record a return",
+    "returned": "returned {{returned}}",
+    "shortDated": "{{quantity}} in stock expire too soon for this customer"
   },
   "documents": {
     "reserved": "Reserved",
     "waiting_approval": "Reserved, waiting for approval",
     "sent_back": "Sent back from approval",
     "shipped": "Shipped",
-    "cancelled": "Cancelled"
+    "cancelled": "Cancelled",
+    "return_expected": "Return expected",
+    "returned": "Returned"
   },
   "invoice": {
     "title": "Invoice",
@@ -331,7 +347,13 @@
     "noOrders": "No orders for this partner yet.",
     "terms": "Terms",
     "noTerms": "No standing terms yet.",
-    "noList": "No price list"
+    "noList": "No price list",
+    "shelfLife": "Minimum shelf life left, %",
+    "shelfLifeHint": "Share of a product’s shelf life still ahead when the goods leave. Leave empty to ship any.",
+    "shelfLifeRange": "A whole number from 1 to 100",
+    "shelfLifeShown": "Takes goods with at least {{percent}}% of shelf life left",
+    "standingAsOffer": "Write standing orders as offers",
+    "guardName": "The terms form"
   },
   "import": {
     "title": "Import orders",
@@ -390,6 +412,14 @@
       "consignment": {
         "title": "Settle with a partner who sells on commission",
         "body": "On the partner's Sales tab, type what remains of the goods they hold and press “Settle what sold”. It writes the order and its WZ at the partner's prices."
+      },
+      "returns": {
+        "title": "Take goods back",
+        "body": "“Record a return” on a shipped order writes a return document. Once the goods are received, the order shows less shipped and the margin report lowers the month they came back in."
+      },
+      "standing": {
+        "title": "Set up standing orders",
+        "body": "On the partner’s Sales tab, say what they take and how often. Each order is written on its day, confirmed or as an offer, whichever the customer’s terms say. Production planning shows what is coming."
       }
     },
     "rulesTitle": "Good to know",
@@ -403,7 +433,8 @@
       "promise": "A short line can take a promise from a dated production run or an open purchase order. The WZ is made by itself when the goods come in, and a source that moves or falls short shows on the order and on Start.",
       "urgent": "Urgent, then the delivery date, then the order date decide who gets arriving goods; what a WZ already holds is never taken.",
       "message": "An order from an e-mail, a text or a photographed list: with an AI connection chosen for it in the AI settings, “From a message” drafts the lines. A line that fits no single product says so, and nothing is saved until you save the order.",
-      "cost": "A shipment whose cost is unknown, or in another currency, counts in sales but not in the margin. Services and fees never raise the margin."
+      "cost": "A shipment whose cost is unknown, or in another currency, counts in sales but not in the margin. Services and fees never raise the margin.",
+      "shelfLife": "A customer can require a minimum shelf life left. Their WZ then takes only records that meet it, and a line that cannot be met says how much is too short-dated. The product needs a shelf life on its card."
     },
     "csvTitle": "The sheet for importing orders",
     "csvIntro": "A plain CSV or spreadsheet with a header row; you say which column is which. One row is one line of an order.",
@@ -479,7 +510,9 @@
     "sourceLabel": "Where it comes from",
     "newRun": "Plan a new run",
     "none": "Nothing is on its way and no run can be planned; the line stays a backorder.",
-    "save": "Promise"
+    "save": "Promise",
+    "order": "Order {{quantity}} from a supplier",
+    "orderNamed": "Order from a supplier: {{name}}"
   },
   "message": {
     "button": "From a message",
@@ -542,5 +575,131 @@
     "explain": "The goods at the partner are yours and count as stock. Settling writes an order and ships what sold from their location with a WZ; the rest stays.",
     "settle": "Settle what sold",
     "settled": "What sold is settled"
+  },
+  "return": {
+    "title": "Return from the customer",
+    "hint": "The return waits to be received. The shipped quantity goes down once the goods are back.",
+    "quantityOf": "Quantity coming back: {{name}}",
+    "shipped": "shipped {{shipped}}",
+    "over": "More than was shipped",
+    "reasonLabel": "Reason for the return",
+    "chooseReason": "Choose a reason",
+    "reason": {
+      "DAMAGED": "Damaged",
+      "WRONG_ITEM": "Wrong product",
+      "QUALITY": "Quality",
+      "NOT_NEEDED": "No longer needed",
+      "OTHER": "Other"
+    },
+    "notes": "Note",
+    "save": "Record the return"
+  },
+  "standing": {
+    "title": "Standing orders",
+    "add": "New standing order",
+    "editTitle": "Standing order",
+    "none": "No standing orders for this partner.",
+    "hint": "Each due day writes an order at that day’s prices.",
+    "every": "Every",
+    "unit": "Unit",
+    "units": {
+      "days": "days",
+      "weeks": "weeks"
+    },
+    "nextDate": "Next order on",
+    "endDate": "Ends on (optional)",
+    "next": "next {{date}}",
+    "until": "until {{date}}",
+    "ended": "Ended",
+    "editNamed": "Edit standing order: {{goods}}",
+    "removeNamed": "Remove standing order: {{goods}}",
+    "removeTitle": "Remove this standing order?",
+    "removeHint": "Orders already written stay.",
+    "everyDays_one": "every day",
+    "everyDays_other": "every {{count}} days",
+    "everyWeeks_one": "every week",
+    "everyWeeks_other": "every {{count}} weeks"
+  },
+  "incoming": {
+    "sent": "{{who}} · sent {{when}}",
+    "refuse": "Refuse",
+    "confirm": "Confirm and reserve",
+    "viaLink": "From the customer, through the link",
+    "nextTitle": "Next step",
+    "next": "The customer is waiting for a confirmation and nothing is reserved yet. Check the quantities and the day. Confirming reserves the goods with a WZ and e-mails the customer; what you change, they see beside what they asked for.",
+    "progress": {
+      "title": "Progress",
+      "received": "From the customer",
+      "confirmed": "Confirmed",
+      "shipped": "Shipped",
+      "closed": "Closed"
+    },
+    "details": "Order details",
+    "customer": "Customer",
+    "wanted": "The customer wants it on",
+    "noDay": "No day given",
+    "promised": "Delivery date",
+    "differs": "not what the customer asked",
+    "priceList": "Price list",
+    "payment": "Payment",
+    "afterShipment": "Bank transfer, {{days}} from shipment",
+    "note": "Customer's note",
+    "rate": "Rate ({{currency}})",
+    "addDelivery": "Add delivery",
+    "asked": "Customer asked",
+    "confirming": "You confirm",
+    "confirmingOf": "You confirm: {{name}}",
+    "availability": "Availability",
+    "vat": "VAT",
+    "takenOff": "removed",
+    "added": "added by you",
+    "customerSent": "The customer sent",
+    "removeTitle": "Remove {{name}}?",
+    "removeHint": "The customer will see that they do not get this line.",
+    "priceFrom": "price from {{quantity}} pcs",
+    "none": "None available",
+    "nothingPlanned": "None available and nothing planned",
+    "rest": "What about the rest?",
+    "separately": "Backorder, delivered separately",
+    "removeLine": "Remove line",
+    "deliveryName": "Delivery",
+    "deliveryPrice": "Net price of the delivery",
+    "deliveryTax": "VAT rate %",
+    "deliveryTaxHint": "Leave empty to use the usual rate.",
+    "lines_one": "{{count}} line",
+    "lines_other": "{{count}} lines"
+  },
+  "history": {
+    "title": "History",
+    "receiptMailed": "The customer was e-mailed ({{email}}) that the order waits for confirmation",
+    "notified": "Notified: {{names}}",
+    "mailTo": "mail to {{email}}",
+    "forDay": "for {{date}}",
+    "confirmed": "Order confirmed",
+    "withdrawn": "Withdrawn by the customer",
+    "refused": "Refused by {{name}}: {{reason}}",
+    "cancelled": "Cancelled by {{name}}"
+  },
+  "refuse": {
+    "title": "Refuse order {{number}}",
+    "viaLink": "through the link",
+    "sameAs": "the same as {{number}} of {{when}}",
+    "quick": "Quick reason",
+    "reasons": {
+      "twice": "It came twice",
+      "day": "We do not deliver that day",
+      "gone": "The goods will be gone for long",
+      "other": "Another reason"
+    },
+    "texts": {
+      "twiceAs": "The same as {{number}}, it came twice. We are handling that one.",
+      "twice": "The order came twice. We are handling the other one.",
+      "day": "We do not deliver on the day you chose.",
+      "gone": "These goods will not be available for a long time."
+    },
+    "reason": "Reason for the customer",
+    "hint": "The customer reads this on their page and in the e-mail. An order cannot be refused without a reason.",
+    "effect": "Refusing closes the order without a shipment and removes nothing from the stock, because nothing was reserved. The history keeps who refused.",
+    "submit": "Refuse and tell the customer"
   }
 }

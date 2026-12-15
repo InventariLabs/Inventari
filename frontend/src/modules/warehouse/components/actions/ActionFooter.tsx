@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -8,6 +9,8 @@ interface ActionFooterProps {
   count: number;
   /** Why the last press did not post, in the server's words or the check's. */
   error: string | null;
+  /** Where the refusal can be put right, when it can: a link beside it. */
+  errorFix?: { to: string; label: string } | null;
   pending: boolean;
   /** The one verb of the screen: "Issue", "Move". */
   label: string;
@@ -22,6 +25,7 @@ interface ActionFooterProps {
 export function ActionFooter({
   count,
   error,
+  errorFix,
   pending,
   label,
   onPost,
@@ -67,6 +71,14 @@ export function ActionFooter({
         {error && (
           <p role="alert" className="text-sm text-on-danger">
             {error}
+            {errorFix && (
+              <>
+                {" "}
+                <Link to={errorFix.to} className="font-medium underline">
+                  {errorFix.label}
+                </Link>
+              </>
+            )}
           </p>
         )}
       </div>

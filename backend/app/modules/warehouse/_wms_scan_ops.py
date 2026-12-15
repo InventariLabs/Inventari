@@ -59,6 +59,8 @@ def scan_response(
     known_expiry_date: date | None = None,
     shelf: str | None = None,
     shelf_id: UUID | None = None,
+    code: str | None = None,
+    lot_unclear: bool = False,
     session_complete: bool = False,
     message: str = '',
 ) -> ScanAnswer:
@@ -81,6 +83,8 @@ def scan_response(
         'known_expiry_date': known_expiry_date,
         'shelf': shelf,
         'shelf_id': str(shelf_id) if shelf_id else None,
+        'code': code,
+        'lot_unclear': lot_unclear,
         'session_complete': session_complete,
         'message': message,
     }

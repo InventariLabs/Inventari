@@ -59,7 +59,8 @@ from .document_backorder_service import maybe_create_backorder
 from .document_numbering_service import generate_number, is_temporary_number
 from .document_profile_service import (
     get_or_create_profile,
-    resolve_partner_tax_id_required,
+    partner_tax_id_warns_async,
+    resolve_partner_tax_id_policy,
 )
 from .document_stock_executor import execute_stock_operations
 from .document_type_config_service import get_type_config
@@ -387,6 +388,9 @@ async def confirm_document(
     doc = await _get_doc_for_update(db, org_id, doc_id)
     await _check_document_period_open(db, org_id, doc)
     if doc.status == DocumentStatus.CONFIRMED.value:
+        doc.partner_tax_id_warning = await partner_tax_id_warns_async(  # type: ignore[attr-defined]
+            db, org_id, doc.partner_id
+        )
         return doc
     if doc.status != DocumentStatus.DRAFT.value:
         raise ServiceRejectionError(
@@ -394,9 +398,9 @@ async def confirm_document(
         )
 
     profile = await get_or_create_profile(db, org_id)
-    if doc.partner_id is not None and await resolve_partner_tax_id_required(
-        db, org_id, profile
-    ):
+    policy = await resolve_partner_tax_id_policy(db, org_id, profile)
+    doc.partner_tax_id_warning = False  # type: ignore[attr-defined]
+    if doc.partner_id is not None and policy != 'none':
         partner_dto = await core_api.partners.get_async(db, org_id, doc.partner_id)
         # A private person has no tax id to give; the requirement is the
         # law asking it of businesses.
@@ -405,14 +409,16 @@ async def confirm_document(
             and not partner_dto.tax_id
             and not partner_dto.is_consumer
         ):
-            sentence_key = partner_role_sentence_key(
-                'document_partner_tax_id_required', partner_dto.type
-            )
-            raise ServiceRejectionError(
-                'document_partner_tax_id_required',
-                sentence_key=sentence_key,
-                name=partner_dto.name,
-            )
+            if policy == 'required':
+                sentence_key = partner_role_sentence_key(
+                    'document_partner_tax_id_required', partner_dto.type
+                )
+                raise ServiceRejectionError(
+                    'document_partner_tax_id_required',
+                    sentence_key=sentence_key,
+                    name=partner_dto.name,
+                )
+            doc.partner_tax_id_warning = True  # type: ignore[attr-defined]
 
     _require_positive_quantities(doc)
     _require_stock_rows_on_lines(doc)
@@ -695,6 +701,9 @@ async def complete_document(
     # Both hands with the row: the answer names them, and one-step posting
     # reaches here on the copy that was read before either stamp was set.
     await db.refresh(doc, attribute_names=['lines', 'completer', 'confirmer'])
+    doc.partner_tax_id_warning = await partner_tax_id_warns_async(  # type: ignore[attr-defined]
+        db, org_id, doc.partner_id
+    )
 
     if backorder is not None:
         # expose the generated backorder on the complete response.
@@ -941,6 +950,9 @@ async def confirm_after_approval(
             DocumentComplete(complete_as_planned=True),
         )
     await db.refresh(doc, attribute_names=['lines'])
+    doc.partner_tax_id_warning = await partner_tax_id_warns_async(  # type: ignore[attr-defined]
+        db, org_id, doc.partner_id
+    )
     return doc
 
 
@@ -1054,6 +1066,9 @@ async def post_document_now(
 
     await db.flush()
     await db.refresh(doc, attribute_names=['lines'])
+    doc.partner_tax_id_warning = await partner_tax_id_warns_async(  # type: ignore[attr-defined]
+        db, org_id, doc.partner_id
+    )
     return doc
 
 
@@ -1085,6 +1100,9 @@ async def post_new_document(
     if post_key:
         made = await document_of_press(db, org_id, post_key)
         if made is not None:
+            made.partner_tax_id_warning = await partner_tax_id_warns_async(  # type: ignore[attr-defined]
+                db, org_id, made.partner_id
+            )
             return made
 
     # A caller that sends no date has no field for one: the document is dated

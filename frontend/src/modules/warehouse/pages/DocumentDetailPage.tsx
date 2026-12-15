@@ -38,6 +38,7 @@ import {
   formatQuantityLocale,
 } from "@/utils/formatters";
 import { DocumentStatusBadge } from "@/modules/warehouse/components/DocumentStatusBadge";
+import { DocumentPartnerTaxIdWarning } from "@/modules/warehouse/components/PartnerTaxIdWarning";
 import { managerOnlyNoteKey } from "@/modules/warehouse/components/DocumentActionButtons";
 import {
   executionPanelVisible,
@@ -565,7 +566,12 @@ function ManagerOnlyNote({ doc }: { doc: WarehouseDocument }) {
   const { t } = useTranslation("warehouse");
   const canWrite = useCanWrite("warehouse");
   const canManage = useCanManage("warehouse");
-  const canDeleteDraft = useCanDeleteDraft(doc.created_by);
+  const canDeleteDraft = useCanDeleteDraft({
+    createdBy: doc.created_by,
+    backorderId: doc.backorder_id,
+    createdByModule: doc.created_by_module,
+    stockAlreadyApplied: doc.stock_already_applied,
+  });
   const key = managerOnlyNoteKey(doc.type, doc.status, canDeleteDraft);
   if (!canWrite || canManage || !key) return null;
   return <p className="text-sm text-on-muted">{t(key)}</p>;
@@ -846,6 +852,7 @@ export default function DocumentDetailPage() {
         unknown={approvalUnknown}
         query={requirementQuery}
       />
+      <DocumentPartnerTaxIdWarning document={doc} partners={pp.partners} />
 
       {/* The session is open over the document: say so where the reader
           lands, with the two ways out — the same two the scanning sheet

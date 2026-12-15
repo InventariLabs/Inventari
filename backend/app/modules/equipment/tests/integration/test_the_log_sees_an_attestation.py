@@ -184,7 +184,7 @@ class TestTheLogSeesAHoldersAnswer:
     ) -> None:
         token = _holders_token(client, eq_auth_headers, eq_item.id, db_session)
 
-        answered = client.post(f'/public/attestation/{token}/confirm')
+        answered = client.post(f'/public/equipment/attestation/{token}/confirm')
         assert answered.status_code == 200, answered.text
 
         db_session.expire_all()
@@ -211,7 +211,7 @@ class TestTheLogSeesAHoldersAnswer:
 
         # The same link opened again answers nothing new.
         before = len(_entries(db_session, eq_org.id))
-        client.post(f'/public/attestation/{token}/confirm')
+        client.post(f'/public/equipment/attestation/{token}/confirm')
         db_session.expire_all()
         assert len(_entries(db_session, eq_org.id)) == before
 
@@ -226,7 +226,7 @@ class TestTheLogSeesAHoldersAnswer:
         token = _holders_token(client, eq_auth_headers, eq_item.id, db_session)
 
         answered = client.post(
-            f'/public/attestation/{token}/dispute',
+            f'/public/equipment/attestation/{token}/dispute',
             json={'dispute_type': 'MISSING', 'reason': 'Left in the van'},
         )
         assert answered.status_code == 200, answered.text

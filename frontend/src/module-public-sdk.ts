@@ -1,0 +1,39 @@
+/**
+ * The frontend SDK for a page without an account — the door beside
+ * `@/module-sdk` that such a page reaches Core through.
+ *
+ * `@/module-sdk` re-exports the module registry, which the public tree must
+ * never load (`check:public-bundle`). So a login-free page imports from here,
+ * and this file holds only what a visitor with no account may be handed: no
+ * registry, no signed-in client, no hook that asks what a user may do. A name
+ * added here ships to strangers; removing or renaming one is a breaking change.
+ *
+ * The page itself is declared in `modules/<name>/public.ts`
+ * (`PublicPageDeclaration`); docs/FRONTEND_MODULE_GUIDE.md, "A page without an
+ * account".
+ */
+export type { PublicPageDeclaration } from "@/lib/publicPages";
+// The generated wire types, for what a public endpoint answers with.
+export type { components } from "@/types/api-generated";
+
+// The HTTP client of a page without an account, the hook every write goes
+// through, and the sentence and status of a failed request.
+export { publicApi } from "@/lib/api/publicClient";
+export { useAppMutation } from "@/lib/api/mutationFactory";
+export { apiErrorStatus, extractApiError } from "@/lib/errors";
+// The query key registry: `queryKeys.publicPage` is a module's own entry.
+export { queryKeys } from "@/hooks/queries/keys";
+
+// The design system.
+export { Button } from "@/components/ui/Button";
+export { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+export { Input } from "@/components/ui/Input";
+export { default as LoadingSpinner } from "@/components/LoadingSpinner";
+
+// The languages, and values printed in the reader's.
+export { SUPPORTED_LANGUAGES, type Language } from "@/i18n/languages";
+export { formatDate } from "@/utils/helpers";
+export { formatQuantityLocale } from "@/utils/formatters";
+
+export { cn } from "@/lib/utils";
+export { makeTDynamic } from "@/lib/i18nHelpers";

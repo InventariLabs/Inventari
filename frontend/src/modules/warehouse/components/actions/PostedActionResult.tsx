@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/Card";
 import { extractApiError } from "@/lib/errors";
 import { useUndoDocument } from "@/modules/warehouse/hooks/useDocuments";
 import { downloadDocumentPdf } from "@/modules/warehouse/lib/downloadDocumentPdf";
+import { DocumentPartnerTaxIdWarning } from "@/modules/warehouse/components/PartnerTaxIdWarning";
 import {
   UNDOABLE_DOCUMENT_TYPES,
   holdsGoodsBack,
@@ -247,6 +248,8 @@ export function PostedActionResult({
           )}
         </div>
       </div>
+
+      <DocumentPartnerTaxIdWarning document={document} />
 
       {reversal && (
         <p

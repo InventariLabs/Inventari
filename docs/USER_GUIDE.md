@@ -2274,19 +2274,23 @@ book it; the difference leaves the
 location as one delivery to that partner, posted in one press; the rest stays.
 Inventari refuses more left than there is, or a settlement where nothing sold.
 
-An organization in Poland, France or Spain needs the partner's tax ID before a
-document naming that partner can be confirmed — the country's law or business
-practice asks it of businesses. German law asks for no recipient tax ID on a
-delivery or a receipt, so a German organization confirms without one; it can
-turn **Require partner tax ID** on in the Warehouse configuration if it wants
-the check. A private person has none: tick **Private person (consumer)** on the
-partner and their documents confirm without it. The quick form that opens from a
-document's partner field asks for the tax ID and the tick too, so a new customer
-is ready without leaving the document. If a confirmation is refused, the message
-names the partner and the three ways out: add the tax ID, mark the partner as a
-private person, or turn off **Require partner tax ID**, which stands under
-**Partner requirements** in **Warehouse → Configuration → Numbering and
-prices**.
+An organization in Poland, France or Spain expects the partner's tax ID on a
+warehouse document naming that partner — the country's law or business
+practice asks it of businesses. That country default only warns: a missing
+number is shown on the document and on the posted result with a link to the
+partner, and the document can still be confirmed. Turning on **Require partner
+tax ID** under **Partner requirements** in **Warehouse → Configuration →
+Numbering and prices** makes the requirement the profile's own; a confirmation
+is then refused, the message names the partner and the ways out, and the
+refusal links to the partner where the number is filled in. German law asks for
+no recipient tax ID on a delivery or a receipt, so a German organization
+neither warns nor refuses; it can turn the requirement on in the same place. A
+private person has none: tick **Private person (consumer)** on the partner and
+their documents confirm without a warning or refusal. The quick form that opens
+from a document's partner field asks for the tax ID and the tick too, so a new
+customer is ready without leaving the document. The three ways out of a refusal
+are: add the tax ID, mark the partner as a private person, or turn off
+**Require partner tax ID** in the Warehouse configuration.
 
 ### Approvals
 

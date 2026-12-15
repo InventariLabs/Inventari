@@ -9,6 +9,7 @@ singleton pattern.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from typing import Any, Literal
@@ -21,11 +22,13 @@ from app.core.contracts import (
     IncomingSupplyDTO,
     OpenOrderLineDTO,
     PartnerPricelistDTO,
+    ProductTemplateDTO,
     PurchaseOrderCreateInput,
     PurchaseOrderDTO,
     ReorderRuleDTO,
     ReplenishmentAlertDTO,
     ReplenishmentProposalDTO,
+    UomDTO,
     WorkItemDTO,
     WorkItemQueryDTO,
 )
@@ -54,6 +57,102 @@ from app.modules.purchase_orders.schemas import (
     PurchaseOrderTargetSummaryDTO,
 )
 from app.modules.warehouse.warehouse_api import warehouse_api
+
+
+@dataclass(frozen=True)
+class SupplierOffer:
+    """One supplier's price for a quantity, in the unit it is ordered in."""
+
+    partner_id: UUID
+    unit_price: Decimal
+    currency: str
+    uom_id: UUID | None
+    quantity: Decimal  # what to order, in the offer's unit
+    per_stock_unit: Decimal  # price per one stock unit, to compare offers
+    reached: bool = True  # the shortage reaches the offer's minimum quantity
+
+    @property
+    def total(self) -> Decimal:
+        return self.quantity * self.unit_price
+
+
+def best_offer(
+    missing: Decimal,
+    template: ProductTemplateDTO,
+    prices: list[PartnerPricelistDTO],
+    uoms: dict[UUID, UomDTO],
+    house_currency: str,
+) -> SupplierOffer | None:
+    """The cheapest supplier price, compared per stock unit, stated in its own unit.
+
+    Prices are only comparable within one currency, and no rate is held: an
+    offer in the organization's own currency comes first, and when nothing is
+    quoted in it one other currency is chosen whole (alphabetically), so a
+    4.00 in euros never beats 5.00 in zloty on the strength of the number.
+
+    A volume price the shortage does not reach is no price for it: it is
+    passed over for the cheapest offer the shortage does reach, and taken
+    only when the whole order it forces costs less than that one (or when
+    no offer is reached, then the cheapest order in total).
+
+    A supplier sells in its own unit (a 25 kg sack), and the quantity to order
+    is the missing quantity expressed in it, put up to a whole step of that
+    unit and to the supplier's minimum. An offer in a unit that has no bridge
+    to the product's stock unit cannot be compared or ordered and is passed
+    over.
+    """
+    stock_uom = uoms.get(template.uom_id) if template.uom_id else None
+    offers: list[SupplierOffer] = []
+    for entry in prices:
+        offer_uom = uoms.get(entry.uom_id) if entry.uom_id else None
+        if offer_uom is None or stock_uom is None or offer_uom.id == stock_uom.id:
+            # A price that names no unit of its own is a price per the stock
+            # unit, and the order line says which unit that is.
+            quantity, per_stock, unit_uom = (
+                missing,
+                entry.unit_price,
+                entry.uom_id or template.uom_id,
+            )
+        else:
+            converted, ok = core_api.uoms.convert_for_product(
+                missing, stock_uom, offer_uom, template, uoms
+            )
+            one, one_ok = core_api.uoms.convert_for_product(
+                Decimal('1'), offer_uom, stock_uom, template, uoms
+            )
+            if not ok or not one_ok or one <= 0:
+                continue
+            quantity, per_stock, unit_uom = (
+                converted,
+                entry.unit_price / one,
+                entry.uom_id,
+            )
+        quantity = core_api.uoms.round_up(quantity, offer_uom or stock_uom)
+        reached = entry.min_quantity is None or quantity >= entry.min_quantity
+        if entry.min_quantity is not None:
+            quantity = max(quantity, entry.min_quantity)
+        offers.append(
+            SupplierOffer(
+                entry.partner_id,
+                entry.unit_price,
+                entry.currency,
+                unit_uom,
+                quantity,
+                per_stock,
+                reached,
+            )
+        )
+    if not offers:
+        return None
+    # One currency whole: the house one if anyone quotes in it.
+    currency = min((o.currency for o in offers), key=lambda c: (c != house_currency, c))
+    pool = [o for o in offers if o.currency == currency]
+    within_reach = [o for o in pool if o.reached]
+    best = min(within_reach, key=lambda o: o.per_stock_unit) if within_reach else None
+    cheaper = [
+        o for o in pool if not o.reached and (best is None or o.total < best.total)
+    ]
+    return min(cheaper, key=lambda o: o.total) if cheaper else best
 
 
 class PurchaseOrdersAPI:
@@ -280,9 +379,11 @@ class PurchaseOrdersAPI:
         """What became of these order lines, in any state.
 
         For a module that counts on a delivery and heard its order was
-        cancelled, completed or received short
-        (``purchase_order.cancelled``, ``.completed``, ``.received_short``).
-        Lines of other organizations are absent.
+        confirmed, cancelled, completed or received short
+        (``purchase_order.confirmed``, ``.cancelled``, ``.completed``,
+        ``.received_short``). An order not confirmed yet is ``open`` here, as a
+        delivery a module raised itself is still to come. Lines of other
+        organizations are absent. A draft that is edited gets new line ids.
         """
         conditions = []
         if order_ids is not None:
@@ -913,6 +1014,8 @@ async def _supply(
         state: Literal['open', 'done', 'cancelled'] = 'cancelled'
         if order.status == 'CONFIRMED':
             state = 'open' if arrived < ordered else 'done'
+        elif order.status in {'DRAFT', 'PENDING_APPROVAL'}:
+            state = 'open'
         elif order.status == 'COMPLETED':
             state = 'done'
         supply.append(

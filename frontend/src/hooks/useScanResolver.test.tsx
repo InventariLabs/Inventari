@@ -117,7 +117,10 @@ describe("useScanResolver", () => {
     );
     await act(() => result.current.resolve("NEW-EAN-123"));
 
-    expect(accept).toHaveBeenCalledWith("NEW-EAN-123");
+    expect(accept).toHaveBeenCalledWith(
+      "NEW-EAN-123",
+      expect.objectContaining({ isAxiosError: true }),
+    );
     expect(toastErrors).toHaveLength(0);
   });
 

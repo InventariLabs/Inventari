@@ -125,6 +125,7 @@ def register_event_payloads(context: ModuleContext | None = None) -> None:
         DocumentCancelledPayload,
         DocumentCompletedPayload,
         DocumentConfirmedPayload,
+        DocumentReturnedPayload,
         DocumentShippedPayload,
     )
     from app.core.public_api import core_api
@@ -134,6 +135,7 @@ def register_event_payloads(context: ModuleContext | None = None) -> None:
         ('document.completed', DocumentCompletedPayload),
         ('document.cancelled', DocumentCancelledPayload),
         ('document.shipped', DocumentShippedPayload),
+        ('document.returned', DocumentReturnedPayload),
     ):
         core_api.events.register_payload(name, model, f'event.{name}')
 

@@ -946,7 +946,11 @@
       "failed": "The batches could not be planned."
     },
     "running": "in progress, waits until {{date}}",
-    "runningNow": "in progress"
+    "runningNow": "in progress",
+    "demand": {
+      "title": "Expected, not ordered yet",
+      "hint": "What standing orders will ask for over the next four weeks."
+    }
   },
   "overproduction": {
     "warning": "That is {{extra}} more than the {{planned}} planned. Unless you change the ingredients below, the cost per unit will come out much lower than a real batch.",

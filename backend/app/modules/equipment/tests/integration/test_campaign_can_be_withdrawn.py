@@ -162,7 +162,7 @@ class TestWithdrawingACampaign:
             headers=eq_auth_headers,
         ).raise_for_status()
 
-        confirmed = client.post(f'/public/attestation/{token}/confirm')
+        confirmed = client.post(f'/public/equipment/attestation/{token}/confirm')
         assert confirmed.status_code >= 400
 
     def test_a_cancelled_one_is_still_there_to_be_read(

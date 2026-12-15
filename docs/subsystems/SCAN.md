@@ -47,6 +47,29 @@ records that have no card (or carry a unit's own tag): the precedence
 ours?" meant asking a column that is empty in practice — a product already
 on the shelf scanned as "new product".
 
+## A supplier's GS1 code
+
+A GS1 element string (bracketed, or raw with its FNC1 separators and the
+symbology identifier a reader may send) and a GS1 Digital Link stand for the
+GTIN they carry: `ScanRegistry.extract_scan_code` hands the providers that
+GTIN, without the leading zero of a padded GTIN-13. A code whose GTIN is
+missing or fails its check digit is looked up as the text it is.
+`app.core.gs1.parse_gs1` is the one parser; it also returns the lot (10), the
+best-before (15) and the expiry (17), which warehouse receiving fills in for
+the person to confirm. A Digital Link is read from its path and query alone,
+on any domain, with no request to it.
+
+A carton's GTIN (indicator digit 1–9, `app.core.barcode.is_carton_gtin`) is no
+product's barcode. A product that already carries it is found as by any code;
+otherwise nothing offers it for a new product: the scan page says what it is,
+and the two receiving screens have the person choose the product and type the
+quantity, keeping the code's lot and date. The products database is not asked
+about one.
+
+A raw element string with no separator cannot show where a lot ends. One whose
+lot ends in what reads as a best-before or expiry element is read with no lot
+and `lot_unclear` set, and receiving asks for it.
+
 ## Enrichment skips what the organization already has
 
 A provider that answers from data *outside* the organization — the products

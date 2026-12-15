@@ -178,7 +178,6 @@
   "frontend/src/modules/shared/components/LineItemsEditor/LineItemRow.tsx": 1,
   "frontend/src/modules/spaces/components/StorageWizard.test.tsx": 1,
   "frontend/src/modules/spaces/components/storages/StorageSettingsTab.tsx": 1,
-  "frontend/src/modules/spaces/hooks/useStorageEditForm.ts": 1,
   "frontend/src/modules/spaces/utils/defaultTrackingFields.test.ts": 1,
   "frontend/src/modules/stock_takes/hooks/useShelfCounting.ts": 1,
   "frontend/src/modules/stock_takes/pages/CountLocationPage.tsx": 1,

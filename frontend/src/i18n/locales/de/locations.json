@@ -11,6 +11,8 @@
     "description": "Lagerorte, die zu einem Modul gehören, erscheinen nicht in diesen Listen, solange „Moduldaten in allgemeinen Listen“ deaktiviert ist. Aktivieren Sie die Option in den Einstellungen, um alles in einer Liste zu sehen.",
     "inlineCount_one": "{{count}} Lagerort ist ausgeblendet — aktivieren Sie „Moduldaten in allgemeinen Listen” in den Einstellungen, um ihn zu sehen.",
     "inlineCount_other": "{{count}} Lagerorte sind ausgeblendet — aktivieren Sie „Moduldaten in allgemeinen Listen” in den Einstellungen, um sie zu sehen.",
+    "inlineCountNamed_one": "{{count}} Lagerort ist ausgeblendet: {{places}} — aktivieren Sie „Moduldaten in allgemeinen Listen” in den Einstellungen, um ihn zu sehen.",
+    "inlineCountNamed_other": "{{count}} Lagerorte sind ausgeblendet: {{places}} — aktivieren Sie „Moduldaten in allgemeinen Listen” in den Einstellungen, um sie zu sehen.",
     "fieldHint": "Ihre Lagerorte gehören zu einem Modul und erscheinen nicht in allgemeinen Listen. Erstellen Sie hier einen neuen oder aktivieren Sie „Moduldaten in allgemeinen Listen“ in den Einstellungen, um einen vorhandenen zu wählen.",
     "openSettings": "Einstellungen öffnen"
   },

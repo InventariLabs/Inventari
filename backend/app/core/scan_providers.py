@@ -9,6 +9,7 @@ from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
+from app.core.barcode import is_carton_gtin
 from app.core.contracts import UserContextDTO
 from app.core.label_codes import LABEL_CODE_PATTERN
 from app.core.open_package import is_marked_open, opened_at
@@ -505,7 +506,9 @@ class BarcodeScanProvider:
                 # all, so it stays unrecognized and the screen offers to add
                 # it when a product can carry the code, with a search beside
                 # that offer.
-                if not _DIGITS_BARCODE.match(code):
+                # A carton's GTIN is no product's barcode, so it is not one
+                # to add a product under.
+                if not _DIGITS_BARCODE.match(code) or is_carton_gtin(code):
                     return None
                 return LabelScanResponse(
                     status='unassigned',

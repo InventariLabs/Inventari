@@ -34,14 +34,14 @@ describe("write-action-ungated", () => {
     expect(findings).toEqual([]);
   });
 
-  it("leaves a page mounted in the public tree, where there is no account", () => {
+  it("leaves a page a module declares as public, where there is no account", () => {
     const files = [
       page(WRITES, "modules/equipment/pages/AttestationPublicPage.tsx"),
       {
-        path: "PublicApp.tsx",
-        text: `const AttestationPublicPage = lazy(
-          () => import("@/modules/equipment/pages/AttestationPublicPage"),
-        );`,
+        path: "modules/equipment/public.ts",
+        text: `export default {
+          page: () => import("./pages/AttestationPublicPage"),
+        };`,
       },
     ];
 
@@ -53,10 +53,13 @@ describe("write-action-ungated", () => {
     expect(considered).toBe(0);
   });
 
-  it("still reports the other pages when the public tree is present", () => {
+  it("still reports the other pages when a declaration is present", () => {
     const files = [
       page(WRITES),
-      { path: "PublicApp.tsx", text: `import("@/modules/other/pages/Bare");` },
+      {
+        path: "modules/other/public.ts",
+        text: `page: () => import("./pages/Bare"),`,
+      },
     ];
 
     const { findings } = writeActionUngated.run(files);
@@ -278,7 +281,9 @@ describe("write-action-ungated", () => {
 
   it("does not call an anchor to a settings section a write", () => {
     const { considered, findings } = writeActionUngated.run([
-      page(`<Button onClick={() => navigate("/settings#module-data")}>Open</Button>`),
+      page(
+        `<Button onClick={() => navigate("/settings#module-data")}>Open</Button>`,
+      ),
     ]);
 
     expect(considered).toBe(0);
@@ -422,7 +427,9 @@ describe("write-action-ungated", () => {
 
     it("reports a click handed down by the page when the gate is only passed on", () => {
       const { findings } = writeActionUngated.run([
-        row(`<Child canWrite={canWrite} /><Button onClick={onEdit}>Edit</Button>`),
+        row(
+          `<Child canWrite={canWrite} /><Button onClick={onEdit}>Edit</Button>`,
+        ),
       ]);
 
       expect(findings).toEqual(["modules/things/components/Row.tsx"]);
@@ -473,7 +480,8 @@ describe("write-action-ungated", () => {
       // in the draft branch ungated — a viewer saw all four and met the
       // refusal after doing the work.
       const { findings } = writeActionUngated.run([
-        component(`export function RunActions({ canWrite, isDraft, onEdit, onComplete, onDuplicate }) {
+        component(
+          `export function RunActions({ canWrite, isDraft, onEdit, onComplete, onDuplicate }) {
           return (
             <div>
               {isDraft && <Button onClick={onEdit}>Edit</Button>}
@@ -481,7 +489,9 @@ describe("write-action-ungated", () => {
               {canWrite && <Button onClick={onDuplicate}>Duplicate</Button>}
             </div>
           );
-        }`, "modules/things/components/RunActions.tsx"),
+        }`,
+          "modules/things/components/RunActions.tsx",
+        ),
       ]);
 
       expect(findings).toEqual(["modules/things/components/RunActions.tsx"]);

@@ -55,7 +55,9 @@ function pendingResponse(overrides: Record<string, unknown> = {}) {
 
 function serve(body: Record<string, unknown>) {
   server.use(
-    http.get("/public/attestation/tok-1", () => HttpResponse.json(body)),
+    http.get("/public/equipment/attestation/tok-1", () =>
+      HttpResponse.json(body),
+    ),
   );
 }
 

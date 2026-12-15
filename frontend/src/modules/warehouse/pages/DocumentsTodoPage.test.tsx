@@ -1675,6 +1675,57 @@ describe("DocumentsTodoPage", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("shows my unfinished draft with a way to continue and to discard it", async () => {
+    const draft = task({
+      key: "document:draft-1:draft",
+      kind: "draft",
+      source_id: "draft-1",
+      next_action: "continue_draft",
+      subject: "Acme Supplies",
+      number: "DRAFT-3CB4B1BD5F1C",
+      count: "1",
+      document_type: "IN",
+      document_status: "DRAFT",
+      assignee_id: "user-me",
+      assignee_name: "Me Myself",
+    });
+    let deleted: string | null = null;
+    server.use(
+      http.delete("/api/v1/warehouse/documents/:id", ({ params }) => {
+        deleted = String(params.id);
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    answer(queue([draft]));
+    render(<DocumentsTodoPage />);
+
+    expect(screen.queryByText("Nothing waiting")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Finish Receipt – draft 5F1C — 1 line"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("combobox", { name: /Give to someone/ }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(navigateMock).toHaveBeenLastCalledWith(
+      "/warehouse/documents/draft-1#edit",
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /^Discard draft:/ }),
+    );
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText("Discard this draft?")).toBeInTheDocument();
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Discard" }),
+    );
+    await waitFor(() => expect(deleted).toBe("draft-1"));
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+  });
+
   it("says there is nothing waiting when there is nothing to do", () => {
     answer(queue([]));
     render(<DocumentsTodoPage />);

@@ -40,8 +40,8 @@ interface ProductFormContentProps {
   storageGate?: ReactNode;
   /**
    * Opens the caller's "new location" sheet, with whatever the reader had
-   * typed into the picker's search. Without it the picker offers existing
-   * locations only.
+   * typed into the picker's search. Without it the picker opens the shared
+   * sheet itself, as every destination place picker does.
    */
   onAddStorage?: (query: string) => void;
   /** The unit the matched product template keeps — the hint by the picker. */
@@ -274,6 +274,9 @@ export default function ProductFormContent({
             // A place that is not on the list is made here, not on the
             // Storages screen in another tab: the panel offers it for a
             // search that found nothing, and the button below at all times.
+            // A destination the reader cannot find must always be creatable,
+            // whether or not the caller handles the sheet itself.
+            creatable={!readOnly}
             onCreateNew={onAddStorage}
             createLabel={onAddStorage ? t("addStorage") : undefined}
           />

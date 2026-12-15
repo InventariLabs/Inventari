@@ -32,10 +32,18 @@ export type PromiseChoice = components["schemas"]["PromiseInput-Input"];
 export type PromiseRequest = components["schemas"]["PromiseRequest"];
 export type OrderDraft = components["schemas"]["OrderDraft"];
 export type OrderDraftLine = components["schemas"]["OrderDraftLine"];
+export type SalesReturnRequest = components["schemas"]["SalesReturnRequest"];
+export type ReturnReason = SalesReturnRequest["reason_code"];
+export type StandingOrder = components["schemas"]["StandingOut"];
+export type StandingOrderIn = components["schemas"]["StandingIn"];
+export type StandingPage =
+  components["schemas"]["PaginatedResponse_StandingOut_"];
 
 export type SalesReport = components["schemas"]["SalesReportOut"];
 export type ReportProduct = components["schemas"]["ReportProduct"];
 export type ReportCustomer = components["schemas"]["ReportCustomer"];
+export type AskedOrderLine = components["schemas"]["AskedOrderLine"];
+export type OrderHistoryEntry = components["schemas"]["OrderHistoryEntry"];
 export type Held = components["schemas"]["HeldOut"];
 export type HeldLine = components["schemas"]["HeldLine"];
 export type SettlementCreate = components["schemas"]["PartnerSettlementCreate"];
@@ -135,15 +143,62 @@ export const salesApi = {
   supply: async (
     productId: string,
     dispatchLocationId?: string | null,
+    partnerId?: string,
+    wantedOn?: string,
   ): Promise<Supply> =>
     (
       await api.get<Supply>("/sales/supply", {
         params: {
           product_template_id: productId,
           dispatch_location_id: dispatchLocationId ?? undefined,
+          partner_id: partnerId || undefined,
+          wanted_on: wantedOn || undefined,
         },
       })
     ).data,
+
+  orderFromSupplier: async (
+    id: string,
+    lineId: string,
+    version: number,
+  ): Promise<Order> =>
+    (
+      await api.post<Order>(
+        `/sales/orders/${id}/lines/${lineId}/supplier-order`,
+        { version },
+      )
+    ).data,
+
+  returnGoods: async (id: string, data: SalesReturnRequest): Promise<Order> =>
+    (await api.post<Order>(`/sales/orders/${id}/returns`, data)).data,
+
+  standingOrders: async (partnerId: string): Promise<StandingPage> =>
+    (
+      await api.get<StandingPage>(
+        `/sales/partners/${partnerId}/standing-orders`,
+      )
+    ).data,
+
+  createStanding: async (
+    partnerId: string,
+    data: StandingOrderIn,
+  ): Promise<StandingOrder> =>
+    (
+      await api.post<StandingOrder>(
+        `/sales/partners/${partnerId}/standing-orders`,
+        data,
+      )
+    ).data,
+
+  updateStanding: async (
+    id: string,
+    data: StandingOrderIn,
+  ): Promise<StandingOrder> =>
+    (await api.put<StandingOrder>(`/sales/standing-orders/${id}`, data)).data,
+
+  removeStanding: async (id: string): Promise<void> => {
+    await api.delete(`/sales/standing-orders/${id}`);
+  },
 
   addPromise: async (
     id: string,

@@ -6,12 +6,14 @@ import {
   Card,
   QueryResult,
   buttonVariants,
+  formatQuantityLocale,
   useCanWrite,
   type SlotDataMap,
 } from "@/module-sdk";
 
 import { GoodsAtPartner } from "./GoodsAtPartner";
 import { OrderStateBadge } from "./OrderStateBadge";
+import { StandingOrders } from "./StandingOrders";
 import { usePartnerSales, useTerms } from "../hooks/useSales";
 import { useMoney } from "../lib/money";
 import { TermsForm } from "./TermsForm";
@@ -114,7 +116,23 @@ export function PartnerSales({ data }: { data: SlotDataMap["partner_tab"] }) {
             {terms.data.delivery_address}
           </p>
         ) : null}
+        {terms.data?.min_shelf_life_percent ? (
+          <p className="m-0 text-sm text-on-secondary">
+            {t("partner.shelfLifeShown", {
+              percent: formatQuantityLocale(
+                terms.data.min_shelf_life_percent,
+                1,
+              ),
+            })}
+          </p>
+        ) : null}
+        {terms.data?.standing_as_offer ? (
+          <p className="m-0 text-sm text-on-secondary">
+            {t("partner.standingAsOffer")}
+          </p>
+        ) : null}
       </Card>
+      <StandingOrders partnerId={partner.id} canWrite={canWrite} />
       {editing ? (
         <TermsForm
           partnerId={partner.id}

@@ -38,6 +38,10 @@ class TestOFFScanProviderCanHandle:
         assert await provider.can_handle('12345678') is True
 
     @pytest.mark.asyncio
+    async def test_rejects_a_carton_gtin(self, provider: OFFScanProvider) -> None:
+        assert await provider.can_handle('19506000134359') is False
+
+    @pytest.mark.asyncio
     async def test_rejects_short_barcode(self, provider: OFFScanProvider) -> None:
         assert await provider.can_handle('123') is False
 

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
@@ -26,6 +27,7 @@ from app.modules.warehouse.warehouse_api import (
 
 from ._invoice import write_shipment_records
 from ._orders import MODULE, touch
+from ._shelf_life import expires_from, min_days_left
 from .models import SalesOrder, SalesOrderDocument, SalesOrderLine, SalesSettings
 
 ZERO = Decimal('0')
@@ -39,9 +41,13 @@ class DocumentRead:
     number: str | None
     status: str | None
     held_by: str | None
+    #: A return of the order's goods, not a WZ that takes them.
+    brings_back: bool = False
 
     @property
     def state(self) -> str:
+        if self.brings_back and self.status != 'CANCELLED':
+            return 'returned' if self.status == 'COMPLETED' else 'return_expected'
         if self.status == 'COMPLETED':
             return 'shipped'
         if self.status == 'PENDING_APPROVAL':
@@ -83,69 +89,87 @@ async def dispatch_place(
 async def read_documents(
     db: AsyncSession, org_id: UUID, order: SalesOrder
 ) -> list[DocumentRead]:
-    """The order's WZs as the warehouse has them now, read whenever the order is shown."""
+    """The order's WZs and returns as the warehouse has them now, read when shown.
+
+    A document deleted since, a return nobody carried out, is left out.
+    """
 
     reads: list[DocumentRead] = []
     for link in order.documents:
         state = await warehouse_api.get_document_state_async(
             db, org_id, link.document_id
         )
+        if state is None:
+            continue
         reads.append(
             DocumentRead(
                 document_id=link.document_id,
-                number=state.number if state else None,
-                status=state.status if state else None,
-                held_by=state.held_by if state else None,
+                number=state.number,
+                status=state.status,
+                held_by=state.held_by,
+                brings_back=state.type == 'IN',
             )
         )
     return reads
 
 
 async def recompute(db: AsyncSession, org_id: UUID, order: SalesOrder) -> None:
-    """Shipped and reserved quantities from every WZ of the order, from scratch.
+    """Shipped, returned and reserved quantities from the order's documents, from scratch.
 
     Each completed WZ that has no invoice record yet gets one.
 
     Called under the order's lock. A completed WZ ships what its lines did; one that
     still holds reserves what its lines plan; a cancelled or returned-to-draft WZ
-    counts for nothing.
+    counts for nothing. A completed return takes what it brought back off what was
+    shipped; one still on its way changes nothing.
     """
 
     document_ids = [link.document_id for link in order.documents]
     rows = await warehouse_api.list_document_lines_async(db, org_id, document_ids)
     shipped: dict[UUID, Decimal] = {}
     reserved: dict[UUID, Decimal] = {}
+    returned: dict[UUID, Decimal] = {}
     for row in rows:
         mine = row.meta_data.get(MODULE) or {}
         key = mine.get('order_line_id')
         if not key:
             continue
         line_id = UUID(str(key))
-        if row.document_status == 'COMPLETED':
+        if row.returns_line_id is not None:
+            if row.document_status == 'COMPLETED':
+                returned[line_id] = returned.get(line_id, ZERO) + row.done_quantity
+        elif row.document_status == 'COMPLETED':
             shipped[line_id] = shipped.get(line_id, ZERO) + row.done_quantity
         elif row.document_status in HOLDING:
             reserved[line_id] = reserved.get(line_id, ZERO) + row.expected_quantity
     for line in order.lines:
-        line.quantity_shipped = shipped.get(line.id, ZERO)
+        line.quantity_returned = returned.get(line.id, ZERO)
+        line.quantity_shipped = shipped.get(line.id, ZERO) - line.quantity_returned
         line.quantity_reserved = reserved.get(line.id, ZERO)
-    completed = [
-        row.document_completed_at
-        for row in rows
-        if row.document_completed_at is not None
-    ]
-    if completed:
-        zone = await core_api.organizations.timezone_async(db, org_id)
-        order.last_shipped_on = max(completed).astimezone(zone).date()
+    zone = await core_api.organizations.timezone_async(db, org_id)
+    for back, column in ((False, 'last_shipped_on'), (True, 'last_returned_on')):
+        completed = [
+            row.document_completed_at
+            for row in rows
+            if row.document_completed_at is not None
+            and (row.returns_line_id is not None) == back
+        ]
+        if completed:
+            setattr(order, column, max(completed).astimezone(zone).date())
     await db.flush()
     await write_shipment_records(db, order, rows)
 
 
 async def available_for(
-    db: AsyncSession, org_id: UUID, line: SalesOrderLine, place: UUID | None
+    db: AsyncSession,
+    org_id: UUID,
+    order: SalesOrder,
+    line: SalesOrderLine,
+    place: UUID | None,
 ) -> Decimal:
     """What the planner finds on the shelf for the line's unreserved rest, now."""
 
-    wanted = line.quantity - line.quantity_shipped - line.quantity_reserved
+    wanted = line.quantity - line.quantity_delivered - line.quantity_reserved
     if not line.is_stock or line.product_template_id is None or wanted <= ZERO:
         return ZERO
     plan = await core_api.stock.plan_draw_async(
@@ -156,8 +180,54 @@ async def available_for(
         wanted,
         by_record=True,
         any_owner=False,
+        expires_from=await line_expires_from(db, org_id, order, line),
     )
     return sum((part.consumed for part in plan), ZERO)
+
+
+async def line_expires_from(
+    db: AsyncSession, org_id: UUID, order: SalesOrder, line: SalesOrderLine
+) -> date | None:
+    """The earliest expiry a record may have to ship on this line."""
+
+    assert line.product_template_id is not None
+    return await expires_from(
+        db,
+        org_id,
+        order.partner_id,
+        line.product_template_id,
+        line.promised_date or order.promised_date,
+    )
+
+
+async def short_dated(
+    db: AsyncSession,
+    org_id: UUID,
+    order: SalesOrder,
+    line: SalesOrderLine,
+    place: UUID | None,
+) -> Decimal:
+    """Of what the line still waits for, how much is on the shelf but too short-dated."""
+
+    wanted = line.quantity - line.quantity_delivered - line.quantity_reserved
+    if not line.is_stock or line.product_template_id is None or wanted <= ZERO:
+        return ZERO
+    floor = await line_expires_from(db, org_id, order, line)
+    if floor is None:
+        return ZERO
+    drawn: list[Decimal] = []
+    for least in (None, floor):
+        plan = await core_api.stock.plan_draw_async(
+            db,
+            org_id,
+            line.product_template_id,
+            place,
+            wanted,
+            by_record=True,
+            expires_from=least,
+        )
+        drawn.append(sum((part.consumed for part in plan), ZERO))
+    return drawn[0] - drawn[1]
 
 
 async def reserve(
@@ -187,7 +257,7 @@ async def reserve(
     for line in order.lines:
         if only is not None and line.id not in only:
             continue
-        wanted = line.quantity - line.quantity_shipped - line.quantity_reserved
+        wanted = line.quantity - line.quantity_delivered - line.quantity_reserved
         if cap is not None and line.id in cap:
             wanted = min(wanted, cap[line.id])
         if not line.is_stock or line.product_template_id is None or wanted <= ZERO:
@@ -199,7 +269,14 @@ async def reserve(
             place,
             wanted,
             by_record=True,
+            expires_from=await line_expires_from(db, org_id, order, line),
         )
+        meta = line_meta(line)
+        days = await min_days_left(
+            db, org_id, order.partner_id, line.product_template_id
+        )
+        if days is not None:
+            meta |= warehouse_api.shelf_life_meta(days)
         for part in plan:
             if part.record_id is None or part.consumed <= ZERO:
                 continue
@@ -213,7 +290,7 @@ async def reserve(
                     uom_id=line.uom_id,
                     unit_price=line.unit_price,
                     tax_rate=line.tax_rate,
-                    meta_data=line_meta(line),
+                    meta_data=meta,
                 )
             )
     if not document_lines:
@@ -268,6 +345,7 @@ async def _lines_taken_since(
             place,
             sum((q for _, q in before), ZERO),
             by_record=True,
+            expires_from=await line_expires_from(db, org_id, order, line),
         )
         if [(p.record_id, p.consumed) for p in now] != before:
             names.append(line.name)
@@ -287,7 +365,12 @@ async def release_all(
         state = await warehouse_api.get_document_state_async(
             db, org_id, link.document_id
         )
-        if state is None or state.status in {'COMPLETED', 'CANCELLED'}:
+        # A return on its way is the customer's goods coming back, not a hold.
+        if (
+            state is None
+            or state.type == 'IN'
+            or state.status in {'COMPLETED', 'CANCELLED'}
+        ):
             continue
         try:
             await warehouse_api.cancel_document_async(
@@ -303,10 +386,13 @@ async def release_all(
 def locked_reason(line: SalesOrderLine, documents: list[DocumentRead]) -> str | None:
     """Why a confirmed order's line cannot change now, when it cannot."""
 
-    if line.quantity_shipped > ZERO:
+    if line.quantity_delivered > ZERO:
         return 'shipped'
     if (
-        any(doc.status == 'PENDING_APPROVAL' for doc in documents)
+        any(
+            doc.status == 'PENDING_APPROVAL' and not doc.brings_back
+            for doc in documents
+        )
         and line.quantity_reserved > ZERO
     ):
         return 'approval'

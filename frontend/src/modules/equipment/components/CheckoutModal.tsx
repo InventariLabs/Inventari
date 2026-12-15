@@ -196,6 +196,7 @@ function CheckoutLocationPicker({
         label={t("assignments.checkout_modal.select_location", "Location")}
         wrapperClassName="flex-1"
         scope={{ contextTag: "equipment" }}
+        creatable={false}
         value={value}
         onChange={onChange}
         placeholder={t("form.placeholders.location", "Select location…")}

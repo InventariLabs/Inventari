@@ -20,6 +20,8 @@ import {
   type PriceRowIn,
   type PromiseRequest,
   type ReportPeriod,
+  type SalesReturnRequest,
+  type StandingOrderIn,
   type SettlementCreate,
   type TermsIn,
 } from "../api/sales";
@@ -148,10 +150,19 @@ export function useSupply(
   productId: string,
   dispatchLocationId: string | null | undefined,
   enabled: boolean,
+  /** Whose order it is, and for when: a customer may refuse short-dated goods. */
+  partnerId?: string,
+  wantedOn?: string,
 ) {
   return useModuleQuery(MODULE, {
-    queryKey: queryKeys.sales.supply(productId, dispatchLocationId ?? ""),
-    queryFn: () => salesApi.supply(productId, dispatchLocationId),
+    queryKey: queryKeys.sales.supply(
+      productId,
+      dispatchLocationId ?? "",
+      partnerId,
+      wantedOn,
+    ),
+    queryFn: () =>
+      salesApi.supply(productId, dispatchLocationId, partnerId, wantedOn),
     extraEnabled: enabled && Boolean(productId),
   });
 }
@@ -169,6 +180,52 @@ export function useAddPromise() {
     }) => salesApi.addPromise(id, lineId, data),
     invalidateSales,
   );
+}
+
+export function useOrderFromSupplier() {
+  return useAppMutation(
+    ({
+      id,
+      lineId,
+      version,
+    }: {
+      id: string;
+      lineId: string;
+      version: number;
+    }) => salesApi.orderFromSupplier(id, lineId, version),
+    // The purchase order it drafts shows on the purchasing screens too.
+    (qc) => qc.invalidateQueries(),
+  );
+}
+
+export function useReturnGoods() {
+  return useAppMutation(
+    ({ id, data }: { id: string; data: SalesReturnRequest }) =>
+      salesApi.returnGoods(id, data),
+    // The return waits in the warehouse's work, which its screens show too.
+    (qc) => qc.invalidateQueries(),
+  );
+}
+
+export function useStandingOrders(partnerId: string) {
+  return useModuleQuery(MODULE, {
+    queryKey: queryKeys.sales.standing(partnerId),
+    queryFn: () => salesApi.standingOrders(partnerId),
+  });
+}
+
+export function useSaveStanding(partnerId: string) {
+  return useAppMutation(
+    ({ id, data }: { id?: string; data: StandingOrderIn }) =>
+      id
+        ? salesApi.updateStanding(id, data)
+        : salesApi.createStanding(partnerId, data),
+    invalidateSales,
+  );
+}
+
+export function useRemoveStanding() {
+  return useAppMutation(salesApi.removeStanding, invalidateSales);
 }
 
 export function useRemovePromise() {

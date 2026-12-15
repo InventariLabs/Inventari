@@ -281,4 +281,21 @@ describe("PostedActionResult", () => {
 
     expect(onAnother).toHaveBeenCalledOnce();
   });
+
+  it("shows the missing partner tax ID as a warning and links to the partner", () => {
+    renderResult(
+      posted({
+        partner_id: "partner-1",
+        partner_snapshot: { name: "Acme Supplies", tax_id: null },
+        partner_tax_id_warning: true,
+      }),
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Acme Supplies has no tax ID",
+    );
+    expect(
+      screen.getByRole("link", { name: "Open the partner" }),
+    ).toHaveAttribute("href", "/partners?edit=partner-1");
+  });
 });

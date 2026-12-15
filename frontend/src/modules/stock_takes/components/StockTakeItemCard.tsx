@@ -62,17 +62,23 @@ function noteNames(
     : { "aria-label": t("item.noteFor", { name }) };
 }
 
-function malformedCountProps(
+function countFieldProps(
   counted: string,
-  id: string,
-  alsoDescribedBy?: string | null,
+  malformedId: string,
+  alsoDescribedBy: string | null,
+  saveError: string | null | undefined,
+  saveErrorId: string,
 ) {
   const malformed = isMalformedCount(counted);
-  const describedBy = [malformed ? id : null, alsoDescribedBy]
+  const describedBy = [
+    malformed ? malformedId : null,
+    saveError ? saveErrorId : null,
+    alsoDescribedBy,
+  ]
     .filter(Boolean)
     .join(" ");
   return {
-    ...(malformed ? { "aria-invalid": true } : {}),
+    ...(malformed || saveError ? { "aria-invalid": true } : {}),
     ...(describedBy ? { "aria-describedby": describedBy } : {}),
   };
 }
@@ -83,6 +89,21 @@ function MalformedCountNote({ counted, id }: { counted: string; id: string }) {
   return (
     <p id={id} role="alert" className="mt-2 text-xs font-medium text-red-600">
       {t("item.countMalformed")}
+    </p>
+  );
+}
+
+function SaveErrorNote({
+  id,
+  message,
+}: {
+  id: string;
+  message: string | null | undefined;
+}) {
+  if (!message) return null;
+  return (
+    <p id={id} role="alert" className="mt-2 text-xs font-medium text-red-600">
+      {message}
     </p>
   );
 }
@@ -136,9 +157,13 @@ interface Props {
   awaitingRecount: boolean;
   counts: StockTakeCount[];
   onRequestRecount: (itemId: string) => void;
-  isUpdatePending: boolean;
+  /** Saves are queued one by one and deduplicated per row; a save on
+   * another row must not hold this box's Enter or blur back. */
+  isUpdatePending?: boolean;
   isInProgress: boolean;
   blindMode: boolean;
+  /** Why the last save of this row was refused, shown on the row itself. */
+  saveError?: string | null;
   note: string;
   reasonCode: StockTakeDiscrepancyCode | "";
   reasonNote: string;
@@ -168,9 +193,9 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
   awaitingRecount,
   counts,
   onRequestRecount,
-  isUpdatePending,
   isInProgress,
   blindMode,
+  saveError,
   note,
   reasonCode,
   reasonNote,
@@ -199,6 +224,7 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
   const unit = unitLabel(t, stockTakeItem?.uom_symbol);
   const malformedId = `${itemId}-count-malformed`;
   const unitId = `${itemId}-count-unit`;
+  const saveErrorId = `${itemId}-count-save-error`;
   return (
     <div
       data-testid="stock-take-item-card"
@@ -263,18 +289,22 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
               onKeyDown={(e) => {
                 if (e.key !== "Enter") return;
                 e.preventDefault();
-                if (!saveIsDisabled(isSaved || isUpdatePending, counted))
-                  onSave(itemId);
+                if (!saveIsDisabled(isSaved, counted)) onSave(itemId);
+              }}
+              onBlur={() => {
+                if (!saveIsDisabled(isSaved, counted)) onSave(itemId);
               }}
               // Keys a scanner types here are the next product, not a
               // quantity: the scan is taken and the box keeps what it held.
               {...{ [SCANNER_KEEP_ATTRIBUTE]: "" }}
               className="h-11 text-center"
               aria-label={t("item.countFor", { name: productName })}
-              {...malformedCountProps(
+              {...countFieldProps(
                 counted,
                 malformedId,
                 blindUnitDescription(blindMode, unit, unitId),
+                saveError,
+                saveErrorId,
               )}
             />
             <BlindCountUnit id={unitId} unit={unit} shown={blindMode} />
@@ -314,7 +344,7 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
                   : "bg-primary-700 dark:bg-primary-800 hover:bg-primary-800 dark:hover:bg-primary-900 text-white",
               )}
               onClick={() => onSave(itemId)}
-              disabled={saveIsDisabled(isSaved || isUpdatePending, counted)}
+              disabled={saveIsDisabled(isSaved, counted)}
               aria-label={t("item.saveCount", { name: productName })}
             >
               <Save size={18} />
@@ -324,7 +354,10 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
       </div>
 
       {isInProgress && (
-        <MalformedCountNote counted={counted} id={malformedId} />
+        <>
+          <MalformedCountNote counted={counted} id={malformedId} />
+          <SaveErrorNote id={saveErrorId} message={saveError} />
+        </>
       )}
 
       {counts.length > 1 && (

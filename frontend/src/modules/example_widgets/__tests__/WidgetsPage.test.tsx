@@ -15,6 +15,7 @@ vi.mock("../hooks/useWidgets", () => ({
   useCreateWidget: vi.fn(),
   useUpdateWidget: vi.fn(),
   useDeleteWidget: vi.fn(),
+  useCopyPublicLink: vi.fn(),
 }));
 
 import {
@@ -22,6 +23,7 @@ import {
   useCreateWidget,
   useUpdateWidget,
   useDeleteWidget,
+  useCopyPublicLink,
 } from "../hooks/useWidgets";
 
 const mockWidget = {
@@ -77,7 +79,9 @@ function setupHooks(
     mutate,
     mutateAsync: vi.fn(),
   } as never);
-  return { mutate };
+  const copyLink = vi.fn();
+  vi.mocked(useCopyPublicLink).mockReturnValue({ mutate: copyLink } as never);
+  return { mutate, copyLink };
 }
 
 // The page hides every write from an account that may not write, so a spec
@@ -328,5 +332,18 @@ describe("WidgetsPage, for an account that may not read", () => {
     expect(screen.getAllByRole("note")).toHaveLength(1);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
+describe("WidgetsPage, sharing a widget", () => {
+  it("asks for the link of the widget whose row was used", () => {
+    const { copyLink } = setupHooks([mockWidget]);
+    renderPage();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Copy link to Gadget" }),
+    );
+
+    expect(copyLink).toHaveBeenCalledWith("w-1");
   });
 });

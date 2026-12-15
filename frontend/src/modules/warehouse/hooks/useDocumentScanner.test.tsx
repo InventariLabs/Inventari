@@ -67,6 +67,28 @@ describe("useDocumentScanner — a product's own label", () => {
   });
 });
 
+describe("useDocumentScanner — a supplier's code no product has", () => {
+  it("opens the new product on the GTIN, not on the whole code", async () => {
+    scan.mockResolvedValue({
+      status: "unassigned",
+      label_code: "5901234123457",
+      action: "show_quick_add",
+    });
+    const onOpenQuickAdd = vi.fn();
+    const { result } = renderHook(() =>
+      useDocumentScanner({ onAddOrIncrementLine: vi.fn(), onOpenQuickAdd }),
+    );
+
+    await act(async () => {
+      result.current.handleCodeScanned("(01)05901234123457(10)LOT-7");
+    });
+
+    await waitFor(() => expect(onOpenQuickAdd).toHaveBeenCalled());
+    await waitFor(() => expect(result.current.scanLoading).toBe(false));
+    expect(onOpenQuickAdd.mock.calls[0][0].barcode).toBe("5901234123457");
+  });
+});
+
 describe("useDocumentScanner — a shelf label", () => {
   it("does not treat an archived place as a shelf that can take goods", async () => {
     scan.mockResolvedValue({

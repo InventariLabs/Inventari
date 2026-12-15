@@ -36,7 +36,9 @@ const BASELINE_PATH = resolve(ROOT, "scripts/reachability-baseline.json");
 // ---------------------------------------------------------------------------
 // Production roots — every entry point the shipped bundle starts from.
 // main.tsx boots the app; App.tsx holds the static route table; each module.ts
-// self-registers on import; the design system under components/ui is public
+// self-registers on import and each public.ts declares a page without an
+// account (publicRoutes.ts globs them); the design system under components/ui
+// is public
 // surface consumed ad-hoc by any module (same rationale as knip.json's entry
 // list, kept in sync with it deliberately).
 // ---------------------------------------------------------------------------
@@ -45,6 +47,7 @@ const ROOT_PATTERNS = [
   "App.tsx",
   "lib/moduleRegistry.ts",
   /^modules\/[^/]+\/module\.ts$/,
+  /^modules\/[^/]+\/public\.ts$/,
   /^components\/ui\/[^/]+\.tsx$/,
 ];
 

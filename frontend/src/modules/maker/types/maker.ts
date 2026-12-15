@@ -138,6 +138,8 @@ export type NeedsScope = components["schemas"]["NeedsScope"];
 export type OrderMissingResult = components["schemas"]["OrderMissingRead"];
 export type PlanIntermediatesResult =
   components["schemas"]["PlanIntermediatesRead"];
+export type ComingDemandPage =
+  components["schemas"]["PaginatedResponse_ComingDemandRead_"];
 
 // ---------------------------------------------------------------------------
 // Recipes

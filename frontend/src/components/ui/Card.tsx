@@ -60,9 +60,10 @@ interface CardTitleProps extends React.HTMLAttributes<HTMLHeadingElement> {
    * Heading level. The shell owns `h1` (the page title), so a card title is
    * the first level of content and defaults to `h2` — rendering `h3` here left
    * a hole in the outline that screen-reader users navigate by. Pass `h3` only
-   * for a card nested inside a section that already has its own `h2`.
+   * for a card nested inside a section that already has its own `h2`, and `h1`
+   * only on a page without an account, which has no shell to title it.
    */
-  as?: "h2" | "h3" | "h4";
+  as?: "h1" | "h2" | "h3" | "h4";
 }
 
 const CardTitle = ({ className, as: Tag = "h2", ...props }: CardTitleProps) => (

@@ -473,6 +473,7 @@ export default function ImportEquipmentModal({
                   <LocationCombobox
                     label={t("import.default_location", "Default location")}
                     scope={{ contextTag: "equipment" }}
+                    creatable={false}
                     value={defaultLocationId}
                     onChange={setDefaultLocationId}
                     placeholder={t("import.none", "-- None --")}

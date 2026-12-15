@@ -228,6 +228,7 @@ def _listing_conditions(
     include_archived: bool,
     type_ids: list[UUID] | None = None,
     include_universal: bool = False,
+    module_owned_only: bool = False,
 ) -> list[ColumnElement[bool]]:
     conditions = [StorageLocation.organization_id == organization_id]
     # Archived rows stay hidden unless the ask names them: a listing that
@@ -250,6 +251,8 @@ def _listing_conditions(
         conditions.append(StorageLocation.context_tag.is_(None))
     elif context_tag:
         conditions.append(StorageLocation.context_tag == context_tag)
+    elif module_owned_only:
+        conditions.append(StorageLocation.context_tag.in_(claimed_tags or set()))
     elif claimed_tags:
         conditions.append(
             or_(
@@ -458,6 +461,7 @@ async def list_storages_with_counts_async(
     *,
     context_tag: str | None = None,
     claimed_tags: set[str] | None = None,
+    module_owned_only: bool = False,
     module_scope: str | None = None,
     include_universal: bool = False,
     include_archived: bool = False,
@@ -526,6 +530,7 @@ async def list_storages_with_counts_async(
                         include_universal=include_universal,
                         include_archived=include_archived,
                         type_ids=type_ids,
+                        module_owned_only=module_owned_only,
                     )
                 ).label('listed'),
             ).where(StorageLocation.organization_id == organization_id)
@@ -602,7 +607,10 @@ async def list_storages_with_counts_async(
     # locations it keeps still hold module records, and a row counting them
     # disagrees with the list it opens, asked with the same flag.
     narrowed_to_general = (
-        module_scope is None and not context_tag and bool(claimed_tags)
+        module_scope is None
+        and not context_tag
+        and not module_owned_only
+        and bool(claimed_tags)
     )
     counts = (
         await _page_counts_async(

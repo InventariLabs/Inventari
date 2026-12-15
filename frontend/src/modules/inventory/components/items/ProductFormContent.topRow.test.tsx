@@ -1,7 +1,10 @@
-import { beforeEach, describe, it, expect, vi } from "vitest";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { render, screen, waitFor } from "@/test/utils";
 import { serveLocations } from "@/test/serveLocations";
+import { server } from "@/test/mocks/server";
+import { signInWith, signOut } from "@/test/auth";
 import ProductFormContent from "./ProductFormContent";
 import type { FieldDefinition } from "@/types";
 
@@ -154,6 +157,77 @@ describe("ProductFormContent — the row above the sections", () => {
 
   it("offers no new location where the caller cannot make one", () => {
     renderForm({ name: "" });
+
+    expect(
+      screen.queryByRole("button", { name: /add new location/i }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("ProductFormContent — a place made from the storage picker", () => {
+  beforeEach(() => {
+    signInWith(["items:write", "locations:write"]);
+  });
+
+  afterEach(() => {
+    signOut();
+  });
+
+  it("offers the new-location door without a caller-provided handler", async () => {
+    serveLocations([{ id: "loc-1", name: "Shelf A" }]);
+    renderForm({ name: "" });
+
+    await userEvent.click(screen.getByRole("combobox"));
+    await screen.findByText("Shelf A");
+
+    expect(
+      screen.getByRole("button", { name: /add new location/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("creates the place from the picker and selects it on the form", async () => {
+    serveLocations([{ id: "loc-1", name: "Shelf A" }]);
+    const onChange = vi.fn();
+    let posted: unknown;
+    server.use(
+      http.post("/api/v1/locations", async ({ request }) => {
+        posted = await request.json();
+        return HttpResponse.json(
+          { id: "loc-new", name: "Shelf B", parent_id: null },
+          { status: 201 },
+        );
+      }),
+    );
+    render(
+      <ProductFormContent
+        formData={{ name: "" }}
+        onChange={onChange}
+        errors={{}}
+        fieldDefinitions={[nameField]}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("combobox"));
+    await screen.findByText("Shelf A");
+    await userEvent.click(
+      screen.getByRole("button", { name: /add new location/i }),
+    );
+    await userEvent.type(await screen.findByLabelText(/^name$/i), "Shelf B");
+    await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+
+    await waitFor(() =>
+      expect(onChange).toHaveBeenCalledWith("location_id", "loc-new"),
+    );
+    expect(posted).toEqual({ name: "Shelf B", parent_id: null });
+  });
+
+  it("offers no door to a reader who may only read places", async () => {
+    signInWith(["items:write", "locations:read"]);
+    serveLocations([{ id: "loc-1", name: "Shelf A" }]);
+    renderForm({ name: "" });
+
+    await userEvent.click(screen.getByRole("combobox"));
+    await screen.findByText("Shelf A");
 
     expect(
       screen.queryByRole("button", { name: /add new location/i }),

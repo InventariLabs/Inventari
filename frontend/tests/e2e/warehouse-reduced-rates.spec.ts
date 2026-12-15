@@ -266,20 +266,27 @@ test("Settings shows the tax-ID rule confirmation applies, inherited or set", as
 
   const shelf = await seed.shelf("Shelf");
   const hammer = await seed.product("Hammer");
-  // A supplier with no tax ID, and a draft receipt from it.
+  // A supplier with no tax ID, and two draft receipts from it.
   const supplier = await seed.partner("Supplier", "SUPPLIER", {
     withTaxId: false,
   });
-  const receipt = await seed.api.createDocument(seed.token, {
-    type: "IN",
-    partner_id: supplier.id,
-    target_location_id: shelf.id,
-    lines: [
-      { product_template_id: hammer.id, expected_quantity: 1, unit_price: "5" },
-    ],
-  });
-  const confirm = () =>
-    seed.request.patch(`/api/v1/warehouse/documents/${receipt.id}/confirm`, {
+  const draftReceipt = () =>
+    seed.api.createDocument(seed.token, {
+      type: "IN",
+      partner_id: supplier.id,
+      target_location_id: shelf.id,
+      lines: [
+        {
+          product_template_id: hammer.id,
+          expected_quantity: 1,
+          unit_price: "5",
+        },
+      ],
+    });
+  const receipt = await draftReceipt();
+  const second = await draftReceipt();
+  const confirm = (documentId = receipt.id) =>
+    seed.request.patch(`/api/v1/warehouse/documents/${documentId}/confirm`, {
       headers: auth(seed),
     });
   const requirement = page.getByRole("checkbox", {
@@ -291,16 +298,33 @@ test("Settings shows the tax-ID rule confirmation applies, inherited or set", as
     await page.getByRole("tab", { name: "Numbering and prices" }).click();
   };
 
-  // No entry on the profile, France asks for the ID: the box is checked and
-  // says where that comes from — and confirmation refuses.
+  // No entry on the profile, France's default warns: the box is unchecked and
+  // says where the warning comes from — and confirmation goes through with it.
+  await openSettings();
+  await expect(requirement).not.toBeChecked();
+  await expect(source).toContainText("Following the country (FR)");
+  await expect(source).toContainText("shown as a warning");
+  const warned = await confirm();
+  expect(warned.ok()).toBe(true);
+  expect((await warned.json()).partner_tax_id_warning).toBe(true);
+
+  // Ticking makes the requirement the profile's own: saving it refuses.
+  await requirement.check();
+  await expect(source).toContainText("Set for this profile");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("You have unsaved changes")).toHaveCount(0);
   await openSettings();
   await expect(requirement).toBeChecked();
-  await expect(source).toContainText("Following the country (FR)");
-  const refused = await confirm();
+  await expect(source).toContainText("Set for this profile");
+  const required = await body<{ require_partner_tax_id: boolean | null }>(
+    seed.request.get(PROFILE, { headers: auth(seed) }),
+  );
+  expect(required.require_partner_tax_id).toBe(true);
+  const refused = await confirm(second.id);
   expect(refused.status()).toBeGreaterThanOrEqual(400);
   expect(await refused.text()).toContain("DOCUMENT_PARTNER_TAX_ID_REQUIRED");
 
-  // An entry of the profile's own beats the country, both ways.
+  // An explicit no in the profile waives the country's warning.
   await requirement.uncheck();
   await expect(source).toContainText("Set for this profile");
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -312,13 +336,16 @@ test("Settings shows the tax-ID rule confirmation applies, inherited or set", as
     seed.request.get(PROFILE, { headers: auth(seed) }),
   );
   expect(saved.require_partner_tax_id).toBe(false);
-  expect((await confirm()).ok()).toBe(true);
+  const accepted = await confirm(second.id);
+  expect(accepted.ok()).toBe(true);
+  expect((await accepted.json()).partner_tax_id_warning).toBe(false);
 
-  // Following the country again clears the entry: null on the profile and
-  // the country's rule on the screen.
+  // Following the country again clears the entry: null on the profile, and
+  // the country's warning on the screen with the box left unticked.
   await page.getByRole("button", { name: "Follow the country again" }).click();
-  await expect(requirement).toBeChecked();
+  await expect(requirement).not.toBeChecked();
   await expect(source).toContainText("Following the country (FR)");
+  await expect(source).toContainText("shown as a warning");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("You have unsaved changes")).toHaveCount(0);
   const cleared = await body<{ require_partner_tax_id: boolean | null }>(

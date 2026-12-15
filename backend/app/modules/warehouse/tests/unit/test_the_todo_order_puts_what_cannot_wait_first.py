@@ -1,4 +1,4 @@
-"""To do is ordered: decisions, then the overdue, then by day, then undated."""
+"""To do is ordered: decisions and unfinished drafts, then the overdue, then by day, then undated."""
 
 from __future__ import annotations
 
@@ -38,6 +38,7 @@ def test_decisions_lead_then_the_dated_by_day_then_the_undated_then_the_done() -
         _item('d:approve', 'approve', None),
         _item('d:overdue', 'ship', _TODAY - timedelta(days=3)),
         _item('d:backorder', 'backorder', None),
+        _item('d:draft', 'draft', None),
         _item('d:today', 'receive', _TODAY),
     ]
 
@@ -46,6 +47,7 @@ def test_decisions_lead_then_the_dated_by_day_then_the_undated_then_the_done() -
     assert ordered == [
         'd:approve',
         'd:backorder',
+        'd:draft',
         'd:overdue',
         'd:today',
         'd:later',

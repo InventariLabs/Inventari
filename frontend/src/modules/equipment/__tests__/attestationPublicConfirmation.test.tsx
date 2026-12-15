@@ -42,15 +42,20 @@ beforeEach(() => {
   confirmed = false;
   disputed = null;
   server.use(
-    http.get("/public/attestation/tok-1", () => HttpResponse.json(PENDING)),
-    http.post("/public/attestation/tok-1/confirm", () => {
+    http.get("/public/equipment/attestation/tok-1", () =>
+      HttpResponse.json(PENDING),
+    ),
+    http.post("/public/equipment/attestation/tok-1/confirm", () => {
       confirmed = true;
       return HttpResponse.json({ ...PENDING, status: "CONFIRMED" });
     }),
-    http.post("/public/attestation/tok-1/dispute", async ({ request }) => {
-      disputed = (await request.json()) as Record<string, unknown>;
-      return HttpResponse.json({ ...PENDING, status: "DISPUTED" });
-    }),
+    http.post(
+      "/public/equipment/attestation/tok-1/dispute",
+      async ({ request }) => {
+        disputed = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({ ...PENDING, status: "DISPUTED" });
+      },
+    ),
   );
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },

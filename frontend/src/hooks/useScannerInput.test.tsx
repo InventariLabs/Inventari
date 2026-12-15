@@ -570,4 +570,26 @@ describe("useScannerInput", () => {
       expect(field.value).toBe("12345");
     });
   });
+
+  it("keeps the separator a scanner types as Ctrl+] inside its code", () => {
+    const onScan = vi.fn();
+    renderHook(() => useScannerInput(onScan));
+
+    burst("10LOT-7");
+    press("Control");
+    const separator = new KeyboardEvent("keydown", {
+      key: "]",
+      code: "BracketRight",
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    document.body.dispatchEvent(separator);
+    vi.advanceTimersByTime(10);
+    burst("17271231");
+    press("Enter");
+
+    expect(onScan).toHaveBeenCalledExactlyOnceWith("10LOT-7\x1d17271231");
+    expect(separator.defaultPrevented).toBe(true);
+  });
 });

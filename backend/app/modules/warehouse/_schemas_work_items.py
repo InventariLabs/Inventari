@@ -31,8 +31,8 @@ class WorkItemSchema(BaseModel):
 
     key: str
     #: ``receive``, ``ship``, ``expected_delivery``, ``produce``, ``approve``,
-    #: ``backorder``, ``count``, ``putaway`` or ``custom`` — or a kind a
-    #: module added.
+    #: ``backorder``, ``draft``, ``count``, ``putaway`` or ``custom`` — or a
+    #: kind a module added.
     kind: str
     state: WorkItemState
     #: The kind of record the task is derived from (``document``,
@@ -47,8 +47,8 @@ class WorkItemSchema(BaseModel):
     assignee_name: str | None = None
     #: A built-in verb (``receive``, ``pick``, ``resume``, ``pack``,
     #: ``complete``, ``receive_delivery``, ``produce``, ``review_approval``,
-    #: ``open_draft``, ``count``, ``put_away``) the screen words and routes
-    #: itself.
+    #: ``open_draft``, ``continue_draft``, ``count``, ``put_away``) the
+    #: screen words and routes itself.
     next_action: str | None = None
     #: A ready sentence, label and in-app link, for a task a module
     #: contributed that the screen has no wording or route for.

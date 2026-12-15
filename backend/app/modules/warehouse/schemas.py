@@ -26,6 +26,7 @@ from ._schemas_import import (  # noqa: F401
     PartnerContext,
     ProductSearchResult,
     QuickCreateStub,
+    ScannedGoods,
 )
 from ._schemas_profile import (  # noqa: F401
     DocumentProfileSchema,
@@ -462,6 +463,11 @@ class DocumentSchema(BaseModel):
     status: DocumentStatus
     partner_id: UUID | None
     partner_snapshot: PartnerSnapshot | None
+    #: True when the country's default asks for the partner's tax id and the
+    #: partner named on this document has none: the document still confirms,
+    #: and the screen shows the gap as a warning. Transient — populated on
+    #: read and by the transitions that answer with the document.
+    partner_tax_id_warning: bool = False
     corrects_document_id: UUID | None
     # The type of the document this one corrects, read from the stored
     # ``corrects_document_id`` relation. A correction's lines are signed
@@ -518,6 +524,10 @@ class DocumentSchema(BaseModel):
     stock_already_applied: bool = False
     lines: list[DocumentLineSchema]
     created_by: UUID
+    #: The module that created the document through its API, when one owns
+    #: it; empty for a document a person wrote. The screen keeps a member's
+    #: Delete off a module's draft, which stays a manager's to remove.
+    created_by_module: str | None = None
     confirmed_by: UUID | None
     confirmed_by_name: str | None = None
     completed_by: UUID | None = None
@@ -1007,4 +1017,6 @@ class DocumentLineStateDTO(BaseModel):
     product_template_id: UUID | None = None
     expected_quantity: Decimal
     done_quantity: Decimal
+    #: On a return that brings goods back in: the line they left on.
+    returns_line_id: UUID | None = None
     meta_data: dict[str, dict[str, Any]] = Field(default_factory=dict)

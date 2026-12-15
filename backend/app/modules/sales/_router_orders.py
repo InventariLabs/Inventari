@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
@@ -34,8 +35,9 @@ from ._import import import_orders
 from ._journal import journal_order
 from ._orders import check_version, create_order, load_order, touch, update_header
 from ._orders import last_rate as last_used_rate
-from ._promises import add_promise, supply_for
+from ._promises import add_promise, order_from_supplier, supply_for
 from ._reading import read_order, scale_photo
+from ._returns import return_goods
 from ._view import order_out
 from .models import SalesPayment
 from .schemas import (
@@ -55,6 +57,8 @@ from .schemas import (
     PromiseInput,
     PromiseRequest,
     ReserveRequest,
+    SalesReturnRequest,
+    SupplierOrderRequest,
     SupplyOut,
 )
 
@@ -76,6 +80,8 @@ def _promise_routes(router: APIRouter) -> None:
     async def supply(
         product_template_id: UUID,
         dispatch_location_id: UUID | None = None,
+        partner_id: UUID | None = None,
+        wanted_on: date | None = None,
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
@@ -88,7 +94,39 @@ def _promise_routes(router: APIRouter) -> None:
             product_template_id,
             dispatch_location_id,
             may_plan_runs=current_user.has_permission('maker:write'),
+            partner_id=partner_id,
+            wanted_on=wanted_on,
         )
+
+    @router.post(
+        '/orders/{order_id}/lines/{line_id}/supplier-order',
+        response_model=OrderOut,
+        status_code=201,
+    )
+    async def order_from_a_supplier(
+        order_id: UUID,
+        line_id: UUID,
+        data: SupplierOrderRequest,
+        current_user: UserContextDTO = Depends(get_current_user_context),
+        db: AsyncSession = Depends(get_async_db, scope='function'),
+        org_id: UUID = Depends(require_org),
+    ) -> OrderOut:
+        """A draft purchase order for what the line lacks, and the promise from it."""
+
+        # Raising a purchase order is purchasing's write, whoever takes the order.
+        if not current_user.has_permission('purchase_orders:write'):
+            lang = get_current_lang()
+            raise ForbiddenException(
+                get_error_message('insufficient_permissions', lang), lang=lang
+            )
+        order = await load_order(db, org_id, order_id, for_update=True)
+        check_version(order, data.version)
+        line = next((ln for ln in order.lines if ln.id == line_id), None)
+        if line is None:
+            raise EntityNotFoundError('sales_order_line')
+        await order_from_supplier(db, org_id, order, line, current_user)
+        await journal_order(db, org_id, current_user.id, 'promise', order)
+        return await order_out(db, org_id, order)
 
     @router.post(
         '/orders/{order_id}/lines/{line_id}/promises',
@@ -312,6 +350,20 @@ def register_order_routes(router: APIRouter) -> None:
             db, org_id, order_id, current_user.id, data.version
         )
         await journal_order(db, org_id, current_user.id, 'reserve', order)
+        return await order_out(db, org_id, order)
+
+    @router.post('/orders/{order_id}/returns', response_model=OrderOut, status_code=201)
+    async def return_from_order(
+        order_id: UUID,
+        data: SalesReturnRequest,
+        current_user: UserContextDTO = Depends(get_current_user_context),
+        db: AsyncSession = Depends(get_async_db, scope='function'),
+        org_id: UUID = Depends(require_org),
+    ) -> OrderOut:
+        """Record that the customer sends goods back; the warehouse receives them."""
+
+        order = await return_goods(db, org_id, order_id, data, current_user.id)
+        await journal_order(db, org_id, current_user.id, 'return', order)
         return await order_out(db, org_id, order)
 
     for action in ('cancel', 'close', 'refuse'):

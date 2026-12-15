@@ -3,6 +3,7 @@ import { Camera } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ScanCameraPanel } from "@/components/ui/ScanCameraPanel";
 import { useScanCamera } from "@/hooks/useScanCamera";
+import { withoutGs1Marks } from "@/module-sdk";
 
 interface ScanToFillProps {
   /** What the button says: which field the camera fills. */
@@ -27,7 +28,7 @@ export function ScanToFill({ label, onCode, pinned = false }: ScanToFillProps) {
   };
   const camera = useScanCamera({
     onCodeScanned: (code) => {
-      onCode(code.trim());
+      onCode(withoutGs1Marks(code).trim());
       close();
     },
   });

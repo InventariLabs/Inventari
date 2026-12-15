@@ -1197,11 +1197,60 @@ const dist = join(root, "dist");
  * others stand under theirs (app first paint 383.8 of 385, login 310.1 of 315,
  * launcher 403.7 of 405, start 517.7 of 530, receive 477.9 of 480, history
  * 488.0 of 500, products 506.6 of 510, initial 199.4 of 245).
+ *
+ * Re-measured 2026-12-15 on the merge of the development line with two
+ * warehouse branches: the one that warns instead of refusing a first receipt
+ * or dispatch for a partner without a tax number, and the one where receiving
+ * reads product, lot and date from a supplier's GS1 code. The line measures
+ * app first paint 384.7 KiB gz against its 385 and each branch 384.8 on its
+ * own base; merged they reach 385.0, just over. It is copy, not an import: the
+ * tax number warning and the carton, lot and supplier code sentences, in six
+ * languages, sit in the warehouse catalog every signed-in start loads, and the
+ * App chunk stays 52.7 KiB gz over initial. App first paint moves one step of
+ * five, to 390; the others stand under theirs (initial 200.1 of 245, sign-in
+ * 305.9 of 310, login 310.9 of 315, launcher 404.9 of 405, start 518.3 of 530,
+ * receive 479.8 of 480, issue 481.0 of 485, history 488.6 of 500, products
+ * 507.6 of 510).
+ *
+ * Re-measured 2026-12-15 on the merge with the start screen listing a person's
+ * own unfinished warehouse drafts. The line stands at launcher 404.9 KiB gz
+ * against its 405; with that branch it reaches 405.0, just over. The branch
+ * adds the draft rows' copy in six languages to the warehouse catalog every
+ * signed-in start loads, and the App chunk is 52.6 KiB gz over initial. The
+ * launcher phone budget moves a step of five, to 410, beside a fresh
+ * measurement (launcher 6020 ms, 491.2 KiB on the wire); the others stand
+ * under theirs (app first paint 385.1 of 390, login 310.9 of 315, start 518.8
+ * of 530, receive 479.9 of 480, issue 481.1 of 485, history 488.7 of 500,
+ * products 507.7 of 510, initial 200.1 of 245).
+ *
+ * Re-measured 2026-12-15 on the merge with creating a place from a destination
+ * picker. The receive screen measures 481.3 KiB gz against its 480: the line
+ * stands at 479.9 and the branch, on its own base, at 479.2. What grew is the
+ * new-place sheet, which the location picker now opens and which therefore
+ * ships in the module SDK chunk the screen loads (25.1 to 26.3 KiB gz), and
+ * the sheet is a door the receiving reader uses on that screen. The receive
+ * phone budget moves a step of five, to 485, beside a fresh measurement; the
+ * others stand under theirs (app first paint 385.2 of 390, login 311.0 of
+ * 315, launcher 405.1 of 410, start 520.4 of 530, issue 482.6 of 485, history
+ * 490.2 of 500, products 509.0 of 510, initial 200.1 of 245).
+ *
+ * Re-measured 2026-12-15 on the branch that lets a module declare a page
+ * without an account: the development line measures the launcher at 404.9
+ * KiB gz against its 405 and receive at 479.8 against its 480, and the branch
+ * adds 0.8 to the first paint (launcher 405.7, receive 480.4). It is code, and
+ * it has to be there: the table of public addresses is read before either tree
+ * is imported, so it sits in the entry chunk with the preload lists of the
+ * declared pages, and the pieces those pages share with the application are
+ * now chunks of their own. The pages themselves stay lazy. Those two phone
+ * budgets move a step of five, to 410 and 485, beside a fresh measurement; the
+ * others stand under theirs (initial 200.4, app first paint 385.8 of 390,
+ * sign-in 306.7 of 310, login 311.5 of 315, start 518.9 of 530, issue 481.6 of
+ * 485, history 489.2 of 500, products 508.2 of 510).
  */
 const BUDGETS = {
   initial: 245,
   signIn: 310,
-  appFirstPaint: 385,
+  appFirstPaint: 390,
 };
 
 /**

@@ -40,6 +40,8 @@ function kindLabel(t: TranslateFn, item: WorkItem): string {
       return t("warehouse:board.kind.approve");
     case "backorder":
       return t("warehouse:board.kind.backorder");
+    case "draft":
+      return t("warehouse:board.kind.draft");
     case "count":
       return t("warehouse:board.kind.count");
     case "replenish":
@@ -276,7 +278,7 @@ export function BoardCard({
   const verb = actionLabel(t, item);
   const done = item.state === "done";
   const isCustom = item.kind === "custom";
-  const assignable = canWrite && canAssign && !done;
+  const assignable = canWrite && canAssign && !done && item.kind !== "draft";
   const startsCount = item.kind === "count" && !item.action_href;
   const showAction = !done && !!verb && canAct(item, canWrite, writes);
   const opensRecord = showAction && !startsCount;

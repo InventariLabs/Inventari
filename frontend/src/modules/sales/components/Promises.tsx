@@ -12,10 +12,16 @@ import {
   SheetBody,
   SheetHeader,
   useFormGuard,
+  useHasPermission,
 } from "@/module-sdk";
 
 import type { LinePromise, Order, OrderLine, Supply } from "../api/sales";
-import { useAddPromise, useRemovePromise, useSupply } from "../hooks/useSales";
+import {
+  useAddPromise,
+  useOrderFromSupplier,
+  useRemovePromise,
+  useSupply,
+} from "../hooks/useSales";
 import { formatQty } from "../lib/money";
 
 const FROM_KEYS = {
@@ -76,6 +82,7 @@ function unpromisedOf(line: OrderLine): number {
   const unreserved =
     Number(line.quantity) -
     Number(line.quantity_shipped) -
+    Number(line.quantity_returned) -
     Number(line.quantity_reserved);
   return Math.max(Math.round((unreserved - awaited) * 1000) / 1000, 0);
 }
@@ -94,6 +101,8 @@ export function LinePromises({
 }) {
   const { t } = useTranslation("sales");
   const remove = useRemovePromise();
+  const buy = useOrderFromSupplier();
+  const mayBuy = useHasPermission("purchase_orders:write");
   const promises = line.promises ?? [];
   const short =
     order.status === "CONFIRMED" && line.is_stock && line.product_template_id
@@ -140,10 +149,27 @@ export function LinePromises({
         );
       })}
       {short > 0 && canWrite ? (
-        <div>
+        <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={() => onFind(short)}>
             {t("promise.find", { quantity: short })}
           </Button>
+          {order.can_order_from_supplier && mayBuy ? (
+            <Button
+              size="sm"
+              variant="outline"
+              isLoading={buy.isPending}
+              aria-label={t("promise.orderNamed", { name: line.name })}
+              onClick={() =>
+                buy.mutate({
+                  id: order.id,
+                  lineId: line.id,
+                  version: order.version,
+                })
+              }
+            >
+              {t("promise.order", { quantity: short })}
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </div>
@@ -167,6 +193,8 @@ export function PromiseSheet({
     line.product_template_id ?? "",
     order.dispatch_location_id,
     true,
+    order.partner_id ?? undefined,
+    line.promised_date ?? order.promised_date ?? undefined,
   );
   const title = t("promise.sheetTitle", { name: line.name });
   return (

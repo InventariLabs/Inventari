@@ -23,6 +23,7 @@ Regenerate: `docker compose exec -T backend python scripts/generate_event_catalo
 | `document.cancelled` | `DocumentCancelledPayload` | `document_id`: str, `document_type`: str, `lines?`: list[dict[str, Any]] | yes | module |
 | `document.completed` | `DocumentCompletedPayload` | `document_id`: str, `document_type`: str, `lines?`: list[dict[str, Any]] | yes | module |
 | `document.confirmed` | `DocumentConfirmedPayload` | `document_id`: str, `document_type`: str, `lines?`: list[dict[str, Any]] | yes | module |
+| `document.returned` | `DocumentReturnedPayload` | `document_id`: str, `document_type`: str, `original_document_id`: str | yes | module |
 | `document.shipped` | `DocumentShippedPayload` | `document_id`: str, `document_number`: str, `document_type`: str, `carrier`: str, `tracking_number?`: str \| None, `tracking_url?`: str \| None, `package_count?`: int, `shipped_at`: str, `lines?`: list[dict[str, Any]] | yes | module |
 | `equipment.checkin` | `EquipmentCheckinPayload` | `assignment_id`: str, `item_id`: str, `item_name?`: str, `assigned_to_name?`: str, `checkin_condition?`: str \| None, `new_status?`: str \| None, `user_id?`: str \| None | yes | module |
 | `equipment.checkout` | `EquipmentCheckoutPayload` | `assignment_id`: str, `item_id`: str, `item_name?`: str, `assigned_to_name?`: str, `user_id?`: str \| None | yes | module |

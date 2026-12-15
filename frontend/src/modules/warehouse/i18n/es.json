@@ -727,11 +727,11 @@
     "printLayoutScope": "Esta elección imprime todo documento que no tenga una plantilla de su propio tipo. Una plantilla escrita para un tipo de documento (en la pantalla Plantillas) sigue ganando para ese tipo.",
     "layoutStandard": "Diseño estándar",
     "layoutPlPz": "Diseño PL PZ",
-    "requirePartnerTaxIdHint": "Se comprueba al confirmar el documento y solo en los documentos que indican un socio. El número se guarda tal cual: no se valida el formato.",
-    "requirePartnerTaxIdFromCountryYes": "Según el país ({{country}}): se exige el ID fiscal del socio. Marque o desmarque para fijarlo en este perfil.",
-    "requirePartnerTaxIdFromCountryNo": "Según el país ({{country}}): no se exige el ID fiscal del socio. Marque o desmarque para fijarlo en este perfil.",
-    "requirePartnerTaxIdFromNoCountry": "La organización no tiene país, por lo que no se exige ID fiscal. Marque para exigirlo en este perfil.",
-    "requirePartnerTaxIdFromUnknownCountry": "Aún no se ha podido leer el país de la organización, por lo que no se sabe qué exige. Marque para exigir el ID fiscal en este perfil.",
+    "requirePartnerTaxIdHint": "Marcado, la confirmación de un documento que nombra un socio sin ID fiscal se rechaza. Según un país que lo espera, un número ausente es solo un aviso. El número se guarda tal cual: no se valida el formato.",
+    "requirePartnerTaxIdFromCountryYes": "Según el país ({{country}}): la falta de ID fiscal del socio se muestra como un aviso. Marque para rechazar documentos sin él en este perfil.",
+    "requirePartnerTaxIdFromCountryNo": "Según el país ({{country}}): no se exige el ID fiscal del socio. Marque para exigirlo en este perfil.",
+    "requirePartnerTaxIdFromNoCountry": "La organización no tiene país, por lo que no se exige ID fiscal. Marque para exigirlo en este perfil y rechazar documentos sin él.",
+    "requirePartnerTaxIdFromUnknownCountry": "Aún no se ha podido leer el país de la organización, por lo que no se sabe qué exige. Marque para exigir el ID fiscal y rechazar documentos sin él en este perfil.",
     "requirePartnerTaxIdOwn": "Fijado en este perfil, sea cual sea el país.",
     "requirePartnerTaxIdFollowCountry": "Volver a seguir el país",
     "applyPresetConfirmTitle": "¿Aplicar esta plantilla?",
@@ -1397,7 +1397,8 @@
       "doneMissingBackorder": "{{received}} de {{total}} artículos están en stock. Lo que no llegó queda en la entrega pendiente {{number}}.",
       "doneMissingClosed": "{{received}} de {{total}} artículos están en stock. Lo que no llegó queda cerrado: ya no se espera nada.",
       "doneMissingMixed": "{{received}} de {{total}} artículos están en stock. Una parte de lo que no llegó aún se espera, el resto queda cerrado: el documento muestra cuál es cuál.",
-      "doneMissingTwoPlaces": "{{received}} de {{total}} artículos están en stock. Lo que no llegó aún se espera: una parte en el pedido, otra en la entrega pendiente {{number}}."
+      "doneMissingTwoPlaces": "{{received}} de {{total}} artículos están en stock. Lo que no llegó aún se espera: una parte en el pedido, otra en la entrega pendiente {{number}}.",
+      "fromCode": "Leído del código. Compruébalo con el envase."
     },
     "start_receiving": "Escanear recepción",
     "title": "Recepción de stock",
@@ -1475,7 +1476,8 @@
       "scanLot": "Escanear el número de lote",
       "expiry": "Fecha de caducidad",
       "expiryRequired": "Introduce la fecha de caducidad del envase",
-      "confirm": "Recibir"
+      "confirm": "Recibir",
+      "codeHint": "Leído del código. Compruébalo con el envase."
     },
     "skip_confirm_title": "¿Omitir esta línea?",
     "skip_confirm_message": "{{product}} no se recibirá en esta sesión. Puede deshacer la omisión desde la lista.",
@@ -1524,6 +1526,9 @@
       "confirm": "Recibir",
       "noNumber": "Sin número de lote",
       "expires": "caduca el {{date}}"
+    },
+    "carton": {
+      "title": "Código de caja"
     }
   },
   "scanSession": {
@@ -1736,6 +1741,12 @@
     "emptySubtitle": "No hay nada esperado, previsto ni pendiente para hoy o antes.",
     "decisionsSubtitle": "Abre uno para decidir: nada aquí se confirma, aprueba ni libera por ti",
     "decisionQuarantine": "Existencias en cuarentena",
+    "continueDraft": "Continuar",
+    "discardDraft": "Descartar",
+    "discardDraftAria": "Descartar borrador: {{task}}",
+    "discardDraftTitle": "¿Descartar este borrador?",
+    "discardDraftMessage": "Las líneas que introdujiste se perderán. Esto no se puede deshacer.",
+    "discardDraftKeep": "Conservar borrador",
     "decisionOpenDraft": "Abrir borrador",
     "decisionReviewApproval": "Revisar aprobación",
     "decisionReviewHold": "Revisar retención",
@@ -1801,6 +1812,7 @@
       "approveAnon": "Aprobar {{number}}",
       "backorder": "Decidir sobre el resto de {{origin}}",
       "backorderAnon": "Decidir sobre el resto de {{number}}",
+      "draft": "Terminar: {{number}}",
       "count": "Contar: {{subject}}",
       "withItems_one": "{{lead}} — 1 línea",
       "withItems_other": "{{lead}} — {{count}} líneas",
@@ -2316,7 +2328,14 @@
     },
     "unpricedLines": "Líneas sin precio: {{total}}. Se registrarán sin valor y quedarán fuera de los totales del registro.",
     "addLot": "Añadir otro lote",
-    "addLotFor": "Añadir otro lote de {{product}}"
+    "addLotFor": "Añadir otro lote de {{product}}",
+    "cartonCode": "{{code}} es un código de caja: identifica un envase colectivo, no un producto suelto. Elija el producto que contiene e indique cuánto ha llegado.",
+    "lotUnclear": "El código no muestra dónde termina el número de lote, así que no se ha rellenado. Escríbalo según el envase."
+  },
+  "partnerTaxIdWarning": {
+    "message": "El socio «{{name}}» no tiene ID fiscal. El documento se puede confirmar y completar de todos modos; añada el número en el socio cuando pueda.",
+    "messageNoName": "Este socio no tiene ID fiscal. El documento se puede confirmar y completar de todos modos; añada el número en el socio cuando pueda.",
+    "openPartner": "Abrir el socio"
   },
   "posted": {
     "pendingTitle": "Enviado para aprobación",
@@ -2387,6 +2406,7 @@
       "produce": "Producción",
       "approve": "Aprobación",
       "backorder": "Resto",
+      "draft": "Borrador",
       "count": "Recuento",
       "custom": "Tarjeta propia",
       "other": "Tarea",

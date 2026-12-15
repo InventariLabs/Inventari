@@ -210,6 +210,20 @@ class DocumentShippedPayload(TenantEventPayload):
     lines: list[dict[str, Any]] = Field(default_factory=list)
 
 
+class DocumentReturnedPayload(TenantEventPayload):
+    """Module-owned (warehouse) — lives here until the planned move.
+
+    A return of a completed document was written; the goods have not moved yet.
+    They move when the return itself completes (``document.completed``).
+    """
+
+    #: The return.
+    document_id: str
+    document_type: str
+    #: The document whose goods it gives back.
+    original_document_id: str
+
+
 # ── Purchase orders module ───────────────────────────────────────────────────
 
 

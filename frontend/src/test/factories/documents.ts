@@ -61,6 +61,7 @@ export function warehouseDocument(
     status: "DRAFT",
     partner_id: null,
     partner_snapshot: {},
+    partner_tax_id_warning: false,
     corrects_document_id: null,
     source_location_id: null,
     target_location_id: null,

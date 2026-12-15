@@ -109,6 +109,7 @@ export function MoveItemModal({
             sheet never opens on a value the list cannot name. */}
         <LocationCombobox
           scope={{ purpose: "stock" }}
+          creatable
           value={selectedStorageId}
           onChange={setSelectedStorageId}
           placeholder={t("items:selectStorage", {

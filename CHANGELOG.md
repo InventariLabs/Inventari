@@ -58,6 +58,21 @@ says what the release does rather than what changed since them.
   `maker.batch_cancelled` beside `maker.batch_finished`;
   `purchase_orders_api` reads open order lines and announces
   `purchase_order.received_short`.
+- Sales takes goods back. **Record a return** on a shipped order writes a
+  customer return that waits in the warehouse; once the goods are received,
+  the order shows less shipped and the Sales and margin report lowers the
+  month they came back in.
+- Sales writes standing orders: the same goods for a customer every so many
+  days or weeks, up to an end date if there is one. Each due order is written
+  as an offer or confirmed, as the customer's terms say, at that day's prices,
+  and Start names one that could not be written. With Production on, its plan
+  lists what these orders will ask for before they are written.
+- Sales keeps short-dated goods from a customer who asks for a minimum of the
+  shelf life left, set in the customer's terms: neither the WZ's reservation
+  nor its completion takes a record below it, and confirming says what is left
+  waiting. With purchase orders on, one step writes a draft purchase order for
+  a short line, to the supplier with the best price, and promises the line from
+  it.
 - The Sales module drafts an order from a pasted e-mail or text message, or
   from a photo of a list, also a handwritten one. Each of the two has its own
   connection in the AI settings, and without one its way in is not shown. The
@@ -65,6 +80,17 @@ says what the release does rather than what changed since them.
   the sender, and with lines matched to products and quantities; a line that
   fits no single product says so and waits for you. Nothing is saved until you
   save the order.
+- Sales has the seller's side of an order a customer sends. It waits with what
+  was asked (quantities, day and total) beside what you confirm, and confirming
+  never overwrites it. The order's screen says what the shelf is short of and
+  offers what to do about it, and adds a delivery line; the confirmation e-mail
+  and PDF say what you changed. Refusing needs a reason the customer is sent.
+  Start counts these orders and lists them first. The page a customer orders
+  from is not there yet.
+- For a module: `sales_api` answers a customer's offer at their own prices,
+  prices a basket, writes a waiting order once per key, withdraws it and reads
+  a partner's orders, and `register_confirmation_block` adds a block at the end
+  of the order confirmation e-mail.
 - For a module: `app.core.module_sdk` exports `require_any_permission`, for a
   route that more than one grant opens. A settings field may be `nullable`, so
   an empty value is an answer of its own (the form saves null instead of
@@ -81,6 +107,33 @@ says what the release does rather than what changed since them.
   clears the bar. The receive and issue screens and the server's refusals name
   a partner by its role (supplier, customer) where the role is known and by one
   word otherwise, in all six languages.
+- Warehouse documents: a partner without a tax ID no longer blocks the first
+  receipt or dispatch in Poland, France or Spain — the document shows the
+  missing number as a warning and still confirms. Turning on **Require partner
+  tax ID** in the warehouse configuration keeps the refusal strict, and its
+  message links to the partner where the number is filled in; the settings
+  screen now describes the inherited warning truthfully. Sales orders keep the
+  country's requirement strict for the invoice hand-off.
+- Warehouse: a receipt or issue you left as a draft is on Start for you, with
+  Continue and Discard; it leaves the list once confirmed or discarded, and
+  other members do not see it.
+- Move goods and the other destination place pickers now offer *Add new
+  location* with a name and an optional parent, and select the new place
+  without leaving the screen or losing the lines already entered; sources,
+  filters, counts and settings still choose only among places that already
+  exist. The Warehouse menu on a phone links to Places once, and the
+  locations list names the hidden places it leaves out (such as the Equipment
+  module's Equipment Store) instead of only counting them.
+- Stock takes: a counted quantity is saved when you press Enter or leave the
+  box, and a reason or note typed with it travels with the count. Finishing a
+  stock take or closing a shelf saves what is still pending instead of
+  refusing it, and a save that fails is shown on its row and stops finishing.
+  exist. The add product sheet and the product edit form are among them, so a
+  scanned unknown code or a product being edited can be placed in a new
+  location without leaving the form. The Warehouse menu on a phone links to
+  Places once, and the locations list names the hidden places it leaves out
+  (such as the Equipment module's Equipment Store) instead of only counting
+  them.
 - Rentals: a booking's units keep one order on every read, so the units shown
   at hand-out and on return stay in the same order and do not swap places
   between two reads.
@@ -896,6 +949,38 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- A module can have a page that opens without an account, from a link: it
+  declares the page in `modules/<name>/public.ts`, gets its endpoints from
+  `define_module(public_router=...)` under `/public/<module>/`, and writes the
+  page with `@/module-public-sdk`. The example widgets module shows one: its
+  "Copy link" button gives anyone holding the link the widget's name and
+  quantity. For such an endpoint `app.core.module_sdk` now exports `limiter`
+  and `catalogue_status_refusal`, and `core_api.settings.public_address()`
+  gives the address to start the link with.
+- A customer return is announced as `document.returned`, so a webhook or an
+  automation can follow it.
+- For module authors: `warehouse_api.create_customer_return_async` writes a
+  customer return against the lines of a shipped WZ;
+  `warehouse_api.shelf_life_meta` marks a dispatch line that takes only goods
+  with so many days left; the stock API's draw takes `expires_from` for the
+  same; and `maker_api.register_demand_provider` adds demand that no order
+  states yet to Production's plan.
+- Receiving reads the GS1 code on a supplier's label: a GS1-128, a GS1
+  DataMatrix or a GS1 Digital Link. Its GTIN finds the product, and its lot
+  and expiry or best-before date are filled in for you to check before the
+  goods are booked; a different lot or date becomes a further lot of the line.
+  A GTIN no product has yet is offered as the new product's code. Elsewhere a
+  scan of such a code finds the product by its GTIN. The camera and
+  keyboard-wedge scanners keep the separators between a code's elements, and
+  the Digital Link is read from the address itself, without opening it.
+  A carton's code (a GTIN-14 with indicator digit 1–9) is never offered or
+  added as a product's barcode: you are told what it is, choose the product
+  and type how many arrived, and its lot and date are kept. Where a code with
+  no separator leaves it open where the lot number ends, the lot is left for
+  you to type.
+- For module authors, `app.core.module_sdk` gives `parse_gs1` and `Gs1Code`,
+  which read the GTIN, lot, best-before and expiry from a GS1 element string
+  or Digital Link.
 - Settling with a partner shows the money the priced sales come to before
   they are booked, and names the currency at each price.
 - The document list, the register and a document say why an amount is in a
@@ -977,6 +1062,13 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- The attestation endpoints moved from `/public/attestation/...` to
+  `/public/equipment/attestation/...`. Links already sent by e-mail keep
+  opening, because the page stays at `/public/attestation/<token>`; a script
+  that called the endpoints directly has to use the new address. A link now
+  answers "not found" while the organization has Equipment switched off.
+- The crash report a page without an account offers to copy no longer carries
+  the part of the address after `#`.
 - The stack runs Valkey 9.1.5, with the security fixes of 9.1.4 and 9.1.5,
   and the demo's Mailpit is 1.34.0. Data written by Valkey 9.1.3 loads in
   place; Valkey stays on the 9.1 line because 9.2 writes an RDB version 9.1

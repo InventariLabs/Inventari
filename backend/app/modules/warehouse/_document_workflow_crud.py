@@ -1430,11 +1430,19 @@ async def delete_document(
     # and deleting it erases the record of the act along with the paper.
     if doc.status != DocumentStatus.DRAFT.value:
         raise ServiceRejectionError('document_delete_status')
-    # A member may discard the correction draft they wrote — a refused
-    # correction would otherwise hold the line it restates until somebody who
-    # manages documents deletes it. Every other draft, and everybody else's,
-    # stays a manager's to remove.
-    if not may_manage and not (doc.type == dt.CORRECTION and doc.created_by == user_id):
+    # A member may discard the draft they typed themselves — an unfinished
+    # receipt, issue or correction — but not a draft the application or a
+    # module raised in their name: a backorder still holds goods owed, a
+    # module's document belongs to the module, and a record of stock already
+    # applied would erase the movement it records. Those, and anybody else's
+    # draft, stay a manager's to remove.
+    is_own_typed_draft = (
+        doc.created_by == user_id
+        and doc.backorder_id is None
+        and doc.created_by_module is None
+        and not doc.stock_already_applied
+    )
+    if not may_manage and not is_own_typed_draft:
         raise ForbiddenRejectionError('insufficient_permissions')
 
     # A module that holds documents drops what it keeps about this one: the

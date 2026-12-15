@@ -17,7 +17,9 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.barcode import is_carton_gtin, normalize_barcode
 from app.core.exceptions import ServiceRejectionError
+from app.core.module_sdk import Gs1Code, parse_gs1
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_error_message
 
@@ -113,17 +115,62 @@ def _needs_lot_expiry(
     )
 
 
-def _needs_lot_expiry_answer(line: WmsPickLine) -> ScanAnswer:
-    """The answer that records nothing and asks for the lot and expiry."""
+def _needs_lot_expiry_answer(
+    line: WmsPickLine,
+    status: str = 'needs_lot_expiry',
+    gs1: Gs1Code | None = None,
+) -> ScanAnswer:
+    """The answer that records nothing and asks for the lot and expiry,
+    filled in with what the scanned code carried."""
     return scan_response(
         RECEIVING,
-        'needs_lot_expiry',
+        status,
+        lot_name=gs1.lot if gs1 else None,
+        expiry_date=gs1.lot_date if gs1 else None,
+        code=gs1.product_code if gs1 else None,
+        lot_unclear=bool(gs1 and gs1.lot_unclear),
         line_id=line.id,
         product_name=line.product_name,
         quantity=float(line.picked_quantity),
         expected_quantity=float(line.expected_quantity),
         uom_symbol=line.uom_symbol,
         message='Lot and expiry are needed for this product',
+    )
+
+
+def _code_lot_answer(
+    line: WmsPickLine,
+    doc_line: DocumentLine,
+    template: object | None,
+    gs1: Gs1Code,
+) -> ScanAnswer:
+    """The question a scan asks when its code names a lot or a date: the
+    person confirms them before anything is booked. A dated product whose
+    code carries no date is asked for one."""
+    undated = _needs_lot_expiry(doc_line, template, gs1.lot, gs1.lot_date)
+    status = 'needs_lot_expiry' if undated else 'confirm_lot'
+    return _needs_lot_expiry_answer(line, status, gs1)
+
+
+def _unknown_code_answer(barcode: str, gs1: Gs1Code | None) -> ScanAnswer:
+    """The answer to a code no product carries. A carton's names no product,
+    so the person picks the line, and the code's lot and date go with it."""
+    code = gs1.product_code if gs1 else normalize_barcode(barcode)
+    if is_carton_gtin(code):
+        return scan_response(
+            RECEIVING,
+            'carton_code',
+            code=code,
+            lot_name=gs1.lot if gs1 else None,
+            expiry_date=gs1.lot_date if gs1 else None,
+            lot_unclear=bool(gs1 and gs1.lot_unclear),
+            message='This is a carton code',
+        )
+    return scan_response(
+        RECEIVING,
+        'not_found',
+        code=gs1.product_code if gs1 else None,
+        message='Product not recognized',
     )
 
 
@@ -376,6 +423,49 @@ async def short_receive_async(
     return line
 
 
+def _unmatched_answer(received: list[WmsPickLine], product_name: str) -> ScanAnswer:
+    """The answer to a product no waiting line wants: *received* are the lines
+    of it already dealt with."""
+    if not received:
+        return scan_response(
+            RECEIVING,
+            'not_in_document',
+            product_name=product_name,
+            message='This product is not in the document',
+        )
+    line = received[0]
+    return scan_response(
+        RECEIVING,
+        'already_received',
+        line_id=line.id,
+        product_name=line.product_name,
+        quantity=float(line.picked_quantity),
+        expected_quantity=float(line.expected_quantity),
+        uom_symbol=line.uom_symbol,
+        message=(
+            f'{line.product_name or "Item"} already received — '
+            f'{line.picked_quantity}/'
+            f'{line.expected_quantity} '
+            f'{line.uom_symbol or ""}'
+        ),
+    )
+
+
+def _line_for_lot(
+    matching: list[WmsPickLine],
+    doc_lines: dict[UUID, DocumentLine],
+    lot: str | None,
+) -> WmsPickLine | None:
+    """The line the scanned goods go to, of those for their product: two
+    waiting for two lots are told apart by the one that names theirs."""
+    named = [
+        ln
+        for ln in matching
+        if lot and doc_lines[ln.document_line_id].batch_number == lot
+    ]
+    return next(iter(named or matching), None)
+
+
 async def scan_receive_async(
     db: AsyncSession,
     session_id: UUID,
@@ -425,8 +515,9 @@ async def scan_receive_async(
         db, org_id, barcode
     )
 
+    gs1 = parse_gs1(barcode)
     if not template:
-        return scan_response(RECEIVING, 'not_found', message='Product not recognized')
+        return _unknown_code_answer(barcode, gs1)
 
     def _line_matches(doc_line: DocumentLine | None) -> bool:
         return _line_matches_scan(doc_line, template.id, barcode)
@@ -445,44 +536,18 @@ async def scan_receive_async(
     matching = [
         ln for ln in pending_lines if _line_matches(doc_lines.get(ln.document_line_id))
     ]
-    # Two lines of one product waiting for two lots: the goods go to the line
-    # that names theirs.
-    named = [
-        ln
-        for ln in matching
-        if batch_number and doc_lines[ln.document_line_id].batch_number == batch_number
-    ]
-    matched_line = next(iter(named or matching), None)
+    matched_line = _line_for_lot(
+        matching, doc_lines, batch_number or (gs1.lot if gs1 else None)
+    )
 
     if not matched_line:
-        already_received = [
+        received = [
             ln
             for ln in all_session_lines
             if ln.status in ('picked', 'short', 'skipped')
+            and _line_matches(doc_lines.get(ln.document_line_id))
         ]
-        for recv_line in already_received:
-            if _line_matches(doc_lines.get(recv_line.document_line_id)):
-                return scan_response(
-                    RECEIVING,
-                    'already_received',
-                    line_id=recv_line.id,
-                    product_name=recv_line.product_name,
-                    quantity=float(recv_line.picked_quantity),
-                    expected_quantity=float(recv_line.expected_quantity),
-                    uom_symbol=recv_line.uom_symbol,
-                    message=(
-                        f'{recv_line.product_name or "Item"} already received — '
-                        f'{recv_line.picked_quantity}/'
-                        f'{recv_line.expected_quantity} '
-                        f'{recv_line.uom_symbol or ""}'
-                    ),
-                )
-        return scan_response(
-            RECEIVING,
-            'not_in_document',
-            product_name=template.name,
-            message='This product is not in the document',
-        )
+        return _unmatched_answer(received, template.name)
 
     if identify:
         # The phone's card counts; this scan only brings the card up. The
@@ -496,6 +561,9 @@ async def scan_receive_async(
             quantity=float(matched_line.picked_quantity),
             expected_quantity=float(matched_line.expected_quantity),
             uom_symbol=matched_line.uom_symbol,
+            lot_name=gs1.lot if gs1 else None,
+            expiry_date=gs1.lot_date if gs1 else None,
+            lot_unclear=bool(gs1 and gs1.lot_unclear),
         )
 
     refusal = await refuse_unconfirmed_shelf_async(
@@ -510,6 +578,11 @@ async def scan_receive_async(
         return refusal
 
     doc_line = doc_lines.get(matched_line.document_line_id)
+    # A scan sent with a lot or a date is the confirmed one.
+    unconfirmed = batch_number is None and expiry_date is None
+    carried = gs1 and (gs1.lot or gs1.lot_date or gs1.lot_unclear)
+    if doc_line is not None and unconfirmed and gs1 and carried:
+        return _code_lot_answer(matched_line, doc_line, template, gs1)
     if doc_line is not None:
         # A scan carries a code and a quantity, so a FEFO product would reach
         # the shelf undated and sort last, and a known lot could arrive with

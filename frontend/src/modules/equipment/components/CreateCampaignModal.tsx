@@ -252,6 +252,7 @@ export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
                 label={t("attestation.scope.storagePlaceholder")}
                 required
                 scope={{ contextTag: "equipment" }}
+                creatable={false}
                 value={scopeFilterId}
                 onChange={setScopeFilterId}
                 title={t("attestation.scope.storagePlaceholder")}

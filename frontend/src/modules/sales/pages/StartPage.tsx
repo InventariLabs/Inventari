@@ -11,6 +11,7 @@ import {
   QueryResult,
   ReadOnlyNotice,
   buttonVariants,
+  formatDateInZone,
   formatDateTime,
   useCanWrite,
   useModulePageHeader,
@@ -26,6 +27,7 @@ import { useMoney } from "../lib/money";
 
 const FILTER_KEYS = {
   all: "start.filters.all",
+  confirm: "start.filters.confirm",
   late: "start.filters.late",
   waiting: "start.filters.waiting",
 } as const;
@@ -39,7 +41,6 @@ const TODO_KEYS = {
   changed: { title: "todo.changed", badge: "todoBadge.changed" },
   ready: { title: "todo.ready", badge: "todoBadge.ready" },
   sent_back: { title: "todo.sent_back", badge: "todoBadge.sent_back" },
-  confirm: { title: "todo.confirm", badge: "todoBadge.confirm" },
   invoice_failed: {
     title: "todo.invoice_failed",
     badge: "todoBadge.invoice_failed",
@@ -48,6 +49,7 @@ const TODO_KEYS = {
 
 function matches(filter: Filter, todo: StartTodo): boolean {
   if (filter === "all") return true;
+  if (filter === "confirm") return todo.kind === "confirm";
   if (filter === "late") return todo.kind === "late";
   return ["waiting", "arrived", "changed"].includes(todo.kind);
 }
@@ -128,14 +130,35 @@ function StartBody({
 }) {
   const { t } = useTranslation("sales");
   const money = useMoney();
-  const todo = data.todo.filter((item) => matches(filter, item));
+  const toConfirm = data.counts.to_confirm;
+  // The tile and the filter exist only while a customer's order waits.
+  const shown = filter === "confirm" && !toConfirm ? "all" : filter;
+  const todo = data.todo.filter((item) => matches(shown, item));
+  // A customer's order is in "To do"; the card below lists the other waiting ones.
+  const asked = new Set(
+    data.todo.filter((i) => i.kind === "confirm").map((i) => i.order_id),
+  );
+  const awaiting = data.awaiting_confirmation.filter(
+    (row) => !asked.has(row.id),
+  );
+  const standing = data.standing_problems ?? [];
   const nothingAtAll =
+    standing.length === 0 &&
     data.todo.length === 0 &&
     data.owed.length === 0 &&
     data.awaiting_confirmation.length === 0;
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div
+        className={`grid grid-cols-2 gap-3 ${toConfirm ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}
+      >
+        {toConfirm ? (
+          <Counter
+            label={t("start.toConfirm")}
+            value={toConfirm}
+            note={t("start.toConfirmNote")}
+          />
+        ) : null}
         <Counter label={t("start.late")} value={data.counts.late} />
         <Counter label={t("start.ready")} value={data.counts.ready_to_ship} />
         <Counter
@@ -162,7 +185,32 @@ function StartBody({
         />
       ) : null}
 
-      {data.awaiting_confirmation.length > 0 ? (
+      {standing.length > 0 ? (
+        <Card className="p-0">
+          <h2 className="px-4 pt-4 text-base font-semibold">
+            {t("start.standing")}
+          </h2>
+          <ul className="m-0 mt-2 list-none p-0">
+            {standing.map((row, index) => (
+              <li key={index} className="border-t border-border">
+                <Link
+                  to={`/partners/${row.partner_id}`}
+                  className="block px-4 py-3 text-inherit no-underline hover:bg-surface-raised"
+                >
+                  <span className="block text-sm font-semibold">
+                    {row.partner_name ?? "—"}
+                  </span>
+                  <span className="block text-sm text-on-warning break-words">
+                    {row.problem}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+
+      {awaiting.length > 0 ? (
         <Card className="p-0">
           <h2 className="px-4 pt-4 text-base font-semibold">
             {t("start.awaiting")}
@@ -171,7 +219,7 @@ function StartBody({
             {t("start.awaitingHint")}
           </p>
           <ul className="m-0 list-none p-0">
-            {data.awaiting_confirmation.map((row) => (
+            {awaiting.map((row) => (
               <li key={row.id} className="border-t border-border">
                 <Link
                   to={`/sales/orders/${row.id}`}
@@ -208,10 +256,12 @@ function StartBody({
             <div className="w-48">
               <NativeSelect
                 label={t("start.filter")}
-                value={filter}
+                value={shown}
                 onChange={(event) => onFilter(event.target.value as Filter)}
               >
-                {FILTERS.map((value) => (
+                {FILTERS.filter(
+                  (value) => value !== "confirm" || toConfirm,
+                ).map((value) => (
                   <option key={value} value={value}>
                     {t(FILTER_KEYS[value])}
                   </option>
@@ -223,13 +273,22 @@ function StartBody({
             {t("start.todoHint")}
           </p>
           <ul className="m-0 list-none p-0">
-            {todo.map((item) => (
-              <TodoRow
-                key={`${item.order_id}-${item.kind}-${item.document_number}`}
-                item={item}
-              />
-            ))}
+            {todo.map((item) =>
+              item.kind === "confirm" ? (
+                <ConfirmRow key={`${item.order_id}-confirm`} item={item} />
+              ) : (
+                <TodoRow
+                  key={`${item.order_id}-${item.kind}-${item.document_number}`}
+                  item={item}
+                />
+              ),
+            )}
           </ul>
+          {toConfirm ? (
+            <p className="m-0 border-t border-border px-4 py-3 text-sm text-on-muted">
+              {t("start.confirmHint")}
+            </p>
+          ) : null}
         </Card>
       ) : null}
 
@@ -331,6 +390,51 @@ function TodoRow({ item }: { item: StartTodo }) {
         >
           {badge}
         </Badge>
+      </Link>
+    </li>
+  );
+}
+
+/** An order a customer sent: the day they want it and what there is less of. */
+function ConfirmRow({ item }: { item: StartTodo }) {
+  const { t } = useTranslation("sales");
+  return (
+    <li className="border-t border-border">
+      <Link
+        to={`/sales/orders/${item.order_id}`}
+        className="flex flex-wrap items-center gap-3 px-4 py-3 text-inherit no-underline hover:bg-surface-raised"
+      >
+        <span className="min-w-0 flex-[1_1_240px]">
+          <span className="block text-sm font-semibold">
+            {t("start.confirmFrom", {
+              who: item.partner_name ?? "—",
+              count: item.line_count ?? 0,
+            })}
+          </span>
+          <span className="block text-sm text-on-muted break-words">
+            {[
+              item.number,
+              formatDateTime(item.received_at),
+              item.wanted_date
+                ? t("start.wants", {
+                    date: formatDateInZone(item.wanted_date, undefined),
+                  })
+                : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+          {(item.short_lines ?? []).map((product, index) => (
+            <span key={index} className="block text-sm text-on-warning">
+              {t("start.lessThanAsked", { product })}
+            </span>
+          ))}
+        </span>
+        {item.urgent ? <UrgentBadge /> : null}
+        <Badge variant="warning">{t("todoBadge.confirm")}</Badge>
+        <span className="text-sm text-on-secondary">
+          {t("start.checkAndConfirm")}
+        </span>
       </Link>
     </li>
   );
