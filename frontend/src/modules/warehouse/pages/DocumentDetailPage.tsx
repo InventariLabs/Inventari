@@ -566,7 +566,12 @@ function ManagerOnlyNote({ doc }: { doc: WarehouseDocument }) {
   const { t } = useTranslation("warehouse");
   const canWrite = useCanWrite("warehouse");
   const canManage = useCanManage("warehouse");
-  const canDeleteDraft = useCanDeleteDraft(doc.created_by);
+  const canDeleteDraft = useCanDeleteDraft({
+    createdBy: doc.created_by,
+    backorderId: doc.backorder_id,
+    createdByModule: doc.created_by_module,
+    stockAlreadyApplied: doc.stock_already_applied,
+  });
   const key = managerOnlyNoteKey(doc.type, doc.status, canDeleteDraft);
   if (!canWrite || canManage || !key) return null;
   return <p className="text-sm text-on-muted">{t(key)}</p>;

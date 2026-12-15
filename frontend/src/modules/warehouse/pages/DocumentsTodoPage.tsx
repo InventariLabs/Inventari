@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { QueryError } from "@/components/ui/QueryResult";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
@@ -40,6 +41,7 @@ import {
 } from "@/modules/warehouse/components/todo/WorkItemRow";
 import { allWithoutCarrier } from "@/modules/warehouse/components/shipping/shipmentDraft";
 import { ListPickingSheet } from "@/modules/warehouse/components/picking/ListPickingSheet";
+import { useDeleteDocument } from "@/modules/warehouse/hooks/useDocuments";
 import {
   MAX_TASKS,
   useDocumentsTodo,
@@ -345,7 +347,11 @@ function useTakeOnPhone(
   const { t } = useTranslation("warehouse");
   if (!userId) return undefined;
   return (task: WorkItem, open: () => void) => {
-    if (task.assignee_id || task.next_action === "receive_delivery") {
+    if (
+      task.kind === "draft" ||
+      task.assignee_id ||
+      task.next_action === "receive_delivery"
+    ) {
       open();
       return;
     }
@@ -364,6 +370,34 @@ function useTakeOnPhone(
       },
     );
   };
+}
+
+/** The question before a draft the reader started is thrown away. */
+function DiscardDraftDialog({
+  item,
+  onClose,
+}: {
+  item: WorkItem | null;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation("warehouse");
+  const deleteDraft = useDeleteDocument();
+  if (!item) return null;
+  return (
+    <ConfirmDialog
+      open
+      title={t("todo.discardDraftTitle")}
+      message={t("todo.discardDraftMessage")}
+      confirmLabel={t("todo.discardDraft")}
+      cancelLabel={t("todo.discardDraftKeep")}
+      variant="danger"
+      errorFallback={t("errors.deleteFailed")}
+      onConfirm={() =>
+        deleteDraft.mutateAsync(item.source_id).then(() => onClose())
+      }
+      onCancel={onClose}
+    />
+  );
 }
 
 /** Opening a task's screen is not a promise to do the work, and backing out
@@ -428,6 +462,7 @@ export default function DocumentsTodoPage() {
   const startCount = useStartCount();
   const [puttingAway, setPuttingAway] = useState<WorkItem | null>(null);
   const [replenishing, setReplenishing] = useState<WorkItem | null>(null);
+  const [discarding, setDiscarding] = useState<WorkItem | null>(null);
 
   const take = useTakeOnPhone(
     isPhone && canWrite && userId ? userId : null,
@@ -611,6 +646,7 @@ export default function DocumentsTodoPage() {
                           setDone.mutate({ id: row.source_id, done })
                         }
                         onDelete={(row) => remove.mutate(row.source_id)}
+                        onDiscard={setDiscarding}
                         onStartCount={(row) =>
                           startCount.mutate(row.source_id, {
                             onSuccess: (stockTake) =>
@@ -624,6 +660,7 @@ export default function DocumentsTodoPage() {
                         onTake={take}
                         onGiveBack={
                           take &&
+                          task.kind !== "draft" &&
                           task.state !== "done" &&
                           task.assignee_id === userId
                             ? (row) =>
@@ -726,6 +763,10 @@ export default function DocumentsTodoPage() {
           onClose={() => setReplenishing(null)}
         />
       )}
+      <DiscardDraftDialog
+        item={discarding}
+        onClose={() => setDiscarding(null)}
+      />
     </div>
   );
 }

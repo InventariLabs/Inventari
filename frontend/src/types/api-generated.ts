@@ -12735,8 +12735,9 @@ export interface paths {
          *
          *     ``work_items`` is the same work as one list of tasks, joined by what the
          *     documents do not hold: deliveries ordered but not yet received, planned
-         *     production and counts that have fallen due, and the tasks added by hand.
-         *     Each carries its assignee and the one action that moves it on.
+         *     production and counts that have fallen due, the tasks added by hand and
+         *     the reader's own unfinished drafts, which only their author sees. Each
+         *     carries its assignee and the one action that moves it on.
          */
         get: operations["get_documents_todo_api_v1_warehouse_todo_get"];
         put?: never;
@@ -17865,6 +17866,8 @@ export interface components {
              * Format: uuid
              */
             created_by: string;
+            /** Created By Module */
+            created_by_module?: string | null;
             /** Confirmed By */
             confirmed_by: string | null;
             /** Confirmed By Name */
@@ -28180,6 +28183,8 @@ export interface components {
              * Format: uuid
              */
             created_by: string;
+            /** Created By Module */
+            created_by_module?: string | null;
             /** Confirmed By */
             confirmed_by: string | null;
             /** Confirmed By Name */

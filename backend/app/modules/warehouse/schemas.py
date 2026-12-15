@@ -524,6 +524,10 @@ class DocumentSchema(BaseModel):
     stock_already_applied: bool = False
     lines: list[DocumentLineSchema]
     created_by: UUID
+    #: The module that created the document through its API, when one owns
+    #: it; empty for a document a person wrote. The screen keeps a member's
+    #: Delete off a module's draft, which stays a manager's to remove.
+    created_by_module: str | None = None
     confirmed_by: UUID | None
     confirmed_by_name: str | None = None
     completed_by: UUID | None = None

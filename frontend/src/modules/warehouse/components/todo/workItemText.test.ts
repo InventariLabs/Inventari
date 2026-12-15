@@ -96,6 +96,22 @@ describe("a task's sentence", () => {
     ).toBe("WZ/12");
   });
 
+  it("names a person's unfinished draft and where to finish it", () => {
+    const draft = task({
+      kind: "draft",
+      document_type: "IN",
+      document_status: "DRAFT",
+      number: "DRAFT-3CB4B1BD5F1C",
+      count: "2",
+      next_action: "continue_draft",
+    });
+    expect(workItemSentence(t, draft)).toBe(
+      "Finish Receipt – draft 5F1C — 2 lines",
+    );
+    expect(actionLabel(t, draft)).toBe("Continue");
+    expect(workItemTarget(draft)).toBe("/warehouse/documents/id-1#edit");
+  });
+
   it("says how much reserve stock is on its way to a pick face", () => {
     const replenish = task({
       kind: "replenish",

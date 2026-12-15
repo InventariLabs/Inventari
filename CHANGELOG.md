@@ -95,6 +95,9 @@ says what the release does rather than what changed since them.
   message links to the partner where the number is filled in; the settings
   screen now describes the inherited warning truthfully. Sales orders keep the
   country's requirement strict for the invoice hand-off.
+- Warehouse: a receipt or issue you left as a draft is on Start for you, with
+  Continue and Discard; it leaves the list once confirmed or discarded, and
+  other members do not see it.
 - Rentals: a booking's units keep one order on every read, so the units shown
   at hand-out and on return stay in the same order and do not swap places
   between two reads.
