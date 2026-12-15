@@ -245,6 +245,17 @@ async def _language(db: AsyncSession, org_id: UUID) -> str:
     return str(language) if language else 'en'
 
 
+def _customer_language(order: SalesOrder) -> str | None:
+    """The language the customer ordered in, when the order came from them."""
+
+    language = order.asked.get('language') if order.asked else None
+    return str(language) if language else None
+
+
+async def _order_language(db: AsyncSession, org_id: UUID, order: SalesOrder) -> str:
+    return _customer_language(order) or await _language(db, org_id)
+
+
 @dataclass(frozen=True)
 class _Change:
     label: str
@@ -304,7 +315,7 @@ async def order_pdf(
 ) -> bytes:
     """The confirmation (an offer prints as an offer) with the lines and the gross total."""
 
-    lang = lang or await _language(db, org_id)
+    lang = lang or _customer_language(order) or await _language(db, org_id)
     labels = _svc.get_labels(lang)
     org = await core_api.organizations.get_async(db, org_id)
     partner = (
@@ -508,7 +519,7 @@ async def _order_mail(
 ) -> _OrderMail:
     """The confirmation, or the offer, as the arguments of the mail that carries it."""
 
-    lang = await _language(db, org_id)
+    lang = await _order_language(db, org_id, order)
     labels = _svc.get_labels(lang)
     title = labels['offer'] if order.status == 'OFFER' else labels['document']
     org = await core_api.organizations.get_async(db, org_id)
@@ -588,7 +599,7 @@ async def mail_refusal(db: AsyncSession, org_id: UUID, order: SalesOrder) -> Non
     address = await _customer_address(db, org_id, order)
     if not address or not _ADDRESS.match(address):
         return
-    lang = await _language(db, org_id)
+    lang = await _order_language(db, org_id, order)
     org_name = await core_api.organizations.get_name_async(db, org_id) or ''
     words = _REFUSAL.get(lang, _REFUSAL['en'])
     text = {

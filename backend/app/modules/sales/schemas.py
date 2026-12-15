@@ -17,6 +17,7 @@ from pydantic import (
     PlainSerializer,
     model_validator,
 )
+from pydantic.json_schema import SkipJsonSchema
 
 from app.core.module_sdk import ServiceRejectionError
 from app.modules.warehouse.schemas import ReturnReasonCode
@@ -470,6 +471,9 @@ class Asked(BaseModel):
     note: str | None
     total_gross: Money
     lines: list[AskedOrderLine]
+    #: The language the customer ordered in, for the mails about this order;
+    #: it stays out of the order's API shape.
+    language: SkipJsonSchema[str | None] = Field(default=None, exclude=True)
 
 
 HistoryKind = Literal['receipt_mailed', 'team_notified']

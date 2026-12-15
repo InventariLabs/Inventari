@@ -108,6 +108,35 @@ class TestEachLinkShowsItsOwnPrices:
         product = _products(client, token)['Raspberry syrup']
         assert product['free_quantity'] == '100.000'
 
+    def test_stock_is_offered_when_no_dispatch_place_is_set(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        syrup: ProductTemplate,
+        token: str,
+    ) -> None:
+        cleared = client.put(
+            f'{SALES}/settings',
+            headers=headers,
+            json={'dispatch_location_id': None},
+        )
+        assert cleared.status_code == 200, cleared.text
+        seller = client.get(
+            f'{SALES}/supply',
+            headers=headers,
+            params={'product_template_id': str(syrup.id)},
+        ).json()
+        assert seller['available'] == '100.000'
+
+        product = _products(client, token)['Raspberry syrup']
+        assert product['in_stock'] is True
+
+        saved = client.put(
+            f'{API}/settings', headers=headers, json={'availability': 'exact'}
+        )
+        assert saved.status_code == 200, saved.text
+        assert _products(client, token)['Raspberry syrup']['free_quantity'] == '100.000'
+
     def test_more_than_is_free_is_said_without_the_number(
         self, client: TestClient, token: str, syrup: ProductTemplate
     ) -> None:

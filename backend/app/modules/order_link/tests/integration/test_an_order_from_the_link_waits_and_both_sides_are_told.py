@@ -292,6 +292,49 @@ class TestBothSidesAreTold:
         [confirmation] = outbox
         assert f'/public/order#{token}' in confirmation['html_content']
 
+    def test_the_confirmation_speaks_the_language_the_customer_ordered_in(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        syrup: ProductTemplate,
+        token: str,
+        outbox: list[dict[str, Any]],
+    ) -> None:
+        order_id = send(client, token, (syrup, '1'), lang='pl').json()['order_id']
+        outbox.clear()
+
+        confirmed = client.post(
+            f'{SALES}/orders/{order_id}/confirm', headers=headers, json={}
+        )
+        assert confirmed.status_code == 200, confirmed.text
+
+        [confirmation] = outbox
+        assert confirmation['subject'].startswith('Potwierdzenie zamówienia')
+        assert 'Twoja strona zamówień' in confirmation['html_content']
+        assert 'Your order page' not in confirmation['html_content']
+
+    def test_the_refusal_speaks_the_language_the_customer_ordered_in(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        syrup: ProductTemplate,
+        token: str,
+        outbox: list[dict[str, Any]],
+    ) -> None:
+        order_id = send(client, token, (syrup, '1'), lang='pl').json()['order_id']
+        outbox.clear()
+
+        refused = client.post(
+            f'{SALES}/orders/{order_id}/refuse',
+            headers=headers,
+            json={'reason': 'Brak towaru'},
+        )
+        assert refused.status_code == 200, refused.text
+
+        [confirmation] = outbox
+        assert confirmation['subject'].endswith('go nie przyjmie')
+        assert 'nie może przyjąć zamówienia' in confirmation['html_content']
+
 
 class TestTheTokenStaysOut:
     def test_no_log_line_and_no_audit_entry_carries_it(

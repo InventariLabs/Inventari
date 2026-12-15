@@ -117,6 +117,7 @@ async def send_order(
         note=data.note,
         wanted_date=data.wanted_date,
         key=data.key,
+        language=lang,
     )
     db.add(
         OrderLinkOrder(

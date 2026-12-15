@@ -88,17 +88,21 @@ def _ordered(lines: Sequence[OrderLineInput]) -> list[OrderLineInput]:
 async def _free_stock(
     db: AsyncSession, org_id: UUID, product_ids: list[UUID]
 ) -> dict[UUID, Decimal]:
-    """Own stock no document holds, on the shelf a confirmation reserves from."""
+    """Own stock no document holds, on the shelf a confirmation reserves from.
+
+    With no dispatch place set, it reads every shelf the way a supply read does
+    rather than reporting nothing.
+    """
 
     place = await dispatch_place(db, org_id, None)
-    if place is None or not product_ids:
+    if not product_ids:
         return {}
     free: dict[UUID, Decimal] = {}
     for quant in await core_api.stock.list_quants_async(
         db,
         org_id,
         product_template_ids=product_ids,
-        storage_location_ids=[place],
+        storage_location_ids=[place] if place is not None else None,
         drawable_only=True,
     ):
         if quant.owner_id is None:
@@ -233,6 +237,7 @@ async def submit_order(
     customer_reference: str | None,
     note: str | None,
     key: str | None,
+    language: str | None = None,
 ) -> SalesOrder:
     """Write the customer's waiting order, once per key, with what was asked."""
 
@@ -267,12 +272,22 @@ async def submit_order(
         awaiting=True,
     )
     order.submit_key = key
-    order.asked = (await _asked_of(db, org_id, order)).model_dump(mode='json')
+    asked = await _asked_of(db, org_id, order, language=language)
+    payload = asked.model_dump(mode='json')
+    if language:
+        payload['language'] = language
+    order.asked = payload
     await db.flush()
     return order
 
 
-async def _asked_of(db: AsyncSession, org_id: UUID, order: SalesOrder) -> Asked:
+async def _asked_of(
+    db: AsyncSession,
+    org_id: UUID,
+    order: SalesOrder,
+    *,
+    language: str | None = None,
+) -> Asked:
     # Every line of a submitted order names a product (``_ordered``).
     sent = [
         (line, line.product_template_id)
@@ -305,6 +320,7 @@ async def _asked_of(db: AsyncSession, org_id: UUID, order: SalesOrder) -> Asked:
         note=order.note,
         total_gross=line_totals(order.lines)[2],
         lines=lines,
+        language=language,
     )
 
 
