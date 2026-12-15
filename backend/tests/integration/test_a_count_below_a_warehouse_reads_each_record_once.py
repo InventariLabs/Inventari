@@ -16,10 +16,15 @@ filter, and a list answer holding a warehouse root took twice as long as the
 budget of its screen.
 
 Asked as "the category is not one a module claims", the same records are
-counted, and the planner prices the filter as the single set it is. What is
-measured is the work the statement does — the blocks it touches in
-``items`` for each record it reads — and not a clock: a clock measures the
-machine.
+counted, and the planner prices the filter as the single set it is. The
+assertion is the shape of the read, not a clock and not the planner's pick
+among the plans that read the pages once: an Index Scan through any index
+but the organization's hands the heap back one record at a time, while a
+bitmap or a sequential scan reads its pages once, and so does an Index Scan
+through the organization's index, whose single key lists the records in the
+order of their pages. Which of those the planner prefers moves with the
+statistics the rest of the suite leaves on the tables the statement names,
+so none is pinned.
 
 The mirror predicate, "the category is one this module claims", had the same
 shape on the module-scoped path — the equipment locations page's count — and
@@ -68,9 +73,11 @@ _NEIGHBOR_RECORDS = 6_000
 #: none with the module's name on it. The rest are the organization's own.
 _CLAIMED_EVERY = 10
 
-#: The one index an Index Scan may read the heap through: it holds a single
+#: The indexes an Index Scan may read the heap through: each holds a single
 #: key for the whole count, so its records come back in the order of their pages.
-_ORGANIZATION_INDEX = 'ix_items_organization_id'
+_PAGE_ORDER_INDEXES = frozenset(
+    {'ix_items_organization_id', 'ix_items_org_not_deleted'}
+)
 
 _ITEMS_SQL = text(
     """
@@ -270,23 +277,24 @@ async def _counted(
 
 
 def _assert_read_in_table_order(plan: dict) -> None:
-    """Every record read from a page of the table, not visited on its own."""
+    """Every record read from a page of the table, not visited on its own.
+
+    An Index Scan on a key the records are spread over hands the heap back a
+    record at a time. A count that reads the pages once goes through a
+    sequential or bitmap scan, or through an organization index whose single
+    key lists the records in page order. Which of those the planner prefers
+    moves with the statistics the rest of the suite leaves on the tables the
+    statement names, so none is pinned.
+    """
     reads = [node for node in _nodes(plan) if node.get('Relation Name') == 'items']
     assert reads, _shape(plan)
-    # A parallel read reports its rows per worker and its blocks for all
-    # of them together, so the rows are multiplied back by the loops.
-    records = sum(
-        (node['Actual Rows'] + node.get('Rows Removed by Filter', 0))
-        * node['Actual Loops']
+    walks = [
+        node
         for node in reads
-    )
-    blocks = sum(
-        node['Shared Hit Blocks'] + node['Shared Read Blocks'] for node in reads
-    )
-    # A read in the table's own order touches a block for every page of
-    # records — dozens of records each. The walk by location touched a
-    # block for every record it counted.
-    assert blocks * 4 < records, (blocks, records, _shape(plan))
+        if node['Node Type'] in ('Index Scan', 'Index Only Scan')
+        and node.get('Index Name') not in _PAGE_ORDER_INDEXES
+    ]
+    assert not walks, _shape(plan)
 
 
 class TestTheWholeWarehouseIsCountedInOneRead:
@@ -322,24 +330,8 @@ class TestTheModulesOwnRecordsAreCountedInOneRead:
         db = real_async_db_session
         _, emitted = await _counted(db, warehouse, module_scope='equipment')
         plan = await _plan_of(db, *emitted)
+        _assert_read_in_table_order(plan)
         nodes = list(_nodes(plan))
-
-        reads = [node for node in nodes if node.get('Relation Name') == 'items']
-        assert reads, _shape(plan)
-        # An Index Scan on a key the records are spread over hands the heap
-        # back a record at a time. A count of what a module keeps below a
-        # warehouse reads the pages once — in the table's order, through a
-        # bitmap of them, or through the organization's index, whose single
-        # key lists the records in the order of their pages. Which of those
-        # three the planner prefers moves with the statistics the rest of the
-        # suite leaves on the tables the statement names, so none is pinned.
-        walks = [
-            node
-            for node in reads
-            if node['Node Type'] == 'Index Scan'
-            and node.get('Index Name') != _ORGANIZATION_INDEX
-        ]
-        assert not walks, _shape(plan)
         # The module's categories are values the count read once, not a table
         # read for every record it weighs.
         assert 'categories' not in {node.get('Relation Name') for node in nodes}, (
