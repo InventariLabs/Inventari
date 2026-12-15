@@ -133,8 +133,8 @@ describe("useItemForm — a new product's starting quantity follows the workspac
   });
 
   it("still requires the quantity of an existing warehouse product", async () => {
-    // Clearing the amount used to save 0 and wipe the stock the record held;
-    // only the new-product form may accept an empty field.
+    // Only the new-product form may accept an empty field; an existing
+    // record's amount stays required so a blank value cannot wipe its stock.
     activeProfile.seed_profile = "equipment_wms";
     const onSubmit = vi.fn();
     const { result } = renderItemForm({
