@@ -105,6 +105,10 @@ says what the release does rather than what changed since them.
   exist. The Warehouse menu on a phone links to Places once, and the
   locations list names the hidden places it leaves out (such as the Equipment
   module's Equipment Store) instead of only counting them.
+- Stock takes: a counted quantity is saved when you press Enter or leave the
+  box, and a reason or note typed with it travels with the count. Finishing a
+  stock take or closing a shelf saves what is still pending instead of
+  refusing it, and a save that fails is shown on its row and stops finishing.
 - Rentals: a booking's units keep one order on every read, so the units shown
   at hand-out and on return stay in the same order and do not swap places
   between two reads.

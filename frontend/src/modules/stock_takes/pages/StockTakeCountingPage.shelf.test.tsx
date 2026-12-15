@@ -505,7 +505,7 @@ describe("closing the shelf the count stands at", () => {
     );
   });
 
-  it("does not close a shelf over a number still in its box", async () => {
+  it("saves a number still in its box before closing the shelf", async () => {
     const input = await renderPage();
     const bar = await standAt(input, "shelf-2", "Shelf 2");
     fireEvent.change(screen.getByLabelText("Counted quantity of Yoghurt"), {
@@ -516,8 +516,49 @@ describe("closing the shelf the count stands at", () => {
       within(bar).getByRole("button", { name: "Close location" }),
     );
 
-    expect(toast.error).toHaveBeenCalledWith(
-      "One line at this location has changes that are not saved. Save it before closing the location.",
+    await waitFor(() => expect(patches).toHaveLength(1));
+    expect(patches[0]).toMatchObject({
+      lineId: "sti-3",
+      body: { counted_quantity: 3 },
+    });
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent(
+      "Every row at Rack A / Shelf 2 is counted. Close the location?",
+    );
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Close location" }),
+    );
+    await waitFor(() => expect(closes).toEqual(["shelf-2"]));
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("does not close the shelf when saving its pending count fails", async () => {
+    server.use(
+      http.patch(
+        "/api/v1/stock-takes/1/items/:lineId/count",
+        async ({ params, request }) => {
+          const body = (await request.json()) as Record<string, unknown>;
+          patches.push({ lineId: String(params.lineId), body });
+          return new HttpResponse(null, { status: 500 });
+        },
+      ),
+    );
+    const input = await renderPage();
+    const bar = await standAt(input, "shelf-2", "Shelf 2");
+    fireEvent.change(screen.getByLabelText("Counted quantity of Yoghurt"), {
+      target: { value: "3" },
+    });
+
+    await userEvent.click(
+      within(bar).getByRole("button", { name: "Close location" }),
+    );
+
+    await waitFor(() => expect(patches).toHaveLength(1));
+    const card = screen.getByTestId("stock-take-item-card");
+    await waitFor(() =>
+      expect(within(card).getByRole("alert")).toHaveTextContent(
+        /Failed to save/,
+      ),
     );
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(closes).toHaveLength(0);
