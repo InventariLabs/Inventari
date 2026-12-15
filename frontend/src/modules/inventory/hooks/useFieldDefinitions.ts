@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useIsWarehouseWorkspace } from "@/module-sdk";
+import { useActiveProfile, useIsWarehouseWorkspace } from "@/module-sdk";
 import { useShowInventoryValue } from "@/modules/shared/hooks/useShowInventoryValue";
 import type {
   CategoryDTO,
@@ -38,9 +38,14 @@ export function useFieldDefinitions({
 }: UseFieldDefinitionsProps): FieldDefinition[] {
   const showInventoryValue = useShowInventoryValue();
   // A category the user made carries no context, so the profile speaks for
-  // it: a cable in an equipment and warehouse workspace has no freeze date.
+  // it: a cable in an equipment and warehouse profile has no freeze date. A
+  // one-module warehouse keeps the neutral profile, so its own categories
+  // keep every field; only the new-product quantity rule follows the focus.
+  const profileContext =
+    useActiveProfile()?.seed_profile === "equipment_wms"
+      ? "equipment"
+      : undefined;
   const warehouseWorkspace = useIsWarehouseWorkspace();
-  const profileContext = warehouseWorkspace ? "equipment" : undefined;
 
   return useMemo(
     () =>
@@ -51,6 +56,7 @@ export function useFieldDefinitions({
         showInventoryValue,
         scannedAsFood,
         profileContext,
+        warehouseWorkspace,
         isCreate,
       }),
     [
@@ -60,6 +66,7 @@ export function useFieldDefinitions({
       showInventoryValue,
       scannedAsFood,
       profileContext,
+      warehouseWorkspace,
       isCreate,
     ],
   );

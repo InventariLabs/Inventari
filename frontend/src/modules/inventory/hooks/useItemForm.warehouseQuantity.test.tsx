@@ -8,6 +8,7 @@ import { server } from "@/test/mocks/server";
 import { useFormMemoryStore } from "@/store/formMemoryStore";
 import { useItemForm } from "./useItemForm";
 import { useQuickAdd } from "./useQuickAdd";
+import { useFocusModule } from "@/modules/settings/hooks/useModules";
 
 const activeProfile = { seed_profile: null as string | null };
 vi.mock("@/hooks/useActiveProfile", () => ({
@@ -153,6 +154,118 @@ describe("useItemForm — a new product's starting quantity follows the workspac
 
     expect(result.current.errors.quantity).toBeDefined();
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+});
+
+const ownCategory = {
+  id: "cat-own",
+  name: "Own category",
+  is_active: true,
+  is_module_owned: false,
+  field_definitions: [],
+  context_tag: null,
+};
+
+const fieldVisible = (
+  result: { current: ReturnType<typeof useItemForm> },
+  key: string,
+) => result.current.fieldDefinitions.find((f) => f.key === key)?.visible;
+
+describe("useItemForm — only the quantity rule follows a focused warehouse", () => {
+  it("keeps an own category's dates and weight visible and saves them", async () => {
+    // The one-module warehouse keeps the neutral profile: its own categories
+    // still carry the food fields a person may fill in.
+    activeProfile.seed_profile = "clean_core";
+    focusOn("warehouse");
+    const onSubmit = vi.fn();
+    const { result } = renderItemForm({
+      onSubmit,
+      categories: [ownCategory],
+    });
+
+    await waitFor(() => expect(quantityField(result)?.required).toBe(false));
+
+    act(() => {
+      result.current.handleInputChange("name", "Cable");
+      result.current.handleInputChange("location_id", "loc-1");
+      result.current.handleInputChange("category_id", "cat-own");
+    });
+    expect(fieldVisible(result, "expiry_date")).toBe(true);
+    expect(fieldVisible(result, "freeze_date")).toBe(true);
+    expect(fieldVisible(result, "weight")).toBe(true);
+
+    act(() => {
+      result.current.handleInputChange("expiry_date", "2027-01-15");
+      result.current.handleInputChange("freeze_date", "2027-01-01");
+      result.current.handleInputChange("weight", "2");
+    });
+    act(() => result.current.submit());
+
+    expect(result.current.errors).toEqual({});
+    const payload = onSubmit.mock.calls[0][0] as Record<string, unknown>;
+    expect(payload.expiry_date).toBe("2027-01-15");
+    expect(payload.freeze_date).toBe("2027-01-01");
+    expect(payload.weight_value).toBe(2);
+    expect(payload.quantity).toBe(0);
+  });
+
+  it("still offers and saves the fields when editing in a focused warehouse", async () => {
+    activeProfile.seed_profile = "clean_core";
+    focusOn("warehouse");
+    const onSubmit = vi.fn();
+    const { result } = renderHook(
+      () => ({
+        form: useItemForm({
+          onSubmit,
+          form: "item_edit",
+          categories: [ownCategory],
+          initialData: {
+            name: "Existing cable",
+            location_id: "loc-1",
+            category_id: "cat-own",
+            quantity: "3",
+            expiry_date: "2027-01-15",
+            freeze_date: "2027-01-01",
+            weight: "2",
+          },
+        }),
+        focus: useFocusModule(),
+      }),
+      { wrapper: QueryWrapper },
+    );
+
+    await waitFor(() =>
+      expect(result.current.focus.focusModule).toBe("warehouse"),
+    );
+    const definitions = result.current.form.fieldDefinitions;
+    const visible = (key: string) =>
+      definitions.find((f) => f.key === key)?.visible;
+    expect(visible("expiry_date")).toBe(true);
+    expect(visible("freeze_date")).toBe(true);
+    expect(visible("weight")).toBe(true);
+
+    act(() => result.current.form.submit());
+
+    const payload = onSubmit.mock.calls[0][0] as Record<string, unknown>;
+    expect(payload.expiry_date).toBe("2027-01-15");
+    expect(payload.freeze_date).toBe("2027-01-01");
+    expect(payload.weight_value).toBe(2);
+  });
+
+  it("still hides the food fields for an own category under the equipment profile", () => {
+    activeProfile.seed_profile = "equipment_wms";
+    const { result } = renderItemForm({
+      onSubmit: vi.fn(),
+      categories: [ownCategory],
+    });
+
+    act(() => {
+      result.current.handleInputChange("category_id", "cat-own");
+    });
+
+    expect(fieldVisible(result, "expiry_date")).toBe(false);
+    expect(fieldVisible(result, "freeze_date")).toBe(false);
+    expect(fieldVisible(result, "weight")).toBe(false);
   });
 });
 
