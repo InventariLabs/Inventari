@@ -1,1 +1,3 @@
-from .module import module  # noqa: F401
+from .module import module
+
+__all__ = ['module']
