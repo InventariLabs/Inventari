@@ -41,7 +41,9 @@
  * that same host before it is read as a regression. The byte budgets know no
  * such allowance. It puts the stack it is pointed at on the warehouse profile:
  * the onboarding setup for a fresh database, and a profile switch for an
- * organization that completed onboarding on another one.
+ * organization that completed onboarding on another one. The order page of a
+ * customer's link is measured the way a customer meets it: signed out, from
+ * a link made for the run.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -52,6 +54,7 @@ import {
   login,
   median,
   oneRunSettles,
+  orderLinkFragment,
   PHONE_CONTEXT,
   scriptBytes,
   serve,
@@ -83,10 +86,13 @@ const SCREENS = {
   issue: { path: "/warehouse/issue", signedIn: true },
   history: { path: "/warehouse/history", signedIn: true },
   products: { path: "/inventory/items", signedIn: true },
+  // A customer's link opens a page with no account; its token is the fragment,
+  // made for the run (`orderLinkFragment`).
+  order: { path: "/public/order", signedIn: false },
 };
 
 async function measureOnce(context, origin, screen) {
-  const { path, act } = SCREENS[screen];
+  const { path, hash = "", act } = SCREENS[screen];
   const page = await context.newPage();
   await throttle(context, page);
 
@@ -98,7 +104,7 @@ async function measureOnce(context, origin, screen) {
   page.on("response", (r) => r.status() >= 400 && trouble.push(`${r.status()}: ${r.url()}`));
 
   const started = Date.now();
-  await page.goto(`${origin}${path}`, { waitUntil: "commit" });
+  await page.goto(`${origin}${path}${hash}`, { waitUntil: "commit" });
   await page
     .locator("h1")
     .first()
@@ -152,8 +158,9 @@ let host = hostLoad();
 try {
   const anonymous = await browser.newContext(PHONE_CONTEXT);
   const signedIn = await browser.newContext(PHONE_CONTEXT);
-  const { cookie } = await login({ api: API, origin, email: EMAIL, password: PASSWORD });
+  const { cookie, token } = await login({ api: API, origin, email: EMAIL, password: PASSWORD });
   await signedIn.addCookies([cookie]);
+  SCREENS.order.hash = await orderLinkFragment({ api: API, token });
 
   for (const screen of Object.keys(SCREENS)) {
     const context = SCREENS[screen].signedIn ? signedIn : anonymous;
