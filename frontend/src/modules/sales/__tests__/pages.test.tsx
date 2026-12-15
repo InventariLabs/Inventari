@@ -18,6 +18,7 @@ import {
 import { onePage } from "@/test/mocks/page";
 import { withLanguage } from "@/test/mocks/i18n";
 import { formatDate } from "@/utils/formatters";
+import { mockPhoneViewport } from "@/test/viewport";
 
 import OrderDetailPage from "../pages/OrderDetailPage";
 import NewOrderPage from "../pages/NewOrderPage";
@@ -1224,5 +1225,51 @@ describe("the prices screen", () => {
       const price = await screen.findByLabelText("Cena: Raspberry syrup");
       await waitFor(() => expect(price).toHaveValue("0,50\u00a0USD"));
     });
+  });
+
+  it("shows each price as a card on a phone, with VAT, cost and margin in view", async () => {
+    signInWith(["sales:read", "sales:write", "sales:manage", "sales:margin"]);
+    server.use(
+      http.get("/api/v1/sales/prices", () =>
+        HttpResponse.json({
+          ...prices,
+          items: [
+            {
+              ...prices.items[0],
+              cost: "5.000000",
+              margin_percent: "56.5",
+              no_cost: false,
+            },
+          ],
+        }),
+      ),
+      http.get("/api/v1/sales/settings", () =>
+        HttpResponse.json({
+          dispatch_location_id: null,
+          default_dispatch_location_id: null,
+        }),
+      ),
+    );
+    const realMatchMedia = vi.mocked(window.matchMedia).getMockImplementation();
+    mockPhoneViewport();
+    try {
+      renderPage(<PricesPage />, "/sales/prices");
+      expect(await screen.findByText("Raspberry syrup")).toBeInTheDocument();
+
+      expect(screen.queryByRole("table")).not.toBeInTheDocument();
+      const card = screen.getByTestId("price-card");
+      expect(within(card).getByText("Net price")).toBeInTheDocument();
+      expect(within(card).getByText("VAT")).toBeInTheDocument();
+      expect(within(card).getByText("23%")).toBeInTheDocument();
+      expect(within(card).getByText("Cost")).toBeInTheDocument();
+      expect(within(card).getByText("Margin")).toBeInTheDocument();
+      expect(within(card).getByText("56.5%")).toBeInTheDocument();
+      expect(within(card).getByText("base price")).toBeInTheDocument();
+      expect(
+        within(card).getByLabelText("Price of Raspberry syrup"),
+      ).toBeInTheDocument();
+    } finally {
+      vi.mocked(window.matchMedia).mockImplementation(realMatchMedia!);
+    }
   });
 });

@@ -131,6 +131,8 @@ says what the release does rather than what changed since them.
 - Sales Start: on a phone, a customer's waiting order keeps its customer,
   number and date in a readable column instead of squeezing them beside the
   amount and state badge.
+- Sales: on a phone the Prices screen shows each product as a card, so VAT,
+  cost and margin are readable without scrolling the table sideways.
 - Sales shows unit words in your language on prices, the sales and margin
   report, a customer's order lines and removed lines, and goods left at a
   partner, instead of the raw symbol such as "pcs" on a Polish screen.
