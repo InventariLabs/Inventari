@@ -642,7 +642,7 @@
     "differs": "anders als vom Kunden gewünscht",
     "priceList": "Preisliste",
     "payment": "Zahlung",
-    "afterShipment": "Überweisung, {{days}} ab Lieferung",
+    "afterShipment": "{{days}} ab Lieferung",
     "note": "Hinweis des Kunden",
     "rate": "Kurs ({{currency}})",
     "addDelivery": "Lieferung hinzufügen",

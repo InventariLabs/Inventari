@@ -276,6 +276,14 @@ describe("a customer's waiting order", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows the payment terms without naming a method nobody agreed", async () => {
+    serve();
+    renderOrder();
+    await screen.findByRole("button", { name: "Confirm and reserve" });
+    expect(screen.getByText("14 days from shipment")).toBeInTheDocument();
+    expect(screen.queryByText(/Bank transfer/)).not.toBeInTheDocument();
+  });
+
   it("labels the quantity to confirm on each line, beside what was asked", async () => {
     serve();
     renderOrder();

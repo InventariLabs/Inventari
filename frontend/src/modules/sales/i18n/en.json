@@ -642,7 +642,7 @@
     "differs": "not what the customer asked",
     "priceList": "Price list",
     "payment": "Payment",
-    "afterShipment": "Bank transfer, {{days}} from shipment",
+    "afterShipment": "{{days}} from shipment",
     "note": "Customer's note",
     "rate": "Rate ({{currency}})",
     "addDelivery": "Add delivery",

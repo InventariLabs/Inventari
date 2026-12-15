@@ -81,6 +81,9 @@ says what the release does rather than what changed since them.
   waiting. With purchase orders on, one step writes a draft purchase order for
   a short line, to the supplier with the best price, and promises the line from
   it.
+- Sales: a customer's waiting order shows only the payment terms it carries,
+  such as "14 days from shipment", instead of naming a bank transfer nobody
+  agreed to.
 - Sales: the first order on a fresh organization is dispatched from its only
   place, so confirming it no longer stops for a dispatch place to be chosen on
   Prices first.
