@@ -262,7 +262,7 @@ test.describe("Documents — inline partner creation", () => {
     }
   });
 
-  test("creates a new partner inline from document form", async ({
+  test("creates a new supplier inline from a receipt form", async ({
     page,
     authenticatedPage,
   }) => {
@@ -285,7 +285,7 @@ test.describe("Documents — inline partner creation", () => {
       .last()
       .fill(partnerName);
     await page
-      .getByText(/create new partner/i)
+      .getByText(/create new supplier/i)
       .first()
       .click();
 
