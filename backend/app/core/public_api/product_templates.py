@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.contracts import ProductTemplateCandidateDTO, ProductTemplateDTO
 from app.core.logging import get_logger
 from app.core.public_api._access import reads, writes
+from app.services._product_template_reads import category_names_by_ids_async
 
 logger = get_logger(__name__)
 
@@ -91,8 +92,6 @@ class CoreProductTemplatesAPI:
         A product has no category of its own: its records do. One that was
         never filed is absent.
         """
-        from app.services._product_template_reads import category_names_by_ids_async
-
         return await category_names_by_ids_async(db, org_id, template_ids)
 
     @reads

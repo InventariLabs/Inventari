@@ -118,7 +118,7 @@ class _ModuleSpec:
     on_upgrade_async_hook: Callable[[str, ModuleContext], Awaitable[None]] | None = None
     settings_schema: dict[str, Any] | None = None
     settings_check: Callable[[dict[str, Any]], None] | None = None
-    secret_columns: tuple[Any, ...] = ()
+    secret_columns: tuple[object, ...] = ()
     default_settings: dict[str, Any] | None = None
 
 
@@ -237,7 +237,7 @@ class _DeclarativeModule(BaseModule):
     def get_default_settings(self) -> dict[str, object]:
         return dict(self._spec.default_settings or {})
 
-    def get_secret_columns(self) -> list[Any]:
+    def get_secret_columns(self) -> list[object]:
         return list(self._spec.secret_columns)
 
 
@@ -264,7 +264,7 @@ def define_module(
     default_settings: dict[str, Any] | None = None,
     settings_check: Callable[[dict[str, Any]], None] | None = None,
     public_router: APIRouter | None = None,
-    secret_columns: list[Any] | None = None,
+    secret_columns: list[object] | None = None,
 ) -> BaseModule:
     """Create a ``BaseModule`` instance declaratively.
 

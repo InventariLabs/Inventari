@@ -129,7 +129,7 @@ async def visit(db: AsyncSession, token: str | None) -> Visit:
 
 
 async def live_visit(db: AsyncSession, token: str | None) -> Visit:
-    """As :func:`visit`, refusing a link that no longer opens anything."""
+    """As :func:`visit`, refusing a link that is not the one in use."""
 
     found = await visit(db, token)
     if found.status != 'live':

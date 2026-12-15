@@ -27,7 +27,7 @@ from app.modules.sales.models import SalesOrder
 
 from ._page import bearer, code_of, earliest, read, send, sent, wanted
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 SALES = '/api/v1/sales'
 

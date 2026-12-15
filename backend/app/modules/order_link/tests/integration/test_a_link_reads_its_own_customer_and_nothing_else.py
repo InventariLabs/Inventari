@@ -20,7 +20,7 @@ from app.modules.order_link.tests.conftest import API, PUBLIC, issue
 
 from ._page import bearer, code_of, read, send, sent, wanted
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 SALES = '/api/v1/sales'
 

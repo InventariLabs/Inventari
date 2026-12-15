@@ -31,7 +31,7 @@ from app.modules.sales.tests.integration.test_two_confirmations_at_once_leave_on
 
 from ._page import sent
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 Racer = Callable[[AsyncSession], Coroutine[Any, Any, object]]
 
