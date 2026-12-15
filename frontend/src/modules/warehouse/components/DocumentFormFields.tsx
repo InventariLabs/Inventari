@@ -9,6 +9,7 @@ import { SearchableCombobox } from "@/components/ui/SearchableCombobox";
 import { useInventoryPeriods } from "@/modules/warehouse/hooks/useInventoryPeriods";
 import { LocationField } from "@/modules/warehouse/components/LocationField";
 import type { LocationPickerEmptyReason } from "@/modules/shared/lib/locationPickerOffer";
+import type { PartnerRole } from "@/hooks/partnerRoles";
 import type { PartnerOption } from "@/hooks/usePartnerPicker";
 import { ReasonCodeField } from "@/modules/shared/components/ReasonCodeField";
 import {
@@ -23,8 +24,45 @@ export const FIELD_IDS = {
   target: "document-form-target-location",
 } as const;
 
+/** The partner picker's words for the role the field accepts. */
+function partnerFieldWords(
+  partnerRole: PartnerRole | null | undefined,
+  docType: string,
+  t: (key: string) => string,
+) {
+  // The caller's role set knows of returns; a standalone field reads the
+  // role from the document type.
+  const role =
+    partnerRole === undefined
+      ? docType === "OUT"
+        ? "customer"
+        : "supplier"
+      : partnerRole;
+  if (role === "customer") {
+    return {
+      searchPlaceholder: t("receive.searchCustomers"),
+      emptyMessage: t("form.noCustomersFound"),
+      createLabel: t("form.createNewCustomer"),
+    };
+  }
+  if (role === "supplier") {
+    return {
+      searchPlaceholder: t("receive.searchPartner"),
+      emptyMessage: t("form.noSuppliersFound"),
+      createLabel: t("form.createNewSupplier"),
+    };
+  }
+  return {
+    searchPlaceholder: t("form.searchPartner"),
+    emptyMessage: t("form.noPartnersFound"),
+    createLabel: t("form.createNewPartner"),
+  };
+}
+
 interface DocumentFormFieldsProps {
   docType: string;
+  /** The role the field accepts when its caller knows it; null accepts both. */
+  partnerRole?: PartnerRole | null;
   partnerId: string;
   sourceLocationId: string;
   targetLocationId: string;
@@ -68,6 +106,7 @@ interface DocumentFormFieldsProps {
 
 export function DocumentFormFields({
   docType,
+  partnerRole,
   partnerId,
   sourceLocationId,
   targetLocationId,
@@ -113,6 +152,8 @@ export function DocumentFormFields({
   // gets the way out — the switch that reveals the hidden locations, on the
   // deep link that lands on the switch itself rather than the top of a long
   // settings page.
+  const partnerWords = partnerFieldWords(partnerRole, docType, t);
+
   const locationsEmptyMessage =
     locationsEmptyReason === "module-data-hidden" ? (
       <>
@@ -170,16 +211,13 @@ export function DocumentFormFields({
                   ? t("form.selectPartnerRequired")
                   : t("form.selectPartner")
               }
-              searchPlaceholder={t("form.searchPartner")}
-              emptyMessage={
-                // "No partners found" for a partner who exists but has the
-                // wrong role reads as "this partner does not exist". Say
-                // which role the field is narrowed to.
-                docType === "OUT"
-                  ? t("form.noCustomersFound")
-                  : t("form.noSuppliersFound")
-              }
-              createLabel={t("form.createNewPartner")}
+              searchPlaceholder={partnerWords.searchPlaceholder}
+              // "No partners found" for a partner who exists but has the
+              // wrong role reads as "this partner does not exist". Say
+              // which role the field is narrowed to, or keep the generic
+              // word when the field takes either role.
+              emptyMessage={partnerWords.emptyMessage}
+              createLabel={partnerWords.createLabel}
               title={t("fields.partner")}
               onCreateNew={onPartnerCreate}
               loading={partnersLoading}

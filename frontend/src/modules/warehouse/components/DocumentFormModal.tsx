@@ -12,6 +12,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useFormGuard } from "@/hooks/useFormGuard";
+import { partnerRoleOf } from "@/hooks/partnerRoles";
 import { toast } from "sonner";
 import { TriangleAlert } from "lucide-react";
 import axios from "axios";
@@ -712,6 +713,7 @@ export default function DocumentFormModal({
 
               <DocumentFormFields
                 docType={docType}
+                partnerRole={partnerRoleOf(picker.partnerTypes)}
                 partnerId={partnerId}
                 sourceLocationId={sourceLocationId}
                 targetLocationId={targetLocationId}

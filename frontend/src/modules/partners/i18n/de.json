@@ -91,7 +91,9 @@
     "edit": "Bearbeiten",
     "deactivate": "Deaktivieren",
     "activate": "Aktivieren",
-    "addPartner": "Partner hinzufügen"
+    "addPartner": "Partner hinzufügen",
+    "addCustomer": "Kunden hinzufügen",
+    "addSupplier": "Lieferanten hinzufügen"
   },
   "confirmDeactivateTitle": "Partner deaktivieren",
   "confirmDeactivate": "Partner „{{name}}“ deaktivieren? Er wird standardmäßig nicht mehr in Filtern angezeigt.",
@@ -108,6 +110,14 @@
   },
   "inlineCreateHint": "Schnell einen Partner erstellen",
   "inlineCreateSuccess": "Partner „{{name}}“ wurde erstellt. Ergänzen Sie Steuer-ID und Adresse, bevor Sie ein Dokument mit Adresse ausstellen.",
+  "inlineCreateCustomerTitle": "Neuer Kunde",
+  "inlineCreateSupplierTitle": "Neuer Lieferant",
+  "inlineCreateCustomerHint": "Schnell einen Kunden erstellen",
+  "inlineCreateSupplierHint": "Schnell einen Lieferanten erstellen",
+  "inlineCreateCustomerSuccess": "Kunde „{{name}}“ wurde erstellt. Ergänzen Sie Steuer-ID und Adresse, bevor Sie ein Dokument mit Adresse ausstellen.",
+  "inlineCreateSupplierSuccess": "Lieferant „{{name}}“ wurde erstellt. Ergänzen Sie Steuer-ID und Adresse, bevor Sie ein Dokument mit Adresse ausstellen.",
+  "inlineCreateCustomerSuccessAddress": "Kunde „{{name}}“ wurde erstellt. Ergänzen Sie die Adresse, bevor Sie ein Dokument mit Adresse ausstellen.",
+  "inlineCreateSupplierSuccessAddress": "Lieferant „{{name}}“ wurde erstellt. Ergänzen Sie die Adresse, bevor Sie ein Dokument mit Adresse ausstellen.",
   "import": {
     "button": "Importieren",
     "title": "Partner importieren",

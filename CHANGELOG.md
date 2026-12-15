@@ -99,6 +99,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Issue goods: the customer picker and the form that adds a missing partner
+  name the record by its role — customer here, supplier where the field takes
+  a supplier — in every language, so its search, empty message, create button
+  and quick-create form no longer mix in the generic partner word.
 - Warehouse documents: a partner without a tax ID no longer blocks the first
   receipt or dispatch in Poland, France or Spain — the document shows the
   missing number as a warning and still confirms. Turning on **Require partner

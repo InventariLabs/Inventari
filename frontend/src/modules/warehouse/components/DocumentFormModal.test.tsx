@@ -1270,7 +1270,7 @@ describe("DocumentFormModal", () => {
       render(<DocumentFormModal initialType="IN" onClose={vi.fn()} />);
     });
 
-    const createBtn = screen.getByText("Create new partner");
+    const createBtn = screen.getByText("Create new supplier");
     await act(async () => {
       await user.click(createBtn);
     });
@@ -1302,7 +1302,7 @@ describe("DocumentFormModal", () => {
     });
 
     await act(async () => {
-      await user.click(screen.getByText("Create new partner"));
+      await user.click(screen.getByText("Create new customer"));
     });
     await act(async () => {
       await user.click(screen.getByText("Simulate Create"));
@@ -1330,7 +1330,7 @@ describe("DocumentFormModal", () => {
     });
 
     await act(async () => {
-      await user.click(screen.getByText("Create new partner"));
+      await user.click(screen.getByText("Create new supplier"));
     });
     expect(screen.getByTestId("partner-inline-create")).toBeInTheDocument();
 

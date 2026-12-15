@@ -8,8 +8,21 @@ import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { useCreatePartner } from "@/modules/partners/hooks/usePartners";
 import type { Partner, PartnerType } from "@/types";
+import { partnerRoleOf, type PartnerRole } from "../partnerRoles";
 
 const QUICK_TYPES: PartnerType[] = ["SUPPLIER", "CUSTOMER", "BOTH"];
+
+/** Pick the wording for the role the calling field named, or the generic one. */
+function forRole(
+  role: PartnerRole | null,
+  customer: string,
+  supplier: string,
+  generic: string,
+): string {
+  if (role === "customer") return customer;
+  if (role === "supplier") return supplier;
+  return generic;
+}
 
 interface PartnerInlineCreateProps {
   initialName: string;
@@ -40,6 +53,25 @@ export function PartnerInlineCreate({
   const { t } = useTranslation(["partners", "common"]);
   const createMutation = useCreatePartner();
   const offeredTypes = roleTypes ?? QUICK_TYPES;
+  const partnerRole = partnerRoleOf(roleTypes);
+  const title = forRole(
+    partnerRole,
+    t("inlineCreateCustomerTitle"),
+    t("inlineCreateSupplierTitle"),
+    t("form.createTitle"),
+  );
+  const hint = forRole(
+    partnerRole,
+    t("inlineCreateCustomerHint"),
+    t("inlineCreateSupplierHint"),
+    t("inlineCreateHint"),
+  );
+  const submitLabel = forRole(
+    partnerRole,
+    t("actions.addCustomer"),
+    t("actions.addSupplier"),
+    t("actions.addPartner"),
+  );
   const [name, setName] = useState(initialName);
   const [type, setType] = useState<PartnerType>(offeredTypes[0] ?? "SUPPLIER");
   // Asked here because a country that requires a partner's tax ID refuses
@@ -93,12 +125,23 @@ export function PartnerInlineCreate({
         onSuccess: (partner) => {
           // A typed tax ID, or a private person who has none, leaves only the
           // address to fill in: this layer never asks for one.
-          // Two literal calls, so the unused-key check sees both sentences.
+          // Literal calls, so the unused-key check sees every sentence.
           const name = partner.name;
+          const addressOnly = Boolean(partner.tax_id || partner.is_consumer);
           toast.success(
-            partner.tax_id || partner.is_consumer
-              ? t("inlineCreateSuccessAddress", { name })
-              : t("inlineCreateSuccess", { name }),
+            addressOnly
+              ? forRole(
+                  partnerRole,
+                  t("inlineCreateCustomerSuccessAddress", { name }),
+                  t("inlineCreateSupplierSuccessAddress", { name }),
+                  t("inlineCreateSuccessAddress", { name }),
+                )
+              : forRole(
+                  partnerRole,
+                  t("inlineCreateCustomerSuccess", { name }),
+                  t("inlineCreateSupplierSuccess", { name }),
+                  t("inlineCreateSuccess", { name }),
+                ),
           );
           onCreated(partner);
         },
@@ -123,12 +166,8 @@ export function PartnerInlineCreate({
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold text-on">
-            {t("form.createTitle")}
-          </h3>
-          <p className="text-xs text-on-secondary mt-0.5">
-            {t("inlineCreateHint")}
-          </p>
+          <h3 className="text-sm font-semibold text-on">{title}</h3>
+          <p className="text-xs text-on-secondary mt-0.5">{hint}</p>
         </div>
         <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
           {t("common:form.cancel")}
@@ -180,9 +219,7 @@ export function PartnerInlineCreate({
           onClick={handleCreate}
           disabled={createMutation.isPending || !name.trim()}
         >
-          {createMutation.isPending
-            ? t("form.saving")
-            : t("actions.addPartner")}
+          {createMutation.isPending ? t("form.saving") : submitLabel}
         </Button>
       </div>
     </div>

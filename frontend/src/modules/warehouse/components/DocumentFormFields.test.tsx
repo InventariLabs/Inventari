@@ -21,6 +21,8 @@ vi.mock("@/components/ui/SearchableCombobox", () => ({
     required,
     loading,
     clearable,
+    searchPlaceholder,
+    emptyMessage,
   }: {
     options: { id: string; name: string; path?: string }[];
     value: string;
@@ -33,6 +35,8 @@ vi.mock("@/components/ui/SearchableCombobox", () => ({
     required?: boolean;
     loading?: boolean;
     clearable?: boolean;
+    searchPlaceholder?: string;
+    emptyMessage?: string;
   }) => (
     <div>
       {label && (
@@ -47,6 +51,8 @@ vi.mock("@/components/ui/SearchableCombobox", () => ({
         aria-label={title ?? placeholder ?? "searchable-combobox"}
         aria-required={required || undefined}
         data-loading={loading ? "true" : undefined}
+        data-search-placeholder={searchPlaceholder}
+        data-empty-message={emptyMessage}
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value)}
       >
@@ -287,12 +293,12 @@ describe("DocumentFormFields", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("renders create new partner button when onPartnerCreate is provided", () => {
+  it("renders create new supplier button when onPartnerCreate is provided", () => {
     const onPartnerCreate = vi.fn();
     render(
       <DocumentFormFields {...baseProps} onPartnerCreate={onPartnerCreate} />,
     );
-    expect(screen.getByText("Create new partner")).toBeInTheDocument();
+    expect(screen.getByText("Create new supplier")).toBeInTheDocument();
   });
 
   it("calls onPartnerCreate when create button clicked", () => {
@@ -300,8 +306,49 @@ describe("DocumentFormFields", () => {
     render(
       <DocumentFormFields {...baseProps} onPartnerCreate={onPartnerCreate} />,
     );
-    screen.getByText("Create new partner").click();
+    screen.getByText("Create new supplier").click();
     expect(onPartnerCreate).toHaveBeenCalled();
+  });
+
+  it("words an outgoing document's partner field as a customer", () => {
+    render(
+      <DocumentFormFields
+        {...baseProps}
+        docType="OUT"
+        onPartnerCreate={vi.fn()}
+      />,
+    );
+    const picker = screen.getByRole("combobox", { name: "Partner" });
+    expect(picker).toHaveAttribute(
+      "data-search-placeholder",
+      "Search customers",
+    );
+    expect(picker).toHaveAttribute(
+      "data-empty-message",
+      "No customers found — this field only lists customers you can ship to.",
+    );
+    expect(screen.getByText("Create new customer")).toBeInTheDocument();
+  });
+
+  it("takes the picker role from the caller over the document type", () => {
+    render(
+      <DocumentFormFields
+        {...baseProps}
+        docType="OUT"
+        partnerRole="supplier"
+        onPartnerCreate={vi.fn()}
+      />,
+    );
+    const picker = screen.getByRole("combobox", { name: "Partner" });
+    expect(picker).toHaveAttribute(
+      "data-search-placeholder",
+      "Search suppliers",
+    );
+    expect(picker).toHaveAttribute(
+      "data-empty-message",
+      "No suppliers found — this field only lists suppliers who can supply goods.",
+    );
+    expect(screen.getByText("Create new supplier")).toBeInTheDocument();
   });
 
   // With the Partners module disabled, show a notice instead of a dead
@@ -322,8 +369,8 @@ describe("DocumentFormFields", () => {
     expect(link).not.toHaveClass("text-primary-600");
     // Notice body text rendered.
     expect(screen.getByText(/Enable the Partners module/i)).toBeInTheDocument();
-    // No "Create new partner" dead action.
-    expect(screen.queryByText("Create new partner")).not.toBeInTheDocument();
+    // No "Create new supplier" dead action.
+    expect(screen.queryByText("Create new supplier")).not.toBeInTheDocument();
   });
 
   it("asks a scrap why, with the note the reason owns", async () => {
