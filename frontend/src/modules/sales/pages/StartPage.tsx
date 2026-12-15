@@ -337,11 +337,11 @@ function StartBody({
                   <span className="text-sm font-semibold tabular-nums">
                     {money(row.owed_now, row.currency)}
                   </span>
-                  {canWrite ? (
+                  {canWrite && (
                     <span className="text-sm text-on-secondary">
                       {t("start.recordPayment")}
                     </span>
-                  ) : null}
+                  )}
                 </Link>
               </li>
             ))}
