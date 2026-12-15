@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 
-import { Button, DateInput } from "@/module-sdk";
+import { Button, DateInput, formatDateInZone } from "@/module-sdk";
 
 import type { PromiseChoice, SupplySource } from "../api/sales";
 import { useSupply } from "../hooks/useSales";
@@ -67,7 +67,10 @@ export function LineSupply({
     const rest = Math.min(missing, Number(source.free));
     const from = t(
       SOURCE_KEYS[source.source_type === "run" ? "run" : "purchase"],
-      { number: source.number ?? "", date: source.day },
+      {
+        number: source.number ?? "",
+        date: formatDateInZone(source.day, undefined),
+      },
     );
     const label =
       available > 0

@@ -16,6 +16,7 @@ import {
   type PageHeaderData,
 } from "@/hooks/useModulePageHeader";
 import { useFormGuardStore } from "@/store/formGuardStore";
+import { formatDate } from "@/utils/formatters";
 
 import { StandingOrders } from "../components/StandingOrders";
 import { TermsForm } from "../components/TermsForm";
@@ -265,6 +266,43 @@ describe("a short line with purchase orders on", () => {
 });
 
 describe("a customer's standing orders", () => {
+  it("prints its next and last dates in the reader's date format", async () => {
+    server.use(
+      http.get("/api/v1/sales/partners/:id/standing-orders", () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+              partner_id: PARTNER_ID,
+              every_days: 7,
+              next_date: "2026-12-22",
+              end_date: "2027-01-31",
+              ended: false,
+              problem: null,
+              version: 1,
+              lines: [
+                {
+                  product_template_id: null,
+                  name: "Delivery",
+                  quantity: "1.000",
+                  unit_price: "15.00",
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+    );
+    renderPage(<StandingOrders partnerId={PARTNER_ID} canWrite />);
+    expect(
+      await screen.findByText(new RegExp(`next ${formatDate("2026-12-22")}`)),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(new RegExp(`until ${formatDate("2027-01-31")}`)),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/2026-12-22|2027-01-31/)).not.toBeInTheDocument();
+  });
+
   it("writes one for every second week", async () => {
     let sent: unknown;
     server.use(

@@ -14,6 +14,7 @@ import {
   PageHeaderContext,
   type PageHeaderData,
 } from "@/hooks/useModulePageHeader";
+import { formatDate } from "@/utils/formatters";
 import { downloadBlob } from "@/utils/helpers";
 
 import OrderDetailPage from "../pages/OrderDetailPage";
@@ -161,6 +162,10 @@ describe("the invoice card of an order", () => {
 
     const invoiced = await row("WZ/2026/0001");
     expect(within(invoiced).getByText("Invoiced")).toBeInTheDocument();
+    expect(
+      within(invoiced).getByText(new RegExp(`· ${formatDate("2026-12-02")}`)),
+    ).toBeInTheDocument();
+    expect(within(invoiced).queryByText(/2026-12-02/)).not.toBeInTheDocument();
     expect(
       within(invoiced).getByRole("link", { name: "FV/7" }),
     ).toHaveAttribute("href", "https://books.example/7");

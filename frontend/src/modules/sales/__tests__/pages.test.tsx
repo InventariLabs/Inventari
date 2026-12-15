@@ -17,6 +17,7 @@ import {
 } from "@/hooks/useModulePageHeader";
 import { onePage } from "@/test/mocks/page";
 import { withLanguage } from "@/test/mocks/i18n";
+import { formatDate } from "@/utils/formatters";
 
 import OrderDetailPage from "../pages/OrderDetailPage";
 import NewOrderPage from "../pages/NewOrderPage";
@@ -209,6 +210,49 @@ describe("the start screen", () => {
     ).toBeInTheDocument();
   });
 
+  it("prints the owed due date and the promised delivery in the reader's date format", async () => {
+    server.use(
+      http.get("/api/v1/sales/start", () =>
+        HttpResponse.json({
+          ...start,
+          todo: [
+            {
+              order_id: ORDER_ID,
+              number: "ZK/2026/0001",
+              partner_name: "Cafe Rose",
+              kind: "arrived",
+              promised_date: "2026-12-15",
+            },
+          ],
+          owed: [
+            {
+              order_id: ORDER_ID,
+              number: "ZK/2026/0001",
+              partner_name: "Cafe Rose",
+              owed_now: "240.00",
+              due_on: "2026-12-29",
+              currency: "PLN",
+            },
+          ],
+        }),
+      ),
+    );
+    await withLanguage("pl", async () => {
+      renderPage(<StartPage />);
+      expect(
+        await screen.findByText(
+          new RegExp(`termin ${formatDate("2026-12-29")}`),
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(new RegExp(`obiecane na ${formatDate("2026-12-15")}`)),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(/2026-12-29|2026-12-15/),
+      ).not.toBeInTheDocument();
+    });
+  });
+
   it("keeps a long order number inside its to-confirm row on a phone", async () => {
     server.use(
       http.get("/api/v1/sales/start", () =>
@@ -256,6 +300,42 @@ describe("an order", () => {
     expect(
       screen.getByText("Reserved, waiting for approval"),
     ).toBeInTheDocument();
+  });
+
+  it("prints the order's money and delivery dates in the reader's date format", async () => {
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({
+          ...order,
+          promised_date: "2026-12-19",
+          money: { ...money, due_on: "2026-12-29" },
+          payments: [
+            {
+              id: "77777777-7777-4777-8777-777777777777",
+              order_id: ORDER_ID,
+              paid_on: "2026-12-15",
+              amount: "100.00",
+              method: "cash",
+              note: null,
+              created_at: "2026-12-15T10:00:00Z",
+            },
+          ],
+        }),
+      ),
+    );
+    renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+    expect(
+      await screen.findByText(formatDate("2026-12-29")),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(new RegExp(`^${formatDate("2026-12-15")} · cash`)),
+    ).toBeInTheDocument();
+    expect(screen.getByText(formatDate("2026-12-19"))).toBeInTheDocument();
+    expect(screen.queryByText(/2026-12-\d{2}/)).not.toBeInTheDocument();
   });
 
   it("says what is owed now and keeps the balance to return off an open order", async () => {
@@ -345,7 +425,15 @@ describe("an order", () => {
     const sheet = await screen.findByRole("dialog", {
       name: "Confirm the offer",
     });
-    expect(within(sheet).getByText(/2026-11-01/)).toBeInTheDocument();
+    expect(
+      screen.getByText(`valid until ${formatDate("2026-11-01")}`),
+    ).toBeInTheDocument();
+    expect(
+      within(sheet).getByText(
+        new RegExp(`This offer was valid until ${formatDate("2026-11-01")}`),
+      ),
+    ).toBeInTheDocument();
+    expect(within(sheet).queryByText(/2026-11-01/)).not.toBeInTheDocument();
     const newDate = addDays(new Date(), 30).toISOString().slice(0, 10);
     await user.type(within(sheet).getByLabelText("Offer valid until"), newDate);
     await user.click(within(sheet).getByRole("button", { name: "Confirm" }));

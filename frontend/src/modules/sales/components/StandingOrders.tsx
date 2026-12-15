@@ -14,6 +14,7 @@ import {
   Sheet,
   SheetBody,
   SheetHeader,
+  formatDateInZone,
   useFormGuard,
 } from "@/module-sdk";
 
@@ -121,9 +122,9 @@ function StandingRow({
           {t(EVERY_KEYS[every.span], { count: every.count })}
           {order.ended
             ? null
-            : ` · ${t("standing.next", { date: order.next_date })}`}
+            : ` · ${t("standing.next", { date: formatDateInZone(order.next_date, undefined) })}`}
           {order.end_date
-            ? ` · ${t("standing.until", { date: order.end_date })}`
+            ? ` · ${t("standing.until", { date: formatDateInZone(order.end_date, undefined) })}`
             : null}
         </span>
         {order.problem ? (
