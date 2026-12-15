@@ -103,7 +103,14 @@ async def validate_partner_async(
     """
     partner = await core_api.partners.get_async(db, org_id, partner_id)
     if not partner:
-        raise ServiceRejectionError('partner_not_found')
+        partner_key = (
+            'partner_not_found_supplier'
+            if dt.is_external_in(doc_type or '')
+            else 'partner_not_found_customer'
+            if dt.is_external_out(doc_type or '')
+            else 'partner_not_found'
+        )
+        raise ServiceRejectionError(partner_key)
     allowed = PARTNER_TYPES_BY_DOC_TYPE.get(doc_type or '')
     if allowed and partner.type not in allowed:
         raise ServiceRejectionError(_PARTNER_ROLE_REFUSALS[doc_type or ''])

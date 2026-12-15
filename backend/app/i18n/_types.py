@@ -550,6 +550,8 @@ class ErrorMessages(TypedDict):
     module_not_found: str
     notification_not_found: str
     partner_not_found: str
+    partner_not_found_supplier: str
+    partner_not_found_customer: str
     partner_name_exists: str
     partner_code_exists: str
     partner_delete_open_purchase_orders: str
@@ -617,7 +619,11 @@ class ErrorMessages(TypedDict):
     po_approval_workflow_missing: str
     po_supplier_required: str
     document_type_requires_partner: str
+    document_type_requires_partner_supplier: str
+    document_type_requires_partner_customer: str
     partner_has_no_email: str
+    partner_has_no_email_supplier: str
+    partner_has_no_email_customer: str
     po_has_no_partner: str
     approval_no_active_workflow: str
     po_no_pending_approval_request: str
@@ -656,6 +662,8 @@ class ErrorMessages(TypedDict):
     po_confirm_invalid_status: str
     po_email_invalid_status: str
     po_email_invalid_address: str
+    po_email_invalid_address_supplier: str
+    po_email_invalid_address_customer: str
     po_partner_inactive: str
     po_partner_not_supplier: str
     po_approval_race_condition: str
@@ -722,6 +730,8 @@ class ErrorMessages(TypedDict):
     document_receipt_lines_need_product_one: NotRequired[str]
     document_receipt_lines_need_product_few: NotRequired[str]
     document_partner_tax_id_required: str
+    document_partner_tax_id_required_supplier: str
+    document_partner_tax_id_required_customer: str
     document_complete_invalid_status: str
     document_complete_unanswered_lines: str
     document_complete_skipped_lines: str

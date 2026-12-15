@@ -124,7 +124,7 @@ def _assert_refused_alike(foreign: Any, unknown: Any, code: str) -> None:
     [
         ('product_template_id', 'PRODUCT_TEMPLATE_NOT_FOUND'),
         ('location_id', 'STORAGE_NOT_FOUND'),
-        ('preferred_partner_id', 'PARTNER_NOT_FOUND'),
+        ('preferred_partner_id', 'PARTNER_NOT_FOUND_SUPPLIER'),
     ],
 )
 def test_a_new_reorder_rule_refuses_a_strangers_id(
@@ -159,7 +159,7 @@ def test_a_reorder_rule_edit_refuses_a_strangers_supplier(
         for value in (stranger_ids['preferred_partner_id'], str(uuid.uuid4()))
     )
 
-    _assert_refused_alike(foreign, unknown, 'PARTNER_NOT_FOUND')
+    _assert_refused_alike(foreign, unknown, 'PARTNER_NOT_FOUND_SUPPLIER')
     stored = client.get(url, headers=po_auth_headers).json()
     assert stored['preferred_partner_id'] == rule_body['preferred_partner_id']
 
@@ -167,7 +167,7 @@ def test_a_reorder_rule_edit_refuses_a_strangers_supplier(
 @pytest.mark.parametrize(
     ('field', 'code'),
     [
-        ('partner_id', 'PARTNER_NOT_FOUND'),
+        ('partner_id', 'PARTNER_NOT_FOUND_SUPPLIER'),
         ('product_template_id', 'PRODUCT_TEMPLATE_NOT_FOUND'),
         ('uom_id', 'UOM_NOT_FOUND'),
     ],

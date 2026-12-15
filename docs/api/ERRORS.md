@@ -402,9 +402,11 @@ apart.
 | `DOCUMENT_NOT_FOUND` | Document not found |
 | `DOCUMENT_ORIGINAL_LINE_MISSING` | Line {line} does not exist in document {number} |
 | `DOCUMENT_PARTIAL_NEEDS_DISCREPANCY_CODE` | A partial execution needs a discrepancy code. |
-| `DOCUMENT_PARTNER_MUST_BE_CUSTOMER_OR_SUPPLIER` | An issue takes a customer or a supplier as its partner |
-| `DOCUMENT_PARTNER_MUST_BE_SUPPLIER_OR_MANUFACTURER` | A receipt takes a supplier, a manufacturer or a customer as its partner |
+| `DOCUMENT_PARTNER_MUST_BE_CUSTOMER_OR_SUPPLIER` | An issue can name a customer or a supplier |
+| `DOCUMENT_PARTNER_MUST_BE_SUPPLIER_OR_MANUFACTURER` | A receipt can name a supplier, a manufacturer or a customer |
 | `DOCUMENT_PARTNER_TAX_ID_REQUIRED` | Partner "{name}" has no tax ID, and this organization's documents require one to confirm. Add the tax ID on the partner, mark the partner as a private person (consumer), or turn off "Require partner tax ID" under Warehouse → Configuration. |
+| `DOCUMENT_PARTNER_TAX_ID_REQUIRED_CUSTOMER` | Customer "{name}" has no tax ID, and this organization's documents require one to confirm. Add the tax ID on the customer, mark the customer as a private person (consumer), or turn off "Require partner tax ID" under Warehouse → Configuration. |
+| `DOCUMENT_PARTNER_TAX_ID_REQUIRED_SUPPLIER` | Supplier "{name}" has no tax ID, and this organization's documents require one to confirm. Add the tax ID on the supplier, mark the supplier as a private person (consumer), or turn off "Require partner tax ID" under Warehouse → Configuration. |
 | `DOCUMENT_PDF_REQUIRES_CONFIRMED` | A PDF is produced from a confirmed or completed document. This one is “{status}”. |
 | `DOCUMENT_POST_ALREADY_POSTED` | This document has already been posted — nothing was posted a second time. |
 | `DOCUMENT_POST_CANCELLED` | This document was cancelled, so it cannot be posted. |
@@ -430,6 +432,8 @@ apart.
 | `DOCUMENT_TRANSFER_LINES_REFERENCE_ITEMS` | Transfer document lines must reference existing items |
 | `DOCUMENT_TYPE_INVALID` | There is no document type {type} |
 | `DOCUMENT_TYPE_REQUIRES_PARTNER` | This document type requires a partner. |
+| `DOCUMENT_TYPE_REQUIRES_PARTNER_CUSTOMER` | This document type requires a customer. |
+| `DOCUMENT_TYPE_REQUIRES_PARTNER_SUPPLIER` | This document type requires a supplier. |
 | `DOCUMENT_TYPE_REQUIRES_SOURCE_LOCATION` | This document type needs a source location |
 | `DOCUMENT_TYPE_REQUIRES_TARGET_LOCATION` | This document type needs a target location |
 | `DOCUMENT_UNDO_BLOCKED` | This cannot be undone: {reason} Use Correct to change what is left instead. |
@@ -612,12 +616,15 @@ apart.
 | `PAGINATION_CURSOR_INVALID` | Invalid or expired pagination cursor |
 | `PARTNER_CODE_EXISTS` | Partner with code "{code}" already exists. |
 | `PARTNER_DELETE_OPEN_PURCHASE_ORDERS` | Cannot delete partner: {count} open purchase order(s) reference this partner |
-| `PARTNER_HAS_NO_EMAIL` | The partner has no email address. |
+| `PARTNER_HAS_NO_EMAIL_CUSTOMER` | The customer has no email address. |
+| `PARTNER_HAS_NO_EMAIL_SUPPLIER` | The supplier has no email address. |
 | `PARTNER_IMPORT_COMPANY_MISSING` | A contact person of "{company}": there is no partner of that name here, and this file adds none |
 | `PARTNER_IMPORT_DUPLICATE` | Duplicate partner: "{twin}" already has this name or tax id |
 | `PARTNER_IMPORT_NAME_MISSING` | Missing partner name |
 | `PARTNER_NAME_EXISTS` | Partner with name "{name}" and type "{partner_type}" already exists. |
 | `PARTNER_NOT_FOUND` | Partner not found |
+| `PARTNER_NOT_FOUND_CUSTOMER` | Customer not found |
+| `PARTNER_NOT_FOUND_SUPPLIER` | Supplier not found |
 | `PARTNER_SETTLEMENT_MORE_LEFT_THAN_THERE` | {left} of {product} left is more than the {there} the records say are there |
 | `PARTNER_SETTLEMENT_NOTHING_SOLD` | Nothing sold: every product is still all there, so there is nothing to settle |
 | `PARTNER_SETTLEMENT_PLACE_NOT_AT_PARTNER` | "{place}" does not stand at {partner} |
@@ -645,15 +652,16 @@ apart.
 | `PO_CANCEL_COMPLETED` | Cannot cancel a completed purchase order |
 | `PO_CANCEL_RECEIVED_QUANTITIES` | Cannot cancel this purchase order because quantities have been received — cancel the linked receipts first |
 | `PO_CONFIRM_INVALID_STATUS` | This purchase order cannot be confirmed in its current state. |
-| `PO_EMAIL_INVALID_ADDRESS` | Invalid partner email address: {email} |
+| `PO_EMAIL_INVALID_ADDRESS_CUSTOMER` | Invalid customer email address: {email} |
+| `PO_EMAIL_INVALID_ADDRESS_SUPPLIER` | Invalid supplier email address: {email} |
 | `PO_EMAIL_INVALID_STATUS` | Cannot send email for a purchase order in status {status}. Only CONFIRMED or COMPLETED are allowed. |
 | `PO_HAS_NO_PARTNER` | This purchase order has no supplier to send it to. |
 | `PO_IMPORT_NOT_DRAFT` | Can only import lines to DRAFT purchase orders |
 | `PO_LINES_RECEIVED` | Cannot update lines: some items have already been received. Cancel the linked receipt documents first. |
 | `PO_LINE_NOT_FOUND` | Purchase order line {po_line_id} not found |
 | `PO_LINE_PRODUCT_TEMPLATE_NOT_FOUND` | Product template {template_id} not found |
-| `PO_PARTNER_INACTIVE` | Cannot confirm the purchase order: partner "{name}" is inactive |
-| `PO_PARTNER_NOT_SUPPLIER` | Cannot confirm the purchase order: partner "{name}" has type "{partner_type}", which is not a supplier type |
+| `PO_PARTNER_INACTIVE` | Cannot confirm the purchase order: supplier "{name}" is inactive |
+| `PO_PARTNER_NOT_SUPPLIER` | Cannot confirm the purchase order: supplier "{name}" has type "{partner_type}", which is not a supplier type |
 | `PO_PDF_INVALID_STATUS` | PDF can only be generated for CONFIRMED or COMPLETED purchase orders. Current status: {status} |
 | `PO_RECEIPT_REQUIRES_CONFIRMED` | Only CONFIRMED purchase orders can create a receipt |
 | `PO_RECEIVE_QUANTITY_EXCEEDS` | Quantity {quantity} exceeds the remaining {remaining} for line {line} |

@@ -144,6 +144,29 @@ class TestValidatePartnerAsync:
                 await validate_partner_async(db, org_id, partner_id)
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ('doc_type', 'key'),
+        [
+            (None, 'partner_not_found'),
+            ('IN', 'partner_not_found_supplier'),
+            ('OUT', 'partner_not_found_customer'),
+        ],
+    )
+    async def test_the_missing_partner_uses_the_role_word_when_known(
+        self, doc_type: str | None, key: str
+    ) -> None:
+        db = MagicMock()
+        org_id = uuid4()
+        partner_id = uuid4()
+        with patch(
+            'app.modules.warehouse.document_validation_service.core_api',
+            _mock_core_api(**{'partners.get_async': None}),
+        ):
+            with pytest.raises(ServiceRejectionError) as refused:
+                await validate_partner_async(db, org_id, partner_id, doc_type)
+        assert refused.value.key == key
+
+    @pytest.mark.asyncio
     async def test_a_receipt_takes_the_customer_returning_the_goods(self) -> None:
         # A customer's return is received on a receipt of its own, and that
         # receipt names the customer: refusing the role would leave the

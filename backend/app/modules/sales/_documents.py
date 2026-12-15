@@ -319,9 +319,11 @@ async def send_order_email(db: AsyncSession, org_id: UUID, order: SalesOrder) ->
         else None
     )
     if partner is None or not partner.email:
-        raise ServiceRejectionError('partner_has_no_email')
+        raise ServiceRejectionError('partner_has_no_email_customer')
     if not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', partner.email):
-        raise ServiceRejectionError('po_email_invalid_address', email=partner.email)
+        raise ServiceRejectionError(
+            'po_email_invalid_address_customer', email=partner.email
+        )
     lang = await _language(db, org_id)
     labels = _svc.get_labels(lang)
     title = labels['offer'] if order.status == 'OFFER' else labels['document']

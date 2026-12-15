@@ -241,6 +241,40 @@ class TestTheCountrySuppliesTheTaxIdRequirement:
         )
         assert accepted.status_code == status.HTTP_200_OK, accepted.text
 
+    def test_a_polish_supplier_receipt_without_a_tax_id_names_the_supplier(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_org: Organization,
+        doc_partner: Partner,
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        db_session: Session,
+    ) -> None:
+        """A receipt comes from a supplier, and the refusal says so in Polish
+        rather than falling back to the generic word while the field reads
+        "Dostawca"."""
+        assert not doc_partner.tax_id
+        _set_country(db_session, doc_org, 'PL')
+        _apply_preset(client, doc_auth_headers, 'Full Value')
+        doc = _create_in(
+            client, doc_auth_headers, doc_partner, doc_target_location, doc_template
+        )
+
+        refused = client.patch(
+            f'/api/v1/warehouse/documents/{doc["id"]}/confirm',
+            headers={**doc_auth_headers, 'Accept-Language': 'pl'},
+        )
+        assert refused.status_code == status.HTTP_400_BAD_REQUEST, refused.text
+        detail = refused.json()['detail']
+        assert detail['code'] == 'DOCUMENT_PARTNER_TAX_ID_REQUIRED_SUPPLIER'
+        message = detail['message']
+        assert message.startswith('Dostawca „Acme Supplies” nie ma NIP-u')
+        assert 'Partner „' not in message
+        assert 'kontrahent' not in message.casefold()
+        assert 'odbiorca' not in message.casefold()
+        assert 'Magazyn → Konfiguracja' in message
+
     @pytest.mark.parametrize('country', ['FR', 'ES'])
     def test_a_french_and_a_spanish_org_refuse_a_partner_without_a_tax_id(
         self,
@@ -530,8 +564,13 @@ class TestAPrivatePersonNeedsNoTaxId:
             headers={**doc_auth_headers, 'Accept-Language': 'pl'},
         )
         assert refused.status_code == status.HTTP_400_BAD_REQUEST, refused.text
-        message = refused.json()['detail']['message']
-        assert 'Hurtownia Nowak' in message
+        detail = refused.json()['detail']
+        assert detail['code'] == 'DOCUMENT_PARTNER_TAX_ID_REQUIRED_CUSTOMER'
+        message = detail['message']
+        assert message.startswith('Klient „Hurtownia Nowak” nie ma NIP-u')
+        assert 'Partner „' not in message
+        assert 'kontrahent' not in message.casefold()
+        assert 'odbiorca' not in message.casefold()
         assert 'Osoba prywatna (konsument)' in message
         assert 'Magazyn → Konfiguracja' in message
 

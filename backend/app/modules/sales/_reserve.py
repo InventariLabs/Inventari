@@ -234,7 +234,11 @@ async def reserve(
                 db, org_id, data, user_id, currency=order.currency, module=MODULE
             )
     except ServiceRejectionError as exc:
-        if exc.key in {'document_partner_tax_id_required'}:
+        if exc.key in {
+            'document_partner_tax_id_required',
+            'document_partner_tax_id_required_supplier',
+            'document_partner_tax_id_required_customer',
+        }:
             raise
         taken = await _lines_taken_since(db, org_id, order, place, planned)
         raise ServiceRejectionError(

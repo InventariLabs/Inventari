@@ -479,7 +479,7 @@ interface RefusedPaste {
 
 /** What the server answers when a surplus needs the reader's yes. */
 const SURPLUS_ASKED = "SURPLUS_NEEDS_CONFIRMATION";
-const TAX_ID_REFUSED = "DOCUMENT_PARTNER_TAX_ID_REQUIRED";
+const TAX_ID_REFUSED_PREFIX = "DOCUMENT_PARTNER_TAX_ID_REQUIRED";
 
 /** The rows of the sheet that did not come from the supplier's order. */
 function withoutOrderLines(lines: ReceiveDraftLine[]): ReceiveDraftLine[] {
@@ -1076,7 +1076,7 @@ function usePostError(partnerId: string, t: TFunction) {
   const setPostError = useCallback(
     (message: string | null, code?: string | null) => {
       setPostErrorText(message);
-      setTaxIdRefused(code === TAX_ID_REFUSED);
+      setTaxIdRefused(!!code && code.startsWith(TAX_ID_REFUSED_PREFIX));
     },
     [],
   );

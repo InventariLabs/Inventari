@@ -71,4 +71,4 @@ class TestAnOrderLeavesAsDataAPdfAndAMail:
         order = order_of(client, headers, customer, [stock_line(syrup, '2')])
         response = client.post(f'{API}/orders/{order["id"]}/send', headers=headers)
         assert response.status_code == 400, response.text
-        assert response.json()['detail']['code'] == 'PARTNER_HAS_NO_EMAIL'
+        assert response.json()['detail']['code'] == 'PARTNER_HAS_NO_EMAIL_CUSTOMER'

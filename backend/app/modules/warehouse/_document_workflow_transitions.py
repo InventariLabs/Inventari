@@ -404,9 +404,14 @@ async def confirm_document(
             and not partner_dto.tax_id
             and not partner_dto.is_consumer
         ):
-            raise ServiceRejectionError(
-                'document_partner_tax_id_required', name=partner_dto.name
+            tax_id_key = (
+                'document_partner_tax_id_required_supplier'
+                if dt.is_external_in(doc.type)
+                else 'document_partner_tax_id_required_customer'
+                if dt.is_external_out(doc.type)
+                else 'document_partner_tax_id_required'
             )
+            raise ServiceRejectionError(tax_id_key, name=partner_dto.name)
 
     _require_positive_quantities(doc)
     _require_stock_rows_on_lines(doc)

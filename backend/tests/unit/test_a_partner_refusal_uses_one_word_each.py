@@ -9,6 +9,8 @@ language is held to one word where the role is unknown.
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
 from app.i18n import ERRORS
@@ -47,12 +49,8 @@ GENERIC_KEYS = [
     'document_type_requires_partner',
     'partner_has_no_email',
     'po_email_invalid_address',
-    'po_partner_inactive',
-    'po_partner_not_supplier',
     'document_partner_tax_id_required',
     'invalid_partner_type',
-    'document_partner_must_be_supplier_or_manufacturer',
-    'document_partner_must_be_customer_or_supplier',
     'rental_booking_needs_one_borrower',
 ]
 
@@ -66,9 +64,38 @@ ROLE_WORDS = {
 }
 
 ROLE_KEYS = {
-    'supplier': ['po_has_no_partner'],
-    'customer': ['sales_tax_id_required'],
+    'supplier': [
+        'po_has_no_partner',
+        'po_partner_inactive',
+        'po_partner_not_supplier',
+        'partner_not_found_supplier',
+        'partner_has_no_email_supplier',
+        'po_email_invalid_address_supplier',
+        'document_partner_tax_id_required_supplier',
+        'document_type_requires_partner_supplier',
+        'document_partner_must_be_supplier_or_manufacturer',
+        'document_partner_must_be_customer_or_supplier',
+    ],
+    'customer': [
+        'sales_tax_id_required',
+        'partner_not_found_customer',
+        'partner_has_no_email_customer',
+        'po_email_invalid_address_customer',
+        'document_partner_tax_id_required_customer',
+        'document_type_requires_partner_customer',
+        'document_partner_must_be_supplier_or_manufacturer',
+        'document_partner_must_be_customer_or_supplier',
+    ],
 }
+
+#: Sentences whose role is always known speak only in role words: the generic
+#: word belongs where the record could be a supplier or a customer alike.
+ROLE_ONLY_KEYS = [
+    'po_partner_inactive',
+    'po_partner_not_supplier',
+    'document_partner_must_be_supplier_or_manufacturer',
+    'document_partner_must_be_customer_or_supplier',
+]
 
 
 @pytest.mark.parametrize('lang', MAINTAINED_LANGUAGES)
@@ -85,6 +112,14 @@ def test_a_role_that_is_known_is_named_in_words(lang, role, keys):
     for key in keys:
         text = str(ERRORS[lang][key]).casefold()
         assert ROLE_WORDS[lang][role] in text, (lang, key)
+        assert COMPETING_WORD[lang] not in text, (lang, key)
+
+
+@pytest.mark.parametrize('lang', MAINTAINED_LANGUAGES)
+def test_a_known_role_never_falls_back_to_the_generic_word(lang):
+    for key in ROLE_ONLY_KEYS:
+        text = re.sub(r'\{[^}]+\}', '', str(ERRORS[lang][key]).casefold())
+        assert GENERIC_WORD[lang] not in text, (lang, key)
 
 
 def test_the_polish_catalog_never_calls_a_partner_a_kontrahent():

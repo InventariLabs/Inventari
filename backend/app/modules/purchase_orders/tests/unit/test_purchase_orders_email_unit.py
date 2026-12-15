@@ -83,7 +83,7 @@ class TestSendPoEmail:
         mock_result = MagicMock()
         mock_result.scalars.return_value.first.return_value = po
         db.execute = AsyncMock(return_value=mock_result)
-        with pytest.raises(ValueError, match='Invalid partner email'):
+        with pytest.raises(ValueError, match='Invalid supplier email'):
             await send_po_email(db, po.id, uuid4())
 
     @pytest.mark.asyncio
