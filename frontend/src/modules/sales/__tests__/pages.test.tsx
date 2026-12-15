@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
-import { addDays } from "date-fns";
+import { addDays, format } from "date-fns";
 
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
@@ -17,6 +17,7 @@ import {
 } from "@/hooks/useModulePageHeader";
 import { onePage } from "@/test/mocks/page";
 import { withLanguage } from "@/test/mocks/i18n";
+import { formatDate } from "@/utils/formatters";
 
 import OrderDetailPage from "../pages/OrderDetailPage";
 import NewOrderPage from "../pages/NewOrderPage";
@@ -237,6 +238,49 @@ describe("the start screen", () => {
     ).toBeInTheDocument();
   });
 
+  it("prints the owed due date and the promised delivery in the reader's date format", async () => {
+    const promisedDate = format(addDays(new Date(), 1), "yyyy-MM-dd");
+    const dueDate = format(addDays(new Date(), 14), "yyyy-MM-dd");
+    server.use(
+      http.get("/api/v1/sales/start", () =>
+        HttpResponse.json({
+          ...start,
+          todo: [
+            {
+              order_id: ORDER_ID,
+              number: "ZK/2026/0001",
+              partner_name: "Cafe Rose",
+              kind: "arrived",
+              promised_date: promisedDate,
+            },
+          ],
+          owed: [
+            {
+              order_id: ORDER_ID,
+              number: "ZK/2026/0001",
+              partner_name: "Cafe Rose",
+              owed_now: "240.00",
+              due_on: dueDate,
+              currency: "PLN",
+            },
+          ],
+        }),
+      ),
+    );
+    await withLanguage("pl", async () => {
+      renderPage(<StartPage />);
+      expect(
+        await screen.findByText(new RegExp(`termin ${formatDate(dueDate)}`)),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(new RegExp(`obiecane na ${formatDate(promisedDate)}`)),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(new RegExp(`${dueDate}|${promisedDate}`)),
+      ).not.toBeInTheDocument();
+    });
+  });
+
   it("keeps a long order number inside its to-confirm row on a phone", async () => {
     server.use(
       http.get("/api/v1/sales/start", () =>
@@ -360,6 +404,45 @@ describe("an order", () => {
     ).toBeInTheDocument();
   });
 
+  it("prints the order's money and delivery dates in the reader's date format", async () => {
+    const promisedDate = format(addDays(new Date(), 5), "yyyy-MM-dd");
+    const dueDate = format(addDays(new Date(), 14), "yyyy-MM-dd");
+    const paidDate = format(addDays(new Date(), -1), "yyyy-MM-dd");
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({
+          ...order,
+          promised_date: promisedDate,
+          money: { ...money, due_on: dueDate },
+          payments: [
+            {
+              id: "77777777-7777-4777-8777-777777777777",
+              order_id: ORDER_ID,
+              paid_on: paidDate,
+              amount: "100.00",
+              method: "cash",
+              note: null,
+              created_at: new Date().toISOString(),
+            },
+          ],
+        }),
+      ),
+    );
+    renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+    expect(await screen.findByText(formatDate(dueDate))).toBeInTheDocument();
+    expect(
+      screen.getByText(new RegExp(`^${formatDate(paidDate)} · cash`)),
+    ).toBeInTheDocument();
+    expect(screen.getByText(formatDate(promisedDate))).toBeInTheDocument();
+    expect(
+      screen.queryByText(new RegExp(`${promisedDate}|${dueDate}|${paidDate}`)),
+    ).not.toBeInTheDocument();
+  });
+
   it("says what is owed now and keeps the balance to return off an open order", async () => {
     renderPage(
       <OrderDetailPage />,
@@ -447,7 +530,15 @@ describe("an order", () => {
     const sheet = await screen.findByRole("dialog", {
       name: "Confirm the offer",
     });
-    expect(within(sheet).getByText(/2026-11-01/)).toBeInTheDocument();
+    expect(
+      screen.getByText(`valid until ${formatDate("2026-11-01")}`),
+    ).toBeInTheDocument();
+    expect(
+      within(sheet).getByText(
+        new RegExp(`This offer was valid until ${formatDate("2026-11-01")}`),
+      ),
+    ).toBeInTheDocument();
+    expect(within(sheet).queryByText(/2026-11-01/)).not.toBeInTheDocument();
     const newDate = addDays(new Date(), 30).toISOString().slice(0, 10);
     await user.type(within(sheet).getByLabelText("Offer valid until"), newDate);
     await user.click(within(sheet).getByRole("button", { name: "Confirm" }));

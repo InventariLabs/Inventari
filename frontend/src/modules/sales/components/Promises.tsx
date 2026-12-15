@@ -11,6 +11,7 @@ import {
   Sheet,
   SheetBody,
   SheetHeader,
+  formatDateInZone,
   useFormGuard,
   useHasPermission,
 } from "@/module-sdk";
@@ -57,12 +58,18 @@ export function PromiseText({ promise }: { promise: LinePromise }) {
         {t(FROM_KEYS[kindOf(promise.source_type)], {
           quantity: formatQty(promise.quantity),
           number,
-          date: promise.expected_date ?? "—",
+          date: promise.expected_date
+            ? formatDateInZone(promise.expected_date, undefined)
+            : "—",
         })}
       </span>
       {promise.change === "moved" ? (
         <span className="block text-sm text-on-warning">
-          {t("promise.moved", { date: promise.previous_date ?? "—" })}
+          {t("promise.moved", {
+            date: promise.previous_date
+              ? formatDateInZone(promise.previous_date, undefined)
+              : "—",
+          })}
         </span>
       ) : null}
       {promise.change === "short" ? (
@@ -288,7 +295,7 @@ function PromiseForm({
                 <option key={item.source_id} value={item.source_id}>
                   {t(OPTION_KEYS[kindOf(item.source_type)], {
                     number: item.number ?? "",
-                    date: item.day,
+                    date: formatDateInZone(item.day, undefined),
                     free: formatQty(item.free),
                   })}
                 </option>

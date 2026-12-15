@@ -12,6 +12,7 @@ import {
   SheetBody,
   SheetHeader,
   copyTextOrExplain,
+  formatDateInZone,
   downloadBlob,
   useFormGuard,
 } from "@/module-sdk";
@@ -118,7 +119,9 @@ function RecordRow({
         <span className="text-sm">
           <span className="font-semibold">{title}</span>
           <span className="text-on-muted">
-            {data.shipment_date ? ` · ${data.shipment_date}` : ""}
+            {data.shipment_date
+              ? ` · ${formatDateInZone(data.shipment_date, undefined)}`
+              : ""}
           </span>
         </span>
         <span className="flex items-center gap-3">

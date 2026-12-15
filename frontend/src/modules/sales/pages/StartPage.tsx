@@ -330,7 +330,7 @@ function StartBody({
                     <span className="block text-sm text-on-muted break-words">
                       {row.number}
                       {row.due_on
-                        ? ` · ${t("start.dueOn", { date: row.due_on })}`
+                        ? ` · ${t("start.dueOn", { date: formatDateInZone(row.due_on, undefined) })}`
                         : ""}
                     </span>
                   </span>
@@ -392,7 +392,7 @@ function TodoRow({ item, canWrite }: { item: StartTodo; canWrite: boolean }) {
             {item.number}
             {item.document_number ? ` · ${item.document_number}` : ""}
             {item.promised_date
-              ? ` · ${t("start.promised", { date: item.promised_date })}`
+              ? ` · ${t("start.promised", { date: formatDateInZone(item.promised_date, undefined) })}`
               : ""}
           </span>
           {(item.promises ?? []).map((promise) => (
