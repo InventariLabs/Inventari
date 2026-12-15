@@ -20,7 +20,11 @@ export type { components } from "@/types/api-generated";
 // through, and the sentence and status of a failed request.
 export { publicApi } from "@/lib/api/publicClient";
 export { useAppMutation } from "@/lib/api/mutationFactory";
-export { apiErrorStatus, extractApiError } from "@/lib/errors";
+export {
+  apiErrorStatus,
+  extractApiError,
+  extractApiErrorCode,
+} from "@/lib/errors";
 // The query key registry: `queryKeys.publicPage` is a module's own entry.
 export { queryKeys } from "@/hooks/queries/keys";
 
@@ -28,6 +32,8 @@ export { queryKeys } from "@/hooks/queries/keys";
 export { Button } from "@/components/ui/Button";
 export { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 export { Input } from "@/components/ui/Input";
+export { NativeSelect } from "@/components/ui/NativeSelect";
+export { Textarea } from "@/components/ui/Textarea";
 export { default as LoadingSpinner } from "@/components/LoadingSpinner";
 
 // The languages, and values printed in the reader's.
@@ -35,5 +41,6 @@ export { SUPPORTED_LANGUAGES, type Language } from "@/i18n/languages";
 export { formatDate } from "@/utils/helpers";
 export { formatQuantityLocale } from "@/utils/formatters";
 
+export { useDebounce } from "@/hooks/useDebounce";
 export { cn } from "@/lib/utils";
 export { makeTDynamic } from "@/lib/i18nHelpers";

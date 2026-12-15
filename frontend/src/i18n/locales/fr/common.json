@@ -737,7 +737,8 @@
         "shipment": "Expédition",
         "invoice_state": "État de facturation",
         "invoice_number": "Numéro de facture",
-        "event": "Événement"
+        "event": "Événement",
+        "act": "Événement"
       },
       "showWholeChange": "Afficher toute la modification",
       "showLess": "Afficher moins",
@@ -817,7 +818,8 @@
         "partner": "Partenaire",
         "label": "Étiquette",
         "ai_connection": "Connexion IA",
-        "rental_kit": "Kit"
+        "rental_kit": "Kit",
+        "order_link": "Lien de commande"
       },
       "columns": {
         "timestamp": "Quand",

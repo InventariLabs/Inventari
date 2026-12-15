@@ -737,7 +737,8 @@
         "shipment": "Lieferung",
         "invoice_state": "Rechnungsstatus",
         "invoice_number": "Rechnungsnummer",
-        "event": "Ereignis"
+        "event": "Ereignis",
+        "act": "Ereignis"
       },
       "showWholeChange": "Ganze Änderung anzeigen",
       "showLess": "Weniger anzeigen",
@@ -817,7 +818,8 @@
         "partner": "Partner",
         "label": "Etikett",
         "ai_connection": "KI-Verbindung",
-        "rental_kit": "Set"
+        "rental_kit": "Set",
+        "order_link": "Bestelllink"
       },
       "columns": {
         "timestamp": "Wann",

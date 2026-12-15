@@ -737,7 +737,8 @@
         "shipment": "Envío",
         "invoice_state": "Estado de facturación",
         "invoice_number": "Número de factura",
-        "event": "Evento"
+        "event": "Evento",
+        "act": "Suceso"
       },
       "showWholeChange": "Mostrar el cambio completo",
       "showLess": "Mostrar menos",
@@ -817,7 +818,8 @@
         "partner": "Socio",
         "label": "Etiqueta",
         "ai_connection": "Conexión de IA",
-        "rental_kit": "Kit"
+        "rental_kit": "Kit",
+        "order_link": "Enlace de pedidos"
       },
       "columns": {
         "timestamp": "Cuándo",

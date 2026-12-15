@@ -43,6 +43,8 @@
   "mcp_server:settings.allowedHostsDesc",
   "mcp_server:settings.allowedOrigins",
   "mcp_server:settings.allowedOriginsDesc",
+  "order_link:permissions.manage",
+  "order_link:permissions.manageDesc",
   "printing:permissions.agent",
   "printing:permissions.agentDesc",
   "purchase_orders:permissions.manage",
