@@ -24,6 +24,9 @@ says what the release does rather than what changed since them.
   off on the partner's page, and the module lists all of them. It works only
   on a server a customer can reach from the internet; DEPLOYMENT.md says what
   it exposes.
+- Order link: a customer trying to withdraw an order the seller just confirmed,
+  refused or cancelled still reads the refusal beside the order after the page
+  refreshes its state.
 
 ### Fixed
 
