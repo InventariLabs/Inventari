@@ -727,6 +727,27 @@ describe("DocumentFormModal", () => {
     expect(createMutate).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["IN", "Create receipt", "Supplier is required for this document type"],
+    ["OUT", "Create dispatch", "Customer is required for this document type"],
+  ] as const)(
+    "names the %s partner role in the submit toast as well as the field",
+    async (type, submitLabel, message) => {
+      const user = userEvent.setup();
+
+      await act(async () => {
+        render(<DocumentFormModal initialType={type} onClose={vi.fn()} />);
+      });
+
+      await act(async () => {
+        await user.click(screen.getByRole("button", { name: submitLabel }));
+      });
+
+      expect(toastError).toHaveBeenCalledWith(message);
+      expect(screen.getByText(message)).toBeInTheDocument();
+    },
+  );
+
   it("clears individual field errors when the user fixes each one (live update)", async () => {
     const user = userEvent.setup();
 

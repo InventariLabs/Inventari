@@ -13,6 +13,10 @@ import type { PartnerRole } from "@/hooks/partnerRoles";
 import type { PartnerOption } from "@/hooks/usePartnerPicker";
 import { ReasonCodeField } from "@/modules/shared/components/ReasonCodeField";
 import {
+  partnerFieldRole,
+  partnerRequiredErrorKey,
+} from "@/modules/warehouse/components/documentFormShared";
+import {
   SCRAP_REASON_CODES,
   type ScrapReasonCode,
 } from "@/modules/warehouse/reasonCodes";
@@ -33,12 +37,8 @@ function partnerFieldWords(
 ) {
   // The caller's role set knows of returns; a standalone field reads the
   // role from the document type.
-  const role =
-    partnerRole === undefined
-      ? docType === "OUT"
-        ? "customer"
-        : "supplier"
-      : partnerRole;
+  const role = partnerFieldRole(partnerRole, docType);
+  const requiredErrorKey = partnerRequiredErrorKey(partnerRole, docType);
   if (role === "customer") {
     return {
       label: t("fields.customer"),
@@ -48,7 +48,7 @@ function partnerFieldWords(
       searchPlaceholder: t("receive.searchCustomers"),
       emptyMessage: t("form.noCustomersFound"),
       createLabel: t("form.createNewCustomer"),
-      requiredError: t("errors.customerRequired"),
+      requiredError: t(requiredErrorKey),
     };
   }
   if (role === "supplier") {
@@ -60,7 +60,7 @@ function partnerFieldWords(
       searchPlaceholder: t("receive.searchPartner"),
       emptyMessage: t("form.noSuppliersFound"),
       createLabel: t("form.createNewSupplier"),
-      requiredError: t("errors.supplierRequired"),
+      requiredError: t(requiredErrorKey),
     };
   }
   return {
@@ -71,7 +71,7 @@ function partnerFieldWords(
     searchPlaceholder: t("form.searchPartner"),
     emptyMessage: t("form.noPartnersFound"),
     createLabel: t("form.createNewPartner"),
-    requiredError: t("errors.partnerRequired"),
+    requiredError: t(requiredErrorKey),
   };
 }
 
