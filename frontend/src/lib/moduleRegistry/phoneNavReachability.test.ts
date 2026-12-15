@@ -34,6 +34,9 @@ const HIDDEN_ON_PURPOSE: Record<string, string> = {
   "/sales/prices": "linked from the row of views on /sales",
   "/sales/report": "linked from the row of views on /sales",
   "/sales/import": "linked from the row of views on /sales",
+  // The order link pages draw the same row (`OrderLinkTabs`); the phone's one
+  // order link entry opens the first, and the row names Settings.
+  "/order-link/settings": "linked from the row of views on /order-link",
 };
 
 function hiddenTabs(): string[] {

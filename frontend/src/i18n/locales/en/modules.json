@@ -47,6 +47,10 @@
       "name": "Sales",
       "description": "Offers and orders that hold the goods through a WZ, customer prices, partial shipping and payments."
     },
+    "order_link": {
+      "name": "Order link",
+      "description": "A private page for each customer to order from at their own prices; you confirm every order."
+    },
     "example_widgets": {
       "name": "Example Widgets",
       "description": "Reference module demonstrating Inventari module patterns: manage simple widgets with a name, color, and quantity."

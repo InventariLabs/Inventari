@@ -1,0 +1,48 @@
+import { useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+
+// A page without an account: nothing here may reach the application.
+import {
+  apiErrorStatus,
+  Button,
+  Card,
+  LoadingSpinner,
+} from "@/module-public-sdk";
+
+import { DeadLink, UnknownLink } from "../components/public/DeadLink";
+import { LivePage } from "../components/public/LivePage";
+import { usePublicPage, useRefusalText } from "../hooks/usePublicOrder";
+
+/** What a customer's private link opens; `../public.ts` declares it. */
+export default function PublicOrderPage() {
+  const { t } = useTranslation("order_link");
+  const token = useLocation().hash.slice(1);
+  const page = usePublicPage(token);
+  const refusal = useRefusalText();
+
+  if (!token) return <UnknownLink />;
+  if (page.isPending) return <LoadingSpinner fullScreen />;
+  if (!page.data) {
+    // Only "not found" is a verdict on the link; anything else may pass.
+    if (apiErrorStatus(page.error) === 404) return <UnknownLink />;
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-surface p-4">
+        <Card className="flex w-full max-w-md flex-col items-center gap-3 p-6 text-center">
+          <p role="alert" className="m-0 text-sm text-on-secondary">
+            {refusal(page.error)}
+          </p>
+          <Button onClick={() => void page.refetch()}>
+            {t("common:actions.retry")}
+          </Button>
+        </Card>
+      </div>
+    );
+  }
+  const { status, seller, content } = page.data;
+  if (status !== "live" || !content) {
+    return <DeadLink token={token} status={status} seller={seller.name} />;
+  }
+  return (
+    <LivePage key={token} token={token} seller={seller} content={content} />
+  );
+}

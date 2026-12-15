@@ -838,7 +838,8 @@
         "partner": "Partner",
         "label": "Etykieta",
         "ai_connection": "Połączenie AI",
-        "rental_kit": "Zestaw"
+        "rental_kit": "Zestaw",
+        "order_link": "Link do zamówień"
       },
       "columns": {
         "timestamp": "Kiedy",

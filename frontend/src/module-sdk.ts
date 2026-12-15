@@ -184,6 +184,7 @@ export { StatStrip } from "@/components/ui/StatStrip";
 export type { StatItem, StatTone } from "@/components/ui/StatStrip";
 export { Button, buttonVariants } from "@/components/ui/Button";
 export { Checkbox } from "@/components/ui/Checkbox";
+export { ChoiceGroup } from "@/components/ui/ChoiceGroup";
 export { Input } from "@/components/ui/Input";
 // The one look a field label has, for a control that places its own label.
 export { FIELD_LABEL_CLASS, RequiredStar } from "@/components/ui/fieldLabel";

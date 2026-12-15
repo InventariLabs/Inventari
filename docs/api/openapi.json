@@ -18541,6 +18541,430 @@
         ]
       }
     },
+    "/api/v1/order-link/links": {
+      "get": {
+        "tags": [
+          "Order link"
+        ],
+        "summary": "List Links",
+        "operationId": "list_links_api_v1_order_link_links_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "active",
+                    "off"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Skip"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_LinkRow_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/order-link/partners/{partner_id}/link": {
+      "get": {
+        "tags": [
+          "Order link"
+        ],
+        "summary": "Read Partner Link",
+        "operationId": "read_partner_link_api_v1_order_link_partners__partner_id__link_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerLink"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Order link"
+        ],
+        "summary": "Issue Link",
+        "operationId": "issue_link_api_v1_order_link_partners__partner_id__link_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueLink"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkAddress"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Order link"
+        ],
+        "summary": "Switch Link Off",
+        "operationId": "switch_link_off_api_v1_order_link_partners__partner_id__link_delete",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/order-link/partners/{partner_id}/link/copy": {
+      "post": {
+        "tags": [
+          "Order link"
+        ],
+        "summary": "Copy Link",
+        "operationId": "copy_link_api_v1_order_link_partners__partner_id__link_copy_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkAddress"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/order-link/partners/{partner_id}/link/send": {
+      "post": {
+        "tags": [
+          "Order link"
+        ],
+        "summary": "Send Link",
+        "operationId": "send_link_api_v1_order_link_partners__partner_id__link_send_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/order-link/settings": {
+      "get": {
+        "tags": [
+          "Order link"
+        ],
+        "summary": "Read Settings",
+        "operationId": "read_settings_api_v1_order_link_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderLinkSettingsOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Order link"
+        ],
+        "summary": "Save Settings",
+        "operationId": "save_settings_api_v1_order_link_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderLinkSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderLinkSettingsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
     "/api/v1/organizations": {
       "put": {
         "tags": [
@@ -48808,6 +49232,286 @@
         }
       }
     },
+    "/public/order-link/basket": {
+      "post": {
+        "tags": [
+          "Order link",
+          "Order link (Public)"
+        ],
+        "summary": "Price Basket",
+        "operationId": "price_basket_public_order_link_basket_post",
+        "parameters": [
+          {
+            "name": "X-Order-Link",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Order-Link"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BasketRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBasket"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/order-link/orders": {
+      "post": {
+        "tags": [
+          "Order link",
+          "Order link (Public)"
+        ],
+        "summary": "Send Order",
+        "operationId": "send_order_public_order_link_orders_post",
+        "parameters": [
+          {
+            "name": "X-Order-Link",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Order-Link"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendOrder"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentOrder"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/order-link/orders/{order_id}/withdraw": {
+      "post": {
+        "tags": [
+          "Order link",
+          "Order link (Public)"
+        ],
+        "summary": "Withdraw Order",
+        "operationId": "withdraw_order_public_order_link_orders__order_id__withdraw_post",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          },
+          {
+            "name": "X-Order-Link",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Order-Link"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/order-link/page": {
+      "get": {
+        "tags": [
+          "Order link",
+          "Order link (Public)"
+        ],
+        "summary": "Read Page",
+        "operationId": "read_page_public_order_link_page_get",
+        "parameters": [
+          {
+            "name": "X-Order-Link",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Order-Link"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderLinkPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/order-link/resend": {
+      "post": {
+        "tags": [
+          "Order link",
+          "Order link (Public)"
+        ],
+        "summary": "Resend Link",
+        "operationId": "resend_link_public_order_link_resend_post",
+        "parameters": [
+          {
+            "name": "X-Order-Link",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Order-Link"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/uploads/{filepath}": {
       "get": {
         "summary": "Serve Upload",
@@ -52554,6 +53258,25 @@
           "price"
         ],
         "title": "BasePriceIn"
+      },
+      "BasketRequest": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/WantedLine"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Lines"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lines"
+        ],
+        "title": "BasketRequest"
       },
       "BatchRecordBatch": {
         "properties": {
@@ -68848,6 +69571,18 @@
         "title": "InvoiceRecordOut",
         "description": "A record with where it stands."
       },
+      "IssueLink": {
+        "properties": {
+          "send": {
+            "type": "boolean",
+            "title": "Send",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "IssueLink"
+      },
       "Item": {
         "properties": {
           "name": {
@@ -73093,6 +73828,207 @@
         "title": "LineUpdate",
         "description": "Only what is sent changes."
       },
+      "LinkAddress": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "LinkAddress"
+      },
+      "LinkDetail": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "off"
+            ],
+            "title": "State"
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Issued At"
+          },
+          "issued_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issued By"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "ended_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended By"
+          },
+          "last_opened_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Opened At"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "last_order_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Order Number"
+          },
+          "sent_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent To"
+          },
+          "masked_url": {
+            "type": "string",
+            "title": "Masked Url"
+          },
+          "waiting": {
+            "type": "integer",
+            "title": "Waiting"
+          },
+          "waiting_limit": {
+            "type": "integer",
+            "title": "Waiting Limit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "issued_at",
+          "issued_by",
+          "ended_at",
+          "ended_by",
+          "last_opened_at",
+          "last_used_at",
+          "last_order_number",
+          "sent_to",
+          "masked_url",
+          "waiting",
+          "waiting_limit"
+        ],
+        "title": "LinkDetail"
+      },
+      "LinkHistoryEntry": {
+        "properties": {
+          "act": {
+            "type": "string",
+            "enum": [
+              "issued",
+              "replaced",
+              "switched_off",
+              "sent",
+              "order_received",
+              "order_withdrawn"
+            ],
+            "title": "Act"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          }
+        },
+        "type": "object",
+        "required": [
+          "act",
+          "at",
+          "by",
+          "email",
+          "number"
+        ],
+        "title": "LinkHistoryEntry"
+      },
       "LinkIngredientTemplateRequest": {
         "properties": {
           "template_id": {
@@ -73106,6 +74042,123 @@
           "template_id"
         ],
         "title": "LinkIngredientTemplateRequest"
+      },
+      "LinkOrder": {
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "sent_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Sent At"
+          },
+          "line_count": {
+            "type": "integer",
+            "title": "Line Count"
+          },
+          "total_gross": {
+            "type": "string",
+            "title": "Total Gross"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_id",
+          "number",
+          "state",
+          "sent_at",
+          "line_count",
+          "total_gross",
+          "currency"
+        ],
+        "title": "LinkOrder"
+      },
+      "LinkRow": {
+        "properties": {
+          "partner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Partner Id"
+          },
+          "partner_name": {
+            "type": "string",
+            "title": "Partner Name"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "off"
+            ],
+            "title": "State"
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Issued At"
+          },
+          "last_opened_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Opened At"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "waiting": {
+            "type": "integer",
+            "title": "Waiting"
+          }
+        },
+        "type": "object",
+        "required": [
+          "partner_id",
+          "partner_name",
+          "state",
+          "issued_at",
+          "last_opened_at",
+          "last_used_at",
+          "waiting"
+        ],
+        "title": "LinkRow"
       },
       "LinkedReceiptSchema": {
         "properties": {
@@ -77115,6 +78168,259 @@
         "title": "OrderLineInput",
         "description": "A line as typed: a product (stock) or a name only (a fee or a service)."
       },
+      "OrderLinkPage": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "live",
+              "replaced",
+              "off"
+            ],
+            "title": "Status"
+          },
+          "seller": {
+            "$ref": "#/components/schemas/PageSeller"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageContent"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "seller",
+          "content"
+        ],
+        "title": "OrderLinkPage",
+        "description": "A live link carries ``content``; a dead one the seller's name alone."
+      },
+      "OrderLinkSettings": {
+        "properties": {
+          "lead_days": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 0.0,
+            "title": "Lead Days",
+            "default": 1
+          },
+          "cutoff_hour": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 23.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cutoff Hour"
+          },
+          "delivery_days": {
+            "items": {
+              "type": "integer",
+              "maximum": 6.0,
+              "minimum": 0.0
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Delivery Days"
+          },
+          "availability": {
+            "type": "string",
+            "enum": [
+              "words",
+              "exact"
+            ],
+            "title": "Availability",
+            "default": "words"
+          },
+          "seller_email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 320,
+                "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Email"
+          },
+          "seller_email_language": {
+            "type": "string",
+            "title": "Seller Email Language",
+            "default": "en"
+          },
+          "contact_phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Phone"
+          },
+          "contact_email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 320,
+                "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Email"
+          }
+        },
+        "type": "object",
+        "title": "OrderLinkSettings",
+        "description": "Kept in the organization's module settings."
+      },
+      "OrderLinkSettingsOut": {
+        "properties": {
+          "lead_days": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 0.0,
+            "title": "Lead Days",
+            "default": 1
+          },
+          "cutoff_hour": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 23.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cutoff Hour"
+          },
+          "delivery_days": {
+            "items": {
+              "type": "integer",
+              "maximum": 6.0,
+              "minimum": 0.0
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Delivery Days"
+          },
+          "availability": {
+            "type": "string",
+            "enum": [
+              "words",
+              "exact"
+            ],
+            "title": "Availability",
+            "default": "words"
+          },
+          "seller_email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 320,
+                "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Email"
+          },
+          "seller_email_language": {
+            "type": "string",
+            "title": "Seller Email Language",
+            "default": "en"
+          },
+          "contact_phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Phone"
+          },
+          "contact_email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 320,
+                "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Email"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "today": {
+            "type": "string",
+            "format": "date",
+            "title": "Today"
+          },
+          "earliest_before_cutoff": {
+            "type": "string",
+            "format": "date",
+            "title": "Earliest Before Cutoff"
+          },
+          "earliest_after_cutoff": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earliest After Cutoff"
+          },
+          "public_address": {
+            "type": "string",
+            "title": "Public Address"
+          },
+          "private_address": {
+            "type": "boolean",
+            "title": "Private Address"
+          }
+        },
+        "type": "object",
+        "required": [
+          "timezone",
+          "today",
+          "earliest_before_cutoff",
+          "earliest_after_cutoff",
+          "public_address",
+          "private_address"
+        ],
+        "title": "OrderLinkSettingsOut"
+      },
       "OrderMissingRead": {
         "properties": {
           "purchase_orders": {
@@ -79182,6 +80488,653 @@
         "type": "object",
         "title": "PackingView"
       },
+      "PageBasket": {
+        "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PageBasketLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "total_net": {
+            "type": "string",
+            "title": "Total Net"
+          },
+          "total_tax": {
+            "type": "string",
+            "title": "Total Tax"
+          },
+          "total_gross": {
+            "type": "string",
+            "title": "Total Gross"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "lines",
+          "total_net",
+          "total_tax",
+          "total_gross"
+        ],
+        "title": "PageBasket"
+      },
+      "PageBasketLine": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "unit_price": {
+            "type": "string",
+            "title": "Unit Price"
+          },
+          "net": {
+            "type": "string",
+            "title": "Net"
+          },
+          "gross": {
+            "type": "string",
+            "title": "Gross"
+          },
+          "short": {
+            "type": "boolean",
+            "title": "Short"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "name",
+          "unit",
+          "quantity",
+          "unit_price",
+          "net",
+          "gross",
+          "short"
+        ],
+        "title": "PageBasketLine"
+      },
+      "PageBreak": {
+        "properties": {
+          "min_quantity": {
+            "type": "string",
+            "title": "Min Quantity"
+          },
+          "net_price": {
+            "type": "string",
+            "title": "Net Price"
+          }
+        },
+        "type": "object",
+        "required": [
+          "min_quantity",
+          "net_price"
+        ],
+        "title": "PageBreak"
+      },
+      "PageContent": {
+        "properties": {
+          "customer_name": {
+            "type": "string",
+            "title": "Customer Name"
+          },
+          "delivery_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Address"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/PageProduct"
+            },
+            "type": "array",
+            "title": "Products"
+          },
+          "today": {
+            "type": "string",
+            "format": "date",
+            "title": "Today"
+          },
+          "earliest_day": {
+            "type": "string",
+            "format": "date",
+            "title": "Earliest Day"
+          },
+          "cutoff_hour": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cutoff Hour"
+          },
+          "delivery_days": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Delivery Days"
+          },
+          "orders": {
+            "items": {
+              "$ref": "#/components/schemas/PageOrder"
+            },
+            "type": "array",
+            "title": "Orders"
+          },
+          "last_order": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageLastOrder"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "waiting": {
+            "type": "integer",
+            "title": "Waiting"
+          },
+          "waiting_limit": {
+            "type": "integer",
+            "title": "Waiting Limit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "customer_name",
+          "delivery_address",
+          "currency",
+          "products",
+          "today",
+          "earliest_day",
+          "cutoff_hour",
+          "delivery_days",
+          "orders",
+          "last_order",
+          "waiting",
+          "waiting_limit"
+        ],
+        "title": "PageContent"
+      },
+      "PageLastLine": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "name",
+          "quantity"
+        ],
+        "title": "PageLastLine"
+      },
+      "PageLastOrder": {
+        "properties": {
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PageLastLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "lines"
+        ],
+        "title": "PageLastOrder"
+      },
+      "PageMessage": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "PageMessage"
+      },
+      "PageOrder": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "confirmed",
+              "partly_shipped",
+              "shipped",
+              "closed",
+              "refused",
+              "withdrawn",
+              "cancelled"
+            ],
+            "title": "State"
+          },
+          "sent_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Sent At"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "total_gross": {
+            "type": "string",
+            "title": "Total Gross"
+          },
+          "asked_total_gross": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asked Total Gross"
+          },
+          "wanted_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wanted Date"
+          },
+          "promised_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promised Date"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "shipped_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipped On"
+          },
+          "customer_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Reference"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PageOrderLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "state",
+          "sent_at",
+          "currency",
+          "total_gross",
+          "asked_total_gross",
+          "wanted_date",
+          "promised_date",
+          "confirmed_at",
+          "ended_at",
+          "shipped_on",
+          "customer_reference",
+          "note",
+          "reason",
+          "lines"
+        ],
+        "title": "PageOrder"
+      },
+      "PageOrderLine": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "asked_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asked Quantity"
+          },
+          "line_gross": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Gross"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "unit",
+          "quantity",
+          "asked_quantity",
+          "line_gross"
+        ],
+        "title": "PageOrderLine"
+      },
+      "PageProduct": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "category_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Code"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "net_price": {
+            "type": "string",
+            "title": "Net Price"
+          },
+          "min_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Quantity"
+          },
+          "breaks": {
+            "items": {
+              "$ref": "#/components/schemas/PageBreak"
+            },
+            "type": "array",
+            "title": "Breaks"
+          },
+          "in_stock": {
+            "type": "boolean",
+            "title": "In Stock"
+          },
+          "free_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "name",
+          "category",
+          "category_code",
+          "unit",
+          "net_price",
+          "min_quantity",
+          "breaks",
+          "in_stock",
+          "free_quantity"
+        ],
+        "title": "PageProduct"
+      },
+      "PageSeller": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "phone",
+          "email"
+        ],
+        "title": "PageSeller"
+      },
       "PaginatedResponse_AiConnectionDTO_": {
         "properties": {
           "items": {
@@ -80411,6 +82364,47 @@
           "has_more"
         ],
         "title": "PaginatedResponse[Item]"
+      },
+      "PaginatedResponse_LinkRow_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LinkRow"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More"
+          },
+          "total_capped": {
+            "type": "boolean",
+            "title": "Total Capped",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "has_more"
+        ],
+        "title": "PaginatedResponse[LinkRow]"
       },
       "PaginatedResponse_LinkedReceiptSchema_": {
         "properties": {
@@ -83119,6 +85113,63 @@
         ],
         "title": "PartnerImportResponse",
         "description": "What one partner import did; ``errors`` names the row and the reason."
+      },
+      "PartnerLink": {
+        "properties": {
+          "link": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkDetail"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "send_blocked": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "no_email",
+                  "no_mail"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Send Blocked"
+          },
+          "partner_active": {
+            "type": "boolean",
+            "title": "Partner Active"
+          },
+          "orders": {
+            "items": {
+              "$ref": "#/components/schemas/LinkOrder"
+            },
+            "type": "array",
+            "title": "Orders"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/LinkHistoryEntry"
+            },
+            "type": "array",
+            "title": "History"
+          }
+        },
+        "type": "object",
+        "required": [
+          "link",
+          "send_blocked",
+          "partner_active",
+          "orders",
+          "history"
+        ],
+        "title": "PartnerLink",
+        "description": "What the partner's tab shows."
       },
       "PartnerListItem": {
         "properties": {
@@ -99503,6 +101554,87 @@
         ],
         "title": "SeasonalProduct"
       },
+      "SendOrder": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/WantedLine"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Lines"
+          },
+          "key": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 8,
+            "title": "Key"
+          },
+          "wanted_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Wanted Date"
+          },
+          "customer_reference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Reference"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lines",
+          "key",
+          "wanted_date"
+        ],
+        "title": "SendOrder",
+        "description": "Nothing but these: a price cannot be sent in."
+      },
+      "SentOrder": {
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "receipt_mailed": {
+            "type": "boolean",
+            "title": "Receipt Mailed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_id",
+          "number",
+          "receipt_mailed"
+        ],
+        "title": "SentOrder"
+      },
       "SetBindingRequest": {
         "properties": {
           "purpose_key": {
@@ -108478,6 +110610,34 @@
         ],
         "title": "WaitingRequestSchema",
         "description": "One open request standing on a workflow, named the way its owner names it."
+      },
+      "WantedLine": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "product_id",
+          "quantity"
+        ],
+        "title": "WantedLine"
       },
       "WarehouseReceivingOut": {
         "properties": {

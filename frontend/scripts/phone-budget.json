@@ -123,6 +123,25 @@
         "runs": 3,
         "date": "2026-12-15"
       }
+    },
+    "order": {
+      "chunks": [
+        "PublicOrderPage"
+      ],
+      "signedOut": true,
+      "budget": {
+        "jsKiB": 325,
+        "loadMs": 4500
+      },
+      "catalogs": [
+        "order_link"
+      ],
+      "measured": {
+        "loadMs": 2997,
+        "wireKiB": 269.1,
+        "runs": 1,
+        "date": "2026-12-15"
+      }
     }
   },
   "note": "budget.jsKiB is the gzip size of the scripts a screen needs, read from dist/ on every build by check-bundle-budget.mjs, for an organization with the modules `modules` names on (the warehouse profile, which perf:phone measures, with the modules that are always on); it is a different figure from measured.wireKiB, the bytes that crossed the wire until the network went idle, which moves with the data and is recorded as information only. budget.loadMs is 1.5x the measured median load time (a timing drifts) and is enforced by `npm run perf:phone`, which `make check-frontend` runs against the stack. Raising a jsKiB budget needs a fresh measured block in the same change: check-phone-budget-raise.mjs fails a raise whose measurement is older than the base's, and the commit message says why the screen grew."

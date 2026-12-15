@@ -138,7 +138,7 @@ async def rows_for(
 class Work:
     order: SalesOrder
     #: ``late``, ``arrived``, ``waiting``, ``ready``, ``sent_back``, ``changed``,
-    #: ``invoice_failed``.
+    #: ``invoice_failed``, ``confirm`` (a customer's order that waits).
     kind: str
     document_id: UUID | None = None
     document_number: str | None = None

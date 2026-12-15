@@ -331,6 +331,7 @@
     "maker_recipe",
     "meal_plan",
     "module",
+    "order_link",
     "org_member",
     "organization",
     "partner",

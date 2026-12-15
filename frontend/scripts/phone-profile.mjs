@@ -178,6 +178,39 @@ async function switchToWarehouse({ api, token }) {
   }
 }
 
+/**
+ * The fragment of a customer's order link on the stack at `api`: the page a
+ * customer opens from a link with no account. The module and its customer are
+ * made if they are not there, and a fresh link is issued, so each run holds
+ * one that works. The fragment is the token; it is never sent to the server.
+ */
+export async function orderLinkFragment({ api, token }) {
+  const headers = { authorization: `Bearer ${token}`, "content-type": "application/json" };
+  const call = async (method, path, body) => {
+    const response = await fetch(`${api}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (!response.ok) {
+      throw new Error(`${method} ${path} failed: ${response.status} ${await response.text()}`);
+    }
+    return response.json();
+  };
+  for (const name of ["partners", "sales", "order_link"]) {
+    await call("POST", "/api/v1/modules/toggle", { module_name: name, enabled: true });
+  }
+  const name = "Phone budget customer";
+  const found = await call("GET", `/api/v1/partners?search=${encodeURIComponent(name)}`);
+  const partner =
+    found.items.find((one) => one.name === name) ??
+    (await call("POST", "/api/v1/partners", { name, type: "customer" }));
+  const issued = await call("POST", `/api/v1/order-link/partners/${partner.id}/link`, {
+    send: false,
+  });
+  return new URL(issued.url).hash;
+}
+
 /** Put `page` on the phone: no cache, slow 4G, the CPU slowed. */
 export async function throttle(context, page) {
   const cdp = await context.newCDPSession(page);

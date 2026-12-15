@@ -12,6 +12,19 @@ says what the release does rather than what changed since them.
 
 ## Unreleased
 
+### Not yet released
+
+- An Order link module, needing the sales module, gives each customer a
+  private page to order from without an account: their own prices, what is in
+  stock in words or exact quantities, "Same as last time", the day they want
+  the goods by your lead days, cutoff hour and delivery days, and their
+  earlier orders. An order waits until you confirm it and reserves nothing
+  before that; you are notified, and the customer is told it arrived and
+  later sees what you changed. A link is issued, sent, replaced and switched
+  off on the partner's page, and the module lists all of them. It works only
+  on a server a customer can reach from the internet; DEPLOYMENT.md says what
+  it exposes.
+
 ### Fixed
 
 - Sales: the Prices screen names the price list a price came from in the
@@ -971,11 +984,17 @@ says what the release does rather than what changed since them.
   offers what to do about it, and adds a delivery line; the confirmation e-mail
   and PDF say what you changed. Refusing needs a reason the customer is sent.
   Start counts these orders and lists them first. The page a customer orders
-  from is still to come.
+  from is the Order link module's.
 - For a module: `sales_api` answers a customer's offer at their own prices,
   prices a basket, writes a waiting order once per key, withdraws it and reads
   a partner's orders, and `register_confirmation_block` adds a block at the end
   of the order confirmation e-mail.
+- For a module: `app.core.module_sdk` also exports `after_commit` and
+  `acquire_advisory_lock`; `core_api.product_templates.category_names_async`
+  answers the category each product is mostly filed under; `@/module-sdk`
+  exports `ChoiceGroup`, and `@/module-public-sdk` `NativeSelect`, `Textarea`,
+  `useDebounce` and `extractApiErrorCode`. Every answer under `/public/`
+  carries `Cache-Control: no-store` and `X-Robots-Tag: noindex`.
 - For a module: `app.core.module_sdk` exports `require_any_permission`, for a
   route that more than one grant opens. A settings field may be `nullable`, so
   an empty value is an answer of its own (the form saves null instead of

@@ -46,6 +46,7 @@ REPO_SHIPPED_MODULES = {
     'api_keys',
     'approvals',
     'mcp_server',
+    'order_link',
     'rentals',
     'sales',
     'warehouse',

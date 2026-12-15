@@ -150,6 +150,10 @@ export const MODULE_PATHS: Readonly<Record<string, ModulePaths>> = {
       "/purchase-orders/:id/linked-receipts",
     ],
   },
+  order_link: {
+    basePath: "/order-link",
+    paths: ["/order-link", "/order-link/settings", "/order-link/guide"],
+  },
   recipes: {
     basePath: "/recipes",
     paths: [

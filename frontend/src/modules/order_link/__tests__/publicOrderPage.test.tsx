@@ -1,0 +1,360 @@
+import { describe, expect, it } from "vitest";
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { MemoryRouter } from "react-router-dom";
+
+import i18n from "@/i18n/config";
+import { server } from "@/test/mocks/server";
+import { QueryWrapper } from "@/test/queryWrapper";
+import type { components } from "@/types/api-generated";
+
+import PublicOrderPage from "../pages/PublicOrderPage";
+
+type Page = components["schemas"]["OrderLinkPage"];
+type Content = components["schemas"]["PageContent"];
+type Order = components["schemas"]["PageOrder"];
+
+const order: Order = {
+  id: "o-1",
+  number: "ZK/1",
+  state: "waiting",
+  sent_at: "2026-11-28T09:14:00Z",
+  currency: "PLN",
+  total_gross: "26.10",
+  asked_total_gross: null,
+  wanted_date: "2026-11-30",
+  promised_date: null,
+  confirmed_at: null,
+  ended_at: null,
+  shipped_on: null,
+  customer_reference: null,
+  note: null,
+  reason: null,
+  lines: [
+    {
+      name: "Jam",
+      unit: "pcs",
+      quantity: "2.000",
+      asked_quantity: null,
+      line_gross: "26.10",
+    },
+  ],
+};
+
+const content: Content = {
+  customer_name: "Corner Cafe",
+  delivery_address: null,
+  currency: "PLN",
+  products: [
+    {
+      product_id: "p-1",
+      name: "Jam",
+      category: "Preserves",
+      category_code: "preserves",
+      unit: "pcs",
+      net_price: "13.05",
+      min_quantity: null,
+      breaks: [],
+      in_stock: true,
+      free_quantity: null,
+    },
+  ],
+  today: "2026-11-28",
+  earliest_day: "2026-11-30",
+  cutoff_hour: 12,
+  delivery_days: [0, 1, 2, 3, 4],
+  orders: [],
+  last_order: null,
+  waiting: 0,
+  waiting_limit: 3,
+};
+
+const live = (changes: Partial<Content> = {}): Page => ({
+  status: "live",
+  seller: { name: "Zofia Preserves", phone: null, email: null },
+  content: { ...content, ...changes },
+});
+
+const ROOT = "*/public/order-link";
+
+function open(address = "/public/order#tok-1") {
+  return render(
+    <QueryWrapper>
+      <MemoryRouter initialEntries={[address]}>
+        <PublicOrderPage />
+      </MemoryRouter>
+    </QueryWrapper>,
+  );
+}
+
+const quantity = () => screen.findByRole("textbox", { name: "Quantity: Jam" });
+
+describe("the customer's order page", () => {
+  it("names a seeded category in the reader's language through its code", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            products: [
+              {
+                ...content.products[0],
+                category: "Deli",
+                category_code: "deli",
+              },
+            ],
+          }),
+        ),
+      ),
+    );
+    open();
+
+    expect(
+      await screen.findByRole("heading", { name: "Cold cuts" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Deli" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("sends the token in its own header, prices on the server and sends the order", async () => {
+    const seen: { url: string; token: string | null }[] = [];
+    const sent: unknown[] = [];
+    let orders: Order[] = [];
+    server.use(
+      http.get(`${ROOT}/page`, ({ request }) => {
+        seen.push({
+          url: request.url,
+          token: request.headers.get("X-Order-Link"),
+        });
+        return HttpResponse.json(live({ orders }));
+      }),
+      http.post(`${ROOT}/basket`, () =>
+        HttpResponse.json({
+          currency: "PLN",
+          lines: [
+            {
+              product_id: "p-1",
+              name: "Jam",
+              unit: "pcs",
+              quantity: "2.000",
+              unit_price: "13.05",
+              net: "26.10",
+              gross: "28.19",
+              short: true,
+            },
+          ],
+          total_net: "26.10",
+          total_tax: "2.09",
+          total_gross: "28.19",
+        }),
+      ),
+      http.post(`${ROOT}/orders`, async ({ request }) => {
+        sent.push(await request.json());
+        orders = [order];
+        return HttpResponse.json(
+          { order_id: "o-1", number: "ZK/1", receipt_mailed: true },
+          { status: 201 },
+        );
+      }),
+    );
+    const user = userEvent.setup();
+    open();
+
+    await user.type(await quantity(), "2");
+    expect(await screen.findByText(/28\.19/)).toBeInTheDocument();
+    expect(screen.getByText(/Not all at once/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Send order" }));
+
+    expect(
+      await screen.findByText("We have your order ZK/1"),
+    ).toBeInTheDocument();
+    expect(sent).toEqual([
+      {
+        key: expect.stringMatching(/^[0-9a-f]{32}$/),
+        wanted_date: "2026-11-30",
+        customer_reference: null,
+        note: null,
+        lines: [{ product_id: "p-1", quantity: "2" }],
+      },
+    ]);
+    expect(seen[0].token).toBe("tok-1");
+    expect(seen[0].url).not.toContain("tok-1");
+  });
+
+  it("says in its own words that the limiter refused", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          { error: "Rate limit exceeded: 30 per 1 minute" },
+          { status: 429 },
+        ),
+      ),
+    );
+    open();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Too many requests in a short time. Wait a minute and try again.",
+    );
+    expect(screen.queryByText(/Rate limit exceeded/)).not.toBeInTheDocument();
+  });
+
+  it("offers the new earliest day when the shown one has passed", async () => {
+    let earliest = "2026-11-30";
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(live({ earliest_day: earliest })),
+      ),
+      http.post(`${ROOT}/basket`, () =>
+        HttpResponse.json({
+          currency: "PLN",
+          lines: [],
+          total_net: "13.05",
+          total_tax: "0.00",
+          total_gross: "13.05",
+        }),
+      ),
+      http.post(`${ROOT}/orders`, () => {
+        earliest = "2026-12-01";
+        return HttpResponse.json(
+          { detail: { code: "ORDER_LINK_DAY_PASSED", message: "Passed" } },
+          { status: 409 },
+        );
+      }),
+    );
+    const user = userEvent.setup();
+    open();
+
+    await user.type(await quantity(), "1");
+    await user.click(screen.getByRole("button", { name: "Send order" }));
+
+    expect(
+      await screen.findByText("The order was not sent"),
+    ).toBeInTheDocument();
+    expect(await quantity()).toHaveValue("1");
+    expect(screen.getByRole("button", { name: "Send order" })).toBeDisabled();
+    await user.click(await screen.findByRole("button", { name: /^Set / }));
+    expect(screen.getByRole("button", { name: "Send order" })).toBeEnabled();
+  });
+
+  it("keeps the asked value beside what was confirmed differently", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            orders: [
+              {
+                ...order,
+                state: "confirmed",
+                lines: [{ ...order.lines[0], asked_quantity: "3.000" }],
+                promised_date: "2026-12-01",
+                confirmed_at: "2026-11-28T12:40:00Z",
+              },
+            ],
+          }),
+        ),
+      ),
+    );
+    open();
+
+    expect(
+      await screen.findByText("Changed at confirmation"),
+    ).toBeInTheDocument();
+    const struck = document.querySelectorAll("del");
+    expect([...struck].map((node) => node.textContent)).toContain("3 pcs.");
+    expect(struck).toHaveLength(2);
+  });
+
+  it("writes product units in the reader's language", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            products: [
+              {
+                ...content.products[0],
+                min_quantity: "1.000",
+                free_quantity: "6.000",
+              },
+            ],
+            orders: [
+              {
+                ...order,
+                state: "confirmed",
+                lines: [{ ...order.lines[0], asked_quantity: "3.000" }],
+              },
+            ],
+          }),
+        ),
+      ),
+    );
+    await act(() => i18n.changeLanguage("pl"));
+    const view = open();
+
+    expect(await screen.findByText("co najmniej 1 szt.")).toBeInTheDocument();
+    expect(screen.getByText("wolne: 6 szt.")).toBeInTheDocument();
+    expect(screen.getByText(/\/ szt\.$/)).toBeInTheDocument();
+    expect(
+      [...document.querySelectorAll("del")].map((node) => node.textContent),
+    ).toContain("3 szt.");
+    view.unmount();
+    await act(() => i18n.changeLanguage("en"));
+  });
+
+  it("says nothing was changed about an order that was never confirmed", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            orders: [
+              { ...order, state: "withdrawn", asked_total_gross: "26.10" },
+            ],
+          }),
+        ),
+      ),
+    );
+    open();
+
+    expect(await screen.findByText("Withdrawn")).toBeInTheDocument();
+    expect(screen.queryByText("Changed at confirmation")).toBeNull();
+  });
+
+  it("sends the current link from a replaced one, asking for nothing", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json({ ...live(), status: "replaced", content: null }),
+      ),
+      http.post(`${ROOT}/resend`, () => HttpResponse.json({ message: "Sent" })),
+    );
+    const user = userEvent.setup();
+    open();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Send the current link" }),
+    );
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Sent.");
+    expect(screen.queryByText("Corner Cafe")).not.toBeInTheDocument();
+  });
+
+  it("ends each sentence about days with one full stop", async () => {
+    server.use(http.get(`${ROOT}/page`, () => HttpResponse.json(live())));
+    // Polish weekday names and German dates end in a dot of their own.
+    for (const lang of ["pl", "de"]) {
+      await act(() => i18n.changeLanguage(lang));
+      const view = open();
+      const hint = await screen.findByText(/12:00/);
+      expect(hint.textContent).not.toContain("..");
+      view.unmount();
+    }
+    await act(() => i18n.changeLanguage("en"));
+  });
+
+  it("knows nothing about an address with no token", async () => {
+    open("/public/order");
+
+    expect(
+      await screen.findByText("We do not know this link"),
+    ).toBeInTheDocument();
+  });
+});

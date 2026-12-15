@@ -836,7 +836,8 @@
         "partner": "Partner",
         "label": "Label",
         "ai_connection": "AI connection",
-        "rental_kit": "Kit"
+        "rental_kit": "Kit",
+        "order_link": "Order link"
       },
       "columns": {
         "timestamp": "When",

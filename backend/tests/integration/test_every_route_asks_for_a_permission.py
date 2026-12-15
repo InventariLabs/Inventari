@@ -99,6 +99,12 @@ _OPEN = {
     'GET /public/equipment/attestation/{token}': 'the token is the authority',
     'POST /public/equipment/attestation/{token}/confirm': 'the token is the authority',
     'POST /public/equipment/attestation/{token}/dispute': 'the token is the authority',
+    # A customer's order page: the token of their private link, in a header.
+    'GET /public/order-link/page': 'the token is the authority',
+    'POST /public/order-link/basket': 'the token is the authority',
+    'POST /public/order-link/orders': 'the token is the authority',
+    'POST /public/order-link/orders/{order_id}/withdraw': 'the token is the authority',
+    'POST /public/order-link/resend': 'the token is the authority',
     # About the caller alone: their account, notifications and membership.
     'GET /api/v1/auth/me': "the caller's own account",
     'PATCH /api/v1/auth/me': "the caller's own account",
@@ -159,6 +165,13 @@ _OPEN = {
 #: Reads that answer to a grant other than a read, each with why that grant
 #: is the one the screen asking for it implies. Keyed like ``_OPEN``.
 _READ_BEHIND_ANOTHER_GRANT = {
+    # Who holds a link to a customer's prices is the manager's business; the
+    # module has no grant that only reads.
+    'GET /api/v1/order-link/links': 'order_link:manage is the one grant',
+    'GET /api/v1/order-link/partners/{partner_id}/link': (
+        'order_link:manage is the one grant'
+    ),
+    'GET /api/v1/order-link/settings': 'order_link:manage is the one grant',
     # An administrator's screen: its reads ask for the grant the screen
     # itself is behind (frontend/src/components/settingsAccess.ts and the
     # API keys module's own screen entry).

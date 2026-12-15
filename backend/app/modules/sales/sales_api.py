@@ -71,13 +71,15 @@ class SalesApi:
         note: str | None = None,
         wanted_date: date | None = None,
         key: str | None = None,
+        language: str | None = None,
     ) -> SubmittedOrderDTO:
         """Save an order from the customer; it waits for the seller to confirm.
 
         Only the product and the quantity of a line are read: the price is the
         customer's own, and nothing is reserved and no WZ is made. The same
         ``key`` (64 characters at most) sent again for this customer answers with
-        the order it wrote.
+        the order it wrote. ``language`` is the language the customer ordered in,
+        kept with the order for the mails about it.
         """
 
         order = await _customer.submit_order(
@@ -90,6 +92,7 @@ class SalesApi:
             customer_reference=customer_reference,
             note=note,
             key=key,
+            language=language,
         )
         return SubmittedOrderDTO(id=order.id, number=order.number, status=order.status)
 

@@ -1,0 +1,269 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import { Repeat } from "lucide-react";
+
+import {
+  Badge,
+  Button,
+  Card,
+  categoryLabel,
+  cn,
+  formatQuantityLocalized,
+  Input,
+  unitLabel,
+} from "@/module-public-sdk";
+
+import type {
+  PageBasket,
+  PageContent,
+  PageProduct,
+} from "../../api/publicOrder";
+import { formatMoney } from "../../lib/format";
+import { quantityProblem } from "../../lib/wanted";
+
+const PROBLEMS = {
+  badQuantity: "public.badQuantity",
+  belowMinimum: "public.belowMinimum",
+} as const;
+
+/** From this many products on, the offer can be searched. */
+const SEARCH_FROM = 8;
+
+// A list on a narrow screen, one row of five columns on a wide one.
+const COLUMNS =
+  "grid grid-cols-[minmax(0,1fr)_96px] gap-x-3 gap-y-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_112px_minmax(0,1fr)]";
+
+/** The customer's offer by category, each product with a field for its quantity. */
+export function Offer({
+  content,
+  typed,
+  priced,
+  onType,
+  onAsLastTime,
+}: {
+  content: PageContent;
+  typed: Record<string, string>;
+  priced: PageBasket["lines"] | undefined;
+  onType: (productId: string, text: string) => void;
+  onAsLastTime: (quantities: Record<string, string>) => void;
+}) {
+  const { t } = useTranslation("order_link");
+  const [search, setSearch] = useState("");
+  const wanted = search.trim().toLocaleLowerCase();
+  const found = content.products.filter((product) =>
+    product.name.toLocaleLowerCase().includes(wanted),
+  );
+  const groups = new Map<
+    string,
+    {
+      code: string | null;
+      name: string | null;
+      products: PageProduct[];
+    }
+  >();
+  for (const product of found) {
+    const key = `${product.category_code ?? ""}\u0000${product.category ?? ""}`;
+    const group = groups.get(key) ?? {
+      code: product.category_code,
+      name: product.category,
+      products: [],
+    };
+    group.products.push(product);
+    groups.set(key, group);
+  }
+  const categories = [...groups.values()];
+  const last = content.last_order;
+  const offered = new Set(content.products.map((p) => p.product_id));
+  const again =
+    last?.lines.filter((line) => offered.has(line.product_id)) ?? [];
+
+  return (
+    <Card className="flex flex-col gap-3 p-4">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div className="order-2 lg:order-none">
+          <h2 className="m-0 text-base font-semibold">{t("public.offer")}</h2>
+          <p className="m-0 text-xs text-on-muted">{t("public.offerHint")}</p>
+        </div>
+        <div className="order-1 flex flex-col gap-3 empty:hidden lg:order-none lg:flex-row-reverse lg:items-start">
+          {last && again.length ? (
+            <div className="flex flex-col gap-1 text-center lg:text-right">
+              <Button
+                type="button"
+                variant="outline"
+                leftIcon={<Repeat size={16} />}
+                onClick={() =>
+                  onAsLastTime(
+                    Object.fromEntries(
+                      again.map((line) => [
+                        line.product_id,
+                        String(Number(line.quantity)),
+                      ]),
+                    ),
+                  )
+                }
+              >
+                {t("public.asLastTime")}
+              </Button>
+              <span className="text-xs text-on-muted">
+                {t("public.asLastTimeHint", { number: last.number })}
+              </span>
+            </div>
+          ) : null}
+          {content.products.length >= SEARCH_FROM ? (
+            <Input
+              type="search"
+              aria-label={t("public.searchOffer")}
+              placeholder={t("public.searchOffer")}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          ) : null}
+        </div>
+      </div>
+      {found.length ? (
+        <div
+          aria-hidden
+          className={cn(
+            COLUMNS,
+            "hidden border-b border-border pb-1 text-xs uppercase text-on-muted lg:grid",
+          )}
+        >
+          <span>{t("public.columns.product")}</span>
+          <span className="text-right">{t("public.columns.netPrice")}</span>
+          <span>{t("public.columns.availability")}</span>
+          <span>{t("public.columns.quantity")}</span>
+          <span className="text-right">{t("public.columns.netValue")}</span>
+        </div>
+      ) : null}
+      {found.length === 0 ? (
+        <p className="m-0 text-sm text-on-muted">
+          {content.products.length
+            ? t("public.noMatch")
+            : t("public.noProducts")}
+        </p>
+      ) : null}
+      {categories.map((category, index) => (
+        <section
+          key={category.code || `other-${index}`}
+          className="flex flex-col"
+        >
+          <h3 className="m-0 border-b border-border pb-1 text-xs font-medium uppercase text-on-muted">
+            {categoryLabel(t, category.code, category.name ?? "") ||
+              t("public.otherCategory")}
+          </h3>
+          <ul className="m-0 list-none p-0">
+            {category.products.map((product) => (
+              <Product
+                key={product.product_id}
+                product={product}
+                currency={content.currency}
+                text={typed[product.product_id] ?? ""}
+                line={priced?.find(
+                  (line) => line.product_id === product.product_id,
+                )}
+                onType={(text) => onType(product.product_id, text)}
+              />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </Card>
+  );
+}
+
+function Product({
+  product,
+  currency,
+  text,
+  line,
+  onType,
+}: {
+  product: PageProduct;
+  currency: string | null;
+  text: string;
+  line: PageBasket["lines"][number] | undefined;
+  onType: (text: string) => void;
+}) {
+  const { t, i18n } = useTranslation("order_link");
+  const money = (amount: string) =>
+    formatMoney(amount, currency, i18n.language);
+  const amount = (quantity: string) =>
+    formatQuantityLocalized(t, quantity, product.unit);
+  const unit = unitLabel(t, product.unit);
+  const problem = quantityProblem(text, product);
+
+  return (
+    <li
+      className={cn(
+        COLUMNS,
+        "content-start items-start border-b border-border py-3 text-sm last:border-b-0",
+      )}
+    >
+      <div className="col-start-1 flex min-w-0 flex-col gap-0.5 lg:row-start-1">
+        <span className="break-words font-semibold text-on">
+          {product.name}
+        </span>
+        {product.min_quantity ? (
+          <span className="text-xs text-on-muted">
+            {t("public.minimum", { quantity: amount(product.min_quantity) })}
+          </span>
+        ) : null}
+      </div>
+      <div className="col-start-1 flex min-w-0 flex-col tabular-nums lg:col-start-2 lg:row-start-1 lg:text-right">
+        <span className="text-on">
+          {unit
+            ? t("public.pricePerUnit", {
+                price: money(product.net_price),
+                unit,
+              })
+            : money(product.net_price)}
+        </span>
+        {product.breaks.map((step) => (
+          <span key={step.min_quantity} className="text-xs text-on-muted">
+            {t("public.fromPrice", {
+              quantity: amount(step.min_quantity),
+              price: money(step.net_price),
+            })}
+          </span>
+        ))}
+      </div>
+      <div className="col-start-1 lg:col-start-3 lg:row-start-1">
+        <Badge variant={product.in_stock ? "success" : "info"}>
+          {product.free_quantity !== null
+            ? t("public.free", { quantity: amount(product.free_quantity) })
+            : product.in_stock
+              ? t("public.inStock")
+              : t("public.onOrder")}
+        </Badge>
+      </div>
+      {line?.short ? (
+        <span className="col-start-1 text-xs text-on-warning lg:row-start-2">
+          {t("public.short")}
+        </span>
+      ) : null}
+      <div className="col-start-2 row-span-5 row-start-1 lg:col-start-4 lg:row-span-2">
+        <Input
+          inputMode="decimal"
+          autoComplete="off"
+          aria-label={t("public.quantityOf", { name: product.name })}
+          value={text}
+          error={problem ? t(PROBLEMS[problem]) : undefined}
+          onChange={(event) => onType(event.target.value)}
+        />
+      </div>
+      {line ? (
+        <span className="col-start-1 text-xs tabular-nums text-on-secondary lg:hidden">
+          {t("public.lineSum", {
+            quantity: amount(line.quantity),
+            price: money(line.unit_price),
+            net: money(line.net),
+          })}
+        </span>
+      ) : null}
+      <span className="hidden text-right tabular-nums lg:col-start-5 lg:row-start-1 lg:block">
+        {line ? money(line.net) : "—"}
+      </span>
+    </li>
+  );
+}

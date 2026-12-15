@@ -15,6 +15,12 @@ _BASE_HEADERS: list[tuple[bytes, bytes]] = [
         b"img-src 'self' data: blob:; font-src 'self'; frame-ancestors 'none'",
     ),
 ]
+# What a login-free endpoint (``/public/…``) answers belongs to whoever holds its
+# link: nothing on the way keeps a copy, and no search engine lists it.
+_PUBLIC_HEADERS: list[tuple[bytes, bytes]] = [
+    (b'cache-control', b'no-store'),
+    (b'x-robots-tag', b'noindex'),
+]
 # HSTS deliberately absent: TLS terminates at Caddy, and that is where the
 # policy rides — on every response the site serves, not just the API's. A
 # second source here would be a second place the same commitment can drift.
@@ -34,12 +40,16 @@ class SecurityHeadersMiddleware:
         if scope['type'] != 'http':
             return await self.app(scope, receive, send)
 
+        public = scope.get('path', '').startswith('/public/')
+
         async def send_with_headers(
             message: MutableMapping[str, Any],
         ) -> None:
             if message['type'] == 'http.response.start':
                 headers = list(message.get('headers', []))
                 headers.extend(_BASE_HEADERS)
+                if public:
+                    headers.extend(_PUBLIC_HEADERS)
                 message['headers'] = headers
             await send(message)
 

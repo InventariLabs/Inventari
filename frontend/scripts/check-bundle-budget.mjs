@@ -1408,15 +1408,17 @@ const everyModule = Object.keys(moduleKib);
 const allOn = startKib(everyModule);
 
 // A screen's price is the start that leads to it — `signedOut` screens in
-// phone-budget.json take the sign-in one — plus the closure of its own lazy
-// chunks: the part nothing else on the way in had already paid for.
+// phone-budget.json take the sign-in one, plus the catalogs of the modules the
+// screen names in `catalogs`, since a page without an account loads its own
+// module's texts and no other's — plus the closure of its own lazy chunks: the
+// part nothing else on the way in had already paid for.
 const chunkNamed = (prefix) =>
   readdirSync(distDir).find((name) =>
     new RegExp(`^${prefix}-[\\w-]+\\.js$`).test(name),
   );
 const screenKib = {};
 const screenErrors = [];
-for (const [screen, { chunks, signedOut }] of Object.entries(
+for (const [screen, { chunks, signedOut, catalogs }] of Object.entries(
   PHONE_BUDGET.screens,
 )) {
   const paid = new Set([...initialFiles, ...appFiles]);
@@ -1433,7 +1435,15 @@ for (const [screen, { chunks, signedOut }] of Object.entries(
       own += gz(join(dist, file));
     }
   }
-  screenKib[screen] = (signedOut ? signIn : signedIn).worst + own;
+  const unpriced = (catalogs ?? []).filter((name) => !moduleKib[name]);
+  if (unpriced.length > 0) {
+    screenErrors.push(`${screen}: no catalog chunk for ${unpriced.join(", ")}`);
+  }
+  screenKib[screen] =
+    (signedOut
+      ? startKib((catalogs ?? []).filter((n) => moduleKib[n]))
+      : signedIn
+    ).worst + own;
 }
 
 const report = (label, value, budget) => {

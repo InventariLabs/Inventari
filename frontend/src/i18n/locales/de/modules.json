@@ -47,6 +47,10 @@
       "name": "Verkauf",
       "description": "Angebote und Aufträge, die die Ware über einen Lieferschein reservieren, Kundenpreise, Teillieferungen und Zahlungen."
     },
+    "order_link": {
+      "name": "Bestelllink",
+      "description": "Eine private Seite für jeden Kunden, auf der er zu seinen Preisen bestellt; jede Bestellung bestätigen Sie."
+    },
     "example_widgets": {
       "name": "Beispiel-Widgets",
       "description": "Referenzmodul für die Inventari-Modulmuster: einfache Widgets mit Name, Farbe und Anzahl verwalten."

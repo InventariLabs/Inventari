@@ -595,6 +595,22 @@ apart.
 | `ONBOARDING_MODULES_NOT_OFFERED` | The profile '{profile}' does not offer these modules: {modules} |
 | `ONBOARDING_PROFILE_UNKNOWN` | Unknown profile: '{profile}' |
 | `ONLY_IMAGE_FILES_ALLOWED` | Only image files are allowed (jpg, png, gif, webp) |
+| `ORDER_LINK_BELOW_MINIMUM` | A quantity is below the smallest this product is sold in |
+| `ORDER_LINK_DAY_PASSED` | That day can no longer be ordered for |
+| `ORDER_LINK_DEAD` | This link no longer works |
+| `ORDER_LINK_NO_EMAIL` | The customer has no e-mail address |
+| `ORDER_LINK_NO_LINK` | This customer has no working link |
+| `ORDER_LINK_NO_MAIL` | No mail leaves this installation; copy the link instead |
+| `ORDER_LINK_ORDER_CLOSED` | The order is no longer waiting |
+| `ORDER_LINK_ORDER_CONFIRMED` | The order is already confirmed, so it cannot be withdrawn |
+| `ORDER_LINK_ORDER_NOT_FOUND` | There is no such order |
+| `ORDER_LINK_PARTNER_INACTIVE` | This partner is switched off |
+| `ORDER_LINK_PRODUCT_NOT_OFFERED` | One of these products is no longer offered; reload the page |
+| `ORDER_LINK_PRODUCT_TWICE` | A product is named twice |
+| `ORDER_LINK_RESEND_ONCE_A_DAY` | The link was already sent today; try again tomorrow |
+| `ORDER_LINK_RESEND_UNAVAILABLE` | The link cannot be sent from here |
+| `ORDER_LINK_TOO_MANY_WAITING` | Three orders already wait for confirmation; send the next one after one of them is answered |
+| `ORDER_LINK_UNKNOWN` | We do not know this link |
 | `ORGANIZATION_CURRENCY_MISSING` | Organization currency not configured |
 | `ORGANIZATION_INVITE_INVALID` | This invitation can't be used. Check that you are registering with the e-mail address it was sent to, or ask for a new one. |
 | `ORGANIZATION_NAME_REQUIRED` | Organization name cannot be empty. |

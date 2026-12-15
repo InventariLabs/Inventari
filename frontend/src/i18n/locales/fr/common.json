@@ -836,7 +836,8 @@
         "partner": "Partenaire",
         "label": "Étiquette",
         "ai_connection": "Connexion IA",
-        "rental_kit": "Kit"
+        "rental_kit": "Kit",
+        "order_link": "Lien de commande"
       },
       "columns": {
         "timestamp": "Quand",

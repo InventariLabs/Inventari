@@ -21,7 +21,13 @@ from app.core.module_sdk import EntityNotFoundError, ServiceRejectionError
 from app.core.public_api import core_api
 from app.modules.warehouse.warehouse_api import warehouse_api
 
-from ._orders import build_line, create_order, load_order
+from ._orders import (
+    build_line,
+    create_order,
+    customer_terms,
+    format_address,
+    load_order,
+)
 from ._pricing import (
     PriceBook,
     ResolvedPrice,
@@ -82,17 +88,21 @@ def _ordered(lines: Sequence[OrderLineInput]) -> list[OrderLineInput]:
 async def _free_stock(
     db: AsyncSession, org_id: UUID, product_ids: list[UUID]
 ) -> dict[UUID, Decimal]:
-    """Own stock no document holds, on the shelf a confirmation reserves from."""
+    """Own stock no document holds, on the shelf a confirmation reserves from.
+
+    With no dispatch place set, it reads every shelf the way a supply read does
+    rather than reporting nothing.
+    """
 
     place = await dispatch_place(db, org_id, None)
-    if place is None or not product_ids:
+    if not product_ids:
         return {}
     free: dict[UUID, Decimal] = {}
     for quant in await core_api.stock.list_quants_async(
         db,
         org_id,
         product_template_ids=product_ids,
-        storage_location_ids=[place],
+        storage_location_ids=[place] if place is not None else None,
         drawable_only=True,
     ):
         if quant.owner_id is None:
@@ -138,7 +148,10 @@ async def customer_offer(
 ) -> CustomerOffer:
     """Every product with a price for this customer, and what of it is free."""
 
-    await _require_partner(db, org_id, partner_id)
+    partner = await core_api.partners.get_async(db, org_id, partner_id)
+    if partner is None:
+        raise EntityNotFoundError('partner')
+    terms = await customer_terms(db, org_id, partner_id)
     currency = await customer_currency(db, org_id, partner_id)
     book = await price_book(db, org_id, partner_id=partner_id, currency=currency)
     ids = list(book.products())
@@ -170,7 +183,12 @@ async def customer_offer(
         for pid, (start, first, breaks) in priced.items()
     ]
     offer.sort(key=lambda product: (product.name.casefold(), product.name))
-    return CustomerOffer(currency=currency, products=offer)
+    return CustomerOffer(
+        currency=currency,
+        delivery_address=(terms.delivery_address if terms else None)
+        or format_address(partner.address),
+        products=offer,
+    )
 
 
 async def price_basket(
@@ -219,6 +237,7 @@ async def submit_order(
     customer_reference: str | None,
     note: str | None,
     key: str | None,
+    language: str | None = None,
 ) -> SalesOrder:
     """Write the customer's waiting order, once per key, with what was asked."""
 
@@ -253,12 +272,22 @@ async def submit_order(
         awaiting=True,
     )
     order.submit_key = key
-    order.asked = (await _asked_of(db, org_id, order)).model_dump(mode='json')
+    asked = await _asked_of(db, org_id, order, language=language)
+    payload = asked.model_dump(mode='json')
+    if language:
+        payload['language'] = language
+    order.asked = payload
     await db.flush()
     return order
 
 
-async def _asked_of(db: AsyncSession, org_id: UUID, order: SalesOrder) -> Asked:
+async def _asked_of(
+    db: AsyncSession,
+    org_id: UUID,
+    order: SalesOrder,
+    *,
+    language: str | None = None,
+) -> Asked:
     # Every line of a submitted order names a product (``_ordered``).
     sent = [
         (line, line.product_template_id)
@@ -291,6 +320,7 @@ async def _asked_of(db: AsyncSession, org_id: UUID, order: SalesOrder) -> Asked:
         note=order.note,
         total_gross=line_totals(order.lines)[2],
         lines=lines,
+        language=language,
     )
 
 
@@ -392,6 +422,9 @@ def _customer_order(order: SalesOrder, today: date) -> CustomerOrder:
         asked_total_gross=asked.total_gross if asked else None,
         wanted_date=asked.wanted_date if asked else None,
         promised_date=order.promised_date,
+        confirmed_at=order.confirmed_at,
+        ended_at=order.ended_at,
+        shipped_on=order.last_shipped_on,
         customer_reference=order.customer_reference,
         note=asked.note if asked else None,
         reason=order.ended_reason if told else None,
@@ -442,6 +475,7 @@ async def last_confirmed_lines(
         return []
     return [
         CustomerLastLine(
+            order_number=order.number,
             product_template_id=line.product_template_id,
             name=line.name,
             quantity=line.quantity,

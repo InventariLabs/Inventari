@@ -14,6 +14,7 @@ from decimal import Decimal
 import pytest
 from sqlalchemy.orm import Session
 
+from app.modules.order_link.models import OrderLink, OrderLinkOrder
 from app.modules.sales.models import (
     SalesBasePrice,
     SalesInvoiceRecord,
@@ -93,6 +94,23 @@ class TestTheSellingWeek:
             .count()
             == 1
         )
+
+    def test_the_waiting_order_came_through_its_customers_link(
+        self, db_session: Session, seeded: uuid.UUID
+    ) -> None:
+        link = (
+            db_session.query(OrderLink)
+            .filter(OrderLink.organization_id == seeded)
+            .one()
+        )
+        row = (
+            db_session.query(OrderLinkOrder)
+            .filter(OrderLinkOrder.organization_id == seeded)
+            .one()
+        )
+        waiting = db_session.get(SalesOrder, row.order_id)
+        assert waiting is not None and waiting.status == 'AWAITING'
+        assert (waiting.partner_id, row.link_id) == (link.partner_id, link.id)
 
     def test_the_rows_a_reader_sees_carry_no_seed_marker(
         self, db_session: Session, seeded: uuid.UUID
