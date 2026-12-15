@@ -24,6 +24,9 @@ says what the release does rather than what changed since them.
   off on the partner's page, and the module lists all of them. It works only
   on a server a customer can reach from the internet; DEPLOYMENT.md says what
   it exposes.
+- Order link: the partner tab's **Last used** row pairs the time and order
+  number of the same link, showing "not yet" alone for a new link, and keeps
+  the order number on one line.
 
 ### Fixed
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -266,16 +266,24 @@ function Facts({ link }: { link: LinkDetail }) {
   const dated = (instant: string | null, by: string | null) =>
     [formatDateInZone(instant, zone), by].filter(Boolean).join(", ");
 
-  const facts: [string, string][] =
+  const facts: [string, ReactNode][] =
     link.state === "active"
       ? [
           [t("tab.issued"), dated(link.issued_at, link.issued_by)],
           [t("tab.lastOpened"), stamp(link.last_opened_at)],
           [
             t("tab.lastUsed"),
-            [stamp(link.last_used_at), link.last_order_number]
-              .filter(Boolean)
-              .join(", "),
+            <>
+              {stamp(link.last_used_at)}
+              {link.last_order_number ? (
+                <>
+                  {", "}
+                  <span className="whitespace-nowrap">
+                    {link.last_order_number}
+                  </span>
+                </>
+              ) : null}
+            </>,
           ],
           ...(link.sent_to
             ? [[t("tab.sentTo"), link.sent_to] as [string, string]]
@@ -298,7 +306,7 @@ function Facts({ link }: { link: LinkDetail }) {
       {facts.map(([label, value]) => (
         <div key={label} className="flex min-w-0 flex-col">
           <dt className="text-on-muted">{label}</dt>
-          <dd className="m-0 break-all text-on">{value}</dd>
+          <dd className="m-0 break-words text-on">{value}</dd>
         </div>
       ))}
     </dl>

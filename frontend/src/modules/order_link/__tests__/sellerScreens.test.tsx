@@ -116,6 +116,21 @@ describe("the customer's order link tab", () => {
     }
   });
 
+  it("keeps the last order's number whole in the last used fact", async () => {
+    tab({
+      ...none,
+      link: {
+        ...link,
+        last_used_at: "2026-11-24T09:30:00Z",
+        last_order_number: "ZK/2026/12/0009",
+      },
+    });
+
+    const number = await screen.findByText("ZK/2026/12/0009");
+    expect(number).toHaveClass("whitespace-nowrap");
+    expect(number.closest("dd")).not.toHaveClass("break-all");
+  });
+
   it("offers only a new link once one is switched off", async () => {
     tab({
       ...none,
