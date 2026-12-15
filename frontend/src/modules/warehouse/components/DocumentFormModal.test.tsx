@@ -716,7 +716,7 @@ describe("DocumentFormModal", () => {
     });
 
     expect(
-      screen.getByText("Partner is required for this document type"),
+      screen.getByText("Supplier is required for this document type"),
     ).toBeInTheDocument();
     expect(
       screen.getByText("To location is required for this document type"),
@@ -726,6 +726,27 @@ describe("DocumentFormModal", () => {
     ).toBeInTheDocument();
     expect(createMutate).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["IN", "Create receipt", "Supplier is required for this document type"],
+    ["OUT", "Create dispatch", "Customer is required for this document type"],
+  ] as const)(
+    "names the %s partner role in the submit toast as well as the field",
+    async (type, submitLabel, message) => {
+      const user = userEvent.setup();
+
+      await act(async () => {
+        render(<DocumentFormModal initialType={type} onClose={vi.fn()} />);
+      });
+
+      await act(async () => {
+        await user.click(screen.getByRole("button", { name: submitLabel }));
+      });
+
+      expect(toastError).toHaveBeenCalledWith(message);
+      expect(screen.getByText(message)).toBeInTheDocument();
+    },
+  );
 
   it("clears individual field errors when the user fixes each one (live update)", async () => {
     const user = userEvent.setup();
@@ -740,7 +761,7 @@ describe("DocumentFormModal", () => {
 
     // All three errors present.
     expect(
-      screen.getByText("Partner is required for this document type"),
+      screen.getByText("Supplier is required for this document type"),
     ).toBeInTheDocument();
     expect(
       screen.getByText("To location is required for this document type"),
@@ -756,7 +777,7 @@ describe("DocumentFormModal", () => {
     });
     await waitFor(() => {
       expect(
-        screen.queryByText("Partner is required for this document type"),
+        screen.queryByText("Supplier is required for this document type"),
       ).not.toBeInTheDocument();
     });
     expect(
@@ -1270,7 +1291,7 @@ describe("DocumentFormModal", () => {
       render(<DocumentFormModal initialType="IN" onClose={vi.fn()} />);
     });
 
-    const createBtn = screen.getByText("Create new partner");
+    const createBtn = screen.getByText("Create new supplier");
     await act(async () => {
       await user.click(createBtn);
     });
@@ -1302,7 +1323,7 @@ describe("DocumentFormModal", () => {
     });
 
     await act(async () => {
-      await user.click(screen.getByText("Create new partner"));
+      await user.click(screen.getByText("Create new customer"));
     });
     await act(async () => {
       await user.click(screen.getByText("Simulate Create"));
@@ -1315,7 +1336,7 @@ describe("DocumentFormModal", () => {
       await user.click(screen.getByRole("button", { name: "Create dispatch" }));
     });
     expect(
-      screen.getByText("Partner is required for this document type"),
+      screen.getByText("Customer is required for this document type"),
     ).toBeInTheDocument();
   });
 
@@ -1330,7 +1351,7 @@ describe("DocumentFormModal", () => {
     });
 
     await act(async () => {
-      await user.click(screen.getByText("Create new partner"));
+      await user.click(screen.getByText("Create new supplier"));
     });
     expect(screen.getByTestId("partner-inline-create")).toBeInTheDocument();
 

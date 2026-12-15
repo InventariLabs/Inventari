@@ -91,7 +91,9 @@
     "edit": "Editar",
     "deactivate": "Desactivar",
     "activate": "Activar",
-    "addPartner": "Añadir socio"
+    "addPartner": "Añadir socio",
+    "addCustomer": "Añadir cliente",
+    "addSupplier": "Añadir proveedor"
   },
   "confirmDeactivateTitle": "Desactivar socio",
   "confirmDeactivate": "¿Desactivar el socio «{{name}}»? Ya no aparecerá en los filtros por defecto.",
@@ -108,6 +110,14 @@
   },
   "inlineCreateHint": "Creación rápida de socio",
   "inlineCreateSuccess": "Socio «{{name}}» creado. Añada su ID fiscal y su dirección antes de emitir un documento con dirección.",
+  "inlineCreateCustomerTitle": "Nuevo cliente",
+  "inlineCreateSupplierTitle": "Nuevo proveedor",
+  "inlineCreateCustomerHint": "Creación rápida de cliente",
+  "inlineCreateSupplierHint": "Creación rápida de proveedor",
+  "inlineCreateCustomerSuccess": "Cliente «{{name}}» creado. Añada su ID fiscal y su dirección antes de emitir un documento con dirección.",
+  "inlineCreateSupplierSuccess": "Proveedor «{{name}}» creado. Añada su ID fiscal y su dirección antes de emitir un documento con dirección.",
+  "inlineCreateCustomerSuccessAddress": "Cliente «{{name}}» creado. Añada su dirección antes de emitir un documento con dirección.",
+  "inlineCreateSupplierSuccessAddress": "Proveedor «{{name}}» creado. Añada su dirección antes de emitir un documento con dirección.",
   "import": {
     "button": "Importar",
     "title": "Importar socios",

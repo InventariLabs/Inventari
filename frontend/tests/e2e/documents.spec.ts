@@ -262,7 +262,7 @@ test.describe("Documents — inline partner creation", () => {
     }
   });
 
-  test("creates a new partner inline from document form", async ({
+  test("creates a new supplier inline from a receipt form", async ({
     page,
     authenticatedPage,
   }) => {
@@ -277,7 +277,7 @@ test.describe("Documents — inline partner creation", () => {
     const partnerName = `E2E-Inline-Partner-${Date.now()}`;
     const form = page.getByRole("dialog");
     const partnerField = form
-      .getByRole("combobox", { name: /partner/i })
+      .getByRole("combobox", { name: /supplier/i })
       .first();
     await partnerField.click();
     await page
@@ -285,7 +285,7 @@ test.describe("Documents — inline partner creation", () => {
       .last()
       .fill(partnerName);
     await page
-      .getByText(/create new partner/i)
+      .getByText(/create new supplier/i)
       .first()
       .click();
 

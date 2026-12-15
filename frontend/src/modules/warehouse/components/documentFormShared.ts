@@ -1,4 +1,5 @@
 import type { DocumentMetaData, DraftLineView } from "@/lib/moduleRegistry";
+import type { PartnerRole } from "@/hooks/partnerRoles";
 
 /** A line of the receipt form while it is being typed — not the wire's `ReceiptLineSchema`. */
 export interface ReceiptDraftLine {
@@ -105,6 +106,33 @@ export type LineFieldErrors = Record<
   string,
   { name?: string; quantity?: string; unit_price?: string }
 >;
+
+/** The partner picker's role, reading the document type when the caller has none. */
+export function partnerFieldRole(
+  partnerRole: PartnerRole | null | undefined,
+  docType: string,
+): PartnerRole | null {
+  return partnerRole === undefined
+    ? docType === "OUT"
+      ? "customer"
+      : "supplier"
+    : partnerRole;
+}
+
+/**
+ * The i18n key for the required-partner error in the field's role. The
+ * workspace validation names the generic key; the field and its submit toast
+ * each name the role the reader sees.
+ */
+export function partnerRequiredErrorKey(
+  partnerRole: PartnerRole | null | undefined,
+  docType: string,
+): string {
+  const role = partnerFieldRole(partnerRole, docType);
+  if (role === "customer") return "errors.customerRequired";
+  if (role === "supplier") return "errors.supplierRequired";
+  return "errors.partnerRequired";
+}
 
 /**
  * The form's errors regrouped per line, keyed by the line's stable `_key`.
