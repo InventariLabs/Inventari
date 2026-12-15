@@ -77,14 +77,23 @@
     "filters": {
       "all": "Alles",
       "late": "Verspätet",
-      "waiting": "Warten auf Ware"
+      "waiting": "Warten auf Ware",
+      "confirm": "Zu bestätigen"
     },
     "owedTitle": "Jetzt zu zahlen",
     "owedHint": "Gelieferter Wert abzüglich Zahlungen, je Kunde.",
     "dueOn": "fällig {{date}}",
     "recordPayment": "Zahlung erfassen",
     "promised": "zugesagt für {{date}}",
-    "standing": "Daueraufträge, die Sie brauchen"
+    "standing": "Daueraufträge, die Sie brauchen",
+    "toConfirm": "Zu bestätigen",
+    "toConfirmNote": "von Kunden, über den Link",
+    "confirmHint": "Ein Kundenauftrag reserviert nichts und hat noch keinen Lieferschein, das Lager sieht ihn nicht. Erst die Bestätigung reserviert.",
+    "wants": "gewünscht zum {{date}}",
+    "lessThanAsked": "{{product}}: weniger frei als gewünscht",
+    "checkAndConfirm": "Prüfen und bestätigen",
+    "confirmFrom_one": "Auftrag von {{who}} bestätigen — {{count}} Position",
+    "confirmFrom_other": "Auftrag von {{who}} bestätigen — {{count}} Positionen"
   },
   "todo": {
     "late": "{{who}}: zugesagter Termin überschritten",
@@ -610,5 +619,87 @@
     "everyDays_other": "alle {{count}} Tage",
     "everyWeeks_one": "jede Woche",
     "everyWeeks_other": "alle {{count}} Wochen"
+  },
+  "incoming": {
+    "sent": "{{who}} · gesendet {{when}}",
+    "refuse": "Ablehnen",
+    "confirm": "Bestätigen und reservieren",
+    "viaLink": "Vom Kunden, über den Link",
+    "nextTitle": "Nächster Schritt",
+    "next": "Der Kunde wartet auf die Bestätigung, reserviert ist noch nichts. Prüfen Sie Mengen und Tag. Die Bestätigung reserviert die Ware mit einem Lieferschein und schickt dem Kunden eine E-Mail; was Sie ändern, sieht er neben dem, was er wollte.",
+    "progress": {
+      "title": "Fortschritt",
+      "received": "Vom Kunden",
+      "confirmed": "Bestätigt",
+      "shipped": "Geliefert",
+      "closed": "Abgeschlossen"
+    },
+    "details": "Auftragsdetails",
+    "customer": "Kunde",
+    "wanted": "Wunschtermin des Kunden",
+    "noDay": "Kein Tag genannt",
+    "promised": "Zugesagt für",
+    "differs": "anders als vom Kunden gewünscht",
+    "priceList": "Preisliste",
+    "payment": "Zahlung",
+    "afterShipment": "Überweisung, {{days}} ab Lieferung",
+    "note": "Hinweis des Kunden",
+    "rate": "Kurs ({{currency}})",
+    "addDelivery": "Lieferung hinzufügen",
+    "asked": "Kunde wollte",
+    "confirming": "Sie bestätigen",
+    "confirmingOf": "Sie bestätigen: {{name}}",
+    "availability": "Verfügbarkeit",
+    "vat": "MwSt.",
+    "takenOff": "gestrichen",
+    "added": "von Ihnen ergänzt",
+    "customerSent": "Der Kunde sandte",
+    "removeTitle": "{{name}} entfernen?",
+    "removeHint": "Der Kunde sieht, dass er diese Position nicht bekommt.",
+    "priceFrom": "Preis ab {{quantity}} Stk.",
+    "none": "Nichts verfügbar",
+    "nothingPlanned": "Nichts verfügbar und nichts geplant",
+    "rest": "Was ist mit dem Rest?",
+    "separately": "Rückstand, wird separat geliefert",
+    "removeLine": "Position entfernen",
+    "deliveryName": "Lieferung",
+    "deliveryPrice": "Nettopreis der Lieferung",
+    "deliveryTax": "MwSt.-Satz %",
+    "deliveryTaxHint": "Leer lassen für den üblichen Satz.",
+    "lines_one": "{{count}} Position",
+    "lines_other": "{{count}} Positionen"
+  },
+  "history": {
+    "title": "Verlauf",
+    "receiptMailed": "Der Kunde erhielt eine E-Mail ({{email}}), dass der Auftrag auf Bestätigung wartet",
+    "notified": "Benachrichtigt: {{names}}",
+    "mailTo": "E-Mail an {{email}}",
+    "forDay": "für {{date}}",
+    "confirmed": "Auftrag bestätigt",
+    "withdrawn": "Vom Kunden zurückgezogen",
+    "refused": "Abgelehnt von {{name}}: {{reason}}",
+    "cancelled": "Storniert von {{name}}"
+  },
+  "refuse": {
+    "title": "Auftrag {{number}} ablehnen",
+    "viaLink": "über den Link",
+    "sameAs": "genau wie {{number}} vom {{when}}",
+    "quick": "Schnelle Begründung",
+    "reasons": {
+      "twice": "Kam doppelt",
+      "day": "An dem Tag liefern wir nicht",
+      "gone": "Die Ware fehlt lange",
+      "other": "Anderer Grund"
+    },
+    "texts": {
+      "twiceAs": "Dasselbe wie {{number}}, kam doppelt. Wir führen jenen Auftrag aus.",
+      "twice": "Der Auftrag kam doppelt. Wir führen den anderen aus.",
+      "day": "An dem gewählten Tag liefern wir nicht.",
+      "gone": "Diese Ware ist längere Zeit nicht verfügbar."
+    },
+    "reason": "Begründung für den Kunden",
+    "hint": "Der Kunde liest das auf seiner Seite und in der E-Mail. Ohne Begründung kann nicht abgelehnt werden.",
+    "effect": "Die Ablehnung schließt den Auftrag ohne Lieferung und bucht nichts vom Bestand, weil nichts reserviert war. Der Verlauf hält fest, wer abgelehnt hat.",
+    "submit": "Ablehnen und Kunden benachrichtigen"
   }
 }

@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.public_api import core_api
 
+from ._customer import asked_of, same_as
 from ._invoice import order_records, record_out
 from ._promises import is_on, unreserved
 from ._reserve import (
@@ -46,6 +47,15 @@ async def partner_names(
         if partner is not None:
             names[partner_id] = partner.name
     return names
+
+
+async def _user_name(
+    db: AsyncSession, org_id: UUID, user_id: UUID | None
+) -> str | None:
+    if user_id is None:
+        return None
+    user = await core_api.users.get_async(db, org_id, user_id)
+    return (user.full_name or user.email) if user else None
 
 
 def order_row(order: SalesOrder, today: date, partner_name: str | None) -> OrderRow:
@@ -144,6 +154,10 @@ async def order_out(db: AsyncSession, org_id: UUID, order: SalesOrder) -> OrderO
         ended_by=order.ended_by,
         ended_reason=order.ended_reason,
         ended_at=order.ended_at,
+        ended_by_name=await _user_name(db, org_id, order.ended_by_user),
+        asked=asked_of(order),
+        history=order.history or [],
+        same_as=await same_as(db, org_id, order),
         last_shipped_on=order.last_shipped_on,
         external_invoice_number=order.external_invoice_number,
         confirmed_at=order.confirmed_at,

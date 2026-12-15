@@ -77,14 +77,25 @@
     "filters": {
       "all": "Wszystko",
       "late": "Spóźnione",
-      "waiting": "Czekają na towar"
+      "waiting": "Czekają na towar",
+      "confirm": "Do potwierdzenia"
     },
     "owedTitle": "Do zapłaty teraz",
     "owedHint": "Wartość wysłana minus płatności, według klienta.",
     "dueOn": "termin {{date}}",
     "recordPayment": "Zapisz płatność",
     "promised": "obiecane na {{date}}",
-    "standing": "Zamówienia stałe do sprawdzenia"
+    "standing": "Zamówienia stałe do sprawdzenia",
+    "toConfirm": "Do potwierdzenia",
+    "toConfirmNote": "od klientów, przez link",
+    "confirmHint": "Zamówienie od klienta nic nie rezerwuje i nie ma jeszcze WZ, więc magazyn go nie widzi. Rezerwuje dopiero potwierdzenie.",
+    "wants": "chce na {{date}}",
+    "lessThanAsked": "{{product}}: wolnych mniej, niż chce",
+    "checkAndConfirm": "Sprawdź i potwierdź",
+    "confirmFrom_one": "Potwierdź zamówienie od {{who}} — {{count}} pozycja",
+    "confirmFrom_few": "Potwierdź zamówienie od {{who}} — {{count}} pozycje",
+    "confirmFrom_many": "Potwierdź zamówienie od {{who}} — {{count}} pozycji",
+    "confirmFrom_other": "Potwierdź zamówienie od {{who}} — {{count}} pozycji"
   },
   "todo": {
     "late": "{{who}}: minął obiecany termin",
@@ -620,5 +631,89 @@
     "everyWeeks_few": "co {{count}} tygodnie",
     "everyWeeks_many": "co {{count}} tygodni",
     "everyWeeks_other": "co {{count}} tygodnia"
+  },
+  "incoming": {
+    "sent": "{{who}} · wysłane {{when}}",
+    "refuse": "Odmów",
+    "confirm": "Potwierdź i zarezerwuj",
+    "viaLink": "Od klienta, przez link",
+    "nextTitle": "Następny krok",
+    "next": "Klient czeka na potwierdzenie i nic nie jest jeszcze zarezerwowane. Sprawdź ilości i dzień. Potwierdzenie zarezerwuje towar przez WZ i wyśle klientowi mail; co zmienisz, klient zobaczy obok tego, o co prosił.",
+    "progress": {
+      "title": "Postęp",
+      "received": "Od klienta",
+      "confirmed": "Potwierdzone",
+      "shipped": "Wydane",
+      "closed": "Zamknięte"
+    },
+    "details": "Szczegóły zamówienia",
+    "customer": "Klient",
+    "wanted": "Klient chce na",
+    "noDay": "Bez dnia",
+    "promised": "Obiecane na",
+    "differs": "inaczej, niż klient prosił",
+    "priceList": "Cennik",
+    "payment": "Płatność",
+    "afterShipment": "Przelew, {{days}} od wydania",
+    "note": "Uwagi klienta",
+    "rate": "Kurs ({{currency}})",
+    "addDelivery": "Dolicz dostawę",
+    "asked": "Klient prosił",
+    "confirming": "Potwierdzasz",
+    "confirmingOf": "Potwierdzasz: {{name}}",
+    "availability": "Dostępność",
+    "vat": "VAT",
+    "takenOff": "zdjęte",
+    "added": "dodane przez Ciebie",
+    "customerSent": "Klient wysłał",
+    "removeTitle": "Usunąć: {{name}}?",
+    "removeHint": "Klient zobaczy, że tej pozycji nie dostanie.",
+    "priceFrom": "próg od {{quantity}} szt.",
+    "none": "Brak",
+    "nothingPlanned": "Brak i nic nie zaplanowano",
+    "rest": "Co z resztą?",
+    "separately": "Zaległe, dowieziemy osobno",
+    "removeLine": "Usuń pozycję",
+    "deliveryName": "Dostawa",
+    "deliveryPrice": "Cena netto dostawy",
+    "deliveryTax": "Stawka VAT %",
+    "deliveryTaxHint": "Zostaw puste, żeby użyć zwykłej stawki.",
+    "lines_one": "{{count}} pozycja",
+    "lines_few": "{{count}} pozycje",
+    "lines_many": "{{count}} pozycji",
+    "lines_other": "{{count}} pozycji"
+  },
+  "history": {
+    "title": "Historia",
+    "receiptMailed": "Klient dostał mail ({{email}}), że zamówienie czeka na potwierdzenie",
+    "notified": "Powiadomieni: {{names}}",
+    "mailTo": "mail na {{email}}",
+    "forDay": "na {{date}}",
+    "confirmed": "Zamówienie potwierdzone",
+    "withdrawn": "Wycofane przez klienta",
+    "refused": "Odmówił(a) {{name}}: {{reason}}",
+    "cancelled": "Anulował(a) {{name}}"
+  },
+  "refuse": {
+    "title": "Odmów zamówienia {{number}}",
+    "viaLink": "przez link",
+    "sameAs": "tak samo jak {{number}} z {{when}}",
+    "quick": "Szybki powód",
+    "reasons": {
+      "twice": "Przyszło dwa razy",
+      "day": "Nie dowozimy w ten dzień",
+      "gone": "Tego towaru długo nie będzie",
+      "other": "Inny powód"
+    },
+    "texts": {
+      "twiceAs": "To samo co {{number}}, przyszło dwa razy. Realizujemy tamto.",
+      "twice": "Zamówienie przyszło dwa razy. Realizujemy to drugie.",
+      "day": "Nie dowozimy w wybrany dzień.",
+      "gone": "Tego towaru długo nie będzie."
+    },
+    "reason": "Powód dla klienta",
+    "hint": "Klient przeczyta to na swojej stronie i w mailu. Bez powodu odmówić nie można.",
+    "effect": "Odmowa zamyka zamówienie bez wydania i niczego nie zdejmuje ze stanu, bo nic nie było zarezerwowane. W historii zostaje, kto odmówił.",
+    "submit": "Odmów i powiadom klienta"
   }
 }

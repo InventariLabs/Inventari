@@ -450,6 +450,154 @@ class InvoiceOutcomeIn(BaseModel):
     retry_may_help: bool = False
 
 
+class AskedOrderLine(BaseModel):
+    """One line as the customer sent it."""
+
+    line_id: UUID
+    product_template_id: UUID
+    name: str
+    quantity: Qty
+    unit: str | None
+    #: Where the quantity break starts, when the line's price is one.
+    price_from_quantity: Qty | None = None
+
+
+class Asked(BaseModel):
+    """What the customer sent, kept beside what the seller confirms."""
+
+    wanted_date: date | None
+    customer_reference: str | None
+    note: str | None
+    total_gross: Money
+    lines: list[AskedOrderLine]
+
+
+HistoryKind = Literal['receipt_mailed', 'team_notified']
+
+
+class OrderHistoryEntry(BaseModel):
+    """What the submitting module did about an order, for its history."""
+
+    at: datetime
+    #: ``receipt_mailed``: the customer was mailed that the order waits.
+    #: ``team_notified``: these people were told, and this address mailed.
+    kind: HistoryKind
+    email: str | None = None
+    names: list[str] = Field(default_factory=list)
+
+
+class SameOrder(BaseModel):
+    """An earlier order of the same customer asking for the same on the same day."""
+
+    order_id: UUID
+    number: str
+    created_at: datetime
+
+
+class OfferBreak(BaseModel):
+    min_quantity: Qty
+    net_price: Money
+
+
+class OfferProduct(BaseModel):
+    """A product one customer may order, at that customer's price."""
+
+    product_template_id: UUID
+    name: str
+    uom_id: UUID | None
+    unit: str | None
+    net_price: Money
+    #: The least quantity that has a price; ``None`` when any quantity has one.
+    min_quantity: Qty | None
+    breaks: list[OfferBreak]
+    tax_rate: Decimal | None
+    #: Own stock free on the dispatch place's shelf.
+    free_quantity: Qty
+
+
+class CustomerOffer(BaseModel):
+    currency: str | None
+    products: list[OfferProduct]
+
+
+class BasketLine(BaseModel):
+    product_template_id: UUID
+    name: str
+    quantity: Qty
+    unit_price: Money
+    tax_rate: Decimal | None
+    net: Money
+    tax: Money | None
+    gross: Money
+
+
+class Basket(BaseModel):
+    """A basket priced as the order made of it will be."""
+
+    currency: str | None
+    lines: list[BasketLine]
+    total_net: Money
+    total_tax: Money
+    total_gross: Money
+
+
+CustomerOrderState = Literal[
+    'waiting',
+    'confirmed',
+    'partly_shipped',
+    'shipped',
+    'closed',
+    'refused',
+    'withdrawn',
+    'cancelled',
+]
+
+
+class CustomerOrderLine(BaseModel):
+    product_template_id: UUID | None
+    name: str
+    #: Zero for a line the seller took off.
+    quantity: Qty
+    #: ``None`` for a line the seller added, and on an order nobody submitted.
+    asked_quantity: Qty | None
+    unit_price: Money | None
+    line_gross: Money | None
+
+
+class CustomerOrder(BaseModel):
+    """An order as its customer may read it: no internal note, name or cost."""
+
+    id: UUID
+    number: str
+    state: CustomerOrderState
+    sent_at: datetime
+    currency: str | None
+    total_gross: Money
+    asked_total_gross: Money | None
+    wanted_date: date | None
+    #: The day the seller has for it.
+    promised_date: date | None
+    customer_reference: str | None
+    note: str | None
+    #: Why it was refused, or what the customer said on withdrawing it.
+    reason: str | None
+    lines: list[CustomerOrderLine]
+
+
+class CustomerLastLine(BaseModel):
+    product_template_id: UUID
+    name: str
+    quantity: Qty
+
+
+class ConfirmationOrder(BaseModel):
+    """The order a block of the confirmation e-mail is asked about."""
+
+    id: UUID
+    number: str
+    partner_id: UUID
+
+
 class OrderOut(BaseModel):
     id: UUID
     number: str
@@ -472,6 +620,13 @@ class OrderOut(BaseModel):
     ended_by: str | None
     ended_reason: str | None
     ended_at: datetime | None
+    #: Who ended it on the seller's side.
+    ended_by_name: str | None = None
+    #: Set on an order the customer submitted.
+    asked: Asked | None = None
+    history: list[OrderHistoryEntry] = Field(default_factory=list)
+    #: Set while such an order waits and an earlier one asks for the same.
+    same_as: SameOrder | None = None
     last_shipped_on: date | None
     external_invoice_number: str | None
     confirmed_at: datetime | None
@@ -626,13 +781,16 @@ class StartCounts(BaseModel):
     goods_arrived: int
     owed_now: Decimal
     owed_orders: int
+    #: Orders customers sent that wait to be confirmed.
+    to_confirm: int
 
 
 class StartTodo(BaseModel):
     order_id: UUID
     number: str
     partner_name: str | None
-    #: ``late``, ``arrived``, ``waiting``, ``ready``, ``sent_back``, ``changed``.
+    #: ``late``, ``arrived``, ``waiting``, ``ready``, ``sent_back``, ``changed``,
+    #: ``invoice_failed`` or ``confirm``.
     kind: str
     promised_date: date | None
     urgent: bool = False
@@ -640,6 +798,12 @@ class StartTodo(BaseModel):
     document_number: str | None = None
     #: What the order waits for, and what changed about it.
     promises: list[PromiseOut] = Field(default_factory=list)
+    #: For ``confirm``, an order a customer sent: how many lines it has, when it
+    #: came, the day asked for and the goods there is less of than asked.
+    line_count: int | None = None
+    received_at: datetime | None = None
+    wanted_date: date | None = None
+    short_lines: list[str] = Field(default_factory=list)
 
 
 class StartOwed(BaseModel):

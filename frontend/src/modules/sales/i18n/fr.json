@@ -77,14 +77,23 @@
     "filters": {
       "all": "Tout",
       "late": "En retard",
-      "waiting": "En attente de marchandise"
+      "waiting": "En attente de marchandise",
+      "confirm": "À confirmer"
     },
     "owedTitle": "À payer maintenant",
     "owedHint": "Valeur expédiée moins les paiements, par client.",
     "dueOn": "échéance {{date}}",
     "recordPayment": "Enregistrer un paiement",
     "promised": "promis pour le {{date}}",
-    "standing": "Commandes récurrentes à vérifier"
+    "standing": "Commandes récurrentes à vérifier",
+    "toConfirm": "À confirmer",
+    "toConfirmNote": "de clients, via le lien",
+    "confirmHint": "Une commande de client ne réserve rien et n'a pas encore de bon de sortie : l'entrepôt ne la voit pas. Seule la confirmation réserve.",
+    "wants": "la souhaite le {{date}}",
+    "lessThanAsked": "{{product}} : moins de libre que demandé",
+    "checkAndConfirm": "Vérifier et confirmer",
+    "confirmFrom_one": "Confirmer la commande de {{who}} — {{count}} ligne",
+    "confirmFrom_other": "Confirmer la commande de {{who}} — {{count}} lignes"
   },
   "todo": {
     "late": "{{who}} : la date promise est dépassée",
@@ -614,5 +623,87 @@
     "everyWeeks_one": "chaque semaine",
     "everyWeeks_many": "toutes les {{count}} semaines",
     "everyWeeks_other": "toutes les {{count}} semaines"
+  },
+  "incoming": {
+    "sent": "{{who}} · envoyée le {{when}}",
+    "refuse": "Refuser",
+    "confirm": "Confirmer et réserver",
+    "viaLink": "Du client, via le lien",
+    "nextTitle": "Étape suivante",
+    "next": "Le client attend la confirmation et rien n'est encore réservé. Vérifiez les quantités et le jour. La confirmation réserve la marchandise par un bon de sortie et envoie un e-mail au client ; ce que vous changez, il le voit à côté de sa demande.",
+    "progress": {
+      "title": "Avancement",
+      "received": "Du client",
+      "confirmed": "Confirmée",
+      "shipped": "Expédiée",
+      "closed": "Clôturée"
+    },
+    "details": "Détails de la commande",
+    "customer": "Client",
+    "wanted": "Le client la souhaite le",
+    "noDay": "Aucun jour indiqué",
+    "promised": "Promise pour le",
+    "differs": "différent de la demande du client",
+    "priceList": "Liste de prix",
+    "payment": "Paiement",
+    "afterShipment": "Virement, {{days}} après expédition",
+    "note": "Note du client",
+    "rate": "Taux ({{currency}})",
+    "addDelivery": "Ajouter la livraison",
+    "asked": "Demandé",
+    "confirming": "Vous confirmez",
+    "confirmingOf": "Vous confirmez : {{name}}",
+    "availability": "Disponibilité",
+    "vat": "TVA",
+    "takenOff": "retirée",
+    "added": "ajoutée par vous",
+    "customerSent": "Envoyé par le client",
+    "removeTitle": "Retirer {{name}} ?",
+    "removeHint": "Le client verra qu'il ne reçoit pas cette ligne.",
+    "priceFrom": "prix dès {{quantity}} pièces",
+    "none": "Rien de disponible",
+    "nothingPlanned": "Rien de disponible et rien de prévu",
+    "rest": "Et le reste ?",
+    "separately": "Reliquat, livré séparément",
+    "removeLine": "Retirer la ligne",
+    "deliveryName": "Livraison",
+    "deliveryPrice": "Prix net de la livraison",
+    "deliveryTax": "Taux de TVA %",
+    "deliveryTaxHint": "Laissez vide pour le taux habituel.",
+    "lines_one": "{{count}} ligne",
+    "lines_other": "{{count}} lignes"
+  },
+  "history": {
+    "title": "Historique",
+    "receiptMailed": "Le client a reçu un e-mail ({{email}}) : la commande attend la confirmation",
+    "notified": "Prévenus : {{names}}",
+    "mailTo": "e-mail à {{email}}",
+    "forDay": "pour le {{date}}",
+    "confirmed": "Commande confirmée",
+    "withdrawn": "Retirée par le client",
+    "refused": "Refusée par {{name}} : {{reason}}",
+    "cancelled": "Annulée par {{name}}"
+  },
+  "refuse": {
+    "title": "Refuser la commande {{number}}",
+    "viaLink": "via le lien",
+    "sameAs": "identique à {{number}} du {{when}}",
+    "quick": "Motif rapide",
+    "reasons": {
+      "twice": "Reçue deux fois",
+      "day": "Pas de livraison ce jour-là",
+      "gone": "Marchandise absente longtemps",
+      "other": "Autre motif"
+    },
+    "texts": {
+      "twiceAs": "Identique à {{number}}, reçue deux fois. Nous traitons l'autre.",
+      "twice": "La commande est arrivée deux fois. Nous traitons l'autre.",
+      "day": "Nous ne livrons pas le jour choisi.",
+      "gone": "Cette marchandise ne sera pas disponible avant longtemps."
+    },
+    "reason": "Motif pour le client",
+    "hint": "Le client le lit sur sa page et dans l'e-mail. Sans motif, impossible de refuser.",
+    "effect": "Le refus clôt la commande sans expédition et ne retire rien du stock, car rien n'était réservé. L'historique garde qui a refusé.",
+    "submit": "Refuser et prévenir le client"
   }
 }

@@ -13950,6 +13950,46 @@ export interface components {
             notes?: string | null;
         };
         /**
+         * Asked
+         * @description What the customer sent, kept beside what the seller confirms.
+         */
+        Asked: {
+            /** Wanted Date */
+            wanted_date: string | null;
+            /** Customer Reference */
+            customer_reference: string | null;
+            /** Note */
+            note: string | null;
+            /** Total Gross */
+            total_gross: string;
+            /** Lines */
+            lines: components["schemas"]["AskedOrderLine"][];
+        };
+        /**
+         * AskedOrderLine
+         * @description One line as the customer sent it.
+         */
+        AskedOrderLine: {
+            /**
+             * Line Id
+             * Format: uuid
+             */
+            line_id: string;
+            /**
+             * Product Template Id
+             * Format: uuid
+             */
+            product_template_id: string;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: string;
+            /** Unit */
+            unit: string | null;
+            /** Price From Quantity */
+            price_from_quantity?: string | null;
+        };
+        /**
          * AssetFilter
          * @description The asset list's filters, as the scope of a bulk action.
          *
@@ -22856,6 +22896,26 @@ export interface components {
             price_source?: string | null;
         };
         /**
+         * OrderHistoryEntry
+         * @description What the submitting module did about an order, for its history.
+         */
+        OrderHistoryEntry: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "receipt_mailed" | "team_notified";
+            /** Email */
+            email?: string | null;
+            /** Names */
+            names?: string[];
+        };
+        /**
          * OrderImportResult
          * @description What an import made and what it refused, answered once to the person who ran it.
          */
@@ -22998,6 +23058,12 @@ export interface components {
             ended_reason: string | null;
             /** Ended At */
             ended_at: string | null;
+            /** Ended By Name */
+            ended_by_name?: string | null;
+            asked?: components["schemas"]["Asked"] | null;
+            /** History */
+            history?: components["schemas"]["OrderHistoryEntry"][];
+            same_as?: components["schemas"]["SameOrder"] | null;
             /** Last Shipped On */
             last_shipped_on: string | null;
             /** External Invoice Number */
@@ -30873,6 +30939,24 @@ export interface components {
             /** Notes */
             notes?: string | null;
         };
+        /**
+         * SameOrder
+         * @description An earlier order of the same customer asking for the same on the same day.
+         */
+        SameOrder: {
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Number */
+            number: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** SavingsOpportunity */
         SavingsOpportunity: {
             /** Product Name */
@@ -31663,6 +31747,8 @@ export interface components {
             owed_now: string;
             /** Owed Orders */
             owed_orders: number;
+            /** To Confirm */
+            to_confirm: number;
         };
         /** StartOut */
         StartOut: {
@@ -31720,6 +31806,14 @@ export interface components {
             document_number?: string | null;
             /** Promises */
             promises?: components["schemas"]["PromiseOut"][];
+            /** Line Count */
+            line_count?: number | null;
+            /** Received At */
+            received_at?: string | null;
+            /** Wanted Date */
+            wanted_date?: string | null;
+            /** Short Lines */
+            short_lines?: string[];
         };
         /**
          * StatsConfig

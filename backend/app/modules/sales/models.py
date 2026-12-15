@@ -54,6 +54,13 @@ class SalesOrder(CoreModelBase):
         UniqueConstraint(
             'organization_id', 'number', name='uq_sales_orders_org_number'
         ),
+        Index(
+            'uq_sales_orders_submit_key',
+            'organization_id',
+            'partner_id',
+            'submit_key',
+            unique=True,
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -63,6 +70,14 @@ class SalesOrder(CoreModelBase):
     #: Served before the others when awaited goods arrive.
     urgent: Mapped[bool] = mapped_column(Boolean, default=False)
     origin: Mapped[str] = mapped_column(String(10), default='typed')
+    #: What the customer sent (``_customer.Asked``), written once with an order
+    #: the customer submitted and never rewritten: what the seller changes and
+    #: confirms stands on the order and its lines beside it.
+    asked: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    #: The submitting page's key: one key of one customer writes one order.
+    submit_key: Mapped[str | None] = mapped_column(String(64))
+    #: What the submitting module told the order's history, oldest first.
+    history: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
     partner_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('partners.id', ondelete='SET NULL'), index=True
     )

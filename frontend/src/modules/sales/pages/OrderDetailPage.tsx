@@ -18,6 +18,7 @@ import {
 } from "@/module-sdk";
 
 import type { Order, OrderLine } from "../api/sales";
+import { IncomingOrder } from "../components/IncomingOrder";
 import { InvoiceCard } from "../components/InvoiceCard";
 import {
   AddLinesSheet,
@@ -27,6 +28,7 @@ import {
   LineSheet,
   PaymentSheet,
 } from "../components/OrderSheets";
+import { OrderHistory } from "../components/OrderHistory";
 import {
   OrderStateBadge,
   DocumentStateLabel,
@@ -71,7 +73,9 @@ export default function OrderDetailPage() {
         error={order.data ? order.error : null}
         onRetry={retry}
       />
-      {order.data ? (
+      {order.data?.status === "AWAITING" && order.data.asked ? (
+        <IncomingOrder key={order.data.id} order={order.data} />
+      ) : order.data ? (
         <OrderBody order={order.data} />
       ) : order.isLoading ? (
         <LoadingSpinner />
@@ -156,6 +160,7 @@ function OrderBody({ order }: { order: Order }) {
       )}
       <DocumentsCard order={order} />
       <HeaderCard order={order} />
+      <OrderHistory order={order} />
       <InvoiceCard order={order} canWrite={canWrite} />
       {dialog?.kind === "payment" ? (
         <PaymentSheet order={order} onClose={() => setDialog(null)} />

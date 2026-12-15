@@ -112,6 +112,19 @@ def in_organization_currency(
     return quantise(amount * order.exchange_rate)
 
 
+def line_totals(
+    lines: Iterable[SalesOrderLine],
+) -> tuple[Decimal, Decimal, Decimal]:
+    """Net, tax and gross of the lines: what a basket and its order both total."""
+
+    lines = list(lines)
+    return (
+        _sum(line.line_net for line in lines),
+        _sum(line.line_tax for line in lines),
+        _sum(line.line_gross for line in lines),
+    )
+
+
 def services_billed(order: SalesOrder) -> bool:
     """Non-stock lines are billed with the first shipment, or when the order closes."""
 
@@ -163,7 +176,7 @@ def order_money(order: SalesOrder) -> OrderMoney:
     rest is a balance to return once nothing more is to ship.
     """
 
-    total_gross = _sum(line.line_gross for line in order.lines)
+    total_net, total_tax, total_gross = line_totals(order.lines)
     paid = _sum(payment.amount for payment in order.payments)
     shipped_gross = shipped_value(order)
     owed = max(ZERO, shipped_gross - paid)
@@ -186,9 +199,9 @@ def order_money(order: SalesOrder) -> OrderMoney:
     if owed > ZERO and order.last_shipped_on is not None:
         due_on = order.last_shipped_on + timedelta(days=order.payment_terms_days or 0)
     return OrderMoney(
-        total_net=quantise(_sum(line.line_net for line in order.lines)),
-        total_tax=quantise(_sum(line.line_tax for line in order.lines)),
-        total_gross=quantise(total_gross),
+        total_net=total_net,
+        total_tax=total_tax,
+        total_gross=total_gross,
         paid=quantise(paid),
         shipped_gross=quantise(shipped_gross),
         owed_now=quantise(owed),
