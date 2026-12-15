@@ -21,7 +21,13 @@ from app.core.module_sdk import EntityNotFoundError, ServiceRejectionError
 from app.core.public_api import core_api
 from app.modules.warehouse.warehouse_api import warehouse_api
 
-from ._orders import build_line, create_order, load_order
+from ._orders import (
+    build_line,
+    create_order,
+    customer_terms,
+    format_address,
+    load_order,
+)
 from ._pricing import (
     PriceBook,
     ResolvedPrice,
@@ -138,7 +144,10 @@ async def customer_offer(
 ) -> CustomerOffer:
     """Every product with a price for this customer, and what of it is free."""
 
-    await _require_partner(db, org_id, partner_id)
+    partner = await core_api.partners.get_async(db, org_id, partner_id)
+    if partner is None:
+        raise EntityNotFoundError('partner')
+    terms = await customer_terms(db, org_id, partner_id)
     currency = await customer_currency(db, org_id, partner_id)
     book = await price_book(db, org_id, partner_id=partner_id, currency=currency)
     ids = list(book.products())
@@ -170,7 +179,12 @@ async def customer_offer(
         for pid, (start, first, breaks) in priced.items()
     ]
     offer.sort(key=lambda product: (product.name.casefold(), product.name))
-    return CustomerOffer(currency=currency, products=offer)
+    return CustomerOffer(
+        currency=currency,
+        delivery_address=(terms.delivery_address if terms else None)
+        or format_address(partner.address),
+        products=offer,
+    )
 
 
 async def price_basket(
@@ -392,6 +406,9 @@ def _customer_order(order: SalesOrder, today: date) -> CustomerOrder:
         asked_total_gross=asked.total_gross if asked else None,
         wanted_date=asked.wanted_date if asked else None,
         promised_date=order.promised_date,
+        confirmed_at=order.confirmed_at,
+        ended_at=order.ended_at,
+        shipped_on=order.last_shipped_on,
         customer_reference=order.customer_reference,
         note=asked.note if asked else None,
         reason=order.ended_reason if told else None,
@@ -442,6 +459,7 @@ async def last_confirmed_lines(
         return []
     return [
         CustomerLastLine(
+            order_number=order.number,
             product_template_id=line.product_template_id,
             name=line.name,
             quantity=line.quantity,

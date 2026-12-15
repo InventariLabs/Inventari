@@ -4323,6 +4323,25 @@
     "product_templates": {
       "class": "CoreProductTemplatesAPI",
       "methods": {
+        "category_names_async": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "org_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "template_ids",
+              "required": true
+            }
+          ]
+        },
         "count_for_org_async": {
           "params": [
             {

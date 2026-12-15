@@ -83,6 +83,19 @@ class CoreProductTemplatesAPI:
         return await names_and_units_by_ids_async(db, org_id, template_ids)
 
     @reads
+    async def category_names_async(
+        self, db: AsyncSession, org_id: UUID, template_ids: Iterable[UUID]
+    ) -> dict[UUID, str]:
+        """id -> the category most of a product's records are filed under.
+
+        A product has no category of its own: its records do. One that was
+        never filed is absent.
+        """
+        from app.services._product_template_reads import category_names_by_ids_async
+
+        return await category_names_by_ids_async(db, org_id, template_ids)
+
+    @reads
     async def exists_for_org_async(
         self, db: AsyncSession, org_id: UUID, template_id: UUID
     ) -> bool:

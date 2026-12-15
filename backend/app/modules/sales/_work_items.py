@@ -15,7 +15,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.contracts import WorkItemDTO, WorkItemQueryDTO
 from app.core.public_api import core_api
 
-from ._queries import invoice_failures, open_work
+from ._queries import (
+    Work,
+    customer_orders_to_confirm,
+    invoice_failures,
+    open_work,
+)
 from ._view import partner_names
 
 _KINDS = {'arrived', 'sent_back', 'late', 'changed'}
@@ -38,8 +43,12 @@ async def list_work_items_async(
         for w in work
         if w.order.promised_date is None or w.order.promised_date <= query.date_to
     ]
-    # A failed invoice is due now, whatever date the order was promised for.
-    work = await invoice_failures(db, org_id) + work
+    # A failed invoice is due now, whatever date the order was promised for,
+    # and so is a customer's order: it has no WZ until somebody confirms it.
+    incoming = [
+        Work(order, 'confirm') for order in await customer_orders_to_confirm(db, org_id)
+    ]
+    work = incoming + await invoice_failures(db, org_id) + work
     names = await partner_names(db, org_id, {w.order.partner_id for w in work})
     reader = await core_api.users.get_async(db, org_id, query.user_id)
     lang = getattr(reader, 'preferred_language', None) or 'en'
@@ -48,7 +57,9 @@ async def list_work_items_async(
             kind=f'sales_{w.kind}',
             source_kind='sales_invoice_record' if w.record_id else 'sales_order',
             source_id=w.record_id or w.order.id,
-            due_date=today if w.record_id else _due(w.order.promised_date, today),
+            due_date=today
+            if w.record_id or w.kind == 'confirm'
+            else _due(w.order.promised_date, today),
             number=w.order.number,
             subject=names.get(w.order.partner_id) if w.order.partner_id else None,
             sentence=_SENTENCE[w.kind].get(lang, _SENTENCE[w.kind]['en']),
@@ -67,6 +78,14 @@ def _due(promised: date | None, today: date) -> date:
 
 
 _SENTENCE: dict[str, dict[str, str]] = {
+    'confirm': {
+        'en': 'A customer sent this order; it waits to be confirmed',
+        'pl': 'Klient przysłał to zamówienie, czeka na potwierdzenie',
+        'de': 'Ein Kunde hat diesen Auftrag geschickt; er wartet auf Bestätigung',
+        'fr': 'Un client a envoyé cette commande ; elle attend la confirmation',
+        'es': 'Un cliente envió este pedido; espera confirmación',
+        'pt': 'Um cliente enviou este pedido; aguarda confirmação',
+    },
     'changed': {
         'en': 'The run or delivery an order waits for has changed',
         'pl': 'Zmieniła się produkcja lub dostawa, na którą czeka zamówienie',

@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db_utils import in_ids
 from app.core.label_codes import LABEL_CODE_PATTERN
 from app.core.read_scope import keep_loaded
+from app.models.category import Category
 from app.models.item import Item
 from app.models.label_pool import LabelPool
 from app.models.product_template import ProductTemplate
@@ -92,6 +93,34 @@ async def list_templates_by_ids_async(
     templates = list(result.all())
     keep_loaded(db, templates)
     return templates
+
+
+async def category_names_by_ids_async(
+    db: AsyncSession, org_id: UUID, template_ids: Iterable[UUID]
+) -> dict[UUID, str]:
+    """For each template, the category most of this organization's records name.
+
+    Records that are gone count too, so a product made to order keeps the
+    category it was last filed under. A tie goes to the first name.
+    """
+    ids = list(dict.fromkeys(template_ids))
+    if not ids:
+        return {}
+    rows = await db.execute(
+        select(Item.template_id, Category.name)
+        .join(Category, Category.id == Item.category_id)
+        .where(
+            Item.organization_id == org_id,
+            in_ids(Item.template_id, ids),
+        )
+        .group_by(Item.template_id, Category.name)
+        .order_by(Item.template_id, func.count().desc(), Category.name)
+    )
+    names: dict[UUID, str] = {}
+    for template_id, name in rows.all():
+        if template_id is not None:
+            names.setdefault(template_id, name)
+    return names
 
 
 async def names_and_units_by_ids_async(

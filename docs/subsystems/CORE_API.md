@@ -440,6 +440,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 | Method | Signature | R/W | Description |
 |---|---|---|---|
+| `category_names_async` | `(db: AsyncSession, org_id: UUID, template_ids: Iterable[UUID]) -> dict[UUID, str]` | READ | id -> the category most of a product's records are filed under. |
 | `count_for_org_async` | `(db: AsyncSession, org_id: UUID) -> int` | READ | Count templates the org can pick from (org-scoped + global). |
 | `create_async` | `(db: AsyncSession, org_id: UUID, name: str, brand: str \| None=None, barcode: str \| None=None, sku: str \| None=None, description: str \| None=None, image_url: str \| None=None, meta_data: dict[str, Any] \| None=None, user_id: UUID \| None=None) -> ProductTemplateDTO` | WRITE | — |
 | `create_stub_async` | `(db: AsyncSession, org_id: UUID, name: str, barcode: str \| None=None, user_id: UUID \| None=None, *, sku: str \| None=None, uom_id: UUID \| None=None) -> ProductTemplateDTO` | WRITE | — |
@@ -618,8 +619,9 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 ## Statistics
 
-- **Total methods:** 335
+- **Total methods:** 336
 - **Namespaces:** 33
-- **Documented methods:** 335 (100%)
-- **READ methods:** 238 (71%)
+- **Documented methods:** 336 (100%)
+- **READ methods:** 239 (71%)
 - **WRITE methods:** 97 (29%)
+

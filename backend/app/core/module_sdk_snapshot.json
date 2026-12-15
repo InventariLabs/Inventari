@@ -2971,12 +2971,42 @@
       "kind": "class",
       "members": {}
     },
+    "acquire_advisory_lock": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "db",
+          "required": true
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "key",
+          "required": true
+        }
+      ]
+    },
     "acting_for": {
       "kind": "function",
       "params": [
         {
           "kind": "POSITIONAL_OR_KEYWORD",
           "name": "module_name",
+          "required": true
+        }
+      ]
+    },
+    "after_commit": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "db",
+          "required": true
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "callback",
           "required": true
         }
       ]

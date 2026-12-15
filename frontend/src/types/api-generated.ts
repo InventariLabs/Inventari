@@ -5294,6 +5294,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/order-link/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Links */
+        get: operations["list_links_api_v1_order_link_links_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/order-link/partners/{partner_id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Partner Link */
+        get: operations["read_partner_link_api_v1_order_link_partners__partner_id__link_get"];
+        put?: never;
+        /** Issue Link */
+        post: operations["issue_link_api_v1_order_link_partners__partner_id__link_post"];
+        /** Switch Link Off */
+        delete: operations["switch_link_off_api_v1_order_link_partners__partner_id__link_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/order-link/partners/{partner_id}/link/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy Link */
+        post: operations["copy_link_api_v1_order_link_partners__partner_id__link_copy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/order-link/partners/{partner_id}/link/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Link */
+        post: operations["send_link_api_v1_order_link_partners__partner_id__link_send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/order-link/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Settings */
+        get: operations["read_settings_api_v1_order_link_settings_get"];
+        /** Save Settings */
+        put: operations["save_settings_api_v1_order_link_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations": {
         parameters: {
             query?: never;
@@ -13155,6 +13243,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/order-link/basket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Price Basket */
+        post: operations["price_basket_public_order_link_basket_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/order-link/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Order */
+        post: operations["send_order_public_order_link_orders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/order-link/orders/{order_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw Order */
+        post: operations["withdraw_order_public_order_link_orders__order_id__withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/order-link/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Page */
+        get: operations["read_page_public_order_link_page_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/order-link/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resend Link */
+        post: operations["resend_link_public_order_link_resend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/uploads/{filepath}": {
         parameters: {
             query?: never;
@@ -14496,6 +14669,11 @@ export interface components {
             price: string;
             /** Version */
             version?: number | null;
+        };
+        /** BasketRequest */
+        BasketRequest: {
+            /** Lines */
+            lines: components["schemas"]["WantedLine"][];
         };
         /**
          * BatchRecordBatch
@@ -20138,6 +20316,11 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** IssueLink */
+        IssueLink: {
+            /** Send */
+            send?: boolean;
+        };
         /** Item */
         Item: {
             /** Name */
@@ -21515,6 +21698,63 @@ export interface components {
             /** Name */
             name?: string | null;
         };
+        /** LinkAddress */
+        LinkAddress: {
+            /** Url */
+            url: string;
+        };
+        /** LinkDetail */
+        LinkDetail: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "active" | "off";
+            /**
+             * Issued At
+             * Format: date-time
+             */
+            issued_at: string;
+            /** Issued By */
+            issued_by: string | null;
+            /** Ended At */
+            ended_at: string | null;
+            /** Ended By */
+            ended_by: string | null;
+            /** Last Opened At */
+            last_opened_at: string | null;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Last Order Number */
+            last_order_number: string | null;
+            /** Sent To */
+            sent_to: string | null;
+            /** Masked Url */
+            masked_url: string;
+            /** Waiting */
+            waiting: number;
+            /** Waiting Limit */
+            waiting_limit: number;
+        };
+        /** LinkHistoryEntry */
+        LinkHistoryEntry: {
+            /**
+             * Act
+             * @enum {string}
+             */
+            act: "issued" | "replaced" | "switched_off" | "sent" | "order_received" | "order_withdrawn";
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By */
+            by: string | null;
+            /** Email */
+            email: string | null;
+            /** Number */
+            number: string | null;
+        };
         /** LinkIngredientTemplateRequest */
         LinkIngredientTemplateRequest: {
             /**
@@ -21522,6 +21762,55 @@ export interface components {
              * Format: uuid
              */
             template_id: string;
+        };
+        /** LinkOrder */
+        LinkOrder: {
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Number */
+            number: string;
+            /** State */
+            state: string;
+            /**
+             * Sent At
+             * Format: date-time
+             */
+            sent_at: string;
+            /** Line Count */
+            line_count: number;
+            /** Total Gross */
+            total_gross: string;
+            /** Currency */
+            currency: string | null;
+        };
+        /** LinkRow */
+        LinkRow: {
+            /**
+             * Partner Id
+             * Format: uuid
+             */
+            partner_id: string;
+            /** Partner Name */
+            partner_name: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "active" | "off";
+            /**
+             * Issued At
+             * Format: date-time
+             */
+            issued_at: string;
+            /** Last Opened At */
+            last_opened_at: string | null;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Waiting */
+            waiting: number;
         };
         /**
          * LinkedReceiptSchema
@@ -22993,6 +23282,78 @@ export interface components {
             promise?: components["schemas"]["PromiseInput-Output"] | null;
         };
         /**
+         * OrderLinkSettings
+         * @description Kept in the organization's module settings.
+         */
+        OrderLinkSettings: {
+            /** Lead Days */
+            lead_days?: number;
+            /** Cutoff Hour */
+            cutoff_hour?: number | null;
+            /** Delivery Days */
+            delivery_days?: number[];
+            /**
+             * Availability
+             * @enum {string}
+             */
+            availability?: "words" | "exact";
+            /** Seller Email */
+            seller_email?: string | null;
+            /** Seller Email Language */
+            seller_email_language?: string;
+            /** Contact Phone */
+            contact_phone?: string | null;
+            /** Contact Email */
+            contact_email?: string | null;
+        };
+        /** OrderLinkSettingsOut */
+        OrderLinkSettingsOut: {
+            /**
+             * Lead Days
+             * @default 1
+             */
+            lead_days: number;
+            /** Cutoff Hour */
+            cutoff_hour?: number | null;
+            /** Delivery Days */
+            delivery_days?: number[];
+            /**
+             * Availability
+             * @default words
+             * @enum {string}
+             */
+            availability: "words" | "exact";
+            /** Seller Email */
+            seller_email?: string | null;
+            /**
+             * Seller Email Language
+             * @default en
+             */
+            seller_email_language: string;
+            /** Contact Phone */
+            contact_phone?: string | null;
+            /** Contact Email */
+            contact_email?: string | null;
+            /** Timezone */
+            timezone: string;
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            /**
+             * Earliest Before Cutoff
+             * Format: date
+             */
+            earliest_before_cutoff: string;
+            /** Earliest After Cutoff */
+            earliest_after_cutoff: string | null;
+            /** Public Address */
+            public_address: string;
+            /** Private Address */
+            private_address: boolean;
+        };
+        /**
          * OrderMissingRead
          * @description Output for POST /production/needs/order — what ordering the missing did.
          */
@@ -23685,6 +24046,194 @@ export interface components {
              */
             editable: boolean;
         };
+        /** PageBasket */
+        PageBasket: {
+            /** Currency */
+            currency: string | null;
+            /** Lines */
+            lines: components["schemas"]["PageBasketLine"][];
+            /** Total Net */
+            total_net: string;
+            /** Total Tax */
+            total_tax: string;
+            /** Total Gross */
+            total_gross: string;
+        };
+        /** PageBasketLine */
+        PageBasketLine: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Name */
+            name: string;
+            /** Unit */
+            unit: string | null;
+            /** Quantity */
+            quantity: string;
+            /** Unit Price */
+            unit_price: string;
+            /** Net */
+            net: string;
+            /** Gross */
+            gross: string;
+            /** Short */
+            short: boolean;
+        };
+        /** PageBreak */
+        PageBreak: {
+            /** Min Quantity */
+            min_quantity: string;
+            /** Net Price */
+            net_price: string;
+        };
+        /** PageContent */
+        PageContent: {
+            /** Customer Name */
+            customer_name: string;
+            /** Delivery Address */
+            delivery_address: string | null;
+            /** Currency */
+            currency: string | null;
+            /** Products */
+            products: components["schemas"]["PageProduct"][];
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            /**
+             * Earliest Day
+             * Format: date
+             */
+            earliest_day: string;
+            /** Cutoff Hour */
+            cutoff_hour: number | null;
+            /** Delivery Days */
+            delivery_days: number[];
+            /** Orders */
+            orders: components["schemas"]["PageOrder"][];
+            last_order: components["schemas"]["PageLastOrder"] | null;
+            /** Waiting */
+            waiting: number;
+            /** Waiting Limit */
+            waiting_limit: number;
+        };
+        /** PageLastLine */
+        PageLastLine: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: string;
+        };
+        /** PageLastOrder */
+        PageLastOrder: {
+            /** Number */
+            number: string;
+            /** Lines */
+            lines: components["schemas"]["PageLastLine"][];
+        };
+        /** PageMessage */
+        PageMessage: {
+            /** Message */
+            message: string;
+        };
+        /** PageOrder */
+        PageOrder: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "waiting" | "confirmed" | "partly_shipped" | "shipped" | "closed" | "refused" | "withdrawn" | "cancelled";
+            /**
+             * Sent At
+             * Format: date-time
+             */
+            sent_at: string;
+            /** Currency */
+            currency: string | null;
+            /** Total Gross */
+            total_gross: string;
+            /** Asked Total Gross */
+            asked_total_gross: string | null;
+            /** Wanted Date */
+            wanted_date: string | null;
+            /** Promised Date */
+            promised_date: string | null;
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /** Ended At */
+            ended_at: string | null;
+            /** Shipped On */
+            shipped_on: string | null;
+            /** Customer Reference */
+            customer_reference: string | null;
+            /** Note */
+            note: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Lines */
+            lines: components["schemas"]["PageOrderLine"][];
+        };
+        /** PageOrderLine */
+        PageOrderLine: {
+            /** Name */
+            name: string;
+            /** Unit */
+            unit: string | null;
+            /** Quantity */
+            quantity: string;
+            /** Asked Quantity */
+            asked_quantity: string | null;
+            /** Line Gross */
+            line_gross: string | null;
+        };
+        /** PageProduct */
+        PageProduct: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Name */
+            name: string;
+            /** Category */
+            category: string | null;
+            /** Unit */
+            unit: string | null;
+            /** Net Price */
+            net_price: string;
+            /** Min Quantity */
+            min_quantity: string | null;
+            /** Breaks */
+            breaks: components["schemas"]["PageBreak"][];
+            /** In Stock */
+            in_stock: boolean;
+            /** Free Quantity */
+            free_quantity: string | null;
+        };
+        /** PageSeller */
+        PageSeller: {
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string | null;
+            /** Email */
+            email: string | null;
+        };
         /** PaginatedResponse[AiConnectionDTO] */
         PaginatedResponse_AiConnectionDTO_: {
             /** Items */
@@ -24211,6 +24760,24 @@ export interface components {
         PaginatedResponse_Item_: {
             /** Items */
             items: components["schemas"]["Item"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Has More */
+            has_more: boolean;
+            /**
+             * Total Capped
+             * @default false
+             */
+            total_capped: boolean;
+        };
+        /** PaginatedResponse[LinkRow] */
+        PaginatedResponse_LinkRow_: {
+            /** Items */
+            items: components["schemas"]["LinkRow"][];
             /** Total */
             total: number;
             /** Limit */
@@ -25387,6 +25954,21 @@ export interface components {
                 [key: string]: unknown;
             }[];
             refused_file?: components["schemas"]["RefusedRowsFile"] | null;
+        };
+        /**
+         * PartnerLink
+         * @description What the partner's tab shows.
+         */
+        PartnerLink: {
+            link: components["schemas"]["LinkDetail"] | null;
+            /** Send Blocked */
+            send_blocked: ("no_email" | "no_mail") | null;
+            /** Partner Active */
+            partner_active: boolean;
+            /** Orders */
+            orders: components["schemas"]["LinkOrder"][];
+            /** History */
+            history: components["schemas"]["LinkHistoryEntry"][];
         };
         /**
          * PartnerListItem
@@ -27809,6 +28391,19 @@ export interface components {
         PublicLinkSchema: {
             /** Url */
             url: string;
+        };
+        /**
+         * PublicPage
+         * @description A live link carries ``content``; a dead one the seller's name alone.
+         */
+        PublicPage: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "live" | "replaced" | "off";
+            seller: components["schemas"]["PageSeller"];
+            content: components["schemas"]["PageContent"] | null;
         };
         /**
          * PublicWidgetSchema
@@ -31054,6 +31649,37 @@ export interface components {
              * @default 0
              */
             avg_monthly_spend_off_season: number;
+        };
+        /**
+         * SendOrder
+         * @description Nothing but these: a price cannot be sent in.
+         */
+        SendOrder: {
+            /** Lines */
+            lines: components["schemas"]["WantedLine"][];
+            /** Key */
+            key: string;
+            /**
+             * Wanted Date
+             * Format: date
+             */
+            wanted_date: string;
+            /** Customer Reference */
+            customer_reference?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** SentOrder */
+        SentOrder: {
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Number */
+            number: string;
+            /** Receipt Mailed */
+            receipt_mailed: boolean;
         };
         /**
          * SetBindingRequest
@@ -34525,6 +35151,16 @@ export interface components {
             target_id: string;
             /** Label */
             label: string;
+        };
+        /** WantedLine */
+        WantedLine: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Quantity */
+            quantity: number | string;
         };
         /**
          * WarehouseReceivingOut
@@ -45695,6 +46331,248 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProfileSwitchResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_links_api_v1_order_link_links_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                state?: ("active" | "off") | null;
+                skip?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_LinkRow_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_partner_link_api_v1_order_link_partners__partner_id__link_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    issue_link_api_v1_order_link_partners__partner_id__link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueLink"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkAddress"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    switch_link_off_api_v1_order_link_partners__partner_id__link_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copy_link_api_v1_order_link_partners__partner_id__link_copy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkAddress"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_link_api_v1_order_link_partners__partner_id__link_send_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_settings_api_v1_order_link_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderLinkSettingsOut"];
+                };
+            };
+        };
+    };
+    save_settings_api_v1_order_link_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderLinkSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderLinkSettingsOut"];
                 };
             };
             /** @description Validation Error */
@@ -61562,6 +62440,171 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InvitationCheckResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    price_basket_public_order_link_basket_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Order-Link"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BasketRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBasket"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_order_public_order_link_orders_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Order-Link"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendOrder"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SentOrder"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_order_public_order_link_orders__order_id__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Order-Link"?: string | null;
+            };
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageMessage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_page_public_order_link_page_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Order-Link"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resend_link_public_order_link_resend_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Order-Link"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageMessage"];
                 };
             };
             /** @description Validation Error */

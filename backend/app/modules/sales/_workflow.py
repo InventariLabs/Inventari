@@ -18,7 +18,11 @@ from app.core.contracts.events import (
     SalesOrderCancelledPayload,
     SalesOrderConfirmedPayload,
 )
-from app.core.module_sdk import EntityNotFoundError, ServiceRejectionError
+from app.core.module_sdk import (
+    EntityNotFoundError,
+    ServiceRejectionError,
+    acting_for,
+)
 from app.core.public_api import core_api
 from app.modules.warehouse.schemas import DocumentLineCreate, DocumentLineStateDTO
 from app.modules.warehouse.warehouse_api import (
@@ -67,7 +71,9 @@ async def _emit(
             ended_by=extra.get('ended_by', 'seller'),
         )
     )
-    await core_api.events.emit_transactional_async(db, event, payload)
+    # As Sales, whoever called: another module's request may withdraw an order.
+    with acting_for('sales'):
+        await core_api.events.emit_transactional_async(db, event, payload)
 
 
 async def emit_confirmed(db: AsyncSession, order: SalesOrder) -> None:

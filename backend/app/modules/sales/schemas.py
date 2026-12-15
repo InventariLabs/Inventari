@@ -517,6 +517,8 @@ class OfferProduct(BaseModel):
 
 class CustomerOffer(BaseModel):
     currency: str | None
+    #: Where the seller delivers to this customer: their terms', else the partner's.
+    delivery_address: str | None = None
     products: list[OfferProduct]
 
 
@@ -577,6 +579,10 @@ class CustomerOrder(BaseModel):
     wanted_date: date | None
     #: The day the seller has for it.
     promised_date: date | None
+    confirmed_at: datetime | None = None
+    #: When it was refused, withdrawn, cancelled or closed.
+    ended_at: datetime | None = None
+    shipped_on: date | None = None
     customer_reference: str | None
     note: str | None
     #: Why it was refused, or what the customer said on withdrawing it.
@@ -585,6 +591,8 @@ class CustomerOrder(BaseModel):
 
 
 class CustomerLastLine(BaseModel):
+    #: The order the line is read from.
+    order_number: str
     product_template_id: UUID
     name: str
     quantity: Qty

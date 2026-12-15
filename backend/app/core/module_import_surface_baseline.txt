@@ -129,6 +129,10 @@ nutrition | owner=core | expires=2027-06-30 | the label and scan code uses core 
   app.modules.vision.vision_api
   app.schemas.label_pool
 
+order_link | owner=core | expires=2027-12-15 | the module offers a customer what Sales sells them and writes an order into Sales, so it takes that module, which the manifest requires, through its public API and schemas.
+  app.modules.sales.sales_api
+  app.modules.sales.schemas
+
 printing | owner=core | expires=2027-06-30 | the print queue and label rendering use core helpers directly; the module predates the SDK. A made product's label asks production for its ingredient list through maker_api: the list is computed from the product's formula, which production owns; printing only lays it out.
   app.config
   app.core.barcode
