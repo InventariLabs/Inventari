@@ -12,7 +12,6 @@ import {
   EmptyState,
   formatDateInZone,
   Input,
-  NativeSelect,
   Pagination,
   QueryResult,
   SearchableCombobox,
@@ -23,6 +22,9 @@ import {
   SheetHeader,
   Table,
   TableOrCards,
+  Tabs,
+  TabsList,
+  TabsTrigger,
   Th,
   useDebounce,
   useModulePageHeader,
@@ -36,6 +38,7 @@ import { useLinks } from "../hooks/useOrderLink";
 import { formatStamp } from "../lib/format";
 
 const PAGE_SIZE = 25;
+type LinkFilter = "active" | "off" | "all";
 const tabOf = (partnerId: string) => `/partners/${partnerId}?tab=order_link`;
 
 /** Every customer's link at once; each is worked on in the customer's own tab. */
@@ -43,13 +46,13 @@ export default function LinksPage() {
   const { t } = useTranslation("order_link");
   const { setHeader } = useModulePageHeader();
   const [search, setSearch] = useState("");
-  const [state, setState] = useState<"active" | "off" | "">("active");
+  const [state, setState] = useState<LinkFilter>("active");
   const [skip, setSkip] = useState(0);
   const [picking, setPicking] = useState(false);
   const debounced = useDebounce(search.trim(), 250);
   const links = useLinks({
     search: debounced || undefined,
-    state: state || undefined,
+    state: state === "all" ? undefined : state,
     skip,
     limit: PAGE_SIZE,
   });
@@ -80,11 +83,12 @@ export default function LinksPage() {
   return (
     <div className="space-y-6">
       <OrderLinkTabs />
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1 basis-64">
           <Input
             type="search"
-            label={t("links.search")}
+            aria-label={t("links.search")}
+            placeholder={t("links.search")}
             value={search}
             onChange={(event) => {
               setSearch(event.target.value);
@@ -92,20 +96,22 @@ export default function LinksPage() {
             }}
           />
         </div>
-        <div className="w-52">
-          <NativeSelect
-            label={t("links.state")}
-            value={state}
-            onChange={(event) => {
-              setState(event.target.value as "active" | "off" | "");
-              setSkip(0);
-            }}
-          >
-            <option value="active">{t("links.filters.active")}</option>
-            <option value="off">{t("links.filters.off")}</option>
-            <option value="">{t("links.filters.all")}</option>
-          </NativeSelect>
-        </div>
+        <Tabs
+          defaultValue="active"
+          value={state}
+          onValueChange={(value) => {
+            setState(value as LinkFilter);
+            setSkip(0);
+          }}
+        >
+          <TabsList aria-label={t("links.state")}>
+            <TabsTrigger value="active">
+              {t("links.filters.active")}
+            </TabsTrigger>
+            <TabsTrigger value="off">{t("links.filters.off")}</TabsTrigger>
+            <TabsTrigger value="all">{t("links.filters.all")}</TabsTrigger>
+          </TabsList>
+        </Tabs>
       </div>
 
       <QueryResult query={links}>
@@ -170,10 +176,14 @@ function useRowText() {
 function StateBadge({ state }: { state: LinkRow["state"] }) {
   const { t } = useTranslation("order_link");
   return (
-    <Badge variant={state === "active" ? "success" : "default"}>
+    <Badge variant={state === "active" ? "success" : "secondary"}>
       {t(state === "active" ? "state.active" : "state.off")}
     </Badge>
   );
+}
+
+function Waiting({ count }: { count: number }) {
+  return count ? <Badge variant="warning">{count}</Badge> : <>0</>;
 }
 
 function LinksTable({ rows }: { rows: LinkRow[] }) {
@@ -202,7 +212,9 @@ function LinksTable({ rows }: { rows: LinkRow[] }) {
               <td className="px-4 py-3">{issued(row)}</td>
               <td className="px-4 py-3">{stamp(row.last_opened_at)}</td>
               <td className="px-4 py-3">{stamp(row.last_used_at)}</td>
-              <td className="px-4 py-3 tabular-nums">{row.waiting}</td>
+              <td className="px-4 py-3 tabular-nums">
+                <Waiting count={row.waiting} />
+              </td>
               <td className="px-4 py-3 text-right">
                 <Link
                   to={tabOf(row.partner_id)}
@@ -247,7 +259,7 @@ function LinkCards({ rows }: { rows: LinkRow[] }) {
                 {t("tab.lastUsed")}: {stamp(row.last_used_at)}
               </span>
               <span className="text-on-muted">
-                {t("links.columns.waiting")}: {row.waiting}
+                {t("links.columns.waiting")}: <Waiting count={row.waiting} />
               </span>
             </Link>
           </Card>

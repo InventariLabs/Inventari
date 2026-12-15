@@ -1,7 +1,16 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Button, Card, formatQuantityLocale, Input } from "@/module-public-sdk";
+import { Repeat } from "lucide-react";
+
+import {
+  Badge,
+  Button,
+  Card,
+  cn,
+  formatQuantityLocale,
+  Input,
+} from "@/module-public-sdk";
 
 import type {
   PageBasket,
@@ -18,6 +27,10 @@ const PROBLEMS = {
 
 /** From this many products on, the offer can be searched. */
 const SEARCH_FROM = 8;
+
+// A list on a narrow screen, one row of five columns on a wide one.
+const COLUMNS =
+  "grid grid-cols-[minmax(0,1fr)_96px] gap-x-3 gap-y-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_112px_minmax(0,1fr)]";
 
 /** The customer's offer by category, each product with a field for its quantity. */
 export function Offer({
@@ -47,41 +60,61 @@ export function Offer({
 
   return (
     <Card className="flex flex-col gap-3 p-4">
-      {last && again.length ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() =>
-              onAsLastTime(
-                Object.fromEntries(
-                  again.map((line) => [
-                    line.product_id,
-                    String(Number(line.quantity)),
-                  ]),
-                ),
-              )
-            }
-          >
-            {t("public.asLastTime")}
-          </Button>
-          <span className="text-xs text-on-muted">
-            {t("public.asLastTimeHint", { number: last.number })}
-          </span>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div className="order-2 lg:order-none">
+          <h2 className="m-0 text-base font-semibold">{t("public.offer")}</h2>
+          <p className="m-0 text-xs text-on-muted">{t("public.offerHint")}</p>
         </div>
-      ) : null}
-      <div>
-        <h2 className="m-0 text-base font-semibold">{t("public.offer")}</h2>
-        <p className="m-0 text-xs text-on-muted">{t("public.offerHint")}</p>
+        <div className="order-1 flex flex-col gap-3 empty:hidden lg:order-none lg:flex-row-reverse lg:items-start">
+          {last && again.length ? (
+            <div className="flex flex-col gap-1 text-center lg:text-right">
+              <Button
+                type="button"
+                variant="outline"
+                leftIcon={<Repeat size={16} />}
+                onClick={() =>
+                  onAsLastTime(
+                    Object.fromEntries(
+                      again.map((line) => [
+                        line.product_id,
+                        String(Number(line.quantity)),
+                      ]),
+                    ),
+                  )
+                }
+              >
+                {t("public.asLastTime")}
+              </Button>
+              <span className="text-xs text-on-muted">
+                {t("public.asLastTimeHint", { number: last.number })}
+              </span>
+            </div>
+          ) : null}
+          {content.products.length >= SEARCH_FROM ? (
+            <Input
+              type="search"
+              aria-label={t("public.searchOffer")}
+              placeholder={t("public.searchOffer")}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          ) : null}
+        </div>
       </div>
-      {content.products.length >= SEARCH_FROM ? (
-        <Input
-          type="search"
-          aria-label={t("public.searchOffer")}
-          placeholder={t("public.searchOffer")}
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-        />
+      {found.length ? (
+        <div
+          aria-hidden
+          className={cn(
+            COLUMNS,
+            "hidden border-b border-border pb-1 text-xs uppercase text-on-muted lg:grid",
+          )}
+        >
+          <span>{t("public.columns.product")}</span>
+          <span className="text-right">{t("public.columns.netPrice")}</span>
+          <span>{t("public.columns.availability")}</span>
+          <span>{t("public.columns.quantity")}</span>
+          <span className="text-right">{t("public.columns.netValue")}</span>
+        </div>
       ) : null}
       {found.length === 0 ? (
         <p className="m-0 text-sm text-on-muted">
@@ -92,7 +125,7 @@ export function Offer({
       ) : null}
       {categories.map((category) => (
         <section key={category ?? ""} className="flex flex-col">
-          <h3 className="m-0 border-b border-border pb-1 text-sm font-semibold text-on-secondary">
+          <h3 className="m-0 border-b border-border pb-1 text-xs font-medium uppercase text-on-muted">
             {category ?? t("public.otherCategory")}
           </h3>
           <ul className="m-0 list-none p-0">
@@ -140,12 +173,24 @@ function Product({
   const problem = quantityProblem(text, product);
 
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_96px] items-start gap-3 border-b border-border py-3 last:border-b-0">
-      <div className="flex min-w-0 flex-col gap-0.5 text-sm">
+    <li
+      className={cn(
+        COLUMNS,
+        "content-start items-start border-b border-border py-3 text-sm last:border-b-0",
+      )}
+    >
+      <div className="col-start-1 flex min-w-0 flex-col gap-0.5 lg:row-start-1">
         <span className="break-words font-semibold text-on">
           {product.name}
         </span>
-        <span className="text-on tabular-nums">
+        {product.min_quantity ? (
+          <span className="text-xs text-on-muted">
+            {t("public.minimum", { quantity: amount(product.min_quantity) })}
+          </span>
+        ) : null}
+      </div>
+      <div className="col-start-1 flex min-w-0 flex-col tabular-nums lg:col-start-2 lg:row-start-1 lg:text-right">
+        <span className="text-on">
           {product.unit
             ? t("public.pricePerUnit", {
                 price: money(product.net_price),
@@ -161,45 +206,43 @@ function Product({
             })}
           </span>
         ))}
-        {product.min_quantity ? (
-          <span className="text-xs text-on-muted">
-            {t("public.minimum", { quantity: amount(product.min_quantity) })}
-          </span>
-        ) : null}
-        <span
-          className={
-            product.in_stock
-              ? "text-xs text-on-success"
-              : "text-xs text-on-secondary"
-          }
-        >
+      </div>
+      <div className="col-start-1 lg:col-start-3 lg:row-start-1">
+        <Badge variant={product.in_stock ? "success" : "info"}>
           {product.free_quantity !== null
             ? t("public.free", { quantity: amount(product.free_quantity) })
             : product.in_stock
               ? t("public.inStock")
               : t("public.onOrder")}
-        </span>
-        {line?.short ? (
-          <span className="text-xs text-on-warning">{t("public.short")}</span>
-        ) : null}
-        {line ? (
-          <span className="text-xs text-on-secondary tabular-nums">
-            {t("public.lineSum", {
-              quantity: amount(line.quantity),
-              price: money(line.unit_price),
-              net: money(line.net),
-            })}
-          </span>
-        ) : null}
+        </Badge>
       </div>
-      <Input
-        inputMode="decimal"
-        autoComplete="off"
-        aria-label={t("public.quantityOf", { name: product.name })}
-        value={text}
-        error={problem ? t(PROBLEMS[problem]) : undefined}
-        onChange={(event) => onType(event.target.value)}
-      />
+      {line?.short ? (
+        <span className="col-start-1 text-xs text-on-warning lg:row-start-2">
+          {t("public.short")}
+        </span>
+      ) : null}
+      <div className="col-start-2 row-span-5 row-start-1 lg:col-start-4 lg:row-span-2">
+        <Input
+          inputMode="decimal"
+          autoComplete="off"
+          aria-label={t("public.quantityOf", { name: product.name })}
+          value={text}
+          error={problem ? t(PROBLEMS[problem]) : undefined}
+          onChange={(event) => onType(event.target.value)}
+        />
+      </div>
+      {line ? (
+        <span className="col-start-1 text-xs tabular-nums text-on-secondary lg:hidden">
+          {t("public.lineSum", {
+            quantity: amount(line.quantity),
+            price: money(line.unit_price),
+            net: money(line.net),
+          })}
+        </span>
+      ) : null}
+      <span className="hidden text-right tabular-nums lg:col-start-5 lg:row-start-1 lg:block">
+        {line ? money(line.net) : "—"}
+      </span>
     </li>
   );
 }

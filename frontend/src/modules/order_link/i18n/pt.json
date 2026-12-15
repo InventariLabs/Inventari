@@ -59,7 +59,15 @@
     "items_other": "{{count}} artigos",
     "waitingFull_one": "Já há {{count}} encomenda a aguardar confirmação. Envie a próxima quando tiver resposta.",
     "waitingFull_many": "Já há {{count}} encomendas a aguardar confirmação. Envie a próxima quando uma tiver resposta.",
-    "waitingFull_other": "Já há {{count}} encomendas a aguardar confirmação. Envie a próxima quando uma tiver resposta."
+    "waitingFull_other": "Já há {{count}} encomendas a aguardar confirmação. Envie a próxima quando uma tiver resposta.",
+    "headerDelivery": "entrega: {{address}}",
+    "columns": {
+      "product": "Produto",
+      "netPrice": "Preço líquido",
+      "availability": "Disponibilidade",
+      "quantity": "Quantidade",
+      "netValue": "Valor líquido"
+    }
   },
   "sent": {
     "title": "Recebemos a sua encomenda {{number}}",
@@ -103,7 +111,13 @@
     "endedAt": "em {{at}}",
     "reason": "«{{reason}}»",
     "changed": "Alterado na confirmação",
-    "details": "Artigos"
+    "details": "Artigos",
+    "columns": {
+      "number": "Número",
+      "day": "Dia",
+      "state": "Estado",
+      "value": "Valor"
+    }
   },
   "dead": {
     "unknownHeader": "Encomendas",

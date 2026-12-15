@@ -29,6 +29,7 @@ export {
 export { queryKeys } from "@/hooks/queries/keys";
 
 // The design system.
+export { Badge } from "@/components/ui/Badge";
 export { Button } from "@/components/ui/Button";
 export { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 export { Input } from "@/components/ui/Input";

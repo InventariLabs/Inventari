@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
+  Badge,
   Card,
   Checkbox,
   ChoiceGroup,
@@ -147,29 +148,37 @@ function Form({ saved }: { saved: SettingsOut }) {
             ))}
           </NativeSelect>
         </div>
-        <fieldset className="m-0 flex flex-wrap gap-x-4 gap-y-1 border-0 p-0">
+        <fieldset className="m-0 flex flex-wrap gap-2 border-0 p-0">
           <legend className="mb-1 p-0 text-sm font-medium text-on">
             {t("settings.deliveryDays")}
           </legend>
           {WEEK.map((weekday) => (
-            <Checkbox
+            <div
               key={weekday}
-              label={weekdayName(weekday, i18n.language)}
-              checked={days.includes(weekday)}
-              // At least one day stays: without one no order can be sent.
-              disabled={days.length === 1 && days[0] === weekday}
-              onChange={(event) =>
-                set(
-                  "delivery_days",
-                  event.target.checked
-                    ? [...days, weekday].sort()
-                    : days.filter((other) => other !== weekday),
-                )
-              }
-            />
+              className={`rounded-lg border px-3 py-1 ${
+                days.includes(weekday)
+                  ? "border-primary-500 bg-primary-50 dark:bg-primary-900/30"
+                  : "border-border"
+              }`}
+            >
+              <Checkbox
+                label={weekdayName(weekday, i18n.language)}
+                checked={days.includes(weekday)}
+                // At least one day stays: without one no order can be sent.
+                disabled={days.length === 1 && days[0] === weekday}
+                onChange={(event) =>
+                  set(
+                    "delivery_days",
+                    event.target.checked
+                      ? [...days, weekday].sort()
+                      : days.filter((other) => other !== weekday),
+                  )
+                }
+              />
+            </div>
           ))}
         </fieldset>
-        <div className="flex flex-col gap-1 text-sm text-on-secondary">
+        <div className="flex flex-col gap-1 rounded-lg bg-surface-raised p-3 text-sm text-on">
           {saved.cutoff_hour === null || !saved.earliest_after_cutoff ? (
             <p className="m-0">
               {t("settings.todayNoCutoff", {
@@ -260,18 +269,19 @@ function Form({ saved }: { saved: SettingsOut }) {
         title={t("settings.addressSection")}
         hint={t("settings.addressHint")}
       >
-        <p className="m-0 flex flex-wrap items-baseline gap-x-3 text-sm">
-          <span className="break-all font-semibold text-on">
-            {saved.public_address}
-          </span>
-          <span className="text-on-muted">
+        <p className="m-0 flex flex-wrap items-center gap-3 rounded-lg bg-surface-raised p-3 text-sm">
+          <span className="break-all text-on">{saved.public_address}</span>
+          <Badge variant={saved.private_address ? "warning" : "success"}>
             {saved.private_address
               ? t("settings.privateAddress")
               : t("settings.publicAddress")}
-          </span>
+          </Badge>
         </p>
         {saved.private_address ? (
-          <p role="alert" className="m-0 text-sm text-on-warning">
+          <p
+            role="alert"
+            className="m-0 rounded-lg bg-amber-100 p-3 text-sm text-on-warning"
+          >
             {t("settings.privateWarning")}
           </p>
         ) : null}

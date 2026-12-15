@@ -1,7 +1,13 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Button, Card, formatQuantityLocale } from "@/module-public-sdk";
+import {
+  Badge,
+  Button,
+  Card,
+  cn,
+  formatQuantityLocale,
+} from "@/module-public-sdk";
 
 import type { PageOrder } from "../../api/publicOrder";
 import { useRefusalText, useWithdrawOrder } from "../../hooks/usePublicOrder";
@@ -18,11 +24,30 @@ const STATES = {
   cancelled: "orders.states.cancelled",
 } as const;
 
+const STATE_COLOURS = {
+  waiting: "warning",
+  confirmed: "info",
+  partly_shipped: "info",
+  shipped: "success",
+  closed: "success",
+  refused: "danger",
+  withdrawn: "secondary",
+  cancelled: "secondary",
+} as const;
+
+// Two lines on a narrow screen, one row of four columns on a wide one.
+const COLUMNS =
+  "grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]";
+
+// Only an order the seller took on was answered; one that waits, or was
+// withdrawn or refused, holds nothing to compare with what was asked.
+const CONFIRMED = ["confirmed", "partly_shipped", "shipped", "closed"];
+
 /** Whether the seller confirmed something other than what was asked for. */
 function changed(order: PageOrder): boolean {
-  if (order.state === "waiting") return false;
+  if (!CONFIRMED.includes(order.state)) return false;
   return (
-    order.asked_total_gross !== null ||
+    totalChanged(order) ||
     order.lines.some(
       (line) =>
         line.asked_quantity !== null && line.asked_quantity !== line.quantity,
@@ -34,6 +59,10 @@ function changed(order: PageOrder): boolean {
     )
   );
 }
+
+const totalChanged = (order: PageOrder) =>
+  order.asked_total_gross !== null &&
+  order.asked_total_gross !== order.total_gross;
 
 /** A confirmed value, with the asked one struck through when they differ. */
 function Answered({ value, asked }: { value: string; asked?: string | null }) {
@@ -48,77 +77,108 @@ function Answered({ value, asked }: { value: string; asked?: string | null }) {
   );
 }
 
-/** The order's lines, day, numbers and total, as confirmed beside as asked. */
+const quantityText = (quantity: string, unit: string | null, locale: string) =>
+  [formatQuantityLocale(quantity, 3, locale), unit].filter(Boolean).join(" ");
+
+/** What was confirmed differently, the asked value struck through beside it. */
+function Changes({ order }: { order: PageOrder }) {
+  const { t, i18n } = useTranslation("order_link");
+  const money = (amount: string) =>
+    formatMoney(amount, order.currency, i18n.language);
+
+  return (
+    <div className="flex flex-col gap-1 rounded-lg bg-amber-100 p-3 text-sm text-on">
+      <p className="m-0 font-semibold text-on-warning">{t("orders.changed")}</p>
+      {order.promised_date &&
+      order.wanted_date &&
+      order.promised_date !== order.wanted_date ? (
+        <p className="m-0">
+          {t("orders.day")}:{" "}
+          <Answered
+            value={formatDay(order.promised_date, i18n.language)}
+            asked={formatDay(order.wanted_date, i18n.language)}
+          />
+        </p>
+      ) : null}
+      {order.lines.map((line, index) =>
+        line.asked_quantity !== null &&
+        line.asked_quantity !== line.quantity ? (
+          <p key={index} className="m-0 break-words">
+            {line.name}:{" "}
+            <Answered
+              value={quantityText(line.quantity, line.unit, i18n.language)}
+              asked={quantityText(
+                line.asked_quantity,
+                line.unit,
+                i18n.language,
+              )}
+            />
+          </p>
+        ) : null,
+      )}
+      {totalChanged(order) && order.asked_total_gross !== null ? (
+        <p className="m-0">
+          {t("orders.total")}:{" "}
+          <Answered
+            value={money(order.total_gross)}
+            asked={money(order.asked_total_gross)}
+          />
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** The order's lines with their amounts, then its day, notes and total. */
 export function OrderLines({ order }: { order: PageOrder }) {
   const { t, i18n } = useTranslation("order_link");
   const money = (amount: string) =>
     formatMoney(amount, order.currency, i18n.language);
-  const amount = (quantity: string, unit: string | null) =>
-    [formatQuantityLocale(quantity, 3, i18n.language), unit]
-      .filter(Boolean)
-      .join(" ");
   const day = order.promised_date ?? order.wanted_date;
 
   return (
-    <dl className="m-0 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 text-sm tabular-nums">
-      {order.lines.map((line, index) => (
-        <div key={index} className="contents">
-          <dt className="min-w-0 break-words">{line.name}</dt>
-          <dd className="m-0 text-right">
-            <Answered
-              value={amount(line.quantity, line.unit)}
-              asked={
-                line.asked_quantity === null
-                  ? null
-                  : amount(line.asked_quantity, line.unit)
-              }
-            />
-          </dd>
-        </div>
-      ))}
-      {day ? (
-        <>
-          <dt className="text-on-muted">{t("orders.day")}</dt>
-          <dd className="m-0 text-right">
-            <Answered
-              value={formatDay(day, i18n.language)}
-              asked={
-                order.promised_date && order.wanted_date
-                  ? formatDay(order.wanted_date, i18n.language)
-                  : null
-              }
-            />
-          </dd>
-        </>
-      ) : null}
-      {order.customer_reference ? (
-        <>
-          <dt className="text-on-muted">{t("orders.reference")}</dt>
-          <dd className="m-0 break-all text-right">
-            {order.customer_reference}
-          </dd>
-        </>
-      ) : null}
-      {order.note ? (
-        <>
-          <dt className="text-on-muted">{t("orders.note")}</dt>
-          <dd className="m-0 whitespace-pre-line break-words text-right">
-            {order.note}
-          </dd>
-        </>
-      ) : null}
-      <dt className="font-semibold">{t("orders.total")}</dt>
-      <dd className="m-0 text-right font-semibold">
-        <Answered
-          value={money(order.total_gross)}
-          asked={
-            order.asked_total_gross === null
-              ? null
-              : money(order.asked_total_gross)
-          }
-        />
-      </dd>
-    </dl>
+    <div className="flex flex-col gap-2 text-sm tabular-nums">
+      <ul className="m-0 list-none p-0">
+        {order.lines.map((line, index) => (
+          <li
+            key={index}
+            className="flex items-baseline justify-between gap-3 border-b border-border py-2 last:border-b-0"
+          >
+            <span className="min-w-0 break-words">
+              {quantityText(line.quantity, line.unit, i18n.language)} ×{" "}
+              {line.name}
+            </span>
+            {line.line_gross !== null ? (
+              <span className="shrink-0">{money(line.line_gross)}</span>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 border-t border-border pt-2">
+        {day ? (
+          <>
+            <dt className="text-on-muted">{t("orders.day")}</dt>
+            <dd className="m-0">{formatDay(day, i18n.language)}</dd>
+          </>
+        ) : null}
+        {order.customer_reference ? (
+          <>
+            <dt className="text-on-muted">{t("orders.reference")}</dt>
+            <dd className="m-0 break-all">{order.customer_reference}</dd>
+          </>
+        ) : null}
+        {order.note ? (
+          <>
+            <dt className="text-on-muted">{t("orders.note")}</dt>
+            <dd className="m-0 whitespace-pre-line break-words">
+              {order.note}
+            </dd>
+          </>
+        ) : null}
+        <dt className="text-on-muted">{t("orders.total")}</dt>
+        <dd className="m-0 font-semibold">{money(order.total_gross)}</dd>
+      </dl>
+    </div>
   );
 }
 
@@ -207,45 +267,64 @@ function when(order: PageOrder, locale: string) {
 export function OrderHistory({
   token,
   orders,
+  shownAbove,
 }: {
   token: string;
   orders: PageOrder[];
+  /** The order already laid out above the list: its row only marks it. */
+  shownAbove?: string;
 }) {
   const { t, i18n } = useTranslation("order_link");
 
   if (orders.length === 0) return null;
   return (
     <Card className="flex flex-col p-4">
-      <h2 className="m-0 text-base font-semibold">{t("orders.title")}</h2>
-      <p className="m-0 text-xs text-on-muted">{t("orders.gross")}</p>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="m-0 text-base font-semibold">{t("orders.title")}</h2>
+        <p className="m-0 text-xs text-on-muted">{t("orders.gross")}</p>
+      </div>
+      <div
+        aria-hidden
+        className={cn(
+          COLUMNS,
+          "mt-2 hidden border-b border-border pb-1 text-xs uppercase text-on-muted lg:grid",
+        )}
+      >
+        <span>{t("orders.columns.number")}</span>
+        <span>{t("orders.columns.day")}</span>
+        <span>{t("orders.columns.state")}</span>
+        <span className="text-right">{t("orders.columns.value")}</span>
+      </div>
       <ul className="m-0 list-none p-0">
         {orders.map((order) => {
           const stamp = when(order, i18n.language);
           const day = order.promised_date ?? order.wanted_date;
+          const dates = [
+            day && (order.state === "waiting" || order.state === "confirmed")
+              ? t("orders.forDay", { day: formatDay(day, i18n.language) })
+              : null,
+            stamp.at ? t(stamp.labelKey, { at: stamp.at }) : null,
+          ];
           return (
             <li
               key={order.id}
-              className="flex flex-col gap-2 border-b border-border py-3 last:border-b-0"
+              className={cn(
+                "flex flex-col gap-2 border-b border-border py-3 last:border-b-0",
+                order.id === shownAbove && "-mx-4 bg-surface-raised px-4",
+              )}
             >
-              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
+              <div className={cn(COLUMNS, "items-baseline text-sm")}>
                 <span className="font-semibold">{order.number}</span>
-                <span className="font-semibold text-on-secondary">
+                <Badge
+                  variant={STATE_COLOURS[order.state]}
+                  className="justify-self-end lg:col-start-3 lg:row-start-1 lg:justify-self-start"
+                >
                   {t(STATES[order.state])}
+                </Badge>
+                <span className="text-on-muted lg:col-start-2 lg:row-start-1">
+                  {dates.filter(Boolean).join(" · ")}
                 </span>
-                {day &&
-                (order.state === "waiting" || order.state === "confirmed") ? (
-                  <span className="text-on-muted">
-                    {t("orders.forDay", {
-                      day: formatDay(day, i18n.language),
-                    })}
-                  </span>
-                ) : null}
-                {stamp.at ? (
-                  <span className="text-on-muted">
-                    {t(stamp.labelKey, { at: stamp.at })}
-                  </span>
-                ) : null}
-                <span className="ml-auto tabular-nums">
+                <span className="text-right tabular-nums lg:col-start-4 lg:row-start-1">
                   {formatMoney(
                     order.total_gross,
                     order.currency,
@@ -254,28 +333,24 @@ export function OrderHistory({
                 </span>
               </div>
               {order.reason ? (
-                <p className="m-0 break-words text-sm text-on-secondary">
+                <p className="m-0 break-words rounded-lg bg-surface-raised p-3 text-sm text-on-secondary">
                   {t("orders.reason", { reason: order.reason })}
                 </p>
               ) : null}
-              {changed(order) ? (
+              {order.id === shownAbove ? null : (
                 <>
-                  <p className="m-0 text-sm font-semibold text-on-warning">
-                    {t("orders.changed")}
-                  </p>
-                  <OrderLines order={order} />
+                  {changed(order) ? <Changes order={order} /> : null}
+                  <details className="text-sm" open={changed(order)}>
+                    <summary className="flex min-h-11 cursor-pointer items-center text-on-muted md:min-h-0">
+                      {t("orders.details")}
+                    </summary>
+                    <div className="pt-2">
+                      <OrderLines order={order} />
+                    </div>
+                  </details>
+                  <Withdraw token={token} order={order} />
                 </>
-              ) : (
-                <details className="text-sm">
-                  <summary className="flex min-h-11 cursor-pointer items-center text-on-muted md:min-h-0">
-                    {t("orders.details")}
-                  </summary>
-                  <div className="pt-2">
-                    <OrderLines order={order} />
-                  </div>
-                </details>
               )}
-              <Withdraw token={token} order={order} />
             </li>
           );
         })}

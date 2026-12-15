@@ -61,7 +61,15 @@
     "waitingFull_one": "Na potwierdzenie czeka już {{count}} zamówienie. Kolejne wyślesz, gdy dostaniesz odpowiedź.",
     "waitingFull_few": "Na potwierdzenie czekają już {{count}} zamówienia. Kolejne wyślesz, gdy któreś dostanie odpowiedź.",
     "waitingFull_many": "Na potwierdzenie czeka już {{count}} zamówień. Kolejne wyślesz, gdy któreś dostanie odpowiedź.",
-    "waitingFull_other": "Na potwierdzenie czeka już {{count}} zamówień. Kolejne wyślesz, gdy któreś dostanie odpowiedź."
+    "waitingFull_other": "Na potwierdzenie czeka już {{count}} zamówień. Kolejne wyślesz, gdy któreś dostanie odpowiedź.",
+    "headerDelivery": "dostawa: {{address}}",
+    "columns": {
+      "product": "Produkt",
+      "netPrice": "Cena netto",
+      "availability": "Dostępność",
+      "quantity": "Ilość",
+      "netValue": "Wartość netto"
+    }
   },
   "sent": {
     "title": "Przyjęliśmy zamówienie {{number}}",
@@ -106,7 +114,13 @@
     "endedAt": "{{at}}",
     "reason": "„{{reason}}”",
     "changed": "Zmienione przy potwierdzeniu",
-    "details": "Pozycje"
+    "details": "Pozycje",
+    "columns": {
+      "number": "Numer",
+      "day": "Termin",
+      "state": "Stan",
+      "value": "Wartość"
+    }
   },
   "dead": {
     "unknownHeader": "Zamówienia",

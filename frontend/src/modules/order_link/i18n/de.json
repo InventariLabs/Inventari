@@ -57,7 +57,15 @@
     "items_one": "{{count}} Position",
     "items_other": "{{count}} Positionen",
     "waitingFull_one": "Es wartet bereits {{count}} Bestellung auf Bestätigung. Die nächste senden Sie, sobald sie beantwortet ist.",
-    "waitingFull_other": "Es warten bereits {{count}} Bestellungen auf Bestätigung. Die nächste senden Sie, sobald eine davon beantwortet ist."
+    "waitingFull_other": "Es warten bereits {{count}} Bestellungen auf Bestätigung. Die nächste senden Sie, sobald eine davon beantwortet ist.",
+    "headerDelivery": "Lieferung: {{address}}",
+    "columns": {
+      "product": "Produkt",
+      "netPrice": "Nettopreis",
+      "availability": "Verfügbarkeit",
+      "quantity": "Menge",
+      "netValue": "Nettowert"
+    }
   },
   "sent": {
     "title": "Wir haben Ihre Bestellung {{number}}",
@@ -100,7 +108,13 @@
     "endedAt": "am {{at}}",
     "reason": "„{{reason}}“",
     "changed": "Bei der Bestätigung geändert",
-    "details": "Positionen"
+    "details": "Positionen",
+    "columns": {
+      "number": "Nummer",
+      "day": "Termin",
+      "state": "Status",
+      "value": "Wert"
+    }
   },
   "dead": {
     "unknownHeader": "Bestellungen",

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { Link2 } from "lucide-react";
 
 import {
   Badge,
@@ -69,13 +70,19 @@ export function PartnerOrderLink({
   return (
     <QueryResult query={link}>
       {(shown) => (
-        <div className="flex flex-col gap-4">
+        <div
+          className={
+            shown.link
+              ? "grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+              : "flex flex-col"
+          }
+        >
           <State partnerId={partner.id} shown={shown} />
           {shown.link ? (
-            <>
+            <div className="flex min-w-0 flex-col gap-4">
               <Orders orders={shown.orders} partnerId={partner.id} />
               <History history={shown.history} />
-            </>
+            </div>
           ) : null}
         </div>
       )}
@@ -115,7 +122,7 @@ function State({
     <Card className="flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="m-0 text-base font-semibold">{t("tab.title")}</h2>
-        <Badge variant={works ? "success" : "default"}>
+        <Badge variant={works ? "success" : "secondary"}>
           {t(STATE[link?.state ?? "none"])}
         </Badge>
       </div>
@@ -133,13 +140,24 @@ function State({
       ) : (
         <Facts link={link} />
       )}
+      {link && works ? (
+        <p className="m-0 flex items-start gap-2 rounded-lg bg-surface-raised p-3 text-sm text-on">
+          <Link2 size={16} aria-hidden className="mt-0.5 shrink-0" />
+          <span className="min-w-0 break-all">
+            <span className="sr-only">{t("tab.address")}: </span>
+            {link.masked_url}
+          </span>
+        </p>
+      ) : null}
       {works ? (
         <p className="m-0 max-w-prose text-xs text-on-muted">
           {t("tab.seenBy")}
         </p>
       ) : null}
       {active && blocked && (!link || works) ? (
-        <p className="m-0 text-sm text-on-secondary">{t(BLOCKED[blocked])}</p>
+        <p className="m-0 rounded-lg bg-amber-100 p-3 text-sm text-on-warning">
+          {t(BLOCKED[blocked])}
+        </p>
       ) : null}
 
       <div className="flex flex-wrap justify-end gap-2">
@@ -148,6 +166,10 @@ function State({
             <Button variant="ghostDanger" onClick={() => setAsking("off")}>
               {t("tab.switchOff")}
             </Button>
+            <span
+              aria-hidden
+              className="hidden w-px self-stretch bg-border sm:block"
+            />
             <Button
               variant="outline"
               disabled={!active}
@@ -265,7 +287,6 @@ function Facts({ link }: { link: LinkDetail }) {
               limit: link.waiting_limit,
             }),
           ],
-          [t("tab.address"), link.masked_url],
         ]
       : [
           [t("tab.ended"), dated(link.ended_at, link.ended_by)],
@@ -310,33 +331,40 @@ function Orders({
           {t("tab.noOrders")}
         </p>
       ) : (
-        <ul className="m-0 mt-2 list-none p-0">
+        <ul className="m-0 flex list-none flex-col gap-2 p-4">
           {orders.map((order) => (
-            <li key={order.order_id} className="border-t border-border">
-              <Link
-                to={`/sales/orders/${order.order_id}`}
-                className="flex min-h-11 flex-wrap items-center gap-3 px-4 py-3 text-sm no-underline"
-              >
+            <li
+              key={order.order_id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3 text-sm"
+            >
+              <div className="flex min-w-0 flex-col">
                 <span className="font-semibold">{order.number}</span>
-                <span className="text-on-muted">
-                  {formatStamp(order.sent_at, i18n.language, zone)}
+                <span className="text-xs tabular-nums text-on-muted">
+                  {[
+                    formatStamp(order.sent_at, i18n.language, zone),
+                    t("tab.lines", { count: order.line_count }),
+                    formatMoney(
+                      order.total_gross,
+                      order.currency,
+                      i18n.language,
+                    ),
+                  ].join(" · ")}
                 </span>
-                <span className="text-on-muted">
-                  {t("tab.lines", { count: order.line_count })}
-                </span>
-                <span className="ml-auto tabular-nums">
-                  {formatMoney(
-                    order.total_gross,
-                    order.currency,
-                    i18n.language,
-                  )}
-                </span>
+              </div>
+              <div className="flex items-center gap-2">
                 <Badge
-                  variant={order.state === "waiting" ? "warning" : "default"}
+                  variant={order.state === "waiting" ? "warning" : "secondary"}
                 >
                   {t(SELLER_STATES[order.state as keyof typeof SELLER_STATES])}
                 </Badge>
-              </Link>
+                <Link
+                  to={`/sales/orders/${order.order_id}`}
+                  aria-label={t("links.openOne", { name: order.number })}
+                  className={buttonVariants({ variant: "outline", size: "sm" })}
+                >
+                  {t("links.open")}
+                </Link>
+              </div>
             </li>
           ))}
         </ul>

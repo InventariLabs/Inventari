@@ -238,6 +238,24 @@ describe("the customer's order page", () => {
     expect(struck).toHaveLength(2);
   });
 
+  it("says nothing was changed about an order that was never confirmed", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            orders: [
+              { ...order, state: "withdrawn", asked_total_gross: "26.10" },
+            ],
+          }),
+        ),
+      ),
+    );
+    open();
+
+    expect(await screen.findByText("Withdrawn")).toBeInTheDocument();
+    expect(screen.queryByText("Changed at confirmation")).toBeNull();
+  });
+
   it("sends the current link from a replaced one, asking for nothing", async () => {
     server.use(
       http.get(`${ROOT}/page`, () =>

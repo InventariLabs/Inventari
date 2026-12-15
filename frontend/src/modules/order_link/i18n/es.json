@@ -59,7 +59,15 @@
     "items_other": "{{count}} artículos",
     "waitingFull_one": "Ya hay {{count}} pedido pendiente de confirmación. Envía el siguiente cuando tenga respuesta.",
     "waitingFull_many": "Ya hay {{count}} pedidos pendientes de confirmación. Envía el siguiente cuando uno tenga respuesta.",
-    "waitingFull_other": "Ya hay {{count}} pedidos pendientes de confirmación. Envía el siguiente cuando uno tenga respuesta."
+    "waitingFull_other": "Ya hay {{count}} pedidos pendientes de confirmación. Envía el siguiente cuando uno tenga respuesta.",
+    "headerDelivery": "entrega: {{address}}",
+    "columns": {
+      "product": "Producto",
+      "netPrice": "Precio neto",
+      "availability": "Disponibilidad",
+      "quantity": "Cantidad",
+      "netValue": "Importe neto"
+    }
   },
   "sent": {
     "title": "Hemos recibido tu pedido {{number}}",
@@ -103,7 +111,13 @@
     "endedAt": "el {{at}}",
     "reason": "«{{reason}}»",
     "changed": "Cambiado al confirmar",
-    "details": "Artículos"
+    "details": "Artículos",
+    "columns": {
+      "number": "Número",
+      "day": "Día",
+      "state": "Estado",
+      "value": "Importe"
+    }
   },
   "dead": {
     "unknownHeader": "Pedidos",

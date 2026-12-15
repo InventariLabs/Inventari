@@ -57,7 +57,15 @@
     "items_one": "{{count}} line",
     "items_other": "{{count}} lines",
     "waitingFull_one": "{{count}} order is already waiting for confirmation. Send the next one once it is answered.",
-    "waitingFull_other": "{{count}} orders are already waiting for confirmation. Send the next one once one of them is answered."
+    "waitingFull_other": "{{count}} orders are already waiting for confirmation. Send the next one once one of them is answered.",
+    "headerDelivery": "delivery: {{address}}",
+    "columns": {
+      "product": "Product",
+      "netPrice": "Net price",
+      "availability": "Availability",
+      "quantity": "Quantity",
+      "netValue": "Net value"
+    }
   },
   "sent": {
     "title": "We have your order {{number}}",
@@ -100,7 +108,13 @@
     "endedAt": "on {{at}}",
     "reason": "“{{reason}}”",
     "changed": "Changed at confirmation",
-    "details": "Lines"
+    "details": "Lines",
+    "columns": {
+      "number": "Number",
+      "day": "Day",
+      "state": "State",
+      "value": "Value"
+    }
   },
   "dead": {
     "unknownHeader": "Orders",

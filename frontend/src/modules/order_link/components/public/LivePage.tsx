@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Mail, Phone } from "lucide-react";
 
 import { CardTitle } from "@/module-public-sdk";
 
@@ -26,48 +27,67 @@ export function LivePage({
 
   return (
     <div className="min-h-screen bg-surface">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4">
-        <header className="flex flex-wrap items-start justify-between gap-3">
+      <header className="border-b border-border bg-surface-card">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
-            <p className="m-0 text-sm font-semibold text-on-secondary">
-              {seller.name}
-            </p>
-            <p className="m-0 mt-1 text-xs text-on-muted">
-              {t("public.orderFor")}
-            </p>
-            <CardTitle as="h1" className="break-words text-xl">
-              {content.customer_name}
+            <p className="m-0 text-lg font-semibold text-on">{seller.name}</p>
+            <CardTitle
+              as="h1"
+              className="break-words text-sm font-normal text-on-secondary"
+            >
+              {t("public.orderFor")}{" "}
+              <strong className="text-on">{content.customer_name}</strong>
+              {content.delivery_address ? (
+                <span className="hidden lg:inline">
+                  {" · "}
+                  {t("public.headerDelivery", {
+                    address: content.delivery_address,
+                  })}
+                </span>
+              ) : null}
             </CardTitle>
           </div>
-          <div className="flex flex-col items-end text-sm">
+          <div className="flex flex-wrap gap-x-4 text-sm">
             {seller.phone ? (
               <a
-                className="flex min-h-11 items-center text-on md:min-h-0"
+                className="flex min-h-11 items-center gap-2 text-primary-700 md:min-h-0"
                 href={`tel:${seller.phone.replace(/\s+/g, "")}`}
               >
+                <Phone size={16} aria-hidden />
                 {seller.phone}
               </a>
             ) : null}
             {seller.email ? (
               <a
-                className="flex min-h-11 items-center break-all text-on md:min-h-0"
+                className="flex min-h-11 items-center gap-2 break-all text-primary-700 md:min-h-0"
                 href={`mailto:${seller.email}`}
               >
+                <Mail size={16} aria-hidden />
                 {seller.email}
               </a>
             ) : null}
           </div>
-        </header>
-
+        </div>
+      </header>
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4">
         {sent && sentOrder ? (
-          <SentView
-            token={token}
-            seller={seller.name}
-            order={sentOrder}
-            mailed={sent.mailed}
-            waitingLimit={content.waiting_limit}
-            onAnother={() => setSent(null)}
-          />
+          <>
+            <SentView
+              token={token}
+              seller={seller.name}
+              order={sentOrder}
+              mailed={sent.mailed}
+              waitingLimit={content.waiting_limit}
+              onAnother={() => setSent(null)}
+            />
+            <div className="mx-auto w-full max-w-2xl">
+              <OrderHistory
+                token={token}
+                orders={content.orders}
+                shownAbove={sentOrder.id}
+              />
+            </div>
+          </>
         ) : (
           <>
             <OrderForm
