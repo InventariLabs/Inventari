@@ -117,7 +117,11 @@ export function useShelfCounting({
     closeMutation.mutate(shelf.id, {
       onSuccess: (closed) => {
         for (const line of uncounted) {
-          if (line.item_id) handleQuantityChange(line.item_id, "0");
+          if (!line.item_id) continue;
+          handleQuantityChange(line.item_id, "0");
+          // The server wrote the zero, not this counter: acknowledge it so
+          // the row is not kept pending and written back over a recount.
+          onSaveSuccess(line.item_id, 0);
         }
         // What closing changed comes first: rows counted as 0 are the news.
         toast.success(

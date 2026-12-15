@@ -30,7 +30,7 @@ const row = (overrides: Record<string, unknown> = {}) => ({
   item_id: "item-1",
   item_name: "Milk",
   system_quantity: 2,
-  counted_quantity: null,
+  counted_quantity: null as number | null,
   location_id: "shelf-2",
   shelf_location: "shelf-2",
   ...overrides,
@@ -181,5 +181,90 @@ describe("useStockTakeCounting — a failed shelf find", () => {
       expect(result.current.saveErrors["item-1"]).toBeTruthy(),
     );
     expect(result.current.saveErrors["scanned-id"]).toBeUndefined();
+  });
+});
+
+describe("useStockTakeCounting — a shelf closed as 0", () => {
+  it("follows another counter's later recount and never writes the 0 back", async () => {
+    items = [row({ counted_quantity: null, location_id: "shelf-2" })];
+    const patches: Record<string, unknown>[] = [];
+    let completes = 0;
+    server.use(
+      http.post("/api/v1/stock-takes/:id/locations/:locationId/close", () => {
+        items = items.map((line) => ({ ...line, counted_quantity: 0 }));
+        return HttpResponse.json({
+          location_id: "shelf-2",
+          path: "Rack A / shelf-2",
+          empty: true,
+          closed_by_name: "Ann Counter",
+          closed_at: new Date().toISOString(),
+          counted_as_zero: 1,
+        });
+      }),
+      http.patch(
+        "/api/v1/stock-takes/:id/items/:lineId/count",
+        async ({ params, request }) => {
+          const body = (await request.json()) as Record<string, unknown>;
+          patches.push(body);
+          return HttpResponse.json({
+            id: String(params.lineId),
+            counted_quantity: String(body.counted_quantity),
+          });
+        },
+      ),
+      http.post("/api/v1/stock-takes/:id/complete", () => {
+        completes += 1;
+        return HttpResponse.json({ stock_take_id: "st-1" });
+      }),
+    );
+
+    const { result } = await renderLoaded();
+    act(() => {
+      result.current.shelfCounting.setShelf(shelf("shelf-2"));
+    });
+    let closing: Promise<void> = Promise.resolve();
+    act(() => {
+      closing = result.current.shelfCounting.closeShelf();
+    });
+    await waitFor(() =>
+      expect(result.current.confirmDialogProps.open).toBe(true),
+    );
+    act(() => {
+      result.current.confirmDialogProps.onConfirm();
+    });
+    await act(async () => {
+      await closing;
+    });
+    await waitFor(() =>
+      expect(result.current.countedQuantities["item-1"]).toBe("0"),
+    );
+
+    // Another counter recounts the row the close wrote as 0.
+    items = [row({ counted_quantity: 2, location_id: "shelf-2", id: "sti-1" })];
+    await act(async () => {
+      await result.current.refetch();
+    });
+    await waitFor(() =>
+      expect(result.current.countedQuantities["item-1"]).toBe("2"),
+    );
+    expect(result.current.isUnsaved("item-1")).toBe(false);
+    expect(result.current.unsavedCount).toBe(0);
+
+    let finishing: Promise<void> = Promise.resolve();
+    act(() => {
+      finishing = result.current.handleComplete();
+    });
+    await waitFor(() =>
+      expect(result.current.confirmDialogProps.open).toBe(true),
+    );
+    act(() => {
+      result.current.confirmDialogProps.onConfirm();
+    });
+    await act(async () => {
+      await finishing;
+    });
+    await waitFor(() => expect(completes).toBe(1));
+    expect(patches).toHaveLength(0);
+    expect(result.current.countedQuantities["item-1"]).toBe("2");
   });
 });
