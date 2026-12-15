@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 
 import { Card, formatDateInZone, formatDateTime } from "@/module-sdk";
 
-import type { HistoryEntry, Order } from "../api/sales";
+import type { OrderHistoryEntry, Order } from "../api/sales";
 import { formatQty } from "../lib/money";
 import { OriginLabel } from "./OrderStateBadge";
 
@@ -14,7 +14,7 @@ export function OrderHistory({ order }: { order: Order }) {
   const lines = asked.lines
     .map((line) => `${formatQty(line.quantity)} × ${line.name}`)
     .join(", ");
-  const told = (entry: HistoryEntry) => {
+  const told = (entry: OrderHistoryEntry) => {
     if (entry.kind === "receipt_mailed") {
       return t("history.receiptMailed", { email: entry.email ?? "" });
     }

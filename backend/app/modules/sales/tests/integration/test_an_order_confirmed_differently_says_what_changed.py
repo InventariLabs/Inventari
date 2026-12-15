@@ -18,6 +18,7 @@ from app.modules.sales.sales_api import ConfirmationOrder, sales_api
 
 from ._customer_door import call, mails, orders_of, submit
 from ._scene import API, order_of, read, stock_line
+from ._sources import InDays
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
@@ -74,13 +75,14 @@ class TestWhatWasAskedIsKept:
         syrup: ProductTemplate,
         stocked: Item,
         trading: dict[str, Any],
+        in_days: InDays,
     ) -> None:
         written = submit(
             async_engine_fixture,
             sales_org,
             customer,
             (syrup, '24'),
-            wanted_date='2026-12-28',
+            wanted_date=in_days(14),
         )
         waiting = read(client, headers, str(written.id))
         _change(client, headers, waiting, '12')
@@ -136,6 +138,7 @@ class TestTheCustomerIsToldWhatChanged:
         syrup: ProductTemplate,
         stocked: Item,
         trading: dict[str, Any],
+        in_days: InDays,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         sent = mails(monkeypatch)
@@ -152,14 +155,14 @@ class TestTheCustomerIsToldWhatChanged:
             sales_org,
             customer,
             (syrup, '24'),
-            wanted_date='2026-12-28',
+            wanted_date=in_days(14),
         )
         waiting = read(client, headers, str(written.id))
         _change(client, headers, waiting, '12')
         later = client.patch(
             f'{API}/orders/{written.id}',
             headers=headers,
-            json={'version': waiting['version'] + 1, 'promised_date': '2026-12-29'},
+            json={'version': waiting['version'] + 1, 'promised_date': in_days(15)},
         )
         assert later.status_code == 200, later.text
         assert sent == []
@@ -327,6 +330,7 @@ class TestStartSaysAnOrderCameFromACustomer:
         syrup: ProductTemplate,
         stocked: Item,
         trading: dict[str, Any],
+        in_days: InDays,
     ) -> None:
         order_of(client, headers, customer, [stock_line(syrup, '1')])
         quiet = client.get(f'{API}/start', headers=headers).json()
@@ -338,7 +342,7 @@ class TestStartSaysAnOrderCameFromACustomer:
             sales_org,
             customer,
             (syrup, '120'),
-            wanted_date='2026-12-28',
+            wanted_date=in_days(14),
         )
 
         start = client.get(f'{API}/start', headers=headers).json()
@@ -346,6 +350,6 @@ class TestStartSaysAnOrderCameFromACustomer:
         first = start['todo'][0]
         assert first['kind'] == 'confirm'
         assert first['order_id'] == str(written.id)
-        assert first['wanted_date'] == '2026-12-28'
+        assert first['wanted_date'] == in_days(14)
         assert first['line_count'] == 1
         assert first['short_lines'] == ['Raspberry syrup']

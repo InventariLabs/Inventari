@@ -15,6 +15,7 @@ import {
   type PageHeaderData,
 } from "@/hooks/useModulePageHeader";
 import { onePage } from "@/test/mocks/page";
+import { settle } from "@/test/time";
 
 import OrderDetailPage from "../pages/OrderDetailPage";
 import StartPage from "../pages/StartPage";
@@ -315,8 +316,24 @@ describe("a customer's waiting order", () => {
       screen.getByRole("button", { name: "Confirm and reserve" }),
     );
     await waitFor(() => expect(refused).toBe(true));
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await settle();
     expect(sent).toEqual([]);
+  });
+
+  it("says so when the stock cannot be read, rather than showing none", async () => {
+    serve();
+    server.use(
+      http.get("/api/v1/sales/supply", () =>
+        HttpResponse.json({ detail: "boom" }, { status: 500 }),
+      ),
+    );
+    renderOrder();
+    expect(
+      await screen.findAllByText("The stock could not be read."),
+    ).not.toHaveLength(0);
+    expect(
+      screen.queryByRole("button", { name: /backorder/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("adds a delivery line that is not goods", async () => {
@@ -377,7 +394,7 @@ describe("a customer's waiting order", () => {
     const reason =
       "The same as ZK/2026/044, it came twice. We are handling that one.";
     expect(within(dialog).getByRole("textbox")).toHaveValue(reason);
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await settle();
     expect(sent).toEqual([]);
     await user.click(send);
     await waitFor(() => expect(sent).toHaveLength(1));

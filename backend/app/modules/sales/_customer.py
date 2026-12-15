@@ -34,7 +34,7 @@ from ._state import line_totals, order_money, shipping_state
 from .models import SalesOrder
 from .schemas import (
     Asked,
-    AskedLine,
+    AskedOrderLine,
     Basket,
     BasketLine,
     CustomerLastLine,
@@ -42,11 +42,11 @@ from .schemas import (
     CustomerOrder,
     CustomerOrderLine,
     CustomerOrderState,
-    HistoryEntry,
     HistoryKind,
     OfferBreak,
     OfferProduct,
     OrderCreate,
+    OrderHistoryEntry,
     OrderLineInput,
     SameOrder,
 )
@@ -276,7 +276,7 @@ async def _asked_of(db: AsyncSession, org_id: UUID, order: SalesOrder) -> Asked:
         resolved = book.resolve(product_id, line.quantity)
         start = resolved.from_quantity if resolved else None
         lines.append(
-            AskedLine(
+            AskedOrderLine(
                 line_id=line.id,
                 product_template_id=product_id,
                 name=line.name,
@@ -467,7 +467,7 @@ async def add_history(
     """
 
     order = await load_order(db, org_id, order_id, for_update=True)
-    entry = HistoryEntry(
+    entry = OrderHistoryEntry(
         at=datetime.now(UTC), kind=kind, email=email, names=list(names)
     )
     order.history = [*(order.history or []), entry.model_dump(mode='json')]

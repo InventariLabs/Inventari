@@ -20,15 +20,13 @@ import {
   useModulePageHeader,
 } from "@/module-sdk";
 
-import type { AskedLine, Order, OrderLine } from "../api/sales";
+import type { AskedOrderLine, Order, OrderLine } from "../api/sales";
 import { useOrderedSaves } from "../hooks/useOrderedSaves";
 import {
   useAddLine,
   useConfirmOrder,
   useRemoveLine,
   useSupply,
-  useUpdateLine,
-  useUpdateOrder,
 } from "../hooks/useSales";
 import { formatQty, useMoney } from "../lib/money";
 import { OrderHistory } from "./OrderHistory";
@@ -147,13 +145,15 @@ function Details({
   saves: Saves;
 }) {
   const { t } = useTranslation("sales");
-  const header = useUpdateOrder();
   const asked = order.asked;
   const [rate, setRate] = useState(order.exchange_rate ?? "");
   const day = (value: string | null | undefined) =>
     value ? formatDateInZone(value, undefined) : t("incoming.noDay");
   const priceList = order.lines.find((line) => line.price_source_name);
-  const terms = order.payment_terms_days;
+  const terms =
+    order.payment_terms_days == null
+      ? null
+      : t("detail.termsDays", { count: order.payment_terms_days });
   const differs =
     Boolean(asked?.wanted_date) && asked?.wanted_date !== order.promised_date;
   const facts: Array<[string, string | null | undefined]> = [
@@ -163,22 +163,15 @@ function Details({
     [t("incoming.priceList"), priceList?.price_source_name],
     [
       t("incoming.payment"),
-      terms == null
-        ? null
-        : t("incoming.afterShipment", {
-            days: t("detail.termsDays", { count: terms }),
-          }),
+      terms && t("incoming.afterShipment", { days: terms }),
     ],
     [t("new.address"), order.delivery_address],
     [t("incoming.note"), asked?.note],
   ];
-  const saveHeader = (data: {
+  const saveHeader = (header: {
     promised_date?: string | null;
     exchange_rate?: string;
-  }) =>
-    saves.save((version) =>
-      header.mutateAsync({ id: order.id, data: { version, ...data } }),
-    );
+  }) => saves.save({ header });
   return (
     <Card className="p-4">
       <h2 className="m-0 mb-2 text-base font-semibold">
@@ -355,14 +348,13 @@ function Line({
 }: {
   order: Order;
   line: OrderLine;
-  asked: AskedLine | undefined;
+  asked: AskedOrderLine | undefined;
   canWrite: boolean;
   saves: Saves;
   onRemove: () => void;
 }) {
   const { t } = useTranslation("sales");
   const money = useMoney();
-  const update = useUpdateLine();
   const quantity = Number(line.quantity);
   const supply = useSupply(
     line.product_template_id ?? "",
@@ -373,13 +365,7 @@ function Line({
   );
   const available = supply.data ? Number(supply.data.available) : null;
   const saveQuantity = (value: string) =>
-    saves.save((version) =>
-      update.mutateAsync({
-        id: order.id,
-        lineId: line.id,
-        data: { version, quantity: value },
-      }),
-    );
+    saves.save({ lineId: line.id, line: { quantity: value } });
   const label = "text-on-muted lg:hidden";
   return (
     <li className="border-t border-border px-4 py-3 text-sm">
@@ -414,7 +400,13 @@ function Line({
           )}
         </span>
         <span>
-          {line.is_stock && available !== null ? (
+          {supply.isError ? (
+            <span className="text-on-warning">{t("supply.failed")}</span>
+          ) : supply.isLoading ? (
+            <span role="status" aria-label={t("common:a11y.loading")}>
+              …
+            </span>
+          ) : line.is_stock && available !== null ? (
             <Availability
               available={available}
               quantity={quantity}

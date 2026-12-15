@@ -450,7 +450,7 @@ class InvoiceOutcomeIn(BaseModel):
     retry_may_help: bool = False
 
 
-class AskedLine(BaseModel):
+class AskedOrderLine(BaseModel):
     """One line as the customer sent it."""
 
     line_id: UUID
@@ -469,13 +469,13 @@ class Asked(BaseModel):
     customer_reference: str | None
     note: str | None
     total_gross: Money
-    lines: list[AskedLine]
+    lines: list[AskedOrderLine]
 
 
 HistoryKind = Literal['receipt_mailed', 'team_notified']
 
 
-class HistoryEntry(BaseModel):
+class OrderHistoryEntry(BaseModel):
     """What the submitting module did about an order, for its history."""
 
     at: datetime
@@ -624,7 +624,7 @@ class OrderOut(BaseModel):
     ended_by_name: str | None = None
     #: Set on an order the customer submitted.
     asked: Asked | None = None
-    history: list[HistoryEntry] = Field(default_factory=list)
+    history: list[OrderHistoryEntry] = Field(default_factory=list)
     #: Set while such an order waits and an earlier one asks for the same.
     same_as: SameOrder | None = None
     last_shipped_on: date | None

@@ -13906,13 +13906,13 @@ export interface components {
             /** Total Gross */
             total_gross: string;
             /** Lines */
-            lines: components["schemas"]["AskedLine"][];
+            lines: components["schemas"]["AskedOrderLine"][];
         };
         /**
-         * AskedLine
+         * AskedOrderLine
          * @description One line as the customer sent it.
          */
-        AskedLine: {
+        AskedOrderLine: {
             /**
              * Line Id
              * Format: uuid
@@ -18992,26 +18992,6 @@ export interface components {
             name: string;
         };
         /**
-         * HistoryEntry
-         * @description What the submitting module did about an order, for its history.
-         */
-        HistoryEntry: {
-            /**
-             * At
-             * Format: date-time
-             */
-            at: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "receipt_mailed" | "team_notified";
-            /** Email */
-            email?: string | null;
-            /** Names */
-            names?: string[];
-        };
-        /**
          * HomeShelfOffer
          * @description What a put-away says about the shelf the goods were put on.
          *
@@ -22852,6 +22832,26 @@ export interface components {
             price_source?: string | null;
         };
         /**
+         * OrderHistoryEntry
+         * @description What the submitting module did about an order, for its history.
+         */
+        OrderHistoryEntry: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "receipt_mailed" | "team_notified";
+            /** Email */
+            email?: string | null;
+            /** Names */
+            names?: string[];
+        };
+        /**
          * OrderImportResult
          * @description What an import made and what it refused, answered once to the person who ran it.
          */
@@ -22998,7 +22998,7 @@ export interface components {
             ended_by_name?: string | null;
             asked?: components["schemas"]["Asked"] | null;
             /** History */
-            history?: components["schemas"]["HistoryEntry"][];
+            history?: components["schemas"]["OrderHistoryEntry"][];
             same_as?: components["schemas"]["SameOrder"] | null;
             /** Last Shipped On */
             last_shipped_on: string | null;

@@ -4,7 +4,13 @@ import { toast } from "sonner";
 
 import { extractApiError } from "@/module-sdk";
 
-import type { Order } from "../api/sales";
+import type { LineUpdate, Order, OrderUpdate } from "../api/sales";
+import { useUpdateLine, useUpdateOrder } from "./useSales";
+
+/** One field being stored: of the order itself, or of one of its lines. */
+export type OrderChange =
+  | { header: Omit<OrderUpdate, "version"> }
+  | { lineId: string; line: Omit<LineUpdate, "version"> };
 
 /**
  * Saves of one order made field by field, one after the other.
@@ -15,15 +21,29 @@ import type { Order } from "../api/sales";
  */
 export function useOrderedSaves(order: Order) {
   const { t } = useTranslation("common");
+  const { mutateAsync: updateOrder } = useUpdateOrder();
+  const { mutateAsync: updateLine } = useUpdateLine();
+  const id = order.id;
   const version = useRef(order.version);
   version.current = Math.max(version.current, order.version);
   const tail = useRef(Promise.resolve(true));
 
   const save = useCallback(
-    (run: (version: number) => Promise<Order>) => {
+    (change: OrderChange) => {
       tail.current = tail.current.then(async () => {
         try {
-          version.current = (await run(version.current)).version;
+          const saved =
+            "lineId" in change
+              ? await updateLine({
+                  id,
+                  lineId: change.lineId,
+                  data: { version: version.current, ...change.line },
+                })
+              : await updateOrder({
+                  id,
+                  data: { version: version.current, ...change.header },
+                });
+          version.current = saved.version;
           return true;
         } catch (error) {
           toast.error(extractApiError(error, t("errors.actionFailed")));
@@ -31,7 +51,7 @@ export function useOrderedSaves(order: Order) {
         }
       });
     },
-    [t],
+    [id, t, updateLine, updateOrder],
   );
 
   const after = useCallback((then: (version: number) => void) => {

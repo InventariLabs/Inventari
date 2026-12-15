@@ -50764,7 +50764,7 @@
           },
           "lines": {
             "items": {
-              "$ref": "#/components/schemas/AskedLine"
+              "$ref": "#/components/schemas/AskedOrderLine"
             },
             "type": "array",
             "title": "Lines"
@@ -50781,7 +50781,7 @@
         "title": "Asked",
         "description": "What the customer sent, kept beside what the seller confirms."
       },
-      "AskedLine": {
+      "AskedOrderLine": {
         "properties": {
           "line_id": {
             "type": "string",
@@ -50832,7 +50832,7 @@
           "quantity",
           "unit"
         ],
-        "title": "AskedLine",
+        "title": "AskedOrderLine",
         "description": "One line as the customer sent it."
       },
       "AssetFilter": {
@@ -65802,48 +65802,6 @@
         ],
         "title": "HeldPlace"
       },
-      "HistoryEntry": {
-        "properties": {
-          "at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "At"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "receipt_mailed",
-              "team_notified"
-            ],
-            "title": "Kind"
-          },
-          "email": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Email"
-          },
-          "names": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Names"
-          }
-        },
-        "type": "object",
-        "required": [
-          "at",
-          "kind"
-        ],
-        "title": "HistoryEntry",
-        "description": "What the submitting module did about an order, for its history."
-      },
       "HomeShelfOffer": {
         "properties": {
           "kind": {
@@ -76613,6 +76571,48 @@
         "title": "OrderDraftLine",
         "description": "One thing ordered, for the person to check."
       },
+      "OrderHistoryEntry": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "receipt_mailed",
+              "team_notified"
+            ],
+            "title": "Kind"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Names"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "kind"
+        ],
+        "title": "OrderHistoryEntry",
+        "description": "What the submitting module did about an order, for its history."
+      },
       "OrderImportResult": {
         "properties": {
           "created": {
@@ -77192,7 +77192,7 @@
           },
           "history": {
             "items": {
-              "$ref": "#/components/schemas/HistoryEntry"
+              "$ref": "#/components/schemas/OrderHistoryEntry"
             },
             "type": "array",
             "title": "History"

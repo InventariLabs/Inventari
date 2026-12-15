@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
+from typing import Any, TypedDict
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -495,9 +495,18 @@ async def _module_blocks(
     return ''.join(blocks)
 
 
+class _OrderMail(TypedDict):
+    to_email: str
+    subject: str
+    html_content: str
+    attachment_bytes: bytes
+    attachment_filename: str
+    organization_id: UUID
+
+
 async def _order_mail(
     db: AsyncSession, org_id: UUID, order: SalesOrder, to: str
-) -> dict[str, Any]:
+) -> _OrderMail:
     """The confirmation, or the offer, as the arguments of the mail that carries it."""
 
     lang = await _language(db, org_id)
