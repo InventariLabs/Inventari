@@ -24,6 +24,10 @@ says what the release does rather than what changed since them.
   off on the partner's page, and the module lists all of them. It works only
   on a server a customer can reach from the internet; DEPLOYMENT.md says what
   it exposes.
+- An Order link refuses an order whose quantity or total is larger than one
+  order can carry, and a wanted day more than a year after the earliest
+  delivery day, with a clear message instead of a server error; the page
+  offers only the days the server accepts.
 
 ### Fixed
 

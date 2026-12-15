@@ -37,18 +37,21 @@ export function wantedLines(
   });
 }
 
-/** The next `count` days the seller delivers on, from `earliest` onwards. */
+/** The next `count` delivery days from `earliest`, never past `latest`. */
 export function deliveryDates(
   earliest: string,
   deliveryDays: number[],
+  latest: string,
   count = 60,
 ): string[] {
   const days: string[] = [];
   const cursor = new Date(`${earliest}T00:00:00Z`);
   for (let step = 0; step < count * 7 && days.length < count; step += 1) {
+    const day = cursor.toISOString().slice(0, 10);
+    if (day > latest) break;
     // The API numbers Monday 0; `getUTCDay` numbers Sunday 0.
     if (deliveryDays.includes((cursor.getUTCDay() + 6) % 7)) {
-      days.push(cursor.toISOString().slice(0, 10));
+      days.push(day);
     }
     cursor.setUTCDate(cursor.getUTCDate() + 1);
   }

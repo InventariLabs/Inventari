@@ -80650,6 +80650,11 @@
             "format": "date",
             "title": "Earliest Day"
           },
+          "latest_day": {
+            "type": "string",
+            "format": "date",
+            "title": "Latest Day"
+          },
           "cutoff_hour": {
             "anyOf": [
               {
@@ -80702,6 +80707,7 @@
           "products",
           "today",
           "earliest_day",
+          "latest_day",
           "cutoff_hour",
           "delivery_days",
           "orders",

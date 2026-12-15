@@ -65,7 +65,11 @@ export function OrderForm({
     quantityProblem(typed[product.product_id] ?? "", product),
   );
   const full = content.waiting >= content.waiting_limit;
-  const days = deliveryDates(content.earliest_day, content.delivery_days);
+  const days = deliveryDates(
+    content.earliest_day,
+    content.delivery_days,
+    content.latest_day,
+  );
   // The cutoff passed, or the day was chosen on an earlier visit.
   const passed = day < content.earliest_day;
   const dayRefused =

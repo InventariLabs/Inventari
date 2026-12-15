@@ -24,6 +24,7 @@ from app.modules.sales.sales_api import sales_api
 from app.modules.sales.schemas import CustomerOffer, CustomerOrder, OrderLineInput
 
 from . import _mails
+from ._days import latest_day
 from ._links import (
     MODULE,
     journal,
@@ -37,6 +38,8 @@ from ._links import (
 from ._settings import earliest_for, now_for, read_settings
 from .models import OrderLink
 from .schemas import (
+    ORDER_AMOUNT_LIMIT,
+    QUANTITY_LIMIT,
     WAITING_LIMIT,
     OrderLinkPage,
     PageBasket,
@@ -219,6 +222,7 @@ async def _content(db: AsyncSession, found: Visit) -> PageContent:
     units = await _units(db, org_id, orders)
     currency = await own_currency(db, org_id)
     last = await sales_api.last_confirmed_lines_async(db, org_id, partner_id)
+    earliest = earliest_for(settings, now)
     return PageContent(
         customer_name=found.partner.name,
         delivery_address=offer.delivery_address,
@@ -227,7 +231,8 @@ async def _content(db: AsyncSession, found: Visit) -> PageContent:
             db, org_id, offer, exact=settings.availability == 'exact'
         ),
         today=now.date(),
-        earliest_day=earliest_for(settings, now),
+        earliest_day=earliest,
+        latest_day=latest_day(earliest),
         cutoff_hour=settings.cutoff_hour,
         delivery_days=settings.delivery_days,
         orders=[_order(order, units, currency) for order in orders],
@@ -283,9 +288,18 @@ async def offered(
         product = products.get(line.product_id)
         if product is None:
             raise catalogue_status_refusal('order_link_product_not_offered', 409)
+        if line.quantity > QUANTITY_LIMIT:
+            raise catalogue_status_refusal('order_link_quantity_too_large', 409)
         if product.min_quantity is not None and line.quantity < product.min_quantity:
             raise catalogue_status_refusal('order_link_below_minimum', 409)
     return {product_id: p.free_quantity for product_id, p in products.items()}
+
+
+def refuse_amount(total_gross: Decimal) -> None:
+    """Refuse an order whose priced total is past what one link order carries."""
+
+    if total_gross > ORDER_AMOUNT_LIMIT:
+        raise catalogue_status_refusal('order_link_amount_too_large', 409)
 
 
 def order_lines(lines: list[WantedLine]) -> list[OrderLineInput]:
@@ -305,6 +319,7 @@ async def basket(
     priced = await sales_api.price_basket_async(
         db, found.org_id, found.partner.id, order_lines(lines)
     )
+    refuse_amount(priced.total_gross)
     units = await core_api.product_templates.names_and_units_async(
         db, found.org_id, [line.product_id for line in lines]
     )
