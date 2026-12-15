@@ -1,4 +1,5 @@
 import { renderHook, act, waitFor } from "@testing-library/react";
+import { addDays, format } from "date-fns";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
@@ -172,6 +173,12 @@ const fieldVisible = (
 ) => result.current.fieldDefinitions.find((f) => f.key === key)?.visible;
 
 describe("useItemForm — only the quantity rule follows a focused warehouse", () => {
+  // Dates ahead of the clock, as a person would fill them in.
+  const inDays = (days: number) =>
+    format(addDays(new Date(), days), "yyyy-MM-dd");
+  const expiry = inDays(30);
+  const freeze = inDays(15);
+
   it("keeps an own category's dates and weight visible and saves them", async () => {
     // The one-module warehouse keeps the neutral profile: its own categories
     // still carry the food fields a person may fill in.
@@ -195,16 +202,16 @@ describe("useItemForm — only the quantity rule follows a focused warehouse", (
     expect(fieldVisible(result, "weight")).toBe(true);
 
     act(() => {
-      result.current.handleInputChange("expiry_date", "2027-01-15");
-      result.current.handleInputChange("freeze_date", "2027-01-01");
+      result.current.handleInputChange("expiry_date", expiry);
+      result.current.handleInputChange("freeze_date", freeze);
       result.current.handleInputChange("weight", "2");
     });
     act(() => result.current.submit());
 
     expect(result.current.errors).toEqual({});
     const payload = onSubmit.mock.calls[0][0] as Record<string, unknown>;
-    expect(payload.expiry_date).toBe("2027-01-15");
-    expect(payload.freeze_date).toBe("2027-01-01");
+    expect(payload.expiry_date).toBe(expiry);
+    expect(payload.freeze_date).toBe(freeze);
     expect(payload.weight_value).toBe(2);
     expect(payload.quantity).toBe(0);
   });
@@ -224,8 +231,8 @@ describe("useItemForm — only the quantity rule follows a focused warehouse", (
             location_id: "loc-1",
             category_id: "cat-own",
             quantity: "3",
-            expiry_date: "2027-01-15",
-            freeze_date: "2027-01-01",
+            expiry_date: expiry,
+            freeze_date: freeze,
             weight: "2",
           },
         }),
@@ -247,8 +254,8 @@ describe("useItemForm — only the quantity rule follows a focused warehouse", (
     act(() => result.current.form.submit());
 
     const payload = onSubmit.mock.calls[0][0] as Record<string, unknown>;
-    expect(payload.expiry_date).toBe("2027-01-15");
-    expect(payload.freeze_date).toBe("2027-01-01");
+    expect(payload.expiry_date).toBe(expiry);
+    expect(payload.freeze_date).toBe(freeze);
     expect(payload.weight_value).toBe(2);
   });
 
