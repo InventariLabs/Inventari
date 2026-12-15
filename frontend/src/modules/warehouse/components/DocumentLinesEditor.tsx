@@ -245,7 +245,7 @@ export function DocumentLinesEditor({
     emptyHint: t("picker.addItemsHint"),
     item: t("lines.item"),
     quantity: t("lines.quantity"),
-    unit: t("lines.unit"),
+    unitColumn: t("lines.unit"),
     unitPrice: t("lines.unitPrice"),
     lineValue: t("lines.lineValue"),
     taxRate: t("lines.taxRate"),

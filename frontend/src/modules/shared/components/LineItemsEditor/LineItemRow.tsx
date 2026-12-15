@@ -484,7 +484,7 @@ export const LineItemRow = memo(function LineItemRow({
                 `xl:sr-only` is deliberate: from `xl` up the row flattens into
                 the table grid, which prints its own column headers. */}
             <span className="block text-xs font-medium uppercase text-on-secondary ml-1 tracking-wide xl:sr-only">
-              {labels.unit}
+              {labels.unitColumn}
             </span>
             {renderUomSelect(
               line.uom_id ?? null,

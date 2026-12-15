@@ -16,6 +16,7 @@ import {
   type PageHeaderData,
 } from "@/hooks/useModulePageHeader";
 import { onePage } from "@/test/mocks/page";
+import { withLanguage } from "@/test/mocks/i18n";
 
 import OrderDetailPage from "../pages/OrderDetailPage";
 import NewOrderPage from "../pages/NewOrderPage";
@@ -697,6 +698,19 @@ describe("the prices screen", () => {
     renderPage(<PricesPage />, "/sales/prices");
     expect(await screen.findByText("Raspberry syrup")).toBeInTheDocument();
     expect(screen.queryByText("Margin")).not.toBeInTheDocument();
+  });
+
+  it("prints the product unit in the reader's language", async () => {
+    server.use(
+      http.get("/api/v1/sales/prices", () => HttpResponse.json(prices)),
+    );
+    await withLanguage("pl", async () => {
+      renderPage(<PricesPage />, "/sales/prices");
+      const row = (await screen.findByText("Raspberry syrup")).closest("tr");
+      expect(row).not.toBeNull();
+      expect(row).toHaveTextContent("/ szt.");
+      expect(row).not.toHaveTextContent("/ pcs");
+    });
   });
 
   it("says no cost when the cost is unknown, for those who may see it", async () => {

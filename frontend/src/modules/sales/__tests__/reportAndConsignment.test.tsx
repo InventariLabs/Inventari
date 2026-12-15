@@ -12,6 +12,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
 import { withModules } from "@/test/moduleList";
+import { withLanguage } from "@/test/mocks/i18n";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import type { SlotDataMap } from "@/module-sdk";
 import {
@@ -168,6 +169,14 @@ describe("the sales and margin report", () => {
     ).toBeInTheDocument();
   });
 
+  it("prints each product's quantity with the unit in the reader's language", async () => {
+    await withLanguage("pl", async () => {
+      renderWithin(<ReportPage />);
+      expect((await screen.findAllByText("5 szt.")).length).toBeGreaterThan(0);
+      expect(screen.queryByText(/5 pcs/)).not.toBeInTheDocument();
+    });
+  });
+
   it("is refused in words to a reader without the margin permission", async () => {
     signInWith(["sales:read"]);
     renderWithin(<ReportPage />);
@@ -224,6 +233,19 @@ describe("the goods at a partner", () => {
       ],
     });
     expect(press).toBeTruthy();
+  });
+
+  it("shows what is on record in the reader's unit word", async () => {
+    server.use(
+      http.get("/api/v1/sales/partners/:id/held", () =>
+        HttpResponse.json(held(null)),
+      ),
+    );
+    await withLanguage("pl", async () => {
+      renderWithin(<GoodsAtPartner partnerId={PARTNER_ID} />);
+      expect((await screen.findAllByText("10 szt.")).length).toBeGreaterThan(0);
+      expect(screen.queryByText(/10 pcs/)).not.toBeInTheDocument();
+    });
   });
 
   it("offers no settling to who may not write in the warehouse", async () => {

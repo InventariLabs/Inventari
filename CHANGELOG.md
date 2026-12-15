@@ -99,6 +99,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Sales shows unit words in your language on prices, the sales and margin
+  report, a customer's order lines and removed lines, and goods left at a
+  partner, instead of the raw symbol such as "pcs" on a Polish screen.
 - Warehouse documents: a partner without a tax ID no longer blocks the first
   receipt or dispatch in Poland, France or Spain — the document shows the
   missing number as a warning and still confirms. Turning on **Require partner
@@ -951,6 +954,8 @@ says what the release does rather than what changed since them.
   gives the address to start the link with.
 - A customer return is announced as `document.returned`, so a webhook or an
   automation can follow it.
+- For module authors: `@/module-sdk` exports `unitLabel`, so a module screen
+  can write a unit symbol in the reader's language on its own.
 - For module authors: `warehouse_api.create_customer_return_async` writes a
   customer return against the lines of a shipped WZ;
   `warehouse_api.shelf_life_meta` marks a dispatch line that takes only goods

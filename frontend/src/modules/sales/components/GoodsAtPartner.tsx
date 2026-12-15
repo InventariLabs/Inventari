@@ -14,6 +14,7 @@ import {
   buttonVariants,
   formatDateInZone,
   formatQuantityLocale,
+  formatQuantityLocalized,
   useCanWrite,
   useDebounce,
 } from "@/module-sdk";
@@ -35,9 +36,6 @@ const pairs = (typed: Typed) =>
     const number = figure(value);
     return number === null ? [] : [`${product}:${number}`];
   });
-
-const onRecord = (line: HeldLine) =>
-  `${formatQuantityLocale(line.on_record)} ${line.unit ?? ""}`;
 
 /**
  * The goods on the partner's shelf, and settling what they sold: type what is
@@ -122,6 +120,8 @@ function HeldCard({
   const press = useRef<string | null>(null);
   const sold = data.lines.filter((line) => Number(line.sold ?? 0) > 0);
   const place = data.places.find((item) => item.id === data.location_id);
+  const onRecord = (line: HeldLine) =>
+    formatQuantityLocalized(t, line.on_record, line.unit);
 
   const submit = () => {
     if (!data.location_id) return;

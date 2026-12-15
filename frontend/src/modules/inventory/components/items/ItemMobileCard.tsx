@@ -115,6 +115,7 @@ function QuantityBadge({
   item: Item;
   badge: { number: string; unit: string };
 }) {
+  const { number, unit } = badge;
   if (item.image_url) {
     return (
       <div className="shrink-0 relative">
@@ -125,9 +126,9 @@ function QuantityBadge({
           className="w-12 h-12 rounded-xl object-cover border border-border"
         />
         <span className="absolute -top-1.5 -right-1.5 px-1.5 py-0.5 bg-gray-900 text-white text-[10px] font-medium rounded-md shadow-sm ring-1 ring-white">
-          {badge.number}
+          {number}
           {/* The unit has no room on the photo; a screen reader still gets it. */}
-          <span className="sr-only"> {badge.unit}</span>
+          <span className="sr-only"> {unit}</span>
         </span>
       </div>
     );
@@ -138,16 +139,16 @@ function QuantityBadge({
         // Measured on what the badge shows, not on what the column stores:
         // "1.000" is five characters and "1" is one.
         className={`font-medium leading-none mb-0.5 tabular-nums ${
-          badge.number.length > 3 ? "text-[10px]" : "text-sm"
+          number.length > 3 ? "text-[10px]" : "text-sm"
         }`}
       >
-        {badge.number}
+        {number}
       </span>
       <span className="text-[10px] font-medium tracking-tight leading-none max-w-full px-0.5">
         {/* Same rule as the desktop row: the slot always says something.
             A bare number reads as complete and lets the reader supply
             "pcs" themselves. */}
-        {badge.unit || "—"}
+        {unit || "—"}
       </span>
     </div>
   );
