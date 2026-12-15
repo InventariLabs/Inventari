@@ -42298,6 +42298,8 @@ export interface operations {
                 context_tag?: string | null;
                 /** @description Hide locations whose context_tag belongs to a vertical module */
                 exclude_module_contexts?: boolean;
+                /** @description Only locations whose context_tag belongs to a vertical module: what exclude_module_contexts leaves out */
+                module_owned_only?: boolean;
                 /** @description Locations one vertical module may call its own: tagged for it, or holding its records. A module screen wants this rather than context_tag, which alone loses the untagged locations its records actually stand in. */
                 module_scope?: string | null;
                 /** @description With module_scope, also list the untagged (universal) locations: the places every module shares, such as the main warehouse. A module picker needs them where a record must be moved onto a shelf a warehouse document can take from. */

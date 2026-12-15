@@ -13,6 +13,10 @@
     "inlineCount_few": "{{count}} miejsca są ukryte — włącz „Dane modułów na ogólnych listach” w Ustawieniach, aby je zobaczyć.",
     "inlineCount_many": "{{count}} miejsc jest ukrytych — włącz „Dane modułów na ogólnych listach” w Ustawieniach, aby je zobaczyć.",
     "inlineCount_other": "{{count}} miejsc jest ukrytych — włącz „Dane modułów na ogólnych listach” w Ustawieniach, aby je zobaczyć.",
+    "inlineCountNamed_one": "{{count}} miejsce jest ukryte: {{places}} — włącz „Dane modułów na ogólnych listach” w Ustawieniach, aby je zobaczyć.",
+    "inlineCountNamed_few": "{{count}} miejsca są ukryte: {{places}} — włącz „Dane modułów na ogólnych listach” w Ustawieniach, aby je zobaczyć.",
+    "inlineCountNamed_many": "{{count}} miejsc jest ukrytych: {{places}} — włącz „Dane modułów na ogólnych listach” w Ustawieniach, aby je zobaczyć.",
+    "inlineCountNamed_other": "{{count}} miejsc jest ukrytych: {{places}} — włącz „Dane modułów na ogólnych listach” w Ustawieniach, aby je zobaczyć.",
     "fieldHint": "Istniejące miejsca należą do modułu i nie trafiają na listy ogólne. Utwórz nowe tutaj albo włącz „Dane modułów na ogólnych listach” w Ustawieniach, aby wybrać istniejące.",
     "openSettings": "Otwórz ustawienia"
   },

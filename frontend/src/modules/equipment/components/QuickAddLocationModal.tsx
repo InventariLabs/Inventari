@@ -131,6 +131,7 @@ export default function QuickAddLocationModal({
 
           <LocationCombobox
             scope={{ moduleScope: "equipment", includeUniversal: true }}
+            creatable={false}
             value={parentId}
             onChange={setParentId}
             id="quick-location-parent"

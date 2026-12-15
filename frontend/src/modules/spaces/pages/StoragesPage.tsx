@@ -15,7 +15,7 @@ import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { HiddenRecordsNotice } from "@/modules/shared/components/HiddenRecordsNotice";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanWrite } from "@/hooks/useCanWrite";
-import { useMediaQuery } from "@/module-sdk";
+import { storageModuleName, useMediaQuery } from "@/module-sdk";
 import { useShowModuleData } from "@/modules/settings/hooks/useOrganization";
 import {
   useStorage,
@@ -89,11 +89,21 @@ export default function StoragesPage() {
   const [moveFocusConsumed, setMoveFocusConsumed] = useState(false);
   const { move, moveQuestion } = useStorageMove();
 
-  const hiddenStorageCount = useHiddenStorageCount(
+  const hiddenStorages = useHiddenStorageCount(
     excludeModuleContexts,
     isTreeLoading,
     false,
   );
+  const hiddenStorageCount = hiddenStorages.count;
+  const hiddenNamed =
+    hiddenStorages.places.length === hiddenStorageCount
+      ? hiddenStorages.places
+          .map((place) => {
+            const module = storageModuleName(t, place.contextTag);
+            return module ? `${place.name} (${module})` : place.name;
+          })
+          .join(", ")
+      : "";
 
   // The location the person chose last. The detail pane switches a render
   // after the press that chose it, so a press on "Add location inside" right
@@ -156,9 +166,16 @@ export default function StoragesPage() {
   const hiddenNotice =
     hiddenStorageCount > 0 && roots.length > 0 && (wide || !selectedId) ? (
       <HiddenRecordsNotice
-        message={t("locations:hidden.inlineCount", {
-          count: hiddenStorageCount,
-        })}
+        message={
+          hiddenNamed
+            ? t("locations:hidden.inlineCountNamed", {
+                count: hiddenStorageCount,
+                places: hiddenNamed,
+              })
+            : t("locations:hidden.inlineCount", {
+                count: hiddenStorageCount,
+              })
+        }
         actionLabel={t("locations:hidden.openSettings")}
       />
     ) : null;

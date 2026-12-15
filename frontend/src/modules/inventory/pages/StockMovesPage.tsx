@@ -282,6 +282,7 @@ export default function StockMovesPage() {
             <LocationCombobox
               label={t("inventory:moves.filters.location")}
               title={t("inventory:moves.filters.location")}
+              creatable={false}
               wrapperClassName="w-full sm:w-64"
               // Archived places too: a card links here with its own place.
               scope={{ includeArchived: true }}

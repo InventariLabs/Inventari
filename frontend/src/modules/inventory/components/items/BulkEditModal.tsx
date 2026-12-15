@@ -282,6 +282,7 @@ export default function BulkEditModal({
               aria-label={t("bulkEdit.location")}
               title={t("bulkEdit.location")}
               scope={{ purpose: "stock" }}
+              creatable
               value={formData.location_id || ""}
               onChange={(id) => setFormData({ ...formData, location_id: id })}
               placeholder={t("bulkEdit.selectLocation")}

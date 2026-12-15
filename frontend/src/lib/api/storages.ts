@@ -32,6 +32,9 @@ export type StorageNumberResponse =
 export interface StoragePageParams {
   context_tag?: string;
   exclude_module_contexts?: boolean;
+  /** Only places whose context_tag belongs to a vertical module: what
+   *  `exclude_module_contexts` leaves out. */
+  module_owned_only?: boolean;
   /** Leaves out the places goods are not kept in: a receiving area, a
    *  quarantine location, and everything inside them. */
   exclude_held_back?: boolean;

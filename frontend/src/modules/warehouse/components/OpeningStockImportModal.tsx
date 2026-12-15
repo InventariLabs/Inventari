@@ -103,6 +103,7 @@ export default function OpeningStockImportModal({ onClose }: Props) {
           <div className="max-w-md">
             <LocationField
               label={t("openingStock.targetLocation")}
+              creatable
               required
               title={t("openingStock.targetLocation")}
               value={targetLocationId}

@@ -332,6 +332,28 @@ function serveOverview(options?: {
 }
 
 describe("DocumentsLocationsPage — the shelves of one warehouse", () => {
+  it("offers no way to create a place from the shelf-codes warehouse picker", async () => {
+    serveOverview();
+    render(<DocumentsLocationsPage />);
+    await screen.findByText("Shelf A");
+
+    const picker = screen.getByRole("combobox", { name: /Location/ });
+    await userEvent.click(picker);
+    const panel = document.getElementById(
+      picker.getAttribute("aria-controls")!,
+    )!;
+    await within(panel).findByText("Main Warehouse");
+    expect(
+      within(panel).queryByRole("button", { name: /add new location/i }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.type(within(panel).getByRole("textbox"), "New shelf");
+    expect(await within(panel).findByText("No results")).toBeInTheDocument();
+    expect(
+      within(panel).queryByRole("button", { name: /add new location/i }),
+    ).not.toBeInTheDocument();
+  });
+
   it("does not call a scanned archived shelf missing", async () => {
     serveOverview();
     let scanned = false;

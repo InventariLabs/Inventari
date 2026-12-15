@@ -115,6 +115,7 @@ function MoveForm({
           <LocationField
             id="move-target"
             except={[workspace.sourceLocationId]}
+            creatable
             label={t("fields.targetLocation")}
             required
             error={

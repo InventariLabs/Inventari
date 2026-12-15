@@ -98,6 +98,13 @@ says what the release does rather than what changed since them.
 - Warehouse: a receipt or issue you left as a draft is on Start for you, with
   Continue and Discard; it leaves the list once confirmed or discarded, and
   other members do not see it.
+- Move goods and the other destination place pickers now offer *Add new
+  location* with a name and an optional parent, and select the new place
+  without leaving the screen or losing the lines already entered; sources,
+  filters, counts and settings still choose only among places that already
+  exist. The Warehouse menu on a phone links to Places once, and the
+  locations list names the hidden places it leaves out (such as the Equipment
+  module's Equipment Store) instead of only counting them.
 - Rentals: a booking's units keep one order on every read, so the units shown
   at hand-out and on return stay in the same order and do not swap places
   between two reads.

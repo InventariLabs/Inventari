@@ -7,6 +7,7 @@ import {
   locationOption,
   useAtPartnerName,
   useLocationPicker,
+  useNewLocationSheet,
   type LocationOption,
 } from "@/module-sdk";
 import type { LineChoiceMark } from "@/modules/warehouse/locationChoices";
@@ -104,9 +105,12 @@ export function ShelfSelect({
   /** Places this pick leaves out of the offer. */
   except?: ReadonlyArray<string>;
 }) {
-  const { t } = useTranslation("warehouse");
+  const { t } = useTranslation(["warehouse", "locations"]);
   const [typed, setTyped] = useState("");
   const picker = useLocationPicker({ purpose: "stock" }, value);
+  const { startCreate, sheet: createSheet } = useNewLocationSheet((storage) =>
+    onChange(storage.id),
+  );
   const atPartner = useAtPartnerName();
   const planned = useLocationsById(
     plannedId && plannedId !== value ? [plannedId] : [],
@@ -165,10 +169,14 @@ export function ShelfSelect({
         clearable={placeholder === undefined}
         clearLabel={followPlan}
         wrapperClassName={wrapperClassName}
+        onCreateNew={startCreate}
+        createLabel={startCreate ? t("locations:addNew.title") : undefined}
+        alwaysOfferCreate={Boolean(startCreate)}
       />
       {picker.error && (
         <InlineQueryError error={picker.error} onRetry={picker.retry} />
       )}
+      {createSheet}
     </>
   );
 }

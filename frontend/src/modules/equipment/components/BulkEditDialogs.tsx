@@ -128,6 +128,7 @@ export function BulkEditDialogs({
             <LocationCombobox
               label={t("bulk_edit.target_location", "Target Location")}
               scope={{ moduleScope: "equipment", includeUniversal: true }}
+              creatable
               value={locationId}
               onChange={setLocationId}
               placeholder={t(

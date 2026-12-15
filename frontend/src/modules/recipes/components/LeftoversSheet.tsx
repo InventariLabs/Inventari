@@ -251,6 +251,7 @@ export function LeftoversSheet({
         )}
         <LocationCombobox
           scope={{ purpose: "stock" }}
+          creatable
           value={locationId}
           onChange={setLocationId}
           label={t("leftovers.location")}

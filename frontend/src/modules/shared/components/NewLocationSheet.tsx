@@ -152,6 +152,7 @@ export function NewLocationSheet({
             emptyMessage={t("common:noResults")}
             clearable
             layer="confirm"
+            creatable={false}
           />
         )}
       </SheetBody>
