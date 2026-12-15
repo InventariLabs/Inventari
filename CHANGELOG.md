@@ -45,6 +45,10 @@ says what the release does rather than what changed since them.
   price to be typed instead of refusing the save; a long order number stays
   inside its row on a phone; and the new-order sheet cannot change while its
   save is in flight, so it keeps showing the customer it is saving.
+- Sales and margin no longer calls a product whose goods all came back "no
+  cost": the month shows a dash where there is no costed sale left to take a
+  percentage of, and a customer who bought only a service says "service",
+  while goods whose cost is genuinely unknown keep the "no cost" badge.
 - Sales promises what is short. A line can take part now and the rest from a
   dated production run or an open purchase order, or plan a run for it on the
   spot; when the run or the delivery comes in, the WZ for the promised

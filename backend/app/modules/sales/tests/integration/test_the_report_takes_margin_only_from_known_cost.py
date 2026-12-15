@@ -22,6 +22,7 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.modules.warehouse.models import DocumentLine
+from app.modules.warehouse.tests.integration._documents import complete_document
 from tests.integration._shelf import put_on_shelf, run_in_async_session, shelf_keeper
 
 from ._scene import API, order_of, read, ship
@@ -322,3 +323,98 @@ class TestTheCostOfADispatchedLine:
         assert (costs[syrup].value, costs[syrup].cost_basis) == (None, 'unknown')
         # Bought in other money: the dispatch says nothing rather than add it up.
         assert (costs[tea].value, costs[tea].cost_basis) == (None, 'unknown')
+
+
+class TestAReturnAndAServiceAreNotUnknownCost:
+    """Everything costed came back, or the revenue is a service: the cost is not unknown."""
+
+    def test_a_product_returned_in_full_keeps_its_known_cost(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        manager: dict[str, str],
+        customer: Partner,
+        goods: dict[str, ProductTemplate],
+    ) -> None:
+        order = _shipped(
+            client,
+            headers,
+            customer,
+            [_line(goods['jam'], '1', '11.50'), _DELIVERY],
+        )
+        order = read(client, headers, order['id'])
+        answer = client.post(
+            f'{API}/orders/{order["id"]}/returns',
+            headers=headers,
+            json={
+                'version': order['version'],
+                'reason_code': 'WRONG_ITEM',
+                'lines': [{'line_id': order['lines'][0]['id'], 'quantity': '1'}],
+            },
+        )
+        assert answer.status_code == 201, answer.text
+        [back] = [
+            d for d in answer.json()['documents'] if d['state'] == 'return_expected'
+        ]
+        complete_document(client, headers, back['document_id'])
+
+        report = _report(client, manager, _period(order))
+
+        assert report['totals'] == {
+            'sales': '15.00',
+            'services': '15.00',
+            'without_cost': '0.00',
+            'cost': '0.00',
+            'margin': '0.00',
+            'margin_percent': None,
+            'owed_now': '15.00',
+            'owing_customers': 1,
+        }
+        products = {row['name']: row for row in report['products']}
+        assert (
+            products['Costed jam']['quantity'],
+            products['Costed jam']['sales'],
+        ) == ('0.000', '0.00')
+        assert products['Costed jam']['sales_without_cost'] == '0.00'
+        assert (products['Costed jam']['cost'], products['Costed jam']['margin']) == (
+            '0.00',
+            '0.00',
+        )
+        assert products['Costed jam']['margin_percent'] is None
+        [row] = report['customers']
+        assert (row['sales'], row['services'], row['sales_without_cost']) == (
+            '15.00',
+            '15.00',
+            '0.00',
+        )
+        assert (row['margin'], row['margin_percent']) == ('0.00', None)
+
+    def test_a_customer_who_bought_only_a_service_has_no_goods_margin(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        manager: dict[str, str],
+        customer: Partner,
+        priced: dict[str, Any],
+    ) -> None:
+        order = order_of(client, headers, customer, [_DELIVERY])
+        closed = client.post(
+            f'{API}/orders/{order["id"]}/close',
+            headers=headers,
+            json={'version': order['version']},
+        )
+        assert closed.status_code == 200, closed.text
+        period = {'date_from': str(date.today()), 'date_to': str(date.today())}
+
+        report = _report(client, manager, period)
+
+        [row] = report['customers']
+        assert (row['sales'], row['services'], row['sales_without_cost']) == (
+            '15.00',
+            '15.00',
+            '0.00',
+        )
+        assert (row['margin'], row['margin_percent']) == (None, None)
+        [product] = report['products']
+        assert product['is_service'] is True
+        assert (product['sales'], product['sales_without_cost']) == ('15.00', '0.00')
