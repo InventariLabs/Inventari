@@ -101385,13 +101385,6 @@
             "type": "array",
             "title": "Owed"
           },
-          "awaiting_confirmation": {
-            "items": {
-              "$ref": "#/components/schemas/OrderRow"
-            },
-            "type": "array",
-            "title": "Awaiting Confirmation"
-          },
           "standing_problems": {
             "items": {
               "$ref": "#/components/schemas/StandingProblem"
@@ -101404,8 +101397,7 @@
         "required": [
           "counts",
           "todo",
-          "owed",
-          "awaiting_confirmation"
+          "owed"
         ],
         "title": "StartOut"
       },

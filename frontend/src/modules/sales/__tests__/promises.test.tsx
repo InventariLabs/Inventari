@@ -387,7 +387,6 @@ describe("an order waiting for a source", () => {
             },
           ],
           owed: [],
-          awaiting_confirmation: [],
         }),
       ),
     );

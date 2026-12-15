@@ -70,8 +70,6 @@
     "nothingYet": "Aún no hay pedidos",
     "nothingYetHint": "Escriba el primer pedido u oferta, o traiga pedidos desde una hoja.",
     "nothingYetHintReadOnly": "Los pedidos y ofertas que escriba su equipo aparecerán aquí.",
-    "awaiting": "De clientes, por confirmar",
-    "awaitingHint": "Esperan su respuesta; aún no se reserva nada.",
     "todo": "Por hacer",
     "todoHint": "Lo que espera a una persona, lo más urgente primero.",
     "filter": "Mostrar",

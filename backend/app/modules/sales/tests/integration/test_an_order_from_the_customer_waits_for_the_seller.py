@@ -61,7 +61,9 @@ class TestAnOrderFromTheCustomerWaitsForTheSeller:
         assert order['documents'] == []
         assert order['lines'][0]['list_price'] == '11.500000'
         start = client.get(f'{API}/start', headers=headers).json()
-        assert [o['id'] for o in start['awaiting_confirmation']] == [str(order_id)]
+        assert 'awaiting_confirmation' not in start
+        waiting = [row for row in start['todo'] if row['kind'] == 'confirm']
+        assert [row['order_id'] for row in waiting] == [str(order_id)]
 
     def test_the_seller_confirms_it_and_the_goods_are_held_then(
         self,

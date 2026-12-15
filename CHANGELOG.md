@@ -23,9 +23,6 @@ says what the release does rather than what changed since them.
 - Sales screens show dates the way your language writes them: due and payment
   dates, delivery and offer dates, invoice shipment dates, standing-order dates
   and promised delivery dates no longer appear as the stored ISO date.
-- Sales Start: on a phone, a customer's waiting order keeps its customer,
-  number and date in a readable column instead of squeezing them beside the
-  amount and state badge.
 - Sales: on a phone the Prices screen shows each product as a card, so VAT,
   cost and margin are readable without scrolling the table sideways.
 - Sales: the Prices screen tells an account that can use the module but not

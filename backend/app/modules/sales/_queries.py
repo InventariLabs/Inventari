@@ -397,7 +397,6 @@ async def start(db: AsyncSession, org_id: UUID) -> StartOut:
         ),
         todo=todo,
         owed=owed_rows,
-        awaiting_confirmation=await rows_for(db, org_id, incoming[:50]),
     )
 
 

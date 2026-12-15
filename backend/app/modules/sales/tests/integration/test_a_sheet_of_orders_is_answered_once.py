@@ -102,7 +102,6 @@ class TestASheetOfOrdersIsAnsweredOnce:
         assert start['counts']['to_confirm'] == 2
         waiting = [row for row in start['todo'] if row['kind'] == 'confirm']
         assert {row['order_id'] for row in waiting} == ids
-        assert {row['id'] for row in start['awaiting_confirmation']} == ids
         by_reference = {order['customer_reference']: order['id'] for order in orders}
         first = next(row for row in waiting if row['order_id'] == by_reference['PO-1'])
         assert first['wanted_date'] == '2026-11-15'

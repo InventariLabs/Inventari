@@ -119,7 +119,6 @@ beforeEach(() => {
         },
         todo: [],
         owed: [],
-        awaiting_confirmation: [],
       }),
     ),
     http.get("/api/v1/partners", () => HttpResponse.json(onePage([PARTNER]))),

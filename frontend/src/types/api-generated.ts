@@ -31761,8 +31761,6 @@ export interface components {
             todo: components["schemas"]["StartTodo"][];
             /** Owed */
             owed: components["schemas"]["StartOwed"][];
-            /** Awaiting Confirmation */
-            awaiting_confirmation: components["schemas"]["OrderRow"][];
             /** Standing Problems */
             standing_problems?: components["schemas"]["StandingProblem"][];
         };
