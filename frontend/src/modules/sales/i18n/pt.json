@@ -646,7 +646,7 @@
     "differs": "diferente do que o cliente pediu",
     "priceList": "Lista de preços",
     "payment": "Pagamento",
-    "afterShipment": "Transferência, {{days}} após o envio",
+    "afterShipment": "{{days}} após o envio",
     "note": "Nota do cliente",
     "rate": "Câmbio ({{currency}})",
     "addDelivery": "Adicionar entrega",
