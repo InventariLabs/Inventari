@@ -69,6 +69,7 @@
     "owedCustomers": "Orders: {{orders}}",
     "nothingYet": "No orders yet",
     "nothingYetHint": "Write the first order or offer, or bring orders in from a sheet.",
+    "nothingYetHintReadOnly": "Orders and offers written by your team will appear here.",
     "awaiting": "From customers, to confirm",
     "awaitingHint": "These wait for you; nothing is reserved for them yet.",
     "todo": "To do",
@@ -93,11 +94,14 @@
     "lessThanAsked": "Less {{product}} free than asked",
     "checkAndConfirm": "Check and confirm",
     "confirmFrom_one": "Confirm the order from {{who}} — {{count}} line",
-    "confirmFrom_other": "Confirm the order from {{who}} — {{count}} lines"
+    "confirmFrom_other": "Confirm the order from {{who}} — {{count}} lines",
+    "confirmFromReadOnly_one": "Order from {{who}} — {{count}} line",
+    "confirmFromReadOnly_other": "Order from {{who}} — {{count}} lines"
   },
   "todo": {
     "late": "{{who}}: delivery date has passed",
     "arrived": "{{who}}: the goods arrived, reserve what is there",
+    "arrivedReadOnly": "{{who}}: the goods arrived",
     "waiting": "{{who}}: waits for goods",
     "ready": "{{who}}: ready to ship",
     "sent_back": "{{who}}: the WZ came back from approval",

@@ -69,6 +69,7 @@
     "owedCustomers": "Zamówień: {{orders}}",
     "nothingYet": "Nie ma jeszcze zamówień",
     "nothingYetHint": "Wpisz pierwsze zamówienie lub ofertę albo wczytaj zamówienia z arkusza.",
+    "nothingYetHintReadOnly": "Zamówienia i oferty zapisane przez twój zespół pojawią się tutaj.",
     "awaiting": "Od klientów, do potwierdzenia",
     "awaitingHint": "Czekają na ciebie; nic jeszcze nie jest dla nich zarezerwowane.",
     "todo": "Do zrobienia",
@@ -95,11 +96,16 @@
     "confirmFrom_one": "Potwierdź zamówienie od {{who}} — {{count}} pozycja",
     "confirmFrom_few": "Potwierdź zamówienie od {{who}} — {{count}} pozycje",
     "confirmFrom_many": "Potwierdź zamówienie od {{who}} — {{count}} pozycji",
-    "confirmFrom_other": "Potwierdź zamówienie od {{who}} — {{count}} pozycji"
+    "confirmFrom_other": "Potwierdź zamówienie od {{who}} — {{count}} pozycji",
+    "confirmFromReadOnly_one": "Zamówienie od {{who}} — {{count}} pozycja",
+    "confirmFromReadOnly_few": "Zamówienie od {{who}} — {{count}} pozycje",
+    "confirmFromReadOnly_many": "Zamówienie od {{who}} — {{count}} pozycji",
+    "confirmFromReadOnly_other": "Zamówienie od {{who}} — {{count}} pozycji"
   },
   "todo": {
     "late": "{{who}}: minął obiecany termin",
     "arrived": "{{who}}: towar przyszedł, zarezerwuj to, co jest",
+    "arrivedReadOnly": "{{who}}: towar przyszedł",
     "waiting": "{{who}}: czeka na towar",
     "ready": "{{who}}: gotowe do wysłania",
     "sent_back": "{{who}}: WZ wróciło z zatwierdzania",

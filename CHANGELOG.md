@@ -110,6 +110,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Sales: the Start screen no longer invites a read-only account to record a
+  payment, check and confirm an order, reserve arrived goods or write its first
+  order. The rows stay readable and the actions remain for those who may use
+  them.
 - Warehouse documents: a partner without a tax ID no longer blocks the first
   receipt or dispatch in Poland, France or Spain — the document shows the
   missing number as a warning and still confirms. Turning on **Require partner

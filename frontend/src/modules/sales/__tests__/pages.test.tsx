@@ -198,6 +198,34 @@ afterEach(() => {
   signOut();
 });
 
+const startWithActions = {
+  ...start,
+  counts: { ...start.counts, to_confirm: 1 },
+  todo: [
+    {
+      order_id: ORDER_ID,
+      number: "ZK/2026/045",
+      partner_name: "Cafe Rose",
+      kind: "confirm",
+      line_count: 3,
+      received_at: "2026-12-04T10:14:00Z",
+      wanted_date: "2026-12-07",
+      short_lines: ["Strawberry jam"],
+    },
+    ...start.todo,
+  ],
+  owed: [
+    {
+      order_id: ORDER_ID,
+      number: "ZK/2026/0001",
+      partner_name: "Cafe Rose",
+      currency: "EUR",
+      owed_now: "61.50",
+      due_on: "2026-12-20",
+    },
+  ],
+};
+
 describe("the start screen", () => {
   it("counts what waits and lists what a person has to do", async () => {
     renderPage(<StartPage />);
@@ -241,6 +269,80 @@ describe("the start screen", () => {
     // The number has no break of its own; it may wrap only when the row is
     // narrower than it, so it cannot run into the amount beside it.
     expect(number).toHaveClass("break-words");
+  });
+
+  it("offers a writer the payment and confirmation actions on the Start rows", async () => {
+    server.use(
+      http.get("/api/v1/sales/start", () =>
+        HttpResponse.json(startWithActions),
+      ),
+    );
+    renderPage(<StartPage />);
+    expect(await screen.findByText("Record payment")).toBeInTheDocument();
+    expect(screen.getByText("Check and confirm")).toBeInTheDocument();
+    expect(
+      screen.getByText("Confirm the order from Cafe Rose — 3 lines"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Cafe Rose: the goods arrived, reserve what is there"),
+    ).toBeInTheDocument();
+  });
+
+  it("invites a reader to no action on the owed and customer-order rows", async () => {
+    signInWith(["sales:read"]);
+    server.use(
+      http.get("/api/v1/sales/start", () =>
+        HttpResponse.json(startWithActions),
+      ),
+    );
+    renderPage(<StartPage />);
+    expect(
+      await screen.findByText("You can view this, not change it"),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText("Order from Cafe Rose — 3 lines"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Cafe Rose: the goods arrived"),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/ZK\/2026\/045/)).toBeInTheDocument();
+    expect(screen.queryByText("Record payment")).not.toBeInTheDocument();
+    expect(screen.queryByText("Check and confirm")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Confirm the order from/),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/reserve what is there/)).not.toBeInTheDocument();
+  });
+
+  it("shows a reader with no orders a plain empty screen", async () => {
+    signInWith(["sales:read"]);
+    server.use(
+      http.get("/api/v1/sales/start", () =>
+        HttpResponse.json({
+          counts: {
+            late: 0,
+            ready_to_ship: 0,
+            waiting_for_goods: 0,
+            goods_arrived: 0,
+            owed_now: "0.00",
+            owed_orders: 0,
+            to_confirm: 0,
+          },
+          todo: [],
+          owed: [],
+          awaiting_confirmation: [],
+        }),
+      ),
+    );
+    renderPage(<StartPage />);
+    expect(
+      await screen.findByText(
+        "Orders and offers written by your team will appear here.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Write the first order or offer/),
+    ).not.toBeInTheDocument();
   });
 });
 
