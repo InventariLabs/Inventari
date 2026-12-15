@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -188,11 +188,20 @@ function RowForm({ listId }: { listId: string }) {
     t("prices.guardName"),
   );
   const hits = useProductSearch(query);
+  const known = useRef(
+    new Map<string, { id: string; name: string; sku: string | null }>(),
+  );
+  for (const hit of hits.data?.items ?? [])
+    known.current.set(hit.id, { id: hit.id, name: hit.name, sku: hit.sku });
   const options = (hits.data?.items ?? []).map((hit) => ({
     id: hit.id,
     name: hit.name,
     path: hit.sku ?? "",
   }));
+  const picked = productId ? known.current.get(productId) : undefined;
+  const chosen = picked
+    ? [{ id: picked.id, name: picked.name, path: picked.sku ?? "" }]
+    : [];
   return (
     <form
       className="field-row flex flex-wrap gap-2"
@@ -220,7 +229,7 @@ function RowForm({ listId }: { listId: string }) {
       <SearchableCombobox
         id={`sales-list-${listId}-product`}
         label={t("lines.product")}
-        options={options}
+        options={options.length > 0 || query ? options : chosen}
         value={productId}
         onChange={setProductId}
         onSearchChange={setQuery}
