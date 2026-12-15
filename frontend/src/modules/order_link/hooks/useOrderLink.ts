@@ -5,7 +5,7 @@ import { useAppMutation, useModuleQuery } from "@/module-sdk";
 import {
   orderLinkApi,
   type LinkListParams,
-  type SettingsIn,
+  type OrderLinkSettings,
 } from "../api/orderLink";
 import { queryKeys } from "../queryKeys";
 
@@ -67,7 +67,7 @@ export function useOrderLinkSettings() {
 
 export function useSaveOrderLinkSettings() {
   return useAppMutation(
-    (settings: SettingsIn) => orderLinkApi.saveSettings(settings),
+    (settings: OrderLinkSettings) => orderLinkApi.saveSettings(settings),
     invalidateOrderLink,
   );
 }

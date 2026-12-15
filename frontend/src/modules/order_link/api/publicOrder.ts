@@ -2,7 +2,7 @@ import { publicApi, type components } from "@/module-public-sdk";
 
 import type { WantedLine } from "../lib/wanted";
 
-export type PublicPage = components["schemas"]["PublicPage"];
+export type OrderLinkPage = components["schemas"]["OrderLinkPage"];
 export type PageSeller = components["schemas"]["PageSeller"];
 export type PageContent = components["schemas"]["PageContent"];
 export type PageProduct = components["schemas"]["PageProduct"];
@@ -25,8 +25,8 @@ const ROOT = "/public/order-link";
 const bearer = (token: string) => ({ headers: { "X-Order-Link": token } });
 
 export const publicOrderApi = {
-  page: async (token: string): Promise<PublicPage> =>
-    (await publicApi.get<PublicPage>(`${ROOT}/page`, bearer(token))).data,
+  page: async (token: string): Promise<OrderLinkPage> =>
+    (await publicApi.get<OrderLinkPage>(`${ROOT}/page`, bearer(token))).data,
 
   basket: async (token: string, lines: WantedLine[]): Promise<PageBasket> =>
     (

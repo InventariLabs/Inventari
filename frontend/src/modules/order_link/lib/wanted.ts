@@ -2,13 +2,10 @@ import type { components } from "@/module-public-sdk";
 
 type Product = components["schemas"]["PageProduct"];
 
-export interface WantedLine {
-  product_id: string;
-  quantity: string;
-}
+export type WantedLine = components["schemas"]["WantedLine"];
 
 /** A typed quantity as the API takes it; `null` when it is not one. */
-export function parseQuantity(text: string): string | null {
+function parseQuantity(text: string): string | null {
   const cleaned = text.trim().replace(",", ".");
   if (cleaned === "") return "";
   return /^\d{1,9}(\.\d{1,3})?$/.test(cleaned) ? cleaned : null;

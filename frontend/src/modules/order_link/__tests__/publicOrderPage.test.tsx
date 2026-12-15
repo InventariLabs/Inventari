@@ -11,7 +11,7 @@ import type { components } from "@/types/api-generated";
 
 import PublicOrderPage from "../pages/PublicOrderPage";
 
-type Page = components["schemas"]["PublicPage"];
+type Page = components["schemas"]["OrderLinkPage"];
 type Content = components["schemas"]["PageContent"];
 type Order = components["schemas"]["PageOrder"];
 

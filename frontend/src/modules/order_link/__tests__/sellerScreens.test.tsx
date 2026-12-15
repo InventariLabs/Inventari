@@ -18,6 +18,11 @@ vi.mock("@/contexts/ModulesContext", async (original) => ({
   useModules: () => ({ isModuleEnabled: () => true, isLoading: false }),
 }));
 
+const rights = vi.hoisted(() => ({ manage: true }));
+vi.mock("@/hooks/useHasPermission", () => ({
+  useHasPermission: () => rights.manage,
+}));
+
 type PartnerLink = components["schemas"]["PartnerLink"];
 type Settings = components["schemas"]["OrderLinkSettingsOut"];
 
@@ -177,5 +182,25 @@ describe("the order link settings", () => {
       cutoff_hour: 12,
       delivery_days: [0, 1, 2, 3, 4],
     });
+  });
+
+  it("is read only for an account without the manage right", async () => {
+    rights.manage = false;
+    try {
+      server.use(
+        http.get("*/order-link/settings", () => HttpResponse.json(settings)),
+      );
+      renderRouted(
+        <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+          <SettingsPage />
+        </PageHeaderContext.Provider>,
+      );
+
+      expect(
+        await screen.findByRole("radio", { name: /Exact free/ }),
+      ).toBeDisabled();
+    } finally {
+      rights.manage = true;
+    }
   });
 });

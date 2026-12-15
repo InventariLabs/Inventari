@@ -22,9 +22,9 @@ from app.core.module_sdk import (
 from . import _sending, _visit
 from .schemas import (
     BasketRequest,
+    OrderLinkPage,
     PageBasket,
     PageMessage,
-    PublicPage,
     SendOrder,
     SentOrder,
 )
@@ -35,13 +35,13 @@ router_public = APIRouter(tags=['Order link (Public)'])
 LINK_HEADER = 'X-Order-Link'
 
 
-@router_public.get('/page', response_model=PublicPage)
+@router_public.get('/page', response_model=OrderLinkPage)
 @limiter.limit('30/minute')
 async def read_page(
     request: Request,
     token: str | None = Header(None, alias=LINK_HEADER),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> PublicPage:
+) -> OrderLinkPage:
     return await _visit.page(db, token)
 
 

@@ -49444,7 +49444,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PublicPage"
+                  "$ref": "#/components/schemas/OrderLinkPage"
                 }
               }
             }
@@ -78168,6 +78168,40 @@
         "title": "OrderLineInput",
         "description": "A line as typed: a product (stock) or a name only (a fee or a service)."
       },
+      "OrderLinkPage": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "live",
+              "replaced",
+              "off"
+            ],
+            "title": "Status"
+          },
+          "seller": {
+            "$ref": "#/components/schemas/PageSeller"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageContent"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "seller",
+          "content"
+        ],
+        "title": "OrderLinkPage",
+        "description": "A live link carries ``content``; a dead one the seller's name alone."
+      },
       "OrderLinkSettings": {
         "properties": {
           "lead_days": {
@@ -92460,40 +92494,6 @@
           "url"
         ],
         "title": "PublicLinkSchema"
-      },
-      "PublicPage": {
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "live",
-              "replaced",
-              "off"
-            ],
-            "title": "Status"
-          },
-          "seller": {
-            "$ref": "#/components/schemas/PageSeller"
-          },
-          "content": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PageContent"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "type": "object",
-        "required": [
-          "status",
-          "seller",
-          "content"
-        ],
-        "title": "PublicPage",
-        "description": "A live link carries ``content``; a dead one the seller's name alone."
       },
       "PublicWidgetSchema": {
         "properties": {

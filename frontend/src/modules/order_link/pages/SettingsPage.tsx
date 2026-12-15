@@ -10,12 +10,14 @@ import {
   NativeSelect,
   PageSaveProvider,
   QueryResult,
+  ReadOnlyNotice,
   SettingsSaveBar,
+  useHasPermission,
   useModulePageHeader,
   usePageSavePart,
 } from "@/module-sdk";
 
-import type { SettingsIn, SettingsOut } from "../api/orderLink";
+import type { OrderLinkSettings, OrderLinkSettingsOut } from "../api/orderLink";
 import { OrderLinkTabs } from "../components/OrderLinkTabs";
 import {
   useOrderLinkSettings,
@@ -27,7 +29,7 @@ const WEEK = [0, 1, 2, 3, 4, 5, 6];
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 
 /** The fields the page edits, out of what the server answers with. */
-function editable(settings: SettingsOut): SettingsIn {
+function editable(settings: OrderLinkSettingsOut): OrderLinkSettings {
   return {
     lead_days: settings.lead_days,
     cutoff_hour: settings.cutoff_hour,
@@ -44,6 +46,7 @@ export default function SettingsPage() {
   const { t } = useTranslation("order_link");
   const { setHeader } = useModulePageHeader();
   const settings = useOrderLinkSettings();
+  const canManage = useHasPermission("order_link:manage");
 
   useEffect(() => {
     setHeader({
@@ -56,14 +59,19 @@ export default function SettingsPage() {
     <PageSaveProvider>
       <div className="space-y-6">
         <OrderLinkTabs />
-        <QueryResult query={settings}>
-          {(saved) => <Form saved={saved} />}
-        </QueryResult>
-        <SettingsSaveBar
-          guardLabel={t("settings.title")}
-          failureMessage={t("settings.saveFailed")}
-          successMessage={t("settings.saved")}
-        />
+        <ReadOnlyNotice module="order_link" right="manage" />
+        <fieldset disabled={!canManage} className="contents">
+          <QueryResult query={settings}>
+            {(saved) => <Form saved={saved} />}
+          </QueryResult>
+        </fieldset>
+        {canManage ? (
+          <SettingsSaveBar
+            guardLabel={t("settings.title")}
+            failureMessage={t("settings.saveFailed")}
+            successMessage={t("settings.saved")}
+          />
+        ) : null}
       </div>
     </PageSaveProvider>
   );
@@ -89,15 +97,15 @@ function Section({
   );
 }
 
-function Form({ saved }: { saved: SettingsOut }) {
+function Form({ saved }: { saved: OrderLinkSettingsOut }) {
   const { t, i18n } = useTranslation("order_link");
   const save = useSaveOrderLinkSettings();
   const stored = JSON.stringify(editable(saved));
-  const [form, setForm] = useState<SettingsIn>(() => editable(saved));
+  const [form, setForm] = useState<OrderLinkSettings>(() => editable(saved));
   const [leadDays, setLeadDays] = useState(String(saved.lead_days));
   // A refetch of the same values keeps what is being typed.
   useEffect(() => {
-    const next = JSON.parse(stored) as SettingsIn;
+    const next = JSON.parse(stored) as OrderLinkSettings;
     setForm(next);
     setLeadDays(String(next.lead_days));
   }, [stored]);
@@ -108,8 +116,10 @@ function Form({ saved }: { saved: SettingsOut }) {
   usePageSavePart("order_link", dirty, () =>
     save.mutateAsync({ ...form, lead_days: Number(leadDays) }),
   );
-  const set = <K extends keyof SettingsIn>(field: K, value: SettingsIn[K]) =>
-    setForm((current) => ({ ...current, [field]: value }));
+  const set = <K extends keyof OrderLinkSettings>(
+    field: K,
+    value: OrderLinkSettings[K],
+  ) => setForm((current) => ({ ...current, [field]: value }));
   const days = form.delivery_days ?? WEEK;
   const day = (value: string) => formatDay(value, i18n.language);
 
@@ -119,7 +129,7 @@ function Form({ saved }: { saved: SettingsOut }) {
         title={t("settings.daySection")}
         hint={t("settings.dayHint", { timezone: saved.timezone })}
       >
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="field-row grid grid-cols-1 gap-4 md:grid-cols-2">
           <Input
             type="number"
             min={0}
@@ -228,7 +238,7 @@ function Form({ saved }: { saved: SettingsOut }) {
             },
           ]}
         />
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="field-row grid grid-cols-1 gap-4 md:grid-cols-2">
           <Input
             type="tel"
             maxLength={50}

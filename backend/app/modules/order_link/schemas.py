@@ -227,7 +227,7 @@ class PageContent(BaseModel):
     waiting_limit: int
 
 
-class PublicPage(BaseModel):
+class OrderLinkPage(BaseModel):
     """A live link carries ``content``; a dead one the seller's name alone."""
 
     status: Literal['live', 'replaced', 'off']

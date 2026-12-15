@@ -38,6 +38,7 @@ from ._settings import earliest_for, now_for, read_settings
 from .models import OrderLink
 from .schemas import (
     WAITING_LIMIT,
+    OrderLinkPage,
     PageBasket,
     PageBasketLine,
     PageBreak,
@@ -48,7 +49,6 @@ from .schemas import (
     PageOrderLine,
     PageProduct,
     PageSeller,
-    PublicPage,
     WantedLine,
 )
 
@@ -244,10 +244,10 @@ async def _content(db: AsyncSession, found: Visit) -> PageContent:
     )
 
 
-async def page(db: AsyncSession, token: str | None) -> PublicPage:
+async def page(db: AsyncSession, token: str | None) -> OrderLinkPage:
     found = await visit(db, token)
     if found.status != 'live':
-        return PublicPage(
+        return OrderLinkPage(
             status=found.status,
             seller=PageSeller(name=found.seller_name, phone=None, email=None),
             content=None,
@@ -256,7 +256,7 @@ async def page(db: AsyncSession, token: str | None) -> PublicPage:
     content = await _content(db, found)
     found.link.last_opened_at = datetime.now(UTC)
     await db.flush()
-    return PublicPage(
+    return OrderLinkPage(
         status='live',
         seller=PageSeller(
             name=found.seller_name,

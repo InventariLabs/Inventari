@@ -2,12 +2,11 @@ import { api, type components } from "@/module-sdk";
 
 export type PartnerLink = components["schemas"]["PartnerLink"];
 export type LinkDetail = components["schemas"]["LinkDetail"];
-export type LinkOrder = components["schemas"]["LinkOrder"];
-export type LinkHistoryEntry = components["schemas"]["LinkHistoryEntry"];
 export type LinkRow = components["schemas"]["LinkRow"];
 export type LinkRowPage = components["schemas"]["PaginatedResponse_LinkRow_"];
-export type SettingsOut = components["schemas"]["OrderLinkSettingsOut"];
-export type SettingsIn = components["schemas"]["OrderLinkSettings"];
+export type OrderLinkSettingsOut =
+  components["schemas"]["OrderLinkSettingsOut"];
+export type OrderLinkSettings = components["schemas"]["OrderLinkSettings"];
 
 export interface LinkListParams {
   search?: string;
@@ -16,33 +15,44 @@ export interface LinkListParams {
   limit: number;
 }
 
-const ofPartner = (partnerId: string) =>
-  `/order-link/partners/${partnerId}/link`;
-
 export const orderLinkApi = {
   links: async (params: LinkListParams): Promise<LinkRowPage> =>
     (await api.get<LinkRowPage>("/order-link/links", { params })).data,
 
   partner: async (partnerId: string): Promise<PartnerLink> =>
-    (await api.get<PartnerLink>(ofPartner(partnerId))).data,
+    (await api.get<PartnerLink>(`/order-link/partners/${partnerId}/link`)).data,
 
   issue: async (partnerId: string, send: boolean): Promise<string> =>
-    (await api.post<{ url: string }>(ofPartner(partnerId), { send })).data.url,
+    (
+      await api.post<{ url: string }>(
+        `/order-link/partners/${partnerId}/link`,
+        {
+          send,
+        },
+      )
+    ).data.url,
 
   copy: async (partnerId: string): Promise<string> =>
-    (await api.post<{ url: string }>(`${ofPartner(partnerId)}/copy`)).data.url,
+    (
+      await api.post<{ url: string }>(
+        `/order-link/partners/${partnerId}/link/copy`,
+      )
+    ).data.url,
 
   send: async (partnerId: string): Promise<void> => {
-    await api.post(`${ofPartner(partnerId)}/send`);
+    await api.post(`/order-link/partners/${partnerId}/link/send`);
   },
 
   switchOff: async (partnerId: string): Promise<void> => {
-    await api.delete(ofPartner(partnerId));
+    await api.delete(`/order-link/partners/${partnerId}/link`);
   },
 
-  settings: async (): Promise<SettingsOut> =>
-    (await api.get<SettingsOut>("/order-link/settings")).data,
+  settings: async (): Promise<OrderLinkSettingsOut> =>
+    (await api.get<OrderLinkSettingsOut>("/order-link/settings")).data,
 
-  saveSettings: async (settings: SettingsIn): Promise<SettingsOut> =>
-    (await api.put<SettingsOut>("/order-link/settings", settings)).data,
+  saveSettings: async (
+    settings: OrderLinkSettings,
+  ): Promise<OrderLinkSettingsOut> =>
+    (await api.put<OrderLinkSettingsOut>("/order-link/settings", settings))
+      .data,
 };

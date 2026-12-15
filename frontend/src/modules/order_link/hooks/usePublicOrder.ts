@@ -11,12 +11,9 @@ import {
 import { publicOrderApi, type OrderToSend } from "../api/publicOrder";
 import type { WantedLine } from "../lib/wanted";
 
-const pageKey = (token: string) =>
-  queryKeys.publicPage.read("order_link", token);
-
 export function usePublicPage(token: string) {
   return useQuery({
-    queryKey: pageKey(token),
+    queryKey: queryKeys.publicPage.read("order_link", token),
     queryFn: () => publicOrderApi.page(token),
     enabled: Boolean(token),
     retry: false,
@@ -26,7 +23,11 @@ export function usePublicPage(token: string) {
 /** The server's prices for the lines typed; `wanted` is them as JSON. */
 export function useBasket(token: string, wanted: string) {
   return useQuery({
-    queryKey: [...pageKey(token), "basket", wanted],
+    queryKey: [
+      ...queryKeys.publicPage.read("order_link", token),
+      "basket",
+      wanted,
+    ],
     queryFn: () =>
       publicOrderApi.basket(token, JSON.parse(wanted) as WantedLine[]),
     enabled: wanted !== "[]",
@@ -50,7 +51,10 @@ export function useRefusalText() {
 export function useSendOrder(token: string) {
   return useAppMutation(
     (order: OrderToSend) => publicOrderApi.send(token, order),
-    (client) => void client.invalidateQueries({ queryKey: pageKey(token) }),
+    (client) =>
+      void client.invalidateQueries({
+        queryKey: queryKeys.publicPage.read("order_link", token),
+      }),
     { silentError: true },
   );
 }
@@ -58,7 +62,10 @@ export function useSendOrder(token: string) {
 export function useWithdrawOrder(token: string) {
   return useAppMutation(
     (orderId: string) => publicOrderApi.withdraw(token, orderId),
-    (client) => void client.invalidateQueries({ queryKey: pageKey(token) }),
+    (client) =>
+      void client.invalidateQueries({
+        queryKey: queryKeys.publicPage.read("order_link", token),
+      }),
     { silentError: true },
   );
 }

@@ -23282,6 +23282,19 @@ export interface components {
             promise?: components["schemas"]["PromiseInput-Output"] | null;
         };
         /**
+         * OrderLinkPage
+         * @description A live link carries ``content``; a dead one the seller's name alone.
+         */
+        OrderLinkPage: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "live" | "replaced" | "off";
+            seller: components["schemas"]["PageSeller"];
+            content: components["schemas"]["PageContent"] | null;
+        };
+        /**
          * OrderLinkSettings
          * @description Kept in the organization's module settings.
          */
@@ -28391,19 +28404,6 @@ export interface components {
         PublicLinkSchema: {
             /** Url */
             url: string;
-        };
-        /**
-         * PublicPage
-         * @description A live link carries ``content``; a dead one the seller's name alone.
-         */
-        PublicPage: {
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "live" | "replaced" | "off";
-            seller: components["schemas"]["PageSeller"];
-            content: components["schemas"]["PageContent"] | null;
         };
         /**
          * PublicWidgetSchema
@@ -62573,7 +62573,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PublicPage"];
+                    "application/json": components["schemas"]["OrderLinkPage"];
                 };
             };
             /** @description Validation Error */
