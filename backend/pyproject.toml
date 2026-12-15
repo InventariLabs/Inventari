@@ -887,9 +887,16 @@ ignore_names = [
     "balance_to_return",
     "goods_available",
     "ended_by_user",
-    # The doors another module calls to put an order in front of the seller and to
-    # let the customer take it back (sales/sales_api.py). The module that sends
-    # orders from a customer's link is the caller; the tests call them today.
+    # The doors another module calls for a customer ordering by itself
+    # (sales/sales_api.py): what it may order and at what price, sending the order
+    # and taking it back, its own orders and last goods, and the line in the
+    # order's history. The module that sends orders from a customer's link is the
+    # caller; the tests call them today.
+    "add_order_history_async",
+    "customer_offer_async",
+    "last_confirmed_lines_async",
+    "partner_orders_async",
+    "price_basket_async",
     "submit_order_async",
     "withdraw_order_async",
 ]
