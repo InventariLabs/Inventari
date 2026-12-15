@@ -927,6 +927,7 @@
         "origin_message": "Aus einer Nachricht",
         "origin_link": "Über den Kundenlink",
         "origin_standing": "Dauerauftrag",
+        "origin_typed": "Von Hand eingetragen",
         "scope_base": "Basispreise",
         "scope_list": "Preisliste",
         "scope_customer": "Kundenpreise"

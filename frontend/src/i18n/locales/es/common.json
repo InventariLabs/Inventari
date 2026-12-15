@@ -927,6 +927,7 @@
         "origin_message": "Desde un mensaje",
         "origin_link": "Desde el enlace del cliente",
         "origin_standing": "Pedido periódico",
+        "origin_typed": "Escrito a mano",
         "scope_base": "Precios base",
         "scope_list": "Lista de precios",
         "scope_customer": "Precios del cliente"

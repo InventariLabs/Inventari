@@ -927,6 +927,7 @@
         "origin_message": "Depuis un message",
         "origin_link": "Depuis le lien du client",
         "origin_standing": "Commande récurrente",
+        "origin_typed": "Saisi à la main",
         "scope_base": "Prix de base",
         "scope_list": "Liste de prix",
         "scope_customer": "Prix du client"

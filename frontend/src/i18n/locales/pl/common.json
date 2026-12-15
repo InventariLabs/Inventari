@@ -929,6 +929,7 @@
         "origin_message": "Z wiadomości",
         "origin_link": "Z linku klienta",
         "origin_standing": "Zamówienie stałe",
+        "origin_typed": "Wpisane ręcznie",
         "scope_base": "Ceny bazowe",
         "scope_list": "Cennik",
         "scope_customer": "Ceny klienta"

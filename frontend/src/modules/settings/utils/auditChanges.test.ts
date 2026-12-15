@@ -2203,6 +2203,32 @@ describe("the sales journal reads in the reader's words", () => {
     ]);
   });
 
+  it.each([
+    ["en", enCommon],
+    ["pl", plCommon],
+    ["de", deCommon],
+    ["fr", frCommon],
+    ["es", esCommon],
+    ["pt", ptCommon],
+  ])("names a hand-typed order in %s", (language, catalog) => {
+    const word = (
+      catalog as {
+        settings: { audit: { values: Record<string, string> } };
+      }
+    ).settings.audit.values.origin_typed;
+    expect(word, `${language}: origin_typed`).toBeTruthy();
+    expect(word, `${language}: origin_typed`).not.toBe("typed");
+
+    const changes = auditChanges(
+      { origin: "typed" },
+      "CREATE",
+      undefined,
+      namespacedT({ common: catalog }),
+    );
+
+    expect(changes).toEqual([{ path: "origin", from: null, to: word }]);
+  });
+
   it("reads a comma-joined list of fields through the catalogue", () => {
     const changes = auditChanges(
       {

@@ -927,6 +927,7 @@
         "origin_message": "From a message",
         "origin_link": "From the customer's link",
         "origin_standing": "Standing order",
+        "origin_typed": "Typed by hand",
         "scope_base": "Base prices",
         "scope_list": "Price list",
         "scope_customer": "Customer's prices"
