@@ -821,7 +821,6 @@ class StartOut(BaseModel):
     counts: StartCounts
     todo: list[StartTodo]
     owed: list[StartOwed]
-    awaiting_confirmation: list[OrderRow]
     #: Standing orders whose last due order needs a person.
     standing_problems: list[StandingProblem] = Field(default_factory=list)
 

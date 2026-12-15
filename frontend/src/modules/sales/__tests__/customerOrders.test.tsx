@@ -492,18 +492,6 @@ const startWith = (toConfirm: number) => ({
     },
   ],
   owed: [],
-  awaiting_confirmation: toConfirm
-    ? [
-        {
-          id: ORDER_ID,
-          number: "ZK/2026/045",
-          partner_name: "Cafe Rose",
-          total_gross: "481.38",
-          currency: null,
-          created_at: "2026-12-04T10:14:00Z",
-        },
-      ]
-    : [],
 });
 
 describe("the start screen with a customer's order waiting", () => {

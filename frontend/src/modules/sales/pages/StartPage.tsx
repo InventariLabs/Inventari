@@ -18,7 +18,6 @@ import {
 } from "@/module-sdk";
 
 import type { Start, StartTodo } from "../api/sales";
-import { OrderStateBadge } from "../components/OrderStateBadge";
 import { PromiseText } from "../components/Promises";
 import { SalesTabs } from "../components/SalesTabs";
 import { UrgentBadge } from "../components/Urgent";
@@ -141,19 +140,9 @@ function StartBody({
   // The tile and the filter exist only while a customer's order waits.
   const shown = filter === "confirm" && !toConfirm ? "all" : filter;
   const todo = data.todo.filter((item) => matches(shown, item));
-  // A customer's order is in "To do"; the card below lists the other waiting ones.
-  const asked = new Set(
-    data.todo.filter((i) => i.kind === "confirm").map((i) => i.order_id),
-  );
-  const awaiting = data.awaiting_confirmation.filter(
-    (row) => !asked.has(row.id),
-  );
   const standing = data.standing_problems ?? [];
   const nothingAtAll =
-    standing.length === 0 &&
-    data.todo.length === 0 &&
-    data.owed.length === 0 &&
-    data.awaiting_confirmation.length === 0;
+    standing.length === 0 && data.todo.length === 0 && data.owed.length === 0;
   return (
     <>
       <div
@@ -214,42 +203,6 @@ function StartBody({
                   <span className="block text-sm text-on-warning break-words">
                     {row.problem}
                   </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      ) : null}
-
-      {awaiting.length > 0 ? (
-        <Card className="p-0">
-          <h2 className="px-4 pt-4 text-base font-semibold">
-            {t("start.awaiting")}
-          </h2>
-          <p className="px-4 pb-2 text-sm text-on-muted">
-            {t("start.awaitingHint")}
-          </p>
-          <ul className="m-0 list-none p-0">
-            {awaiting.map((row) => (
-              <li key={row.id} className="border-t border-border">
-                <Link
-                  to={`/sales/orders/${row.id}`}
-                  className="flex flex-wrap items-center gap-3 px-4 py-3 text-inherit no-underline hover:bg-surface-raised"
-                >
-                  <span className="min-w-0 flex-[1_1_240px]">
-                    <span className="block text-sm font-semibold">
-                      {row.partner_name ?? "—"}
-                    </span>
-                    <span className="block text-sm text-on-muted break-words">
-                      {row.number}
-                      {" · "}
-                      {formatDateTime(row.created_at)}
-                    </span>
-                  </span>
-                  <span className="text-sm">
-                    {money(row.total_gross, row.currency)}
-                  </span>
-                  <OrderStateBadge state="awaiting" />
                 </Link>
               </li>
             ))}

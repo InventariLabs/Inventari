@@ -320,7 +320,6 @@ describe("a failed invoice on the Sales start screen", () => {
             },
           ],
           owed: [],
-          awaiting_confirmation: [],
         }),
       ),
     );

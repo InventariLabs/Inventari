@@ -70,8 +70,6 @@
     "nothingYet": "Nie ma jeszcze zamówień",
     "nothingYetHint": "Wpisz pierwsze zamówienie lub ofertę albo wczytaj zamówienia z arkusza.",
     "nothingYetHintReadOnly": "Zamówienia i oferty zapisane przez twój zespół pojawią się tutaj.",
-    "awaiting": "Od klientów, do potwierdzenia",
-    "awaitingHint": "Czekają na ciebie; nic jeszcze nie jest dla nich zarezerwowane.",
     "todo": "Do zrobienia",
     "todoHint": "To, co czeka na człowieka, najpilniejsze pierwsze.",
     "filter": "Pokaż",

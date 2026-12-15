@@ -147,7 +147,6 @@ const start = {
     },
   ],
   owed: [],
-  awaiting_confirmation: [],
 };
 
 function renderPage(
@@ -282,41 +281,6 @@ describe("the start screen", () => {
     });
   });
 
-  it("keeps a long order number inside its to-confirm row on a phone", async () => {
-    server.use(
-      http.get("/api/v1/sales/start", () =>
-        HttpResponse.json({
-          ...start,
-          awaiting_confirmation: [
-            {
-              id: ORDER_ID,
-              number: "ZK/2026/D003",
-              status: "AWAITING",
-              urgent: false,
-              shipping_state: "waiting",
-              payment_state: "unpaid",
-              origin: "typed",
-              partner_id: PARTNER_ID,
-              partner_name: "Cafe Rose",
-              promised_date: null,
-              customer_reference: null,
-              currency: "PLN",
-              total_gross: "182.04",
-              owed_now: "182.04",
-              late: false,
-              created_at: "2026-12-01T10:00:00Z",
-            },
-          ],
-        }),
-      ),
-    );
-    renderPage(<StartPage />);
-    const number = await screen.findByText(/ZK\/2026\/D003/);
-    // The number has no break of its own; it may wrap only when the row is
-    // narrower than it, so it cannot run into the amount beside it.
-    expect(number).toHaveClass("break-words");
-  });
-
   it("offers a writer the payment and confirmation actions on the Start rows", async () => {
     server.use(
       http.get("/api/v1/sales/start", () =>
@@ -376,7 +340,6 @@ describe("the start screen", () => {
           },
           todo: [],
           owed: [],
-          awaiting_confirmation: [],
         }),
       ),
     );
@@ -389,43 +352,6 @@ describe("the start screen", () => {
     expect(
       screen.queryByText(/Write the first order or offer/),
     ).not.toBeInTheDocument();
-  });
-
-  it("gives a waiting order's customer, number and date the row's width on a phone", async () => {
-    server.use(
-      http.get("/api/v1/sales/start", () =>
-        HttpResponse.json({
-          ...start,
-          awaiting_confirmation: [
-            {
-              id: ORDER_ID,
-              number: "SO/2026/007",
-              status: "AWAITING",
-              urgent: false,
-              shipping_state: "waiting",
-              payment_state: "unpaid",
-              origin: "typed",
-              partner_id: PARTNER_ID,
-              partner_name: "Kawiarnia Polna",
-              promised_date: null,
-              customer_reference: null,
-              currency: "USD",
-              total_gross: "42.50",
-              owed_now: "42.50",
-              late: false,
-              created_at: addDays(new Date(), -1).toISOString(),
-            },
-          ],
-        }),
-      ),
-    );
-    renderPage(<StartPage />);
-    const number = await screen.findByText(/SO\/2026\/007/);
-    const column = number.parentElement;
-    // A 240 px basis makes the amount and state badge wrap below the text
-    // instead of squeezing the customer, number and date into a narrow column.
-    expect(column).toHaveClass("min-w-0");
-    expect(column).toHaveClass("flex-[1_1_240px]");
   });
 });
 
