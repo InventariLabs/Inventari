@@ -1,10 +1,11 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { BrowserRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import QuickAddModal from "./QuickAddModal";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import * as modulesCtx from "@/contexts/ModulesContext";
+import { signInWith, signOut } from "@/test/auth";
 
 // Mock API
 vi.mock("../lib/api", () => ({
@@ -200,6 +201,48 @@ describe("QuickAddModal", () => {
         "bg-surface-card",
       );
     });
+  });
+});
+
+describe("QuickAddModal — a new place from the storage picker", () => {
+  let queryClient: QueryClient;
+
+  beforeEach(() => {
+    queryClient = createQueryClient();
+    withModules(["core", "items"]);
+    signInWith([
+      "items:read",
+      "items:write",
+      "locations:read",
+      "locations:write",
+    ]);
+  });
+
+  afterEach(() => {
+    signOut();
+  });
+
+  it("offers to create a place for a scanned unknown code", async () => {
+    render(
+      <BrowserRouter>
+        <QueryClientProvider client={queryClient}>
+          <ModulesProvider>
+            <QuickAddModal
+              labelCode="8715700017006"
+              messageKey="scan:result.newProduct"
+              onClose={() => {}}
+              onSuccess={() => {}}
+            />
+          </ModulesProvider>
+        </QueryClientProvider>
+      </BrowserRouter>,
+    );
+
+    fireEvent.click(await screen.findByRole("combobox", { name: /location/i }));
+
+    expect(
+      await screen.findByRole("button", { name: /add new location/i }),
+    ).toBeInTheDocument();
   });
 });
 

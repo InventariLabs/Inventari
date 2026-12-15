@@ -102,9 +102,12 @@ says what the release does rather than what changed since them.
   location* with a name and an optional parent, and select the new place
   without leaving the screen or losing the lines already entered; sources,
   filters, counts and settings still choose only among places that already
-  exist. The Warehouse menu on a phone links to Places once, and the
-  locations list names the hidden places it leaves out (such as the Equipment
-  module's Equipment Store) instead of only counting them.
+  exist. The add product sheet and the product edit form are among them, so a
+  scanned unknown code or a product being edited can be placed in a new
+  location without leaving the form. The Warehouse menu on a phone links to
+  Places once, and the locations list names the hidden places it leaves out
+  (such as the Equipment module's Equipment Store) instead of only counting
+  them.
 - Rentals: a booking's units keep one order on every read, so the units shown
   at hand-out and on return stay in the same order and do not swap places
   between two reads.
