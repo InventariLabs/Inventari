@@ -82,7 +82,7 @@ export default function PricesPage() {
   return (
     <div className="flex flex-col gap-5">
       <SalesTabs />
-      <ReadOnlyNotice module="sales" />
+      <ReadOnlyNotice module="sales" right="manage" />
       <Card className="flex flex-wrap items-end gap-3 p-4 print:hidden">
         <NativeSelect
           label={t("prices.scope")}

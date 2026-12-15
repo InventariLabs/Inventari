@@ -119,6 +119,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Sales: the Prices screen tells an account that can use the module but not
+  manage it why base prices, price lists and settings are read-only for it,
+  instead of showing them with no controls and no explanation.
 - Sales shows unit words in your language on prices, the sales and margin
   report, a customer's order lines and removed lines, and goods left at a
   partner, instead of the raw symbol such as "pcs" on a Polish screen.

@@ -812,6 +812,17 @@ describe("the prices screen", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("says why a writer without the manage right cannot change prices or settings", async () => {
+    server.use(
+      http.get("/api/v1/sales/prices", () => HttpResponse.json(prices)),
+    );
+    renderPage(<PricesPage />, "/sales/prices");
+
+    const note = await screen.findByRole("note");
+    expect(note).toHaveTextContent("You can use this, not reconfigure it");
+    expect(note).not.toHaveTextContent("You can view this, not change it");
+  });
+
   it("shows no cost or margin column without the margin permission", async () => {
     server.use(
       http.get("/api/v1/sales/prices", () => HttpResponse.json(prices)),
