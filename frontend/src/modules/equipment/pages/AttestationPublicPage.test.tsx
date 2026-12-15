@@ -52,7 +52,9 @@ const pending = {
 
 beforeEach(() => {
   server.use(
-    http.get("/public/attestation/tok-ok", () => HttpResponse.json(pending)),
+    http.get("/public/equipment/attestation/tok-ok", () =>
+      HttpResponse.json(pending),
+    ),
   );
 });
 
@@ -66,7 +68,7 @@ beforeEach(() => {
 describe("AttestationPublicPage — the answer it saves", () => {
   it("shows the confirmation once the server has it", async () => {
     server.use(
-      http.post("/public/attestation/tok-ok/confirm", () =>
+      http.post("/public/equipment/attestation/tok-ok/confirm", () =>
         HttpResponse.json({ ...pending, status: "CONFIRMED" }),
       ),
     );
@@ -88,10 +90,13 @@ describe("AttestationPublicPage — the answer it saves", () => {
   it("sends the report with its reason and shows it as reported", async () => {
     let body: Record<string, unknown> = {};
     server.use(
-      http.post("/public/attestation/tok-ok/dispute", async ({ request }) => {
-        body = (await request.json()) as typeof body;
-        return HttpResponse.json({ ...pending, status: "DISPUTED" });
-      }),
+      http.post(
+        "/public/equipment/attestation/tok-ok/dispute",
+        async ({ request }) => {
+          body = (await request.json()) as typeof body;
+          return HttpResponse.json({ ...pending, status: "DISPUTED" });
+        },
+      ),
     );
     render(<AttestationPublicPage />);
 
@@ -128,7 +133,7 @@ describe("AttestationPublicPage — the answer it saves", () => {
       serial_number: "SN-B",
     };
     server.use(
-      http.get("/public/attestation/tok-ok", () =>
+      http.get("/public/equipment/attestation/tok-ok", () =>
         HttpResponse.json({ ...pending, items: [...pending.items, second] }),
       ),
     );
@@ -173,7 +178,7 @@ describe("AttestationPublicPage — the answer it saves", () => {
   it("keeps a 40-character serial whole on a desktop and inside the phone card", async () => {
     const serialNumber = "ABC/123-DEF/456-GHI/789-JKL/012-MNOPQRST";
     server.use(
-      http.get("/public/attestation/tok-ok", () =>
+      http.get("/public/equipment/attestation/tok-ok", () =>
         HttpResponse.json({
           ...pending,
           items: [{ ...pending.items[0], serial_number: serialNumber }],
@@ -207,7 +212,7 @@ describe("AttestationPublicPage — the answer it saves", () => {
   it("keeps the one asset's 39-character serial whole on a desktop", async () => {
     const serialNumber = "ABC/123-DEF/456-GHI/789-JKL/012-MNOPQRS";
     server.use(
-      http.get("/public/attestation/tok-ok", () =>
+      http.get("/public/equipment/attestation/tok-ok", () =>
         HttpResponse.json({
           ...pending,
           items: [],
@@ -246,7 +251,7 @@ describe("AttestationPublicPage — the answer it saves", () => {
       ],
     };
     server.use(
-      http.post("/public/attestation/tok-ok/dispute", () =>
+      http.post("/public/equipment/attestation/tok-ok/dispute", () =>
         HttpResponse.json(reported),
       ),
     );
@@ -277,7 +282,7 @@ describe("AttestationPublicPage — the answer it saves", () => {
   it("closes the report on Cancel and offers the two answers again", async () => {
     const reported = vi.fn();
     server.use(
-      http.post("/public/attestation/tok-ok/dispute", () => {
+      http.post("/public/equipment/attestation/tok-ok/dispute", () => {
         reported();
         return HttpResponse.json(pending);
       }),
@@ -298,7 +303,7 @@ describe("AttestationPublicPage — the answer it saves", () => {
   it("asks again after a server failure and shows the page once it answers", async () => {
     let attempts = 0;
     server.use(
-      http.get("/public/attestation/tok-ok", () => {
+      http.get("/public/equipment/attestation/tok-ok", () => {
         attempts++;
         return attempts === 1
           ? HttpResponse.json({ detail: "boom" }, { status: 503 })
@@ -318,7 +323,7 @@ describe("AttestationPublicPage — the answer it saves", () => {
   it("says a 429 is a pause, not a dead link, and lets the visitor retry", async () => {
     let attempts = 0;
     server.use(
-      http.get("/public/attestation/tok-ok", () => {
+      http.get("/public/equipment/attestation/tok-ok", () => {
         attempts++;
         return attempts === 1
           ? HttpResponse.json(
@@ -363,7 +368,7 @@ describe("AttestationPublicPage — the deadline's date format", () => {
     ["US", "Please answer by Jan 3, 2026"],
   ])("prints it for an organization in %s", async (country, sentence) => {
     server.use(
-      http.get("/public/attestation/tok-ok", () =>
+      http.get("/public/equipment/attestation/tok-ok", () =>
         HttpResponse.json({
           ...pending,
           organization_name: "Acme",

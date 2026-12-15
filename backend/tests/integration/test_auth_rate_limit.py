@@ -492,13 +492,15 @@ class TestLimitsOnRoutesWithAPathParameter:
         assert [n for n, code in enumerate(statuses) if code == 429] == [30], statuses
 
     def test_attestation_tokens_share_the_read_ceiling(self, rate_limited_client):
-        """``GET /public/attestation/{token}`` allows 30 reads a minute per client.
+        """``GET /public/equipment/attestation/{token}`` allows 30 reads a minute per client.
 
         A token is guessed one value at a time, so each request names a
         different one.
         """
         statuses = [
-            rate_limited_client.get(f'/public/attestation/guess-{n}').status_code
+            rate_limited_client.get(
+                f'/public/equipment/attestation/guess-{n}'
+            ).status_code
             for n in range(31)
         ]
 
@@ -517,7 +519,7 @@ class TestLimitsOnRoutesWithAPathParameter:
         """Confirming and disputing allow 10 answers a minute per client."""
         statuses = [
             rate_limited_client.post(
-                f'/public/attestation/guess-{n}/{action}', json=payload
+                f'/public/equipment/attestation/guess-{n}/{action}', json=payload
             ).status_code
             for n in range(11)
         ]

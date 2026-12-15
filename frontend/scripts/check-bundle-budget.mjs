@@ -1211,6 +1211,19 @@ const dist = join(root, "dist");
  * 305.9 of 310, login 310.9 of 315, launcher 404.9 of 405, start 518.3 of 530,
  * receive 479.8 of 480, issue 481.0 of 485, history 488.6 of 500, products
  * 507.6 of 510).
+ *
+ * Re-measured 2026-12-15 on the branch that lets a module declare a page
+ * without an account: the development line measures the launcher at 404.9
+ * KiB gz against its 405 and receive at 479.8 against its 480, and the branch
+ * adds 0.8 to the first paint (launcher 405.7, receive 480.4). It is code, and
+ * it has to be there: the table of public addresses is read before either tree
+ * is imported, so it sits in the entry chunk with the preload lists of the
+ * declared pages, and the pieces those pages share with the application are
+ * now chunks of their own. The pages themselves stay lazy. Those two phone
+ * budgets move a step of five, to 410 and 485, beside a fresh measurement; the
+ * others stand under theirs (initial 200.4, app first paint 385.8 of 390,
+ * sign-in 306.7 of 310, login 311.5 of 315, start 518.9 of 530, issue 481.6 of
+ * 485, history 489.2 of 500, products 508.2 of 510).
  */
 const BUDGETS = {
   initial: 245,

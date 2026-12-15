@@ -28,10 +28,10 @@
         "loadMs": 5500
       },
       "measured": {
-        "loadMs": 3542,
-        "wireKiB": 303.8,
+        "loadMs": 3652,
+        "wireKiB": 305.2,
         "runs": 3,
-        "date": "2026-12-14"
+        "date": "2026-12-15"
       }
     },
     "launcher": {
@@ -39,14 +39,14 @@
         "Launcher"
       ],
       "budget": {
-        "jsKiB": 405,
+        "jsKiB": 410,
         "loadMs": 8500
       },
       "measured": {
-        "loadMs": 6053,
-        "wireKiB": 491.2,
+        "loadMs": 6163,
+        "wireKiB": 491.9,
         "runs": 3,
-        "date": "2026-12-14"
+        "date": "2026-12-15"
       }
     },
     "start": {
@@ -58,10 +58,10 @@
         "loadMs": 8000
       },
       "measured": {
-        "loadMs": 5546,
-        "wireKiB": 543.5,
+        "loadMs": 5611,
+        "wireKiB": 544.3,
         "runs": 3,
-        "date": "2026-12-14"
+        "date": "2026-12-15"
       }
     },
     "receive": {
@@ -69,14 +69,14 @@
         "ReceiveGoodsPage"
       ],
       "budget": {
-        "jsKiB": 480,
+        "jsKiB": 485,
         "loadMs": 10000
       },
       "measured": {
-        "loadMs": 6549,
-        "wireKiB": 510.2,
+        "loadMs": 6621,
+        "wireKiB": 512.4,
         "runs": 3,
-        "date": "2026-12-14"
+        "date": "2026-12-15"
       }
     },
     "issue": {
@@ -88,10 +88,10 @@
         "loadMs": 11000
       },
       "measured": {
-        "loadMs": 6546,
-        "wireKiB": 512.4,
+        "loadMs": 6639,
+        "wireKiB": 513.5,
         "runs": 3,
-        "date": "2026-12-14"
+        "date": "2026-12-15"
       }
     },
     "history": {
@@ -103,10 +103,10 @@
         "loadMs": 8000
       },
       "measured": {
-        "loadMs": 5503,
-        "wireKiB": 520.6,
+        "loadMs": 5664,
+        "wireKiB": 521.3,
         "runs": 3,
-        "date": "2026-12-14"
+        "date": "2026-12-15"
       }
     },
     "products": {
@@ -118,10 +118,10 @@
         "loadMs": 7500
       },
       "measured": {
-        "loadMs": 5499,
-        "wireKiB": 541.1,
+        "loadMs": 5622,
+        "wireKiB": 542.3,
         "runs": 3,
-        "date": "2026-12-14"
+        "date": "2026-12-15"
       }
     }
   },

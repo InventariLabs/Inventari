@@ -2251,6 +2251,23 @@ export interface paths {
         patch: operations["update_widget_endpoint_api_v1_example_widgets__widget_id__patch"];
         trace?: never;
     };
+    "/api/v1/example-widgets/{widget_id}/public-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Public Link */
+        post: operations["create_public_link_api_v1_example_widgets__widget_id__public_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/items": {
         parameters: {
             query?: never;
@@ -13044,7 +13061,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/public/attestation/{token}": {
+    "/public/equipment/attestation/{token}": {
         parameters: {
             query?: never;
             header?: never;
@@ -13052,7 +13069,7 @@ export interface paths {
             cookie?: never;
         };
         /** Get Attestation */
-        get: operations["get_attestation_public_attestation__token__get"];
+        get: operations["get_attestation_public_equipment_attestation__token__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13061,7 +13078,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/public/attestation/{token}/confirm": {
+    "/public/equipment/attestation/{token}/confirm": {
         parameters: {
             query?: never;
             header?: never;
@@ -13071,14 +13088,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Confirm Attestation */
-        post: operations["confirm_attestation_public_attestation__token__confirm_post"];
+        post: operations["confirm_attestation_public_equipment_attestation__token__confirm_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/public/attestation/{token}/dispute": {
+    "/public/equipment/attestation/{token}/dispute": {
         parameters: {
             query?: never;
             header?: never;
@@ -13088,7 +13105,24 @@ export interface paths {
         get?: never;
         put?: never;
         /** Dispute Attestation */
-        post: operations["dispute_attestation_public_attestation__token__dispute_post"];
+        post: operations["dispute_attestation_public_equipment_attestation__token__dispute_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/example-widgets/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Public Widget */
+        get: operations["get_public_widget_public_example_widgets__token__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -27702,6 +27736,21 @@ export interface components {
             /** Version */
             version?: number | null;
         };
+        /** PublicLinkSchema */
+        PublicLinkSchema: {
+            /** Url */
+            url: string;
+        };
+        /**
+         * PublicWidgetSchema
+         * @description What a stranger holding the link reads: these fields and no others.
+         */
+        PublicWidgetSchema: {
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+        };
         /**
          * PurchaseOrderApprovalRequirement
          * @description What confirming this order would do, for the person asking.
@@ -40120,6 +40169,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WidgetSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_public_link_api_v1_example_widgets__widget_id__public_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                widget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicLinkSchema"];
                 };
             };
             /** @description Validation Error */
@@ -61235,7 +61315,7 @@ export interface operations {
             };
         };
     };
-    get_attestation_public_attestation__token__get: {
+    get_attestation_public_equipment_attestation__token__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -61266,7 +61346,7 @@ export interface operations {
             };
         };
     };
-    confirm_attestation_public_attestation__token__confirm_post: {
+    confirm_attestation_public_equipment_attestation__token__confirm_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -61297,7 +61377,7 @@ export interface operations {
             };
         };
     };
-    dispute_attestation_public_attestation__token__dispute_post: {
+    dispute_attestation_public_equipment_attestation__token__dispute_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -61319,6 +61399,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditResponseSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_public_widget_public_example_widgets__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicWidgetSchema"];
                 };
             };
             /** @description Validation Error */

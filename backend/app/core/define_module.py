@@ -102,6 +102,7 @@ class _ModuleSpec:
     metadata: ModuleMetadata
     router: APIRouter | None = None
     router_factory: Callable[[], APIRouter] | None = None
+    public_router: APIRouter | None = None
     interceptors: tuple[Any, ...] = ()
     schedules: tuple[ModuleScheduledTask, ...] = ()
     seed: Callable[[UUID, ModuleContext], None] | None = None
@@ -198,6 +199,9 @@ class _DeclarativeModule(BaseModule):
         if self._spec.register_contributions_hook is not None:
             self._spec.register_contributions_hook()
 
+    def register_public_routes(self) -> APIRouter | None:
+        return self._spec.public_router
+
     def on_install(self, context: ModuleContext) -> None:
         if self._spec.on_install_hook is not None:
             self._spec.on_install_hook(context)
@@ -255,6 +259,7 @@ def define_module(
     settings_schema: dict[str, Any] | None = None,
     default_settings: dict[str, Any] | None = None,
     settings_check: Callable[[dict[str, Any]], None] | None = None,
+    public_router: APIRouter | None = None,
 ) -> BaseModule:
     """Create a ``BaseModule`` instance declaratively.
 
@@ -323,6 +328,9 @@ def define_module(
         reduce a value to the form the module matches it in place. Called on
         every write with the settings as they would stand, defaults filled; it
         raises ``ServiceRejectionError``.
+    public_router:
+        Optional router of login-free endpoints, mounted under
+        ``/public/<module>/``. See ``BaseModule.register_public_routes``.
     """
     if router is None and router_factory is None:
         raise OperatorError('Either router or router_factory must be provided')
@@ -343,6 +351,7 @@ def define_module(
             metadata=metadata,
             router=router,
             router_factory=router_factory,
+            public_router=public_router,
             interceptors=tuple(interceptors or ()),
             schedules=tuple(schedules or ()),
             seed=seed,

@@ -21,6 +21,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.core.exceptions import ContractViolationError
 from app.core.logging import get_logger
 from app.core.module_identity import refuse_foreign_module
@@ -63,6 +64,15 @@ class CoreSettingsAPI:
 
     def _namespace(self, module_name: str) -> str:
         return namespace(module_name)
+
+    @reads
+    def public_address(self) -> str:
+        """The address this installation is reached at, without a trailing slash.
+
+        What a link a module mails or copies starts with: the operator's
+        ``FRONTEND_URL``. A module page's path is appended to it.
+        """
+        return str(settings.FRONTEND_URL).rstrip('/')
 
     @writes
     async def set_bulk_async(

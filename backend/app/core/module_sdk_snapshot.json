@@ -253,6 +253,11 @@
           "kind": "method",
           "params": []
         },
+        "register_public_routes": {
+          "abstract": false,
+          "kind": "method",
+          "params": []
+        },
         "register_routes": {
           "abstract": true,
           "kind": "method",
@@ -2980,6 +2985,36 @@
       "kind": "function",
       "params": []
     },
+    "catalogue_status_refusal": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_ONLY",
+          "name": "key",
+          "required": true
+        },
+        {
+          "kind": "POSITIONAL_ONLY",
+          "name": "status_code",
+          "required": true
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "lang",
+          "required": false
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "headers",
+          "required": false
+        },
+        {
+          "kind": "VAR_KEYWORD",
+          "name": "kwargs",
+          "required": false
+        }
+      ]
+    },
     "cell_text": {
       "kind": "function",
       "params": [
@@ -3235,6 +3270,11 @@
         {
           "kind": "KEYWORD_ONLY",
           "name": "settings_check",
+          "required": false
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "public_router",
           "required": false
         }
       ]
@@ -4054,6 +4094,10 @@
           "required": true
         }
       ]
+    },
+    "limiter": {
+      "kind": "value",
+      "type": "Limiter"
     },
     "map_service_errors": {
       "kind": "function",

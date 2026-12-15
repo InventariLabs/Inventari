@@ -410,6 +410,12 @@ export const queryKeys = {
     },
   },
 
+  /** A module's page without an account, read by the token in its address. A
+   *  module cannot add its own entry here, so it names itself. */
+  publicPage: {
+    read: (module: string, token: string | undefined) =>
+      ["public-page", module, token] as const,
+  },
   /** The public attestation page, reached by token with no session. Read
    * once and never refetched: nothing in this tree invalidates it. */
   attestation: {

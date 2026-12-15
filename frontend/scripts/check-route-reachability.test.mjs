@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import {
   isCovered,
   pathsIn,
+  publicPagePaths,
   referencesIn,
   relativeNavPaths,
   settingsInstanceGaps,
@@ -56,16 +57,22 @@ describe("referencesIn", () => {
 
 describe("isCovered", () => {
   it("matches a :param route against a concrete link", () => {
-    expect(isCovered("/warehouse/documents/:id", new Set(["/warehouse/documents/${doc.id}"]))).toBe(
-      true,
-    );
+    expect(
+      isCovered(
+        "/warehouse/documents/:id",
+        new Set(["/warehouse/documents/${doc.id}"]),
+      ),
+    ).toBe(true);
   });
 
   it("does not let a sibling dynamic link cover a literal route", () => {
     // `/warehouse/settings` is a real route; a link to `/warehouse/documents/${id}`
     // says nothing about it.
     expect(
-      isCovered("/warehouse/settings", new Set(["/warehouse/documents/${doc.id}"])),
+      isCovered(
+        "/warehouse/settings",
+        new Set(["/warehouse/documents/${doc.id}"]),
+      ),
     ).toBe(false);
   });
 
@@ -117,11 +124,11 @@ moduleRegistry.register({
 
   it("reads past an unpaired apostrophe in a comment inside a block", () => {
     const commented = MODULE.replace(
-      "    { path: \"/warehouse\", component",
-      "    // the module's own options\n    { path: \"/warehouse\", component",
+      '    { path: "/warehouse", component',
+      '    // the module\'s own options\n    { path: "/warehouse", component',
     ).replace(
-      "      { path: \"\", labelKey",
-      "      /* the module's home */\n      { path: \"\", labelKey",
+      '      { path: "", labelKey',
+      '      /* the module\'s home */\n      { path: "", labelKey',
     );
     expect(pathsIn(sliceBlock(commented, "routes"))).toEqual([
       "/warehouse",
@@ -212,5 +219,16 @@ describe("unreachableLine", () => {
     const entry =
       "/settings/modules/approvals (module settings: no link names this module's instance)";
     expect(unreachableLine(entry, undefined)).toBe(`  - ${entry}`);
+  });
+});
+
+describe("publicPagePaths", () => {
+  it("reads the address of each module's public page from its declaration", () => {
+    expect(publicPagePaths()).toEqual(
+      expect.arrayContaining([
+        "/public/attestation/:token",
+        "/public/example-widgets/:token",
+      ]),
+    );
   });
 });

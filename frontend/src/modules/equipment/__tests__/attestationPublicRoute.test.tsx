@@ -51,7 +51,9 @@ const ASSET = {
 beforeEach(() => {
   server.resetHandlers();
   server.use(
-    http.get("/public/attestation/tok-1", () => HttpResponse.json(ASSET)),
+    http.get("/public/equipment/attestation/tok-1", () =>
+      HttpResponse.json(ASSET),
+    ),
   );
 });
 

@@ -12,6 +12,16 @@ from pathlib import Path
 
 MODULES_DIR = Path(__file__).resolve().parent.parent / 'modules'
 REFERENCE_MODULE = 'example_widgets'
+#: What the reference demonstrates and a new module does not start with: a
+#: route a stranger can call is added on purpose, never by scaffolding.
+_NOT_SCAFFOLDED = frozenset({'router_public.py', 'test_widgets_public_link.py'})
+#: The reference's ``module.py`` without that route.
+_SCAFFOLDED_MODULE_PY = """from app.core.module_sdk import define_module
+
+from .router import router
+
+module = define_module(router=router)
+"""
 
 
 def _to_class_name(module_name: str) -> str:
@@ -113,7 +123,7 @@ def _copy_tree(
     os.makedirs(dst, exist_ok=True)
 
     for item in src.iterdir():
-        if item.name == '__pycache__':
+        if item.name == '__pycache__' or item.name in _NOT_SCAFFOLDED:
             continue
         if item.suffix == '.pyc':
             continue
@@ -212,7 +222,7 @@ def _process_copied_files(
         content = content.replace(f'{class_name}s', class_name)
         service_file.write_text(content, encoding='utf-8')
 
-    # Fix module.py — no changes needed (uses define_module)
+    (dst_dir / 'module.py').write_text(_SCAFFOLDED_MODULE_PY, encoding='utf-8')
 
     _reset_manifest_identity(dst_dir, title)
     _reset_module_catalogs(dst_dir)

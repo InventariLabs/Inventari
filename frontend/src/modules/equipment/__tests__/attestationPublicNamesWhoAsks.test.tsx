@@ -30,7 +30,7 @@ function item(n: number) {
 
 function open(items: ReturnType<typeof item>[]) {
   server.use(
-    http.get("/public/attestation/tok-1", () =>
+    http.get("/public/equipment/attestation/tok-1", () =>
       HttpResponse.json({
         id: "resp-1",
         token: "tok-1",

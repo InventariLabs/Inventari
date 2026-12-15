@@ -90,13 +90,15 @@ _OPEN = {
     'POST /api/v1/auth/password-reset/check': 'before sign-in',
     'POST /api/v1/auth/password-reset/confirm': 'before sign-in',
     'GET /public/invitation/{code}': 'asked before sign-in',
+    # The reference module's shared link: the sealed token is the authority.
+    'GET /public/example-widgets/{token}': 'the token is the authority',
     'POST /api/v1/auth/password-reset/_dev_token': 'only under TESTING, for E2E',
     'POST /api/v1/demo/sandbox': 'a demo visitor opening their own sandbox',
     # The equipment attestation page: the holder confirms from an e-mailed
     # link; the token in the path is the authority.
-    'GET /public/attestation/{token}': 'the token is the authority',
-    'POST /public/attestation/{token}/confirm': 'the token is the authority',
-    'POST /public/attestation/{token}/dispute': 'the token is the authority',
+    'GET /public/equipment/attestation/{token}': 'the token is the authority',
+    'POST /public/equipment/attestation/{token}/confirm': 'the token is the authority',
+    'POST /public/equipment/attestation/{token}/dispute': 'the token is the authority',
     # About the caller alone: their account, notifications and membership.
     'GET /api/v1/auth/me': "the caller's own account",
     'PATCH /api/v1/auth/me': "the caller's own account",

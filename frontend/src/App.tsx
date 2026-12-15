@@ -407,7 +407,7 @@ export function appRouteTree(
             route they fell through the catch-all to "/" and, signed out,
             silently on to /login — the own-organization trap. */}
       <Route path="/join/:token" element={<JoinOrganizationPage />} />
-      {/* The attestation link an employee opens from an email is served by
+      {/* A page without an account (`modules/<name>/public.ts`) is served by
             `PublicApp`, a tree of its own — see publicRoutes.ts. It cannot
             live here: the glob above hands whoever reaches this file every
             module in the application. */}

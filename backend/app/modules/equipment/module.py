@@ -194,6 +194,11 @@ class EquipmentModule(BaseModule):
 
         return router
 
+    def register_public_routes(self) -> Any:
+        from .router_public import router_public
+
+        return router_public
+
     def on_startup(self, context: Any) -> None:
         from datetime import timedelta
 

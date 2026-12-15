@@ -7,19 +7,19 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import LoadingSpinner from "./components/LoadingSpinner";
 import { queryClient } from "./lib/queryClient";
 import { loadModuleCatalogs } from "./i18n/config";
-import { isPublicPath } from "./publicRoutes";
+import { publicPageAt } from "./publicRoutes";
 
 // Two trees, and the choice is made here rather than by the router, because it
-// decides what gets downloaded. The public attestation page stays out of
-// `App`, so a visitor with no account is not handed the whole application.
-// Both are lazy so the bundler can keep them apart.
+// decides what gets downloaded. A page without an account stays out of `App`,
+// so a visitor is not handed the whole application. Both are lazy so the
+// bundler can keep them apart.
+const publicPage = publicPageAt(window.location.pathname);
 const App = lazy(() => import("./App"));
-// The attestation page is the equipment module's, so it reads that one catalog
-// beside the core's.
+// A public page is a module's, so it reads that one catalog beside the core's.
 const PublicApp = lazy(async () => {
   const [tree, translated] = await Promise.all([
     import("./PublicApp"),
-    loadModuleCatalogs(["equipment"]),
+    loadModuleCatalogs(publicPage ? [publicPage.module] : []),
   ]);
   // Worded as the browser words a lost chunk, so the error screen offers the
   // reload that fetches it again instead of drawing a page of keys.
@@ -28,8 +28,6 @@ const PublicApp = lazy(async () => {
   }
   return tree;
 });
-
-const isPublic = isPublicPath(window.location.pathname);
 
 /**
  * Everything the page draws, under the root `main.tsx` creates.
@@ -50,7 +48,7 @@ export default function Root() {
           stays a plain conditional so neither tree is imported for the
           other's visitor. */}
         <Suspense fallback={<LoadingSpinner fullScreen />}>
-          {isPublic ? (
+          {publicPage ? (
             <PublicApp />
           ) : (
             <ModulesProvider>
@@ -58,8 +56,8 @@ export default function Root() {
             </ModulesProvider>
           )}
         </Suspense>
-        {/* Both trees report failures this way — the attestation page's
-          confirm and dispute are mutations like any other. */}
+        {/* Both trees report failures this way — a public page's writes are
+          mutations like any other. */}
         <AppToaster />
         <ManualCopyHost />
       </QueryClientProvider>

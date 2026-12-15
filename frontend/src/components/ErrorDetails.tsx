@@ -23,6 +23,9 @@ const REDACTED = "redacted";
  */
 function reportableAddress(href: string): string {
   const url = new URL(href);
+  // A page without an account is opened by a link, and a module may put that
+  // link's key after the `#`, where no server or proxy log sees it.
+  if (url.pathname.startsWith("/public/") && url.hash) url.hash = REDACTED;
   url.pathname = url.pathname.replace(SECRET_PATH_TAIL, `$1${REDACTED}`);
   for (const name of SECRET_PARAMS) {
     if (url.searchParams.has(name)) url.searchParams.set(name, REDACTED);

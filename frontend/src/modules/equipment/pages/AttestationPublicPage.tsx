@@ -13,8 +13,6 @@ import { useParams, useSearchParams } from "react-router-dom";
 import { StaleRecordNotice } from "@/components/ui/QueryResult";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import i18next from "i18next";
-import axios from "axios";
 import { XCircle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -24,41 +22,32 @@ import { StatusDisplay } from "@/modules/equipment/components/attestation/Status
 import { AnswerButtons } from "@/modules/equipment/components/attestation/AnswerButtons";
 import { DisputeForm } from "@/modules/equipment/components/attestation/DisputeForm";
 import { queryKeys } from "@/hooks/queries/keys";
-import { useAppMutation } from "@/lib/api/mutationFactory";
-import { apiErrorStatus, extractApiError } from "@/lib/errors";
+import {
+  apiErrorStatus,
+  extractApiError,
+  publicApi,
+  useAppMutation,
+} from "@/module-public-sdk";
 import type { AuditResponseRecord } from "@/modules/equipment/api/equipment";
 import { formatDate } from "@/utils/helpers";
 import { setOrganizationCountry } from "@/utils/formatters";
 
 // ---------------------------------------------------------------------------
-// Unauthenticated API helpers (no /api/v1 prefix needed for public endpoint)
+// Unauthenticated API calls
 // ---------------------------------------------------------------------------
 
-const publicApi = axios.create({ baseURL: "/" });
-
-// The reader picked this page's language with the ?lang= parameter (the
-// email link chose it), not with a browser setting — and the API's own
-// refusals (an expired link, a spent token) surface here verbatim through
-// useAppMutation. So the public calls must carry the chosen language the
-// way the authenticated client does; read at request time, because this
-// module imports before i18n is initialized.
-publicApi.interceptors.request.use((config) => {
-  config.headers["Accept-Language"] = i18next.language || "en";
-  return config;
-});
+const API = "/public/equipment/attestation";
 
 async function getAttestationResponse(
   token: string,
 ): Promise<AuditResponseRecord> {
-  const r = await publicApi.get<AuditResponseRecord>(
-    `/public/attestation/${token}`,
-  );
+  const r = await publicApi.get<AuditResponseRecord>(`${API}/${token}`);
   return r.data;
 }
 
 async function confirmAttestation(token: string): Promise<AuditResponseRecord> {
   const r = await publicApi.post<AuditResponseRecord>(
-    `/public/attestation/${token}/confirm`,
+    `${API}/${token}/confirm`,
   );
   return r.data;
 }
@@ -70,7 +59,7 @@ async function disputeAttestation(
   assignmentId?: string,
 ): Promise<AuditResponseRecord> {
   const r = await publicApi.post<AuditResponseRecord>(
-    `/public/attestation/${token}/dispute`,
+    `${API}/${token}/dispute`,
     {
       dispute_type: disputeType,
       reason,

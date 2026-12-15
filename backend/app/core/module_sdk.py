@@ -7,7 +7,8 @@ interceptor and contribution classes, the HTTP exception surface, the FastAPI
 dependencies, a logger, the model bases, the system event names a subscription
 needs, the migration helpers a revision uses, the field type a scanned code
 arrives in, the lot-trace source a module names its movements through, the
-pagination envelopes with the helper that pages a query into one, the helper
+pagination envelopes with the helper that pages a query into one, the rate
+limiter and the catalogue refusal a login-free endpoint answers with, the helper
 that writes a location's path, the resolver that reads a free-text unit
 against the catalogue, the file an import hands its refused rows back in,
 the effective-expiry rule an opened package is judged by and the quantity
@@ -103,6 +104,7 @@ from app.core.exceptions import (
     ServiceRejectionError,
     StockUnavailableError,
     ValidationException,
+    catalogue_status_refusal,
     map_service_errors,
 )
 from app.core.file_reference import (
@@ -117,6 +119,7 @@ from app.core.gs1 import Gs1Code, parse_gs1
 from app.core.held_back_locations import register_held_back_locations
 from app.core.import_sheet import SheetColumns, cell_text, read_sheet
 from app.core.interceptors import InterceptorPipeline, interceptor_pipeline
+from app.core.limiter import limiter
 from app.core.location_path import join_location_path
 from app.core.logging import get_logger
 from app.core.lot_trace import LotTraceSource, register_lot_trace_source
@@ -246,6 +249,7 @@ __all__ = [
     'UomResolverAsync',
     'ValidationException',
     'audit_actor_scope',
+    'catalogue_status_refusal',
     'cell_text',
     'current_actor',
     'contribution_registry',
@@ -277,6 +281,7 @@ __all__ = [
     'join_location_path',
     'journal_config_change',
     'keeps_until',
+    'limiter',
     'map_service_errors',
     'paginate_async',
     'pick_by_lang',

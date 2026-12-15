@@ -1,9 +1,7 @@
-import { Suspense, lazy, useMemo } from "react";
+import { Suspense, lazy, useMemo, type ComponentType } from "react";
 import {
   createBrowserRouter,
   createMemoryRouter,
-  createRoutesFromElements,
-  Route,
   RouterProvider,
 } from "react-router-dom";
 
@@ -14,21 +12,34 @@ import { useNativeValidationMessages } from "@/hooks/useNativeValidationMessages
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import ErrorPage from "@/pages/ErrorPage";
-
-const AttestationPublicPage = lazy(
-  () => import("@/modules/equipment/pages/AttestationPublicPage"),
-);
+import { makeTDynamic } from "@/lib/i18nHelpers";
+import { PUBLIC_PAGES } from "@/publicRoutes";
 
 /**
- * The attestation page, named in the tab in the language it speaks. Here and
- * not in the page: a module reaches Core through `@/module-sdk`, and the SDK
- * is the application's door, which this tree must not open.
+ * A module's page, named in the tab in the language it speaks. Here and not in
+ * the page: the declaration says the title, so every public page has one.
  */
-function AttestationRoute() {
-  const { t } = useTranslation("equipment");
-  useDocumentTitle(t("attestation.public.pageTitle"));
-  return <AttestationPublicPage />;
+function PublicRoute({
+  module,
+  titleKey,
+  Page,
+}: {
+  module: string;
+  titleKey: string;
+  Page: ComponentType;
+}) {
+  const { t } = useTranslation(module);
+  useDocumentTitle(makeTDynamic(t)(titleKey));
+  return <Page />;
 }
+
+const ROUTES = PUBLIC_PAGES.map(({ path, module, titleKey, page }) => ({
+  path,
+  element: (
+    <PublicRoute module={module} titleKey={titleKey} Page={lazy(page)} />
+  ),
+  errorElement: <ErrorPage />,
+}));
 
 /**
  * Everything reachable without an account, and nothing else.
@@ -42,7 +53,7 @@ function AttestationRoute() {
  *
  * `Root.tsx` picks between this tree and `App` from `window.location` before
  * either is imported, so the two never share a bundle. There is no catch-all
- * here on purpose: `isPublicPath` admits only addresses this file serves, and
+ * here on purpose: `publicPageAt` admits only addresses this file serves, and
  * anything else — including a mistyped `/public/…` — goes to `App` and its
  * own 404.
  *
@@ -60,22 +71,17 @@ export default function PublicApp({
    */
   initialEntries?: string[];
 } = {}) {
-  // The attestation page speaks the language of `?lang=` or the browser, and
-  // the document has to say so (see the hook).
+  // A public page speaks the language of its address or the browser, and the
+  // document has to say so (see the hook).
   useDocumentLanguage();
   useNativeValidationMessages();
-  const router = useMemo(() => {
-    const routes = createRoutesFromElements(
-      <Route
-        path="/public/attestation/:token"
-        element={<AttestationRoute />}
-        errorElement={<ErrorPage />}
-      />,
-    );
-    return initialEntries
-      ? createMemoryRouter(routes, { initialEntries })
-      : createBrowserRouter(routes);
-  }, [initialEntries]);
+  const router = useMemo(
+    () =>
+      initialEntries
+        ? createMemoryRouter(ROUTES, { initialEntries })
+        : createBrowserRouter(ROUTES),
+    [initialEntries],
+  );
 
   return (
     <Suspense fallback={<LoadingSpinner fullScreen />}>

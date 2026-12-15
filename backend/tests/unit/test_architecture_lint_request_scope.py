@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from app.core.architecture_lint._quality_checks_request_scope import (
     _check_request_scope,
     collect_unscoped_endpoints,
@@ -181,3 +183,64 @@ class TestTheRatchet:
         moved = _tree(tmp_path, '# a new import\n# and a comment\n' + _UNSCOPED)
 
         assert _check_request_scope(moved, {key})[0].startswith('::notice')
+
+
+_PUBLIC_ROUTER = """
+from fastapi import APIRouter, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+
+router_public = APIRouter()
+router_other = APIRouter()
+
+
+@router_public.get('/{token}')
+async def read_shared(token, db: AsyncSession = Depends(get_async_db)):
+    return await service.by_token(db, token)
+
+
+@router_other.get('/{token}')
+async def read_undeclared(token, db: AsyncSession = Depends(get_async_db)):
+    return await service.by_token(db, token)
+"""
+
+_DECLARATIONS = {
+    'define_module': """
+from .router_public import router_public
+
+module = define_module(router=router, public_router=router_public)
+""",
+    'register_public_routes': """
+class Shared(BaseModule):
+    def register_public_routes(self):
+        from .router_public import router_public
+
+        return router_public
+""",
+}
+
+
+def _module_tree(tmp_path: Path, module_py: str) -> Path:
+    module = tmp_path / 'app' / 'modules' / 'shared'
+    module.mkdir(parents=True)
+    (module / 'module.py').write_text(module_py, encoding='utf-8')
+    (module / 'router_public.py').write_text(_PUBLIC_ROUTER, encoding='utf-8')
+    return tmp_path / 'app'
+
+
+class TestADeclaredPublicRouter:
+    @pytest.mark.parametrize('declaration', _DECLARATIONS)
+    def test_its_endpoints_are_global_by_design_and_no_others(
+        self, tmp_path: Path, declaration: str
+    ):
+        app_root = _module_tree(tmp_path, _DECLARATIONS[declaration])
+
+        found = collect_unscoped_endpoints(app_root)
+
+        assert [key.rsplit('::', 1)[1] for key in found] == ['read_undeclared']
+
+    def test_an_undeclared_public_router_is_not_one(self, tmp_path: Path):
+        app_root = _module_tree(
+            tmp_path, 'module = define_module(router=router_public)'
+        )
+
+        assert len(collect_unscoped_endpoints(app_root)) == 2

@@ -58,7 +58,7 @@ class TestThePublicLinkNamesWhoAsksAndByWhen:
         org_name = db_session.scalars(select(Organization.name)).first()
         org_country = db_session.scalars(select(Organization.country)).first()
 
-        response = client.get(f'/public/attestation/{token}')
+        response = client.get(f'/public/equipment/attestation/{token}')
 
         assert response.status_code == status.HTTP_200_OK, response.text
         body: dict[str, Any] = response.json()
