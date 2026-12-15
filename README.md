@@ -464,6 +464,7 @@ how to add your own.
 | **Production** | Recipes, batches planned by the week and filled over one day or several, dated output batches with labels and a recall trace, and the cost of each batch |
 | **Approvals** | Multi-stage configurable approval workflows |
 | **Partners** | Suppliers, customers and service providers for B2B workflows |
+| **Sales** | Customer orders and offers that hold the goods through a WZ, customer prices, partial shipping and payments |
 
 ### Kitchen
 | Module | Description |
@@ -476,7 +477,6 @@ how to add your own.
 |---|---|
 | **Equipment Tracking** | IT and physical assets with lifecycle management |
 | **Rentals** | Reserve equipment for a window, hand it out and take it back; the calendar shows what is free, and the today view what is late |
-| **Sales** | Customer orders and offers that hold the goods through a WZ, customer prices, partial shipping and payments |
 
 ### Integrations
 | Module | Description |
@@ -814,10 +814,10 @@ page a client needs for the `detail` envelope and its codes.
 ## What's next
 
 The next modules reach further than keeping stock: trade customers ordering
-through a private link of their own, customer returns and standing orders,
-handing shipped orders to the invoicing program you already use, charging for
-rentals, and keeping the papers of things — receipts and warranties — with the
-things they belong to. If you want a say in any of them,
+through a private link of their own, handing shipped orders to the invoicing
+program you already use, charging for rentals, and keeping the papers of
+things — receipts and warranties — with the things they belong to. If you want
+a say in any of them,
 [open an issue](https://github.com/InventariLabs/Inventari/issues/new?template=feature_request.md)
 — that is where the work is discussed.
 
