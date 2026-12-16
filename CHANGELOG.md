@@ -34,6 +34,10 @@ says what the release does rather than what changed since them.
   order can carry, and a wanted day more than a year after the earliest
   delivery day, with a clear message instead of a server error; the page
   offers only the days the server accepts.
+- The order link's entries in the audit log name the customer, word each link
+  event and its settings changes in the reader's language, say when an action
+  came through the customer's link instead of reading as an unknown user, and
+  name the person who saved the settings.
 - Order link: the partner tab's **Last used** row pairs the time and order
   number of the same link, showing "not yet" alone for a new link, and keeps
   the order number on one line.
@@ -52,13 +56,6 @@ says what the release does rather than what changed since them.
   access log: the logged request path reads `redacted` where the key was, so
   reading the log can no longer let someone answer an attestation in a
   holder's name.
-- The order link's entries in the audit log name the customer, word each link
-  event and its settings changes in the reader's language, say when an action
-  came through the customer's link instead of reading as an unknown user, and
-  name the person who saved the settings.
-
-### Fixed
-
 - Saving a module's settings through the shared settings API is attributed to
   the signed-in person who saved them instead of "System" when the caller
   passes who saved them; calls with no user still say the system acted.
