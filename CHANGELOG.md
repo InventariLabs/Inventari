@@ -12,6 +12,45 @@ says what the release does rather than what changed since them.
 
 ## Unreleased
 
+### Not yet released
+
+- An Order link module, needing the sales module, gives each customer a
+  private page to order from without an account: their own prices, what is in
+  stock in words or exact quantities, "Same as last time", the day they want
+  the goods by your lead days, cutoff hour and delivery days, and their
+  earlier orders. An order waits until you confirm it and reserves nothing
+  before that; you are notified, and the customer is told it arrived and
+  later sees what you changed. A link is issued, sent, replaced and switched
+  off on the partner's page, and the module lists all of them. It works only
+  on a server a customer can reach from the internet; DEPLOYMENT.md says what
+  it exposes.
+- Order link: a customer trying to withdraw an order the seller just confirmed,
+  refused or cancelled still reads the refusal beside the order after the page
+  refreshes its state.
+- Order link writes quantities with the translated unit and the reader's
+  decimal separator in the customer's mails and on their page, including the
+  field filled by "Same as last time".
+- An Order link refuses an order whose quantity or total is larger than one
+  order can carry, and a wanted day more than a year after the earliest
+  delivery day, with a clear message instead of a server error; the page
+  offers only the days the server accepts.
+- The order link's entries in the audit log name the customer, word each link
+  event and its settings changes in the reader's language, say when an action
+  came through the customer's link instead of reading as an unknown user, and
+  name the person who saved the settings.
+- Order link: the partner tab's **Last used** row pairs the time and order
+  number of the same link, showing "not yet" alone for a new link, and keeps
+  the order number on one line.
+- The customer's order page behind an Order link asks search engines not to
+  index it while it is open; its data answers already carry the same rule.
+- Order link: the notice for a customer without an e-mail address names the
+  partner's Details tab, as the tab is labelled in English and French, instead
+  of a tab that does not exist.
+- Order link: the partner tab's **Last used** row keeps the order number whole
+  instead of breaking a digit onto a line of its own.
+  refreshes its state, and the view shown right after sending follows that new
+  state instead of still saying the order waits for confirmation.
+
 ### Fixed
 
 - Sales: the confirmation mail and PDF write changed quantities with the
@@ -895,6 +934,10 @@ says what the release does rather than what changed since them.
 - The public demo's rental borrowers carry a tag for their instance on their
   e-mail address, so the mail catcher shows which sandbox a reminder came
   from instead of stacking every sandbox's mail as duplicates.
+- The frontend proxy no longer writes an equipment attestation key into its
+  access log or error log: the page address and the Referer read `redacted`
+  where the key was, so reading its log can no longer let someone answer an
+  attestation in a holder's name.
 
 ### Added
 

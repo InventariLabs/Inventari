@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import shlex
 import sys
 from pathlib import Path
 
@@ -497,6 +498,278 @@ def check_nginx_proxy_precedence(text: str) -> list[str]:
     return problems
 
 
+_LIVE_KEY = 'a-live-attestation-key_value'
+_ATTESTATION_REQUEST_SAMPLES = (
+    (
+        f'GET /public/attestation/{_LIVE_KEY} HTTP/1.1',
+        'GET /public/attestation/redacted HTTP/1.1',
+    ),
+    (
+        f'GET /public/attestation/{_LIVE_KEY}?lang=pl HTTP/1.1',
+        'GET /public/attestation/redacted?lang=pl HTTP/1.1',
+    ),
+    (
+        f'POST /public/equipment/attestation/{_LIVE_KEY}/confirm?lang=pl HTTP/1.1',
+        'POST /public/equipment/attestation/redacted/confirm?lang=pl HTTP/1.1',
+    ),
+    (
+        f'GET /api/v1/equipment/public/attestation/{_LIVE_KEY} HTTP/1.1',
+        'GET /api/v1/equipment/public/attestation/redacted HTTP/1.1',
+    ),
+    (
+        'GET /api/v1/items?page=2 HTTP/1.1',
+        'GET /api/v1/items?page=2 HTTP/1.1',
+    ),
+)
+_ATTESTATION_REFERER_SAMPLES = (
+    (
+        f'https://app.example/public/attestation/{_LIVE_KEY}',
+        'https://app.example/public/attestation/redacted',
+    ),
+    (
+        f'https://app.example/public/attestation/{_LIVE_KEY}?lang=pl',
+        'https://app.example/public/attestation/redacted?lang=pl',
+    ),
+    (
+        f'https://app.example/public/equipment/attestation/{_LIVE_KEY}/confirm',
+        'https://app.example/public/equipment/attestation/redacted/confirm',
+    ),
+    (
+        'https://app.example/public/help/page',
+        'https://app.example/public/help/page',
+    ),
+)
+_RAW_LOG_PATH_VARIABLES = re.compile(
+    r'\$(?:request_uri|request|uri|document_uri|http_referer)(?![A-Za-z0-9_])'
+)
+
+
+def _nginx_map_output(entries: list[tuple[str, str, str]], value: str) -> str:
+    """Apply one nginx ``map`` regex entry, or leave *value* for its default."""
+    for case_insensitive, pattern, template in entries:
+        python_pattern = re.sub(r'\(\?<([A-Za-z_][A-Za-z0-9_]*)>', r'(?P<\1>', pattern)
+        try:
+            match = re.search(
+                python_pattern, value, re.IGNORECASE if case_insensitive else 0
+            )
+        except re.error:
+            continue
+        if match is None:
+            continue
+
+        def substitute(placeholder: re.Match[str], match: re.Match[str] = match) -> str:
+            name = placeholder.group(1) or placeholder.group(2)
+            if name.isdigit():
+                index = int(name)
+                if index <= (match.lastindex or 0):
+                    return match.group(index) or ''
+                return placeholder.group(0)
+            captured = match.groupdict().get(name)
+            return captured if captured is not None else placeholder.group(0)
+
+        return re.sub(
+            r'\$\{([A-Za-z0-9_]+)\}|\$([A-Za-z0-9_]+)',
+            substitute,
+            template,
+        )
+    return value
+
+
+def _nginx_maps(
+    code: str,
+) -> list[tuple[str, str, list[tuple[str, str, str]], str | None]]:
+    """Read ``map`` blocks as ``(source, target, regex entries, default)``."""
+    lines = code.splitlines()
+    maps: list[tuple[str, str, list[tuple[str, str, str]], str | None]] = []
+    index = 0
+    while index < len(lines):
+        head = re.match(r'^\s*map\s+(\$\w+)\s+(\$\w+)\s*\{', lines[index])
+        if head is None:
+            index += 1
+            continue
+        source, target = head.group(1), head.group(2)
+        depth = lines[index].count('{') - lines[index].count('}')
+        body: list[str] = []
+        index += 1
+        while index < len(lines) and depth > 0:
+            line = lines[index]
+            depth += line.count('{') - line.count('}')
+            if depth > 0:
+                body.append(line)
+            index += 1
+        entries: list[tuple[str, str, str]] = []
+        default: str | None = None
+        for raw in body:
+            entry = raw.strip()
+            if not entry:
+                continue
+            default_match = re.match(r'^default\s+(\S+)\s*;$', entry)
+            if default_match:
+                default = default_match.group(1)
+                continue
+            try:
+                parts = shlex.split(entry.removesuffix(';'))
+            except ValueError:
+                continue
+            if len(parts) < 2 or not parts[0].startswith('~'):
+                continue
+            pattern = parts[0][1:]
+            case_insensitive = ''
+            if pattern.startswith('*'):
+                pattern = pattern[1:]
+                case_insensitive = '*'
+            entries.append((case_insensitive, pattern, parts[1]))
+        maps.append((source, target, entries, default))
+    return maps
+
+
+def _map_masks_samples(
+    source: str,
+    entries: list[tuple[str, str, str]],
+    default: str | None,
+    samples: tuple[tuple[str, str], ...],
+) -> bool:
+    if default != source:
+        return False
+    return all(
+        _nginx_map_output(entries, value) == expected for value, expected in samples
+    )
+
+
+def _masked_map_targets(code: str) -> tuple[set[str], set[str]]:
+    """Variables of maps that mask the key in both places, by field."""
+    request_targets: set[str] = set()
+    referer_targets: set[str] = set()
+    for source, target, entries, default in _nginx_maps(code):
+        if source == '$request':
+            samples = _ATTESTATION_REQUEST_SAMPLES
+        elif source == '$request_uri':
+            samples = tuple(
+                (value.split(' ', 2)[1], expected.split(' ', 2)[1])
+                for value, expected in _ATTESTATION_REQUEST_SAMPLES
+            )
+        elif source == '$http_referer':
+            samples = _ATTESTATION_REFERER_SAMPLES
+        else:
+            continue
+        if not _map_masks_samples(source, entries, default, samples):
+            continue
+        if source == '$http_referer':
+            referer_targets.add(target)
+        else:
+            request_targets.add(target)
+    return request_targets, referer_targets
+
+
+def _safe_log_formats(
+    code: str, request_targets: set[str], referer_targets: set[str]
+) -> set[str]:
+    formats = {
+        match.group(1): match.group(2)
+        for match in re.finditer(r'(?ms)^[ \t]*log_format[ \t]+(\S+)[ \t]+(.*?);', code)
+    }
+
+    def references(body: str, target: str) -> bool:
+        return re.search(re.escape(target) + r'(?![A-Za-z0-9_])', body) is not None
+
+    return {
+        name
+        for name, body in formats.items()
+        if _RAW_LOG_PATH_VARIABLES.search(body) is None
+        and any(references(body, target) for target in request_targets)
+        and any(references(body, target) for target in referer_targets)
+    }
+
+
+def _access_log_problems(code: str, safe_formats: set[str]) -> list[str]:
+    directives = re.findall(r'(?m)^\s*access_log\s+([^;]+);', code)
+    active = False
+    unmasked: list[str] = []
+    for args in directives:
+        try:
+            parts = shlex.split(args)
+        except ValueError:
+            parts = args.split()
+        if not parts or parts == ['off']:
+            continue
+        format_name = parts[1] if len(parts) > 1 else 'combined'
+        if format_name in safe_formats:
+            active = True
+        else:
+            unmasked.append(f'{parts[0]} ({format_name})')
+    problems: list[str] = []
+    if not directives:
+        problems.append(
+            'nginx.conf: the server never sets `access_log` to a masked format; '
+            'the inherited `main` format writes `$request` and `$http_referer` raw'
+        )
+    elif not active:
+        problems.append(
+            'nginx.conf: no `access_log` uses a format that masks both the '
+            'attestation key in the request path and the Referer header'
+        )
+    if unmasked:
+        problems.append(
+            'nginx.conf: an `access_log` uses an unmasked format: '
+            + ', '.join(unmasked)
+        )
+    return problems
+
+
+def _error_log_problems(code: str) -> list[str]:
+    directives = re.findall(r'(?m)^\s*error_log\s+([^;]+);', code)
+    if not directives:
+        return [
+            'nginx.conf: no `error_log` raises the server above request-level '
+            'errors, which repeat the raw request path, upstream URL and Referer'
+        ]
+    unsafely_logged: list[str] = []
+    for args in directives:
+        try:
+            parts = shlex.split(args)
+        except ValueError:
+            parts = args.split()
+        if len(parts) < 2 or parts[1] not in {'crit', 'alert', 'emerg'}:
+            unsafely_logged.append(' '.join(parts))
+    if unsafely_logged:
+        return [
+            'nginx.conf: an `error_log` keeps request-level lines that repeat the '
+            'raw attestation key: ' + ', '.join(unsafely_logged)
+        ]
+    return []
+
+
+def check_nginx_log_masking(text: str) -> list[str]:
+    """Refuse nginx logging that writes an attestation key verbatim.
+
+    The attestation page's own address and the API calls it makes carry the
+    holder's key as a path segment, and the page's asset requests carry the
+    page address in ``Referer``. The frontend container's access log reaches
+    journald, so both fields go through a ``map`` that replaces the segment
+    after ``/attestation/`` with ``redacted``, and the server's ``access_log``
+    names a format that uses those masked variables instead of ``main``. The
+    error log has no format to mask and repeats the request line and referrer
+    on request failures, so the server also raises its level above those lines.
+    """
+    code = '\n'.join(line.split('#', 1)[0] for line in text.splitlines())
+    request_targets, referer_targets = _masked_map_targets(code)
+    problems: list[str] = []
+    if not request_targets:
+        problems.append(
+            'nginx.conf: no `map` masks the attestation key in the request path '
+            '(`$request` or `$request_uri`); the access log would keep a live key'
+        )
+    if not referer_targets:
+        problems.append(
+            'nginx.conf: no `map` masks the attestation key in the Referer header '
+            '(`$http_referer`); an asset request would keep a live key'
+        )
+    safe_formats = _safe_log_formats(code, request_targets, referer_targets)
+    return (
+        problems + _access_log_problems(code, safe_formats) + _error_log_problems(code)
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--caddyfile', type=Path, default=REPO_ROOT / 'Caddyfile')
@@ -513,6 +786,7 @@ def main(argv: list[str] | None = None) -> int:
         check_caddyfile(args.caddyfile.read_text())
         + check_nginx(nginx)
         + check_nginx_document_cache(nginx)
+        + check_nginx_log_masking(nginx)
         + check_nginx_security_headers(nginx)
         + check_nginx_probe_surface(nginx)
         + check_nginx_security_txt(nginx)
