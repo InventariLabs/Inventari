@@ -50,6 +50,29 @@ function Harness({ currency }: { currency?: string }) {
 }
 
 describe("the order lines editor", () => {
+  it("asks for a product before claiming none matches", async () => {
+    withModules("sales");
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    await user.click(screen.getByRole("combobox", { name: "Product" }));
+    expect(
+      await screen.findByText("Type a name, SKU or barcode"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("No such product")).not.toBeInTheDocument();
+
+    server.use(
+      http.get("/api/v1/sales/products/search", () =>
+        HttpResponse.json(onePage([])),
+      ),
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      "nothing",
+    );
+    expect(await screen.findByText("No such product")).toBeInTheDocument();
+  });
+
   it("takes a scanned code with Enter, then the quantity, then a new line", async () => {
     let answer!: () => void;
     const landed = new Promise<void>((resolve) => {

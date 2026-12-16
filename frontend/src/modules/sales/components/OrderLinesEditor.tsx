@@ -288,7 +288,11 @@ function ProductField({
       placeholder={t("lines.chooseProduct")}
       searchPlaceholder={t("lines.searchProduct")}
       emptyMessage={
-        hits.isError ? t("lines.searchFailed") : t("lines.noProduct")
+        !query.trim()
+          ? t("lines.typeToSearch")
+          : hits.isError
+            ? t("lines.searchFailed")
+            : t("lines.noProduct")
       }
       title={t("lines.product")}
     />

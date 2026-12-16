@@ -31,6 +31,13 @@ says what the release does rather than what changed since them.
   languages. When a link order's customer has no e-mail, the seller's order
   screen says so and suggests letting them know by phone or text message, with
   the phone number when there is one.
+- Sales: confirming an order in an organization with several places no longer
+  stops at a toast saying to choose a dispatch location; the refusal opens the
+  choice, saves it as the dispatch setting and confirms the order. A refused
+  confirmation naming a missing customer tax ID links to the customer where
+  the number is filled in. The new-order and price-list product pickers ask
+  for a name, SKU or barcode before saying no such product, and the dialog
+  that issues an order link has padding around its field and text.
 - Adding a product in a warehouse workspace opens the quantity field empty and
   saves it as 0; a home workspace still starts at 1, and an existing product
   still asks for its quantity so clearing it cannot wipe the stock. On a phone,

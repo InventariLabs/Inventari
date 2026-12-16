@@ -178,6 +178,7 @@
     "chooseProduct": "Wybierz produkt",
     "searchProduct": "Nazwa, SKU lub kod kreskowy",
     "noProduct": "Nie ma takiego produktu",
+    "typeToSearch": "Wpisz nazwę, SKU lub kod kreskowy",
     "serviceName": "Usługa lub opłata",
     "netPrice": "Cena netto",
     "quantity": "Ilość",
@@ -346,7 +347,8 @@
     "title": "Skąd wydawane są zamówienia",
     "hint": "Miejsce, z którego WZ bierze towar po potwierdzeniu zamówienia.",
     "dispatch": "Miejsce wydania",
-    "default": "Domyślne magazynu"
+    "default": "Domyślne magazynu",
+    "choose": "Wybierz miejsce"
   },
   "partner": {
     "monthSales": "Sprzedaż w tym miesiącu",
@@ -723,5 +725,8 @@
     "effect": "Odmowa zamyka zamówienie bez wydania i niczego nie zdejmuje ze stanu, bo nic nie było zarezerwowane. W historii zostaje, kto odmówił.",
     "submit": "Odmów i powiadom klienta",
     "hintNoEmail": "Klient przeczyta to na swojej stronie. Bez powodu odmówić nie można."
+  },
+  "errors": {
+    "openCustomer": "Otwórz klienta"
   }
 }
