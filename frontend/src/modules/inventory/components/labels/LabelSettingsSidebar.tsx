@@ -296,13 +296,21 @@ export function LabelSettingsSidebar({
         value={content}
         onChange={(id) => {
           const next = id as LabelContent;
+          // A remembered size belongs to what the label carries, so it only
+          // applies when a description comes or goes. Adding or dropping the
+          // short code keeps the size somebody just picked or typed.
+          const descriptionChanged =
+            hasDescription(next) !== hasDescription(content);
           const remembered = hasDescription(next)
             ? labelSizeWithDescription
             : labelSizeWithoutDescription;
+          const size = descriptionChanged
+            ? (remembered ?? sizeFollowing(printSettings, next))
+            : null;
           setPrintSettings({
             ...printSettings,
             ...CONTENT_STATES[next],
-            ...(remembered ?? sizeFollowing(printSettings, next) ?? {}),
+            ...(size ?? {}),
           });
         }}
         options={[

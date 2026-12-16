@@ -359,6 +359,88 @@ describe("the sizes on offer follow what the label carries", () => {
       }),
     );
   });
+
+  it("keeps a picked size when the code is added without a description change", () => {
+    useSettingsStore.setState({
+      labelSizeWithDescription: { width: 50, height: 18 },
+    });
+    const setPrintSettings = renderWith({
+      ...settings,
+      width: 62,
+      height: 29,
+      qrOnly: false,
+      showCode: false,
+    });
+
+    screen
+      .getByRole("radio", {
+        name: enLabels.previewModal.content.descriptionAndCode,
+      })
+      .click();
+
+    expect(setPrintSettings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        qrOnly: false,
+        showCode: true,
+        width: 62,
+        height: 29,
+      }),
+    );
+  });
+
+  it("keeps a typed size when the code is added without a description change", () => {
+    useSettingsStore.setState({
+      labelSizeWithDescription: { width: 50, height: 18 },
+    });
+    const setPrintSettings = renderWith({
+      ...settings,
+      width: 70,
+      height: 30,
+      qrOnly: false,
+      showCode: false,
+    });
+
+    screen
+      .getByRole("radio", {
+        name: enLabels.previewModal.content.descriptionAndCode,
+      })
+      .click();
+
+    expect(setPrintSettings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        qrOnly: false,
+        showCode: true,
+        width: 70,
+        height: 30,
+      }),
+    );
+  });
+
+  it("keeps the size when only the code changes on a label without a description", () => {
+    useSettingsStore.setState({
+      labelSizeWithoutDescription: { width: 40, height: 40 },
+    });
+    const setPrintSettings = renderWith({
+      ...settings,
+      width: 24,
+      height: 24,
+      qrOnly: true,
+      showCode: false,
+    });
+
+    screen
+      .getByRole("radio", { name: enLabels.previewModal.content.codeOnly })
+      .click();
+
+    expect(setPrintSettings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        qrOnly: true,
+        showCode: true,
+        width: 24,
+        height: 24,
+      }),
+    );
+  });
 });
 
 describe("a label too narrow for a description", () => {
