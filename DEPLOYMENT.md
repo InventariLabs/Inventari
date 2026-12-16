@@ -799,8 +799,7 @@ Switched on for an organization, it answers these without an account:
   (*Rotating the encryption key*).
 - With availability set to exact quantities, everyone with a link sees your
   free stock of what they may order.
-- Each address may read 30 times and write 10 times a minute, and three orders
-  of one link may wait at once.
+- Each address may read 30 times and write 10 times a minute.
 
 Switched off, every one of these answers as if the link did not exist.
 

@@ -77,7 +77,6 @@ export function LivePage({
               seller={seller.name}
               order={sentOrder}
               mailed={sent.mailed}
-              waitingLimit={content.waiting_limit}
               onAnother={() => setSent(null)}
             />
             <div className="mx-auto w-full max-w-2xl">

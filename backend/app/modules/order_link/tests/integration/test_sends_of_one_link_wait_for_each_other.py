@@ -1,4 +1,4 @@
-"""Two presses at once: three orders wait at most, and one resend mail goes out.
+"""Two presses at once: both orders are kept apart, and one resend mail goes out.
 
 Both racers are parked behind a third connection that holds the link's row.
 """
@@ -66,7 +66,7 @@ async def _race(engine: AsyncEngine, racer: Racer) -> list[str]:
 
 
 class TestOneLinkAtATime:
-    def test_parallel_sends_leave_three_orders_waiting_not_four(
+    def test_parallel_sends_both_write_their_order(
         self,
         client: TestClient,
         async_engine_fixture: AsyncEngine,
@@ -92,9 +92,9 @@ class TestOneLinkAtATime:
 
         results = asyncio.run(_race(async_engine_fixture, racer))
 
-        assert results == ['ORDER_LINK_TOO_MANY_WAITING', 'done']
+        assert results == ['done', 'done']
         h.db.expire_all()
-        assert h.db.query(OrderLinkOrder).count() == 3
+        assert h.db.query(OrderLinkOrder).count() == 4
 
     def test_two_presses_of_send_the_current_link_mail_it_once(
         self,

@@ -612,7 +612,6 @@ apart.
 | `ORDER_LINK_QUANTITY_TOO_LARGE` | A quantity is larger than one order line can take; lower it or split the order |
 | `ORDER_LINK_RESEND_ONCE_A_DAY` | The link was already sent today; try again tomorrow |
 | `ORDER_LINK_RESEND_UNAVAILABLE` | The link cannot be sent from here |
-| `ORDER_LINK_TOO_MANY_WAITING` | Three orders already wait for confirmation; send the next one after one of them is answered |
 | `ORDER_LINK_UNKNOWN` | We do not know this link |
 | `ORGANIZATION_CURRENCY_MISSING` | Organization currency not configured |
 | `ORGANIZATION_INVITE_INVALID` | This invitation can't be used. Check that you are registering with the e-mail address it was sent to, or ask for a new one. |

@@ -12,14 +12,12 @@ export function SentView({
   seller,
   order,
   mailed,
-  waitingLimit,
   onAnother,
 }: {
   token: string;
   seller: string;
   order: PageOrder;
   mailed: boolean;
-  waitingLimit: number;
   onAnother: () => void;
 }) {
   const { t } = useTranslation("order_link");
@@ -64,9 +62,6 @@ export function SentView({
         <Withdraw token={token} order={order} />
       </Card>
       <Button onClick={onAnother}>{t("sent.another")}</Button>
-      <p className="m-0 text-center text-xs text-on-muted">
-        {t("sent.limit", { count: waitingLimit })}
-      </p>
     </div>
   );
 }

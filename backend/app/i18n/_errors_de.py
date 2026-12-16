@@ -643,7 +643,6 @@ ERRORS_DE: ErrorMessages = {
     'order_link_day_too_far': 'Bestellungen sind höchstens ein Jahr im Voraus möglich',
     'order_link_amount_too_large': 'Diese Bestellung ist größer, als eine Bestellung aufnehmen kann; verringern Sie eine Menge oder teilen Sie sie auf',
     'order_link_quantity_too_large': 'Eine Menge ist größer, als eine Bestellzeile aufnehmen kann; verringern Sie sie oder teilen Sie die Bestellung auf',
-    'order_link_too_many_waiting': 'Drei Bestellungen warten bereits auf Bestätigung; senden Sie die nächste, sobald eine beantwortet ist',
     'order_link_product_not_offered': 'Eines dieser Produkte wird nicht mehr angeboten; laden Sie die Seite neu',
     'order_link_below_minimum': 'Eine Menge liegt unter der Mindestmenge dieses Produkts',
     'order_link_product_twice': 'Ein Produkt ist doppelt genannt',

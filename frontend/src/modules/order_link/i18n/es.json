@@ -57,9 +57,6 @@
     "items_one": "{{count}} artículo",
     "items_many": "{{count}} artículos",
     "items_other": "{{count}} artículos",
-    "waitingFull_one": "Ya hay {{count}} pedido pendiente de confirmación. Envía el siguiente cuando tenga respuesta.",
-    "waitingFull_many": "Ya hay {{count}} pedidos pendientes de confirmación. Envía el siguiente cuando uno tenga respuesta.",
-    "waitingFull_other": "Ya hay {{count}} pedidos pendientes de confirmación. Envía el siguiente cuando uno tenga respuesta.",
     "headerDelivery": "entrega: {{address}}",
     "columns": {
       "product": "Producto",
@@ -76,10 +73,7 @@
     "nothingReserved": "Hasta entonces no hay nada reservado.",
     "receiptMailed": "También te hemos enviado un correo avisando de que el pedido ha llegado.",
     "yourOrder": "Tu pedido",
-    "another": "Hacer otro pedido",
-    "limit_one": "Como máximo puede estar pendiente {{count}} pedido.",
-    "limit_many": "Como máximo pueden estar pendientes {{count}} pedidos.",
-    "limit_other": "Como máximo pueden estar pendientes {{count}} pedidos."
+    "another": "Hacer otro pedido"
   },
   "orders": {
     "title": "Tus pedidos",
@@ -167,7 +161,6 @@
     "never": "todavía no",
     "sentTo": "Enviado a",
     "waiting": "Pendiente de confirmación",
-    "waitingOf": "{{waiting}} de {{limit}}",
     "address": "Dirección",
     "ended": "Desactivado",
     "orders": "Pedidos del enlace",
@@ -287,7 +280,6 @@
     "rules": {
       "price": "El servidor calcula los precios para este cliente cada vez; la página no puede enviar un precio.",
       "reserve": "Un pedido por enlace no reserva existencias hasta que lo confirmes.",
-      "waiting": "Como máximo tres pedidos de un enlace pueden estar pendientes a la vez.",
       "link": "El enlace es la llave: quien lo tiene puede pedir en nombre del cliente.",
       "internet": "El servidor tiene que ser accesible desde internet para que el cliente abra la página."
     }

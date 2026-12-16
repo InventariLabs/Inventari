@@ -58,10 +58,6 @@
     "items_few": "{{count}} pozycje",
     "items_many": "{{count}} pozycji",
     "items_other": "{{count}} pozycji",
-    "waitingFull_one": "Na potwierdzenie czeka już {{count}} zamówienie. Kolejne wyślesz, gdy dostaniesz odpowiedź.",
-    "waitingFull_few": "Na potwierdzenie czekają już {{count}} zamówienia. Kolejne wyślesz, gdy któreś dostanie odpowiedź.",
-    "waitingFull_many": "Na potwierdzenie czeka już {{count}} zamówień. Kolejne wyślesz, gdy któreś dostanie odpowiedź.",
-    "waitingFull_other": "Na potwierdzenie czeka już {{count}} zamówień. Kolejne wyślesz, gdy któreś dostanie odpowiedź.",
     "headerDelivery": "dostawa: {{address}}",
     "columns": {
       "product": "Produkt",
@@ -78,11 +74,7 @@
     "nothingReserved": "Do tego czasu nic nie jest zarezerwowane.",
     "receiptMailed": "Wysłaliśmy też mail, że zamówienie dotarło.",
     "yourOrder": "Twoje zamówienie",
-    "another": "Złóż kolejne zamówienie",
-    "limit_one": "Naraz może czekać najwyżej {{count}} zamówienie.",
-    "limit_few": "Naraz mogą czekać najwyżej {{count}} zamówienia.",
-    "limit_many": "Naraz może czekać najwyżej {{count}} zamówień.",
-    "limit_other": "Naraz może czekać najwyżej {{count}} zamówień."
+    "another": "Złóż kolejne zamówienie"
   },
   "orders": {
     "title": "Twoje zamówienia",
@@ -170,7 +162,6 @@
     "never": "jeszcze nie",
     "sentTo": "Wysłany na",
     "waiting": "Czeka na potwierdzenie",
-    "waitingOf": "{{waiting}} z {{limit}}",
     "address": "Adres",
     "ended": "Wyłączony",
     "orders": "Zamówienia z linku",
@@ -291,7 +282,6 @@
     "rules": {
       "price": "Ceny liczy za każdym razem serwer dla tego klienta; strona nie może przesłać ceny.",
       "reserve": "Zamówienie z linku niczego nie rezerwuje, dopóki go nie potwierdzisz.",
-      "waiting": "Z jednego linku mogą czekać najwyżej trzy zamówienia naraz.",
       "link": "Link jest kluczem: kto go ma, może zamówić w imieniu klienta.",
       "internet": "Żeby klient otworzył stronę, serwer musi być dostępny z internetu."
     }

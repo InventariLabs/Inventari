@@ -44,7 +44,6 @@ class ErrorMessages(TypedDict):
     order_link_day_too_far: str
     order_link_amount_too_large: str
     order_link_quantity_too_large: str
-    order_link_too_many_waiting: str
     order_link_product_not_offered: str
     order_link_below_minimum: str
     order_link_product_twice: str

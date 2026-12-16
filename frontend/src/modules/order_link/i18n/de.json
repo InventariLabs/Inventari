@@ -56,8 +56,6 @@
     "failed": "Das hat nicht geklappt. Versuchen Sie es erneut.",
     "items_one": "{{count}} Position",
     "items_other": "{{count}} Positionen",
-    "waitingFull_one": "Es wartet bereits {{count}} Bestellung auf Bestätigung. Die nächste senden Sie, sobald sie beantwortet ist.",
-    "waitingFull_other": "Es warten bereits {{count}} Bestellungen auf Bestätigung. Die nächste senden Sie, sobald eine davon beantwortet ist.",
     "headerDelivery": "Lieferung: {{address}}",
     "columns": {
       "product": "Produkt",
@@ -74,9 +72,7 @@
     "nothingReserved": "Bis dahin ist nichts reserviert.",
     "receiptMailed": "Wir haben Ihnen auch per E-Mail bestätigt, dass die Bestellung eingegangen ist.",
     "yourOrder": "Ihre Bestellung",
-    "another": "Weitere Bestellung aufgeben",
-    "limit_one": "Höchstens {{count}} Bestellung kann gleichzeitig warten.",
-    "limit_other": "Höchstens {{count}} Bestellungen können gleichzeitig warten."
+    "another": "Weitere Bestellung aufgeben"
   },
   "orders": {
     "title": "Ihre Bestellungen",
@@ -164,7 +160,6 @@
     "never": "noch nie",
     "sentTo": "Gesendet an",
     "waiting": "Wartet auf Bestätigung",
-    "waitingOf": "{{waiting}} von {{limit}}",
     "address": "Adresse",
     "ended": "Abgeschaltet",
     "orders": "Bestellungen über den Link",
@@ -283,7 +278,6 @@
     "rules": {
       "price": "Die Preise berechnet jedes Mal der Server für diesen Kunden; die Seite kann keinen Preis übermitteln.",
       "reserve": "Eine Bestellung über den Link reserviert keinen Bestand, bis Sie sie bestätigen.",
-      "waiting": "Höchstens drei Bestellungen eines Links können gleichzeitig warten.",
       "link": "Der Link ist der Schlüssel: Wer ihn hat, kann im Namen des Kunden bestellen.",
       "internet": "Damit ein Kunde die Seite öffnen kann, muss der Server aus dem Internet erreichbar sein."
     }

@@ -40,7 +40,6 @@ from .models import OrderLink
 from .schemas import (
     ORDER_AMOUNT_LIMIT,
     QUANTITY_LIMIT,
-    WAITING_LIMIT,
     OrderLinkPage,
     PageBasket,
     PageBasketLine,
@@ -250,7 +249,6 @@ async def _content(db: AsyncSession, found: Visit) -> PageContent:
         if last
         else None,
         waiting=waiting_of(await link_orders(db, org_id, partner_id)),
-        waiting_limit=WAITING_LIMIT,
     )
 
 
