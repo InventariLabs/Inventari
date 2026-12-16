@@ -18,6 +18,12 @@ vi.mock("@/contexts/ModulesContext", async (original) => ({
   useModules: () => ({ isModuleEnabled: () => true, isLoading: false }),
 }));
 
+const toastError = vi.hoisted(() => vi.fn());
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: toastError },
+  Toaster: () => null,
+}));
+
 const rights = vi.hoisted(() => ({ manage: true }));
 vi.mock("@/hooks/useHasPermission", () => ({
   useHasPermission: () => rights.manage,
@@ -183,6 +189,67 @@ describe("the order link settings", () => {
       delivery_days: [0, 1, 2, 3, 4],
     });
   });
+
+  it.each([
+    {
+      field: "seller_email",
+      label: /E-mail to/i,
+      other: /E-mail on the page/i,
+      named: "E-mail to",
+    },
+    {
+      field: "contact_email",
+      label: /E-mail on the page/i,
+      other: /E-mail to/i,
+      named: "E-mail on the page",
+    },
+  ])(
+    "marks the $field field the server refused and names it in the toast",
+    async ({ field, label, other, named }) => {
+      server.use(
+        http.get("*/order-link/settings", () => HttpResponse.json(settings)),
+        http.put("*/order-link/settings", () =>
+          HttpResponse.json(
+            {
+              detail: [
+                {
+                  loc: ["body", field],
+                  msg: "Not a valid e-mail address",
+                  type: "value_error",
+                  code: "VALIDATION_EMAIL",
+                },
+              ],
+            },
+            { status: 422 },
+          ),
+        ),
+      );
+      const user = userEvent.setup();
+      renderRouted(
+        <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+          <SettingsPage />
+        </PageHeaderContext.Provider>,
+      );
+
+      const wrong = await screen.findByLabelText(label);
+      const right = screen.getByLabelText(other);
+      await user.type(wrong, "nie-adres");
+      await user.click(screen.getByRole("button", { name: "Save" }));
+
+      expect(
+        await screen.findByText("Not a valid e-mail address"),
+      ).toBeInTheDocument();
+      expect(wrong).toHaveAttribute("aria-invalid", "true");
+      expect(wrong).toHaveFocus();
+      expect(right).not.toHaveAttribute("aria-invalid");
+      expect(toastError).toHaveBeenCalledWith(
+        `${named}: Not a valid e-mail address`,
+      );
+
+      await user.type(wrong, "x");
+      await waitFor(() => expect(wrong).not.toHaveAttribute("aria-invalid"));
+    },
+  );
 
   it("is read only for an account without the manage right", async () => {
     rights.manage = false;

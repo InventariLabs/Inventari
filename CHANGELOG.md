@@ -40,6 +40,9 @@ says what the release does rather than what changed since them.
 - Sales: the confirmation mail and PDF write changed quantities with the
   reader's unit word and decimal separator, and the seller's order screens
   and refusal dialog write quantities in the reader's decimal format.
+- Order link settings: a malformed e-mail address is refused on the field it
+  belongs to, naming in the message whether it is the address shown on the
+  customer's page or the one orders are sent to.
 - Sales: the Prices screen names the price list a price came from in the
   source column, in both a list's view and a customer's view, instead of
   showing "price list:" with nothing after it.

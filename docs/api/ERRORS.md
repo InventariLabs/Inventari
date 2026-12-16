@@ -992,6 +992,7 @@ apart.
 | `USE_PARTIALLY_NEEDS_COUNTED_UNIT` | "{item_name}" is kept in a measured unit, so there is no package to open. Take what you use from the quantity. |
 | `USE_PARTIALLY_PACK_HAS_NO_MEASURE` | "{item_name}" is counted in packs and the product does not say how much one holds, so only "opened" or "finished" can be recorded. |
 | `USE_PARTIALLY_SERIALIZED` | The serialized record {serial_number} cannot be opened and split; use it whole. |
+| `VALIDATION_EMAIL` | Not a valid e-mail address |
 | `VISION_AI_NOT_CONFIGURED` | No AI connection has been chosen for image recognition yet. Choose one in Settings → AI Connections. |
 | `VISION_UNSUPPORTED_IMAGE_TYPE` | The file "{filename}" is not an accepted image type ({content_type}). Accepted: {accepted}. |
 | `WEBHOOK_URL_MALFORMED` | This is not a valid web address. Enter a full address such as https://example.com/hook. |

@@ -6,10 +6,13 @@ import {
   Card,
   Checkbox,
   ChoiceGroup,
+  extractApiError,
+  extractFieldValidationError,
   Input,
   NativeSelect,
   PageSaveProvider,
   QueryResult,
+  ReadableError,
   ReadOnlyNotice,
   SettingsSaveBar,
   useFormGuard,
@@ -28,6 +31,12 @@ import { formatDay, weekdayName } from "../lib/format";
 
 const WEEK = [0, 1, 2, 3, 4, 5, 6];
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
+const EMAIL_FIELDS = ["contact_email", "seller_email"] as const;
+type EmailField = (typeof EMAIL_FIELDS)[number];
+const EMAIL_IDS: Record<EmailField, string> = {
+  contact_email: "order-link-contact-email",
+  seller_email: "order-link-seller-email",
+};
 
 /** The fields the page edits, out of what the server answers with. */
 function editable(settings: OrderLinkSettingsOut): OrderLinkSettings {
@@ -104,6 +113,9 @@ function Form({ saved }: { saved: OrderLinkSettingsOut }) {
   const stored = JSON.stringify(editable(saved));
   const [form, setForm] = useState<OrderLinkSettings>(() => editable(saved));
   const [leadDays, setLeadDays] = useState(String(saved.lead_days));
+  const [emailErrors, setEmailErrors] = useState<
+    Partial<Record<EmailField, string>>
+  >({});
   // A refetch of the same values keeps what is being typed.
   useEffect(() => {
     const next = JSON.parse(stored) as OrderLinkSettings;
@@ -114,14 +126,41 @@ function Form({ saved }: { saved: OrderLinkSettingsOut }) {
   const dirty =
     JSON.stringify(form) !== stored || leadDays !== String(saved.lead_days);
   useFormGuard(dirty, t("settings.title"));
-  // `save` is refused by the server for a value it does not take.
-  usePageSavePart("order_link", dirty, () =>
-    save.mutateAsync({ ...form, lead_days: Number(leadDays) }),
-  );
+  // `save` is refused by the server for a value it does not take. A refusal
+  // about an address names the field it belongs to, in its message and under
+  // the input itself.
+  usePageSavePart("order_link", dirty, async () => {
+    setEmailErrors({});
+    try {
+      await save.mutateAsync({ ...form, lead_days: Number(leadDays) });
+    } catch (error) {
+      const next: Partial<Record<EmailField, string>> = {};
+      for (const field of EMAIL_FIELDS) {
+        const message = extractFieldValidationError(error, field);
+        if (message) next[field] = message;
+      }
+      setEmailErrors(next);
+      const first = EMAIL_FIELDS.find((field) => next[field]);
+      if (first) document.getElementById(EMAIL_IDS[first])?.focus();
+      throw new ReadableError(
+        extractApiError(error, t("settings.saveFailed"), {
+          contact_email: t("settings.contactEmail"),
+          seller_email: t("settings.sellerEmail"),
+        }),
+      );
+    }
+  });
   const set = <K extends keyof OrderLinkSettings>(
     field: K,
     value: OrderLinkSettings[K],
   ) => setForm((current) => ({ ...current, [field]: value }));
+  const clearEmailError = (field: EmailField) =>
+    setEmailErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
   const days = form.delivery_days ?? WEEK;
   const day = (value: string) => formatDay(value, i18n.language);
 
@@ -252,13 +291,16 @@ function Form({ saved }: { saved: OrderLinkSettingsOut }) {
             }
           />
           <Input
+            id={EMAIL_IDS.contact_email}
             type="email"
             maxLength={320}
             label={t("settings.contactEmail")}
+            error={emailErrors.contact_email}
             value={form.contact_email ?? ""}
-            onChange={(event) =>
-              set("contact_email", event.target.value || null)
-            }
+            onChange={(event) => {
+              set("contact_email", event.target.value || null);
+              clearEmailError("contact_email");
+            }}
           />
         </div>
       </Section>
@@ -268,12 +310,17 @@ function Form({ saved }: { saved: OrderLinkSettingsOut }) {
         hint={t("settings.notifyHint")}
       >
         <Input
+          id={EMAIL_IDS.seller_email}
           type="email"
           maxLength={320}
           label={t("settings.sellerEmail")}
           description={t("settings.sellerEmailHint")}
+          error={emailErrors.seller_email}
           value={form.seller_email ?? ""}
-          onChange={(event) => set("seller_email", event.target.value || null)}
+          onChange={(event) => {
+            set("seller_email", event.target.value || null);
+            clearEmailError("seller_email");
+          }}
         />
       </Section>
 
