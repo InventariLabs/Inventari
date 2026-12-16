@@ -549,6 +549,20 @@ describe("the customer's order page", () => {
     await act(() => i18n.changeLanguage("en"));
   });
 
+  it("asks crawlers not to index the page while it is open", async () => {
+    server.use(http.get(`${ROOT}/page`, () => HttpResponse.json(live())));
+    const view = open();
+
+    await quantity();
+    expect(document.querySelector('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      "noindex",
+    );
+
+    view.unmount();
+    expect(document.querySelector('meta[name="robots"]')).toBeNull();
+  });
+
   it("knows nothing about an address with no token", async () => {
     open("/public/order");
 

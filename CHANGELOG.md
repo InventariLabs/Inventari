@@ -37,6 +37,8 @@ says what the release does rather than what changed since them.
 - Order link: the partner tab's **Last used** row pairs the time and order
   number of the same link, showing "not yet" alone for a new link, and keeps
   the order number on one line.
+- The customer's order page behind an Order link asks search engines not to
+  index it while it is open; its data answers already carry the same rule.
 
 ### Fixed
 
