@@ -14,6 +14,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Sales: a goods issue sent back from approval and confirmed again is read back
+  by its order, so its goods show as reserved rather than waiting to be reserved
+  a second time. While the issue is still a draft, reserving the order waits
+  for it instead of creating another goods issue that could ship the same goods.
 - Adding a product in a warehouse workspace opens the quantity field empty and
   saves it as 0; a home workspace still starts at 1, and an existing product
   still asks for its quantity so clearing it cannot wipe the stock. On a phone,

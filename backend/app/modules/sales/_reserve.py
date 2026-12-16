@@ -244,11 +244,17 @@ async def reserve(
 
     Returns the count of lines that got goods. Lines with nothing on the shelf wait.
     ``cap`` holds no more than it names for a line; ``place`` takes the goods from
-    another place than the dispatch one.
+    another place than the dispatch one. The order's documents are read back first, so
+    a hold whose event has not arrived yet still counts; an order whose own WZ is back
+    in draft gets no second one, because that draft can still hold or ship the goods.
     Raises ``sales_reservation_refused`` naming the line when a record the plan named is
     taken before the WZ confirms.
     """
 
+    documents = await read_documents(db, org_id, order)
+    if any(doc.status == 'DRAFT' and not doc.brings_back for doc in documents):
+        return 0
+    await recompute(db, org_id, order)
     place = place or await dispatch_location(db, org_id, order)
     if place is None:
         raise ServiceRejectionError('sales_no_dispatch_location')

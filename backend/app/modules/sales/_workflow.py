@@ -568,7 +568,8 @@ async def on_document_returned(
 
 
 async def on_document_change(db: AsyncSession, org_id: UUID, document_id: UUID) -> bool:
-    """Read the order back after one of its documents completed or was cancelled."""
+    """Read the order back after one of its documents was confirmed, completed
+    or cancelled."""
 
     order_id = await _order_of_document(db, org_id, document_id)
     if order_id is None:

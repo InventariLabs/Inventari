@@ -14,6 +14,13 @@ from ._workflow import on_document_change, on_document_returned
 
 logger = get_logger(__name__)
 
+#: A WZ's own events that change what its order holds or has shipped.
+DOCUMENT_EVENTS = (
+    'document.confirmed',
+    'document.completed',
+    'document.cancelled',
+)
+
 #: By their wire names, which are the neighbours' contract: the source each
 #: event speaks of, and the field of its payload that names it.
 SOURCE_EVENTS = {
@@ -80,7 +87,8 @@ async def read_returned_document(payload: EventPayload, context: ModuleContext) 
 
 
 async def read_back_document(payload: EventPayload, context: ModuleContext) -> None:
-    """Recompute the order a completed or cancelled WZ belongs to, from all its WZs."""
+    """Recompute the order a confirmed, completed or cancelled WZ belongs to,
+    from all its WZs."""
 
     org_id_text = getattr(payload, 'organization_id', None)
     document_id = getattr(payload, 'document_id', None)
