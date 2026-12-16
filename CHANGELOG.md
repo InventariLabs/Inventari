@@ -27,6 +27,9 @@ says what the release does rather than what changed since them.
 - Order link: a customer trying to withdraw an order the seller just confirmed,
   refused or cancelled still reads the refusal beside the order after the page
   refreshes its state.
+- Order link: the notice for a customer without an e-mail address names the
+  partner's Details tab, as the tab is labelled in English and French, instead
+  of a tab that does not exist.
 
 ### Fixed
 
