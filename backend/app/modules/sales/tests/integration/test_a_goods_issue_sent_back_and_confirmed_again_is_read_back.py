@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 from typing import Any
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -17,6 +18,7 @@ from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.modules.sales.models import SalesOrderLine
 from app.modules.warehouse.models import Document
 from app.modules.warehouse.tests.integration._documents import (
     complete_document,
@@ -138,6 +140,7 @@ class TestAGoodsIssueSentBackAndConfirmedAgainIsReadBack:
         self,
         client: TestClient,
         headers: dict[str, str],
+        db_session: Session,
         goods_issue_approvals: Organization,
         customer: Partner,
         syrup: ProductTemplate,
@@ -172,6 +175,11 @@ class TestAGoodsIssueSentBackAndConfirmedAgainIsReadBack:
         assert [d['state'] for d in back['documents']] == ['reserved']
         assert back['lines'][0]['quantity_reserved'] == '30.000'
         assert back['lines'][0]['reserve_state'] == 'full'
+        line_id = UUID(order['lines'][0]['id'])
+        stored = db_session.scalar(
+            select(SalesOrderLine.quantity_reserved).where(SalesOrderLine.id == line_id)
+        )
+        assert stored == Decimal('30')
 
     def test_a_line_added_while_the_issue_is_back_waits_with_it(
         self,
