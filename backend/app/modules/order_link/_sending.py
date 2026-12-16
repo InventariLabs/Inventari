@@ -149,10 +149,25 @@ async def send_order(
         )
         if o.id == submitted.id
     )
+    product_ids = [
+        line.product_template_id
+        for line in order.lines
+        if line.line_gross is not None and line.product_template_id is not None
+    ]
+    units = await core_api.product_templates.names_and_units_async(
+        db, org_id, product_ids
+    )
     summary = _mails.OrderedSummary(
         number=order.number,
         lines=[
-            _mails.OrderedLine(line.name, line.quantity, line.line_gross)
+            _mails.OrderedLine(
+                line.name,
+                line.quantity,
+                line.line_gross,
+                units.get(line.product_template_id, ('', None))[1]
+                if line.product_template_id is not None
+                else None,
+            )
             for line in order.lines
             if line.line_gross is not None
         ],

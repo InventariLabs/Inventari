@@ -5,6 +5,7 @@ import { Button, DateInput, formatDateInZone } from "@/module-sdk";
 import type { PromiseChoice, SupplySource } from "../api/sales";
 import { useSupply } from "../hooks/useSales";
 import type { LineDraft } from "../lib/lines";
+import { formatQty } from "../lib/money";
 
 const SOURCE_KEYS = {
   run: "supply.source.run",
@@ -13,6 +14,8 @@ const SOURCE_KEYS = {
 
 /** A quantity of three decimals at most, the way the API takes it. */
 const quantityOf = (value: number) => String(Math.round(value * 1000) / 1000);
+/** A computed quantity as the reader writes it. */
+const shownQty = (value: number) => formatQty(quantityOf(value));
 
 /**
  * What the shelf says about a line being typed. A short line chooses where the
@@ -53,8 +56,8 @@ export function LineSupply({
     return (
       <p className="m-0 w-full text-sm text-on-muted">
         {t("supply.onShelf", {
-          available: quantityOf(available),
-          quantity: quantityOf(wanted),
+          available: shownQty(available),
+          quantity: shownQty(wanted),
         })}
       </p>
     );
@@ -75,13 +78,13 @@ export function LineSupply({
     const label =
       available > 0
         ? t("supply.partNow", {
-            now: quantityOf(available),
-            rest: quantityOf(rest),
+            now: shownQty(available),
+            rest: shownQty(rest),
             from,
           })
-        : t("supply.from", { rest: quantityOf(rest), from });
+        : t("supply.from", { rest: shownQty(rest), from });
     return rest < missing
-      ? `${label} ${t("supply.leftover", { left: quantityOf(missing - rest) })}`
+      ? `${label} ${t("supply.leftover", { left: shownQty(missing - rest) })}`
       : label;
   };
   const choose = (promise: PromiseChoice | undefined) => onChange({ promise });
@@ -90,8 +93,8 @@ export function LineSupply({
     <div className="flex w-full flex-col gap-2">
       <p className="m-0 text-sm font-semibold text-on-warning">
         {t("supply.short", {
-          available: quantityOf(available),
-          missing: quantityOf(missing),
+          available: shownQty(available),
+          missing: shownQty(missing),
         })}
       </p>
       <div
@@ -134,11 +137,11 @@ export function LineSupply({
             picked={false}
             onClick={() => onChange({ quantity: quantityOf(available) })}
           >
-            {t("supply.only", { available: quantityOf(available) })}
+            {t("supply.only", { available: shownQty(available) })}
           </Choice>
         ) : null}
         <Choice picked={!chosen} onClick={() => choose(undefined)}>
-          {t("supply.backorder", { missing: quantityOf(missing) })}
+          {t("supply.backorder", { missing: shownQty(missing) })}
         </Choice>
       </div>
       {chosen?.source_type === "new_run" ? (

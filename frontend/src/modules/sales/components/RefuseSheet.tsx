@@ -9,13 +9,14 @@ import {
   SheetHeader,
   Textarea,
   formatDateInZone,
+  formatQuantityLocalized,
   formatDateTime,
   useFormGuard,
 } from "@/module-sdk";
 
 import type { Order } from "../api/sales";
 import { useEndOrder } from "../hooks/useSales";
-import { formatQty, useMoney } from "../lib/money";
+import { useMoney } from "../lib/money";
 
 const REASONS = ["twice", "day", "gone", "other"] as const;
 type Reason = (typeof REASONS)[number];
@@ -92,7 +93,10 @@ export function RefuseSheet({
             <div className="rounded-lg border border-border p-3 text-sm">
               <p className="m-0 break-words">
                 {asked.lines
-                  .map((line) => `${formatQty(line.quantity)} × ${line.name}`)
+                  .map(
+                    (line) =>
+                      `${formatQuantityLocalized(t, line.quantity, line.unit)} × ${line.name}`,
+                  )
                   .join(", ")}
               </p>
               <p className="m-0 mt-1 text-on-muted">

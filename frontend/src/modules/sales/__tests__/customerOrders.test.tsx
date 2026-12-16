@@ -265,7 +265,7 @@ describe("a customer's waiting order", () => {
       screen.getByRole("button", { name: "Remove line Elder syrup" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/24 × Strawberry jam, 6 × Cherry jam/, {
+      screen.getByText(/24 pcs\. × Strawberry jam, 6 pcs\. × Cherry jam/, {
         selector: "li span",
       }),
     ).toBeInTheDocument();
@@ -286,8 +286,50 @@ describe("a customer's waiting order", () => {
       serve(withoutCherry);
       renderOrder();
       expect(await screen.findByText("24 szt.")).toBeInTheDocument();
-      expect(await screen.findByText(/6 szt\./)).toBeInTheDocument();
+      expect(
+        await screen.findByText(/Klient prosił: 6 szt\./),
+      ).toBeInTheDocument();
       expect(screen.queryByText(/pcs/)).not.toBeInTheDocument();
+    });
+  });
+
+  it("writes decimals with the reader's mark on the order, its history and the refuse dialog", async () => {
+    const fractional = {
+      ...waiting,
+      lines: [line(PRODUCTS[0], "2.500")],
+      asked: {
+        ...waiting.asked,
+        lines: [
+          {
+            ...waiting.asked.lines[0],
+            quantity: "2.500",
+            price_from_quantity: "12.500",
+          },
+        ],
+      },
+    };
+    await withLanguage("pl", async () => {
+      serve(fractional);
+      const user = renderOrder();
+      expect(await screen.findByText("2,5 szt.")).toBeInTheDocument();
+      expect(screen.getByText("próg od 12,5 szt.")).toBeInTheDocument();
+      expect(
+        await screen.findByText(
+          "Dostępne 12 na stanie, rezerwuję 2,5 na to zamówienie.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText("Potwierdzasz: Strawberry jam")).toHaveValue(
+        "2,5",
+      );
+      expect(
+        screen.getByText(/2,5 szt\. × Strawberry jam/),
+      ).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Odmów" }));
+      const dialog = screen.getByRole("dialog");
+      expect(
+        within(dialog).getByText(/2,5 szt\. × Strawberry jam/),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/2\.5|12\.5/)).not.toBeInTheDocument();
     });
   });
 

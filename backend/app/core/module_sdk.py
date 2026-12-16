@@ -160,10 +160,13 @@ from app.core.upload_validation import (
 from app.core.utils import pick_by_lang
 from app.core.work_in_progress import register_work_in_progress_provider
 from app.database import Base as CoreModelBase
+from app.i18n import Language
 from app.i18n.service import (
     get_current_lang,
     get_error_message,
     get_module_error_message,
+    get_unit_label,
+    stated_quantity,
 )
 from app.schemas.pagination import (
     CursorPaginatedResponse,
@@ -228,6 +231,7 @@ __all__ = [
     'ItemInterceptor',
     'KeysetPaginatedResponse',
     'LimitReachedError',
+    'Language',
     'LotTraceSource',
     'ModuleContext',
     'ModuleMetadata',
@@ -281,6 +285,7 @@ __all__ = [
     'get_error_message',
     'get_logger',
     'get_module_error_message',
+    'get_unit_label',
     'hidden_module_tags_async',
     'hit_constraint',
     'if_match_holds',
@@ -312,6 +317,7 @@ __all__ = [
     'scan_registry',
     'served_url',
     'stale_edit_refusal',
+    'stated_quantity',
     'stored_reference',
     'utc_now',
 ]

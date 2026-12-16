@@ -1706,6 +1706,10 @@
         }
       }
     },
+    "Language": {
+      "kind": "value",
+      "type": "_LiteralGenericAlias"
+    },
     "LimitReachedError": {
       "bases": [
         "Exception"
@@ -3512,6 +3516,21 @@
         }
       ]
     },
+    "get_unit_label": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "symbol",
+          "required": true
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "lang",
+          "required": false
+        }
+      ]
+    },
     "hidden_module_tags_async": {
       "kind": "function",
       "params": [
@@ -4519,6 +4538,21 @@
           "kind": "KEYWORD_ONLY",
           "name": "changed_by",
           "required": true
+        }
+      ]
+    },
+    "stated_quantity": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "quantity",
+          "required": true
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "lang",
+          "required": false
         }
       ]
     },

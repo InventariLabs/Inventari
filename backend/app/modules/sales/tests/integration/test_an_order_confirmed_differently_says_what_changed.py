@@ -9,6 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
+from app.core.testing import ModuleTestHelper
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.partner import Partner
@@ -178,6 +179,85 @@ class TestTheCustomerIsToldWhatChanged:
         assert 'Changed at confirmation' in render(
             'order_confirmation.html', printed[-1]
         )
+
+    def test_the_changes_speak_the_orders_language(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        async_engine_fixture: AsyncEngine,
+        sales_org: Organization,
+        customer: Partner,
+        syrup: ProductTemplate,
+        stocked: Item,
+        trading: dict[str, Any],
+        in_days: InDays,
+        monkeypatch: pytest.MonkeyPatch,
+        h: ModuleTestHelper,
+    ) -> None:
+        sent = mails(monkeypatch)
+        printed: list[dict[str, Any]] = []
+        render = _documents._svc.render_filesystem_template
+
+        def _render(name: str, context: dict[str, Any]) -> str:
+            printed.append(context)
+            return render(name, context)
+
+        monkeypatch.setattr(_documents._svc, 'render_filesystem_template', _render)
+        syrup.uom_id = h.get_uom('pcs').id
+        h.db.commit()
+        written = submit(
+            async_engine_fixture,
+            sales_org,
+            customer,
+            (syrup, '12'),
+            wanted_date=in_days(14),
+            language='pl',
+        )
+        waiting = read(client, headers, str(written.id))
+        _change(client, headers, waiting, '10')
+        _confirm(client, headers, written.id)
+
+        changes = printed[-1]['changes']
+        assert [(c.before, c.after) for c in changes] == [('12 szt.', '10 szt.')]
+        content = sent[0]['html_content']
+        assert '12 szt.' in content and '10 szt.' in content
+        assert 'pcs' not in content
+        rendered = render('order_confirmation.html', printed[-1])
+        assert '12 szt.' in rendered and '10 szt.' in rendered
+        assert 'pcs' not in rendered
+
+    def test_the_changes_write_the_readers_decimal_mark(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        async_engine_fixture: AsyncEngine,
+        sales_org: Organization,
+        customer: Partner,
+        syrup: ProductTemplate,
+        stocked: Item,
+        trading: dict[str, Any],
+        in_days: InDays,
+        monkeypatch: pytest.MonkeyPatch,
+        h: ModuleTestHelper,
+    ) -> None:
+        sent = mails(monkeypatch)
+        syrup.uom_id = h.get_uom('kg').id
+        h.db.commit()
+        written = submit(
+            async_engine_fixture,
+            sales_org,
+            customer,
+            (syrup, '12.5'),
+            wanted_date=in_days(14),
+            language='pl',
+        )
+        waiting = read(client, headers, str(written.id))
+        _change(client, headers, waiting, '10.5')
+        _confirm(client, headers, written.id)
+
+        content = sent[0]['html_content']
+        assert '<s>12,5 kg</s> → <b>10,5 kg</b>' in content
+        assert '12.5' not in content and '10.5' not in content
 
     def test_an_order_confirmed_as_asked_has_no_such_block(
         self,

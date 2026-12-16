@@ -8,6 +8,7 @@ import {
   Card,
   ConfirmDialog,
   DateInput,
+  decimalForInput,
   FormSheetFooter,
   Input,
   Sheet,
@@ -39,6 +40,8 @@ const COLUMNS =
 
 /** A quantity of three decimals at most, the way the API takes it. */
 const quantityOf = (value: number) => String(Math.round(value * 1000) / 1000);
+/** A computed quantity as the reader writes it. */
+const shownQty = (value: number) => formatQty(quantityOf(value));
 const typed = (value: string) => value.trim().replace(",", ".");
 
 type Saves = ReturnType<typeof useOrderedSaves>;
@@ -393,7 +396,7 @@ function Line({
           {canWrite ? (
             <QuantityField
               key={line.quantity}
-              quantity={formatQty(line.quantity)}
+              quantity={decimalForInput(line.quantity)}
               name={line.name}
               onSave={saveQuantity}
             />
@@ -473,7 +476,7 @@ function QuantityField({
   const leave = () => {
     const next = typed(value);
     if (!(Number(next) > 0)) setValue(quantity);
-    else if (Number(next) !== Number(quantity)) onSave(next);
+    else if (Number(next) !== Number(typed(quantity))) onSave(next);
   };
   return (
     <Input
@@ -503,8 +506,8 @@ function Availability({
     return (
       <span className="text-on-muted">
         {t("supply.onShelf", {
-          available: quantityOf(available),
-          quantity: quantityOf(quantity),
+          available: shownQty(available),
+          quantity: shownQty(quantity),
         })}
       </span>
     );
@@ -513,8 +516,8 @@ function Availability({
     <span className="font-semibold text-on-warning">
       {available > 0
         ? t("supply.short", {
-            available: quantityOf(available),
-            missing: quantityOf(quantity - available),
+            available: shownQty(available),
+            missing: shownQty(quantity - available),
           })
         : planned
           ? t("incoming.none")
@@ -547,12 +550,12 @@ function Shortage({
     available > 0
       ? [
           {
-            label: t("supply.only", { available: quantityOf(available) }),
+            label: t("supply.only", { available: shownQty(available) }),
             value: available,
           },
           {
             label: t("supply.backorder", {
-              missing: quantityOf(asked - available),
+              missing: shownQty(asked - available),
             }),
             value: asked,
           },

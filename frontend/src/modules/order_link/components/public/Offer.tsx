@@ -9,6 +9,7 @@ import {
   Card,
   categoryLabel,
   cn,
+  decimalForInput,
   formatQuantityLocalized,
   Input,
   unitLabel,
@@ -97,7 +98,7 @@ export function Offer({
                     Object.fromEntries(
                       again.map((line) => [
                         line.product_id,
-                        String(Number(line.quantity)),
+                        decimalForInput(line.quantity),
                       ]),
                     ),
                   )

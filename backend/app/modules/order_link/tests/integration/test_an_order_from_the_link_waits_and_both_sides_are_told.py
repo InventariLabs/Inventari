@@ -276,6 +276,34 @@ class TestBothSidesAreTold:
         assert '2,5 × ' in received['html_content']
         assert re.search(r'brutto: \d+,\d\d\xa0€', received['html_content'])
 
+    def test_both_mails_name_the_unit_in_their_language(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        h: ModuleTestHelper,
+        syrup: ProductTemplate,
+        token: str,
+        outbox: list[dict[str, Any]],
+    ) -> None:
+        saved = client.put(
+            f'{API}/settings',
+            headers={**headers, 'Accept-Language': 'pl'},
+            json={'seller_email': 'orders@example.com'},
+        )
+        assert saved.status_code == 200, saved.text
+        syrup.uom_id = h.get_uom('pcs').id
+        h.db.commit()
+        outbox.clear()
+
+        answer = send(client, token, (syrup, '2.5'), lang='pl')
+        assert answer.status_code == 201, answer.text
+
+        by_address = {mail['to_email']: mail for mail in outbox}
+        for address in ('cafe@example.com', 'orders@example.com'):
+            content = by_address[address]['html_content']
+            assert '2,5 szt. × Raspberry syrup' in content
+            assert 'pcs' not in content
+
     def test_the_confirmation_ends_with_the_customers_link(
         self,
         client: TestClient,

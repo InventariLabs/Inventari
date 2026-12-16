@@ -40,7 +40,7 @@ export { default as LoadingSpinner } from "@/components/LoadingSpinner";
 // The languages, and values printed in the reader's.
 export { SUPPORTED_LANGUAGES, type Language } from "@/i18n/languages";
 export { formatDate } from "@/utils/helpers";
-export { formatQuantityLocale } from "@/utils/formatters";
+export { decimalForInput, formatQuantityLocale } from "@/utils/formatters";
 
 export { useDebounce } from "@/hooks/useDebounce";
 export { cn } from "@/lib/utils";
