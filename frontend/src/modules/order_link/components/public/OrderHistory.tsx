@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ChevronDown } from "lucide-react";
 
 import {
   Badge,
@@ -336,9 +337,14 @@ export function OrderHistory({
               {order.id === shownAbove ? null : (
                 <>
                   {changed(order) ? <Changes order={order} /> : null}
-                  <details className="text-sm" open={changed(order)}>
-                    <summary className="flex min-h-11 cursor-pointer items-center text-on-muted md:min-h-0">
+                  <details className="group text-sm" open={changed(order)}>
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-on-muted md:min-h-0 [&::-webkit-details-marker]:hidden">
                       {t("orders.details")}
+                      <ChevronDown
+                        size={18}
+                        aria-hidden="true"
+                        className="shrink-0 text-on-muted transition-transform group-open:rotate-180"
+                      />
                     </summary>
                     <div className="pt-2">
                       <OrderLines order={order} />
