@@ -48,6 +48,8 @@ says what the release does rather than what changed since them.
   of a tab that does not exist.
 - Order link: the partner tab's **Last used** row keeps the order number whole
   instead of breaking a digit onto a line of its own.
+  refreshes its state, and the view shown right after sending follows that new
+  state instead of still saying the order waits for confirmation.
 
 ### Fixed
 

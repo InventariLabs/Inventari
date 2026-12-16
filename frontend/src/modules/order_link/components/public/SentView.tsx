@@ -4,9 +4,9 @@ import { CircleCheck } from "lucide-react";
 import { Button, Card } from "@/module-public-sdk";
 
 import type { PageOrder } from "../../api/publicOrder";
-import { OrderLines, Withdraw } from "./OrderHistory";
+import { OrderLines, STATES, Withdraw } from "./OrderHistory";
 
-/** What a customer reads right after sending: received, not yet confirmed. */
+/** What a customer reads right after sending, following the order's state. */
 export function SentView({
   token,
   seller,
@@ -40,9 +40,11 @@ export function SentView({
             {t("sent.title", { number: order.number })}
           </h2>
           <p className="m-0 text-on">
-            {order.state === "withdrawn"
-              ? t("sent.withdrawn")
-              : t("sent.waiting", { seller })}
+            {order.state === "waiting"
+              ? t("sent.waiting", { seller })
+              : order.state === "withdrawn"
+                ? t("sent.withdrawn")
+                : t(STATES[order.state])}
           </p>
           {order.state === "waiting" ? (
             <p className="m-0 text-xs text-on-secondary">
