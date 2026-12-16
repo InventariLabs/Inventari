@@ -23,7 +23,7 @@ from app.core.public_api import core_api
 from app.modules.sales.sales_api import sales_api
 
 from . import _mails
-from ._days import delivers_on
+from ._days import delivers_on, latest_day
 from ._links import (
     ORDERS_READ,
     journal,
@@ -34,7 +34,7 @@ from ._links import (
     waiting_of,
 )
 from ._settings import earliest_for, now_for, read_settings
-from ._visit import Visit, live_visit, offered, order_lines
+from ._visit import Visit, live_visit, offered, order_lines, refuse_amount
 from .models import OrderLink, OrderLinkOrder
 from .schemas import WAITING_LIMIT, SendOrder, SentOrder
 
@@ -96,17 +96,30 @@ async def send_order(
 
     settings = await read_settings(db, org_id)
     earliest = earliest_for(settings, await now_for(db, org_id))
-    if data.wanted_date < earliest or not delivers_on(
-        data.wanted_date, settings.delivery_days
-    ):
+    latest = latest_day(earliest)
+    if data.wanted_date < earliest:
         refused = catalogue_status_refusal('order_link_day_passed', 409)
         # The page offers this day in one press instead of reading the sentence.
         detail: Any = refused.detail
         detail['earliest_day'] = earliest.isoformat()
         raise refused
+    if data.wanted_date > latest:
+        refused = catalogue_status_refusal('order_link_day_too_far', 409)
+        detail = refused.detail
+        detail['latest_day'] = latest.isoformat()
+        raise refused
+    if not delivers_on(data.wanted_date, settings.delivery_days):
+        refused = catalogue_status_refusal('order_link_day_passed', 409)
+        detail = refused.detail
+        detail['earliest_day'] = earliest.isoformat()
+        raise refused
     if waiting_of(await link_orders(db, org_id, partner.id)) >= WAITING_LIMIT:
         raise catalogue_status_refusal('order_link_too_many_waiting', 409)
     await offered(db, found, data.lines)
+    priced = await sales_api.price_basket_async(
+        db, org_id, partner.id, order_lines(data.lines)
+    )
+    refuse_amount(priced.total_gross)
 
     submitted = await sales_api.submit_order_async(
         db,

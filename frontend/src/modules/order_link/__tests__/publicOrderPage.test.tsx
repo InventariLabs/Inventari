@@ -62,6 +62,7 @@ const content: Content = {
   ],
   today: "2026-11-28",
   earliest_day: "2026-11-30",
+  latest_day: "2026-12-15",
   cutoff_hour: 12,
   delivery_days: [0, 1, 2, 3, 4],
   orders: [],
@@ -197,6 +198,33 @@ describe("the customer's order page", () => {
       "Too many requests in a short time. Wait a minute and try again.",
     );
     expect(screen.queryByText(/Rate limit exceeded/)).not.toBeInTheDocument();
+  });
+
+  it("offers no delivery day past the last day the server takes", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            earliest_day: "2026-10-05",
+            latest_day: "2026-11-16",
+            delivery_days: [0],
+          }),
+        ),
+      ),
+    );
+    open();
+
+    const options = await screen.findAllByRole("option");
+
+    expect(options.map((option) => option.getAttribute("value"))).toEqual([
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+    ]);
   });
 
   it("offers the new earliest day when the shown one has passed", async () => {

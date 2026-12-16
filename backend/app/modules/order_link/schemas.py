@@ -22,6 +22,14 @@ Money = Annotated[Decimal, PlainSerializer(lambda v: f'{v:.2f}', return_type=str
 WAITING_LIMIT = 3
 #: The most lines one order from the page carries.
 LINES_LIMIT = 200
+#: The largest quantity one line from the page may ask for. A person-entered
+#: quantity is kept to ``numeric(10, 3)`` elsewhere in the app; a billion units
+#: on a self-service line is a typo or misuse, not an order.
+QUANTITY_LIMIT = Decimal('9999999.999')
+#: The largest gross total one order from a link may come to. It is the
+#: widest amount a ``numeric(12, 2)`` amount field keeps, so a huge quantity at
+#: a huge price is refused by name before a sales column overflows.
+ORDER_AMOUNT_LIMIT = Decimal('9999999999.99')
 
 LinkState = Literal['active', 'off']
 Availability = Literal['words', 'exact']
@@ -220,6 +228,7 @@ class PageContent(BaseModel):
     products: list[PageProduct]
     today: date
     earliest_day: date
+    latest_day: date
     cutoff_hour: int | None
     delivery_days: list[int]
     orders: list[PageOrder]

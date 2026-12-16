@@ -24121,6 +24121,11 @@ export interface components {
              * Format: date
              */
             earliest_day: string;
+            /**
+             * Latest Day
+             * Format: date
+             */
+            latest_day: string;
             /** Cutoff Hour */
             cutoff_hour: number | null;
             /** Delivery Days */

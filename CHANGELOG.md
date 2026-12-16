@@ -30,6 +30,10 @@ says what the release does rather than what changed since them.
 - Order link writes quantities with the translated unit and the reader's
   decimal separator in the customer's mails and on their page, including the
   field filled by "Same as last time".
+- An Order link refuses an order whose quantity or total is larger than one
+  order can carry, and a wanted day more than a year after the earliest
+  delivery day, with a clear message instead of a server error; the page
+  offers only the days the server accepts.
 
 ### Fixed
 

@@ -444,6 +444,7 @@ class TestPublicAnswersListTheirFields:
             'products',
             'today',
             'earliest_day',
+            'latest_day',
             'cutoff_hour',
             'delivery_days',
             'orders',

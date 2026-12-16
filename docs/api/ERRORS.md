@@ -595,8 +595,10 @@ apart.
 | `ONBOARDING_MODULES_NOT_OFFERED` | The profile '{profile}' does not offer these modules: {modules} |
 | `ONBOARDING_PROFILE_UNKNOWN` | Unknown profile: '{profile}' |
 | `ONLY_IMAGE_FILES_ALLOWED` | Only image files are allowed (jpg, png, gif, webp) |
+| `ORDER_LINK_AMOUNT_TOO_LARGE` | This order is larger than one order can hold; lower a quantity or split it into smaller orders |
 | `ORDER_LINK_BELOW_MINIMUM` | A quantity is below the smallest this product is sold in |
 | `ORDER_LINK_DAY_PASSED` | That day can no longer be ordered for |
+| `ORDER_LINK_DAY_TOO_FAR` | Orders can be placed at most a year ahead |
 | `ORDER_LINK_DEAD` | This link no longer works |
 | `ORDER_LINK_NO_EMAIL` | The customer has no e-mail address |
 | `ORDER_LINK_NO_LINK` | This customer has no working link |
@@ -607,6 +609,7 @@ apart.
 | `ORDER_LINK_PARTNER_INACTIVE` | This partner is switched off |
 | `ORDER_LINK_PRODUCT_NOT_OFFERED` | One of these products is no longer offered; reload the page |
 | `ORDER_LINK_PRODUCT_TWICE` | A product is named twice |
+| `ORDER_LINK_QUANTITY_TOO_LARGE` | A quantity is larger than one order line can take; lower it or split the order |
 | `ORDER_LINK_RESEND_ONCE_A_DAY` | The link was already sent today; try again tomorrow |
 | `ORDER_LINK_RESEND_UNAVAILABLE` | The link cannot be sent from here |
 | `ORDER_LINK_TOO_MANY_WAITING` | Three orders already wait for confirmation; send the next one after one of them is answered |
