@@ -214,6 +214,142 @@ describe("the sizes on offer follow what the label carries", () => {
       expect.objectContaining({ qrOnly: true, width: 47, height: 19 }),
     );
   });
+
+  it.each([
+    [
+      enLabels.previewModal.content.description,
+      { qrOnly: false, showCode: false },
+    ],
+    [
+      enLabels.previewModal.content.descriptionAndCode,
+      { qrOnly: false, showCode: true },
+    ],
+  ])("offers the 50×18 tape preset with %s", (_, state) => {
+    renderWith({ ...settings, ...state });
+
+    expect(
+      screen.getByRole("button", {
+        name: `${enLabels.previewModal.preset.tape} 50×18`,
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("button", {
+        name: `${enLabels.previewModal.preset.tapeWithoutDescription} 20×18`,
+      }),
+    ).toBeNull();
+  });
+
+  it.each([
+    [enLabels.previewModal.content.codeOnly, { qrOnly: true, showCode: true }],
+    [enLabels.previewModal.content.qrOnly, { qrOnly: true, showCode: false }],
+  ])(
+    "offers the 20×18 tape preset without a description with %s",
+    (_, state) => {
+      renderWith({ ...settings, ...state });
+
+      expect(
+        screen.getByRole("button", {
+          name: `${enLabels.previewModal.preset.tapeWithoutDescription} 20×18`,
+        }),
+      ).toBeTruthy();
+      expect(
+        screen.queryByRole("button", {
+          name: `${enLabels.previewModal.preset.tape} 50×18`,
+        }),
+      ).toBeNull();
+    },
+  );
+
+  it("moves 50×18 to 20×18 when the description is switched off", () => {
+    const setPrintSettings = renderWith({
+      ...settings,
+      width: 50,
+      height: 18,
+      qrOnly: false,
+      showCode: false,
+    });
+
+    screen
+      .getByRole("radio", { name: enLabels.previewModal.content.qrOnly })
+      .click();
+
+    expect(setPrintSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ qrOnly: true, width: 20, height: 18 }),
+    );
+  });
+
+  it("moves 20×18 to 50×18 when a description is switched on", () => {
+    const setPrintSettings = renderWith({
+      ...settings,
+      width: 20,
+      height: 18,
+      qrOnly: true,
+      showCode: true,
+    });
+
+    screen
+      .getByRole("radio", { name: enLabels.previewModal.content.description })
+      .click();
+
+    expect(setPrintSettings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        qrOnly: false,
+        showCode: false,
+        width: 50,
+        height: 18,
+      }),
+    );
+  });
+});
+
+describe("a label too narrow for a description", () => {
+  const renderFor = (overrides: Partial<typeof settings> = {}) => {
+    render(
+      <LabelSettingsSidebar
+        selectedLabels={[] as LabelPool[]}
+        printSettings={{ ...settings, ...overrides }}
+        setPrintSettings={vi.fn()}
+        t={t}
+      />,
+    );
+  };
+  const note = (enLabels.previewModal.descriptionTooNarrow as string).replace(
+    "{{min}}",
+    "24",
+  );
+
+  it.each([
+    [
+      enLabels.previewModal.content.description,
+      { qrOnly: false, showCode: false },
+    ],
+    [
+      enLabels.previewModal.content.descriptionAndCode,
+      { qrOnly: false, showCode: true },
+    ],
+  ])("says a %s label at 20×18 cannot hold a description", (_, state) => {
+    renderFor({ width: 20, height: 18, ...state });
+
+    expect(screen.getByText(note)).toBeInTheDocument();
+  });
+
+  it("says nothing once the label has room for the description", () => {
+    renderFor({ width: 50, height: 18 });
+
+    expect(screen.queryByText(note)).toBeNull();
+  });
+
+  it("treats 24 mm as the first width with room for a description", () => {
+    renderFor({ width: 24, height: 24 });
+
+    expect(screen.queryByText(note)).toBeNull();
+  });
+
+  it("keeps the note off when the label carries no description", () => {
+    renderFor({ width: 20, height: 18, qrOnly: true, showCode: false });
+
+    expect(screen.queryByText(note)).toBeNull();
+  });
 });
 
 /**

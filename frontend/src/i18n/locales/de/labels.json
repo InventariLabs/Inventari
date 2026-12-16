@@ -86,6 +86,7 @@
     "rerendering": "Wird aktualisiert…",
     "sheetAlt": "Vorschau des Etikettenbogens",
     "labelContent": "Etiketteninhalt",
+    "descriptionTooNarrow": "Diese Größe hat keinen Platz für eine Beschreibung. Sie braucht ein Etikett von mindestens {{min}} mm Breite.",
     "content": {
       "description": "Beschreibung",
       "descriptionAndCode": "Beschreibung und Kurzcode",
@@ -97,7 +98,9 @@
       "small": "Klein",
       "large": "Groß",
       "narrow": "Schmal",
-      "square": "Quadratisch"
+      "square": "Quadratisch",
+      "tape": "Band",
+      "tapeWithoutDescription": "Band ohne Beschreibung"
     }
   },
   "quickAdd": {
