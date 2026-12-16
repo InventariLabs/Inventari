@@ -817,11 +817,12 @@ page a client needs for the `detail` envelope and its codes.
 
 ## What's next
 
-The next modules reach further than keeping stock: trade customers ordering
-through a private link of their own, handing shipped orders to the invoicing
-program you already use, charging for rentals, and keeping the papers of
-things — receipts and warranties — with the things they belong to. If you want
-a say in any of them,
+The next modules reach further than keeping stock: from the Order link, the
+day a product to order can come, documents and the balance on the customer's
+page, and the link as a QR code on the confirmation; handing shipped orders to
+the invoicing program you already use, charging for rentals, and keeping the
+papers of things — receipts and warranties — with the things they belong to.
+If you want a say in any of them,
 [open an issue](https://github.com/InventariLabs/Inventari/issues/new?template=feature_request.md)
 — that is where the work is discussed.
 

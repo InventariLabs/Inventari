@@ -54,5 +54,6 @@ def test_whats_next_drops_sales_features_that_ship() -> None:
     text = section.group(1)
     assert 'customer returns' not in text
     assert 'standing orders' not in text
-    assert 'private link' in text
+    assert 'private link' not in text
+    assert 'QR code' in text
     assert 'invoicing' in text

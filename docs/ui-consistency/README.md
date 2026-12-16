@@ -229,5 +229,5 @@ Checked against the UX, accessibility and React-performance guideline sets.
   not opened; those are the sheets built on `Dialog`, which are migrated by the work in `FIXES.md`.
 - Sign-in and first contact were seen at 1600 px only.
 - Dark theme, and the languages other than Polish (German is the longest), were not walked.
-- Rentals appear with the demo bookings only; the rental charging and order-link modules do not
-  ship yet and follow the approved patterns when they land.
+- Rentals appear with the demo bookings only; the rental charging module does not ship yet and
+  follows the approved patterns when it lands.
