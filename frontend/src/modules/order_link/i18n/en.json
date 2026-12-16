@@ -237,7 +237,7 @@
     "seesHint": "Every product that has a price for them: the base one, from their price list, or their own.",
     "availability": "Availability",
     "words": "In words: “in stock” or “on order”",
-    "wordsHint": "For a large quantity the customer sees “not all at once”, without a number.",
+    "wordsHint": "Shows only whether a product is in stock; exact quantities stay hidden.",
     "exact": "Exact free quantities",
     "exactHint": "Anyone with the link sees your stock, also if the link reaches a competitor.",
     "contactPhone": "Phone on the page",

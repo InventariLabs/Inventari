@@ -314,6 +314,8 @@ async def basket(
 
     found = await live_visit(db, token)
     free = await offered(db, found, lines)
+    settings = await read_settings(db, found.org_id)
+    exact = settings.availability == 'exact'
     priced = await sales_api.price_basket_async(
         db, found.org_id, found.partner.id, order_lines(lines)
     )
@@ -332,7 +334,7 @@ async def basket(
                 unit_price=line.unit_price,
                 net=line.net,
                 gross=line.gross,
-                short=line.quantity > free[line.product_template_id],
+                short=exact and line.quantity > free[line.product_template_id],
             )
             for line in priced.lines
         ],

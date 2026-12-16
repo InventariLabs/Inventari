@@ -239,7 +239,7 @@
     "seesHint": "Cada producto que tiene precio para él: el básico, el de su tarifa o el suyo propio.",
     "availability": "Disponibilidad",
     "words": "Con palabras: «hay» o «por encargo»",
-    "wordsHint": "Para una cantidad grande el cliente ve «no todo de una vez», sin número.",
+    "wordsHint": "Solo indica si un producto está disponible; las cantidades exactas quedan ocultas.",
     "exact": "Cantidades libres exactas",
     "exactHint": "Cualquiera con el enlace ve tus existencias, también si llega a la competencia.",
     "contactPhone": "Teléfono en la página",

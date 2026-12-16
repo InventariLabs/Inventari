@@ -241,7 +241,7 @@
     "seesHint": "Każdy produkt, który ma dla niego cenę: podstawową, z jego cennika albo jego własną.",
     "availability": "Dostępność",
     "words": "Słowami: „jest” albo „na zamówienie”",
-    "wordsHint": "Przy dużej ilości klient zobaczy „nie wszystko od razu”, bez liczby.",
+    "wordsHint": "Pokazuje tylko, czy produkt jest dostępny; dokładne ilości pozostają ukryte.",
     "exact": "Dokładne ilości wolne",
     "exactHint": "Każdy, kto ma link, zobaczy Twój stan, także gdy link trafi do konkurencji.",
     "contactPhone": "Telefon na stronie",

@@ -310,6 +310,8 @@ async def update_header(
             )
         if data.partner_id is None:
             raise ServiceRejectionError('sales_customer_required')
+        if order.origin == 'link' or order.asked is not None:
+            raise ServiceRejectionError('sales_link_order_cannot_move')
         partner = await core_api.partners.get_async(db, org_id, data.partner_id)
         if partner is None:
             raise EntityNotFoundError('partner')

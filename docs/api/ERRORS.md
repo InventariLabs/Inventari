@@ -603,6 +603,7 @@ apart.
 | `ORDER_LINK_NO_EMAIL` | The customer has no e-mail address |
 | `ORDER_LINK_NO_LINK` | This customer has no working link |
 | `ORDER_LINK_NO_MAIL` | No mail leaves this installation; copy the link instead |
+| `ORDER_LINK_ORDER_CHANGED` | An order was already received with different contents; check your orders before sending again |
 | `ORDER_LINK_ORDER_CLOSED` | The order is no longer waiting |
 | `ORDER_LINK_ORDER_CONFIRMED` | The order is already confirmed, so it cannot be withdrawn |
 | `ORDER_LINK_ORDER_NOT_FOUND` | There is no such order |
@@ -830,12 +831,14 @@ apart.
 | `SALES_LINE_IN_WAREHOUSE` | The warehouse holds these goods and they cannot be changed now: {why} |
 | `SALES_LINE_NEEDS_NAME` | A line has a name |
 | `SALES_LINE_SHIPPED` | {line} has already shipped, so its price and its quantity below what shipped cannot change |
+| `SALES_LINK_ORDER_CANNOT_MOVE` | An order sent through a customer’s link stays with that customer |
 | `SALES_MESSAGE_NOT_UNDERSTOOD` | The AI connection could not read an order from this — try again, or type the order in |
 | `SALES_MESSAGE_NO_LINES` | No ordered goods were found in this message |
 | `SALES_NOTHING_SHORT` | {line} is not short of anything |
 | `SALES_NOTHING_TO_RESERVE` | Nothing on the shelf to reserve right now |
 | `SALES_NO_DISPATCH_LOCATION` | Choose where the goods are dispatched from |
 | `SALES_OFFER_EXPIRED` | This offer was valid until {date} — set a new date to confirm it |
+| `SALES_ORDER_KEY_CHANGED` | An order was already sent under this key with different contents |
 | `SALES_ORDER_STALE` | Someone else changed this order — reload it and try again |
 | `SALES_PAYMENT_AMOUNT_ZERO` | A payment is not zero |
 | `SALES_PRICE_EXISTS` | This product already has a price here — reload and edit it |
