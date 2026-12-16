@@ -14,6 +14,15 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Adding a product in a warehouse workspace opens the quantity field empty and
+  saves it as 0; a home workspace still starts at 1, and an existing product
+  still asks for its quantity so clearing it cannot wipe the stock. On a phone,
+  the action bar of the issue and move goods screens no longer hides form
+  fields or the add-partner button: scrolling a field or a button into view
+  clears the bar. The receive and issue screens, the server's refusals, the
+  missing-tax-ID warning and the notice after adding a partner name a partner
+  by its role (supplier, customer) where the role is known and by one word
+  otherwise, in all six languages.
 - Sales: the confirmation mail and PDF write changed quantities with the
   reader's unit word and decimal separator, and the seller's order screens
   and refusal dialog write quantities in the reader's decimal format.

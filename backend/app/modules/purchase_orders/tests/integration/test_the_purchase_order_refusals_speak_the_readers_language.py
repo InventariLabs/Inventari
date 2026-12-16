@@ -173,7 +173,7 @@ class TestCrudRefusalsSpeakPolish:
         )
 
         assert resp.status_code == 400, resp.text
-        assert _message(resp) == 'Kontrahent nie został znaleziony'
+        assert _message(resp) == 'Dostawca nie został znaleziony'
         assert resp.json()['detail']['lang'] == 'pl'
 
     def test_editing_a_missing_order_speaks_polish(
@@ -240,7 +240,7 @@ class TestCrudRefusalsSpeakPolish:
         )
 
         assert resp.status_code == 400, resp.text
-        assert _message(resp) == 'Kontrahent nie został znaleziony'
+        assert _message(resp) == 'Dostawca nie został znaleziony'
         assert resp.json()['detail']['lang'] == 'pl'
 
     def test_replacing_the_lines_of_a_partly_received_order_speaks_polish(

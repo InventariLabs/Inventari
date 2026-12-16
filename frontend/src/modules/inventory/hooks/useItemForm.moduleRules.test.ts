@@ -23,6 +23,7 @@ vi.mock("@/modules/shared/hooks/useShowInventoryValue", () => ({
 
 vi.mock("@/contexts/ModulesContext", () => ({
   useEnabledModulesOptional: () => enabled,
+  useFocusModuleOptional: () => null,
 }));
 
 function registerRules(rules: ValidationRule[]) {

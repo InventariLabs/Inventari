@@ -44,6 +44,7 @@ vi.mock("sonner", () => ({
 // The organization's enabled modules; a test sets it to say what is switched on.
 vi.mock("@/contexts/ModulesContext", () => ({
   useEnabledModulesOptional: () => mocks.enabledModules,
+  useFocusModuleOptional: () => null,
 }));
 
 vi.mock("@/lib/api/labels", () => ({

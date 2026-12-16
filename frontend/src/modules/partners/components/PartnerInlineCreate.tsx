@@ -7,8 +7,12 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { useCreatePartner } from "@/modules/partners/hooks/usePartners";
+import {
+  partnerRoleOf,
+  partnerRoleOfType,
+  type PartnerRole,
+} from "@/hooks/partnerRoles";
 import type { Partner, PartnerType } from "@/types";
-import { partnerRoleOf, type PartnerRole } from "../partnerRoles";
 
 const QUICK_TYPES: PartnerType[] = ["SUPPLIER", "CUSTOMER", "BOTH"];
 
@@ -124,20 +128,23 @@ export function PartnerInlineCreate({
       {
         onSuccess: (partner) => {
           // A typed tax ID, or a private person who has none, leaves only the
-          // address to fill in: this layer never asks for one.
+          // address to fill in: this layer never asks for one. The field's
+          // role decides the wording when it knows one; otherwise the
+          // created partner's type names the role the sentence speaks in.
           // Literal calls, so the unused-key check sees every sentence.
           const name = partner.name;
           const addressOnly = Boolean(partner.tax_id || partner.is_consumer);
+          const noticeRole = partnerRole ?? partnerRoleOfType(partner.type);
           toast.success(
             addressOnly
               ? forRole(
-                  partnerRole,
+                  noticeRole,
                   t("inlineCreateCustomerSuccessAddress", { name }),
                   t("inlineCreateSupplierSuccessAddress", { name }),
                   t("inlineCreateSuccessAddress", { name }),
                 )
               : forRole(
-                  partnerRole,
+                  noticeRole,
                   t("inlineCreateCustomerSuccess", { name }),
                   t("inlineCreateSupplierSuccess", { name }),
                   t("inlineCreateSuccess", { name }),

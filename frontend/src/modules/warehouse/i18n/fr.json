@@ -2345,7 +2345,17 @@
   "partnerTaxIdWarning": {
     "message": "Le partenaire « {{name}} » n'a pas d'ID fiscal. Le document peut tout de même être confirmé et terminé ; ajoutez le numéro sur le partenaire quand vous le pourrez.",
     "messageNoName": "Ce partenaire n'a pas d'ID fiscal. Le document peut tout de même être confirmé et terminé ; ajoutez le numéro sur le partenaire quand vous le pourrez.",
-    "openPartner": "Ouvrir le partenaire"
+    "openPartner": "Ouvrir le partenaire",
+    "supplier": {
+      "message": "Le fournisseur « {{name}} » n'a pas d'ID fiscal. Le document peut tout de même être confirmé et terminé ; ajoutez le numéro sur le fournisseur quand vous le pourrez.",
+      "messageNoName": "Ce fournisseur n'a pas d'ID fiscal. Le document peut tout de même être confirmé et terminé ; ajoutez le numéro sur le fournisseur quand vous le pourrez.",
+      "open": "Ouvrir le fournisseur"
+    },
+    "customer": {
+      "message": "Le client « {{name}} » n'a pas d'ID fiscal. Le document peut tout de même être confirmé et terminé ; ajoutez le numéro sur le client quand vous le pourrez.",
+      "messageNoName": "Ce client n'a pas d'ID fiscal. Le document peut tout de même être confirmé et terminé ; ajoutez le numéro sur le client quand vous le pourrez.",
+      "open": "Ouvrir le client"
+    }
   },
   "posted": {
     "pendingTitle": "Envoyé pour approbation",

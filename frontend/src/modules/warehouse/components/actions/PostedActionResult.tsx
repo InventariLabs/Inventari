@@ -9,6 +9,7 @@ import { extractApiError } from "@/lib/errors";
 import { useUndoDocument } from "@/modules/warehouse/hooks/useDocuments";
 import { downloadDocumentPdf } from "@/modules/warehouse/lib/downloadDocumentPdf";
 import { DocumentPartnerTaxIdWarning } from "@/modules/warehouse/components/PartnerTaxIdWarning";
+import type { PartnerRole } from "@/hooks/partnerRoles";
 import {
   UNDOABLE_DOCUMENT_TYPES,
   holdsGoodsBack,
@@ -39,6 +40,8 @@ interface PostedActionResultProps {
   onDocumentLinkClick?: () => void;
   /** Start the same action again on an empty screen. */
   onAnother: () => void;
+  /** The role the screen knows the document's partner by, when it does. */
+  partnerRole?: PartnerRole | null;
 }
 
 /** The headline: what moved, that it waits for an approval, or that it was undone. */
@@ -163,6 +166,7 @@ export function PostedActionResult({
   waitingIn = null,
   onDocumentLinkClick,
   onAnother,
+  partnerRole,
 }: PostedActionResultProps) {
   const { t } = useTranslation(["warehouse", "common"]);
   const backToStart = useBackToScreen("/warehouse/todo");
@@ -249,7 +253,7 @@ export function PostedActionResult({
         </div>
       </div>
 
-      <DocumentPartnerTaxIdWarning document={document} />
+      <DocumentPartnerTaxIdWarning document={document} role={partnerRole} />
 
       {reversal && (
         <p

@@ -1,10 +1,13 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import type { PartnerRole } from "@/hooks/partnerRoles";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 
 interface PartnerTaxIdWarningProps {
   partnerId?: string | null;
   partnerName?: string | null;
+  /** The role the screen knows the partner by; unknown falls back to partner. */
+  role?: PartnerRole | null;
 }
 
 interface DocumentPartnerTaxIdWarningProps {
@@ -13,6 +16,7 @@ interface DocumentPartnerTaxIdWarningProps {
     "partner_id" | "partner_snapshot" | "partner_tax_id_warning"
   >;
   partners?: ReadonlyArray<{ id: string; name: string }>;
+  role?: PartnerRole | null;
 }
 
 /**
@@ -23,25 +27,39 @@ interface DocumentPartnerTaxIdWarningProps {
 function PartnerTaxIdWarning({
   partnerId,
   partnerName,
+  role,
 }: PartnerTaxIdWarningProps) {
   const { t } = useTranslation("warehouse");
   const name = partnerName?.trim();
+  const message = name
+    ? role === "supplier"
+      ? t("partnerTaxIdWarning.supplier.message", { name })
+      : role === "customer"
+        ? t("partnerTaxIdWarning.customer.message", { name })
+        : t("partnerTaxIdWarning.message", { name })
+    : role === "supplier"
+      ? t("partnerTaxIdWarning.supplier.messageNoName")
+      : role === "customer"
+        ? t("partnerTaxIdWarning.customer.messageNoName")
+        : t("partnerTaxIdWarning.messageNoName");
+  const openLabel =
+    role === "supplier"
+      ? t("partnerTaxIdWarning.supplier.open")
+      : role === "customer"
+        ? t("partnerTaxIdWarning.customer.open")
+        : t("partnerTaxIdWarning.openPartner");
   return (
     <div
       role="status"
       className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-on-warning"
     >
-      <p>
-        {name
-          ? t("partnerTaxIdWarning.message", { name })
-          : t("partnerTaxIdWarning.messageNoName")}
-      </p>
+      <p>{message}</p>
       {partnerId && (
         <Link
           to={`/partners?edit=${partnerId}`}
           className="font-medium underline"
         >
-          {t("partnerTaxIdWarning.openPartner")}
+          {openLabel}
         </Link>
       )}
     </div>
@@ -52,6 +70,7 @@ function PartnerTaxIdWarning({
 export function DocumentPartnerTaxIdWarning({
   document,
   partners = [],
+  role,
 }: DocumentPartnerTaxIdWarningProps) {
   if (!document.partner_tax_id_warning) return null;
   const name =
@@ -59,6 +78,10 @@ export function DocumentPartnerTaxIdWarning({
     partners.find((partner) => partner.id === document.partner_id)?.name ??
     null;
   return (
-    <PartnerTaxIdWarning partnerId={document.partner_id} partnerName={name} />
+    <PartnerTaxIdWarning
+      partnerId={document.partner_id}
+      partnerName={name}
+      role={role}
+    />
   );
 }

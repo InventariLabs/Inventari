@@ -53,3 +53,20 @@ export function partnerRoleOf(
   if (wantsSupplier && !wantsCustomer) return "supplier";
   return null;
 }
+
+/**
+ * The supplier or customer word for a partner record's type, mirroring the
+ * server's `partner_role_sentence_key`: a partner that is both (or neither)
+ * role has no single role word, so the caller falls back to the generic
+ * partner word.
+ */
+export function partnerRoleOfType(
+  type: string | null | undefined,
+): PartnerRole | null {
+  if (!type) return null;
+  const isCustomer = CUSTOMER_ROLE_TYPES.includes(type as PartnerType);
+  const isSupplier = SUPPLIER_ROLE_TYPES.includes(type as PartnerType);
+  if (isCustomer && !isSupplier) return "customer";
+  if (isSupplier && !isCustomer) return "supplier";
+  return null;
+}

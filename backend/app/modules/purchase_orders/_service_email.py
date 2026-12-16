@@ -68,9 +68,15 @@ async def send_po_email(
     if not partner:
         raise ServiceRejectionError('po_has_no_partner')
     if not partner.email:
-        raise ServiceRejectionError('partner_has_no_email')
+        raise ServiceRejectionError(
+            'partner_has_no_email', sentence_key='partner_has_no_email_supplier'
+        )
     if not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', partner.email):
-        raise ServiceRejectionError('po_email_invalid_address', email=partner.email)
+        raise ServiceRejectionError(
+            'po_email_invalid_address',
+            sentence_key='po_email_invalid_address_supplier',
+            email=partner.email,
+        )
 
     org_name = po.organization.name if po.organization else 'Unknown'
     safe_org = html.escape(org_name)

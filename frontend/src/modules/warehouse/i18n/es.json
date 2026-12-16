@@ -138,8 +138,8 @@
     "createNewPartner": "Crear nuevo socio",
     "createNewCustomer": "Crear nuevo cliente",
     "createNewSupplier": "Crear nuevo proveedor",
-    "enablePartnersNotice": "Activa el módulo Partners para asignar un proveedor o cliente.",
-    "enablePartnersLink": "Activar Partners",
+    "enablePartnersNotice": "Activa el módulo Socios para asignar un proveedor o cliente.",
+    "enablePartnersLink": "Activar Socios",
     "selectSource": "Seleccionar ubicación origen",
     "selectTarget": "Seleccionar ubicación destino",
     "notesPlaceholder": "Agregar notas u observaciones…",
@@ -2345,7 +2345,17 @@
   "partnerTaxIdWarning": {
     "message": "El socio «{{name}}» no tiene ID fiscal. El documento se puede confirmar y completar de todos modos; añada el número en el socio cuando pueda.",
     "messageNoName": "Este socio no tiene ID fiscal. El documento se puede confirmar y completar de todos modos; añada el número en el socio cuando pueda.",
-    "openPartner": "Abrir el socio"
+    "openPartner": "Abrir el socio",
+    "supplier": {
+      "message": "El proveedor «{{name}}» no tiene ID fiscal. El documento se puede confirmar y completar de todos modos; añada el número en el proveedor cuando pueda.",
+      "messageNoName": "Este proveedor no tiene ID fiscal. El documento se puede confirmar y completar de todos modos; añada el número en el proveedor cuando pueda.",
+      "open": "Abrir el proveedor"
+    },
+    "customer": {
+      "message": "El cliente «{{name}}» no tiene ID fiscal. El documento se puede confirmar y completar de todos modos; añada el número en el cliente cuando pueda.",
+      "messageNoName": "Este cliente no tiene ID fiscal. El documento se puede confirmar y completar de todos modos; añada el número en el cliente cuando pueda.",
+      "open": "Abrir el cliente"
+    }
   },
   "posted": {
     "pendingTitle": "Enviado para aprobación",

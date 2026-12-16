@@ -40,10 +40,30 @@ def _apply_preset(client: TestClient, headers: dict[str, str], name: str) -> Non
     assert response.status_code == status.HTTP_200_OK, response.text
 
 
+def _require_tax_id(client: TestClient, headers: dict[str, str]) -> None:
+    """The profile refuses a partner without a tax id; the country only warns."""
+    response = client.put(
+        '/api/v1/warehouse/profile',
+        headers=headers,
+        json={'require_partner_tax_id': True},
+    )
+    assert response.status_code == status.HTTP_200_OK, response.text
+
+
 def _create_in(
     client: TestClient,
     headers: dict[str, str],
     partner: Partner,
+    location: StorageLocation,
+    template: ProductTemplate,
+) -> dict[str, Any]:
+    return _create_in_for_partner(client, headers, str(partner.id), location, template)
+
+
+def _create_in_for_partner(
+    client: TestClient,
+    headers: dict[str, str],
+    partner_id: str,
     location: StorageLocation,
     template: ProductTemplate,
 ) -> dict[str, Any]:
@@ -52,7 +72,7 @@ def _create_in(
         headers,
         {
             'type': 'IN',
-            'partner_id': str(partner.id),
+            'partner_id': partner_id,
             'target_location_id': str(location.id),
             'lines': [
                 {
@@ -316,6 +336,112 @@ class TestTheCountrySuppliesTheTaxIdRequirement:
         )
         assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
         assert confirmed.json()['partner_tax_id_warning'] is True
+
+    def test_a_polish_supplier_receipt_without_a_tax_id_names_the_supplier(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_org: Organization,
+        doc_partner: Partner,
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        db_session: Session,
+    ) -> None:
+        """A receipt comes from a supplier, and the refusal says so in Polish
+        rather than falling back to the generic word while the field reads
+        "Dostawca"."""
+        assert not doc_partner.tax_id
+        _set_country(db_session, doc_org, 'PL')
+        _apply_preset(client, doc_auth_headers, 'Full Value')
+        _require_tax_id(client, doc_auth_headers)
+        doc = _create_in(
+            client, doc_auth_headers, doc_partner, doc_target_location, doc_template
+        )
+
+        refused = client.patch(
+            f'/api/v1/warehouse/documents/{doc["id"]}/confirm',
+            headers={**doc_auth_headers, 'Accept-Language': 'pl'},
+        )
+        assert refused.status_code == status.HTTP_400_BAD_REQUEST, refused.text
+        detail = refused.json()['detail']
+        assert detail['code'] == 'DOCUMENT_PARTNER_TAX_ID_REQUIRED'
+        message = detail['message']
+        assert message.startswith('Dostawca „Acme Supplies” nie ma NIP-u')
+        assert 'Partner „' not in message
+        assert 'kontrahent' not in message.casefold()
+        assert 'odbiorca' not in message.casefold()
+        assert 'Magazyn → Konfiguracja' in message
+
+    def test_a_customer_return_without_a_tax_id_names_the_customer(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_org: Organization,
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        db_session: Session,
+    ) -> None:
+        """A receipt naming a customer is a customer's return; its refusal
+        says customer even though the document direction is a receipt."""
+        _set_country(db_session, doc_org, 'PL')
+        _apply_preset(client, doc_auth_headers, 'Full Value')
+        _require_tax_id(client, doc_auth_headers)
+        customer_id = _create_customer(
+            client, doc_auth_headers, 'Jan Kowalski', is_consumer=False
+        )
+        doc = _create_in_for_partner(
+            client, doc_auth_headers, customer_id, doc_target_location, doc_template
+        )
+
+        refused = client.patch(
+            f'/api/v1/warehouse/documents/{doc["id"]}/confirm',
+            headers={**doc_auth_headers, 'Accept-Language': 'pl'},
+        )
+        assert refused.status_code == status.HTTP_400_BAD_REQUEST, refused.text
+        detail = refused.json()['detail']
+        assert detail['code'] == 'DOCUMENT_PARTNER_TAX_ID_REQUIRED'
+        message = detail['message']
+        assert message.startswith('Klient „Jan Kowalski” nie ma NIP-u')
+        assert 'Dostawca „Jan Kowalski”' not in message
+        assert 'kontrahent' not in message.casefold()
+
+    def test_a_return_to_a_supplier_without_a_tax_id_names_the_supplier(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_org: Organization,
+        doc_partner: Partner,
+        doc_stock_item: Item,
+        doc_template: ProductTemplate,
+        doc_source_location: StorageLocation,
+        db_session: Session,
+    ) -> None:
+        """An issue to a supplier is a return to the supplier; its refusal
+        says supplier even though the document direction is an issue."""
+        assert not doc_partner.tax_id
+        _set_country(db_session, doc_org, 'PL')
+        _apply_preset(client, doc_auth_headers, 'Full Value')
+        _require_tax_id(client, doc_auth_headers)
+        doc = _create_out_to(
+            client,
+            doc_auth_headers,
+            str(doc_partner.id),
+            doc_stock_item,
+            doc_template,
+            doc_source_location,
+        )
+
+        refused = client.patch(
+            f'/api/v1/warehouse/documents/{doc["id"]}/confirm',
+            headers={**doc_auth_headers, 'Accept-Language': 'pl'},
+        )
+        assert refused.status_code == status.HTTP_400_BAD_REQUEST, refused.text
+        detail = refused.json()['detail']
+        assert detail['code'] == 'DOCUMENT_PARTNER_TAX_ID_REQUIRED'
+        message = detail['message']
+        assert message.startswith('Dostawca „Acme Supplies” nie ma NIP-u')
+        assert 'Klient „Acme Supplies”' not in message
+        assert 'kontrahent' not in message.casefold()
 
     @pytest.mark.parametrize('country', ['FR', 'ES'])
     def test_a_french_and_a_spanish_org_confirm_a_partner_without_a_tax_id_and_warn(
@@ -640,8 +766,13 @@ class TestAPrivatePersonNeedsNoTaxId:
             headers={**doc_auth_headers, 'Accept-Language': 'pl'},
         )
         assert refused.status_code == status.HTTP_400_BAD_REQUEST, refused.text
-        message = refused.json()['detail']['message']
-        assert 'Hurtownia Nowak' in message
+        detail = refused.json()['detail']
+        assert detail['code'] == 'DOCUMENT_PARTNER_TAX_ID_REQUIRED'
+        message = detail['message']
+        assert message.startswith('Klient „Hurtownia Nowak” nie ma NIP-u')
+        assert 'Partner „' not in message
+        assert 'kontrahent' not in message.casefold()
+        assert 'odbiorca' not in message.casefold()
         assert 'Osoba prywatna (konsument)' in message
         assert 'Magazyn → Konfiguracja' in message
 

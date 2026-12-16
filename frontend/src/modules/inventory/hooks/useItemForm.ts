@@ -49,7 +49,7 @@ import { formatQuantityLocalized, makeTDynamic } from "@/lib/i18nHelpers";
 import { getLabel } from "@/modules/inventory/components/FieldRenderers/helpers";
 import type { CoreFormName } from "@/lib/moduleRegistry/moduleInterfaces";
 import type { StorageLocationSummary } from "@/types";
-import { useLocationsById } from "@/module-sdk";
+import { useIsWarehouseWorkspace, useLocationsById } from "@/module-sdk";
 import type { LocationScope } from "@/module-sdk";
 import { useStorageOffer } from "./useStorageOffer";
 import { frozenExpiry, useProposedExpiry } from "./useProposedExpiry";
@@ -274,6 +274,7 @@ function editablePrice(value: unknown): string {
 function initialFormState(
   initialData: UseItemFormProps["initialData"],
   lastItem: Partial<ItemCreate> | null,
+  defaultQuantity: string,
 ): ItemFormData {
   // If we have explicit initialData, use it
   if (
@@ -285,7 +286,7 @@ function initialFormState(
       name: "",
       location_id: "",
       ...initialData,
-      quantity: editableDecimal(initialData.quantity, "1"),
+      quantity: editableDecimal(initialData.quantity, defaultQuantity),
       metadata: initialData?.metadata || {},
       brand: initialData?.brand || "",
       description: initialData?.description || "",
@@ -316,7 +317,7 @@ function initialFormState(
       name: "",
       location_id: lastItem.location_id || "",
       category_id: lastItem.category_id || "",
-      quantity: "1",
+      quantity: defaultQuantity,
       metadata: {},
       brand: "",
       description: "",
@@ -336,7 +337,7 @@ function initialFormState(
   return {
     name: "",
     location_id: "",
-    quantity: "1",
+    quantity: defaultQuantity,
     metadata: {},
     brand: "",
     description: "",
@@ -470,10 +471,16 @@ export function useItemForm({
   const { t } = useTranslation(["items", "common"]);
   const tDyn = makeTDynamic(t);
   const { lastItem, setLastItem } = useFormMemoryStore();
+  // A warehouse catalogues goods before they arrive, so a new product there
+  // starts with no amount and saves 0; a home keeps its one piece. The
+  // warehouse can be the organization's profile or its one focused module.
+  const warehouseProfile = useIsWarehouseWorkspace();
+  const defaultQuantity = warehouseProfile ? "" : "1";
 
   const [formData, setFormData] = useState<ItemFormData>(() =>
-    initialFormState(initialData, lastItem),
+    initialFormState(initialData, lastItem, defaultQuantity),
   );
+  const quantityTouchedRef = useRef(false);
 
   /**
    * The form as it stood when it was last filled from the record — the
@@ -482,6 +489,18 @@ export function useItemForm({
    */
   const pristineRef = useRef<ItemFormData>(formData);
   useRefillFromRecord(initialData, pristineRef, setFormData);
+
+  // The profile can arrive after the form's first paint: drop the home
+  // default then, but only while it is still the prefill nobody touched.
+  useEffect(() => {
+    if (!warehouseProfile || quantityTouchedRef.current) return;
+    if (form !== "item_create" || initialData?.quantity != null) return;
+    setFormData((prev) => {
+      if (prev.quantity !== "1") return prev;
+      pristineRef.current = { ...pristineRef.current, quantity: "" };
+      return { ...prev, quantity: "" };
+    });
+  }, [warehouseProfile, form, initialData, setFormData]);
 
   /**
    * The single location the picker offers, put in the field rather than
@@ -611,6 +630,7 @@ export function useItemForm({
     selectedStorage,
     uomCategoryName,
     scannedAsFood: Boolean(formData.metadata?.off_enriched),
+    isCreate: form === "item_create",
   });
 
   const handleInputChange = useCallback(
@@ -625,6 +645,7 @@ export function useItemForm({
         }));
       } else {
         const strValue = value as string;
+        if (name === "quantity") quantityTouchedRef.current = true;
         if (name === "uom_id") {
           // A unit the matched product is not counted in is a deliberate
           // choice, and the server will not take it unconfirmed

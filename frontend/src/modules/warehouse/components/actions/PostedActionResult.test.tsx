@@ -27,6 +27,7 @@ function renderResult(
   details?: React.ReactNode,
   action: "receive" | "issue" | "move" = "issue",
   waitingIn: string | null = null,
+  partnerRole: "supplier" | "customer" | null = null,
 ) {
   const onAnother = vi.fn();
   const queryClient = new QueryClient({
@@ -41,6 +42,7 @@ function renderResult(
           waitingIn={waitingIn}
           lineCount={lineCount}
           details={details}
+          partnerRole={partnerRole}
           onAnother={onAnother}
         />
       </MemoryRouter>
@@ -296,6 +298,29 @@ describe("PostedActionResult", () => {
     );
     expect(
       screen.getByRole("link", { name: "Open the partner" }),
+    ).toHaveAttribute("href", "/partners?edit=partner-1");
+  });
+
+  it("names a supplier in the tax ID warning when the screen knows the role", () => {
+    renderResult(
+      posted({
+        type: "IN",
+        partner_id: "partner-1",
+        partner_snapshot: { name: "Acme Supplies", tax_id: null },
+        partner_tax_id_warning: true,
+      }),
+      1,
+      undefined,
+      "receive",
+      null,
+      "supplier",
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Supplier Acme Supplies has no tax ID",
+    );
+    expect(
+      screen.getByRole("link", { name: "Open the supplier" }),
     ).toHaveAttribute("href", "/partners?edit=partner-1");
   });
 });

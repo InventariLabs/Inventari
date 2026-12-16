@@ -133,6 +133,7 @@ export { listedFields } from "@/components/ui/fieldTypes";
 export { placeListPanel, type ListPanelPlace } from "@/lib/listPanelPlacement";
 // The product profile the organization runs, for wording that follows it.
 export { useActiveProfile } from "@/hooks/useActiveProfile";
+export { useIsWarehouseWorkspace } from "@/hooks/useIsWarehouseWorkspace";
 // A form holding typed work asks before a tab or the palette leaves it.
 export { useFormGuard } from "@/hooks/useFormGuard";
 // A sheet or dialog with typed work in it asks before Escape, a tap beside it

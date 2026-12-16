@@ -39,8 +39,16 @@ def _screen(lang: str, tab: str) -> str:
 
 
 @pytest.mark.parametrize('lang', SUPPORTED_LANGUAGES)
-def test_the_tax_id_refusal_names_the_screen_and_the_switch(lang):
-    sentence = get_error_message('document_partner_tax_id_required', lang, name='Acme')
+@pytest.mark.parametrize(
+    'key',
+    [
+        'document_partner_tax_id_required',
+        'document_partner_tax_id_required_supplier',
+        'document_partner_tax_id_required_customer',
+    ],
+)
+def test_the_tax_id_refusal_names_the_screen_and_the_switch(lang, key):
+    sentence = get_error_message(key, lang, name='Acme')
 
     assert _screen(lang, 'configuration') in sentence
     assert _warehouse(lang, 'profile.requirePartnerTaxId') in sentence

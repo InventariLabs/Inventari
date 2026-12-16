@@ -127,7 +127,9 @@ async def create_purchase_order(
     if data.partner_id:
         partner = await core_api.partners.get_async(db, org_id, data.partner_id)
         if partner is None:
-            raise ServiceRejectionError('partner_not_found')
+            raise ServiceRejectionError(
+                'partner_not_found', sentence_key='partner_not_found_supplier'
+            )
 
     # validate line product_template_ids belong to org (400, not 500)
     await _validate_line_templates(db, org_id, data.lines)
@@ -354,7 +356,9 @@ async def update_purchase_order(
         if data.partner_id is not None:
             partner = await core_api.partners.get_async(db, org_id, data.partner_id)
             if partner is None:
-                raise ServiceRejectionError('partner_not_found')
+                raise ServiceRejectionError(
+                    'partner_not_found', sentence_key='partner_not_found_supplier'
+                )
         po.partner_id = data.partner_id
     if data.scheduled_date is not None and data.scheduled_date != po.scheduled_date:
         po.scheduled_date = data.scheduled_date

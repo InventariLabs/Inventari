@@ -649,7 +649,7 @@ export default function DocumentDetailPage() {
   );
   const { data: corrections, isError: correctionsFailed } =
     useDocumentCorrections(doc?.status === "COMPLETED" ? (id ?? "") : "");
-  const { fieldProps: pp } = useDocumentPartnerOptions(doc); // the form's picker
+  const { fieldProps: pp, partnerRole } = useDocumentPartnerOptions(doc); // the form's picker
   // What the page prints names places by path; the forms keep the record.
   const byPath = useDocumentByPath(doc);
   const setLineTarget = useSetLineTarget();
@@ -852,7 +852,11 @@ export default function DocumentDetailPage() {
         unknown={approvalUnknown}
         query={requirementQuery}
       />
-      <DocumentPartnerTaxIdWarning document={doc} partners={pp.partners} />
+      <DocumentPartnerTaxIdWarning
+        document={doc}
+        partners={pp.partners}
+        role={partnerRole}
+      />
 
       {/* The session is open over the document: say so where the reader
           lands, with the two ways out — the same two the scanning sheet

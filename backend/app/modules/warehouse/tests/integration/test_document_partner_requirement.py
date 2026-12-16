@@ -77,8 +77,41 @@ class TestPartnerRequirementByModule:
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         detail = response.json()['detail']
-        message = detail['message'] if isinstance(detail, dict) else detail
-        assert 'requires a partner' in message
+        assert detail['code'] == 'DOCUMENT_TYPE_REQUIRES_PARTNER'
+        assert 'requires a partner' in detail['message']
+
+    def test_out_without_partner_rejected_uses_the_generic_word(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_source_location: StorageLocation,
+        doc_template: ProductTemplate,
+        doc_org: Organization,
+        db_session: Session,
+    ) -> None:
+        doc_org.enabled_modules = (doc_org.enabled_modules or []) + ['partners']
+        db_session.commit()
+
+        response = client.post(
+            '/api/v1/warehouse/documents',
+            headers=doc_auth_headers,
+            json={
+                'type': 'OUT',
+                'source_location_id': str(doc_source_location.id),
+                'lines': [
+                    {
+                        'product_template_id': str(doc_template.id),
+                        'expected_quantity': 5,
+                        'unit': 'pcs',
+                    }
+                ],
+            },
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        detail = response.json()['detail']
+        assert detail['code'] == 'DOCUMENT_TYPE_REQUIRES_PARTNER'
+        assert 'requires a partner' in detail['message']
 
 
 @pytest.mark.integration

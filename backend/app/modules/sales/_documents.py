@@ -567,9 +567,15 @@ async def send_order_email(db: AsyncSession, org_id: UUID, order: SalesOrder) ->
         )
     address = await _customer_address(db, org_id, order)
     if not address:
-        raise ServiceRejectionError('partner_has_no_email')
+        raise ServiceRejectionError(
+            'partner_has_no_email', sentence_key='partner_has_no_email_customer'
+        )
     if not _ADDRESS.match(address):
-        raise ServiceRejectionError('po_email_invalid_address', email=address)
+        raise ServiceRejectionError(
+            'po_email_invalid_address',
+            sentence_key='po_email_invalid_address_customer',
+            email=address,
+        )
     await core_api.email.send_with_attachment_async(
         organization_id=org_id,
         **await _order_mail(db, org_id, order, address),

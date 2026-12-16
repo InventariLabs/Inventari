@@ -260,7 +260,6 @@ export function useQuickAdd({
         storageContext?.id ||
         rememberedStorageId,
       category_id: categoryId,
-      quantity: "1",
       uom_id: initialData?.uom_id || undefined,
     };
   }, [
