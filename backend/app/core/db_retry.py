@@ -50,7 +50,7 @@ import random
 from contextvars import ContextVar
 from typing import TYPE_CHECKING
 
-from app.core.logging import get_logger
+from app.core.logging import get_logger, redact_path_secrets
 
 if TYPE_CHECKING:
     from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -308,7 +308,7 @@ class TransactionRetryMiddleware:
                             '[DbRetry] Not retrying %s %s after %s: external '
                             'effect before the failure (%s)',
                             scope.get('method', '?'),
-                            scope.get('path', '?'),
+                            redact_path_secrets(scope.get('path', '?')),
                             code,
                             state.taint_reason,
                         )
@@ -318,7 +318,7 @@ class TransactionRetryMiddleware:
                     '[DbRetry] %s on %s %s (attempt %d/%d); replaying in %.0f ms',
                     code,
                     scope.get('method', '?'),
-                    scope.get('path', '?'),
+                    redact_path_secrets(scope.get('path', '?')),
                     attempt,
                     max_attempts,
                     delay * 1000,

@@ -49,6 +49,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import time
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
@@ -93,6 +94,42 @@ class RequestIdFilter(logging.Filter):
         from app.core._request_id import get_request_id
 
         record.request_id = get_request_id() or '-'
+        return True
+
+
+#: What stands in for a live link key when a request path reaches a log line.
+_REDACTED = 'redacted'
+#: A path segment right after ``/attestation/`` is the equipment holder's key,
+#: on the current public route and on the paths that carried it before.
+_ATTESTATION_KEY_PATH = re.compile(r"""(/attestation/)[^/?#\s"']+""")
+
+
+def redact_path_secrets(text: str) -> str:
+    """Replace an attestation key in *text* with ``redacted``.
+
+    The public attestation endpoints take the holder's key as a path segment,
+    so any line that names the request path would hand a live key to whoever
+    reads the log. Everything after ``/attestation/`` up to the next slash,
+    query or whitespace is that key.
+    """
+    return _ATTESTATION_KEY_PATH.sub(rf'\g<1>{_REDACTED}', text)
+
+
+class RedactSecretsFilter(logging.Filter):
+    """Mask link keys in every log record before a handler formats it.
+
+    App handlers and the server's own access loggers (gunicorn, uvicorn) all
+    write through the handlers this is attached to. An access record carries
+    its request line in its arguments rather than its format string, so the
+    message is rendered first and rewritten only when a key is present.
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        message = record.getMessage()
+        redacted = redact_path_secrets(message)
+        if redacted != message:
+            record.msg = redacted
+            record.args = ()
         return True
 
 
@@ -186,6 +223,7 @@ def configure_logging(level: int | None = None, log_dir: str | None = None) -> N
     console_handler = logging.StreamHandler()
     console_handler.setFormatter(build_formatter())
     console_handler.addFilter(RequestIdFilter())
+    console_handler.addFilter(RedactSecretsFilter())
     root.addHandler(console_handler)
 
     adopt_server_loggers()
@@ -219,6 +257,7 @@ def configure_logging(level: int | None = None, log_dir: str | None = None) -> N
     )
     file_handler.setFormatter(build_formatter())
     file_handler.addFilter(RequestIdFilter())
+    file_handler.addFilter(RedactSecretsFilter())
     root.addHandler(file_handler)
 
     for logger_name in _NOISY_LOGGERS:
@@ -231,8 +270,10 @@ def _resolve_level() -> int:
 
 
 __all__ = [
+    'RedactSecretsFilter',
     'adopt_server_loggers',
     'build_formatter',
     'configure_logging',
     'get_logger',
+    'redact_path_secrets',
 ]

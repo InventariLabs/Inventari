@@ -27,6 +27,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- An equipment attestation link's key no longer appears in the server's
+  access log: the logged request path reads `redacted` where the key was, so
+  reading the log can no longer let someone answer an attestation in a
+  holder's name.
 - Sales: the Prices screen names the price list a price came from in the
   source column, in both a list's view and a customer's view, instead of
   showing "price list:" with nothing after it.
