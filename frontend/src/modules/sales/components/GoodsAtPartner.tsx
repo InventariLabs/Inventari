@@ -243,6 +243,7 @@ function HeldCard({
                         <td className="px-4 py-2 text-right tabular-nums">
                           <Sold
                             line={line}
+                            currency={data.currency}
                             price={prices[line.product_template_id]}
                             onPrice={(value) =>
                               onPrice(line.product_template_id, value)
@@ -265,7 +266,7 @@ function HeldCard({
                     : t("held.total")}
                 </span>
                 <span className="font-semibold tabular-nums">
-                  {money(data.total_net)}
+                  {money(data.total_net, data.currency)}
                 </span>
               </p>
               <p className="m-0 text-xs text-on-muted">{t("held.explain")}</p>
@@ -292,10 +293,12 @@ function HeldCard({
 /** "8 × 13.05", or a price to type where the partner has none for the product. */
 function Sold({
   line,
+  currency,
   price,
   onPrice,
 }: {
   line: HeldLine;
+  currency: string | null | undefined;
   price: string | undefined;
   onPrice: (value: string) => void;
 }) {
@@ -307,7 +310,7 @@ function Sold({
   if (line.unit_price !== null && price === undefined) {
     return (
       <span className="whitespace-nowrap">
-        {quantity} × {money(line.unit_price)}
+        {quantity} × {money(line.unit_price, currency)}
       </span>
     );
   }

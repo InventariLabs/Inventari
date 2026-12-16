@@ -32,6 +32,10 @@ says what the release does rather than what changed since them.
   missing-tax-ID warning and the notice after adding a partner name a partner
   by its role (supplier, customer) where the role is known and by one word
   otherwise, in all six languages.
+- Sales: a standing order and goods at a partner's place price in the
+  customer's price list currency, taking the last exchange rate for that
+  currency; a standing order with no rate yet records a problem instead of
+  writing the order in the organization's currency.
 - Sales: the confirmation mail and PDF write changed quantities with the
   reader's unit word and decimal separator, and the seller's order screens
   and refusal dialog write quantities in the reader's decimal format.

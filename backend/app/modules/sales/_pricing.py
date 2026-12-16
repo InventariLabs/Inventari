@@ -212,6 +212,18 @@ async def customer_currency(
     return await _organization_currency(db, org_id)
 
 
+async def customer_order_currency(
+    db: AsyncSession, org_id: UUID, partner_id: UUID
+) -> str | None:
+    """The currency to write on this customer's order: their list's, else none for ours."""
+
+    currency = await customer_currency(db, org_id, partner_id)
+    org = await core_api.organizations.get_async(db, org_id)
+    if org is not None and currency == org.currency:
+        return None
+    return currency
+
+
 async def customer_list(
     db: AsyncSession, org_id: UUID, partner_id: UUID | None
 ) -> SalesPriceList | None:

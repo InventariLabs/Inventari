@@ -23,7 +23,7 @@ from app.models.user import User
 from app.modules.sales.events import SalesEvent
 
 from ..conftest import stock_of
-from ._scene import API, DOCUMENTS
+from ._scene import API, DOCUMENTS, order_of, stock_line
 
 pytestmark = pytest.mark.integration
 
@@ -150,6 +150,73 @@ class TestSettlingWithAPartnerWritesAnOrder:
         assert 'Unpriced jam' in refused.json()['detail']['message']
         assert _orders(client, headers) == []
         assert _at(db_session, cafe_shelf) == Decimal('13')
+
+    def test_the_preview_and_settlement_price_in_the_customers_currency(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        customer: Partner,
+        syrup: ProductTemplate,
+        cafe_shelf: StorageLocation,
+    ) -> None:
+        price_list = client.post(
+            f'{API}/price-lists',
+            headers=headers,
+            json={'name': 'Dollars', 'currency': 'USD'},
+        ).json()
+        row = client.post(
+            f'{API}/price-lists/{price_list["id"]}/rows',
+            headers=headers,
+            json={
+                'product_template_id': str(syrup.id),
+                'price': '14.00',
+                'min_quantity': '1',
+            },
+        )
+        assert row.status_code == 201, row.text
+        terms = client.put(
+            f'{API}/partners/{customer.id}/terms',
+            headers=headers,
+            json={'price_list_id': price_list['id']},
+        )
+        assert terms.status_code == 200, terms.text
+        gone = client.delete(f'{API}/prices/base/{syrup.id}', headers=headers)
+        assert gone.status_code == 204, gone.text
+        order_of(
+            client,
+            headers,
+            customer,
+            [stock_line(syrup, '1', unit_price='1.00', is_stock=False)],
+            currency='USD',
+            exchange_rate='4.25',
+        )
+        before = {row['id'] for row in _orders(client, headers)}
+
+        preview = client.get(
+            f'{API}/partners/{customer.id}/held',
+            headers=headers,
+            params={'left': f'{syrup.id}:6'},
+        ).json()
+
+        assert preview['currency'] == 'USD'
+        [shown] = preview['lines']
+        assert (shown['unit_price'], shown['value']) == ('14.000000', '56.00')
+        assert preview['total_net'] == '56.00'
+
+        settled = client.post(
+            _SETTLE,
+            headers=headers,
+            json=_body(customer, cafe_shelf, syrup, left_quantity='6'),
+        )
+        assert settled.status_code == 201, settled.text
+        [listed] = [row for row in _orders(client, headers) if row['id'] not in before]
+        order = client.get(f'{API}/orders/{listed["id"]}', headers=headers).json()
+        assert (order['currency'], order['exchange_rate']) == ('USD', '4.25000000')
+        assert order['lines'][0]['unit_price'] == '14.00'
+        document = client.get(
+            f'{DOCUMENTS}/{settled.json()["id"]}', headers=headers
+        ).json()
+        assert document['currency'] == 'USD'
 
     def test_the_partner_tab_reads_what_is_there_and_what_sold(
         self,

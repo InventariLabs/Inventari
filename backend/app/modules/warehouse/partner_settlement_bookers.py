@@ -13,6 +13,7 @@ came through, so it may announce its own events; the posting runs as before.
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
+from typing import Protocol
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,8 +26,20 @@ from .schemas import DocumentCreate
 
 #: The posted dispatch as a booking module sees it.
 PostedDocument = Document
-#: ``(dispatch, module) -> the posted dispatch``; *module* then owns the document.
-PostDispatch = Callable[[DocumentCreate, str], Awaitable[Document]]
+
+
+class PostDispatch(Protocol):
+    """Post *document* as *module*, in *currency* when given; returns the posted dispatch."""
+
+    async def __call__(
+        self,
+        document: DocumentCreate,
+        module: str | None = None,
+        *,
+        currency: str | None = None,
+    ) -> Document: ...
+
+
 #: ``(db, org_id, user_id, dispatch, post) -> the posted dispatch``.
 SettlementBooker = Callable[
     [AsyncSession, UUID, UUID, DocumentCreate, PostDispatch], Awaitable[Document]
@@ -67,9 +80,14 @@ def _as_module(module: str, booker: SettlementBooker) -> SettlementBooker:
     ) -> Document:
         with acting_for(module) as as_caller:
 
-            async def post_as_caller(document: DocumentCreate, owner: str) -> Document:
+            async def post_as_caller(
+                document: DocumentCreate,
+                module: str | None = None,
+                *,
+                currency: str | None = None,
+            ) -> Document:
                 with as_caller():
-                    return await post(document, owner)
+                    return await post(document, module, currency=currency)
 
             return await booker(db, org_id, user_id, dispatch, post_as_caller)
 

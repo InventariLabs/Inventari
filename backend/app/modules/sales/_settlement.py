@@ -24,7 +24,13 @@ from app.modules.warehouse.warehouse_api import (
 
 from ._journal import journal_order
 from ._orders import MODULE, create_order, touch
-from ._pricing import customer_list, discounted_unit_price, resolve_price
+from ._pricing import (
+    customer_currency,
+    customer_list,
+    customer_order_currency,
+    discounted_unit_price,
+    resolve_price,
+)
 from ._reserve import line_meta, recompute
 from ._workflow import emit_confirmed
 from .models import SalesOrder, SalesOrderDocument
@@ -56,6 +62,7 @@ async def book_settlement(
         OrderCreate(
             partner_id=dispatch.partner_id,
             promised_date=await core_api.organizations.today_async(db, org_id),
+            currency=await customer_order_currency(db, org_id, dispatch.partner_id),
             dispatch_location_id=dispatch.source_location_id,
             note=dispatch.notes,
             lines=[
@@ -90,6 +97,7 @@ async def book_settlement(
             }
         ),
         MODULE,
+        currency=order.currency,
     )
     order.documents.append(SalesOrderDocument(document_id=document.id))
     order.status = 'CONFIRMED'
@@ -131,11 +139,18 @@ async def held_at_partner(
     for the sold quantity, unless one is typed in ``prices``.
     """
 
+    currency = await customer_currency(db, org_id, partner_id)
     places = await _places(db, org_id, partner_id)
     if location_id is None and places:
         location_id = places[0].id
     if location_id is None:
-        return HeldOut(places=[], location_id=None, lines=[], total_net=ZERO)
+        return HeldOut(
+            places=[],
+            location_id=None,
+            lines=[],
+            total_net=ZERO,
+            currency=currency,
+        )
     records = await warehouse_api.records_at_partner_place_async(
         db, org_id, partner_id, location_id
     )
@@ -165,7 +180,7 @@ async def held_at_partner(
                     partner_id=partner_id,
                     product_template_id=template_id,
                     quantity=line.sold,
-                    currency=None,
+                    currency=currency,
                 )
                 price = resolved.price if resolved else None
             if price is not None:
@@ -188,6 +203,7 @@ async def held_at_partner(
         location_id=location_id,
         last_settled_on=last,
         price_list_name=price_list.name if price_list else None,
+        currency=currency,
         lines=sorted(lines, key=lambda item: item.name),
         total_net=total,
     )

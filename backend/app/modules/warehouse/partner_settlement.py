@@ -242,12 +242,18 @@ async def settle_with_partner_async(
         notes=data.notes,
     )
 
-    async def post(document: DocumentCreate, module: str | None = None) -> Document:
+    async def post(
+        document: DocumentCreate,
+        module: str | None = None,
+        *,
+        currency: str | None = None,
+    ) -> Document:
         return await post_new_document(
             db,
             org_id,
             document,
             user_id,
+            currency=currency,
             post_key=post_key,
             created_by_module=module,
         )
