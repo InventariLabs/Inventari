@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router-dom";
@@ -317,6 +317,117 @@ describe("the customer's order page", () => {
 
     expect(await screen.findByText("Withdrawn")).toBeInTheDocument();
     expect(screen.queryByText("Changed at confirmation")).toBeNull();
+  });
+
+  it.each([
+    [
+      "confirmed",
+      "Confirmed",
+      "The order is already confirmed, so it cannot be withdrawn",
+    ],
+    ["refused", "Refused", "The order is no longer waiting"],
+    ["cancelled", "Cancelled", "The order is no longer waiting"],
+  ] as const)(
+    "keeps the refusal beside an order the seller made %s meanwhile",
+    async (nextState, badge, message) => {
+      let state: Order["state"] = "waiting";
+      let reads = 0;
+      server.use(
+        http.get(`${ROOT}/page`, () => {
+          reads += 1;
+          return HttpResponse.json(live({ orders: [{ ...order, state }] }));
+        }),
+        http.post(`${ROOT}/orders/o-1/withdraw`, () => {
+          state = nextState;
+          return HttpResponse.json(
+            {
+              detail: {
+                code:
+                  nextState === "confirmed"
+                    ? "ORDER_LINK_ORDER_CONFIRMED"
+                    : "ORDER_LINK_ORDER_CLOSED",
+                message,
+              },
+            },
+            { status: 409 },
+          );
+        }),
+      );
+      const user = userEvent.setup();
+      open();
+
+      await user.click(
+        await screen.findByRole("button", { name: "Withdraw order" }),
+      );
+      await user.click(screen.getByRole("button", { name: "Yes, withdraw" }));
+
+      expect(await screen.findByText(badge)).toBeInTheDocument();
+      await waitFor(() => expect(reads).toBeGreaterThan(1));
+      expect(screen.getByRole("alert")).toHaveTextContent(message);
+      expect(
+        screen.queryByRole("button", { name: "Withdraw order" }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it("keeps the refusal in the just-sent view after a refetch", async () => {
+    let orders: Order[] = [];
+    let state: Order["state"] = "waiting";
+    let reads = 0;
+    server.use(
+      http.get(`${ROOT}/page`, () => {
+        reads += 1;
+        return HttpResponse.json(
+          live({ orders: orders.map((one) => ({ ...one, state })) }),
+        );
+      }),
+      http.post(`${ROOT}/basket`, () =>
+        HttpResponse.json({
+          currency: "PLN",
+          lines: [],
+          total_net: "13.05",
+          total_tax: "0.00",
+          total_gross: "13.05",
+        }),
+      ),
+      http.post(`${ROOT}/orders`, () => {
+        orders = [order];
+        return HttpResponse.json(
+          { order_id: "o-1", number: "ZK/1", receipt_mailed: false },
+          { status: 201 },
+        );
+      }),
+      http.post(`${ROOT}/orders/o-1/withdraw`, () => {
+        state = "confirmed";
+        return HttpResponse.json(
+          {
+            detail: {
+              code: "ORDER_LINK_ORDER_CONFIRMED",
+              message:
+                "The order is already confirmed, so it cannot be withdrawn",
+            },
+          },
+          { status: 409 },
+        );
+      }),
+    );
+    const user = userEvent.setup();
+    open();
+
+    await user.type(await quantity(), "1");
+    await user.click(await screen.findByRole("button", { name: "Send order" }));
+    expect(
+      await screen.findByText("We have your order ZK/1"),
+    ).toBeInTheDocument();
+    const readsAfterSend = reads;
+
+    await user.click(screen.getByRole("button", { name: "Withdraw order" }));
+    await user.click(screen.getByRole("button", { name: "Yes, withdraw" }));
+
+    await waitFor(() => expect(reads).toBeGreaterThan(readsAfterSend));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The order is already confirmed, so it cannot be withdrawn",
+    );
   });
 
   it("sends the current link from a replaced one, asking for nothing", async () => {

@@ -188,7 +188,14 @@ export function Withdraw({
   const refusal = useRefusalText();
   const [asking, setAsking] = useState(false);
 
-  if (order.state !== "waiting") return null;
+  // The refusal outlives the controls: a 409 refetches the order and it may
+  // leave waiting, and the customer still has to read why it was not withdrawn.
+  const refusalLine = withdraw.error ? (
+    <p role="alert" className="m-0 text-sm text-on-danger">
+      {refusal(withdraw.error)}
+    </p>
+  ) : null;
+  if (order.state !== "waiting") return refusalLine;
   return (
     <div className="flex flex-col gap-2">
       {asking ? (
@@ -223,11 +230,7 @@ export function Withdraw({
         </Button>
       )}
       <p className="m-0 text-xs text-on-muted">{t("orders.canWithdraw")}</p>
-      {withdraw.error ? (
-        <p role="alert" className="m-0 text-sm text-on-danger">
-          {refusal(withdraw.error)}
-        </p>
-      ) : null}
+      {refusalLine}
     </div>
   );
 }
