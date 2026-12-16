@@ -43,6 +43,9 @@ says what the release does rather than what changed since them.
   the order number on one line.
 - The customer's order page behind an Order link asks search engines not to
   index it while it is open; its data answers already carry the same rule.
+- Order link: the notice for a customer without an e-mail address names the
+  partner's Details tab, as the tab is labelled in English and French, instead
+  of a tab that does not exist.
 
 ### Fixed
 
