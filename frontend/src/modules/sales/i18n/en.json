@@ -232,6 +232,7 @@
     "send": "Send by e-mail",
     "goodsArrived": "Goods have arrived for lines that waited.",
     "reserveNow": "Reserve what is there now",
+    "sentBackBlocks": "A goods issue for this order was sent back from approval. Confirm or cancel it before reserving goods again.",
     "validUntil": "valid until {{date}}",
     "endedBy": {
       "seller": "Ended by the seller on {{date}}",

@@ -232,6 +232,7 @@
     "send": "Per E-Mail senden",
     "goodsArrived": "Für wartende Positionen liegt Ware im Regal.",
     "reserveNow": "Jetzt reservieren, was da ist",
+    "sentBackBlocks": "Ein Lieferschein dieses Auftrags kam aus der Genehmigung zurück. Bestätigen oder stornieren Sie ihn, bevor Sie erneut Ware reservieren.",
     "validUntil": "gültig bis {{date}}",
     "endedBy": {
       "seller": "Vom Verkäufer beendet am {{date}}",

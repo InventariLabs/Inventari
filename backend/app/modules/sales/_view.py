@@ -19,6 +19,7 @@ from ._reserve import (
     dispatch_location,
     locked_reason,
     read_documents,
+    reserved_by_line,
     short_dated,
 )
 from ._state import is_late, order_money, reserve_state, shipping_state
@@ -107,6 +108,8 @@ async def order_out(db: AsyncSession, org_id: UUID, order: SalesOrder) -> OrderO
 
     today = await core_api.organizations.today_async(db, org_id)
     documents = await read_documents(db, org_id, order)
+    reserved = await reserved_by_line(db, org_id, order)
+    sent_back = any(doc.blocks_reserving for doc in documents)
     names = await partner_names(db, org_id, {order.partner_id})
     place = (
         await dispatch_location(db, org_id, order)
@@ -115,21 +118,27 @@ async def order_out(db: AsyncSession, org_id: UUID, order: SalesOrder) -> OrderO
     )
     lines: list[LineOut] = []
     for line in order.lines:
+        held = reserved.get(line.id, ZERO)
         out = LineOut.model_validate(line)
+        out.quantity_reserved = held
         out.promises = line_promises(order, line)
-        out.reserve_state = reserve_state(line) if order.status == 'CONFIRMED' else None
+        out.reserve_state = (
+            reserve_state(line, held) if order.status == 'CONFIRMED' else None
+        )
         if order.status == 'CONFIRMED':
-            out.locked_reason = locked_reason(line, documents)
-            if (
-                line.is_stock
-                and line.quantity_reserved + line.quantity_delivered < line.quantity
-            ):
-                out.goods_available = (
-                    await available_for(db, org_id, order, line, place) or None
-                )
+            out.locked_reason = locked_reason(line, documents, held)
+            if line.is_stock and held + line.quantity_delivered < line.quantity:
                 out.short_dated = (
-                    await short_dated(db, org_id, order, line, place) or None
+                    await short_dated(db, org_id, order, line, place, reserved=held)
+                    or None
                 )
+                if not sent_back:
+                    out.goods_available = (
+                        await available_for(
+                            db, org_id, order, line, place, reserved=held
+                        )
+                        or None
+                    )
         lines.append(out)
     money = order_money(order)
     return OrderOut(

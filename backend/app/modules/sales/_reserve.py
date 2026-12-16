@@ -9,7 +9,7 @@ between makes the confirmation refuse, and the order names the line.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 from uuid import UUID
@@ -45,6 +45,12 @@ class DocumentRead:
     brings_back: bool = False
 
     @property
+    def blocks_reserving(self) -> bool:
+        """A WZ back in draft can still hold or ship the goods it names."""
+
+        return self.status == 'DRAFT' and not self.brings_back
+
+    @property
     def state(self) -> str:
         if self.brings_back and self.status != 'CANCELLED':
             return 'returned' if self.status == 'COMPLETED' else 'return_expected'
@@ -57,6 +63,23 @@ class DocumentRead:
         if self.status == 'DRAFT':
             return 'sent_back'
         return 'reserved'
+
+
+@dataclass(frozen=True)
+class ReserveOutcome:
+    """What reserving did: how many lines got goods, or why it made no WZ.
+
+    ``waiting_for_draft`` is the order's own WZ back in draft: it can still
+    hold or ship the goods, so no second issue is made for them.
+    ``waiting_for_approval`` is its WZ waiting for approval and already
+    holding what the lines need.
+    """
+
+    lines: int = 0
+    waiting_for_draft: bool = False
+    waiting_for_approval: bool = False
+    #: How much of each line the new WZ holds; empty when no WZ was made.
+    held: dict[UUID, Decimal] = field(default_factory=dict)
 
 
 def line_meta(line: SalesOrderLine) -> dict[str, dict[str, object]]:
@@ -113,6 +136,28 @@ async def read_documents(
     return reads
 
 
+async def reserved_by_line(
+    db: AsyncSession, org_id: UUID, order: SalesOrder
+) -> dict[UUID, Decimal]:
+    """What each line holds on the order's documents as the warehouse has them now."""
+
+    document_ids = [link.document_id for link in order.documents]
+    if not document_ids:
+        return {}
+    rows = await warehouse_api.list_document_lines_async(db, org_id, document_ids)
+    reserved: dict[UUID, Decimal] = {}
+    for row in rows:
+        if row.returns_line_id is not None or row.document_status not in HOLDING:
+            continue
+        mine = row.meta_data.get(MODULE) or {}
+        key = mine.get('order_line_id')
+        if not key:
+            continue
+        line_id = UUID(str(key))
+        reserved[line_id] = reserved.get(line_id, ZERO) + row.expected_quantity
+    return reserved
+
+
 async def recompute(db: AsyncSession, org_id: UUID, order: SalesOrder) -> None:
     """Shipped, returned and reserved quantities from the order's documents, from scratch.
 
@@ -166,10 +211,13 @@ async def available_for(
     order: SalesOrder,
     line: SalesOrderLine,
     place: UUID | None,
+    *,
+    reserved: Decimal | None = None,
 ) -> Decimal:
     """What the planner finds on the shelf for the line's unreserved rest, now."""
 
-    wanted = line.quantity - line.quantity_delivered - line.quantity_reserved
+    held = line.quantity_reserved if reserved is None else reserved
+    wanted = line.quantity - line.quantity_delivered - held
     if not line.is_stock or line.product_template_id is None or wanted <= ZERO:
         return ZERO
     plan = await core_api.stock.plan_draw_async(
@@ -206,10 +254,13 @@ async def short_dated(
     order: SalesOrder,
     line: SalesOrderLine,
     place: UUID | None,
+    *,
+    reserved: Decimal | None = None,
 ) -> Decimal:
     """Of what the line still waits for, how much is on the shelf but too short-dated."""
 
-    wanted = line.quantity - line.quantity_delivered - line.quantity_reserved
+    held = line.quantity_reserved if reserved is None else reserved
+    wanted = line.quantity - line.quantity_delivered - held
     if not line.is_stock or line.product_template_id is None or wanted <= ZERO:
         return ZERO
     floor = await line_expires_from(db, org_id, order, line)
@@ -239,27 +290,29 @@ async def reserve(
     only: set[UUID] | None = None,
     cap: Mapping[UUID, Decimal] | None = None,
     place: UUID | None = None,
-) -> int:
+) -> ReserveOutcome:
     """Hold what is on the shelf for the order's unreserved lines, in one new WZ.
 
-    Returns the count of lines that got goods. Lines with nothing on the shelf wait.
+    Returns how many lines got goods, or that reserving waits: the order's own WZ
+    back in draft can still hold or ship the goods, and one waiting for approval
+    already holds what the lines need. Lines with nothing on the shelf wait.
     ``cap`` holds no more than it names for a line; ``place`` takes the goods from
     another place than the dispatch one. The order's documents are read back first, so
-    a hold whose event has not arrived yet still counts; an order whose own WZ is back
-    in draft gets no second one, because that draft can still hold or ship the goods.
-    Raises ``sales_reservation_refused`` naming the line when a record the plan named is
-    taken before the WZ confirms.
+    a hold whose event has not arrived yet still counts and the stored quantities stay
+    current. Raises ``sales_reservation_refused`` naming the line when a record the
+    plan named is taken before the WZ confirms.
     """
 
     documents = await read_documents(db, org_id, order)
-    if any(doc.status == 'DRAFT' and not doc.brings_back for doc in documents):
-        return 0
     await recompute(db, org_id, order)
+    if any(doc.blocks_reserving for doc in documents):
+        return ReserveOutcome(waiting_for_draft=True)
     place = place or await dispatch_location(db, org_id, order)
     if place is None:
         raise ServiceRejectionError('sales_no_dispatch_location')
     document_lines: list[DocumentLineCreate] = []
     planned: dict[UUID, list[tuple[UUID, Decimal]]] = {}
+    any_wanted = False
     for line in order.lines:
         if only is not None and line.id not in only:
             continue
@@ -268,6 +321,7 @@ async def reserve(
             wanted = min(wanted, cap[line.id])
         if not line.is_stock or line.product_template_id is None or wanted <= ZERO:
             continue
+        any_wanted = True
         plan = await core_api.stock.plan_draw_async(
             db,
             org_id,
@@ -300,7 +354,13 @@ async def reserve(
                 )
             )
     if not document_lines:
-        return 0
+        waiting_approval = any(
+            doc.status == 'PENDING_APPROVAL' and not doc.brings_back
+            for doc in documents
+        )
+        if waiting_approval and not any_wanted:
+            return ReserveOutcome(waiting_for_approval=True)
+        return ReserveOutcome()
     data = DocumentCreate(
         type='OUT',
         partner_id=order.partner_id,
@@ -327,7 +387,13 @@ async def reserve(
     touch(order)
     await db.flush()
     await recompute(db, org_id, order)
-    return len(planned)
+    return ReserveOutcome(
+        lines=len(planned),
+        held={
+            line_id: sum((quantity for _, quantity in parts), ZERO)
+            for line_id, parts in planned.items()
+        },
+    )
 
 
 async def _lines_taken_since(
@@ -389,17 +455,22 @@ async def release_all(
     await recompute(db, org_id, order)
 
 
-def locked_reason(line: SalesOrderLine, documents: list[DocumentRead]) -> str | None:
+def locked_reason(
+    line: SalesOrderLine,
+    documents: list[DocumentRead],
+    reserved: Decimal | None = None,
+) -> str | None:
     """Why a confirmed order's line cannot change now, when it cannot."""
 
     if line.quantity_delivered > ZERO:
         return 'shipped'
+    held = line.quantity_reserved if reserved is None else reserved
     if (
         any(
             doc.status == 'PENDING_APPROVAL' and not doc.brings_back
             for doc in documents
         )
-        and line.quantity_reserved > ZERO
+        and held > ZERO
     ):
         return 'approval'
     return None

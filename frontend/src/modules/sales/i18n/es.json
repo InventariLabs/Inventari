@@ -232,6 +232,7 @@
     "send": "Enviar por correo",
     "goodsArrived": "Hay mercancía en el estante para líneas que esperaban.",
     "reserveNow": "Reservar lo que hay ahora",
+    "sentBackBlocks": "Un albarán de este pedido volvió de la aprobación. Confírmelo o cancélelo antes de volver a reservar mercancía.",
     "validUntil": "válida hasta {{date}}",
     "endedBy": {
       "seller": "Terminado por el vendedor el {{date}}",

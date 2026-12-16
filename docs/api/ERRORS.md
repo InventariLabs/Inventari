@@ -827,6 +827,8 @@ apart.
 | `SALES_INVOICE_ALREADY_INVOICED` | This shipment is already invoiced as {number} — reopen it before reporting anything else |
 | `SALES_INVOICE_NUMBER_REQUIRED` | Give the invoice number |
 | `SALES_INVOICE_REASON_REQUIRED` | A failure says why |
+| `SALES_ISSUE_SENT_BACK` | The goods issue sent back from approval can still ship these goods — confirm or cancel it first |
+| `SALES_ISSUE_WAITING_APPROVAL` | The goods issue is waiting for approval — its goods are reserved under it |
 | `SALES_LINES_REQUIRED` | An order has at least one line |
 | `SALES_LINE_IN_WAREHOUSE` | The warehouse holds these goods and they cannot be changed now: {why} |
 | `SALES_LINE_NEEDS_NAME` | A line has a name |

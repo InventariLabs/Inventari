@@ -9,7 +9,7 @@ from app.core.contracts.events import EventPayload
 from app.core.module_sdk import ModuleContext, get_logger
 from app.core.public_api import core_api
 
-from ._promises import reread_source
+from ._promises import reread_order_promises, reread_source
 from ._workflow import on_document_change, on_document_returned
 
 logger = get_logger(__name__)
@@ -96,9 +96,16 @@ async def read_back_document(payload: EventPayload, context: ModuleContext) -> N
         return
     try:
         async with context.tenant_session(org_id_text) as db:
-            if await on_document_change(
-                db.raw_session, UUID(org_id_text), UUID(str(document_id))
-            ):
+            org_id = UUID(org_id_text)
+            order_id = await on_document_change(
+                db.raw_session, org_id, UUID(str(document_id))
+            )
+            if order_id is not None:
+                await db.commit()
+                await core_api.events.flush_pending_async(db.raw_session)
+                # A separate transaction: rereading a source takes its lock
+                # before the orders' rows, the order readback took one first.
+                await reread_order_promises(db.raw_session, org_id, order_id)
                 await db.commit()
                 await core_api.events.flush_pending_async(db.raw_session)
     except Exception:  # EventBus swallows handler errors by design
