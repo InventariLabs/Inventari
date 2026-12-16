@@ -1246,6 +1246,16 @@ const dist = join(root, "dist");
  * others stand under theirs (initial 200.4, app first paint 385.8 of 390,
  * sign-in 306.7 of 310, login 311.5 of 315, start 518.9 of 530, issue 481.6 of
  * 485, history 489.2 of 500, products 508.2 of 510).
+ *
+ * Re-measured 2026-12-15 on the branch that words the Sales journal: the
+ * catalogue entries the journal reads for a sales order, a customer's terms,
+ * a price row and the dispatch setting reach the per-language chunk every
+ * first paint loads, and take products from 509.0 to 510.1 KiB gz against its
+ * 510. It is copy, not an import that walked into the screen. The products
+ * phone budget moves a step of five, to 515, beside a fresh measurement; the
+ * others stand under theirs (initial 200.4, app first paint 386.5 of 390,
+ * login 312.1 of 315, launcher 406.4 of 410, start 521.5 of 530, receive
+ * 482.4 of 485, issue 483.6 of 485, history 491.3 of 500).
  */
 const BUDGETS = {
   initial: 245,
@@ -1398,15 +1408,17 @@ const everyModule = Object.keys(moduleKib);
 const allOn = startKib(everyModule);
 
 // A screen's price is the start that leads to it — `signedOut` screens in
-// phone-budget.json take the sign-in one — plus the closure of its own lazy
-// chunks: the part nothing else on the way in had already paid for.
+// phone-budget.json take the sign-in one, plus the catalogs of the modules the
+// screen names in `catalogs`, since a page without an account loads its own
+// module's texts and no other's — plus the closure of its own lazy chunks: the
+// part nothing else on the way in had already paid for.
 const chunkNamed = (prefix) =>
   readdirSync(distDir).find((name) =>
     new RegExp(`^${prefix}-[\\w-]+\\.js$`).test(name),
   );
 const screenKib = {};
 const screenErrors = [];
-for (const [screen, { chunks, signedOut }] of Object.entries(
+for (const [screen, { chunks, signedOut, catalogs }] of Object.entries(
   PHONE_BUDGET.screens,
 )) {
   const paid = new Set([...initialFiles, ...appFiles]);
@@ -1423,7 +1435,15 @@ for (const [screen, { chunks, signedOut }] of Object.entries(
       own += gz(join(dist, file));
     }
   }
-  screenKib[screen] = (signedOut ? signIn : signedIn).worst + own;
+  const unpriced = (catalogs ?? []).filter((name) => !moduleKib[name]);
+  if (unpriced.length > 0) {
+    screenErrors.push(`${screen}: no catalog chunk for ${unpriced.join(", ")}`);
+  }
+  screenKib[screen] =
+    (signedOut
+      ? startKib((catalogs ?? []).filter((n) => moduleKib[n]))
+      : signedIn
+    ).worst + own;
 }
 
 const report = (label, value, budget) => {

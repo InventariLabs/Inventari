@@ -380,7 +380,8 @@
         "people": "Personas",
         "apiKeys": "Claves de API",
         "key": "Clave de API",
-        "system": "Sistema"
+        "system": "Sistema",
+        "customerLink": "Enlace del cliente"
       },
       "actions": {
         "CREATE": "Creación",
@@ -737,7 +738,34 @@
         "shipment": "Envío",
         "invoice_state": "Estado de facturación",
         "invoice_number": "Número de factura",
-        "event": "Evento"
+        "event": "Evento",
+        "act": "Acción",
+        "confirmed": "Confirmado",
+        "customer_reference": "Número de pedido del cliente",
+        "delivery_address": "Dirección de entrega",
+        "discount_percent": "Descuento %",
+        "dispatch_location_id": "Lugar de despacho",
+        "exchange_rate": "Tipo de cambio",
+        "external_invoice_number": "Número de factura externa",
+        "min_shelf_life_percent": "Vida útil restante mínima, %",
+        "origin": "Origen",
+        "payment_terms_days": "Días para pagar",
+        "price_list_id": "Lista de precios",
+        "promised_date": "Fecha prometida",
+        "rule_percent": "Porcentaje sobre la base",
+        "row_id": "Fila de la lista de precios",
+        "standing_as_offer": "Pedidos periódicos como ofertas",
+        "standing_order": "Pedido periódico",
+        "urgent": "Urgente",
+        "valid_until": "Oferta válida hasta",
+        "lead_days": "Días de preparación",
+        "cutoff_hour": "Hora límite",
+        "delivery_days": "Días de entrega",
+        "availability": "Disponibilidad",
+        "seller_email": "Correo a",
+        "seller_email_language": "Idioma del correo",
+        "contact_phone": "Teléfono en la página",
+        "contact_email": "Correo en la página"
       },
       "showWholeChange": "Mostrar el cambio completo",
       "showLess": "Mostrar menos",
@@ -817,7 +845,8 @@
         "partner": "Socio",
         "label": "Etiqueta",
         "ai_connection": "Conexión de IA",
-        "rental_kit": "Kit"
+        "rental_kit": "Kit",
+        "order_link": "Enlace de pedidos"
       },
       "columns": {
         "timestamp": "Cuándo",
@@ -900,7 +929,20 @@
         "CAMPAIGN_REMINDED": "Recordatorios enviados",
         "CAMPAIGN_CLOSED": "Campaña cerrada",
         "CAMPAIGN_CANCELLED": "Campaña cancelada",
-        "CAMPAIGN_DELETED": "Campaña eliminada"
+        "CAMPAIGN_DELETED": "Campaña eliminada",
+        "OFFER": "Oferta",
+        "AWAITING": "Del cliente",
+        "CLOSED": "Cerrado",
+        "origin_imported": "Importado",
+        "origin_message": "Desde un mensaje",
+        "origin_link": "Desde el enlace del cliente",
+        "origin_standing": "Pedido periódico",
+        "origin_typed": "Escrito a mano",
+        "scope_base": "Precios base",
+        "scope_list": "Lista de precios",
+        "scope_customer": "Precios del cliente",
+        "availability_words": "En palabras",
+        "availability_exact": "Cantidades exactas"
       },
       "rentalActions": {
         "PICKUP": "Entrega",
@@ -921,6 +963,34 @@
         "pricelist": "Precio del proveedor",
         "reorderRule": "Regla de reposición",
         "workflow": "Flujo de trabajo de aprobación: {{target}}"
+      },
+      "salesActions": {
+        "create": "Creado",
+        "edit": "Editado",
+        "confirm": "Confirmado",
+        "reserve": "Reservado",
+        "return": "Devuelto",
+        "add_line": "Línea añadida",
+        "edit_line": "Línea modificada",
+        "remove_line": "Línea quitada",
+        "payment": "Pago",
+        "send": "Enviado por correo",
+        "cancel": "Anulado",
+        "close": "Cerrado",
+        "refuse": "Rechazado",
+        "promise": "Prometido",
+        "invoice_outcome": "Factura comunicada",
+        "invoice_reopen": "Registro de factura reabierto",
+        "add_row": "Precio añadido",
+        "remove_row": "Precio quitado"
+      },
+      "orderLinkActions": {
+        "issued": "Enlace emitido",
+        "replaced": "Enlace sustituido",
+        "switched_off": "Enlace desactivado",
+        "sent": "Enlace enviado",
+        "order_received": "Pedido recibido",
+        "order_withdrawn": "Pedido retirado"
       }
     },
     "shell": {

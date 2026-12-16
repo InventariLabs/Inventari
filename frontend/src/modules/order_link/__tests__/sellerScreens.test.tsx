@@ -1,0 +1,289 @@
+import { describe, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+
+import { PageHeaderContext } from "@/hooks/useModulePageHeader";
+import { moduleRegistry } from "@/lib/moduleRegistry";
+import { server } from "@/test/mocks/server";
+import { renderRouted, screen, waitFor } from "@/test/utils";
+import type { Partner } from "@/types";
+import type { components } from "@/types/api-generated";
+
+import "../module";
+import { PartnerOrderLink } from "../components/PartnerOrderLink";
+import SettingsPage from "../pages/SettingsPage";
+
+vi.mock("@/contexts/ModulesContext", async (original) => ({
+  ...(await original<typeof import("@/contexts/ModulesContext")>()),
+  useModules: () => ({ isModuleEnabled: () => true, isLoading: false }),
+}));
+
+const toastError = vi.hoisted(() => vi.fn());
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: toastError },
+  Toaster: () => null,
+}));
+
+const rights = vi.hoisted(() => ({ manage: true }));
+vi.mock("@/hooks/useHasPermission", () => ({
+  useHasPermission: () => rights.manage,
+}));
+
+type PartnerLink = components["schemas"]["PartnerLink"];
+type Settings = components["schemas"]["OrderLinkSettingsOut"];
+
+const partner: Partner = {
+  id: "partner-1",
+  organization_id: "org-1",
+  name: "Corner Cafe",
+  code: "CUS-001",
+  type: "CUSTOMER",
+  tax_id: null,
+  is_consumer: false,
+  email: null,
+  phone: null,
+  website: null,
+  contact_person: null,
+  address: null,
+  notes: null,
+  is_active: true,
+  created_by: null,
+  created_at: "2026-11-01T10:00:00Z",
+  updated_at: "2026-11-01T10:00:00Z",
+  document_count: 0,
+  purchase_order_count: 0,
+};
+
+function tab(answer: PartnerLink) {
+  server.use(
+    http.get("*/order-link/partners/partner-1/link", () =>
+      HttpResponse.json(answer),
+    ),
+  );
+  return renderRouted(<PartnerOrderLink data={{ partner }} />);
+}
+
+const none: PartnerLink = {
+  link: null,
+  send_blocked: null,
+  partner_active: true,
+  orders: [],
+  history: [],
+};
+
+const link: NonNullable<PartnerLink["link"]> = {
+  state: "active",
+  issued_at: "2026-11-20T10:00:00Z",
+  issued_by: "Dorota",
+  ended_at: null,
+  ended_by: null,
+  last_opened_at: null,
+  last_used_at: null,
+  last_order_number: null,
+  sent_to: null,
+  masked_url: "https://shop.example/public/order#Hq7c••••••••",
+  waiting: 1,
+  waiting_limit: 3,
+};
+
+describe("the customer's order link tab", () => {
+  it("is on the partner page for who may manage links", () => {
+    const tabs = moduleRegistry.getSlotContributions("partner_tab", [
+      "order_link",
+    ]);
+
+    expect(tabs.find((c) => c.tab?.key === "order_link")?.tab).toMatchObject({
+      label: "order_link:tab.title",
+      permission: "order_link:manage",
+    });
+  });
+
+  it("says why a link cannot be sent to a customer without an address", async () => {
+    tab({ ...none, send_blocked: "no_email" });
+
+    expect(
+      await screen.findByRole("button", { name: "Issue and send" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Issue and copy" }),
+    ).toBeEnabled();
+    expect(
+      screen.getByText(/the customer has no e-mail address/),
+    ).toBeInTheDocument();
+  });
+
+  it("shows a working link with its address masked and its four actions", async () => {
+    tab({ ...none, link });
+
+    expect(await screen.findByText(link.masked_url)).toBeInTheDocument();
+    expect(screen.getByText("1 of 3")).toBeInTheDocument();
+    for (const name of ["Switch off", "New link", "Copy link", "Send link"]) {
+      expect(screen.getByRole("button", { name })).toBeEnabled();
+    }
+  });
+
+  it("keeps the last order's number whole in the last used fact", async () => {
+    tab({
+      ...none,
+      link: {
+        ...link,
+        last_used_at: "2026-11-24T09:30:00Z",
+        last_order_number: "ZK/2026/12/0009",
+      },
+    });
+
+    const number = await screen.findByText("ZK/2026/12/0009");
+    expect(number).toHaveClass("whitespace-nowrap");
+    expect(number.closest("dd")).toHaveClass("break-words");
+    expect(number.closest("dd")).not.toHaveClass("break-all");
+  });
+
+  it("offers only a new link once one is switched off", async () => {
+    tab({
+      ...none,
+      link: { ...link, state: "off", ended_at: "2026-11-25T10:00:00Z" },
+    });
+
+    expect(
+      await screen.findByRole("button", { name: "Issue a new link" }),
+    ).toBeEnabled();
+    expect(
+      screen.queryByRole("button", { name: "Copy link" }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+const settings: Settings = {
+  lead_days: 1,
+  cutoff_hour: 12,
+  delivery_days: [0, 1, 2, 3, 4],
+  availability: "words",
+  seller_email: null,
+  seller_email_language: "en",
+  contact_phone: null,
+  contact_email: null,
+  timezone: "Europe/Warsaw",
+  today: "2026-11-28",
+  earliest_before_cutoff: "2026-11-30",
+  earliest_after_cutoff: "2026-12-01",
+  public_address: "http://192.168.1.20:8080",
+  private_address: true,
+};
+
+describe("the order link settings", () => {
+  it("saves the whole page at once and warns about a home address", async () => {
+    const saved: unknown[] = [];
+    server.use(
+      http.get("*/order-link/settings", () => HttpResponse.json(settings)),
+      http.put("*/order-link/settings", async ({ request }) => {
+        saved.push(await request.json());
+        return HttpResponse.json(settings);
+      }),
+    );
+    const user = userEvent.setup();
+    renderRouted(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+        <SettingsPage />
+      </PageHeaderContext.Provider>,
+    );
+
+    expect(
+      await screen.findByText(/will not open such a link/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/company's clock: Europe\/Warsaw/)).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Save" }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: /Exact free/ }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]).toMatchObject({
+      availability: "exact",
+      lead_days: 1,
+      cutoff_hour: 12,
+      delivery_days: [0, 1, 2, 3, 4],
+    });
+  });
+
+  it.each([
+    {
+      field: "seller_email",
+      label: /E-mail to/i,
+      other: /E-mail on the page/i,
+      named: "E-mail to",
+    },
+    {
+      field: "contact_email",
+      label: /E-mail on the page/i,
+      other: /E-mail to/i,
+      named: "E-mail on the page",
+    },
+  ])(
+    "marks the $field field the server refused and names it in the toast",
+    async ({ field, label, other, named }) => {
+      server.use(
+        http.get("*/order-link/settings", () => HttpResponse.json(settings)),
+        http.put("*/order-link/settings", () =>
+          HttpResponse.json(
+            {
+              detail: [
+                {
+                  loc: ["body", field],
+                  msg: "Not a valid e-mail address",
+                  type: "value_error",
+                  code: "VALIDATION_EMAIL",
+                },
+              ],
+            },
+            { status: 422 },
+          ),
+        ),
+      );
+      const user = userEvent.setup();
+      renderRouted(
+        <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+          <SettingsPage />
+        </PageHeaderContext.Provider>,
+      );
+
+      const wrong = await screen.findByLabelText(label);
+      const right = screen.getByLabelText(other);
+      await user.type(wrong, "nie-adres");
+      await user.click(screen.getByRole("button", { name: "Save" }));
+
+      expect(
+        await screen.findByText("Not a valid e-mail address"),
+      ).toBeInTheDocument();
+      expect(wrong).toHaveAttribute("aria-invalid", "true");
+      expect(wrong).toHaveFocus();
+      expect(right).not.toHaveAttribute("aria-invalid");
+      expect(toastError).toHaveBeenCalledWith(
+        `${named}: Not a valid e-mail address`,
+      );
+
+      await user.type(wrong, "x");
+      await waitFor(() => expect(wrong).not.toHaveAttribute("aria-invalid"));
+    },
+  );
+
+  it("is read only for an account without the manage right", async () => {
+    rights.manage = false;
+    try {
+      server.use(
+        http.get("*/order-link/settings", () => HttpResponse.json(settings)),
+      );
+      renderRouted(
+        <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+          <SettingsPage />
+        </PageHeaderContext.Provider>,
+      );
+
+      expect(
+        await screen.findByRole("radio", { name: /Exact free/ }),
+      ).toBeDisabled();
+    } finally {
+      rights.manage = true;
+    }
+  });
+});

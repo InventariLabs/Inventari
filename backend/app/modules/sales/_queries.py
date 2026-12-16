@@ -138,7 +138,7 @@ async def rows_for(
 class Work:
     order: SalesOrder
     #: ``late``, ``arrived``, ``waiting``, ``ready``, ``sent_back``, ``changed``,
-    #: ``invoice_failed``.
+    #: ``invoice_failed``, ``confirm`` (a customer's order that waits).
     kind: str
     document_id: UUID | None = None
     document_number: str | None = None
@@ -283,14 +283,13 @@ async def invoice_failures(db: AsyncSession, org_id: UUID) -> list[Work]:
 async def customer_orders_to_confirm(
     db: AsyncSession, org_id: UUID
 ) -> list[SalesOrder]:
-    """The orders customers sent that wait, urgent ones and then the longest first."""
+    """The waiting customer orders, urgent ones and then the longest first."""
 
     orders = await db.scalars(
         select(SalesOrder)
         .where(
             SalesOrder.organization_id == org_id,
             SalesOrder.status == 'AWAITING',
-            SalesOrder.asked.is_not(None),
         )
         .order_by(SalesOrder.urgent.desc(), SalesOrder.created_at)
         .limit(OPEN_ORDERS_READ)
@@ -317,7 +316,7 @@ async def _to_confirm(
         urgent=order.urgent,
         line_count=len(order.lines),
         received_at=order.created_at,
-        wanted_date=asked.wanted_date if asked else None,
+        wanted_date=asked.wanted_date if asked else order.promised_date,
         short_lines=short,
     )
 
@@ -381,19 +380,6 @@ async def start(db: AsyncSession, org_id: UUID) -> StartOut:
         for w in work
         if w.kind in {'waiting', 'arrived', 'sent_back', 'changed'} or _waits(w.order)
     ]
-    awaiting = list(
-        (
-            await db.scalars(
-                select(SalesOrder)
-                .where(
-                    SalesOrder.organization_id == org_id,
-                    SalesOrder.status == 'AWAITING',
-                )
-                .order_by(SalesOrder.created_at)
-                .limit(50)
-            )
-        ).all()
-    )
     return StartOut(
         counts=StartCounts(
             late=sum(1 for w in work if is_late(w.order, today)),
@@ -411,7 +397,6 @@ async def start(db: AsyncSession, org_id: UUID) -> StartOut:
         ),
         todo=todo,
         owed=owed_rows,
-        awaiting_confirmation=await rows_for(db, org_id, awaiting),
     )
 
 

@@ -307,7 +307,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `list_system_settings_async` | `(db: AsyncSession) -> list[dict[str, Any]]` | READ | Return all global system settings rows (model pricing, default limits). |
 | `migrate_settings_async` | `(db: AsyncSession, module_name: str, migrate: Callable[..., Any]) -> int` | WRITE | Async: rewrite every organization's settings blob for *module_name*. |
 | `public_address` | `() -> str` | READ | The address this installation is reached at, without a trailing slash. |
-| `set_bulk_async` | `(db: AsyncSession, organization_id: UUID, module_name: str, values: JSONObject) -> None` | WRITE | Async: set multiple module settings at once (shallow merge). |
+| `set_bulk_async` | `(db: AsyncSession, organization_id: UUID, module_name: str, values: JSONObject, user: UserContextDTO \| None=None) -> None` | WRITE | Async: set multiple module settings at once (shallow merge). |
 | `set_system_setting_async` | `(db: AsyncSession, key: str, value: JSONValue, updated_by: UUID \| None=None) -> tuple[str, JSONValue, datetime \| None]` | WRITE | Upsert a global system setting; invalidates the in-process cache. |
 
 ---
@@ -440,6 +440,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 | Method | Signature | R/W | Description |
 |---|---|---|---|
+| `category_names_async` | `(db: AsyncSession, org_id: UUID, template_ids: Iterable[UUID]) -> dict[UUID, tuple[str, str \| None]]` | READ | id -> (name, code) of the category most of a product's records are filed under. |
 | `count_for_org_async` | `(db: AsyncSession, org_id: UUID) -> int` | READ | Count templates the org can pick from (org-scoped + global). |
 | `create_async` | `(db: AsyncSession, org_id: UUID, name: str, brand: str \| None=None, barcode: str \| None=None, sku: str \| None=None, description: str \| None=None, image_url: str \| None=None, meta_data: dict[str, Any] \| None=None, user_id: UUID \| None=None) -> ProductTemplateDTO` | WRITE | — |
 | `create_stub_async` | `(db: AsyncSession, org_id: UUID, name: str, barcode: str \| None=None, user_id: UUID \| None=None, *, sku: str \| None=None, uom_id: UUID \| None=None) -> ProductTemplateDTO` | WRITE | — |
@@ -618,8 +619,9 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 ## Statistics
 
-- **Total methods:** 335
+- **Total methods:** 336
 - **Namespaces:** 33
-- **Documented methods:** 335 (100%)
-- **READ methods:** 238 (71%)
+- **Documented methods:** 336 (100%)
+- **READ methods:** 239 (71%)
 - **WRITE methods:** 97 (29%)
+

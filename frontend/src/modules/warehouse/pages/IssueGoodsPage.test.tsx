@@ -127,6 +127,8 @@ vi.mock("@/components/ui/SearchableCombobox", () => ({
     id,
     createLabel,
     onCreateNew,
+    searchPlaceholder,
+    emptyMessage,
   }: {
     options: { id: string; name: string }[];
     value: string;
@@ -136,12 +138,16 @@ vi.mock("@/components/ui/SearchableCombobox", () => ({
     id?: string;
     createLabel?: string;
     onCreateNew?: (query: string) => void;
+    searchPlaceholder?: string;
+    emptyMessage?: string;
   }) => (
     <div>
       <select
         id={id}
         aria-label={label}
         aria-invalid={error ? true : undefined}
+        data-search-placeholder={searchPlaceholder}
+        data-empty-message={emptyMessage}
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value)}
       >
@@ -217,11 +223,23 @@ describe("IssueGoodsPage", () => {
     const user = userEvent.setup();
     renderPage();
 
+    const customer = screen.getByRole("combobox", { name: "Customer" });
+    expect(customer).toHaveAttribute(
+      "data-search-placeholder",
+      "Search customers",
+    );
+    expect(customer).toHaveAttribute(
+      "data-empty-message",
+      "No customers found — this field only lists customers you can ship to.",
+    );
+
     await user.click(
-      await screen.findByRole("button", { name: "Create new partner" }),
+      await screen.findByRole("button", { name: "Create new customer" }),
     );
 
     expect(await screen.findByDisplayValue("Bistro Nowe")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "New customer" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Add customer" })).toBeVisible();
     expect(screen.getByRole("combobox", { name: "Customer" })).toBeVisible();
   });
 

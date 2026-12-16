@@ -380,7 +380,8 @@
         "people": "Personen",
         "apiKeys": "API-Schlüssel",
         "key": "API-Schlüssel",
-        "system": "System"
+        "system": "System",
+        "customerLink": "Kundenlink"
       },
       "actions": {
         "CREATE": "Erstellung",
@@ -737,7 +738,34 @@
         "shipment": "Lieferung",
         "invoice_state": "Rechnungsstatus",
         "invoice_number": "Rechnungsnummer",
-        "event": "Ereignis"
+        "event": "Ereignis",
+        "act": "Aktion",
+        "confirmed": "Bestätigt",
+        "customer_reference": "Bestellnummer des Kunden",
+        "delivery_address": "Lieferadresse",
+        "discount_percent": "Rabatt %",
+        "dispatch_location_id": "Versandort",
+        "exchange_rate": "Kurs",
+        "external_invoice_number": "Externe Rechnungsnummer",
+        "min_shelf_life_percent": "Mindesthaltbarkeit, %",
+        "origin": "Herkunft",
+        "payment_terms_days": "Zahlungsziel in Tagen",
+        "price_list_id": "Preisliste",
+        "promised_date": "Zugesagter Termin",
+        "rule_percent": "Prozent auf Basis",
+        "row_id": "Preislistenzeile",
+        "standing_as_offer": "Daueraufträge als Angebote",
+        "standing_order": "Dauerauftrag",
+        "urgent": "Dringend",
+        "valid_until": "Angebot gültig bis",
+        "lead_days": "Vorlauftage",
+        "cutoff_hour": "Annahmeschluss",
+        "delivery_days": "Liefertage",
+        "availability": "Verfügbarkeit",
+        "seller_email": "E-Mail an",
+        "seller_email_language": "Sprache der E-Mail",
+        "contact_phone": "Telefon auf der Seite",
+        "contact_email": "E-Mail auf der Seite"
       },
       "showWholeChange": "Ganze Änderung anzeigen",
       "showLess": "Weniger anzeigen",
@@ -817,7 +845,8 @@
         "partner": "Partner",
         "label": "Etikett",
         "ai_connection": "KI-Verbindung",
-        "rental_kit": "Set"
+        "rental_kit": "Set",
+        "order_link": "Bestelllink"
       },
       "columns": {
         "timestamp": "Wann",
@@ -900,7 +929,20 @@
         "CAMPAIGN_REMINDED": "Erinnerungen gesendet",
         "CAMPAIGN_CLOSED": "Kampagne abgeschlossen",
         "CAMPAIGN_CANCELLED": "Kampagne abgebrochen",
-        "CAMPAIGN_DELETED": "Kampagne gelöscht"
+        "CAMPAIGN_DELETED": "Kampagne gelöscht",
+        "OFFER": "Angebot",
+        "AWAITING": "Vom Kunden",
+        "CLOSED": "Geschlossen",
+        "origin_imported": "Importiert",
+        "origin_message": "Aus einer Nachricht",
+        "origin_link": "Über den Kundenlink",
+        "origin_standing": "Dauerauftrag",
+        "origin_typed": "Von Hand eingetragen",
+        "scope_base": "Basispreise",
+        "scope_list": "Preisliste",
+        "scope_customer": "Kundenpreise",
+        "availability_words": "In Worten",
+        "availability_exact": "Genaue Mengen"
       },
       "rentalActions": {
         "PICKUP": "Ausgabe",
@@ -921,6 +963,34 @@
         "pricelist": "Lieferantenpreis",
         "reorderRule": "Nachbestellregel",
         "workflow": "Freigabe-Workflow: {{target}}"
+      },
+      "salesActions": {
+        "create": "Erstellt",
+        "edit": "Geändert",
+        "confirm": "Bestätigt",
+        "reserve": "Reserviert",
+        "return": "Zurückgegeben",
+        "add_line": "Position hinzugefügt",
+        "edit_line": "Position geändert",
+        "remove_line": "Position entfernt",
+        "payment": "Zahlung",
+        "send": "Per E-Mail gesendet",
+        "cancel": "Storniert",
+        "close": "Geschlossen",
+        "refuse": "Abgelehnt",
+        "promise": "Zugesagt",
+        "invoice_outcome": "Rechnung gemeldet",
+        "invoice_reopen": "Rechnungsdatensatz wieder geöffnet",
+        "add_row": "Preis hinzugefügt",
+        "remove_row": "Preis entfernt"
+      },
+      "orderLinkActions": {
+        "issued": "Link ausgestellt",
+        "replaced": "Link ersetzt",
+        "switched_off": "Link abgeschaltet",
+        "sent": "Link gesendet",
+        "order_received": "Bestellung eingegangen",
+        "order_withdrawn": "Bestellung zurückgezogen"
       }
     },
     "shell": {

@@ -275,6 +275,8 @@ vi.mock("@/components/ui/SearchableCombobox", () => ({
     error,
     createLabel,
     onCreateNew,
+    searchPlaceholder,
+    emptyMessage,
     "aria-label": ariaLabel,
   }: {
     id?: string;
@@ -287,6 +289,8 @@ vi.mock("@/components/ui/SearchableCombobox", () => ({
     placeholder?: string;
     createLabel?: string;
     onCreateNew?: (query: string) => void;
+    searchPlaceholder?: string;
+    emptyMessage?: string;
   }) => (
     <label>
       {onCreateNew && (
@@ -306,6 +310,8 @@ vi.mock("@/components/ui/SearchableCombobox", () => ({
         id={id}
         aria-label={label ?? ariaLabel}
         aria-invalid={error ? true : undefined}
+        data-search-placeholder={searchPlaceholder}
+        data-empty-message={emptyMessage}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
@@ -551,13 +557,25 @@ describe("ReceiveGoodsPage", () => {
     const user = userEvent.setup();
     renderPage();
 
+    const supplier = screen.getByLabelText("From");
+    expect(supplier).toHaveAttribute(
+      "data-search-placeholder",
+      "Search suppliers",
+    );
+    expect(supplier).toHaveAttribute(
+      "data-empty-message",
+      "No suppliers found",
+    );
+
     await user.click(
-      await screen.findByRole("button", { name: "Create new partner" }),
+      await screen.findByRole("button", { name: "Create new supplier" }),
     );
 
     expect(
       await screen.findByDisplayValue("Palarnia Nowa"),
     ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "New supplier" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Add supplier" })).toBeVisible();
   });
 
   it("never reads the organization's locations whole", async () => {
@@ -704,7 +722,17 @@ describe("ReceiveGoodsPage", () => {
       screen.getByRole("radio", { name: /A customer's return/ }),
     );
     // The partner field now asks for the customer who sent the goods back.
-    await user.selectOptions(screen.getByLabelText("From"), "partner-1");
+    const customer = screen.getByLabelText("From");
+    expect(customer).toHaveAttribute(
+      "data-search-placeholder",
+      "Search customers",
+    );
+    expect(customer).toHaveAttribute(
+      "data-empty-message",
+      "No customers found — this field only lists customers you can ship to.",
+    );
+    expect(screen.getByText("Create new customer")).toBeInTheDocument();
+    await user.selectOptions(customer, "partner-1");
     expect(
       screen.getByLabelText("Customer's document number"),
     ).toBeInTheDocument();

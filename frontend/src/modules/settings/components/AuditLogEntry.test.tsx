@@ -344,3 +344,18 @@ describe("AuditActor — a holder answering from the public link", () => {
     expect(screen.getByText("Unknown user")).toBeInTheDocument();
   });
 });
+
+describe("AuditActor — a customer acting through the order link", () => {
+  const answer = (): AuditLogEntry => ({
+    ...quantityRow({ actor: { type: "customer_link" } }),
+    user_id: null,
+    user_email: null,
+  });
+
+  it("says the action came through the customer's link", () => {
+    render(<AuditActor row={answer()} t={tFor("common")} />);
+
+    expect(screen.getByText("Customer link")).toBeInTheDocument();
+    expect(screen.queryByText("Unknown user")).toBeNull();
+  });
+});

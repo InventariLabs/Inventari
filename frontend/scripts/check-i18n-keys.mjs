@@ -384,6 +384,10 @@ const DYNAMIC_ALLOWLIST = [
   { ns: "common", prefix: "datePresets" }, // DateInput: t(`datePresets.${preset}`)
   { ns: "common", prefix: "settings.organization.memberRoles" }, // OrganizationSettings: t(`...${role}`)
   { ns: "common", prefix: "settings.audit.actions" }, // AuditLogPage (ns=common)
+  // AuditLogPage's sales act table: the row's own `act` picks one word.
+  { ns: "common", prefix: "settings.audit.salesActions" },
+  // AuditLogPage's order link act table: the link's event picks one word.
+  { ns: "common", prefix: "settings.audit.orderLinkActions" },
   { ns: "common", prefix: "settings.audit.reasons" },
   // AuditLogPage names a changed field through its path segment.
   { ns: "common", prefix: "settings.audit.fields" },
@@ -1624,7 +1628,10 @@ function sweepPluralLanguages() {
   for (const [ns, byLang] of catalogs) {
     for (const lang of byLang.keys()) {
       if (!found.has(lang)) {
-        found.set(lang, catalogFiles.get(`${ns}|${lang}`) ?? `${lang}/${ns}.json`);
+        found.set(
+          lang,
+          catalogFiles.get(`${ns}|${lang}`) ?? `${lang}/${ns}.json`,
+        );
       }
     }
   }

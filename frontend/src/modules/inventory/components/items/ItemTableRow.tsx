@@ -304,7 +304,11 @@ function ItemTableRowBase({
   // as a fraction of a piece. Only the screen changes; the stored quantity
   // stays in the card's unit.
   const partial = usePartialPackage()(item);
-  const badge = badgeQuantity(t, item, partial);
+  const { number: badgeNumber, unit: badgeUnit } = badgeQuantity(
+    t,
+    item,
+    partial,
+  );
 
   // The row's icon actions say what they do in one place: these words are
   // the accessible name and the tooltip both, so the two cannot drift.
@@ -333,7 +337,7 @@ function ItemTableRowBase({
                 digits wherever the unit's width left them: "10 szt." sat far
                 left of "8 g", and nothing in the column lined up. */}
       <span className="font-medium text-sm leading-none tabular-nums text-on text-right">
-        {badge.number}
+        {badgeNumber}
       </span>
       {/* The unit slot is always filled, with the symbol or with the
                 mark the product uses for a value it does not have.
@@ -358,7 +362,7 @@ function ItemTableRowBase({
         className="min-w-[2.75rem] text-left text-xs font-medium text-on-muted"
         title={effectiveUnit ? undefined : t("items:stock.noUnitRecorded")}
       >
-        {badge.unit || "—"}
+        {badgeUnit || "—"}
       </span>
       {partial && (
         <span className="text-xs text-on-muted whitespace-nowrap">

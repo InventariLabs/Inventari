@@ -16,7 +16,7 @@ const makeLabels = (): LineItemsEditorLabels => ({
   emptyHint: "Search for existing items",
   item: "Item",
   quantity: "Quantity",
-  unit: "Unit",
+  unitColumn: "Unit",
   unitPrice: "Unit Price",
   lineValue: "Net Value",
   taxRate: "VAT %",

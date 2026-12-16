@@ -17,6 +17,7 @@ from pydantic import (
     PlainSerializer,
     model_validator,
 )
+from pydantic.json_schema import SkipJsonSchema
 
 from app.core.module_sdk import ServiceRejectionError
 from app.modules.warehouse.schemas import ReturnReasonCode
@@ -470,6 +471,9 @@ class Asked(BaseModel):
     note: str | None
     total_gross: Money
     lines: list[AskedOrderLine]
+    #: The language the customer ordered in, for the mails about this order;
+    #: it stays out of the order's API shape.
+    language: SkipJsonSchema[str | None] = Field(default=None, exclude=True)
 
 
 HistoryKind = Literal['receipt_mailed', 'team_notified']
@@ -517,6 +521,8 @@ class OfferProduct(BaseModel):
 
 class CustomerOffer(BaseModel):
     currency: str | None
+    #: Where the seller delivers to this customer: their terms', else the partner's.
+    delivery_address: str | None = None
     products: list[OfferProduct]
 
 
@@ -577,6 +583,10 @@ class CustomerOrder(BaseModel):
     wanted_date: date | None
     #: The day the seller has for it.
     promised_date: date | None
+    confirmed_at: datetime | None = None
+    #: When it was refused, withdrawn, cancelled or closed.
+    ended_at: datetime | None = None
+    shipped_on: date | None = None
     customer_reference: str | None
     note: str | None
     #: Why it was refused, or what the customer said on withdrawing it.
@@ -585,6 +595,8 @@ class CustomerOrder(BaseModel):
 
 
 class CustomerLastLine(BaseModel):
+    #: The order the line is read from.
+    order_number: str
     product_template_id: UUID
     name: str
     quantity: Qty
@@ -737,6 +749,8 @@ class PriceLine(BaseModel):
     #: The price the chosen list or customer gives and where it comes from.
     price: Decimal | None
     source: str | None
+    #: The list's name for the two list sources.
+    source_name: str | None = None
     tax_rate: Decimal | None
     #: The stored number of the base price (base scope) or the customer's own price
     #: (customer scope), to name when it is changed; None when there is none yet.
@@ -819,7 +833,6 @@ class StartOut(BaseModel):
     counts: StartCounts
     todo: list[StartTodo]
     owed: list[StartOwed]
-    awaiting_confirmation: list[OrderRow]
     #: Standing orders whose last due order needs a person.
     standing_problems: list[StandingProblem] = Field(default_factory=list)
 
@@ -866,6 +879,8 @@ class ReportCustomer(BaseModel):
     name: str | None
     orders: int
     sales: Money
+    #: The part of sales that is services and fees, so a reader can tell it apart.
+    services: Money
     sales_without_cost: Money
     margin: Money | None
     margin_percent: Decimal | None

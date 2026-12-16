@@ -2,6 +2,7 @@ import { ChevronDown, ChevronUp, Pencil, Save } from "lucide-react";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import type { ProductTemplateNutritionInfo } from "@/lib/api/productTemplates";
+import { unitLabel } from "@/lib/i18nHelpers";
 
 interface NutritionFieldsProps {
   nutritionFields: Array<{
@@ -66,7 +67,7 @@ export function NutritionEditForm({
                 <Input
                   // The unit belongs in the name a screen reader reads out:
                   // "Fat (g)" is the question, "Fat" alone is half of it.
-                  label={`${field.label} (${field.unit})`}
+                  label={`${field.label} (${unitLabel(t, field.unit)})`}
                   type="number"
                   min={0}
                   step="0.1"

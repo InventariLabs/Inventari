@@ -26,6 +26,8 @@ disable_existing_loggers: false
 filters:
   request_id:
     (): app.core.logging.RequestIdFilter
+  redact_secrets:
+    (): app.core.logging.RedactSecretsFilter
 
 formatters:
   standard:
@@ -36,7 +38,7 @@ handlers:
     class: logging.StreamHandler
     stream: ext://sys.stdout
     formatter: standard
-    filters: [request_id]
+    filters: [request_id, redact_secrets]
 
 # This block REPLACES gunicorn's CONFIG_DEFAULTS entry, which points its two
 # loggers at handlers in gunicorn's own format.

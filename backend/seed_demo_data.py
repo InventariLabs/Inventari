@@ -4505,6 +4505,64 @@ def _create_sales_demo(db, org_id, created_by) -> int:
     return created
 
 
+def _create_order_link_demo(db, org_id, created_by) -> int:
+    """A link for the deli, whose waiting order came in through it."""
+    import secrets
+
+    from app.core.public_api import core_api
+    from app.modules.order_link._links import token_hash
+    from app.modules.order_link.models import OrderLink, OrderLinkOrder
+    from app.modules.sales.models import SalesOrder
+
+    if db.query(OrderLink).filter(OrderLink.organization_id == org_id).count():
+        return 0
+    partner = (
+        db.query(Partner)
+        .filter(
+            Partner.organization_id == org_id,
+            Partner.code == DEMO_SALES_CUSTOMERS[1][1],
+        )
+        .first()
+    )
+    if partner is None:
+        return 0
+    token = secrets.token_urlsafe(32)
+    link = OrderLink(
+        id=uuid.uuid4(),
+        organization_id=org_id,
+        partner_id=partner.id,
+        token_sha256=token_hash(token),
+        token_sealed=core_api.secrets.encrypt_for_module('order_link', token),
+        status='ACTIVE',
+        created_by=created_by,
+    )
+    db.add(link)
+    db.flush()
+    waiting = (
+        db.query(SalesOrder)
+        .filter(
+            SalesOrder.organization_id == org_id,
+            SalesOrder.partner_id == partner.id,
+            SalesOrder.origin == 'link',
+        )
+        .first()
+    )
+    if waiting is not None:
+        link.last_opened_at = link.last_used_at = datetime.now(UTC)
+        db.add(
+            OrderLinkOrder(
+                organization_id=org_id,
+                partner_id=partner.id,
+                link_id=link.id,
+                order_id=waiting.id,
+                number=waiting.number,
+                submit_key=f'demo-{waiting.number}',
+            )
+        )
+    db.flush()
+    return 1
+
+
 def _rental_model_of(item) -> str | None:
     template = getattr(item, 'template', None)
     if template is not None and getattr(template, 'name', None):
@@ -5291,6 +5349,10 @@ def _clean_module_extras(db, org_id) -> None:
             synchronize_session=False
         )
 
+    # The sales demo writes only its own tables and the three customers it
+    # keeps partner profiles for; the orders go as a whole (lines, payments
+    # and documents cascade), then the prices, the list and the terms.
+    from app.modules.order_link.models import OrderLink
     from app.modules.sales.models import (
         SalesBasePrice,
         SalesCustomerTerms,
@@ -5298,9 +5360,10 @@ def _clean_module_extras(db, org_id) -> None:
         SalesPriceList,
     )
 
-    # The sales demo writes only its own tables and the three customers it
-    # keeps partner profiles for; the orders go as a whole (lines, payments
-    # and documents cascade), then the prices, the list and the terms.
+    # Their orders' rows cascade with the links.
+    db.query(OrderLink).filter(OrderLink.organization_id == org_id).delete(
+        synchronize_session=False
+    )
     db.query(SalesOrder).filter(SalesOrder.organization_id == org_id).delete(
         synchronize_session=False
     )
@@ -5450,6 +5513,7 @@ SEEDED_MODULES = frozenset(
         'shopping_lists',
         'rentals',
         'sales',
+        'order_link',
     }
 )
 
@@ -5635,6 +5699,12 @@ def _seed_module_extras(db, org_id, created_by, enabled, maker_ids, say) -> dict
             'sales_orders',
             'sales order(s)',
             lambda: _create_sales_demo(db, org_id, created_by),
+        ),
+        (
+            'order_link',
+            'order_links',
+            'order link(s)',
+            lambda: _create_order_link_demo(db, org_id, created_by),
         ),
     )
 

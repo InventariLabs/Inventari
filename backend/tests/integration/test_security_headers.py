@@ -60,3 +60,18 @@ class TestHsts:
             assert 'strict-transport-security' not in client.get(PROBE_PATH).headers, (
                 f'app sent HSTS with DEBUG={debug}'
             )
+
+
+class TestAnswersBehindAPublicLink:
+    """What one holder of a link reads is stored by no cache and no index."""
+
+    def test_everything_under_public_says_so(self, client):
+        response = client.get('/public/anything/at-all')
+
+        assert response.headers['cache-control'] == 'no-store'
+        assert response.headers['x-robots-tag'] == 'noindex'
+
+    def test_the_rest_of_the_application_is_left_alone(self, client):
+        response = client.get(PROBE_PATH)
+
+        assert 'x-robots-tag' not in response.headers

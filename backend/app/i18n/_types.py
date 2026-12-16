@@ -38,6 +38,27 @@ class ErrorMessages(TypedDict):
     sales_price_list_not_found: str
     sales_terms_not_found: str
     sales_customer_required: str
+    order_link_unknown: str
+    order_link_dead: str
+    order_link_day_passed: str
+    order_link_day_too_far: str
+    order_link_amount_too_large: str
+    order_link_quantity_too_large: str
+    order_link_too_many_waiting: str
+    order_link_product_not_offered: str
+    order_link_below_minimum: str
+    order_link_product_twice: str
+    order_link_order_confirmed: str
+    order_link_order_closed: str
+    order_link_order_not_found: str
+    order_link_resend_once_a_day: str
+    order_link_resend_unavailable: str
+    order_link_withdrawn: str
+    order_link_sent_again: str
+    order_link_no_link: str
+    order_link_no_email: str
+    order_link_no_mail: str
+    order_link_partner_inactive: str
     sales_lines_required: str
     sales_order_stale: str
     sales_price_exists: str

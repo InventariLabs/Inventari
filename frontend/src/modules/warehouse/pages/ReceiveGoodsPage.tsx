@@ -30,7 +30,7 @@ import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useReturnTarget } from "@/hooks/useReturnTarget";
 import { useModules } from "@/contexts/ModulesContext";
 import { usePartnerPicker } from "@/hooks/usePartnerPicker";
-import { partnerRoleOf, type PartnerRole } from "@/hooks/partnerRoles";
+import { partnerRoleOfType, type PartnerRole } from "@/hooks/partnerRoles";
 import {
   useOpenPurchaseOrders,
   useOrderSupplier,
@@ -1471,7 +1471,7 @@ export default function ReceiveGoodsPage() {
     return (
       <ReceiveResult
         posted={result}
-        partnerRole={partnerRoleOf(partnerPicker.selectedType)}
+        partnerRole={partnerRoleOfType(partnerPicker.selectedType)}
         onAnother={() => {
           setResult(null);
           setLines([]);

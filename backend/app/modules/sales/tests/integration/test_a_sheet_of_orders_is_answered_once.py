@@ -83,6 +83,30 @@ class TestASheetOfOrdersIsAnsweredOnce:
         assert first['lines'][1]['unit_price'] == '10.00'
         assert first['promised_date'] == '2026-11-15'
 
+    def test_each_imported_order_is_counted_and_waits_in_to_do(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        customer: Partner,
+        syrup: ProductTemplate,
+        stocked: Item,
+        trading: dict[str, Any],
+    ) -> None:
+        response = _upload(client, headers, SHEET)
+        assert response.status_code == 200, response.text
+        orders = client.get(f'{API}/orders', headers=headers).json()['items']
+        ids = {order['id'] for order in orders}
+        assert len(ids) == 2
+
+        start = client.get(f'{API}/start', headers=headers).json()
+        assert start['counts']['to_confirm'] == 2
+        waiting = [row for row in start['todo'] if row['kind'] == 'confirm']
+        assert {row['order_id'] for row in waiting} == ids
+        by_reference = {order['customer_reference']: order['id'] for order in orders}
+        first = next(row for row in waiting if row['order_id'] == by_reference['PO-1'])
+        assert first['wanted_date'] == '2026-11-15'
+        assert first['line_count'] == 2
+
     def test_a_dot_in_a_column_of_decimal_commas_is_thousands_not_a_decimal(
         self,
         client: TestClient,

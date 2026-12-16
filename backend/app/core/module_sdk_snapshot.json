@@ -1706,6 +1706,10 @@
         }
       }
     },
+    "Language": {
+      "kind": "value",
+      "type": "_LiteralGenericAlias"
+    },
     "LimitReachedError": {
       "bases": [
         "Exception"
@@ -2971,12 +2975,42 @@
       "kind": "class",
       "members": {}
     },
+    "acquire_advisory_lock": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "db",
+          "required": true
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "key",
+          "required": true
+        }
+      ]
+    },
     "acting_for": {
       "kind": "function",
       "params": [
         {
           "kind": "POSITIONAL_OR_KEYWORD",
           "name": "module_name",
+          "required": true
+        }
+      ]
+    },
+    "after_commit": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "db",
+          "required": true
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "callback",
           "required": true
         }
       ]
@@ -3276,6 +3310,11 @@
           "kind": "KEYWORD_ONLY",
           "name": "public_router",
           "required": false
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "secret_columns",
+          "required": false
         }
       ]
     },
@@ -3473,6 +3512,21 @@
         {
           "kind": "VAR_KEYWORD",
           "name": "kwargs",
+          "required": false
+        }
+      ]
+    },
+    "get_unit_label": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "symbol",
+          "required": true
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "lang",
           "required": false
         }
       ]
@@ -4484,6 +4538,21 @@
           "kind": "KEYWORD_ONLY",
           "name": "changed_by",
           "required": true
+        }
+      ]
+    },
+    "stated_quantity": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "quantity",
+          "required": true
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "lang",
+          "required": false
         }
       ]
     },

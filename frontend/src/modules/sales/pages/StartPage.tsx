@@ -18,7 +18,6 @@ import {
 } from "@/module-sdk";
 
 import type { Start, StartTodo } from "../api/sales";
-import { OrderStateBadge } from "../components/OrderStateBadge";
 import { PromiseText } from "../components/Promises";
 import { SalesTabs } from "../components/SalesTabs";
 import { UrgentBadge } from "../components/Urgent";
@@ -112,7 +111,12 @@ export default function StartPage() {
       <ReadOnlyNotice module="sales" />
       <QueryResult query={start}>
         {(data) => (
-          <StartBody data={data} filter={filter} onFilter={setFilter} />
+          <StartBody
+            data={data}
+            filter={filter}
+            onFilter={setFilter}
+            canWrite={canWrite}
+          />
         )}
       </QueryResult>
     </div>
@@ -123,10 +127,12 @@ function StartBody({
   data,
   filter,
   onFilter,
+  canWrite,
 }: {
   data: Start;
   filter: Filter;
   onFilter: (filter: Filter) => void;
+  canWrite: boolean;
 }) {
   const { t } = useTranslation("sales");
   const money = useMoney();
@@ -134,19 +140,9 @@ function StartBody({
   // The tile and the filter exist only while a customer's order waits.
   const shown = filter === "confirm" && !toConfirm ? "all" : filter;
   const todo = data.todo.filter((item) => matches(shown, item));
-  // A customer's order is in "To do"; the card below lists the other waiting ones.
-  const asked = new Set(
-    data.todo.filter((i) => i.kind === "confirm").map((i) => i.order_id),
-  );
-  const awaiting = data.awaiting_confirmation.filter(
-    (row) => !asked.has(row.id),
-  );
   const standing = data.standing_problems ?? [];
   const nothingAtAll =
-    standing.length === 0 &&
-    data.todo.length === 0 &&
-    data.owed.length === 0 &&
-    data.awaiting_confirmation.length === 0;
+    standing.length === 0 && data.todo.length === 0 && data.owed.length === 0;
   return (
     <>
       <div
@@ -181,7 +177,11 @@ function StartBody({
         <EmptyState
           icon={ClipboardList}
           title={t("start.nothingYet")}
-          description={t("start.nothingYetHint")}
+          description={
+            canWrite
+              ? t("start.nothingYetHint")
+              : t("start.nothingYetHintReadOnly")
+          }
         />
       ) : null}
 
@@ -203,42 +203,6 @@ function StartBody({
                   <span className="block text-sm text-on-warning break-words">
                     {row.problem}
                   </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      ) : null}
-
-      {awaiting.length > 0 ? (
-        <Card className="p-0">
-          <h2 className="px-4 pt-4 text-base font-semibold">
-            {t("start.awaiting")}
-          </h2>
-          <p className="px-4 pb-2 text-sm text-on-muted">
-            {t("start.awaitingHint")}
-          </p>
-          <ul className="m-0 list-none p-0">
-            {awaiting.map((row) => (
-              <li key={row.id} className="border-t border-border">
-                <Link
-                  to={`/sales/orders/${row.id}`}
-                  className="flex flex-wrap items-center gap-3 px-4 py-3 text-inherit no-underline hover:bg-surface-raised"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold">
-                      {row.partner_name ?? "—"}
-                    </span>
-                    <span className="block text-sm text-on-muted break-words">
-                      {row.number}
-                      {" · "}
-                      {formatDateTime(row.created_at)}
-                    </span>
-                  </span>
-                  <span className="text-sm">
-                    {money(row.total_gross, row.currency)}
-                  </span>
-                  <OrderStateBadge state="awaiting" />
                 </Link>
               </li>
             ))}
@@ -275,11 +239,16 @@ function StartBody({
           <ul className="m-0 list-none p-0">
             {todo.map((item) =>
               item.kind === "confirm" ? (
-                <ConfirmRow key={`${item.order_id}-confirm`} item={item} />
+                <ConfirmRow
+                  key={`${item.order_id}-confirm`}
+                  item={item}
+                  canWrite={canWrite}
+                />
               ) : (
                 <TodoRow
                   key={`${item.order_id}-${item.kind}-${item.document_number}`}
                   item={item}
+                  canWrite={canWrite}
                 />
               ),
             )}
@@ -314,16 +283,18 @@ function StartBody({
                     <span className="block text-sm text-on-muted break-words">
                       {row.number}
                       {row.due_on
-                        ? ` · ${t("start.dueOn", { date: row.due_on })}`
+                        ? ` · ${t("start.dueOn", { date: formatDateInZone(row.due_on, undefined) })}`
                         : ""}
                     </span>
                   </span>
                   <span className="text-sm font-semibold tabular-nums">
                     {money(row.owed_now, row.currency)}
                   </span>
-                  <span className="text-sm text-on-secondary">
-                    {t("start.recordPayment")}
-                  </span>
+                  {canWrite && (
+                    <span className="text-sm text-on-secondary">
+                      {t("start.recordPayment")}
+                    </span>
+                  )}
                 </Link>
               </li>
             ))}
@@ -352,12 +323,15 @@ function Counter({
   );
 }
 
-function TodoRow({ item }: { item: StartTodo }) {
+function TodoRow({ item, canWrite }: { item: StartTodo; canWrite: boolean }) {
   const { t } = useTranslation("sales");
   const kind = Object.hasOwn(TODO_KEYS, item.kind)
     ? (item.kind as keyof typeof TODO_KEYS)
     : "ready";
-  const title = t(TODO_KEYS[kind].title, { who: item.partner_name ?? "—" });
+  const title =
+    kind === "arrived" && !canWrite
+      ? t("todo.arrivedReadOnly", { who: item.partner_name ?? "—" })
+      : t(TODO_KEYS[kind].title, { who: item.partner_name ?? "—" });
   const badge = t(TODO_KEYS[kind].badge);
   return (
     <li className="border-t border-border">
@@ -371,7 +345,7 @@ function TodoRow({ item }: { item: StartTodo }) {
             {item.number}
             {item.document_number ? ` · ${item.document_number}` : ""}
             {item.promised_date
-              ? ` · ${t("start.promised", { date: item.promised_date })}`
+              ? ` · ${t("start.promised", { date: formatDateInZone(item.promised_date, undefined) })}`
               : ""}
           </span>
           {(item.promises ?? []).map((promise) => (
@@ -396,8 +370,16 @@ function TodoRow({ item }: { item: StartTodo }) {
 }
 
 /** An order a customer sent: the day they want it and what there is less of. */
-function ConfirmRow({ item }: { item: StartTodo }) {
+function ConfirmRow({
+  item,
+  canWrite,
+}: {
+  item: StartTodo;
+  canWrite: boolean;
+}) {
   const { t } = useTranslation("sales");
+  const who = item.partner_name ?? "—";
+  const count = item.line_count ?? 0;
   return (
     <li className="border-t border-border">
       <Link
@@ -406,10 +388,9 @@ function ConfirmRow({ item }: { item: StartTodo }) {
       >
         <span className="min-w-0 flex-[1_1_240px]">
           <span className="block text-sm font-semibold">
-            {t("start.confirmFrom", {
-              who: item.partner_name ?? "—",
-              count: item.line_count ?? 0,
-            })}
+            {canWrite
+              ? t("start.confirmFrom", { who, count })
+              : t("start.confirmFromReadOnly", { who, count })}
           </span>
           <span className="block text-sm text-on-muted break-words">
             {[
@@ -432,9 +413,11 @@ function ConfirmRow({ item }: { item: StartTodo }) {
         </span>
         {item.urgent ? <UrgentBadge /> : null}
         <Badge variant="warning">{t("todoBadge.confirm")}</Badge>
-        <span className="text-sm text-on-secondary">
-          {t("start.checkAndConfirm")}
-        </span>
+        {canWrite ? (
+          <span className="text-sm text-on-secondary">
+            {t("start.checkAndConfirm")}
+          </span>
+        ) : null}
       </Link>
     </li>
   );

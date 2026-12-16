@@ -19,7 +19,7 @@ export interface DraftIngredient {
 /** Why a row cannot be saved as it stands, said under the field it is about. */
 export interface DraftIngredientError {
   qty?: string;
-  unit?: string;
+  unitMessage?: string;
 }
 
 interface NewRecipeIngredientsProps {
@@ -142,9 +142,9 @@ function IngredientRow({
               : null
           }
         />
-        {error?.unit && (
+        {error?.unitMessage && (
           <p className="mt-1 text-xs text-red-600" role="alert">
-            {error.unit}
+            {error.unitMessage}
           </p>
         )}
       </div>

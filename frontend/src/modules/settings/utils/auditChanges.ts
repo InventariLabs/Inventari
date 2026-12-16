@@ -54,8 +54,11 @@ const MAX_DEPTH = 4;
  * The keys a snapshot uses to say which record it is about.
  *
  * Most records are known by a name. A document and a purchase order are known
- * by their number and write it under `number`, never under `name`. Both are
- * the Target column's answer, so neither is also a change line.
+ * by their number and write it under `number`, never under `name`. The Target
+ * column takes the first one present, so that key is not also a change line. A
+ * snapshot carrying both — an order link entry names the customer and the
+ * order — keeps the other key in the Details column, where it still says
+ * which order was received or withdrawn.
  */
 const IDENTITY_KEYS = ["name", "number"] as const;
 
@@ -95,18 +98,67 @@ const WORKFLOW_ACTIONS: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * The acts a sales order or price list writes in a snapshot's `act` beside an
+ * UPDATE row.
+ *
+ * The Action column words them, the way a rental booking's `action` reads
+ * there. Written out in the Detail column too, the reader met the code
+ * (`act: close`) instead of the word the screen uses.
+ */
+const SALES_ACTS: ReadonlySet<string> = new Set([
+  "create",
+  "edit",
+  "confirm",
+  "reserve",
+  "return",
+  "add_line",
+  "edit_line",
+  "remove_line",
+  "payment",
+  "send",
+  "cancel",
+  "close",
+  "refuse",
+  "promise",
+  "invoice_outcome",
+  "invoice_reopen",
+  "add_row",
+  "remove_row",
+]);
+
+/**
+ * The acts an order link writes in a snapshot's `act` beside its CREATE or
+ * UPDATE row. The Action column words them, and the Detail column hides the
+ * code the same way it hides a sales order's act.
+ */
+const ORDER_LINK_ACTS: ReadonlySet<string> = new Set([
+  "issued",
+  "replaced",
+  "switched_off",
+  "sent",
+  "order_received",
+  "order_withdrawn",
+]);
+
+/**
  * How a snapshot names its own record, or null when it does not.
  *
  * The identity is already in the record: reading it costs no query, which is
  * what a journal cannot afford per row.
  */
-export function snapshotIdentity(snapshot: unknown): string | null {
-  if (!isPlainObject(snapshot)) return null;
+function identityKey(snapshot: Record<string, unknown>): string | null {
   for (const key of IDENTITY_KEYS) {
     const value = snapshot[key];
-    if (typeof value === "string" && value.trim() !== "") return value;
+    if (typeof value === "string" && value.trim() !== "") return key;
   }
   return null;
+}
+
+export function snapshotIdentity(snapshot: unknown): string | null {
+  if (!isPlainObject(snapshot)) return null;
+  const key = identityKey(snapshot);
+  const value = key === null ? null : snapshot[key];
+  return typeof value === "string" ? value : null;
 }
 
 /** A name for an id, when the page already knows one.
@@ -1064,6 +1116,29 @@ function purposeWord(
 }
 
 /**
+ * The fields a writer says moved, in the reader's words.
+ *
+ * The item update writes the names as a list, the sales order and terms
+ * writers as one comma-joined string; both are field names, so both read
+ * through the same catalogue. A name no catalogue knows stays raw, exactly
+ * as that field's own line would.
+ */
+function fieldsListText(value: unknown, t: TranslateFn): string | null {
+  const fields = Array.isArray(value)
+    ? value
+    : typeof value === "string"
+      ? value.split(",").map((field) => field.trim())
+      : null;
+  if (!fields) return null;
+  return (
+    fields
+      .filter((field) => String(field).trim() !== "")
+      .map((field) => auditFieldLabel(String(field), t))
+      .join(", ") || "—"
+  );
+}
+
+/**
  * The snapshot's own fields, minus its identity and minus the two sides.
  *
  * What an entry came with, read the same way whether it is all an entry has
@@ -1076,11 +1151,11 @@ function flatFields(
   resolveId?: IdResolver,
   t?: TranslateFn,
 ): AuditChange[] {
-  const identityKeys: readonly string[] = IDENTITY_KEYS;
+  const identity = identityKey(snapshot);
   const lines = Object.entries(snapshot)
     .filter(
       ([key, value]) =>
-        !identityKeys.includes(key) &&
+        key !== identity &&
         key !== "before" &&
         key !== "after" &&
         // The act is the row's badge; the snapshot's verb only tells the
@@ -1089,6 +1164,13 @@ function flatFields(
           key === "action" &&
           typeof value === "string" &&
           WORKFLOW_ACTIONS.has(value)
+        ) &&
+        // The same rule for the act a sales order, price list or order link
+        // writes as `act`: the Action column names it from the same table.
+        !(
+          key === "act" &&
+          typeof value === "string" &&
+          (SALES_ACTS.has(value) || ORDER_LINK_ACTS.has(value))
         ) &&
         key !== OWNER_MODULE_KEY &&
         !MEASURE_KEYS.has(key) &&
@@ -1121,10 +1203,10 @@ function flatFields(
         (key === FIELD_DEFINITIONS_KEY
           ? fieldDefinitionNames(value, t)
           : undefined) ??
-        (key === FIELDS_KEY && Array.isArray(value) && t
-          ? value
-              .map((field) => auditFieldLabel(String(field), t))
-              .join(", ") || "—"
+        (key === FIELDS_KEY &&
+        t &&
+        (Array.isArray(value) || typeof value === "string")
+          ? (fieldsListText(value, t) ?? "—")
           : (sessionStatusWord(key, value, t) ??
             leafText(key, value, resolveId, t))),
     }));

@@ -47,6 +47,10 @@
       "name": "Ventas",
       "description": "Ofertas y pedidos que reservan la mercancía mediante una salida, precios de clientes, envíos parciales y pagos."
     },
+    "order_link": {
+      "name": "Pedidos por enlace",
+      "description": "Una página privada para cada cliente, donde pide a sus precios; tú confirmas cada pedido."
+    },
     "example_widgets": {
       "name": "Widgets de ejemplo",
       "description": "Módulo de referencia que demuestra los patrones de módulos de Inventari: gestione widgets simples con nombre, color y cantidad."

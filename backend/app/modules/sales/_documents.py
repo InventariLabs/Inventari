@@ -10,17 +10,20 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
-from typing import Any, TypedDict
+from typing import Any, TypedDict, cast
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db_utils import after_commit
 from app.core.module_sdk import (
+    Language,
     ServiceRejectionError,
     acting_for,
     format_date_for,
     get_logger,
+    get_unit_label,
+    stated_quantity,
 )
 from app.core.pdf_base_service import PdfServiceBase
 from app.core.print_identity import build_issuer_context
@@ -245,6 +248,17 @@ async def _language(db: AsyncSession, org_id: UUID) -> str:
     return str(language) if language else 'en'
 
 
+def _customer_language(order: SalesOrder) -> str | None:
+    """The language the customer ordered in, when the order came from them."""
+
+    language = order.asked.get('language') if order.asked else None
+    return str(language) if language else None
+
+
+async def _order_language(db: AsyncSession, org_id: UUID, order: SalesOrder) -> str:
+    return _customer_language(order) or await _language(db, org_id)
+
+
 @dataclass(frozen=True)
 class _Change:
     label: str
@@ -252,8 +266,8 @@ class _Change:
     after: str
 
 
-def _quantity(value: Decimal) -> str:
-    return f'{value.normalize():f}'
+def _quantity(value: Decimal, lang: str) -> str:
+    return stated_quantity(value, cast(Language, lang[:2]))
 
 
 def confirmation_changes(
@@ -282,17 +296,20 @@ def confirmation_changes(
         line = lines.pop(sent.line_id, None)
         now = line.quantity if line else Decimal('0')
         if now != sent.quantity:
-            unit = f' {sent.unit}' if sent.unit else ''
+            label = (
+                get_unit_label(sent.unit, cast(Language, lang[:2])) if sent.unit else ''
+            )
+            unit = f' {label}' if label else ''
             changes.append(
                 _Change(
                     sent.name,
-                    f'{_quantity(sent.quantity)}{unit}',
-                    f'{_quantity(now)}{unit}',
+                    f'{_quantity(sent.quantity, lang)}{unit}',
+                    f'{_quantity(now, lang)}{unit}',
                 )
             )
     # Goods the seller added; an added fee or delivery is in the totals.
     changes += [
-        _Change(line.name, '0', _quantity(line.quantity))
+        _Change(line.name, '0', _quantity(line.quantity, lang))
         for line in lines.values()
         if line.is_stock
     ]
@@ -304,7 +321,7 @@ async def order_pdf(
 ) -> bytes:
     """The confirmation (an offer prints as an offer) with the lines and the gross total."""
 
-    lang = lang or await _language(db, org_id)
+    lang = lang or _customer_language(order) or await _language(db, org_id)
     labels = _svc.get_labels(lang)
     org = await core_api.organizations.get_async(db, org_id)
     partner = (
@@ -345,7 +362,7 @@ async def order_pdf(
             {
                 'number': line.line_number,
                 'name': line.name,
-                'quantity': f'{line.quantity.normalize():f}',
+                'quantity': _quantity(line.quantity, lang),
                 'unit_price': line.unit_price if line.unit_price is not None else '—',
                 'discount': line.discount_percent if line.discount_percent else '',
                 'tax': line.tax_rate if line.tax_rate is not None else '',
@@ -508,7 +525,7 @@ async def _order_mail(
 ) -> _OrderMail:
     """The confirmation, or the offer, as the arguments of the mail that carries it."""
 
-    lang = await _language(db, org_id)
+    lang = await _order_language(db, org_id, order)
     labels = _svc.get_labels(lang)
     title = labels['offer'] if order.status == 'OFFER' else labels['document']
     org = await core_api.organizations.get_async(db, org_id)
@@ -594,7 +611,7 @@ async def mail_refusal(db: AsyncSession, org_id: UUID, order: SalesOrder) -> Non
     address = await _customer_address(db, org_id, order)
     if not address or not _ADDRESS.match(address):
         return
-    lang = await _language(db, org_id)
+    lang = await _order_language(db, org_id, order)
     org_name = await core_api.organizations.get_name_async(db, org_id) or ''
     words = _REFUSAL.get(lang, _REFUSAL['en'])
     text = {

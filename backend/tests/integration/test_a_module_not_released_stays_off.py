@@ -369,6 +369,63 @@ class TestOnADevelopmentStack:
         assert Organization.is_module_enabled_value([], MARKED) is True
 
 
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_the_released_sales_module_is_offered_and_can_be_switched_on(
+    monkeypatch, real_async_client, real_async_db_session
+):
+    """The released Sales manifest carries no mark, so a production stack
+    offers it and lets it be switched on."""
+    monkeypatch.setattr(settings, 'ALLOW_UNRELEASED_MODULES', False)
+    org, user = await _admin_of(
+        real_async_db_session, ['core', 'items', 'locations', 'warehouse']
+    )
+    headers = auth_headers_for(user)
+
+    listed = await real_async_client.get('/api/v1/modules/available', headers=headers)
+    toggled = await real_async_client.post(
+        '/api/v1/modules/toggle',
+        json={'module_name': 'sales', 'enabled': True},
+        headers=headers,
+    )
+
+    assert 'sales' in {m['name'] for m in listed.json()['items']}
+    assert toggled.status_code == status.HTTP_200_OK, toggled.text
+    await real_async_db_session.refresh(org)
+    assert 'sales' in org.enabled_modules
+    route = await real_async_client.get('/api/v1/sales/orders', headers=headers)
+    assert route.status_code == status.HTTP_200_OK, route.text
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_the_released_order_link_module_is_offered_and_can_be_switched_on(
+    monkeypatch, real_async_client, real_async_db_session
+):
+    """The released Order link manifest carries no mark, so a production
+    stack offers it and lets it be switched on."""
+    monkeypatch.setattr(settings, 'ALLOW_UNRELEASED_MODULES', False)
+    org, user = await _admin_of(
+        real_async_db_session,
+        ['core', 'items', 'locations', 'warehouse', 'sales'],
+    )
+    headers = auth_headers_for(user)
+
+    listed = await real_async_client.get('/api/v1/modules/available', headers=headers)
+    toggled = await real_async_client.post(
+        '/api/v1/modules/toggle',
+        json={'module_name': 'order_link', 'enabled': True},
+        headers=headers,
+    )
+
+    assert 'order_link' in {m['name'] for m in listed.json()['items']}
+    assert toggled.status_code == status.HTTP_200_OK, toggled.text
+    await real_async_db_session.refresh(org)
+    assert 'order_link' in org.enabled_modules
+    route = await real_async_client.get('/api/v1/order-link/links', headers=headers)
+    assert route.status_code == status.HTTP_200_OK, route.text
+
+
 def test_the_setting_is_off_unless_an_instance_turns_it_on():
     """The production behaviour is the default of the one setting."""
     from app.config import Settings

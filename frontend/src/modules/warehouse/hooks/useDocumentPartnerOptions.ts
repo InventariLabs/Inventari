@@ -2,7 +2,7 @@ import { usePartnerPicker } from "@/hooks/usePartnerPicker";
 import {
   CUSTOMER_ROLE_TYPES,
   SUPPLIER_ROLE_TYPES,
-  partnerRoleOf,
+  partnerRoleOfType,
 } from "@/hooks/partnerRoles";
 
 /**
@@ -42,7 +42,7 @@ export function useDocumentPartnerOptions(
   );
   return {
     partnerTypes,
-    partnerRole: partnerRoleOf(picker.selectedType),
+    partnerRole: partnerRoleOfType(picker.selectedType),
     selectedPartnerOffered: picker.selectedOffered,
     // Named as the partner field of the form takes them.
     fieldProps: {

@@ -11,8 +11,9 @@ pagination envelopes with the helper that pages a query into one, the rate
 limiter and the catalogue refusal a login-free endpoint answers with, the helper
 that writes a location's path, the resolver that reads a free-text unit
 against the catalogue, the file an import hands its refused rows back in,
-the effective-expiry rule an opened package is judged by and the quantity
-check that says a record is what is left of one. Anything under ``app.`` that is not
+the effective-expiry rule an opened package is judged by, the quantity
+check that says a record is what is left of one, the transaction-scoped
+advisory lock and the deferral of work until the caller's commit. Anything under ``app.`` that is not
 re-exported here is Core's own business: it may be renamed, split or deleted
 between releases.
 
@@ -78,7 +79,12 @@ from app.core.contributions import (
 )
 from app.core.csv_export import rows_to_csv
 from app.core.datetimes import format_date_for, format_datetime_for, utc_now
-from app.core.db_utils import hit_constraint, paginate_async
+from app.core.db_utils import (
+    acquire_advisory_lock,
+    after_commit,
+    hit_constraint,
+    paginate_async,
+)
 from app.core.define_module import ModuleScheduledTask, define_module
 from app.core.deps import (
     get_async_db,
@@ -154,10 +160,13 @@ from app.core.upload_validation import (
 from app.core.utils import pick_by_lang
 from app.core.work_in_progress import register_work_in_progress_provider
 from app.database import Base as CoreModelBase
+from app.i18n import Language
 from app.i18n.service import (
     get_current_lang,
     get_error_message,
     get_module_error_message,
+    get_unit_label,
+    stated_quantity,
 )
 from app.schemas.pagination import (
     CursorPaginatedResponse,
@@ -192,7 +201,9 @@ from app.services.identity_service import get_current_user
 # repository uses ``ModuleModelBase``.
 
 __all__ = [
+    'acquire_advisory_lock',
     'acting_for',
+    'after_commit',
     'ATTACHMENT_CONTENT_TYPES',
     'PRICE_MAX',
     'PRICE_MAX_DIGITS',
@@ -220,6 +231,7 @@ __all__ = [
     'ItemInterceptor',
     'KeysetPaginatedResponse',
     'LimitReachedError',
+    'Language',
     'LotTraceSource',
     'ModuleContext',
     'ModuleMetadata',
@@ -273,6 +285,7 @@ __all__ = [
     'get_error_message',
     'get_logger',
     'get_module_error_message',
+    'get_unit_label',
     'hidden_module_tags_async',
     'hit_constraint',
     'if_match_holds',
@@ -304,6 +317,7 @@ __all__ = [
     'scan_registry',
     'served_url',
     'stale_edit_refusal',
+    'stated_quantity',
     'stored_reference',
     'utc_now',
 ]

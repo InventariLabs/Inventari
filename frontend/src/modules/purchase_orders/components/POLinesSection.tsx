@@ -159,7 +159,7 @@ export function POLinesSection({
     emptyHint: t("form.addItemsHint"),
     item: t("form.lineProduct"),
     quantity: t("form.lineQuantity"),
-    unit: t("form.lineUnit"),
+    unitColumn: t("form.lineUnit"),
     unitPrice: currency
       ? `${t("form.lineUnitPrice")} (${currency})`
       : t("form.lineUnitPrice"),

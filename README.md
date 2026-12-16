@@ -369,6 +369,9 @@ rather than a narrowed table.
 - **Rentals** — equipment promised to a partner, a member or an outside
   borrower for a window, a calendar of what is free, hand-out and return unit
   by unit, and the loans that are late.
+- **Order link** — a standing private page for each customer, with their own
+  prices and availability in words, an order that waits for confirmation, and
+  a link you issue, send, replace or switch off.
 - **Production** — recipes, batches over a day or several, started from the
   output wanted or from the ingredients put in, a plan of the week with what is
   missing and orders for it, dated batches with best-before, labels and a
@@ -464,6 +467,8 @@ how to add your own.
 | **Production** | Recipes, batches planned by the week and filled over one day or several, dated output batches with labels and a recall trace, and the cost of each batch |
 | **Approvals** | Multi-stage configurable approval workflows |
 | **Partners** | Suppliers, customers and service providers for B2B workflows |
+| **Sales** | Customer orders and offers that hold the goods through a WZ, customer prices, partial shipping and payments |
+| **Order link** | A private page for each customer to order from at their own prices; you confirm every order |
 
 ### Kitchen
 | Module | Description |
@@ -476,7 +481,6 @@ how to add your own.
 |---|---|
 | **Equipment Tracking** | IT and physical assets with lifecycle management |
 | **Rentals** | Reserve equipment for a window, hand it out and take it back; the calendar shows what is free, and the today view what is late |
-| **Sales** | Customer orders and offers that hold the goods through a WZ, customer prices, partial shipping and payments |
 
 ### Integrations
 | Module | Description |
@@ -813,11 +817,12 @@ page a client needs for the `detail` envelope and its codes.
 
 ## What's next
 
-The next modules reach further than keeping stock: trade customers ordering
-through a private link of their own, customer returns and standing orders,
-handing shipped orders to the invoicing program you already use, charging for
-rentals, and keeping the papers of things — receipts and warranties — with the
-things they belong to. If you want a say in any of them,
+The next modules reach further than keeping stock: from the Order link, the
+day a product to order can come, documents and the balance on the customer's
+page, and the link as a QR code on the confirmation; handing shipped orders to
+the invoicing program you already use, charging for rentals, and keeping the
+papers of things — receipts and warranties — with the things they belong to.
+If you want a say in any of them,
 [open an issue](https://github.com/InventariLabs/Inventari/issues/new?template=feature_request.md)
 — that is where the work is discussed.
 

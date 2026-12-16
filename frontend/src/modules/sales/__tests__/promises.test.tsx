@@ -10,6 +10,7 @@ import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
 import { withModules } from "@/test/moduleList";
 import { ModulesProvider } from "@/contexts/ModulesContext";
+import { formatDate } from "@/utils/formatters";
 import {
   PageHeaderContext,
   type PageHeaderData,
@@ -233,7 +234,7 @@ describe("a short line being typed", () => {
     const { user, seen } = renderShortLine();
 
     const part = await screen.findByRole("button", {
-      name: "12 now, 18 from run PR/7, 2026-11-20",
+      name: `12 now, 18 from run PR/7, ${formatDate("2026-11-20")}`,
     });
     expect(screen.getByText("12 available, 18 short.")).toBeInTheDocument();
     expect(
@@ -325,11 +326,12 @@ describe("an order waiting for a source", () => {
     );
 
     expect(
-      await screen.findByText("10 from run PR/7, 2026-11-22"),
+      await screen.findByText(`10 from run PR/7, ${formatDate("2026-11-22")}`),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Moved: it was due 2026-11-20"),
+      screen.getByText(`Moved: it was due ${formatDate("2026-11-20")}`),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/2026-11-2[02]/)).not.toBeInTheDocument();
     expect(screen.getByText("Urgent")).toBeInTheDocument();
 
     // 30 ordered, 12 on a WZ and 10 promised leave 8 without a source.
@@ -337,6 +339,11 @@ describe("an order waiting for a source", () => {
       screen.getByRole("button", { name: "Find a source for 8" }),
     );
     await screen.findByLabelText("Where it comes from");
+    expect(
+      screen.getByRole("option", {
+        name: `Run PR/7 · ${formatDate("2026-11-20")} · available 30`,
+      }),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Promise" }));
     await waitFor(() =>
       expect(sent).toEqual({
@@ -380,7 +387,6 @@ describe("an order waiting for a source", () => {
             },
           ],
           owed: [],
-          awaiting_confirmation: [],
         }),
       ),
     );

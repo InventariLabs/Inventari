@@ -243,6 +243,11 @@ export const API_ROUTES = [
   "/api/v1/onboarding/country-preset",
   "/api/v1/onboarding/setup",
   "/api/v1/onboarding/switch-profile",
+  "/api/v1/order-link/links",
+  "/api/v1/order-link/partners/{partner_id}/link",
+  "/api/v1/order-link/partners/{partner_id}/link/copy",
+  "/api/v1/order-link/partners/{partner_id}/link/send",
+  "/api/v1/order-link/settings",
   "/api/v1/organizations",
   "/api/v1/organizations/all",
   "/api/v1/organizations/current/defaults",
@@ -643,5 +648,10 @@ export const API_ROUTES = [
   "/public/equipment/attestation/{token}/dispute",
   "/public/example-widgets/{token}",
   "/public/invitation/{code}",
+  "/public/order-link/basket",
+  "/public/order-link/orders",
+  "/public/order-link/orders/{order_id}/withdraw",
+  "/public/order-link/page",
+  "/public/order-link/resend",
   "/uploads/{filepath}"
 ] as const;

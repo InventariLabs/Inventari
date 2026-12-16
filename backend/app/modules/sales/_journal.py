@@ -8,6 +8,9 @@ transaction, so it exists exactly when the change does.
 
 from __future__ import annotations
 
+from datetime import date, datetime
+from decimal import Decimal
+from enum import Enum
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,9 +21,33 @@ from app.core.public_api import core_api
 from .models import SalesOrder
 
 
-def _plain(value: object) -> bool | int | float | str | None:
-    if value is None or isinstance(value, bool | int | float | str):
+def _plain(value: object) -> object:
+    """A snapshot value as the journal stores it, containers walked.
+
+    The sales writers carry a pair of dicts for an edit (`before`/`after`),
+    which JSONB takes as a mapping; a bare `str(dict)` wrote one JSON string
+    into the column and the reader got Python syntax. The rendering follows
+    the journal's own rule (`audit_value`): UUIDs and dates as text, a
+    Decimal as its exact digits, a container walked.
+    """
+    if isinstance(value, bool) or value is None:
         return value
+    if isinstance(value, Decimal):
+        return format(value, 'f')
+    if isinstance(value, Enum):
+        return _plain(value.value)
+    if isinstance(value, UUID):
+        return str(value)
+    if isinstance(value, datetime | date):
+        return value.isoformat()
+    if isinstance(value, dict):
+        return {str(key): _plain(item) for key, item in value.items()}
+    if isinstance(value, list | tuple | set):
+        return [_plain(item) for item in value]
+    if isinstance(value, int | float | str):
+        return value
+    if hasattr(value, 'value'):
+        return _plain(value.value)
     return str(value)
 
 

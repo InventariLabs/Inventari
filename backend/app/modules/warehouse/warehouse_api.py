@@ -24,6 +24,7 @@ from app.core.contracts import (
 from app.core.db_utils import in_ids
 from app.core.exceptions import ServiceRejectionError
 from app.core.logging import get_logger
+from app.core.module_scope import get_claimed_context_tags
 from app.core.money import quantise
 from app.core.public_api import core_api
 
@@ -970,10 +971,30 @@ class WarehouseAPI:
     async def default_dispatch_location_async(
         self, db: AsyncSession, org_id: UUID
     ) -> UUID | None:
-        """The place a dispatch takes its goods from when nothing names one."""
+        """The place a dispatch takes its goods from when nothing names one.
+
+        The organization's default source for a dispatch document, else the
+        one place it can dispatch from — a fresh organization has only one —
+        and ``None`` when there are several to choose between or none at all.
+        """
 
         config = await get_type_config(db, org_id, dt.OUT)
-        return config.default_source_location_id if config else None
+        if config and config.default_source_location_id is not None:
+            return config.default_source_location_id
+        places = await core_api.locations.list_async(
+            db, org_id, usage='internal', limit=200
+        )
+        held_back = await core_api.locations.held_back_async(db, org_id)
+        claimed = get_claimed_context_tags()
+        offered = [
+            place
+            for place in places
+            if place.id not in held_back
+            and (place.context_tag is None or place.context_tag not in claimed)
+        ]
+        if len(places) >= 200 or len(offered) != 1:
+            return None
+        return offered[0].id
 
     async def fill_line_tax_rates_async(
         self, db: AsyncSession, org_id: UUID, lines: Iterable[Any]

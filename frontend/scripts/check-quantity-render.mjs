@@ -76,11 +76,13 @@ const BASELINE_PATH = resolve(ROOT, "scripts/quantity-render-baseline.json");
  * without a resolver above it — `wmsUnitLabel` is that module's WMS wrapper
  * around `unitLabel` (one answer for the empty unit), so a symbol handed to
  * it is translated the same way and never reaches the screen as it came off
- * the wire.
+ * the wire. `quantityText` is the maker's wrapper around
+ * `formatQuantityLocalized`, keeping the space before the unit unbreakable.
  */
 export const RESOLVERS = [
   "formatQuantityLocalized",
   "getDocumentUnitLabel",
+  "quantityText",
   "unitLabel",
   "wmsUnitLabel",
 ];
@@ -95,9 +97,50 @@ export const RESOLVERS = [
 const UNITS_KEY =
   /common:units\.|items:uomSymbols\.|items:uomNames\.|`units\.\$\{|["']units\.["']/;
 
-/** A property read of the symbol — not a key, not a string literal. */
+/**
+ * A property read of the symbol — not a key, not a string literal. The Sales
+ * API names the field `unit` where the others carry `uom_symbol`.
+ */
 const SYMBOL_READ =
-  /(?:\.\s*(?:uom_symbol|unit_symbol)|\buom\.symbol)\b(?!\s*:)/g;
+  /(?:\.\s*(?:uom_symbol|unit_symbol|unit)|\buom\.symbol)\b(?!\s*:)/g;
+
+/** A template's `${...}` is code; its static text is not. */
+const LITERAL_HOLE = /\$\{(?:[^{}]|\{[^{}]*\})*\}/g;
+
+/**
+ * The source with comments and the static text of string and template
+ * literals blanked, leaving every offset — and every `${...}` hole — in
+ * place. A property path inside a translated key (`"standing.unit"`) is
+ * prose, not a read of a record's unit.
+ */
+function blankLiterals(source) {
+  const spans = [];
+  const text = blankComments(source, (start, end) => spans.push([start, end]));
+  const chars = text.split("");
+  const blank = (from, to) => {
+    for (let i = from; i < to; i++) {
+      if (chars[i] !== "\n") chars[i] = " ";
+    }
+  };
+  for (const [start, end] of spans) {
+    if (source[start] !== "`") {
+      blank(start, end);
+      continue;
+    }
+    const innerStart = start + 1;
+    const innerEnd = end - 1;
+    const inner = source.slice(innerStart, innerEnd);
+    let cursor = innerStart;
+    for (const hole of inner.matchAll(LITERAL_HOLE)) {
+      const holeStart = innerStart + hole.index;
+      const holeEnd = holeStart + hole[0].length;
+      blank(cursor, holeStart);
+      cursor = holeEnd;
+    }
+    blank(cursor, innerEnd);
+  }
+  return { text, masked: chars.join("") };
+}
 
 function walk(dir, out = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -232,7 +275,11 @@ const TRANSLATORS = new Set(["t", "tDyn", "tDynamic", "translate", "tFor"]);
  * stays a finding.
  */
 export function isPayloadObject(expr, enclosing = []) {
-  if (!/^\{\s*(?:[A-Za-z_$][\w$]*|"[^"]+"|'[^']+')\s*:/.test(expr))
+  if (
+    !/^\{\s*(?:(?:[A-Za-z_$][\w$]*|"[^"]+"|'[^']+')\s*(?::|,)|\.\.\.)/.test(
+      expr,
+    )
+  )
     return false;
   return !enclosing.some((call) => TRANSLATORS.has(call.name));
 }
@@ -284,7 +331,7 @@ function statementEnd(text, from) {
  * function, not the unit; following it would call `className={isCountable}`
  * a sentence about units.
  */
-export function rawAliases(text, inScope) {
+export function rawAliases(text, inScope, masked = text) {
   const names = new Map();
   const decl = /(?:const|let|var)\s+([A-Za-z0-9_$]+)\s*=\s*/g;
   let match;
@@ -300,6 +347,7 @@ export function rawAliases(text, inScope) {
     let read;
     SYMBOL_READ.lastIndex = from;
     while ((read = SYMBOL_READ.exec(text)) !== null && read.index < to) {
+      if (masked[read.index] !== text[read.index]) continue;
       // A call opened before the right-hand side holds the whole binding as
       // its argument (`memo(function C() { … })`); what makes the value
       // derived is a call written inside the right-hand side, around the read.
@@ -400,12 +448,13 @@ export function nullUnitCalls(text) {
 
 /** The raw symbol renders of one file. */
 export function rawUnitsIn(rel, source) {
-  const text = blankComments(source);
+  const { text, masked } = blankLiterals(source);
   const inScope = [...RESOLVERS, ...localResolvers(text)];
   const findings = [];
   SYMBOL_READ.lastIndex = 0;
   let match;
   while ((match = SYMBOL_READ.exec(text)) !== null) {
+    if (masked[match.index] !== text[match.index]) continue;
     const expr = bracedAround(text, match.index);
     if (isStatement(expr)) continue;
     // A resolver counts when it ENCLOSES the read: either inside the braced
@@ -432,7 +481,7 @@ export function rawUnitsIn(rel, source) {
       continue;
     findings.push({ file: rel, line: lineOf(text, match.index) });
   }
-  for (const [name, from] of rawAliases(text, inScope)) {
+  for (const [name, from] of rawAliases(text, inScope, masked)) {
     for (const { line } of aliasFindings(text, name, from, inScope)) {
       findings.push({ file: rel, line });
     }

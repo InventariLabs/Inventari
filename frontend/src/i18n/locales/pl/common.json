@@ -382,7 +382,8 @@
         "people": "Osoby",
         "apiKeys": "Klucze API",
         "key": "Klucz API",
-        "system": "System"
+        "system": "System",
+        "customerLink": "Link klienta"
       },
       "actions": {
         "CREATE": "Utworzenie",
@@ -739,7 +740,34 @@
         "shipment": "Wysyłka",
         "invoice_state": "Stan fakturowania",
         "invoice_number": "Numer faktury",
-        "event": "Zdarzenie"
+        "event": "Zdarzenie",
+        "act": "Działanie",
+        "confirmed": "Potwierdzone",
+        "customer_reference": "Numer zamówienia klienta",
+        "delivery_address": "Adres dostawy",
+        "discount_percent": "Rabat %",
+        "dispatch_location_id": "Miejsce wydania",
+        "exchange_rate": "Kurs",
+        "external_invoice_number": "Zewnętrzny numer faktury",
+        "min_shelf_life_percent": "Minimalny pozostały termin, %",
+        "origin": "Źródło",
+        "payment_terms_days": "Dni na zapłatę",
+        "price_list_id": "Cennik",
+        "promised_date": "Obiecany termin",
+        "rule_percent": "Procent od ceny bazowej",
+        "row_id": "Wiersz cennika",
+        "standing_as_offer": "Zamówienia stałe jako oferty",
+        "standing_order": "Zamówienie stałe",
+        "urgent": "Pilne",
+        "valid_until": "Oferta ważna do",
+        "lead_days": "Dni na przygotowanie",
+        "cutoff_hour": "Godzina graniczna",
+        "delivery_days": "Dni dostaw",
+        "availability": "Dostępność",
+        "seller_email": "Mail na adres",
+        "seller_email_language": "Język e-maila",
+        "contact_phone": "Telefon na stronie",
+        "contact_email": "E-mail na stronie"
       },
       "showWholeChange": "Pokaż całą zmianę",
       "showLess": "Pokaż mniej",
@@ -819,7 +847,8 @@
         "partner": "Partner",
         "label": "Etykieta",
         "ai_connection": "Połączenie AI",
-        "rental_kit": "Zestaw"
+        "rental_kit": "Zestaw",
+        "order_link": "Link do zamówień"
       },
       "columns": {
         "timestamp": "Kiedy",
@@ -902,7 +931,20 @@
         "CAMPAIGN_REMINDED": "Wysłano przypomnienia",
         "CAMPAIGN_CLOSED": "Zamknięto kampanię",
         "CAMPAIGN_CANCELLED": "Anulowano kampanię",
-        "CAMPAIGN_DELETED": "Usunięto kampanię"
+        "CAMPAIGN_DELETED": "Usunięto kampanię",
+        "OFFER": "Oferta",
+        "AWAITING": "Od klienta",
+        "CLOSED": "Zamknięte",
+        "origin_imported": "Zaimportowane",
+        "origin_message": "Z wiadomości",
+        "origin_link": "Z linku klienta",
+        "origin_standing": "Zamówienie stałe",
+        "origin_typed": "Wpisane ręcznie",
+        "scope_base": "Ceny bazowe",
+        "scope_list": "Cennik",
+        "scope_customer": "Ceny klienta",
+        "availability_words": "Słownie",
+        "availability_exact": "Dokładne ilości"
       },
       "rentalActions": {
         "PICKUP": "Wydanie",
@@ -923,6 +965,34 @@
         "pricelist": "Cena dostawcy",
         "reorderRule": "Reguła uzupełniania",
         "workflow": "Przepływ akceptacji: {{target}}"
+      },
+      "salesActions": {
+        "create": "Utworzono",
+        "edit": "Zmieniono",
+        "confirm": "Potwierdzono",
+        "reserve": "Zarezerwowano",
+        "return": "Zwrócono",
+        "add_line": "Dodano pozycję",
+        "edit_line": "Zmieniono pozycję",
+        "remove_line": "Usunięto pozycję",
+        "payment": "Płatność",
+        "send": "Wysłano e-mailem",
+        "cancel": "Anulowano",
+        "close": "Zamknięto",
+        "refuse": "Odmówiono",
+        "promise": "Obiecano",
+        "invoice_outcome": "Zgłoszono fakturę",
+        "invoice_reopen": "Otwarto zapis faktury",
+        "add_row": "Dodano cenę",
+        "remove_row": "Usunięto cenę"
+      },
+      "orderLinkActions": {
+        "issued": "Wydano link",
+        "replaced": "Zastąpiono link",
+        "switched_off": "Wyłączono link",
+        "sent": "Wysłano link",
+        "order_received": "Odebrano zamówienie",
+        "order_withdrawn": "Wycofano zamówienie"
       }
     },
     "shell": {

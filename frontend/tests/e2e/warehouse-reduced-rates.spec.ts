@@ -199,8 +199,8 @@ test("reduced rates run from Settings to the per-rate totals of a receipt", asyn
   // Both pickers draw one page of rows and narrow the rest on the server as
   // the reader types, so a tenant with many partners or locations needs the
   // name typed.
-  await form.getByRole("combobox", { name: /partner/i }).click();
-  await page.getByPlaceholder(/search partner/i).fill(supplier.name);
+  await form.getByRole("combobox", { name: /supplier/i }).click();
+  await page.getByPlaceholder(/search suppliers/i).fill(supplier.name);
   await page.getByRole("button", { name: supplier.name, exact: true }).click();
   await form.getByRole("combobox", { name: /to location/i }).click();
   await page.getByPlaceholder(/search location/i).fill(shelf.name);

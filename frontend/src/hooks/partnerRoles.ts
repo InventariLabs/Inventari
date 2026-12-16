@@ -33,15 +33,34 @@ export const PARTNER_TYPES: readonly PartnerType[] = [
   "EMPLOYEE",
 ];
 
-/** The role word a partner record calls for, when its type names one role. */
 export type PartnerRole = "supplier" | "customer";
 
 /**
- * The supplier or customer word for a partner type, mirroring the server's
- * `partner_role_sentence_key`: a partner that is both (or neither) role has
- * no single role word, so the caller falls back to the generic partner word.
+ * The one role a picker's accepted types name, or null when they name both
+ * roles or neither. A field that takes only customers speaks of a customer,
+ * one that takes only suppliers speaks of a supplier, and a field open to
+ * either keeps the generic partner word.
  */
 export function partnerRoleOf(
+  roleTypes: readonly PartnerType[] | undefined,
+): PartnerRole | null {
+  if (!roleTypes) return null;
+  const wantsCustomer = roleTypes.includes("CUSTOMER");
+  const wantsSupplier = roleTypes.some(
+    (type) => type === "SUPPLIER" || type === "MANUFACTURER",
+  );
+  if (wantsCustomer && !wantsSupplier) return "customer";
+  if (wantsSupplier && !wantsCustomer) return "supplier";
+  return null;
+}
+
+/**
+ * The supplier or customer word for a partner record's type, mirroring the
+ * server's `partner_role_sentence_key`: a partner that is both (or neither)
+ * role has no single role word, so the caller falls back to the generic
+ * partner word.
+ */
+export function partnerRoleOfType(
   type: string | null | undefined,
 ): PartnerRole | null {
   if (!type) return null;

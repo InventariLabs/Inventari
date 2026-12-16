@@ -44,13 +44,13 @@ const ROLE_WORDS: Record<string, { supplier: RegExp; customer: RegExp }> = {
 const GENERIC_KEYS = ["inlineCreateSuccess", "inlineCreateSuccessAddress"];
 
 const SUPPLIER_KEYS = [
-  "inlineCreateSuccessSupplier",
-  "inlineCreateSuccessAddressSupplier",
+  "inlineCreateSupplierSuccess",
+  "inlineCreateSupplierSuccessAddress",
 ];
 
 const CUSTOMER_KEYS = [
-  "inlineCreateSuccessCustomer",
-  "inlineCreateSuccessAddressCustomer",
+  "inlineCreateCustomerSuccess",
+  "inlineCreateCustomerSuccessAddress",
 ];
 
 function valueOf(catalog: unknown, key: string): string {

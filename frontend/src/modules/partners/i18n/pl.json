@@ -93,7 +93,9 @@
     "edit": "Edytuj",
     "deactivate": "Dezaktywuj",
     "activate": "Aktywuj",
-    "addPartner": "Dodaj partnera"
+    "addPartner": "Dodaj partnera",
+    "addCustomer": "Dodaj klienta",
+    "addSupplier": "Dodaj dostawcę"
   },
   "confirmDeactivateTitle": "Dezaktywuj partnera",
   "confirmDeactivate": "Dezaktywować partnera „{{name}}”? Nie będzie domyślnie widoczny w filtrach.",
@@ -110,6 +112,14 @@
   },
   "inlineCreateHint": "Szybkie tworzenie partnera",
   "inlineCreateSuccess": "Partner „{{name}}” został utworzony. Przed wystawieniem dokumentu z adresem uzupełnij NIP i adres.",
+  "inlineCreateCustomerTitle": "Nowy klient",
+  "inlineCreateSupplierTitle": "Nowy dostawca",
+  "inlineCreateCustomerHint": "Szybkie tworzenie klienta",
+  "inlineCreateSupplierHint": "Szybkie tworzenie dostawcy",
+  "inlineCreateCustomerSuccess": "Klient „{{name}}” został utworzony. Przed wystawieniem dokumentu z adresem uzupełnij NIP i adres.",
+  "inlineCreateSupplierSuccess": "Dostawca „{{name}}” został utworzony. Przed wystawieniem dokumentu z adresem uzupełnij NIP i adres.",
+  "inlineCreateCustomerSuccessAddress": "Klient „{{name}}” został utworzony. Przed wystawieniem dokumentu z adresem uzupełnij adres.",
+  "inlineCreateSupplierSuccessAddress": "Dostawca „{{name}}” został utworzony. Przed wystawieniem dokumentu z adresem uzupełnij adres.",
   "import": {
     "button": "Importuj",
     "title": "Import partnerów",
@@ -152,9 +162,5 @@
     "value": "Wartość",
     "total": "Wartość razem"
   },
-  "inlineCreateSuccessAddress": "Partner „{{name}}” został utworzony. Przed wystawieniem dokumentu z adresem uzupełnij adres.",
-  "inlineCreateSuccessSupplier": "Dostawca „{{name}}” został utworzony. Przed wystawieniem dokumentu z adresem uzupełnij NIP i adres.",
-  "inlineCreateSuccessCustomer": "Klient „{{name}}” został utworzony. Przed wystawieniem dokumentu z adresem uzupełnij NIP i adres.",
-  "inlineCreateSuccessAddressSupplier": "Dostawca „{{name}}” został utworzony. Przed wystawieniem dokumentu z adresem uzupełnij adres.",
-  "inlineCreateSuccessAddressCustomer": "Klient „{{name}}” został utworzony. Przed wystawieniem dokumentu z adresem uzupełnij adres."
+  "inlineCreateSuccessAddress": "Partner „{{name}}” został utworzony. Przed wystawieniem dokumentu z adresem uzupełnij adres."
 }

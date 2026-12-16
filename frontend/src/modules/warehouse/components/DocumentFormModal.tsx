@@ -12,6 +12,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useFormGuard } from "@/hooks/useFormGuard";
+import { partnerRoleOf } from "@/hooks/partnerRoles";
 import { toast } from "sonner";
 import { TriangleAlert } from "lucide-react";
 import axios from "axios";
@@ -56,6 +57,7 @@ import { useShowDocumentValue } from "@/modules/warehouse/hooks/useShowDocumentV
 import { useQuickAddLine } from "@/modules/warehouse/hooks/useQuickAddLine";
 import {
   lineFieldErrors,
+  partnerRequiredErrorKey,
   type ReceiptDraftLine,
 } from "@/modules/warehouse/components/documentFormShared";
 import type {
@@ -473,6 +475,7 @@ export default function DocumentFormModal({
     partnerFieldDoc(docType, document),
     partnerId,
   );
+  const partnerRole = partnerRoleOf(picker.partnerTypes);
   // The picker folds shelf-total rows only where the executor can spend
   // them — one executor truth, mirrored from document_types.py.
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
@@ -628,8 +631,12 @@ export default function DocumentFormModal({
     const validationErrors = validateForm(picker.selectedPartnerOffered);
 
     if (Object.keys(validationErrors).length > 0) {
-      const firstKey = Object.values(validationErrors)[0];
-      toast.error(t(firstKey));
+      const [firstField, firstKey] = Object.entries(validationErrors)[0];
+      const messageKey =
+        firstField === "partner_id" && firstKey === "errors.partnerRequired"
+          ? partnerRequiredErrorKey(partnerRole, docType)
+          : firstKey;
+      toast.error(t(messageKey));
       // Focus follows the first problem. Leaving it on the submit button
       // means a keyboard or screen-reader user gets no route to the field
       // that stopped the save.
@@ -712,6 +719,7 @@ export default function DocumentFormModal({
 
               <DocumentFormFields
                 docType={docType}
+                partnerRole={partnerRole}
                 partnerId={partnerId}
                 sourceLocationId={sourceLocationId}
                 targetLocationId={targetLocationId}
