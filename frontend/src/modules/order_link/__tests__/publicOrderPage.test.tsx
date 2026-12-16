@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router-dom";
@@ -425,10 +425,62 @@ describe("the customer's order page", () => {
     await user.click(screen.getByRole("button", { name: "Yes, withdraw" }));
 
     await waitFor(() => expect(reads).toBeGreaterThan(readsAfterSend));
+    const card = screen.getByRole("status");
+    expect(card).not.toHaveTextContent("Waiting for confirmation");
+    expect(within(card).getByText("Confirmed")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent(
       "The order is already confirmed, so it cannot be withdrawn",
     );
   });
+
+  it.each([
+    ["waiting", "Waiting for confirmation."],
+    ["confirmed", "Confirmed"],
+    ["partly_shipped", "Partly sent out"],
+    ["shipped", "Sent out"],
+    ["closed", "Closed"],
+    ["refused", "Refused"],
+    ["withdrawn", "This order has been withdrawn."],
+    ["cancelled", "Cancelled"],
+  ] as const)(
+    "says in the just-sent card that the order is %s",
+    async (state, status) => {
+      server.use(
+        http.get(`${ROOT}/page`, () =>
+          HttpResponse.json(live({ orders: [{ ...order, state }] })),
+        ),
+        http.post(`${ROOT}/basket`, () =>
+          HttpResponse.json({
+            currency: "PLN",
+            lines: [],
+            total_net: "13.05",
+            total_tax: "0.00",
+            total_gross: "13.05",
+          }),
+        ),
+        http.post(`${ROOT}/orders`, () =>
+          HttpResponse.json(
+            { order_id: "o-1", number: "ZK/1", receipt_mailed: false },
+            { status: 201 },
+          ),
+        ),
+      );
+      const user = userEvent.setup();
+      open();
+
+      await user.type(await quantity(), "1");
+      await user.click(
+        await screen.findByRole("button", { name: "Send order" }),
+      );
+
+      const card = await screen.findByRole("status");
+      expect(card).toHaveTextContent("We have your order ZK/1");
+      expect(card).toHaveTextContent(status);
+      if (state !== "waiting") {
+        expect(card).not.toHaveTextContent("Waiting for confirmation");
+      }
+    },
+  );
 
   it("sends the current link from a replaced one, asking for nothing", async () => {
     server.use(

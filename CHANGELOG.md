@@ -26,7 +26,8 @@ says what the release does rather than what changed since them.
   it exposes.
 - Order link: a customer trying to withdraw an order the seller just confirmed,
   refused or cancelled still reads the refusal beside the order after the page
-  refreshes its state.
+  refreshes its state, and the view shown right after sending follows that new
+  state instead of still saying the order waits for confirmation.
 
 ### Fixed
 
