@@ -134,6 +134,7 @@ describe("the customer's order link tab", () => {
 
     const number = await screen.findByText("ZK/2026/12/0009");
     expect(number).toHaveClass("whitespace-nowrap");
+    expect(number.closest("dd")).toHaveClass("break-words");
     expect(number.closest("dd")).not.toHaveClass("break-all");
   });
 

@@ -46,6 +46,8 @@ says what the release does rather than what changed since them.
 - Order link: the notice for a customer without an e-mail address names the
   partner's Details tab, as the tab is labelled in English and French, instead
   of a tab that does not exist.
+- Order link: the partner tab's **Last used** row keeps the order number whole
+  instead of breaking a digit onto a line of its own.
 
 ### Fixed
 
