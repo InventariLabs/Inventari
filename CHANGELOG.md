@@ -27,6 +27,8 @@ says what the release does rather than what changed since them.
 - Order link: a customer trying to withdraw an order the seller just confirmed,
   refused or cancelled still reads the refusal beside the order after the page
   refreshes its state.
+- Order link: the partner tab's **Last used** row keeps the order number whole
+  instead of breaking a digit onto a line of its own.
 
 ### Fixed
 
