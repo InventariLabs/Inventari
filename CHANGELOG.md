@@ -12,6 +12,32 @@ says what the release does rather than what changed since them.
 
 ## Unreleased
 
+### Not yet released
+
+- An Order link module, needing the sales module, gives each customer a
+  private page to order from without an account: their own prices, what is in
+  stock in words or exact quantities, "Same as last time", the day they want
+  the goods by your lead days, cutoff hour and delivery days, and their
+  earlier orders. An order waits until you confirm it and reserves nothing
+  before that; you are notified, and the customer is told it arrived and
+  later sees what you changed. A link is issued, sent, replaced and switched
+  off on the partner's page, and the module lists all of them. It works only
+  on a server a customer can reach from the internet; DEPLOYMENT.md says what
+  it exposes.
+- Order link: a customer trying to withdraw an order the seller just confirmed,
+  refused or cancelled still reads the refusal beside the order after the page
+  refreshes its state.
+- Order link writes quantities with the translated unit and the reader's
+  decimal separator in the customer's mails and on their page, including the
+  field filled by "Same as last time".
+- An Order link refuses an order whose quantity or total is larger than one
+  order can carry, and a wanted day more than a year after the earliest
+  delivery day, with a clear message instead of a server error; the page
+  offers only the days the server accepts.
+- Order link: after a refused send, changing a quantity, the order number,
+  the notes or "Same as last time" clears the refusal sentence, so it no
+  longer describes a total the customer has already corrected.
+
 ### Fixed
 
 - Sales: the confirmation mail and PDF write changed quantities with the

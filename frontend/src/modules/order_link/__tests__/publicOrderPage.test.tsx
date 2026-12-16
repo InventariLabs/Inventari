@@ -91,6 +91,35 @@ function open(address = "/public/order#tok-1") {
 
 const quantity = () => screen.findByRole("textbox", { name: "Quantity: Jam" });
 
+const REFUSAL =
+  "A quantity is larger than one order line can take; lower it or split the order";
+
+const priced = () =>
+  HttpResponse.json({
+    currency: "PLN",
+    lines: [
+      {
+        product_id: "p-1",
+        name: "Jam",
+        unit: "pcs",
+        quantity: "2.000",
+        unit_price: "13.05",
+        net: "26.10",
+        gross: "28.19",
+        short: false,
+      },
+    ],
+    total_net: "26.10",
+    total_tax: "2.09",
+    total_gross: "28.19",
+  });
+
+const refused = () =>
+  HttpResponse.json(
+    { detail: { code: "ORDER_LINK_QUANTITY_TOO_LARGE", message: REFUSAL } },
+    { status: 409 },
+  );
+
 describe("the customer's order page", () => {
   it("names a seeded category in the reader's language through its code", async () => {
     server.use(
@@ -225,6 +254,78 @@ describe("the customer's order page", () => {
       "2026-11-09",
       "2026-11-16",
     ]);
+  });
+
+  it("clears the send refusal when the customer lowers the quantity", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () => HttpResponse.json(live())),
+      http.post(`${ROOT}/basket`, priced),
+      http.post(`${ROOT}/orders`, refused),
+    );
+    const user = userEvent.setup();
+    open();
+
+    await user.type(await quantity(), "9999999");
+    await user.click(await screen.findByRole("button", { name: "Send order" }));
+    expect(await screen.findByText(REFUSAL)).toBeInTheDocument();
+
+    await user.clear(await quantity());
+    await user.type(await quantity(), "2");
+
+    await waitFor(() =>
+      expect(screen.queryByText(REFUSAL)).not.toBeInTheDocument(),
+    );
+    expect(await screen.findByText(/28\.19/)).toBeInTheDocument();
+  });
+
+  it("clears the send refusal when another part of the order changes", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            last_order: {
+              number: "ZK/0",
+              lines: [
+                {
+                  product_id: "p-1",
+                  name: "Jam",
+                  quantity: "2.000",
+                },
+              ],
+            },
+          }),
+        ),
+      ),
+      http.post(`${ROOT}/basket`, priced),
+      http.post(`${ROOT}/orders`, refused),
+    );
+    const user = userEvent.setup();
+    open();
+    await user.type(await quantity(), "1");
+
+    const sendAgain = async () => {
+      await user.click(screen.getByRole("button", { name: "Send order" }));
+      expect(await screen.findByText(REFUSAL)).toBeInTheDocument();
+    };
+
+    await sendAgain();
+    await user.type(
+      screen.getByRole("textbox", { name: "Your order number" }),
+      "A",
+    );
+    expect(screen.queryByText(REFUSAL)).not.toBeInTheDocument();
+
+    await sendAgain();
+    await user.type(
+      screen.getByRole("textbox", { name: "Notes" }),
+      "Call first",
+    );
+    expect(screen.queryByText(REFUSAL)).not.toBeInTheDocument();
+
+    await sendAgain();
+    await user.click(screen.getByRole("button", { name: "Same as last time" }));
+    expect(screen.queryByText(REFUSAL)).not.toBeInTheDocument();
+    expect(await quantity()).toHaveValue("2");
   });
 
   it("offers the new earliest day when the shown one has passed", async () => {

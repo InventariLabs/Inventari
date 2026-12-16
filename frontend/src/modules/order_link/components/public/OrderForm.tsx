@@ -75,6 +75,12 @@ export function OrderForm({
   const dayRefused =
     extractApiErrorCode(send.error) === "ORDER_LINK_DAY_PASSED";
 
+  // A refusal answers the order's contents as they were sent; changing them
+  // asks again. A refused day keeps its warning until the day changes.
+  const clearOrderRefusal = () => {
+    if (send.error && !dayRefused) send.reset();
+  };
+
   const submit = () => {
     send.mutate(
       {
@@ -141,10 +147,14 @@ export function OrderForm({
           content={content}
           typed={typed}
           priced={priced?.lines}
-          onType={(productId, text) =>
-            setTyped((current) => ({ ...current, [productId]: text }))
-          }
-          onAsLastTime={(quantities) => setTyped(quantities)}
+          onType={(productId, text) => {
+            setTyped((current) => ({ ...current, [productId]: text }));
+            clearOrderRefusal();
+          }}
+          onAsLastTime={(quantities) => {
+            setTyped(quantities);
+            clearOrderRefusal();
+          }}
         />
       </div>
 
@@ -208,7 +218,10 @@ export function OrderForm({
             placeholder={t("public.optional")}
             maxLength={100}
             value={reference}
-            onChange={(event) => setReference(event.target.value)}
+            onChange={(event) => {
+              setReference(event.target.value);
+              clearOrderRefusal();
+            }}
           />
           <Textarea
             label={t("public.notes")}
@@ -216,7 +229,10 @@ export function OrderForm({
             maxLength={1000}
             rows={2}
             value={note}
-            onChange={(event) => setNote(event.target.value)}
+            onChange={(event) => {
+              setNote(event.target.value);
+              clearOrderRefusal();
+            }}
           />
         </Card>
         <Card className="flex flex-col gap-3 p-4">
