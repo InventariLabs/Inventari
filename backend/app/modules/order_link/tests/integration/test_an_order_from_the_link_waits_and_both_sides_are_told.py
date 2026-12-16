@@ -76,6 +76,28 @@ class TestWhatIsWritten:
         )
         assert count == 1
 
+    def test_the_partner_tab_names_the_last_order_of_the_link_it_shows(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        customer: Partner,
+        syrup: ProductTemplate,
+        token: str,
+    ) -> None:
+        sent(client, token, (syrup, '2'))
+        fresh = issue(client, headers, customer)
+        shown = client.get(
+            f'{API}/partners/{customer.id}/link', headers=headers
+        ).json()['link']
+        assert (shown['last_used_at'], shown['last_order_number']) == (None, None)
+
+        second = sent(client, fresh, (syrup, '1'))
+        shown = client.get(
+            f'{API}/partners/{customer.id}/link', headers=headers
+        ).json()['link']
+        assert shown['last_used_at'] is not None
+        assert shown['last_order_number'] == second['number']
+
     def test_an_amount_says_its_currency_to_both_sides(
         self,
         client: TestClient,

@@ -291,6 +291,7 @@ async def partner_link(db: AsyncSession, org_id: UUID, partner_id: UUID) -> Part
             .where(
                 OrderLinkOrder.organization_id == org_id,
                 OrderLinkOrder.partner_id == partner_id,
+                OrderLinkOrder.link_id == link.id,
             )
             .order_by(OrderLinkOrder.created_at.desc())
             .limit(1)

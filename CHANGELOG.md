@@ -34,6 +34,9 @@ says what the release does rather than what changed since them.
   order can carry, and a wanted day more than a year after the earliest
   delivery day, with a clear message instead of a server error; the page
   offers only the days the server accepts.
+- Order link: the partner tab's **Last used** row pairs the time and order
+  number of the same link, showing "not yet" alone for a new link, and keeps
+  the order number on one line.
 
 ### Fixed
 
