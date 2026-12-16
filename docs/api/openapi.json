@@ -66670,6 +66670,17 @@
             ],
             "title": "Price List Name"
           },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/HeldLine"

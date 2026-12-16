@@ -32,6 +32,7 @@ from ._pricing import (
     PriceBook,
     ResolvedPrice,
     customer_currency,
+    customer_order_currency,
     discounted_unit_price,
     price_book,
 )
@@ -254,8 +255,7 @@ async def submit_order(
         if written is not None:
             return written
     ordered = _ordered(lines)
-    currency = await customer_currency(db, org_id, partner_id)
-    org = await core_api.organizations.get_async(db, org_id)
+    currency = await customer_order_currency(db, org_id, partner_id)
     order = await create_order(
         db,
         org_id,
@@ -266,7 +266,7 @@ async def submit_order(
             promised_date=wanted_date,
             customer_reference=customer_reference,
             note=note,
-            currency=None if org and currency == org.currency else currency,
+            currency=currency,
         ),
         origin=origin,
         awaiting=True,

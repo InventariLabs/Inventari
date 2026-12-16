@@ -29,7 +29,11 @@ from app.core.public_api import core_api
 from . import _workflow
 from ._journal import journal_order
 from ._orders import create_order, customer_terms, load_order
-from ._pricing import resolve_price
+from ._pricing import (
+    customer_currency,
+    customer_order_currency,
+    resolve_price,
+)
 from .models import SalesStandingLine, SalesStandingOrder
 from .schemas import (
     OrderCreate,
@@ -83,6 +87,7 @@ async def _lines(
 ) -> list[SalesStandingLine]:
     """The lines as they will be written; each must be priceable today."""
 
+    currency = await customer_currency(db, org_id, partner_id)
     lines: list[SalesStandingLine] = []
     for number, line in enumerate(data.lines, start=1):
         name, price = line.name, line.unit_price
@@ -99,7 +104,7 @@ async def _lines(
                 partner_id=partner_id,
                 product_template_id=product.id,
                 quantity=line.quantity,
-                currency=None,
+                currency=currency,
             )
             if resolved is None:
                 raise ServiceRejectionError('sales_price_missing', line=product.name)
@@ -230,9 +235,11 @@ async def write_due_order(db: AsyncSession, org_id: UUID, standing_id: UUID) -> 
         return
     terms = await customer_terms(db, org_id, standing.partner_id)
     as_offer = bool(terms and terms.standing_as_offer)
+    currency = await customer_order_currency(db, org_id, standing.partner_id)
     data = OrderCreate(
         partner_id=standing.partner_id,
         promised_date=today,
+        currency=currency,
         as_offer=as_offer,
         lines=[
             OrderLineInput(

@@ -918,6 +918,8 @@ class HeldOut(BaseModel):
     location_id: UUID | None
     last_settled_on: date | None = None
     price_list_name: str | None = None
+    #: The currency the prices and total are in: the partner's list's, else ours.
+    currency: str | None = None
     lines: list[HeldLine]
     total_net: Money
 

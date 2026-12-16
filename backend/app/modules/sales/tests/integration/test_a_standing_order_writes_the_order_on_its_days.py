@@ -11,17 +11,20 @@ import pytest
 import time_machine
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
+from sqlalchemy.orm import Session
 
 from app import database
 from app.core.context import ModuleContext
 from app.core.events import event_bus
 from app.core.testing import ModuleTestHelper
+from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.user import User
 from app.modules.sales.module import _write_due_orders
 
-from ._scene import API
+from ..conftest import stock_of
+from ._scene import API, order_of, stock_line
 from ._sources import InDays
 
 pytestmark = pytest.mark.integration
@@ -180,6 +183,120 @@ class TestAStandingOrderWritesTheOrderOnItsDays:
         [problem] = start['standing_problems']
         assert problem['partner_name'] == 'Café Aroma'
         assert 'Raspberry syrup' in problem['problem']
+
+
+class TestAStandingOrderPricesInTheCustomersCurrency:
+    def test_a_product_priced_only_on_a_foreign_list_is_saved_and_ordered_at_its_price(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        headers: dict[str, str],
+        sales_org: Organization,
+        sales_user: User,
+        customer: Partner,
+        syrup: ProductTemplate,
+        trading: dict[str, Any],
+        db_session: Session,
+        async_engine_fixture: AsyncEngine,
+        hourly_pass: Callable[[], None],
+        frozen_clock: time_machine.Traveller,
+    ) -> None:
+        listed = h.create_template(sales_org, name='Only listed', sku='LST-2')
+        db_session.commit()
+        stock_of(
+            async_engine_fixture,
+            db_session,
+            sales_org,
+            listed,
+            trading['shelf'],
+            '20',
+        )
+        price_list = client.post(
+            f'{API}/price-lists',
+            headers=headers,
+            json={'name': 'Dollars', 'currency': 'USD'},
+        ).json()
+        row = client.post(
+            f'{API}/price-lists/{price_list["id"]}/rows',
+            headers=headers,
+            json={
+                'product_template_id': str(listed.id),
+                'price': '14.00',
+                'min_quantity': '1',
+            },
+        )
+        assert row.status_code == 201, row.text
+        terms = client.put(
+            f'{API}/partners/{customer.id}/terms',
+            headers=headers,
+            json={'price_list_id': price_list['id']},
+        )
+        assert terms.status_code == 200, terms.text
+        order_of(
+            client,
+            headers,
+            customer,
+            [stock_line(syrup, '1', unit_price='1.00', is_stock=False)],
+            currency='USD',
+            exchange_rate='4.25',
+        )
+        day = date.today() + timedelta(days=7)
+        _standing(client, headers, customer, listed, day.isoformat())
+
+        frozen_clock.shift(timedelta(days=7))
+        headers = h.get_auth_headers(sales_user)
+        hourly_pass()
+
+        [order] = [
+            row for row in _orders(client, headers) if row['origin'] == 'standing'
+        ]
+        assert (order['status'], order['currency']) == ('CONFIRMED', 'USD')
+        assert order['exchange_rate'] == '4.25000000'
+        [line] = order['lines']
+        assert (line['quantity'], line['unit_price']) == ('12.000', '14.00')
+
+    @pytest.mark.usefixtures('frozen_clock')
+    def test_with_no_last_rate_it_records_a_problem_and_writes_no_order(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        customer: Partner,
+        syrup: ProductTemplate,
+        trading: dict[str, Any],
+        hourly_pass: Callable[[], None],
+    ) -> None:
+        price_list = client.post(
+            f'{API}/price-lists',
+            headers=headers,
+            json={'name': 'Dollars', 'currency': 'USD'},
+        ).json()
+        row = client.post(
+            f'{API}/price-lists/{price_list["id"]}/rows',
+            headers=headers,
+            json={
+                'product_template_id': str(syrup.id),
+                'price': '14.00',
+                'min_quantity': '1',
+            },
+        )
+        assert row.status_code == 201, row.text
+        terms = client.put(
+            f'{API}/partners/{customer.id}/terms',
+            headers=headers,
+            json={'price_list_id': price_list['id']},
+        )
+        assert terms.status_code == 200, terms.text
+        today = date.today()
+        _standing(client, headers, customer, syrup, today.isoformat())
+
+        hourly_pass()
+
+        assert _orders(client, headers) == []
+        [standing] = client.get(
+            f'{API}/partners/{customer.id}/standing-orders', headers=headers
+        ).json()['items']
+        assert standing['next_date'] == today.isoformat()
+        assert 'USD' in standing['problem']
 
 
 class TestProductionSeesTheComingDemand:

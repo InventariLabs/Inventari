@@ -19218,6 +19218,8 @@ export interface components {
             last_settled_on?: string | null;
             /** Price List Name */
             price_list_name?: string | null;
+            /** Currency */
+            currency?: string | null;
             /** Lines */
             lines: components["schemas"]["HeldLine"][];
             /** Total Net */
