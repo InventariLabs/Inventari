@@ -40,7 +40,7 @@ test("the product search can be scrolled clear of the action bar", async ({
     .toBe(true);
 });
 
-test("the new-partner form opens with Add Partner clear of the action bar", async ({
+test("the new-customer form opens with Add customer clear of the action bar", async ({
   page,
   authenticatedPage,
 }) => {
@@ -51,16 +51,16 @@ test("the new-partner form opens with Add Partner clear of the action bar", asyn
   // when the customer register is empty, and other specs leave customers
   // behind. A typed query offers it whatever the register holds.
   await page
-    .getByRole("textbox", { name: "Search partner…" })
+    .getByRole("textbox", { name: "Search customers" })
     .fill("Nowy klient na telefonie");
-  await page.getByRole("button", { name: /Create new partner/ }).click();
+  await page.getByRole("button", { name: /Create new customer/ }).click();
 
-  const add = page.getByRole("button", { name: "Add Partner" });
+  const add = page.getByRole("button", { name: "Add customer" });
   await expect(add).toBeVisible({ timeout: 15000 });
 
   await expect
     .poll(() => endsAboveBar(page, add), {
-      message: "the Add Partner button ends above the pinned action bar",
+      message: "the Add customer button ends above the pinned action bar",
     })
     .toBe(true);
 });
