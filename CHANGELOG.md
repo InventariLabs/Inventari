@@ -23,6 +23,14 @@ says what the release does rather than what changed since them.
 - Order link: a customer may send any number of orders through their link,
   with no cap on waiting orders or a daily limit; switching the link off stops
   a leaked one.
+- Order link page: a withdrawn order now says so in the headline and icon of
+  the just-sent card instead of showing a green tick and a received headline;
+  after sending and after sending another order the page returns to the top of
+  the new view and puts focus on its heading; and the page promises an e-mail
+  confirmation only when the customer can actually be e-mailed, in all six
+  languages. When a link order's customer has no e-mail, the seller's order
+  screen says so and suggests letting them know by phone or text message, with
+  the phone number when there is one.
 - Adding a product in a warehouse workspace opens the quantity field empty and
   saves it as 0; a home workspace still starts at 1, and an existing product
   still asks for its quantity so clearing it cannot wipe the stock. On a phone,

@@ -13,6 +13,7 @@ import pytest
 import time_machine
 from fastapi.testclient import TestClient
 
+from app.core.public_api import core_api
 from app.core.testing import ModuleTestHelper
 from app.models.audit_log import AuditLog
 from app.models.item import Item
@@ -252,6 +253,71 @@ class TestTheWantedDay:
         content = read(client, token)['content']
         assert (content['orders'][0]['state'], content['waiting']) == ('withdrawn', 0)
 
+    def test_a_refused_order_shows_as_refused_with_its_reason(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        syrup: ProductTemplate,
+        token: str,
+    ) -> None:
+        order_id = sent(client, token, (syrup, '1'))['order_id']
+
+        refused = client.post(
+            f'{SALES}/orders/{order_id}/refuse',
+            headers=headers,
+            json={'reason': 'Out of season'},
+        )
+
+        assert refused.status_code == 200, refused.text
+        order = read(client, token)['content']['orders'][0]
+        assert (order['state'], order['reason']) == ('refused', 'Out of season')
+
+
+class TestThePageKnowsWhetherAMailCanGoOut:
+    def test_with_an_address_and_working_mail_the_page_promises_it(
+        self, client: TestClient, token: str
+    ) -> None:
+        assert read(client, token)['content']['can_email'] is True
+
+    def test_without_an_address_no_promise_and_no_receipt(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        customer: Partner,
+        syrup: ProductTemplate,
+        token: str,
+        outbox: list[dict[str, Any]],
+    ) -> None:
+        customer.email = None
+        h.db.commit()
+
+        assert read(client, token)['content']['can_email'] is False
+        answer = send(client, token, (syrup, '1'))
+
+        assert answer.status_code == 201, answer.text
+        assert answer.json()['receipt_mailed'] is False
+        assert outbox == []
+
+    def test_without_working_mail_no_promise_even_with_an_address(
+        self,
+        client: TestClient,
+        syrup: ProductTemplate,
+        token: str,
+        outbox: list[dict[str, Any]],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        async def _cannot_send(db: object, organization_id: object) -> bool:
+            return False
+
+        monkeypatch.setattr(core_api.email, 'can_send_async', _cannot_send)
+
+        assert read(client, token)['content']['can_email'] is False
+        answer = send(client, token, (syrup, '1'))
+
+        assert answer.status_code == 201, answer.text
+        assert answer.json()['receipt_mailed'] is False
+        assert outbox == []
+
 
 class TestBothSidesAreTold:
     def test_the_seller_reads_it_in_the_work_view_the_tray_and_their_own_language(
@@ -483,6 +549,7 @@ class TestPublicAnswersListTheirFields:
         assert set(page.json()['seller']) == {'name', 'phone', 'email'}
         assert set(content) == {
             'customer_name',
+            'can_email',
             'delivery_address',
             'currency',
             'products',

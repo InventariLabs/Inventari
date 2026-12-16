@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type Ref, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Repeat } from "lucide-react";
@@ -42,12 +42,14 @@ export function Offer({
   priced,
   onType,
   onAsLastTime,
+  headingRef,
 }: {
   content: PageContent;
   typed: Record<string, string>;
   priced: PageBasket["lines"] | undefined;
   onType: (productId: string, text: string) => void;
   onAsLastTime: (quantities: Record<string, string>) => void;
+  headingRef?: Ref<HTMLHeadingElement>;
 }) {
   const { t } = useTranslation("order_link");
   const [search, setSearch] = useState("");
@@ -83,7 +85,13 @@ export function Offer({
     <Card className="flex flex-col gap-3 p-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div className="order-2 lg:order-none">
-          <h2 className="m-0 text-base font-semibold">{t("public.offer")}</h2>
+          <h2
+            ref={headingRef}
+            tabIndex={-1}
+            className="m-0 text-base font-semibold"
+          >
+            {t("public.offer")}
+          </h2>
           <p className="m-0 text-xs text-on-muted">{t("public.offerHint")}</p>
         </div>
         <div className="order-1 flex flex-col gap-3 empty:hidden lg:order-none lg:flex-row-reverse lg:items-start">

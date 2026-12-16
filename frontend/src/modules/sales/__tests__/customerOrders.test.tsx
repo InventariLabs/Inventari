@@ -80,6 +80,8 @@ const waiting = {
   urgent: false,
   partner_id: "partner-1",
   partner_name: "Cafe Rose",
+  partner_email: "cafe@example.com",
+  partner_phone: "+48 600 100 200",
   promised_date: "2026-12-07",
   customer_reference: null,
   delivery_address: "3 Linden Street",
@@ -498,6 +500,84 @@ describe("a customer's waiting order", () => {
     expect(
       await screen.findByText("Refused by Dorothy: It came twice."),
     ).toBeInTheDocument();
+  });
+
+  it("tells the seller to phone or text a link customer with no e-mail address", async () => {
+    serve({
+      ...waiting,
+      partner_email: null,
+      partner_phone: "+48 600 100 200",
+    });
+    const user = renderOrder();
+    const hint = await screen.findByRole("note");
+    expect(hint).toHaveTextContent(
+      "This customer has no e-mail address. Let them know by phone or text message: +48 600 100 200.",
+    );
+    expect(screen.queryByText(/e-mails the customer/)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Confirm and reserve" }),
+    ).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Refuse" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText(/on their page/)).not.toHaveTextContent(
+      "e-mail",
+    );
+  });
+
+  it("suggests phone or text message even without a number on file", async () => {
+    serve({ ...waiting, partner_email: null, partner_phone: null });
+    renderOrder();
+    const hint = await screen.findByRole("note");
+    expect(hint).toHaveTextContent(
+      "This customer has no e-mail address. Let them know by phone or text message.",
+    );
+    expect(hint).not.toHaveTextContent(":");
+  });
+
+  it("shows the no-e-mail hint on a link order after it is confirmed", async () => {
+    serve({
+      ...waiting,
+      status: "CONFIRMED",
+      shipping_state: "confirmed",
+      partner_email: null,
+      partner_phone: "+48 600 100 200",
+    });
+    renderOrder();
+    expect(await screen.findByRole("note")).toHaveTextContent(
+      "+48 600 100 200",
+    );
+  });
+
+  it("shows the no-e-mail hint on a link order after it is refused", async () => {
+    serve({
+      ...waiting,
+      status: "CANCELLED",
+      shipping_state: "cancelled",
+      ended_by: "seller",
+      ended_by_name: "Dorothy",
+      ended_reason: "It came twice.",
+      ended_at: "2026-12-04T10:40:00Z",
+      partner_email: null,
+      partner_phone: "+48 600 100 200",
+    });
+    renderOrder();
+    expect(await screen.findByRole("note")).toHaveTextContent(
+      "+48 600 100 200",
+    );
+  });
+
+  it("shows no no-e-mail hint when the customer has an address", async () => {
+    serve({ ...waiting, partner_email: "cafe@example.com" });
+    renderOrder();
+    await screen.findByRole("button", { name: "Confirm and reserve" });
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+  });
+
+  it("shows no no-e-mail hint on an order that did not come through a link", async () => {
+    serve({ ...waiting, origin: "typed", partner_email: null });
+    renderOrder();
+    await screen.findByRole("button", { name: "Confirm and reserve" });
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
   });
 });
 

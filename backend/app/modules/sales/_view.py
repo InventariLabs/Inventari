@@ -107,7 +107,11 @@ async def order_out(db: AsyncSession, org_id: UUID, order: SalesOrder) -> OrderO
 
     today = await core_api.organizations.today_async(db, org_id)
     documents = await read_documents(db, org_id, order)
-    names = await partner_names(db, org_id, {order.partner_id})
+    partner = (
+        await core_api.partners.get_async(db, org_id, order.partner_id)
+        if order.partner_id is not None
+        else None
+    )
     place = (
         await dispatch_location(db, org_id, order)
         if order.status == 'CONFIRMED'
@@ -140,7 +144,9 @@ async def order_out(db: AsyncSession, org_id: UUID, order: SalesOrder) -> OrderO
         shipping_state=shipping_state(order, today),
         origin=order.origin,
         partner_id=order.partner_id,
-        partner_name=names.get(order.partner_id) if order.partner_id else None,
+        partner_name=partner.name if partner else None,
+        partner_email=partner.email if partner else None,
+        partner_phone=partner.phone if partner else None,
         promised_date=order.promised_date,
         customer_reference=order.customer_reference,
         delivery_address=order.delivery_address,

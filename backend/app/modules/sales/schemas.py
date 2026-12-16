@@ -619,6 +619,9 @@ class OrderOut(BaseModel):
     origin: str
     partner_id: UUID | None
     partner_name: str | None
+    #: The customer's address and phone, so the screen can say how to reach them.
+    partner_email: str | None = None
+    partner_phone: str | None = None
     promised_date: date | None
     customer_reference: str | None
     delivery_address: str | None

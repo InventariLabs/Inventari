@@ -31,6 +31,7 @@ import {
   useSupply,
 } from "../hooks/useSales";
 import { formatQty, useMoney } from "../lib/money";
+import { LinkNoEmailHint } from "./LinkNoEmailHint";
 import { OrderHistory } from "./OrderHistory";
 import { RefuseSheet } from "./RefuseSheet";
 import { UrgentBadge } from "./Urgent";
@@ -96,11 +97,16 @@ export function IncomingOrder({ order }: { order: Order }) {
         <Badge variant="outline">{t("incoming.viaLink")}</Badge>
         {order.urgent ? <UrgentBadge /> : null}
       </Card>
+      <LinkNoEmailHint order={order} />
       <Card className="p-4">
         <h2 className="m-0 mb-1 text-base font-semibold">
           {t("incoming.nextTitle")}
         </h2>
-        <p className="m-0 text-sm text-on-secondary">{t("incoming.next")}</p>
+        <p className="m-0 text-sm text-on-secondary">
+          {order.origin === "link" && !order.partner_email
+            ? t("incoming.nextNoEmail")
+            : t("incoming.next")}
+        </p>
         <Progress received={order.created_at} />
       </Card>
       <Details order={order} canWrite={canWrite} saves={saves} />
