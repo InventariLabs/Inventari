@@ -1,0 +1,122 @@
+import { useCallback, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+
+import {
+  Button,
+  LocationCombobox,
+  Sheet,
+  SheetActions,
+  SheetBody,
+  SheetFooter,
+  SheetHeader,
+  extractApiError,
+  extractApiErrorCode,
+} from "@/module-sdk";
+
+import { useSaveSettings } from "./useSales";
+
+const NO_DISPATCH_LOCATION = "SALES_NO_DISPATCH_LOCATION";
+const TAX_ID_REQUIRED = "SALES_TAX_ID_REQUIRED";
+
+type PendingDispatch = {
+  message: string;
+  retry: () => void;
+};
+
+/**
+ * How a refused order action is answered.
+ *
+ * A missing dispatch location opens the choice where the refusal appeared,
+ * saves it as the module setting and retries the action. A missing customer
+ * tax ID links to the customer whose number is filled in. Anything else is
+ * said as the API wrote it.
+ */
+export function useOrderRefusal(partnerId?: string | null) {
+  const { t } = useTranslation("sales");
+  const navigate = useNavigate();
+  const saveSettings = useSaveSettings();
+  const [pending, setPending] = useState<PendingDispatch | null>(null);
+  const [place, setPlace] = useState("");
+
+  const close = () => {
+    setPending(null);
+    setPlace("");
+  };
+
+  const handleRefusal = useCallback(
+    (error: unknown, retry: () => void, fallback?: string) => {
+      const reason = fallback ?? t("common:errors.actionFailed");
+      const code = extractApiErrorCode(error);
+      if (code === NO_DISPATCH_LOCATION) {
+        setPlace("");
+        setPending({
+          message: extractApiError(error, t("settings.hint")),
+          retry,
+        });
+        return;
+      }
+      if (code === TAX_ID_REQUIRED && partnerId) {
+        toast.error(extractApiError(error, reason), {
+          action: {
+            label: t("errors.openCustomer"),
+            onClick: () => navigate(`/partners?edit=${partnerId}`),
+          },
+        });
+        return;
+      }
+      toast.error(extractApiError(error, reason));
+    },
+    [navigate, partnerId, t],
+  );
+
+  const refusalSheet = pending ? (
+    <Sheet
+      open
+      onClose={close}
+      maxWidth="md"
+      aria-label={t("settings.dispatch")}
+      zIndex="modal-nested"
+    >
+      <SheetHeader title={t("settings.dispatch")} onClose={close} />
+      <SheetBody className="flex flex-col gap-4 p-5">
+        <p className="m-0 text-sm text-on-secondary">{pending.message}</p>
+        <LocationCombobox
+          id="sales-dispatch-location-choice"
+          label={t("settings.dispatch")}
+          title={t("settings.dispatch")}
+          value={place}
+          onChange={setPlace}
+          placeholder={t("settings.choose")}
+          searchPlaceholder={t("common.search")}
+          emptyMessage={t("common.noResults")}
+        />
+      </SheetBody>
+      <SheetFooter>
+        <SheetActions>
+          <Button variant="outline" onClick={close}>
+            {t("common.cancel")}
+          </Button>
+          <Button
+            disabled={!place}
+            isLoading={saveSettings.isPending}
+            onClick={() => {
+              const retry = pending.retry;
+              saveSettings.mutate(place, {
+                onSuccess: () => {
+                  close();
+                  retry();
+                },
+              });
+            }}
+          >
+            {t("detail.confirm")}
+          </Button>
+        </SheetActions>
+      </SheetFooter>
+    </Sheet>
+  ) : null;
+
+  return { handleRefusal, refusalSheet };
+}

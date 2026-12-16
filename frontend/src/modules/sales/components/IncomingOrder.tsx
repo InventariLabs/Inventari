@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
 
@@ -23,6 +23,7 @@ import {
 } from "@/module-sdk";
 
 import type { AskedOrderLine, Order, OrderLine } from "../api/sales";
+import { useOrderRefusal } from "../hooks/useOrderRefusal";
 import { useOrderedSaves } from "../hooks/useOrderedSaves";
 import {
   useAddLine,
@@ -61,6 +62,16 @@ export function IncomingOrder({ order }: { order: Order }) {
   const { after } = saves;
   const confirmOrder = confirm.mutate;
   const confirming = confirm.isPending;
+  const { handleRefusal, refusalSheet } = useOrderRefusal(order.partner_id);
+  const confirmWith = useCallback(
+    (version: number) => {
+      const vars = { id: order.id, version };
+      confirmOrder(vars, {
+        onError: (error) => handleRefusal(error, () => confirmOrder(vars)),
+      });
+    },
+    [confirmOrder, handleRefusal, order.id],
+  );
 
   useEffect(() => {
     setHeader({
@@ -78,16 +89,14 @@ export function IncomingOrder({ order }: { order: Order }) {
           <Button
             variant="primary"
             isLoading={confirming}
-            onClick={() =>
-              after((version) => confirmOrder({ id: order.id, version }))
-            }
+            onClick={() => after(confirmWith)}
           >
             {t("incoming.confirm")}
           </Button>
         </div>
       ) : undefined,
     });
-  }, [setHeader, t, order, canWrite, after, confirmOrder, confirming]);
+  }, [setHeader, t, order, canWrite, after, confirmWith, confirming]);
 
   return (
     <>
@@ -109,6 +118,7 @@ export function IncomingOrder({ order }: { order: Order }) {
       {refusing ? (
         <RefuseSheet order={order} onClose={() => setRefusing(false)} />
       ) : null}
+      {refusalSheet}
     </>
   );
 }

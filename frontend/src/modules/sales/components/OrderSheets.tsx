@@ -15,6 +15,7 @@ import {
 } from "@/module-sdk";
 
 import type { Order, OrderLine } from "../api/sales";
+import { useOrderRefusal } from "../hooks/useOrderRefusal";
 import {
   useAddLine,
   useAddPayment,
@@ -208,53 +209,61 @@ export function ConfirmSheet({
 }) {
   const { t } = useTranslation("sales");
   const confirm = useConfirmOrder();
+  const { handleRefusal, refusalSheet } = useOrderRefusal(order.partner_id);
   const [validUntil, setValidUntil] = useState("");
   useFormGuard(validUntil !== "", t("guardName"));
   const save = () => {
     if (!validUntil) return;
-    confirm.mutate(
-      { id: order.id, version: order.version, validUntil },
-      { onSuccess: onClose },
-    );
+    const vars = { id: order.id, version: order.version, validUntil };
+    confirm.mutate(vars, {
+      onSuccess: onClose,
+      onError: (error) =>
+        handleRefusal(error, () =>
+          confirm.mutate(vars, { onSuccess: onClose }),
+        ),
+    });
   };
   return (
-    <Sheet
-      open
-      onClose={onClose}
-      maxWidth="md"
-      aria-label={t("confirmSheet.title")}
-    >
-      <SheetHeader title={t("confirmSheet.title")} onClose={onClose} />
-      <form
-        className="flex min-h-0 flex-1 flex-col"
-        onSubmit={(event) => {
-          event.preventDefault();
-          save();
-        }}
+    <>
+      <Sheet
+        open
+        onClose={onClose}
+        maxWidth="md"
+        aria-label={t("confirmSheet.title")}
       >
-        <SheetBody className="flex flex-col gap-4 p-4">
-          <p className="m-0 text-sm text-on-secondary">
-            {t("confirmSheet.expiredHint", {
-              date: formatDateInZone(order.valid_until, undefined),
-            })}
-          </p>
-          <DateInput
-            label={t("new.validUntil")}
-            value={validUntil}
-            onChange={setValidUntil}
+        <SheetHeader title={t("confirmSheet.title")} onClose={onClose} />
+        <form
+          className="flex min-h-0 flex-1 flex-col"
+          onSubmit={(event) => {
+            event.preventDefault();
+            save();
+          }}
+        >
+          <SheetBody className="flex flex-col gap-4 p-4">
+            <p className="m-0 text-sm text-on-secondary">
+              {t("confirmSheet.expiredHint", {
+                date: formatDateInZone(order.valid_until, undefined),
+              })}
+            </p>
+            <DateInput
+              label={t("new.validUntil")}
+              value={validUntil}
+              onChange={setValidUntil}
+            />
+          </SheetBody>
+          <FormSheetFooter
+            isPending={confirm.isPending}
+            lineCount={0}
+            cancelText={t("common.cancel")}
+            submitText={t("detail.confirm")}
+            submitDisabled={!validUntil}
+            onCancel={onClose}
+            onSubmit={save}
           />
-        </SheetBody>
-        <FormSheetFooter
-          isPending={confirm.isPending}
-          lineCount={0}
-          cancelText={t("common.cancel")}
-          submitText={t("detail.confirm")}
-          submitDisabled={!validUntil}
-          onCancel={onClose}
-          onSubmit={save}
-        />
-      </form>
-    </Sheet>
+        </form>
+      </Sheet>
+      {refusalSheet}
+    </>
   );
 }
 

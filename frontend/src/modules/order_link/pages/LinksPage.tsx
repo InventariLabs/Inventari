@@ -278,7 +278,7 @@ function PickCustomer({ onClose }: { onClose: () => void }) {
   return (
     <Sheet open onClose={onClose} maxWidth="md" aria-label={t("links.issue")}>
       <SheetHeader title={t("links.issue")} onClose={onClose} />
-      <SheetBody>
+      <SheetBody className="p-5">
         <div className="flex flex-col gap-3">
           <SearchableCombobox
             label={t("links.columns.customer")}

@@ -24,6 +24,7 @@ import { OrderLinesEditor } from "../components/OrderLinesEditor";
 import { PartnersOffNotice } from "../components/PartnersOffNotice";
 import { SalesTabs } from "../components/SalesTabs";
 import { UrgentField } from "../components/Urgent";
+import { useOrderRefusal } from "../hooks/useOrderRefusal";
 import { useCreateOrder, useRate, useTerms } from "../hooks/useSales";
 import {
   draftsFrom,
@@ -166,6 +167,7 @@ export default function NewOrderPage() {
   const [urgent, setUrgent] = useState(false);
   const [lines, setLines] = useState<LineDraft[]>(() => [emptyLine()]);
   const initialPartner = useRef(params.get("partner_id") ?? "");
+  const { handleRefusal, refusalSheet } = useOrderRefusal(partnerId);
 
   const picker = usePartnerPicker(CUSTOMER_ROLE_TYPES, partnerId || undefined);
   const terms = useTerms(partnerId || undefined);
@@ -225,9 +227,18 @@ export default function NewOrderPage() {
       urgent,
       fromMessage: lines.some((line) => line.written !== undefined),
     });
-    create.mutate(body, {
-      onSuccess: (order) => navigate(`/sales/orders/${order.id}`),
-    });
+    const send = () => {
+      create.mutate(body, {
+        onSuccess: (order) => navigate(`/sales/orders/${order.id}`),
+        onError: (error) =>
+          handleRefusal(error, () =>
+            create.mutate(body, {
+              onSuccess: (order) => navigate(`/sales/orders/${order.id}`),
+            }),
+          ),
+      });
+    };
+    send();
   };
 
   // A draft fills what is still empty and adds its lines after the typed ones:
@@ -399,6 +410,7 @@ export default function NewOrderPage() {
           {t("new.saveAndConfirm")}
         </Button>
       </div>
+      {refusalSheet}
     </div>
   );
 }

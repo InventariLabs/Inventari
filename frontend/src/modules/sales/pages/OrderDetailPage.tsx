@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
@@ -42,6 +42,7 @@ import { LinePromises, PromiseSheet } from "../components/Promises";
 import { ReturnSheet, canComeBack } from "../components/ReturnSheet";
 import { SalesTabs } from "../components/SalesTabs";
 import { UrgentBadge } from "../components/Urgent";
+import { useOrderRefusal } from "../hooks/useOrderRefusal";
 import {
   useConfirmOrder,
   useOrder,
@@ -104,9 +105,19 @@ function OrderBody({ order }: { order: Order }) {
   const open = order.status === "OFFER" || order.status === "AWAITING";
   const confirmed = order.status === "CONFIRMED";
   const confirmOrder = confirm.mutate;
+  const reserveOrder = reserve.mutate;
   const confirming = confirm.isPending;
   const sendOrder = send.mutate;
   const waiting = confirmed && order.lines.some((l) => l.goods_available);
+  const { handleRefusal, refusalSheet } = useOrderRefusal(order.partner_id);
+  const handleConfirm = useCallback(
+    (vars: { id: string; version?: number; validUntil?: string }) => {
+      confirmOrder(vars, {
+        onError: (error) => handleRefusal(error, () => confirmOrder(vars)),
+      });
+    },
+    [confirmOrder, handleRefusal],
+  );
 
   useEffect(() => {
     setHeader({
@@ -120,7 +131,7 @@ function OrderBody({ order }: { order: Order }) {
           confirmed={confirmed}
           onDialog={setDialog}
           onConfirm={() =>
-            confirmOrder({ id: order.id, version: order.version })
+            handleConfirm({ id: order.id, version: order.version })
           }
           confirming={confirming}
           onSend={() => sendOrder(order.id)}
@@ -133,7 +144,7 @@ function OrderBody({ order }: { order: Order }) {
     canWrite,
     open,
     confirmed,
-    confirmOrder,
+    handleConfirm,
     confirming,
     sendOrder,
   ]);
@@ -148,7 +159,15 @@ function OrderBody({ order }: { order: Order }) {
             variant="primary"
             isLoading={reserve.isPending}
             onClick={() =>
-              reserve.mutate({ id: order.id, version: order.version })
+              reserveOrder(
+                { id: order.id, version: order.version },
+                {
+                  onError: (error) =>
+                    handleRefusal(error, () =>
+                      reserveOrder({ id: order.id, version: order.version }),
+                    ),
+                },
+              )
             }
           >
             {t("detail.reserveNow")}
@@ -200,6 +219,7 @@ function OrderBody({ order }: { order: Order }) {
           onClose={() => setDialog(null)}
         />
       ) : null}
+      {refusalSheet}
     </>
   );
 }

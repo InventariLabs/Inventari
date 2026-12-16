@@ -6,7 +6,9 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { addDays, format } from "date-fns";
+import { toast } from "sonner";
 
+import { serveLocations } from "@/test/serveLocations";
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
 import { withModules } from "@/test/moduleList";
@@ -467,6 +469,106 @@ describe("an order", () => {
     await waitFor(() => expect(sent).toMatchObject({ version: 3 }));
   });
 
+  it("links a missing customer tax ID refusal to the customer", async () => {
+    const message =
+      "Add the tax id of Kowalska or mark the customer as a private person before confirming — the warehouse document needs one of them";
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({
+          ...order,
+          status: "OFFER",
+          shipping_state: "offer",
+          documents: [],
+        }),
+      ),
+      http.post("/api/v1/sales/orders/:id/confirm", () =>
+        HttpResponse.json(
+          { detail: { code: "SALES_TAX_ID_REQUIRED", message } },
+          { status: 400 },
+        ),
+      ),
+    );
+    const user = renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+    await user.click(await screen.findByRole("button", { name: "Confirm" }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(message, {
+        action: expect.objectContaining({ label: "Open the customer" }),
+      }),
+    );
+  });
+
+  it("offers the dispatch location when confirming is refused for it", async () => {
+    const saved: unknown[] = [];
+    let confirms = 0;
+    serveLocations([{ id: "loc-main", name: "Main Warehouse" }]);
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({
+          ...order,
+          status: "OFFER",
+          shipping_state: "offer",
+          documents: [],
+        }),
+      ),
+      http.post("/api/v1/sales/orders/:id/confirm", () => {
+        confirms += 1;
+        if (confirms === 1) {
+          return HttpResponse.json(
+            {
+              detail: {
+                code: "SALES_NO_DISPATCH_LOCATION",
+                message: "Choose where the goods are dispatched from",
+              },
+            },
+            { status: 400 },
+          );
+        }
+        return HttpResponse.json({
+          ...order,
+          status: "CONFIRMED",
+          shipping_state: "confirmed",
+        });
+      }),
+      http.put("/api/v1/sales/settings", async ({ request }) => {
+        saved.push(await request.json());
+        return HttpResponse.json({
+          dispatch_location_id: "loc-main",
+          default_dispatch_location_id: null,
+        });
+      }),
+    );
+    const user = renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+    await user.click(await screen.findByRole("button", { name: "Confirm" }));
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Dispatch location",
+    });
+    expect(
+      within(dialog).getByText("Choose where the goods are dispatched from"),
+    ).toBeInTheDocument();
+    await user.click(
+      within(dialog).getByRole("combobox", { name: "Dispatch location" }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: /Main Warehouse/ }),
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+
+    await waitFor(() =>
+      expect(saved).toEqual([{ dispatch_location_id: "loc-main" }]),
+    );
+    await waitFor(() => expect(confirms).toBe(2));
+  });
+
   it("asks for a new date before confirming an expired offer", async () => {
     let sent: unknown;
     server.use(
@@ -549,6 +651,139 @@ describe("a new order", () => {
     expect(
       screen.queryByRole("combobox", { name: "Customer" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("links a missing customer tax ID refusal when saving and confirming", async () => {
+    const message =
+      "Add the tax id of Kowalska or mark the customer as a private person before confirming — the warehouse document needs one of them";
+    server.use(
+      http.get("/api/v1/partners", () =>
+        HttpResponse.json(onePage([DELIKATESY])),
+      ),
+      http.get("/api/v1/partners/:id", () => HttpResponse.json(DELIKATESY)),
+      http.get("/api/v1/sales/partners/:id/terms", () =>
+        HttpResponse.json(null),
+      ),
+      http.get("/api/v1/sales/products/search", () =>
+        HttpResponse.json(onePage([HIT])),
+      ),
+      http.get("/api/v1/sales/supply", () =>
+        HttpResponse.json({
+          available: "40.000",
+          sources: [],
+          can_plan_run: false,
+        }),
+      ),
+      http.post("/api/v1/sales/orders", () =>
+        HttpResponse.json(
+          { detail: { code: "SALES_TAX_ID_REQUIRED", message } },
+          { status: 400 },
+        ),
+      ),
+    );
+    const user = renderPage(
+      <NewOrderPage />,
+      "/sales/orders/new",
+      "/sales/orders/new",
+    );
+
+    await user.click(await screen.findByRole("combobox", { name: "Customer" }));
+    await user.click(
+      await screen.findByRole("button", { name: /Delikatesy Pod Zegarem/ }),
+    );
+    await user.click(screen.getByRole("combobox", { name: "Product" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      "SYR-1",
+    );
+    await user.click(await screen.findByRole("button", { name: /Raspberry/ }));
+    await user.click(screen.getByRole("button", { name: "Save and confirm" }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(message, {
+        action: expect.objectContaining({ label: "Open the customer" }),
+      }),
+    );
+  });
+
+  it("offers the dispatch location when saving and confirming needs one", async () => {
+    const saved: unknown[] = [];
+    let orders = 0;
+    serveLocations([{ id: "loc-main", name: "Main Warehouse" }]);
+    server.use(
+      http.get("/api/v1/partners", () =>
+        HttpResponse.json(onePage([DELIKATESY])),
+      ),
+      http.get("/api/v1/partners/:id", () => HttpResponse.json(DELIKATESY)),
+      http.get("/api/v1/sales/partners/:id/terms", () =>
+        HttpResponse.json(null),
+      ),
+      http.get("/api/v1/sales/products/search", () =>
+        HttpResponse.json(onePage([HIT])),
+      ),
+      http.get("/api/v1/sales/supply", () =>
+        HttpResponse.json({
+          available: "40.000",
+          sources: [],
+          can_plan_run: false,
+        }),
+      ),
+      http.post("/api/v1/sales/orders", () => {
+        orders += 1;
+        if (orders === 1) {
+          return HttpResponse.json(
+            {
+              detail: {
+                code: "SALES_NO_DISPATCH_LOCATION",
+                message: "Choose where the goods are dispatched from",
+              },
+            },
+            { status: 400 },
+          );
+        }
+        return HttpResponse.json({ ...order, status: "CONFIRMED" });
+      }),
+      http.put("/api/v1/sales/settings", async ({ request }) => {
+        saved.push(await request.json());
+        return HttpResponse.json({
+          dispatch_location_id: "loc-main",
+          default_dispatch_location_id: null,
+        });
+      }),
+    );
+    const user = renderPage(
+      <NewOrderPage />,
+      "/sales/orders/new",
+      "/sales/orders/new",
+    );
+
+    await user.click(await screen.findByRole("combobox", { name: "Customer" }));
+    await user.click(
+      await screen.findByRole("button", { name: /Delikatesy Pod Zegarem/ }),
+    );
+    await user.click(screen.getByRole("combobox", { name: "Product" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      "SYR-1",
+    );
+    await user.click(await screen.findByRole("button", { name: /Raspberry/ }));
+    await user.click(screen.getByRole("button", { name: "Save and confirm" }));
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Dispatch location",
+    });
+    await user.click(
+      within(dialog).getByRole("combobox", { name: "Dispatch location" }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: /Main Warehouse/ }),
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+
+    await waitFor(() =>
+      expect(saved).toEqual([{ dispatch_location_id: "loc-main" }]),
+    );
+    await waitFor(() => expect(orders).toBe(2));
   });
 
   it("saves the customer the sheet shows, not one picked before", async () => {

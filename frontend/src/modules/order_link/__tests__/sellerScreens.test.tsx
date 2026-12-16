@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw";
 
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import { moduleRegistry } from "@/lib/moduleRegistry";
+import { onePage } from "@/test/mocks/page";
 import { server } from "@/test/mocks/server";
 import { renderRouted, screen, waitFor } from "@/test/utils";
 import type { Partner } from "@/types";
@@ -11,6 +12,7 @@ import type { components } from "@/types/api-generated";
 
 import "../module";
 import { PartnerOrderLink } from "../components/PartnerOrderLink";
+import LinksPage from "../pages/LinksPage";
 import SettingsPage from "../pages/SettingsPage";
 
 vi.mock("@/contexts/ModulesContext", async (original) => ({
@@ -169,6 +171,30 @@ const settings: Settings = {
   public_address: "http://192.168.1.20:8080",
   private_address: true,
 };
+
+describe("the order links screen", () => {
+  it("pads the issue-a-link dialog so the field does not touch the screen edge", async () => {
+    server.use(
+      http.get("*/order-link/links", () => HttpResponse.json(onePage([]))),
+    );
+    const user = userEvent.setup();
+    renderRouted(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+        <LinksPage />
+      </PageHeaderContext.Provider>,
+    );
+
+    await user.click(
+      await screen.findByRole("button", { name: "Issue a link" }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Issue a link",
+    });
+    const body = dialog.querySelector(".overflow-y-auto");
+    expect(body).not.toBeNull();
+    expect(body).toHaveClass("p-5");
+  });
+});
 
 describe("the order link settings", () => {
   it("saves the whole page at once and warns about a home address", async () => {
