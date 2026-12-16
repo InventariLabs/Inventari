@@ -19,8 +19,9 @@ from app.modules.printing.services.product_label_service import (
     generate_product_label_png,
     require_fits,
     symbology,
+    tape_width_mm,
 )
-from app.modules.printing.tests.bars import read_bars
+from app.modules.printing.tests.bars import bar_module_px, read_bars
 
 
 class TestSymbology:
@@ -199,6 +200,84 @@ class TestALargerLabelKeepsItsDetailsWhole:
         )
 
         assert Image.open(io.BytesIO(png)).size[0] > 0
+
+
+class TestTapeWidth:
+    """A 24 mm tape is 18 mm high at 180 dpi; the width follows the label."""
+
+    def test_every_bar_module_gets_two_dots_on_the_tape(self) -> None:
+        label = ProductLabel('Plum butter 300 g', 'STM-D8655C26')
+
+        width = tape_width_mm([label])
+        png = generate_product_label_png(label, width, 18.0, dpi=180, max_height_px=128)
+        narrower = generate_product_label_png(
+            label, width - 1, 18.0, dpi=180, max_height_px=128
+        )
+
+        assert width == 56
+        assert bar_module_px(png) >= 2
+        assert bar_module_px(narrower) == 1
+        assert read_bars(png) == barcode_modules(label.code)
+
+    def test_an_ean13_needs_less_tape_than_a_long_code(self) -> None:
+        ean = ProductLabel('Crate', '2000000000015')
+        long_code = ProductLabel('Crate', 'STM-D8655C26')
+
+        assert tape_width_mm([ean]) == 35
+        assert tape_width_mm([long_code]) == 56
+
+    def test_a_qr_square_counts_in_the_width(self) -> None:
+        plain = ProductLabel('A-02-01', 'A-02-01', 'Shelf A')
+        with_qr = ProductLabel(
+            'A-02-01', 'A-02-01', 'Shelf A', qr='http://localhost:5173/s/A-02-01'
+        )
+
+        width = tape_width_mm([with_qr])
+        png = generate_product_label_png(
+            with_qr, width, 18.0, dpi=180, max_height_px=128
+        )
+        img = Image.open(io.BytesIO(png))
+        beside = Image.new('L', (img.width - img.height, img.height))
+        beside.paste(img.crop((img.height, 0, img.width, img.height)), (0, 0))
+        out = io.BytesIO()
+        beside.save(out, 'PNG')
+        bars = out.getvalue()
+
+        assert width > tape_width_mm([plain])
+        assert bar_module_px(bars) >= 2
+        assert read_bars(bars) == barcode_modules('A-02-01')
+
+    def test_the_widest_label_sets_the_job_width(self) -> None:
+        ean = ProductLabel('Crate', '2000000000015')
+        long_code = ProductLabel('Crate', 'STM-D8655C26')
+
+        assert tape_width_mm([ean, long_code]) == 56
+        assert tape_width_mm([long_code, ean]) == 56
+
+    def test_a_long_name_keeps_a_line_of_its_own_and_stays_readable(self) -> None:
+        short = ProductLabel('A', 'A')
+        named = ProductLabel('Plum butter 300 g', 'A')
+
+        width = tape_width_mm([named])
+        png = generate_product_label_png(named, width, 18.0, dpi=180, max_height_px=128)
+
+        assert width > tape_width_mm([short])
+        assert read_bars(png) == barcode_modules('A')
+
+    def test_an_ingredient_list_that_cannot_fit_18_mm_is_refused(self) -> None:
+        label = ProductLabel(
+            'Plum jam',
+            '2000000000015',
+            'Made Nov 16, 2025\nBest before May 16, 2026',
+            composition='Ingredients: ' + ', '.join(f'item {n}' for n in range(30)),
+        )
+        width = tape_width_mm([label])
+
+        with pytest.raises(ValidationException) as refused:
+            generate_product_label_png(label, width, 18.0, dpi=180, max_height_px=128)
+
+        assert 'ingredient list does not fit' in str(refused.value.detail)
+        assert f'{width} × 18 mm' in str(refused.value.detail)
 
 
 class TestDetailsLine:

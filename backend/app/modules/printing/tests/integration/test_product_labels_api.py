@@ -23,7 +23,7 @@ from app.models.user import User
 from app.modules.printing.models import PrintJob
 from app.modules.printing.schemas import PROTOCOL_VERSION
 from app.modules.printing.services.product_label_service import barcode_modules
-from app.modules.printing.tests.bars import read_bars
+from app.modules.printing.tests.bars import bar_module_px, read_bars
 
 _PNG_MAGIC = b'\x89PNG\r\n\x1a\n'
 _BASE = '/api/v1/printing'
@@ -243,6 +243,45 @@ class TestProductLabelPng:
         assert resp.status_code == status.HTTP_400_BAD_REQUEST
         assert '2000000000022' in resp.json()['detail']['message']
 
+    def test_auto_width_draws_the_tape_size_and_names_its_width(
+        self, client: TestClient, headers: dict[str, str], shelf: StorageLocation
+    ) -> None:
+        code = 'STM-D8655C26'
+        item_id = _product(client, headers, shelf, 'Plum butter 300 g', barcode=code)
+
+        resp = client.post(
+            f'{_BASE}/product-labels/png',
+            headers=headers,
+            json={'item_ids': [item_id], 'auto_width': True},
+        )
+
+        assert resp.status_code == status.HTTP_200_OK, resp.text
+        assert resp.headers['X-Label-Width'] == '56'
+        sheet = Image.open(io.BytesIO(resp.content))
+        assert sheet.size == (round(56 * 300 / 25.4), round(18 * 300 / 25.4))
+        assert read_bars(resp.content) == barcode_modules(code)
+
+    def test_auto_width_takes_the_widest_code_of_many_products(
+        self, client: TestClient, headers: dict[str, str], shelf: StorageLocation
+    ) -> None:
+        ean = _product(
+            client,
+            headers,
+            shelf,
+            'Crate',
+            barcode=_generated_code(client, headers),
+        )
+        long_code = _product(client, headers, shelf, 'Crate', barcode='STM-D8655C26')
+
+        resp = client.post(
+            f'{_BASE}/product-labels/png',
+            headers=headers,
+            json={'item_ids': [ean, long_code], 'auto_width': True},
+        )
+
+        assert resp.status_code == status.HTTP_200_OK, resp.text
+        assert resp.headers['X-Label-Width'] == '56'
+
     def test_another_organizations_product_does_not_print(
         self,
         client: TestClient,
@@ -417,3 +456,48 @@ class TestProductLabelJob:
 
         assert queued.status_code == status.HTTP_400_BAD_REQUEST
         assert '2000000000022' in queued.json()['detail']['message']
+
+    def test_a_queued_tape_label_gets_the_preview_width_and_two_dots_a_module(
+        self, client: TestClient, headers: dict[str, str], shelf: StorageLocation
+    ) -> None:
+        code = 'STM-D8655C26'
+        item_id = _product(client, headers, shelf, 'Plum butter 300 g', barcode=code)
+        agent = client.post(
+            f'{_BASE}/agent/register',
+            headers=headers,
+            json={
+                'name': 'office',
+                'printer_type': 'brother-p710bt',
+                'agent_version': '1.0.0',
+                'protocol_version': PROTOCOL_VERSION,
+            },
+        )
+        assert agent.status_code == status.HTTP_200_OK, agent.text
+        preview = client.post(
+            f'{_BASE}/product-labels/png',
+            headers=headers,
+            json={'item_ids': [item_id], 'auto_width': True},
+        )
+        assert preview.status_code == status.HTTP_200_OK, preview.text
+
+        queued = client.post(
+            f'{_BASE}/jobs',
+            headers=headers,
+            json={'item_ids': [item_id], 'auto_width': True},
+        )
+
+        assert queued.status_code == status.HTTP_201_CREATED, queued.text
+        job = queued.json()
+        assert (job['width_mm'], job['height_mm']) == (56.0, 18.0)
+        assert preview.headers['X-Label-Width'] == '56'
+        image = client.get(
+            f'{_BASE}/agent/jobs/{job["id"]}/image',
+            headers=headers,
+            params={'dpi': 180, 'max_height_px': 128},
+        )
+        assert image.status_code == status.HTTP_200_OK, image.text
+        png = Image.open(io.BytesIO(image.content))
+        assert png.size == (397, 128)
+        assert png.info['dpi'] == pytest.approx((180, 180), abs=0.5)
+        assert bar_module_px(image.content) >= 2
+        assert read_bars(image.content) == barcode_modules(code)

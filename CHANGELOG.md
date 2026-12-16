@@ -916,6 +916,11 @@ says what the release does rather than what changed since them.
   label with a description. Switching content moves between the two tape
   presets, and a size typed too narrow for a description says so while one
   is selected.
+- Label sheets with barcodes offer a size for 24 mm tape: 18 mm high and as
+  wide as its longest code needs for two dots a module, including a QR
+  square when one is printed. The preview and the print job carry that same
+  width, so the label prints at its size without a shrink note; content that
+  cannot fit 18 mm is refused in words.
 - An Order link module, needing the sales module, gives each customer a
   private page to order from without an account: their own prices, what is in
   stock in words or exact quantities, "Same as last time", the day they want

@@ -74372,6 +74372,11 @@
             "type": "boolean",
             "title": "Qr",
             "default": false
+          },
+          "auto_width": {
+            "type": "boolean",
+            "title": "Auto Width",
+            "default": false
           }
         },
         "type": "object",
@@ -74444,6 +74449,11 @@
           "composition": {
             "type": "boolean",
             "title": "Composition",
+            "default": false
+          },
+          "auto_width": {
+            "type": "boolean",
+            "title": "Auto Width",
             "default": false
           }
         },
@@ -88346,6 +88356,11 @@
             "type": "boolean",
             "title": "Qr",
             "default": false
+          },
+          "auto_width": {
+            "type": "boolean",
+            "title": "Auto Width",
+            "default": false
           }
         },
         "type": "object",
@@ -88675,6 +88690,11 @@
           "composition": {
             "type": "boolean",
             "title": "Composition",
+            "default": false
+          },
+          "auto_width": {
+            "type": "boolean",
+            "title": "Auto Width",
             "default": false
           }
         },

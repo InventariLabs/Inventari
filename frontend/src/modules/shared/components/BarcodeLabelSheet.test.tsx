@@ -5,10 +5,22 @@ import { render, screen, waitFor } from "@/test/utils";
 import { server } from "@/test/mocks/server";
 import { BarcodeLabelSheet } from "./BarcodeLabelSheet";
 import { onePage } from "@/test/mocks/page";
+import enLabels from "@/i18n/locales/en/labels.json";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), loading: vi.fn() },
 }));
+
+if (typeof Blob.prototype.text !== "function") {
+  Blob.prototype.text = function (this: Blob): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsText(this);
+    });
+  };
+}
 
 describe("BarcodeLabelSheet — shelf labels", () => {
   let queued: Record<string, unknown> | null;
@@ -271,5 +283,169 @@ describe("BarcodeLabelSheet — a made product's ingredient list", () => {
 
     await screen.findByAltText("Preview of one batch label");
     expect(listBox()).toBeNull();
+  });
+});
+
+describe("BarcodeLabelSheet — 24 mm tape", () => {
+  const PNG = new Uint8Array([0x89, 0x50]);
+  const tapeWord = enLabels.previewModal.preset.tape;
+  let previewed: Record<string, unknown>[];
+  let queued: Record<string, unknown> | null;
+
+  beforeEach(() => {
+    previewed = [];
+    queued = null;
+    window.URL.createObjectURL = vi.fn(() => "blob:tape");
+    window.URL.revokeObjectURL = vi.fn();
+    server.use(
+      http.get("/api/v1/printing/agents", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              id: "a-1",
+              name: "desk",
+              printer_type: "brother-p710bt",
+              last_seen_at: "2026-11-01T10:00:00Z",
+              online: true,
+            },
+          ]),
+        ),
+      ),
+      http.post("/api/v1/printing/product-labels/png", async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        previewed.push(body);
+        return new HttpResponse(PNG, {
+          headers: {
+            "Content-Type": "image/png",
+            "X-Labels-Without-Code": "0",
+            "X-Labels-With-Details": "0",
+            "X-Label-Width": body.auto_width ? "56" : String(body.width_mm),
+          },
+        });
+      }),
+      http.post("/api/v1/printing/jobs", async ({ request }) => {
+        queued = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({ id: "job-1" }, { status: 201 });
+      }),
+    );
+  });
+
+  it("previews the tape at the width the server works out and sends the same size", async () => {
+    const onClose = vi.fn();
+    render(
+      <BarcodeLabelSheet target={{ itemIds: ["i-1"] }} onClose={onClose} />,
+    );
+    await screen.findByAltText("Preview of the product labels");
+
+    await userEvent.click(
+      screen.getByRole("button", { name: `${tapeWord} 50×18` }),
+    );
+    await waitFor(() =>
+      expect(previewed[previewed.length - 1]).toMatchObject({
+        item_ids: ["i-1"],
+        auto_width: true,
+        height_mm: 18,
+      }),
+    );
+    expect(
+      await screen.findByRole("button", { name: `${tapeWord} 56×18` }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("spinbutton", { name: /width/i })).toHaveValue(56);
+    expect(
+      screen.getByText(enLabels.previewModal.tapeWidthNote),
+    ).toBeInTheDocument();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Send to printer" }),
+    );
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(queued).toMatchObject({
+      item_ids: ["i-1"],
+      auto_width: true,
+      width_mm: 56,
+      height_mm: 18,
+    });
+  });
+
+  it("keeps the other presets explicit sizes", async () => {
+    render(
+      <BarcodeLabelSheet target={{ itemIds: ["i-1"] }} onClose={vi.fn()} />,
+    );
+    await screen.findByAltText("Preview of the product labels");
+
+    const large = `${enLabels.previewModal.preset.large} 62×29`;
+    await userEvent.click(screen.getByRole("button", { name: large }));
+    await waitFor(() =>
+      expect(previewed[previewed.length - 1]).toMatchObject({
+        width_mm: 62,
+        height_mm: 29,
+      }),
+    );
+    expect(previewed[previewed.length - 1]).not.toHaveProperty("auto_width");
+  });
+
+  it("leaves the tape preset when a width is typed by hand", async () => {
+    render(
+      <BarcodeLabelSheet target={{ itemIds: ["i-1"] }} onClose={vi.fn()} />,
+    );
+    await screen.findByAltText("Preview of the product labels");
+    await userEvent.click(
+      screen.getByRole("button", { name: `${tapeWord} 50×18` }),
+    );
+    const width = screen.getByRole("spinbutton", { name: /width/i });
+    await waitFor(() => expect(width).toHaveValue(56));
+
+    await userEvent.clear(width);
+    await userEvent.type(width, "40");
+
+    await waitFor(() =>
+      expect(previewed[previewed.length - 1]).toMatchObject({
+        width_mm: 40,
+        height_mm: 18,
+      }),
+    );
+    expect(previewed[previewed.length - 1]).not.toHaveProperty("auto_width");
+  });
+
+  it("shows the server's refusal when the tape cannot hold the content", async () => {
+    server.use(
+      http.post("/api/v1/printing/product-labels/png", async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        if (body.auto_width) {
+          return HttpResponse.json(
+            {
+              detail: {
+                code: "PRODUCT_LABEL_COMPOSITION_DOES_NOT_FIT",
+                message:
+                  "The ingredient list does not fit a label 56 × 18 mm at the smallest letter the law allows on a package. Choose a larger label size",
+              },
+            },
+            { status: 400 },
+          );
+        }
+        return new HttpResponse(PNG, {
+          headers: {
+            "Content-Type": "image/png",
+            "X-Labels-Without-Code": "0",
+            "X-Label-Width": "50",
+          },
+        });
+      }),
+    );
+    render(
+      <BarcodeLabelSheet target={{ itemIds: ["i-1"] }} onClose={vi.fn()} />,
+    );
+    await screen.findByAltText("Preview of the product labels");
+
+    await userEvent.click(
+      screen.getByRole("button", { name: `${tapeWord} 50×18` }),
+    );
+
+    expect(
+      await screen.findByText(/does not fit a label 56 × 18 mm/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Send to printer" }),
+    ).toBeDisabled();
   });
 });

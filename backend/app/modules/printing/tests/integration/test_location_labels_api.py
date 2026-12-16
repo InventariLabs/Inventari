@@ -152,6 +152,38 @@ class TestLocationLabelDownload:
         inked = sum(1 for value in column.tobytes() if value < 128)
         assert inked > img.height // 5
 
+    def test_auto_width_counts_the_qr_square_beside_the_bars(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        db_session: Session,
+        org: Organization,
+        user: User,
+        headers: dict[str, str],
+    ) -> None:
+        shelf = _shelf(h, db_session, org, user, 'Level 1', 'A-02-01')
+
+        plain = client.post(
+            f'{_BASE}/location-labels/png',
+            headers=headers,
+            json={'location_ids': [str(shelf.id)], 'auto_width': True},
+        )
+        with_qr = client.post(
+            f'{_BASE}/location-labels/png',
+            headers=headers,
+            json={'location_ids': [str(shelf.id)], 'auto_width': True, 'qr': True},
+        )
+
+        assert plain.status_code == status.HTTP_200_OK, plain.text
+        assert with_qr.status_code == status.HTTP_200_OK, with_qr.text
+        assert plain.headers['X-Label-Width'] == '41'
+        assert int(with_qr.headers['X-Label-Width']) > int(
+            plain.headers['X-Label-Width']
+        )
+        assert read_bars(_beside_the_square(with_qr.content)) == barcode_modules(
+            'A-02-01'
+        )
+
     def test_a_location_without_a_code_is_left_out_and_counted(
         self,
         client: TestClient,
