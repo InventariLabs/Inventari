@@ -33,6 +33,18 @@ def usable_address(address: str | None) -> bool:
     return bool(address and _ADDRESS.match(address))
 
 
+async def mailable(
+    db: AsyncSession, organization_id: UUID, address: str | None
+) -> str | None:
+    """The address a mail can reach: usable, and the installation sends."""
+
+    if not usable_address(address):
+        return None
+    if not await core_api.email.can_send_async(db, organization_id):
+        return None
+    return address
+
+
 _TEXT: dict[str, dict[str, str]] = {
     'en': {
         'link_subject': '{org}: your order link',

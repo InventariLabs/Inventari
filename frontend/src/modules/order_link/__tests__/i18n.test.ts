@@ -36,3 +36,36 @@ describe("the order link no-e-mail notice", () => {
     },
   );
 });
+
+describe("the order link's e-mail promise", () => {
+  it.each(CATALOGUES)(
+    "%s keeps e-mail out of the texts shown when no mail can be sent",
+    (_language, catalog) => {
+      for (const text of [
+        catalog.public.deliveryNoteNoEmail,
+        catalog.sent.waitingNoEmail,
+      ]) {
+        expect(text.toLowerCase()).not.toMatch(/e-?mail|mailem|correo/);
+      }
+    },
+  );
+
+  it.each(CATALOGUES)(
+    "%s names every order state in the just-sent headline",
+    (_language, catalog) => {
+      const keys = [
+        "title",
+        "confirmedTitle",
+        "partlyShippedTitle",
+        "shippedTitle",
+        "closedTitle",
+        "refusedTitle",
+        "withdrawn",
+        "cancelledTitle",
+      ] as const;
+      for (const key of keys) {
+        expect(catalog.sent[key]).toContain("{{number}}");
+      }
+    },
+  );
+});

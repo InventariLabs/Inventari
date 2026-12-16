@@ -14,6 +14,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Order link page: a withdrawn order now says so in the headline and icon of
+  the just-sent card instead of showing a green tick and a received headline;
+  after sending and after sending another order the page returns to the top of
+  the new view and puts focus on its heading; and the page promises an e-mail
+  confirmation only when the customer can actually be e-mailed, in all six
+  languages.
 - Adding a product in a warehouse workspace opens the quantity field empty and
   saves it as 0; a home workspace still starts at 1, and an existing product
   still asks for its quantity so clearing it cannot wipe the stock. On a phone,

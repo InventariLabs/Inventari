@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Mail, Phone } from "lucide-react";
 
@@ -24,6 +24,20 @@ export function LivePage({
     null,
   );
   const sentOrder = content.orders.find((order) => order.id === sent?.id);
+  const sentShown = Boolean(sent && sentOrder);
+  const topRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const previousView = useRef<boolean | null>(null);
+
+  // The page stays where the last view was scrolled, so a new view would open
+  // at its bottom. Bring its top back and put the reader on its heading.
+  useEffect(() => {
+    if (previousView.current !== null && previousView.current !== sentShown) {
+      topRef.current?.scrollIntoView?.({ block: "start" });
+      headingRef.current?.focus({ preventScroll: true });
+    }
+    previousView.current = sentShown;
+  }, [sentShown]);
 
   return (
     <div className="min-h-screen bg-surface">
@@ -70,36 +84,43 @@ export function LivePage({
         </div>
       </header>
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4">
-        {sent && sentOrder ? (
-          <>
-            <SentView
-              token={token}
-              seller={seller.name}
-              order={sentOrder}
-              mailed={sent.mailed}
-              waitingLimit={content.waiting_limit}
-              onAnother={() => setSent(null)}
-            />
-            <div className="mx-auto w-full max-w-2xl">
-              <OrderHistory
+        <div ref={topRef} className="flex flex-col gap-4">
+          {sent && sentOrder ? (
+            <>
+              <SentView
                 token={token}
-                orders={content.orders}
-                shownAbove={sentOrder.id}
+                seller={seller.name}
+                order={sentOrder}
+                mailed={sent.mailed}
+                waitingLimit={content.waiting_limit}
+                headingRef={headingRef}
+                onAnother={() => setSent(null)}
               />
-            </div>
-          </>
-        ) : (
-          <>
-            <OrderForm
-              token={token}
-              content={content}
-              onSent={(order) =>
-                setSent({ id: order.order_id, mailed: order.receipt_mailed })
-              }
-            />
-            <OrderHistory token={token} orders={content.orders} />
-          </>
-        )}
+              <div className="mx-auto w-full max-w-2xl">
+                <OrderHistory
+                  token={token}
+                  orders={content.orders}
+                  shownAbove={sentOrder.id}
+                />
+              </div>
+            </>
+          ) : (
+            <>
+              <OrderForm
+                token={token}
+                content={content}
+                headingRef={headingRef}
+                onSent={(order) =>
+                  setSent({
+                    id: order.order_id,
+                    mailed: order.receipt_mailed,
+                  })
+                }
+              />
+              <OrderHistory token={token} orders={content.orders} />
+            </>
+          )}
+        </div>
 
         <footer className="flex flex-col gap-1 border-t border-border pt-3 text-xs text-on-muted">
           <p className="m-0">

@@ -24105,6 +24105,8 @@ export interface components {
         PageContent: {
             /** Customer Name */
             customer_name: string;
+            /** Can Email */
+            can_email: boolean;
             /** Delivery Address */
             delivery_address: string | null;
             /** Currency */

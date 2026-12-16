@@ -55,15 +55,6 @@ async def _lock_link(db: AsyncSession, found: Visit) -> None:
         raise catalogue_status_refusal('order_link_dead', 410)
 
 
-async def _receipt_address(db: AsyncSession, found: Visit) -> str | None:
-    address = found.partner.email
-    if not _mails.usable_address(address):
-        return None
-    if not await core_api.email.can_send_async(db, found.org_id):
-        return None
-    return address
-
-
 async def send_order(
     db: AsyncSession,
     token: str | None,
@@ -77,7 +68,7 @@ async def send_order(
     found = await live_visit(db, token)
     org_id, partner = found.org_id, found.partner
     await _lock_link(db, found)
-    receipt = await _receipt_address(db, found)
+    receipt = await _mails.mailable(db, org_id, partner.email)
     written = await db.scalar(
         select(OrderLinkOrder)
         .where(

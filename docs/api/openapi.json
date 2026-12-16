@@ -80607,6 +80607,10 @@
             "type": "string",
             "title": "Customer Name"
           },
+          "can_email": {
+            "type": "boolean",
+            "title": "Can Email"
+          },
           "delivery_address": {
             "anyOf": [
               {
@@ -80698,6 +80702,7 @@
         "type": "object",
         "required": [
           "customer_name",
+          "can_email",
           "delivery_address",
           "currency",
           "products",

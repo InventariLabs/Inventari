@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { type Ref, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Clock } from "lucide-react";
 
@@ -39,10 +39,12 @@ export function OrderForm({
   token,
   content,
   onSent,
+  headingRef,
 }: {
   token: string;
   content: PageContent;
   onSent: (order: SentOrder) => void;
+  headingRef?: Ref<HTMLHeadingElement>;
 }) {
   const { t, i18n } = useTranslation("order_link");
   const [typed, setTyped] = useState<Record<string, string>>({});
@@ -147,6 +149,7 @@ export function OrderForm({
           content={content}
           typed={typed}
           priced={priced?.lines}
+          headingRef={headingRef}
           onType={(productId, text) => {
             setTyped((current) => ({ ...current, [productId]: text }));
             clearOrderRefusal();
@@ -282,7 +285,9 @@ export function OrderForm({
             </div>
           )}
           <p className="m-0 text-xs text-on-muted">
-            {t("public.deliveryNote")}
+            {content.can_email
+              ? t("public.deliveryNote")
+              : t("public.deliveryNoteNoEmail")}
           </p>
           {full ? (
             <p className="m-0 text-sm text-on-secondary">
