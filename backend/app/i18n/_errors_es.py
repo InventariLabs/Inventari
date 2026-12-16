@@ -675,6 +675,7 @@ ERRORS_ES: ErrorMessages = {
     'sales_payment_amount_zero': 'Un pago no es cero',
     'sales_no_dispatch_location': 'Elija desde dónde se despacha la mercancía',
     'sales_stock_line_needs_product': 'Una línea de stock nombra un producto',
+    'sales_line_unit_not_product': 'Una línea de producto se vende en la unidad propia del producto — use esa unidad o deje la unidad vacía',
     'sales_line_needs_name': 'Una línea tiene un nombre',
     'sales_refusal_needs_reason': 'Un rechazo dice el motivo',
     'sales_promise_not_found': 'Compromiso no encontrado',

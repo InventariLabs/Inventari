@@ -678,6 +678,7 @@ ERRORS_DE: ErrorMessages = {
     'sales_payment_amount_zero': 'Eine Zahlung ist nicht null',
     'sales_no_dispatch_location': 'Wählen Sie, von wo die Ware versandt wird',
     'sales_stock_line_needs_product': 'Eine Lagerposition nennt ein Produkt',
+    'sales_line_unit_not_product': 'Eine Produktposition wird in der eigenen Einheit des Produkts verkauft — verwenden Sie diese Einheit oder lassen Sie die Einheit leer',
     'sales_line_needs_name': 'Eine Position hat einen Namen',
     'sales_refusal_needs_reason': 'Eine Ablehnung nennt den Grund',
     'sales_promise_not_found': 'Zusage nicht gefunden',

@@ -674,6 +674,7 @@ ERRORS_FR: ErrorMessages = {
     'sales_payment_amount_zero': 'Un paiement n’est pas nul',
     'sales_no_dispatch_location': 'Choisissez d’où la marchandise est expédiée',
     'sales_stock_line_needs_product': 'Une ligne de stock nomme un produit',
+    'sales_line_unit_not_product': 'Une ligne de produit se vend dans l’unité propre du produit — utilisez cette unité ou laissez l’unité vide',
     'sales_line_needs_name': 'Une ligne a un nom',
     'sales_refusal_needs_reason': 'Un refus dit pourquoi',
     'sales_promise_not_found': 'Promesse introuvable',
