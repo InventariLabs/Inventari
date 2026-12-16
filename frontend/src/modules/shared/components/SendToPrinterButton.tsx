@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button, type ButtonProps } from "@/components/ui/Button";
 import { extractApiError } from "@/lib/errors";
 import { cn } from "@/lib/utils";
-import { useSettingsStore } from "@/store/settingsStore";
+import { labelSizeFor, useSettingsStore } from "@/store/settingsStore";
 import { usePrintAgents, useQueuePrintJob } from "../hooks/usePrintQueue";
 import type { PrintAgent, PrintOptions, PrintTarget } from "../lib/printQueue";
 
@@ -14,8 +14,8 @@ interface SendToPrinterButtonProps {
   /** What to print; `null` while nothing is chosen. */
   target: PrintTarget | null;
   /** The download's caption, QR-only, copies and size, when it has them.
-   *  A screen with no preview leaves the size out and the job takes the
-   *  default label size from the settings. */
+   *  A screen with no preview leaves the size out and the job takes the size
+   *  remembered for that content, or the wide default for labels with bars. */
   options?: PrintOptions;
   variant?: ButtonProps["variant"];
   size?: ButtonProps["size"];
@@ -25,6 +25,14 @@ interface SendToPrinterButtonProps {
   textClassName?: string;
   /** After the job is queued — a bulk bar clears its selection here. */
   onSent?: () => void;
+}
+
+/** Barcode and shelf labels with bars keep the wide standard label. */
+const BARCODE_LABEL_SIZE = { width: 50, height: 24 } as const;
+
+function printsBars(target: PrintTarget, options?: PrintOptions): boolean {
+  if ("itemIds" in target || "lotIds" in target) return true;
+  return "storageIds" in target && Boolean(options?.bars);
 }
 
 /**
@@ -45,8 +53,6 @@ export function SendToPrinterButton({
 }: SendToPrinterButtonProps) {
   const { t } = useTranslation("labels");
   const agents = usePrintAgents().data;
-  const defaultWidth = useSettingsStore((s) => s.defaultLabelWidth);
-  const defaultHeight = useSettingsStore((s) => s.defaultLabelHeight);
   const queue = useQueuePrintJob();
   const [choosing, setChoosing] = useState(false);
 
@@ -58,10 +64,14 @@ export function SendToPrinterButton({
     if (!target) return;
     setChoosing(false);
     try {
+      const state = useSettingsStore.getState();
+      const size = printsBars(target, options)
+        ? BARCODE_LABEL_SIZE
+        : labelSizeFor(state, !options?.qrOnly);
       await queue.mutateAsync({
         target,
         agentId: agent.id,
-        options: { width: defaultWidth, height: defaultHeight, ...options },
+        options: { width: size.width, height: size.height, ...options },
       });
       toast.success(
         agent.online

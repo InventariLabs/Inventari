@@ -3,9 +3,10 @@
  * background, no border of its own — the shape this app uses for a disabled
  * control — even though every one of them accepts typing.
  */
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Input } from "@/components/ui/Input";
+import { useSettingsStore } from "@/store/settingsStore";
 import { tFor, withLanguage } from "@/test/mocks/i18n";
 import enLabels from "@/i18n/locales/en/labels.json";
 import type { LabelPool } from "@/types";
@@ -297,6 +298,64 @@ describe("the sizes on offer follow what the label carries", () => {
         showCode: false,
         width: 50,
         height: 18,
+      }),
+    );
+  });
+
+  afterEach(() => {
+    act(() => {
+      useSettingsStore.setState({
+        labelSizeWithDescription: null,
+        labelSizeWithoutDescription: null,
+      });
+    });
+  });
+
+  it("switches to the size remembered for a code-alone label", () => {
+    useSettingsStore.setState({
+      labelSizeWithDescription: { width: 62, height: 29 },
+      labelSizeWithoutDescription: { width: 40, height: 40 },
+    });
+    const setPrintSettings = renderWith({
+      ...settings,
+      width: 62,
+      height: 29,
+      qrOnly: false,
+      showCode: false,
+    });
+
+    screen
+      .getByRole("radio", { name: enLabels.previewModal.content.codeOnly })
+      .click();
+
+    expect(setPrintSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ qrOnly: true, width: 40, height: 40 }),
+    );
+  });
+
+  it("opens a label with a description at its own remembered size, not the code-alone one", () => {
+    useSettingsStore.setState({
+      labelSizeWithDescription: { width: 62, height: 29 },
+      labelSizeWithoutDescription: { width: 40, height: 40 },
+    });
+    const setPrintSettings = renderWith({
+      ...settings,
+      width: 40,
+      height: 40,
+      qrOnly: true,
+      showCode: true,
+    });
+
+    screen
+      .getByRole("radio", { name: enLabels.previewModal.content.description })
+      .click();
+
+    expect(setPrintSettings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        qrOnly: false,
+        showCode: false,
+        width: 62,
+        height: 29,
       }),
     );
   });

@@ -916,6 +916,12 @@ says what the release does rather than what changed since them.
   label with a description. Switching content moves between the two tape
   presets, and a size typed too narrow for a description says so while one
   is selected.
+- The label preview remembers the size a label was last printed or
+  downloaded at, separately for labels with a description and labels with
+  only the code, and opens at that size next time in the same browser.
+  "Send to printer" outside the preview uses the remembered size for what
+  it prints, while barcode and shelf labels with bars keep their wide
+  default.
 - An Order link module, needing the sales module, gives each customer a
   private page to order from without an account: their own prices, what is in
   stock in words or exact quantities, "Same as last time", the day they want

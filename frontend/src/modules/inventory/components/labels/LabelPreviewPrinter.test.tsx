@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "@/test/mocks/server";
+import { useSettingsStore } from "@/store/settingsStore";
 import enLabels from "@/i18n/locales/en/labels.json";
 import type { LabelPool } from "@/types";
 import { LabelPreviewModal, type PrintSettings } from "./LabelPreviewModal";
@@ -93,6 +94,12 @@ const lastPreview = () =>
 describe("LabelPreviewModal — one label for the file and the printer", () => {
   beforeEach(() => {
     previewed.mockClear();
+    useSettingsStore.setState({
+      defaultLabelWidth: 50,
+      defaultLabelHeight: 24,
+      labelSizeWithDescription: null,
+      labelSizeWithoutDescription: null,
+    });
     server.use(
       http.get("/api/v1/printing/agents", () =>
         HttpResponse.json(onePage([desk])),
@@ -155,6 +162,33 @@ describe("LabelPreviewModal — one label for the file and the printer", () => {
     expect(
       screen.queryByRole("combobox", { name: /printed on/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("remembers the size a label was sent to the printer at, per content", async () => {
+    server.use(
+      http.post("/api/v1/printing/jobs", () =>
+        HttpResponse.json({ id: "job-1" }, { status: 201 }),
+      ),
+    );
+
+    renderHarness({
+      ...chosen,
+      width: 20,
+      height: 18,
+      qrOnly: true,
+      showCode: true,
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: /send to printer/i }),
+    );
+
+    await waitFor(() =>
+      expect(useSettingsStore.getState().labelSizeWithoutDescription).toEqual({
+        width: 20,
+        height: 18,
+      }),
+    );
+    expect(useSettingsStore.getState().labelSizeWithDescription).toBeNull();
   });
 
   it.each([
