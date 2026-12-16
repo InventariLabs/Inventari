@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -503,6 +503,7 @@ describe("an order", () => {
   });
 
   it("offers the dispatch location when confirming is refused for it", async () => {
+    signInWith(["sales:read", "sales:write", "sales:manage"]);
     const saved: unknown[] = [];
     let confirms = 0;
     serveLocations([{ id: "loc-main", name: "Main Warehouse" }]);
@@ -567,6 +568,47 @@ describe("an order", () => {
       expect(saved).toEqual([{ dispatch_location_id: "loc-main" }]),
     );
     await waitFor(() => expect(confirms).toBe(2));
+  });
+
+  it("does not offer the dispatch choice to someone who cannot save it", async () => {
+    const saved: unknown[] = [];
+    const message = "Choose where the goods are dispatched from";
+    serveLocations([{ id: "loc-main", name: "Main Warehouse" }]);
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({
+          ...order,
+          status: "OFFER",
+          shipping_state: "offer",
+          documents: [],
+        }),
+      ),
+      http.post("/api/v1/sales/orders/:id/confirm", () =>
+        HttpResponse.json(
+          { detail: { code: "SALES_NO_DISPATCH_LOCATION", message } },
+          { status: 400 },
+        ),
+      ),
+      http.put("/api/v1/sales/settings", async ({ request }) => {
+        saved.push(await request.json());
+        return HttpResponse.json({
+          dispatch_location_id: "loc-main",
+          default_dispatch_location_id: null,
+        });
+      }),
+    );
+    const user = renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+    await user.click(await screen.findByRole("button", { name: "Confirm" }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(message));
+    expect(
+      screen.queryByRole("dialog", { name: "Dispatch location" }),
+    ).not.toBeInTheDocument();
+    expect(saved).toEqual([]);
   });
 
   it("asks for a new date before confirming an expired offer", async () => {
@@ -704,9 +746,48 @@ describe("a new order", () => {
         action: expect.objectContaining({ label: "Open the customer" }),
       }),
     );
+
+    const action = vi
+      .mocked(toast.error)
+      .mock.calls.map(
+        (call) => call[1] as { action?: { onClick: () => void } } | undefined,
+      )
+      .find((options) => options?.action)?.action;
+    expect(action).toBeDefined();
+    act(() => action!.onClick());
+
+    expect(await screen.findByText("Unsaved changes")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "The order form: you have unsaved changes. Leave anyway?",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Save and confirm", hidden: true }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByText("Unsaved changes")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Save and confirm" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("combobox", { name: "Customer" }),
+    ).toHaveTextContent("Delikatesy Pod Zegarem");
+
+    act(() => action!.onClick());
+    await user.click(
+      await screen.findByRole("button", { name: "Leave anyway" }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "Save and confirm" }),
+      ).not.toBeInTheDocument(),
+    );
   });
 
   it("offers the dispatch location when saving and confirming needs one", async () => {
+    signInWith(["sales:read", "sales:write", "sales:manage"]);
     const saved: unknown[] = [];
     let orders = 0;
     serveLocations([{ id: "loc-main", name: "Main Warehouse" }]);
