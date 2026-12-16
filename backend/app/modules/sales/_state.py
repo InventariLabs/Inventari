@@ -170,7 +170,8 @@ def order_money(order: SalesOrder) -> OrderMoney:
 
     An advance before anything shipped is not an overpayment; only an order that is
     closed or cancelled with more paid than shipped shows a balance to return, and a
-    refund is a negative payment. The payment term counts from the shipment.
+    refund is a negative payment. The payment term counts from the shipment. An
+    ended order is settled against what was delivered, not its whole value.
 
     Returned goods are neither owed for nor paid towards: what was paid beyond the
     rest is a balance to return once nothing more is to ship.
@@ -186,7 +187,7 @@ def order_money(order: SalesOrder) -> OrderMoney:
     ended = order.status in {'CLOSED', 'CANCELLED'} or (
         returned > ZERO and all(fully_shipped(line) for line in stock)
     )
-    payable = total_gross - returned
+    payable = shipped_gross if ended else total_gross - returned
     if paid <= ZERO:
         payment_state = 'unpaid'
     elif paid >= payable and total_gross > ZERO:

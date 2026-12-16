@@ -14,6 +14,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Sales: money still owed for what shipped stays on Start, on the report and on
+  the partner tab after an order is closed or cancelled, including a closed
+  order of services only, and an ended order paid in full for what was shipped
+  reads as paid. The partner tab converts the month's sales and the debt to the
+  organization's currency and counts them over every order, not only the newest
+  200.
 - Adding a product in a warehouse workspace opens the quantity field empty and
   saves it as 0; a home workspace still starts at 1, and an existing product
   still asks for its quantity so clearing it cannot wipe the stock. On a phone,

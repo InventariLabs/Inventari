@@ -236,16 +236,15 @@ async def open_work(db: AsyncSession, org_id: UUID, today: date) -> list[Work]:
 async def owed_orders(
     db: AsyncSession, org_id: UUID
 ) -> list[tuple[SalesOrder, OrderMoney]]:
-    """The shipped orders something is still owed on, with their money as of now."""
+    """Orders something is still owed on, whatever became of them, as of now."""
 
-    shipped = await db.scalars(
+    orders = await db.scalars(
         select(SalesOrder).where(
             SalesOrder.organization_id == org_id,
-            SalesOrder.status.in_(['CONFIRMED', 'CLOSED']),
-            SalesOrder.last_shipped_on.is_not(None),
+            SalesOrder.status.in_(['CONFIRMED', 'CLOSED', 'CANCELLED']),
         )
     )
-    money = [(order, order_money(order)) for order in shipped.all()]
+    money = [(order, order_money(order)) for order in orders.all()]
     return [(order, of) for order, of in money if of.owed_now > ZERO]
 
 
@@ -403,9 +402,15 @@ async def start(db: AsyncSession, org_id: UUID) -> StartOut:
 async def partner_sales(
     db: AsyncSession, org_id: UUID, partner_id: UUID, *, limit: int = 10
 ) -> tuple[list[OrderRow], Decimal, Decimal, UUID | None]:
-    """A customer's latest orders, the month's sales (gross) and what is owed now."""
+    """A customer's latest orders, the month's sales (gross) and what is owed now.
+
+    The sums are in the organization's currency, through the order's rate; they
+    cover every order of the customer, not only the ones the tab lists.
+    """
 
     today = await core_api.organizations.today_async(db, org_id)
+    org = await core_api.organizations.get_async(db, org_id)
+    currency = org.currency if org else None
     orders = list(
         (
             await db.scalars(
@@ -416,20 +421,21 @@ async def partner_sales(
                     SalesOrder.status != 'OFFER',
                 )
                 .order_by(SalesOrder.created_at.desc())
-                .limit(200)
             )
         ).all()
     )
     month = today.replace(day=1)
-    sales = sum(
-        (
-            order_money(o).total_gross
-            for o in orders
-            if o.status in {'CONFIRMED', 'CLOSED'} and o.created_at.date() >= month
-        ),
-        ZERO,
-    )
-    owed = sum((order_money(o).owed_now for o in orders), ZERO)
+    sales = ZERO
+    owed = ZERO
+    for o in orders:
+        money = order_money(o)
+        if o.status in {'CONFIRMED', 'CLOSED'} and o.created_at.date() >= month:
+            gross = in_organization_currency(money.total_gross, o, currency)
+            if gross is not None:
+                sales += gross
+        converted = in_organization_currency(money.owed_now, o, currency)
+        if converted is not None:
+            owed += converted
     last = next((o.id for o in orders if o.status in {'CONFIRMED', 'CLOSED'}), None)
     return await rows_for(db, org_id, orders[:limit]), sales, owed, last
 
