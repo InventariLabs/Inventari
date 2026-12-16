@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
@@ -15,6 +16,18 @@ import { usePublicPage, useRefusalText } from "../hooks/usePublicOrder";
 
 /** What a customer's private link opens; `../public.ts` declares it. */
 export default function PublicOrderPage() {
+  // The document is the application's shared index.html; this page asks
+  // crawlers not to index it while it is open.
+  useEffect(() => {
+    const robots = document.createElement("meta");
+    robots.name = "robots";
+    robots.content = "noindex";
+    document.head.appendChild(robots);
+    return () => {
+      robots.remove();
+    };
+  }, []);
+
   const { t } = useTranslation("order_link");
   const token = useLocation().hash.slice(1);
   const page = usePublicPage(token);

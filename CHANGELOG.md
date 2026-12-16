@@ -24,6 +24,8 @@ says what the release does rather than what changed since them.
   off on the partner's page, and the module lists all of them. It works only
   on a server a customer can reach from the internet; DEPLOYMENT.md says what
   it exposes.
+- The customer's order page behind an Order link asks search engines not to
+  index it while it is open; its data answers already carry the same rule.
 
 ### Fixed
 
