@@ -43,6 +43,10 @@ says what the release does rather than what changed since them.
 - Order link settings: a malformed e-mail address is refused on the field it
   belongs to, naming in the message whether it is the address shown on the
   customer's page or the one orders are sent to.
+- An equipment attestation link's key no longer appears in the server's
+  access log: the logged request path reads `redacted` where the key was, so
+  reading the log can no longer let someone answer an attestation in a
+  holder's name.
 - Sales: the Prices screen names the price list a price came from in the
   source column, in both a list's view and a customer's view, instead of
   showing "price list:" with nothing after it.

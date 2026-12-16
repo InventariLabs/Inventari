@@ -80,7 +80,11 @@ from app.core.llm.errors import (
 )
 
 # Configure logging
-from app.core.logging import configure_logging, get_logger
+from app.core.logging import (
+    configure_logging,
+    get_logger,
+    redact_path_secrets,
+)
 from app.core.module_identity import (
     ModuleIdentityMiddleware,
     module_name_from_api_path,
@@ -153,7 +157,10 @@ async def global_exception_handler(request: Request, exc: Exception):
         # attempts. It is a conflict between two people, not a fault: the
         # reader is told to reload, in the envelope a refused edit uses.
         logger.warning(
-            'Stale write on %s %s: %s', request.method, request.url.path, exc
+            'Stale write on %s %s: %s',
+            request.method,
+            redact_path_secrets(request.url.path),
+            exc,
         )
         return JSONResponse(
             status_code=409,
@@ -165,7 +172,8 @@ async def global_exception_handler(request: Request, exc: Exception):
             },
         )
     logger.exception(
-        f'Unhandled exception on {request.method} {request.url.path}: {exc}'
+        f'Unhandled exception on {request.method} '
+        f'{redact_path_secrets(request.url.path)}: {exc}'
     )
     # A 500 answers in the same envelope as every refusal. The sentence is the
     # catalogue's generic one — an exception's own text names tables, columns
@@ -267,7 +275,7 @@ async def value_error_handler(request: Request, exc: ValueError):
         logger.warning(
             'ValueError refused %s %s: %s',
             request.method,
-            request.url.path,
+            redact_path_secrets(request.url.path),
             exc,
             exc_info=exc,
         )
@@ -282,7 +290,7 @@ async def value_error_handler(request: Request, exc: ValueError):
             'Unhandled %s on %s %s answered with the generic message',
             type(exc).__name__,
             request.method,
-            request.url.path,
+            redact_path_secrets(request.url.path),
             exc_info=exc,
         )
         detail = {
@@ -398,7 +406,9 @@ async def unstorable_text_handler(request: Request, exc: DBAPIError):
 
     lang = get_current_lang()
     logger.warning(
-        'Text with a null character refused on %s %s', request.method, request.url.path
+        'Text with a null character refused on %s %s',
+        request.method,
+        redact_path_secrets(request.url.path),
     )
     return JSONResponse(
         status_code=400,
@@ -439,7 +449,7 @@ async def llm_transport_error_handler(request: Request, exc: LlmTransportError):
         '%s on %s %s: %s',
         'Model provider timed out' if timed_out else 'Model provider unreachable',
         request.method,
-        request.url.path,
+        redact_path_secrets(request.url.path),
         exc,
     )
     lang = get_current_lang()
@@ -488,7 +498,7 @@ async def llm_provider_refusal_handler(request: Request, exc: LlmProviderRefusal
     logger.warning(
         'Model provider refused %s %s (%s): %s',
         request.method,
-        request.url.path,
+        redact_path_secrets(request.url.path),
         key,
         exc,
     )
@@ -526,7 +536,8 @@ async def label_renderer_unavailable_handler(
     call sites, which is how the registry docstring already describes it.
     """
     logger.warning(
-        f'Label rendering unavailable on {request.method} {request.url.path}: {exc}'
+        f'Label rendering unavailable on {request.method} '
+        f'{redact_path_secrets(request.url.path)}: {exc}'
     )
     return JSONResponse(
         status_code=503,

@@ -17,6 +17,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from app.core._request_id import generate_request_id, request_id_var
 from app.core.contracts import API_KEY_HEADER, API_KEY_PREFIX
 from app.core.datetimes import set_request_country
+from app.core.logging import redact_path_secrets
 from app.core.performance import get_performance_stats, reset_query_count
 from app.i18n.service import (
     get_current_lang,
@@ -150,7 +151,7 @@ class BodySizeLimitMiddleware:
         _logger().warning(
             'Request body over the limit rejected: %s %s',
             scope.get('method', '?'),
-            scope.get('path', '?'),
+            redact_path_secrets(scope.get('path', '?')),
         )
         lang = get_current_lang()
         key = 'request_body_too_large'
@@ -242,7 +243,7 @@ class PerformanceMiddleware:
 
                 client_host = scope.get('client', ('unknown', 0))[0]
                 method = scope.get('method', '?')
-                path = scope.get('path', '?')
+                path = redact_path_secrets(scope.get('path', '?'))
                 _logger().info(
                     f'{client_host} - "{method} {path}" {status_code} '
                     f'[time:{process_time:.3f}s, queries:{queries}, db_time:{db_time:.3f}s]'
