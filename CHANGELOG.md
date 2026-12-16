@@ -898,6 +898,10 @@ says what the release does rather than what changed since them.
 - The public demo's rental borrowers carry a tag for their instance on their
   e-mail address, so the mail catcher shows which sandbox a reminder came
   from instead of stacking every sandbox's mail as duplicates.
+- The frontend proxy no longer writes an equipment attestation key into its
+  access log or error log: the page address and the Referer read `redacted`
+  where the key was, so reading its log can no longer let someone answer an
+  attestation in a holder's name.
 
 ### Added
 
