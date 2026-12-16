@@ -2,18 +2,22 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
 from app.models.item import Item
+from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
+from app.modules.sales.models import SalesOrder
 
 from ._scene import API, order_of, ship, stock_line
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 class TestTheListsAndThePartnerTabReadTheOrdersBack:
@@ -114,6 +118,74 @@ class TestTheListsAndThePartnerTabReadTheOrdersBack:
         body = tab.json()
         assert body['terms']['payment_terms_days'] == 14
         assert [o['id'] for o in body['orders']] == [order['id']]
+        assert body['month_sales'] == '141.45'
+        assert body['owed_now'] == '141.45'
+        assert body['last_order_id'] == order['id']
+
+    def test_the_partner_tab_converts_sales_and_debt_to_the_organization_currency(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        customer: Partner,
+        syrup: ProductTemplate,
+        stocked: Item,
+        trading: dict[str, Any],
+    ) -> None:
+        def line(price: str) -> dict[str, Any]:
+            return {
+                'product_template_id': str(syrup.id),
+                'quantity': '10',
+                'unit_price': price,
+                'tax_rate': '0',
+            }
+
+        euro = order_of(client, headers, customer, [line('12.00')])
+        ship(client, headers, euro)
+        zloty = order_of(
+            client,
+            headers,
+            customer,
+            [line('48.00')],
+            currency='PLN',
+            exchange_rate='0.25',
+        )
+        ship(client, headers, zloty)
+
+        tab = client.get(f'{API}/partners/{customer.id}/sales', headers=headers)
+        assert tab.status_code == 200, tab.text
+        body = tab.json()
+        assert body['month_sales'] == '240.00'
+        assert body['owed_now'] == '240.00'
+
+    def test_the_partner_tab_counts_every_order_not_only_the_newest_200(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        db_session: Session,
+        sales_org: Organization,
+        customer: Partner,
+        syrup: ProductTemplate,
+        stocked: Item,
+        trading: dict[str, Any],
+    ) -> None:
+        order = order_of(client, headers, customer, [stock_line(syrup, '10')])
+        ship(client, headers, order)
+        later = datetime.now(UTC) + timedelta(seconds=1)
+        for index in range(200):
+            db_session.add(
+                SalesOrder(
+                    organization_id=sales_org.id,
+                    partner_id=customer.id,
+                    number=f'FILLER-{index:03d}',
+                    status='AWAITING',
+                    created_at=later + timedelta(milliseconds=index),
+                )
+            )
+        db_session.commit()
+
+        tab = client.get(f'{API}/partners/{customer.id}/sales', headers=headers)
+        assert tab.status_code == 200, tab.text
+        body = tab.json()
         assert body['month_sales'] == '141.45'
         assert body['owed_now'] == '141.45'
         assert body['last_order_id'] == order['id']
