@@ -34,6 +34,9 @@ says what the release does rather than what changed since them.
   order can carry, and a wanted day more than a year after the earliest
   delivery day, with a clear message instead of a server error; the page
   offers only the days the server accepts.
+- Order link: after a refused send, changing a quantity, the order number,
+  the notes or "Same as last time" clears the refusal sentence, so it no
+  longer describes a total the customer has already corrected.
 
 ### Fixed
 
