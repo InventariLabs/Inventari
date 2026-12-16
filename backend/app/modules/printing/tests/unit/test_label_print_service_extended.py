@@ -362,6 +362,26 @@ class TestALabelForThePrintersRaster:
         assert img.size == (354, 128)
         assert img.info['dpi'] == pytest.approx((180, 180), abs=0.5)
 
+    @pytest.mark.parametrize(
+        ('width_mm', 'expected_px'),
+        [(20.0, (142, 128)), (50.0, (354, 128))],
+        ids=['20x18', '50x18'],
+    )
+    def test_both_tape_presets_print_at_their_size_on_24_mm_tape(
+        self, width_mm: float, expected_px: tuple[int, int]
+    ) -> None:
+        raster = raster_for(width_mm, 18.0, dpi=180, max_height_px=128)
+        img = Image.open(
+            io.BytesIO(
+                generate_label_png(
+                    _make_label(), width_mm, 18.0, dpi=180, max_height_px=128
+                )
+            )
+        )
+
+        assert raster.scale == pytest.approx(1.0)
+        assert img.size == expected_px
+
     def test_a_label_taller_than_the_head_is_scaled_down_whole(self) -> None:
         """A 24 mm label on 24 mm tape: the head prints 18 of them."""
         raster = raster_for(50.0, 24.0, dpi=180, max_height_px=128)

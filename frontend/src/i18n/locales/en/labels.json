@@ -86,6 +86,7 @@
     "rerendering": "Updating…",
     "sheetAlt": "Preview of the label sheet",
     "labelContent": "Label content",
+    "descriptionTooNarrow": "This size is too narrow for a description. It needs a label at least {{min}} mm wide.",
     "content": {
       "description": "Description",
       "descriptionAndCode": "Description and short code",
@@ -97,7 +98,9 @@
       "small": "Small",
       "large": "Large",
       "narrow": "Narrow",
-      "square": "Square"
+      "square": "Square",
+      "tape": "Tape",
+      "tapeWithoutDescription": "Tape without description"
     }
   },
   "quickAdd": {

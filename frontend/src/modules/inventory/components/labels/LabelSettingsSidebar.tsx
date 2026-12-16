@@ -10,30 +10,42 @@ import type { PrintSettings } from "./LabelPreviewModal";
 /**
  * Sizes worth offering, by what the label is going to carry.
  *
- * The wide presets suit a label that carries a sentence; they are wrong for one
- * that carries a square. A QR alone on a
- * 50 x 24 die-cut label leaves three fifths of it blank, and on a sheet
- * there is nothing to trim: the label is the size of the die, so the only
- * lever is which die.
+ * The presets with a description suit a label that carries a sentence; they
+ * are wrong for one that carries a square. A QR alone on a 50 x 24 die-cut
+ * label leaves three fifths of it blank, and on a sheet there is nothing to
+ * trim: the label is the size of the die, so the only lever is which die.
  *
  * The short code sits under the square rather than beside it, so a label
  * carrying only the code is as square as one carrying only the QR. What
  * decides the shape is the description, not the code.
  *
+ * The 18 mm high tape presets fit a 24 mm cassette, which prints 18 mm
+ * across: 20 mm wide beside nothing but the code, and 50 mm when a sentence
+ * shares the label. The narrow tape preset carries no description, and its
+ * name says so.
+ *
  * A preset carries the word and the two numbers separately, and the button
- * joins them. The names are catalogue keys, so each language translates the word
- * on its own and the size is never baked into a translation. The numbers are
- * the same ones the fields below accept.
+ * joins them. The names are catalogue keys, so each language translates the
+ * word on its own and the size is never baked into a translation. The numbers
+ * are the same ones the fields below accept.
  */
-const WIDE_PRESETS = [
+const TAPE_WITH_DESCRIPTION = { width: 50, height: 18 } as const;
+const TAPE_WITHOUT_DESCRIPTION = { width: 20, height: 18 } as const;
+
+const DESCRIPTION_PRESETS = [
   { word: "previewModal.preset.standard", width: 50, height: 24 },
+  { word: "previewModal.preset.tape", ...TAPE_WITH_DESCRIPTION },
   { word: "previewModal.preset.small", width: 38, height: 15 },
   { word: "previewModal.preset.large", width: 62, height: 29 },
   { word: "previewModal.preset.narrow", width: 50, height: 12 },
 ] as const;
 
-const SQUARE_PRESETS = [
+const NO_DESCRIPTION_PRESETS = [
   { word: "previewModal.preset.square", width: 24, height: 24 },
+  {
+    word: "previewModal.preset.tapeWithoutDescription",
+    ...TAPE_WITHOUT_DESCRIPTION,
+  },
   { word: "previewModal.preset.square", width: 30, height: 30 },
   { word: "previewModal.preset.square", width: 40, height: 40 },
 ] as const;
@@ -41,8 +53,8 @@ const SQUARE_PRESETS = [
 type LabelPreset = { word: string; width: number; height: number };
 
 const ALL_PRESETS: readonly LabelPreset[] = [
-  ...WIDE_PRESETS,
-  ...SQUARE_PRESETS,
+  ...DESCRIPTION_PRESETS,
+  ...NO_DESCRIPTION_PRESETS,
 ];
 
 /** "Wąska 50×12" — the word from the catalogue, the millimetres from here. */
@@ -76,10 +88,12 @@ const CONTENT_STATES: Record<
   qrOnly: { qrOnly: true, showCode: false },
 };
 
+function hasDescription(content: LabelContent): boolean {
+  return content === "description" || content === "descriptionAndCode";
+}
+
 function presetsFor(content: LabelContent): readonly LabelPreset[] {
-  return content === "description" || content === "descriptionAndCode"
-    ? WIDE_PRESETS
-    : SQUARE_PRESETS;
+  return hasDescription(content) ? DESCRIPTION_PRESETS : NO_DESCRIPTION_PRESETS;
 }
 
 /**
@@ -90,17 +104,34 @@ function presetsFor(content: LabelContent): readonly LabelPreset[] {
  * A size typed by hand is not a guess — somebody measured their labels — so
  * it is left exactly where it is. The difference between the two is whether
  * the current size is one of the presets.
+ *
+ * The two tape presets switch into each other: jumping to the first size of
+ * the other list would put a 24 mm tape user back on a size that shrinks
+ * there (50 x 24 or 24 x 24 instead of 20 x 18).
  */
 function sizeFollowing(
   settings: PrintSettings,
   content: LabelContent,
 ): { width: number; height: number } | null {
   const next = presetsFor(content);
-  const matches = (p: LabelPreset) =>
+  const matches = (p: { width: number; height: number }) =>
     p.width === settings.width && p.height === settings.height;
   if (next.some(matches) || !ALL_PRESETS.some(matches)) return null;
+  if (matches(TAPE_WITH_DESCRIPTION)) return { ...TAPE_WITHOUT_DESCRIPTION };
+  if (matches(TAPE_WITHOUT_DESCRIPTION)) return { ...TAPE_WITH_DESCRIPTION };
   return { width: next[0].width, height: next[0].height };
 }
+
+/**
+ * The narrowest label that leaves room for a description beside the square.
+ *
+ * The QR starts from a third of the width and, at half a millimetre per
+ * module, takes nearly 15 mm; below 24 mm the caption is left only a few
+ * millimetres, and on a 20 x 18 label the renderer has to split a word into
+ * fragments at its smallest size. The narrow tape preset carries no
+ * description for that reason.
+ */
+const MIN_DESCRIPTION_WIDTH_MM = 24;
 
 function contentOf(settings: PrintSettings): LabelContent {
   if (settings.qrOnly) return settings.showCode ? "codeOnly" : "qrOnly";
@@ -142,6 +173,9 @@ export function LabelSettingsSidebar({
     singleLabel?.assigned_item_unit,
   );
   const suggestion = copiesSuggestion(selectedLabels, unitPrecision.isInteger);
+  const content = contentOf(printSettings);
+  const tooNarrowForDescription =
+    hasDescription(content) && printSettings.width < MIN_DESCRIPTION_WIDTH_MM;
   return (
     <div className="w-full md:w-96 md:shrink-0 bg-surface-card md:border-r md:border-border p-4 md:p-6 md:overflow-y-auto space-y-4">
       <div>
@@ -149,7 +183,7 @@ export function LabelSettingsSidebar({
           {t("previewModal.presets", { ns: "labels" })}
         </p>
         <div className="grid grid-cols-2 gap-2">
-          {presetsFor(contentOf(printSettings)).map((preset) => (
+          {presetsFor(content).map((preset) => (
             <Button
               key={`${preset.width}×${preset.height}`}
               variant={
@@ -236,6 +270,14 @@ export function LabelSettingsSidebar({
               className="dark:[color-scheme:dark]"
             />
           </div>
+          {tooNarrowForDescription && (
+            <p className="text-[10px] text-on-muted leading-relaxed">
+              {t("previewModal.descriptionTooNarrow", {
+                ns: "labels",
+                min: MIN_DESCRIPTION_WIDTH_MM,
+              })}
+            </p>
+          )}
         </div>
       </div>
 
@@ -244,7 +286,7 @@ export function LabelSettingsSidebar({
         // Flowed, not gridded: three columns in a 288 px panel break
         // "Description and short code" across three lines.
         layout="wrap"
-        value={contentOf(printSettings)}
+        value={content}
         onChange={(id) =>
           setPrintSettings({
             ...printSettings,

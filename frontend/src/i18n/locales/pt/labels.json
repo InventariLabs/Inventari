@@ -86,6 +86,7 @@
     "rerendering": "Atualizando…",
     "sheetAlt": "Visualização da folha de etiquetas",
     "labelContent": "Conteúdo da etiqueta",
+    "descriptionTooNarrow": "Este tamanho não tem espaço para uma descrição. Precisa de uma etiqueta com pelo menos {{min}} mm de largura.",
     "content": {
       "description": "Descrição",
       "descriptionAndCode": "Descrição e código curto",
@@ -97,7 +98,9 @@
       "small": "Pequena",
       "large": "Grande",
       "narrow": "Estreita",
-      "square": "Quadrada"
+      "square": "Quadrada",
+      "tape": "Fita",
+      "tapeWithoutDescription": "Fita sem descrição"
     }
   },
   "quickAdd": {

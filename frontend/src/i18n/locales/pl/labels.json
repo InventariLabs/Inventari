@@ -94,6 +94,7 @@
     "rerendering": "Odświeżanie…",
     "sheetAlt": "Podgląd arkusza etykiet",
     "labelContent": "Zawartość etykiety",
+    "descriptionTooNarrow": "Ten rozmiar nie ma miejsca na opis. Potrzebuje etykiety o szerokości co najmniej {{min}} mm.",
     "content": {
       "description": "Opis",
       "descriptionAndCode": "Opis i kod krótki",
@@ -105,7 +106,9 @@
       "small": "Mała",
       "large": "Duża",
       "narrow": "Wąska",
-      "square": "Kwadratowa"
+      "square": "Kwadratowa",
+      "tape": "Taśma",
+      "tapeWithoutDescription": "Taśma bez opisu"
     }
   },
   "quickAdd": {

@@ -902,6 +902,11 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- Label preparation offers two presets for 24 mm tape, which prints 18 mm
+  across: 20 x 18 for a QR square or short code alone, and 50 x 18 for a
+  label with a description. Switching content moves between the two tape
+  presets, and a size typed too narrow for a description says so while one
+  is selected.
 - An Order link module, needing the sales module, gives each customer a
   private page to order from without an account: their own prices, what is in
   stock in words or exact quantities, "Same as last time", the day they want
