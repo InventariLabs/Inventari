@@ -64,7 +64,6 @@ export function OrderForm({
   const invalid = content.products.some((product) =>
     quantityProblem(typed[product.product_id] ?? "", product),
   );
-  const full = content.waiting >= content.waiting_limit;
   const days = deliveryDates(
     content.earliest_day,
     content.delivery_days,
@@ -284,11 +283,6 @@ export function OrderForm({
           <p className="m-0 text-xs text-on-muted">
             {t("public.deliveryNote")}
           </p>
-          {full ? (
-            <p className="m-0 text-sm text-on-secondary">
-              {t("public.waitingFull", { count: content.waiting })}
-            </p>
-          ) : null}
           {send.error && !dayRefused ? (
             <p role="alert" className="m-0 text-sm text-on-danger">
               {refusal(send.error)}
@@ -297,7 +291,7 @@ export function OrderForm({
           <Button
             type="submit"
             isLoading={send.isPending}
-            disabled={!lines.length || invalid || full || passed}
+            disabled={!lines.length || invalid || passed}
           >
             {t("public.send")}
           </Button>

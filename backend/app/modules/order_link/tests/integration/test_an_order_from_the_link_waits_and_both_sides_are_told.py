@@ -113,6 +113,25 @@ class TestWhatIsWritten:
         assert read(client, token)['content']['orders'][0]['currency'] == 'EUR'
         assert tab['orders'][0]['currency'] == 'EUR'
 
+    def test_a_customer_may_send_any_number_of_orders(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        sales_org: Organization,
+        syrup: ProductTemplate,
+        token: str,
+    ) -> None:
+        for _ in range(21):
+            sent(client, token, (syrup, '1'))
+
+        h.db.expire_all()
+        assert (
+            h.db.query(SalesOrder)
+            .filter(SalesOrder.organization_id == sales_org.id)
+            .count()
+            == 21
+        )
+
     def test_a_price_cannot_be_sent_in_and_the_total_is_the_confirmations(
         self,
         client: TestClient,
@@ -475,7 +494,6 @@ class TestPublicAnswersListTheirFields:
             'orders',
             'last_order',
             'waiting',
-            'waiting_limit',
         }
         assert set(content['products'][0]) == {
             'product_id',

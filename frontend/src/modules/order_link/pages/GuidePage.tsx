@@ -28,7 +28,6 @@ const STEPS = [
 const RULES = [
   { labelKey: "guide.rules.price" },
   { labelKey: "guide.rules.reserve" },
-  { labelKey: "guide.rules.waiting" },
   { labelKey: "guide.rules.link" },
   { labelKey: "guide.rules.internet" },
 ] as const;

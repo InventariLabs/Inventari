@@ -68,7 +68,6 @@ const content: Content = {
   orders: [],
   last_order: null,
   waiting: 0,
-  waiting_limit: 3,
 };
 
 const live = (changes: Partial<Content> = {}): Page => ({
@@ -210,6 +209,36 @@ describe("the customer's order page", () => {
     ]);
     expect(seen[0].token).toBe("tok-1");
     expect(seen[0].url).not.toContain("tok-1");
+  });
+
+  it("sends an order although earlier orders still wait", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(live({ waiting: 4, orders: [order] })),
+      ),
+      http.post(`${ROOT}/basket`, priced),
+      http.post(`${ROOT}/orders`, () =>
+        HttpResponse.json(
+          { order_id: "o-1", number: "ZK/1", receipt_mailed: false },
+          { status: 201 },
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    open();
+
+    await user.type(await quantity(), "2");
+    expect(
+      await screen.findByRole("button", { name: "Send order" }),
+    ).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Send order" }));
+
+    expect(
+      await screen.findByText("We have your order ZK/1"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/orders are already waiting/)).toBeNull();
+    expect(screen.queryByText(/wait at once/)).toBeNull();
+    expect(document.body.textContent).not.toContain("sent.");
   });
 
   it("says in its own words that the limiter refused", async () => {

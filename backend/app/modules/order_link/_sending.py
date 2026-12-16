@@ -1,7 +1,7 @@
 """An order sent through a link, and taken back.
 
 The sends of one link wait for each other on its row, so the same key twice is
-one order and three is the most that can wait.
+one order.
 """
 
 from __future__ import annotations
@@ -28,15 +28,13 @@ from ._links import (
     ORDERS_READ,
     journal,
     link_address,
-    link_orders,
     own_currency,
     token_of,
-    waiting_of,
 )
 from ._settings import earliest_for, now_for, read_settings
 from ._visit import Visit, live_visit, offered, order_lines, refuse_amount
 from .models import OrderLink, OrderLinkOrder
-from .schemas import WAITING_LIMIT, SendOrder, SentOrder
+from .schemas import SendOrder, SentOrder
 
 #: Whoever may save a sales order is told that one arrived.
 TOLD = 'sales:write'
@@ -113,8 +111,6 @@ async def send_order(
         detail = refused.detail
         detail['earliest_day'] = earliest.isoformat()
         raise refused
-    if waiting_of(await link_orders(db, org_id, partner.id)) >= WAITING_LIMIT:
-        raise catalogue_status_refusal('order_link_too_many_waiting', 409)
     await offered(db, found, data.lines)
     priced = await sales_api.price_basket_async(
         db, org_id, partner.id, order_lines(data.lines)

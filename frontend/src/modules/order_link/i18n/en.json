@@ -56,8 +56,6 @@
     "failed": "That did not work. Try again.",
     "items_one": "{{count}} line",
     "items_other": "{{count}} lines",
-    "waitingFull_one": "{{count}} order is already waiting for confirmation. Send the next one once it is answered.",
-    "waitingFull_other": "{{count}} orders are already waiting for confirmation. Send the next one once one of them is answered.",
     "headerDelivery": "delivery: {{address}}",
     "columns": {
       "product": "Product",
@@ -74,9 +72,7 @@
     "nothingReserved": "Until then nothing is reserved.",
     "receiptMailed": "We have also e-mailed you that the order arrived.",
     "yourOrder": "Your order",
-    "another": "Send another order",
-    "limit_one": "At most {{count}} order can wait at once.",
-    "limit_other": "At most {{count}} orders can wait at once."
+    "another": "Send another order"
   },
   "orders": {
     "title": "Your orders",
@@ -164,7 +160,6 @@
     "never": "not yet",
     "sentTo": "Sent to",
     "waiting": "Waiting for confirmation",
-    "waitingOf": "{{waiting}} of {{limit}}",
     "address": "Address",
     "ended": "Switched off",
     "orders": "Orders from the link",
@@ -283,7 +278,6 @@
     "rules": {
       "price": "Prices are worked out by the server for this customer every time; the page cannot send a price in.",
       "reserve": "An order from a link reserves no stock until you confirm it.",
-      "waiting": "At most three orders of one link can wait at once.",
       "link": "The link is the key: whoever has it can order in the customer's name.",
       "internet": "The server has to be reachable from the internet for a customer to open the page."
     }

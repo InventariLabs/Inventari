@@ -288,13 +288,7 @@ function Facts({ link }: { link: LinkDetail }) {
           ...(link.sent_to
             ? [[t("tab.sentTo"), link.sent_to] as [string, string]]
             : []),
-          [
-            t("tab.waiting"),
-            t("tab.waitingOf", {
-              waiting: link.waiting,
-              limit: link.waiting_limit,
-            }),
-          ],
+          [t("tab.waiting"), String(link.waiting)],
         ]
       : [
           [t("tab.ended"), dated(link.ended_at, link.ended_by)],

@@ -83,7 +83,6 @@ const link: NonNullable<PartnerLink["link"]> = {
   sent_to: null,
   masked_url: "https://shop.example/public/order#Hq7c••••••••",
   waiting: 1,
-  waiting_limit: 3,
 };
 
 describe("the customer's order link tab", () => {
@@ -116,7 +115,8 @@ describe("the customer's order link tab", () => {
     tab({ ...none, link });
 
     expect(await screen.findByText(link.masked_url)).toBeInTheDocument();
-    expect(screen.getByText("1 of 3")).toBeInTheDocument();
+    expect(screen.getByText("Waiting for confirmation")).toBeInTheDocument();
+    expect(screen.getByText("1")).toBeInTheDocument();
     for (const name of ["Switch off", "New link", "Copy link", "Send link"]) {
       expect(screen.getByRole("button", { name })).toBeEnabled();
     }

@@ -57,9 +57,6 @@
     "items_one": "{{count}} article",
     "items_many": "{{count}} articles",
     "items_other": "{{count}} articles",
-    "waitingFull_one": "{{count}} commande attend déjà la confirmation. Envoyez la suivante dès qu'elle aura reçu une réponse.",
-    "waitingFull_many": "{{count}} commandes attendent déjà la confirmation. Envoyez la suivante dès que l'une d'elles aura reçu une réponse.",
-    "waitingFull_other": "{{count}} commandes attendent déjà la confirmation. Envoyez la suivante dès que l'une d'elles aura reçu une réponse.",
     "headerDelivery": "livraison : {{address}}",
     "columns": {
       "product": "Produit",
@@ -76,10 +73,7 @@
     "nothingReserved": "D'ici là, rien n'est réservé.",
     "receiptMailed": "Nous vous avons aussi envoyé un e-mail signalant que la commande est arrivée.",
     "yourOrder": "Votre commande",
-    "another": "Passer une autre commande",
-    "limit_one": "Au plus {{count}} commande peut attendre à la fois.",
-    "limit_many": "Au plus {{count}} commandes peuvent attendre à la fois.",
-    "limit_other": "Au plus {{count}} commandes peuvent attendre à la fois."
+    "another": "Passer une autre commande"
   },
   "orders": {
     "title": "Vos commandes",
@@ -167,7 +161,6 @@
     "never": "pas encore",
     "sentTo": "Envoyé à",
     "waiting": "En attente de confirmation",
-    "waitingOf": "{{waiting}} sur {{limit}}",
     "address": "Adresse",
     "ended": "Désactivé",
     "orders": "Commandes reçues par le lien",
@@ -287,7 +280,6 @@
     "rules": {
       "price": "Le serveur calcule à chaque fois les prix pour ce client ; la page ne peut pas en transmettre.",
       "reserve": "Une commande passée par le lien ne réserve aucun stock avant votre confirmation.",
-      "waiting": "Au plus trois commandes d'un même lien peuvent attendre à la fois.",
       "link": "Le lien est la clé : qui l'a peut commander au nom du client.",
       "internet": "Pour qu'un client ouvre la page, le serveur doit être accessible depuis internet."
     }

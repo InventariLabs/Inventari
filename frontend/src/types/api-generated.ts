@@ -21733,8 +21733,6 @@ export interface components {
             masked_url: string;
             /** Waiting */
             waiting: number;
-            /** Waiting Limit */
-            waiting_limit: number;
         };
         /** LinkHistoryEntry */
         LinkHistoryEntry: {
@@ -24135,8 +24133,6 @@ export interface components {
             last_order: components["schemas"]["PageLastOrder"] | null;
             /** Waiting */
             waiting: number;
-            /** Waiting Limit */
-            waiting_limit: number;
         };
         /** PageLastLine */
         PageLastLine: {

@@ -19,8 +19,6 @@ from app.core.module_sdk import ServiceRejectionError
 Qty = Annotated[Decimal, PlainSerializer(lambda v: f'{v:.3f}', return_type=str)]
 Money = Annotated[Decimal, PlainSerializer(lambda v: f'{v:.2f}', return_type=str)]
 
-#: How many orders of one link may wait for the seller at once.
-WAITING_LIMIT = 3
 #: The most lines one order from the page carries.
 LINES_LIMIT = 200
 #: The largest quantity one line from the page may ask for. A person-entered
@@ -104,7 +102,6 @@ class LinkDetail(BaseModel):
     #: The address with the token hidden.
     masked_url: str
     waiting: int
-    waiting_limit: int
 
 
 class LinkOrder(BaseModel):
@@ -241,7 +238,6 @@ class PageContent(BaseModel):
     orders: list[PageOrder]
     last_order: PageLastOrder | None
     waiting: int
-    waiting_limit: int
 
 
 class OrderLinkPage(BaseModel):

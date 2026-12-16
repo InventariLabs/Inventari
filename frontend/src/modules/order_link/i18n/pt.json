@@ -57,9 +57,6 @@
     "items_one": "{{count}} artigo",
     "items_many": "{{count}} artigos",
     "items_other": "{{count}} artigos",
-    "waitingFull_one": "Já há {{count}} encomenda a aguardar confirmação. Envie a próxima quando tiver resposta.",
-    "waitingFull_many": "Já há {{count}} encomendas a aguardar confirmação. Envie a próxima quando uma tiver resposta.",
-    "waitingFull_other": "Já há {{count}} encomendas a aguardar confirmação. Envie a próxima quando uma tiver resposta.",
     "headerDelivery": "entrega: {{address}}",
     "columns": {
       "product": "Produto",
@@ -76,10 +73,7 @@
     "nothingReserved": "Até lá, nada fica reservado.",
     "receiptMailed": "Também lhe enviámos um e-mail a avisar que a encomenda chegou.",
     "yourOrder": "A sua encomenda",
-    "another": "Fazer outra encomenda",
-    "limit_one": "No máximo pode aguardar {{count}} encomenda.",
-    "limit_many": "No máximo podem aguardar {{count}} encomendas.",
-    "limit_other": "No máximo podem aguardar {{count}} encomendas."
+    "another": "Fazer outra encomenda"
   },
   "orders": {
     "title": "As suas encomendas",
@@ -167,7 +161,6 @@
     "never": "ainda não",
     "sentTo": "Enviada para",
     "waiting": "A aguardar confirmação",
-    "waitingOf": "{{waiting}} de {{limit}}",
     "address": "Endereço",
     "ended": "Desativada",
     "orders": "Encomendas da ligação",
@@ -287,7 +280,6 @@
     "rules": {
       "price": "O servidor calcula sempre os preços para este cliente; a página não pode enviar um preço.",
       "reserve": "Uma encomenda por ligação não reserva stock até a confirmar.",
-      "waiting": "No máximo, três encomendas de uma ligação podem aguardar ao mesmo tempo.",
       "link": "A ligação é a chave: quem a tiver pode encomendar em nome do cliente.",
       "internet": "O servidor tem de estar acessível pela internet para o cliente abrir a página."
     }

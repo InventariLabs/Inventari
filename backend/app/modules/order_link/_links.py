@@ -27,7 +27,6 @@ from app.modules.sales.schemas import CustomerOrder
 from . import _mails
 from .models import OrderLink, OrderLinkOrder
 from .schemas import (
-    WAITING_LIMIT,
     LinkDetail,
     LinkHistoryEntry,
     LinkOrder,
@@ -308,7 +307,6 @@ async def partner_link(db: AsyncSession, org_id: UUID, partner_id: UUID) -> Part
             sent_to=link.sent_to,
             masked_url=_masked(link),
             waiting=waiting_of(orders),
-            waiting_limit=WAITING_LIMIT,
         )
     currency = await own_currency(db, org_id)
     return PartnerLink(

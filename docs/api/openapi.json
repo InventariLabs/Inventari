@@ -73943,10 +73943,6 @@
           "waiting": {
             "type": "integer",
             "title": "Waiting"
-          },
-          "waiting_limit": {
-            "type": "integer",
-            "title": "Waiting Limit"
           }
         },
         "type": "object",
@@ -73961,8 +73957,7 @@
           "last_order_number",
           "sent_to",
           "masked_url",
-          "waiting",
-          "waiting_limit"
+          "waiting"
         ],
         "title": "LinkDetail"
       },
@@ -80689,10 +80684,6 @@
           "waiting": {
             "type": "integer",
             "title": "Waiting"
-          },
-          "waiting_limit": {
-            "type": "integer",
-            "title": "Waiting Limit"
           }
         },
         "type": "object",
@@ -80708,8 +80699,7 @@
           "delivery_days",
           "orders",
           "last_order",
-          "waiting",
-          "waiting_limit"
+          "waiting"
         ],
         "title": "PageContent"
       },
