@@ -46,6 +46,7 @@ describe("the order link's e-mail promise", () => {
         catalog.sent.waitingNoEmail,
       ]) {
         expect(text.toLowerCase()).not.toMatch(/e-?mail|mailem|correo/);
+        expect(text).toMatch(/phone|telefon|téléphone|teléfono|telefone/i);
       }
     },
   );

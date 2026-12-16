@@ -256,7 +256,9 @@
     "termsDays_other": "{{count}} jours",
     "return": "Saisir un retour",
     "returned": "retourné {{returned}}",
-    "shortDated": "{{quantity}} en stock périment trop tôt pour ce client"
+    "shortDated": "{{quantity}} en stock périment trop tôt pour ce client",
+    "linkNoEmail": "Ce client n'a pas d'adresse e-mail. Prévenez-le par téléphone ou par SMS.",
+    "linkNoEmailPhone": "Ce client n'a pas d'adresse e-mail. Prévenez-le par téléphone ou par SMS : {{phone}}."
   },
   "documents": {
     "reserved": "Réservé",
@@ -673,7 +675,8 @@
     "deliveryTax": "Taux de TVA %",
     "deliveryTaxHint": "Laissez vide pour le taux habituel.",
     "lines_one": "{{count}} ligne",
-    "lines_other": "{{count}} lignes"
+    "lines_other": "{{count}} lignes",
+    "nextNoEmail": "Le client attend la confirmation et rien n'est encore réservé. Vérifiez les quantités et le jour. La confirmation réserve la marchandise par un bon de sortie ; ce que vous changez, il le voit à côté de sa demande."
   },
   "history": {
     "title": "Historique",
@@ -706,6 +709,7 @@
     "reason": "Motif pour le client",
     "hint": "Le client le lit sur sa page et dans l'e-mail. Sans motif, impossible de refuser.",
     "effect": "Le refus clôt la commande sans expédition et ne retire rien du stock, car rien n'était réservé. L'historique garde qui a refusé.",
-    "submit": "Refuser et prévenir le client"
+    "submit": "Refuser et prévenir le client",
+    "hintNoEmail": "Le client le lit sur sa page. Sans motif, impossible de refuser."
   }
 }

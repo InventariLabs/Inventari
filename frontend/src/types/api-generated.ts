@@ -23406,6 +23406,10 @@ export interface components {
             partner_id: string | null;
             /** Partner Name */
             partner_name: string | null;
+            /** Partner Email */
+            partner_email?: string | null;
+            /** Partner Phone */
+            partner_phone?: string | null;
             /** Promised Date */
             promised_date: string | null;
             /** Customer Reference */

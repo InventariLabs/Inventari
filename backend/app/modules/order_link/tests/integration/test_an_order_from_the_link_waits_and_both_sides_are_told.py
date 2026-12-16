@@ -234,6 +234,25 @@ class TestTheWantedDay:
         content = read(client, token)['content']
         assert (content['orders'][0]['state'], content['waiting']) == ('withdrawn', 0)
 
+    def test_a_refused_order_shows_as_refused_with_its_reason(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        syrup: ProductTemplate,
+        token: str,
+    ) -> None:
+        order_id = sent(client, token, (syrup, '1'))['order_id']
+
+        refused = client.post(
+            f'{SALES}/orders/{order_id}/refuse',
+            headers=headers,
+            json={'reason': 'Out of season'},
+        )
+
+        assert refused.status_code == 200, refused.text
+        order = read(client, token)['content']['orders'][0]
+        assert (order['state'], order['reason']) == ('refused', 'Out of season')
+
 
 class TestThePageKnowsWhetherAMailCanGoOut:
     def test_with_an_address_and_working_mail_the_page_promises_it(

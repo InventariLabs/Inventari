@@ -262,7 +262,9 @@
     "termsDays_other": "{{count}} dnia",
     "return": "Zapisz zwrot",
     "returned": "zwrócone {{returned}}",
-    "shortDated": "{{quantity}} na stanie ma za krótki termin dla tego klienta"
+    "shortDated": "{{quantity}} na stanie ma za krótki termin dla tego klienta",
+    "linkNoEmail": "Ten klient nie ma adresu e-mail. Skontaktuj się telefonicznie lub SMS-em.",
+    "linkNoEmailPhone": "Ten klient nie ma adresu e-mail. Skontaktuj się telefonicznie lub SMS-em: {{phone}}."
   },
   "documents": {
     "reserved": "Zarezerwowane",
@@ -685,7 +687,8 @@
     "lines_one": "{{count}} pozycja",
     "lines_few": "{{count}} pozycje",
     "lines_many": "{{count}} pozycji",
-    "lines_other": "{{count}} pozycji"
+    "lines_other": "{{count}} pozycji",
+    "nextNoEmail": "Klient czeka na potwierdzenie i nic nie jest jeszcze zarezerwowane. Sprawdź ilości i dzień. Potwierdzenie zarezerwuje towar przez WZ; co zmienisz, klient zobaczy obok tego, o co prosił."
   },
   "history": {
     "title": "Historia",
@@ -718,6 +721,7 @@
     "reason": "Powód dla klienta",
     "hint": "Klient przeczyta to na swojej stronie i w mailu. Bez powodu odmówić nie można.",
     "effect": "Odmowa zamyka zamówienie bez wydania i niczego nie zdejmuje ze stanu, bo nic nie było zarezerwowane. W historii zostaje, kto odmówił.",
-    "submit": "Odmów i powiadom klienta"
+    "submit": "Odmów i powiadom klienta",
+    "hintNoEmail": "Klient przeczyta to na swojej stronie. Bez powodu odmówić nie można."
   }
 }

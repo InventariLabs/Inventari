@@ -39,6 +39,7 @@ import {
   ReserveLabel,
 } from "../components/OrderStateBadge";
 import { LinePromises, PromiseSheet } from "../components/Promises";
+import { LinkNoEmailHint } from "../components/LinkNoEmailHint";
 import { ReturnSheet, canComeBack } from "../components/ReturnSheet";
 import { SalesTabs } from "../components/SalesTabs";
 import { UrgentBadge } from "../components/Urgent";
@@ -141,6 +142,7 @@ function OrderBody({ order }: { order: Order }) {
   return (
     <>
       <StateCard order={order} />
+      <LinkNoEmailHint order={order} />
       {waiting && canWrite ? (
         <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
           <p className="m-0 text-sm">{t("detail.goodsArrived")}</p>

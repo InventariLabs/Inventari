@@ -745,7 +745,7 @@ describe("the customer's order page", () => {
 
     expect(
       await screen.findByText(
-        /we will confirm quantities and the day on this page/,
+        /the seller will confirm the quantities and the day by phone or another way, and the confirmation also shows on this page/,
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/by e-mail/)).not.toBeInTheDocument();
@@ -768,8 +768,8 @@ describe("the customer's order page", () => {
   });
 
   it.each([
-    [true, "comes by e-mail", "the confirmation appears here."],
-    [false, "the confirmation appears here.", "by e-mail"],
+    [true, "comes by e-mail", "phone or another way"],
+    [false, "phone or another way", "by e-mail"],
   ] as const)(
     "says the waiting order's confirmation comes by e-mail only when mailed is %s",
     async (mailed, shown, hidden) => {

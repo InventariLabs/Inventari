@@ -256,7 +256,9 @@
     "termsDays_other": "{{count}} dias",
     "return": "Registar devolução",
     "returned": "devolvido {{returned}}",
-    "shortDated": "{{quantity}} em stock expiram cedo demais para este cliente"
+    "shortDated": "{{quantity}} em stock expiram cedo demais para este cliente",
+    "linkNoEmail": "Este cliente não tem endereço de e-mail. Avise-o por telefone ou mensagem de texto.",
+    "linkNoEmailPhone": "Este cliente não tem endereço de e-mail. Avise-o por telefone ou mensagem de texto: {{phone}}."
   },
   "documents": {
     "reserved": "Reservado",
@@ -673,7 +675,8 @@
     "deliveryTax": "Taxa de IVA %",
     "deliveryTaxHint": "Deixe vazio para a taxa habitual.",
     "lines_one": "{{count}} linha",
-    "lines_other": "{{count}} linhas"
+    "lines_other": "{{count}} linhas",
+    "nextNoEmail": "O cliente espera a confirmação e ainda nada está reservado. Verifique as quantidades e o dia. Ao confirmar, a mercadoria é reservada com uma saída; o que alterar, ele vê ao lado do que pediu."
   },
   "history": {
     "title": "Histórico",
@@ -706,6 +709,7 @@
     "reason": "Motivo para o cliente",
     "hint": "O cliente lê isto na sua página e no e-mail. Sem motivo não é possível recusar.",
     "effect": "A recusa fecha o pedido sem envio e não retira nada do stock, porque nada estava reservado. O histórico guarda quem recusou.",
-    "submit": "Recusar e avisar o cliente"
+    "submit": "Recusar e avisar o cliente",
+    "hintNoEmail": "O cliente lê isto na sua página. Sem motivo não é possível recusar."
   }
 }
