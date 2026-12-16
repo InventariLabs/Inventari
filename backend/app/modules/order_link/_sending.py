@@ -148,7 +148,7 @@ async def send_order(
         db,
         org_id,
         None,
-        partner.id,
+        partner,
         'order_received',
         meta_data={'ip': client_address} if client_address else None,
         number=submitted.number,
@@ -273,7 +273,7 @@ async def withdraw(db: AsyncSession, token: str | None, order_id: UUID) -> None:
         db,
         found.org_id,
         None,
-        found.partner.id,
+        found.partner,
         'order_withdrawn',
         number=taken.number,
     )

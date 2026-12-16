@@ -380,7 +380,8 @@
         "people": "People",
         "apiKeys": "API keys",
         "key": "API key",
-        "system": "System"
+        "system": "System",
+        "customerLink": "Customer link"
       },
       "actions": {
         "CREATE": "Create",
@@ -756,7 +757,15 @@
         "standing_as_offer": "Standing orders as offers",
         "standing_order": "Standing order",
         "urgent": "Urgent",
-        "valid_until": "Offer valid until"
+        "valid_until": "Offer valid until",
+        "lead_days": "Days to prepare",
+        "cutoff_hour": "Cutoff hour",
+        "delivery_days": "Delivery days",
+        "availability": "Availability",
+        "seller_email": "E-mail to",
+        "seller_email_language": "E-mail language",
+        "contact_phone": "Phone on the page",
+        "contact_email": "E-mail on the page"
       },
       "showWholeChange": "Show the whole change",
       "showLess": "Show less",
@@ -931,7 +940,9 @@
         "origin_typed": "Typed by hand",
         "scope_base": "Base prices",
         "scope_list": "Price list",
-        "scope_customer": "Customer's prices"
+        "scope_customer": "Customer's prices",
+        "availability_words": "In words",
+        "availability_exact": "Exact quantities"
       },
       "rentalActions": {
         "PICKUP": "Handed out",
@@ -972,6 +983,14 @@
         "invoice_reopen": "Invoice record reopened",
         "add_row": "Price added",
         "remove_row": "Price removed"
+      },
+      "orderLinkActions": {
+        "issued": "Link issued",
+        "replaced": "Link replaced",
+        "switched_off": "Link switched off",
+        "sent": "Link sent",
+        "order_received": "Order received",
+        "order_withdrawn": "Order withdrawn"
       }
     },
     "shell": {

@@ -336,6 +336,7 @@ export function AuditActor({ row, t }: { row: AuditLogEntry; t: TFunction }) {
   const name = apiKeyName(row);
   const system = systemActor(row);
   const holder = holderActor(row);
+  const customerLink = customerLinkActor(row);
   return (
     <div className="text-xs">
       <div className="truncate" title={row.user_id ?? holder ?? undefined}>
@@ -343,7 +344,9 @@ export function AuditActor({ row, t }: { row: AuditLogEntry; t: TFunction }) {
           holder ??
           (system
             ? t("common:settings.audit.actor.system")
-            : t("common:settings.audit.unknownUser"))}
+            : customerLink
+              ? t("common:settings.audit.actor.customerLink")
+              : t("common:settings.audit.unknownUser"))}
       </div>
       {prefix && (
         <div className="text-on-muted flex items-center gap-1 whitespace-nowrap">
@@ -383,6 +386,18 @@ function holderActor(row: AuditLogEntry): string | null {
   if (type !== "holder") return null;
   const text = [name, email].find((v) => typeof v === "string" && v !== "");
   return typeof text === "string" ? text : null;
+}
+
+/**
+ * Whether the customer acted through their order link from the public page.
+ * The entry has no user; `meta_data.actor` says where the action came from so
+ * the row does not read as an unknown account.
+ */
+function customerLinkActor(row: AuditLogEntry): boolean {
+  const actor = row.meta_data?.actor;
+  if (typeof actor !== "object" || actor === null) return false;
+  const { type } = actor as Record<string, unknown>;
+  return type === "customer_link";
 }
 
 /**

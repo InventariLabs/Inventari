@@ -125,7 +125,9 @@ stamps the version without validating the payload or encrypting secret values;
 callers using it must ensure their values satisfy the schema and encrypt
 secrets with `core_api.settings.encrypt_secret(module_name, value)` before writing them.
 A `set_bulk_async` write that changes a value leaves an entry in the audit
-journal, as saving the settings screen does.
+journal, as saving the settings screen does. Pass `user=current_user` when a
+signed-in person saves the settings so the entry names them; with no user the
+entry says the system acted.
 
 ### The settings schema version
 

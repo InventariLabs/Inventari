@@ -378,4 +378,4 @@ async def resend(db: AsyncSession, token: str | None, lang: str) -> None:
     current.resent_at = now
     current.sent_to = address
     await db.flush()
-    await journal(db, found.org_id, None, found.partner.id, 'sent', email=address)
+    await journal(db, found.org_id, None, found.partner, 'sent', email=address)

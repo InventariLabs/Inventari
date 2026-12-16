@@ -124,7 +124,10 @@ async def read_settings(
 @router.put('/settings', response_model=OrderLinkSettingsOut)
 async def save_settings(
     data: OrderLinkSettings,
+    current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> OrderLinkSettingsOut:
-    return await _settings.save_settings(db, org_id, data, get_current_lang())
+    return await _settings.save_settings(
+        db, org_id, data, get_current_lang(), current_user
+    )

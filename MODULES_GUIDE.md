@@ -520,7 +520,7 @@ The tables below list the methods a module reaches for most. They are not the wh
 
 ```python
 # Module settings are namespaced per module and written as a whole set of keys
-await core_api.settings.set_bulk_async(db, organization_id, "my_module", {"api_key": "k1", "timeout": 30})
+await core_api.settings.set_bulk_async(db, organization_id, "my_module", {"api_key": "k1", "timeout": 30}, user=current_user)
 timeout = await core_api.settings.get_async(db, organization_id, "my_module", "timeout")
 # A key the settings schema marks `format: secret` reads back masked;
 # the plaintext is for the module's own runtime use only
@@ -531,7 +531,7 @@ api_key = await core_api.settings.get_decrypted_async(db, organization_id, "my_m
 |---|---|---|
 | `get_async` | `async (db, org_id, module_name, key?, default?) → Any` | Read a module setting (or the whole dict if `key=None`); secret leaves come back masked |
 | `get_decrypted_async` | `async (db, org_id, module_name, key?, default?) → Any` | The same read with secret leaves decrypted |
-| `set_bulk_async` | `async (db, org_id, module_name, values: dict)` | Write settings — the keys given replace the stored ones (flush-only, caller commits) |
+| `set_bulk_async` | `async (db, org_id, module_name, values: dict, user: UserContextDTO \| None)` | Write settings — the keys given replace the stored ones (flush-only, caller commits); pass `user` when a signed-in person saves them so the audit log names them |
 | `get_schema_version_async` | `async (db, org_id, module_name) → int` | The settings shape version the stored data was written against |
 | `migrate_settings_async` | `async (db, module_name, migrate) → int` | Rewrite every organization's settings for a new shape (flush-only); `ModuleContext.migrate_settings` wraps it |
 | `encrypt_secret` | `(module_name, value) → str` | Encrypt a value the way settings store secrets (sync) |

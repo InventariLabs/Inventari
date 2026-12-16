@@ -22,6 +22,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
+from app.core.contracts import UserContextDTO
 from app.core.exceptions import ContractViolationError
 from app.core.logging import get_logger
 from app.core.module_identity import refuse_foreign_module
@@ -81,12 +82,18 @@ class CoreSettingsAPI:
         organization_id: UUID,
         module_name: str,
         values: JSONObject,
+        user: UserContextDTO | None = None,
     ) -> None:
         """Async: set multiple module settings at once (shallow merge).
 
         The stored blob is stamped with the version of the settings schema
         it was written against, so a later shape change can tell what each
         organization actually saved.
+
+        A caller saving on behalf of a signed-in person passes ``user`` and
+        the journal names that person; a call from a job or an event passes
+        none and the entry says the system acted. An API-key request's key
+        is added by the journal writer.
         """
         refuse_foreign_module(module_name, api='core_api.settings.set_bulk_async')
         from app.core.contracts import AuditAction, AuditTargetType
@@ -105,11 +112,9 @@ class CoreSettingsAPI:
         after = self._without_stamp(((org.settings if org else None) or {}).get(ns, {}))
         # What a module may do is the organization's to set, and the PUT
         # route journals it; a module writing the same namespace through
-        # this door leaves the same entry. No user travels with the call —
-        # a module writes from an event or a job as often as from a request
-        # — so the entry names the module and, for an API-key request, the
-        # key (``log_action_async`` adds it); with neither it says the system
-        # acted, not that the actor is unknown.
+        # this door leaves the same entry. A signed-in caller names the
+        # person who saved it; with no user the entry says the system acted,
+        # and an API-key request's key is added by the journal writer.
         change = changed_settings_snapshot(
             before, after, set(self._secret_paths_for(module_name))
         )
@@ -117,12 +122,12 @@ class CoreSettingsAPI:
             await log_action_async(
                 db,
                 organization_id=organization_id,
-                user_id=None,
+                user_id=user.id if user is not None else None,
                 action=AuditAction.UPDATE,
                 target_type=AuditTargetType.MODULE,
                 target_id=organization_id,
                 snapshot={'name': module_name, **change},
-                meta_data={'actor': {'type': 'system'}},
+                meta_data=(None if user is not None else {'actor': {'type': 'system'}}),
             )
 
     @staticmethod

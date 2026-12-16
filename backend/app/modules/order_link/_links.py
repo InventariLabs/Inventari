@@ -65,22 +65,26 @@ async def journal(
     db: AsyncSession,
     org_id: UUID,
     user_id: UUID | None,
-    partner_id: UUID,
+    partner: PartnerDTO,
     act: str,
     *,
-    meta_data: dict[str, str] | None = None,
+    meta_data: dict[str, object] | None = None,
     **snapshot: str | None,
 ) -> None:
-    """One entry for a link's event, filed under its customer."""
+    """One entry for a link's event, naming the customer it belongs to."""
 
+    if user_id is None:
+        # The customer acted through the link on the public page: there is no
+        # account to name, and the actor says where the action came from.
+        meta_data = {**(meta_data or {}), 'actor': {'type': 'customer_link'}}
     await core_api.audit_log.log_action_async(
         db,
         organization_id=org_id,
         user_id=user_id,
         action=AuditAction.CREATE if act == 'issued' else AuditAction.UPDATE,
         target_type=AuditTargetType.ORDER_LINK,
-        target_id=partner_id,
-        snapshot={'act': act, **snapshot},
+        target_id=partner.id,
+        snapshot={'name': partner.name, 'act': act, **snapshot},
         meta_data=meta_data,
     )
 
@@ -164,7 +168,7 @@ async def issue(
     )
     db.add(link)
     await db.flush()
-    await journal(db, org_id, user_id, partner_id, 'replaced' if replaced else 'issued')
+    await journal(db, org_id, user_id, partner, 'replaced' if replaced else 'issued')
     if send:
         await _send(db, org_id, user_id, partner, link, lang)
     return link_address(token)
@@ -192,7 +196,7 @@ async def _send(
     )
     link.sent_to = address
     await db.flush()
-    await journal(db, org_id, user_id, partner.id, 'sent', email=address)
+    await journal(db, org_id, user_id, partner, 'sent', email=address)
 
 
 async def send(
@@ -208,12 +212,13 @@ async def send(
 async def switch_off(
     db: AsyncSession, org_id: UUID, user_id: UUID, partner_id: UUID
 ) -> None:
+    partner = await require_partner(db, org_id, partner_id)
     link = await _active_link(db, org_id, partner_id)
     link.status = 'OFF'
     link.ended_at = datetime.now(UTC)
     link.ended_by = user_id
     await db.flush()
-    await journal(db, org_id, user_id, partner_id, 'switched_off')
+    await journal(db, org_id, user_id, partner, 'switched_off')
 
 
 async def link_orders(

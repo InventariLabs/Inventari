@@ -8,6 +8,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.contracts import UserContextDTO
 from app.core.public_api import core_api
 
 from ._days import EVERY_DAY, earliest_day
@@ -82,7 +83,11 @@ async def settings_out(db: AsyncSession, org_id: UUID) -> OrderLinkSettingsOut:
 
 
 async def save_settings(
-    db: AsyncSession, org_id: UUID, data: OrderLinkSettings, lang: str
+    db: AsyncSession,
+    org_id: UUID,
+    data: OrderLinkSettings,
+    lang: str,
+    user: UserContextDTO,
 ) -> OrderLinkSettingsOut:
     values = data.model_dump(mode='json')
     values['delivery_days'] = sorted(set(data.delivery_days))
@@ -93,5 +98,5 @@ async def save_settings(
         if data.seller_email == current.seller_email
         else lang
     )
-    await core_api.settings.set_bulk_async(db, org_id, MODULE, values)
+    await core_api.settings.set_bulk_async(db, org_id, MODULE, values, user=user)
     return await settings_out(db, org_id)

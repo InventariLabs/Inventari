@@ -380,7 +380,8 @@
         "people": "Personnes",
         "apiKeys": "Clés API",
         "key": "Clé API",
-        "system": "Système"
+        "system": "Système",
+        "customerLink": "Lien client"
       },
       "actions": {
         "CREATE": "Création",
@@ -756,7 +757,15 @@
         "standing_as_offer": "Commandes récurrentes en offres",
         "standing_order": "Commande récurrente",
         "urgent": "Urgente",
-        "valid_until": "Offre valable jusqu'au"
+        "valid_until": "Offre valable jusqu'au",
+        "lead_days": "Jours de préparation",
+        "cutoff_hour": "Heure limite",
+        "delivery_days": "Jours de livraison",
+        "availability": "Disponibilité",
+        "seller_email": "E-mail à",
+        "seller_email_language": "Langue de l’e-mail",
+        "contact_phone": "Téléphone affiché sur la page",
+        "contact_email": "E-mail affiché sur la page"
       },
       "showWholeChange": "Afficher toute la modification",
       "showLess": "Afficher moins",
@@ -931,7 +940,9 @@
         "origin_typed": "Saisi à la main",
         "scope_base": "Prix de base",
         "scope_list": "Liste de prix",
-        "scope_customer": "Prix du client"
+        "scope_customer": "Prix du client",
+        "availability_words": "En mots",
+        "availability_exact": "Quantités exactes"
       },
       "rentalActions": {
         "PICKUP": "Remise",
@@ -972,6 +983,14 @@
         "invoice_reopen": "Enregistrement de facture rouvert",
         "add_row": "Prix ajouté",
         "remove_row": "Prix retiré"
+      },
+      "orderLinkActions": {
+        "issued": "Lien émis",
+        "replaced": "Lien remplacé",
+        "switched_off": "Lien désactivé",
+        "sent": "Lien envoyé",
+        "order_received": "Commande reçue",
+        "order_withdrawn": "Commande retirée"
       }
     },
     "shell": {
