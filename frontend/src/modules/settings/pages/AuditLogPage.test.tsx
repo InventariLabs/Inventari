@@ -2286,6 +2286,9 @@ describe("AuditLogPage — an order link event reads in words", () => {
       expect(
         screen.getAllByText("Kawiarnia Lipowa").length,
       ).toBeGreaterThanOrEqual(1);
+      expect(
+        screen.getAllByText(/ZK\/2026\/001/).length,
+      ).toBeGreaterThanOrEqual(1);
       expect(screen.queryByText(/Działanie/)).not.toBeInTheDocument();
       expect(
         screen.queryByText(new RegExp(`^${act}$`)),

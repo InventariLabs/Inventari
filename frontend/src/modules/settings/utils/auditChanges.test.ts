@@ -1353,6 +1353,34 @@ describe("auditChanges order link events", () => {
     expect(changes.map((change) => change.path)).toEqual(["email"]);
     expect(JSON.stringify(changes)).not.toContain(act);
   });
+
+  it("keeps the order number in the details when the customer names the row", () => {
+    const changes = auditChanges(
+      {
+        name: "Café Aroma",
+        act: "order_received",
+        number: "ZK/2026/001",
+      },
+      "UPDATE",
+      undefined,
+      namespacedT({ common: plCommon }),
+    );
+
+    expect(changes).toEqual([
+      { path: "number", from: null, to: "ZK/2026/001" },
+    ]);
+  });
+
+  it("keeps the order number as the identity when the entry carries no name", () => {
+    const changes = auditChanges(
+      { act: "order_received", number: "ZK/2026/001" },
+      "UPDATE",
+      undefined,
+      namespacedT({ common: plCommon }),
+    );
+
+    expect(changes).toEqual([]);
+  });
 });
 
 describe("a status an entry writes as its old and new value", () => {
