@@ -9,13 +9,8 @@ import { Button } from "@/components/ui/Button";
 import { QueryError } from "@/components/ui/QueryResult";
 import { Input } from "@/components/ui/Input";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
-import { useUnitPrice } from "@/hooks/useMoney";
-import {
-  currencyPlaces,
-  formatMoney,
-  roundUnitCost,
-  roundUnitPrice,
-} from "@/utils/formatters";
+import { roundUnitCost, roundUnitPrice, useUnitPrice } from "@/hooks/useMoney";
+import { currencyPlaces, formatMoney } from "@/utils/formatters";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { useBomCostEstimate } from "@/modules/maker/hooks/useBom";
 import {

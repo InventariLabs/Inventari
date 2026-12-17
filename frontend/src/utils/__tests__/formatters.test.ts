@@ -2,10 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18next from "i18next";
 import {
   formatMoney,
-  formatUnitCost,
   formatUnitPrice,
-  roundUnitCost,
-  roundUnitPrice,
   currencySymbol,
   decimalsAllowedBy,
   formatQuantity,
@@ -20,6 +17,7 @@ import {
   zonedWallTimeToInstant,
   instantToZonedWall,
 } from "../formatters";
+import { formatUnitCost, roundUnitCost, roundUnitPrice } from "../unitCost";
 
 describe("formatUnitPrice — the price of one unit, below a grosz or cent", () => {
   it("shows a price per gram to the places it has, up to six", () => {

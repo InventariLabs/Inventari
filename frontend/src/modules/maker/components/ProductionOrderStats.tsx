@@ -6,9 +6,9 @@ import {
   formatDecimalQty,
   formatMoney,
   formatQuantityValue,
-  formatUnitCost,
   formatUnitPrice,
 } from "@/utils/formatters";
+import { formatUnitCost } from "@/hooks/useMoney";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { formatDate, formatDateTime } from "@/utils/helpers";
 import type { ProductionOrder } from "@/modules/maker/types/maker";

@@ -1,10 +1,13 @@
 import { useTranslation } from "react-i18next";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
+import { formatMoney, formatUnitPrice } from "@/utils/formatters";
 import {
-  formatMoney,
   formatUnitCost,
-  formatUnitPrice,
-} from "@/utils/formatters";
+  roundUnitCost,
+  roundUnitPrice,
+} from "@/utils/unitCost";
+
+export { formatUnitCost, roundUnitCost, roundUnitPrice };
 
 /**
  * Format an amount the way this organization writes money.
