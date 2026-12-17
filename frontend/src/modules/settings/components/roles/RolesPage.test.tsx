@@ -160,6 +160,18 @@ describe("RolesPage", () => {
     expect(within(cards).getByText("3 people")).toBeInTheDocument();
   });
 
+  it("leaves room for the row action so its label is not clipped", async () => {
+    withRoles([SYSTEM_ROLE]);
+    renderPage();
+
+    const table = await screen.findByTestId("roles-table");
+    expect(table.parentElement).toHaveClass("overflow-x-auto");
+    expect(table).toHaveClass("min-w-[720px]");
+    expect(within(table).getByRole("button", { name: /view/i })).toHaveClass(
+      "whitespace-nowrap",
+    );
+  });
+
   it("marks a built-in role read-only and offers to view it", async () => {
     withRoles([SYSTEM_ROLE]);
     renderPage();

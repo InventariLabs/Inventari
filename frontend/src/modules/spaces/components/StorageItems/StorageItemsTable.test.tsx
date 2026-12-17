@@ -45,6 +45,12 @@ const props = {
 };
 
 describe("StorageItemsTable date column", () => {
+  it("keeps the column headings on one line", () => {
+    render(<StorageItemsTable {...props} />);
+    const heading = screen.getByRole("columnheader", { name: "Expiry" });
+    expect(heading.closest("tr")).toHaveClass("whitespace-nowrap");
+  });
+
   it("shows effective expiry on both the table and the phone card", () => {
     const opened = {
       ...item,

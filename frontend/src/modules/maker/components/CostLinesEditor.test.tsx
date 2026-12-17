@@ -58,6 +58,14 @@ describe("CostLinesEditor", () => {
     signOut();
   });
 
+  it("keeps the add button's words on one line on a phone", () => {
+    renderEditor();
+    expect(screen.getByTestId("maker-cost-line-add")).toHaveClass(
+      "shrink-0",
+      "whitespace-nowrap",
+    );
+  });
+
   it("lists existing cost lines with kind badge and formatted amount", () => {
     renderEditor();
     expect(screen.getByText("Oven time")).toBeInTheDocument();

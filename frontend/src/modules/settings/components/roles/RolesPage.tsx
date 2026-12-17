@@ -186,93 +186,96 @@ export default function RolesPage() {
           <TableOrCards
             below="sm"
             table={
-              <table
-                data-testid="roles-table"
-                className="w-full table-fixed text-sm"
-              >
-                <colgroup>
-                  <col className="w-[30%]" />
-                  <col className="w-[40%]" />
-                  <col className="w-[11%]" />
-                  <col className="w-[11%]" />
-                  <col className="w-[8%]" />
-                </colgroup>
-                <thead className="bg-surface-raised border-b border-border">
-                  <tr>
-                    <th
-                      scope="col"
-                      className="px-4 py-2.5 text-left font-medium text-on-secondary"
-                    >
-                      {t("settings.rbac.roleColumn")}
-                    </th>
-                    <th
-                      scope="col"
-                      className="px-4 py-2.5 text-left font-medium text-on-secondary"
-                    >
-                      {t("settings.rbac.scopeColumn")}
-                    </th>
-                    <th
-                      scope="col"
-                      className="px-4 py-2.5 text-right font-medium text-on-secondary"
-                    >
-                      {t("settings.rbac.countColumn")}
-                    </th>
-                    {/* Deleting a role somebody holds is refused, so the number
-                    that decides it belongs on the row, not in the refusal. */}
-                    <th
-                      scope="col"
-                      className="px-4 py-2.5 text-right font-medium text-on-secondary"
-                    >
-                      {t("settings.rbac.membersColumn")}
-                    </th>
-                    <th scope="col" className="px-4 py-2.5">
-                      <span className="sr-only">{t("actions.edit")}</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {list.map((role) => (
-                    <tr
-                      key={role.id}
-                      className="border-b border-border/60 last:border-0 hover:bg-surface-raised/50"
-                    >
-                      <td className="px-4 py-3">
-                        <span className="flex items-center gap-2 min-w-0">
-                          <span className="min-w-0 font-medium text-on break-words">
-                            {roleDisplayName(role, t)}
-                          </span>
-                          {role.is_system && (
-                            <BuiltInChip
-                              label={t("settings.rbac.builtInBadge")}
-                              title={t("settings.rbac.systemRole")}
-                            />
-                          )}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-on-secondary truncate">
-                        {scopeOf(role)}
-                      </td>
-                      <td className="px-4 py-3 text-right text-on-muted tabular-nums">
-                        {(role.permissions ?? []).length}
-                      </td>
-                      <td className="px-4 py-3 text-right text-on-muted tabular-nums">
-                        {role.member_count}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setEditing(role)}
-                        >
-                          {role.is_system
-                            ? t("actions.view")
-                            : t("settings.rbac.editPermissions")}
-                        </Button>
-                      </td>
+              <div className="overflow-x-auto">
+                <table
+                  data-testid="roles-table"
+                  className="w-full min-w-[720px] table-fixed text-sm"
+                >
+                  <colgroup>
+                    <col className="w-[28%]" />
+                    <col className="w-[34%]" />
+                    <col className="w-[11%]" />
+                    <col className="w-[11%]" />
+                    <col className="w-[16%]" />
+                  </colgroup>
+                  <thead className="bg-surface-raised border-b border-border">
+                    <tr>
+                      <th
+                        scope="col"
+                        className="px-4 py-2.5 text-left font-medium text-on-secondary"
+                      >
+                        {t("settings.rbac.roleColumn")}
+                      </th>
+                      <th
+                        scope="col"
+                        className="px-4 py-2.5 text-left font-medium text-on-secondary"
+                      >
+                        {t("settings.rbac.scopeColumn")}
+                      </th>
+                      <th
+                        scope="col"
+                        className="px-4 py-2.5 text-right font-medium text-on-secondary"
+                      >
+                        {t("settings.rbac.countColumn")}
+                      </th>
+                      {/* Deleting a role somebody holds is refused, so the number
+                      that decides it belongs on the row, not in the refusal. */}
+                      <th
+                        scope="col"
+                        className="px-4 py-2.5 text-right font-medium text-on-secondary"
+                      >
+                        {t("settings.rbac.membersColumn")}
+                      </th>
+                      <th scope="col" className="px-4 py-2.5">
+                        <span className="sr-only">{t("actions.edit")}</span>
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {list.map((role) => (
+                      <tr
+                        key={role.id}
+                        className="border-b border-border/60 last:border-0 hover:bg-surface-raised/50"
+                      >
+                        <td className="px-4 py-3">
+                          <span className="flex items-center gap-2 min-w-0">
+                            <span className="min-w-0 font-medium text-on break-words">
+                              {roleDisplayName(role, t)}
+                            </span>
+                            {role.is_system && (
+                              <BuiltInChip
+                                label={t("settings.rbac.builtInBadge")}
+                                title={t("settings.rbac.systemRole")}
+                              />
+                            )}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-on-secondary truncate">
+                          {scopeOf(role)}
+                        </td>
+                        <td className="px-4 py-3 text-right text-on-muted tabular-nums">
+                          {(role.permissions ?? []).length}
+                        </td>
+                        <td className="px-4 py-3 text-right text-on-muted tabular-nums">
+                          {role.member_count}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="whitespace-nowrap"
+                            onClick={() => setEditing(role)}
+                          >
+                            {role.is_system
+                              ? t("actions.view")
+                              : t("settings.rbac.editPermissions")}
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             }
             cards={
               <ul

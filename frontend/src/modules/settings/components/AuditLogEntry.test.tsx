@@ -91,6 +91,13 @@ describe("AuditTarget — the record the row is about", () => {
     );
   }
 
+  it("keeps the target type on one line beside the copied id", () => {
+    renderTarget(quantityRow(null));
+    expect(screen.getByText("Product").parentElement).toHaveClass(
+      "whitespace-nowrap",
+    );
+  });
+
   it("names the document an approval entry is about", () => {
     // The entry is about the approval request, but the reader is after the
     // document: eight characters of the request's uuid answered nothing.

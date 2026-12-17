@@ -27,6 +27,15 @@ describe("ThemeToggle", () => {
     vi.unstubAllGlobals();
   });
 
+  it("matches the language picker's height so the two header triggers align", () => {
+    render(<ThemeToggle />);
+    expect(screen.getByRole("button", { name: /Theme:/ })).toHaveClass(
+      "min-h-11",
+      "md:min-h-0",
+      "md:h-8",
+    );
+  });
+
   it("names the state it is in, not just 'Theme'", () => {
     // The accessible name carries the state for both positions, so the button
     // says which one it is in.

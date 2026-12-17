@@ -76,6 +76,7 @@ function CostLineAddButton({ onAdd }: { onAdd: () => void }) {
       variant="outline"
       onClick={onAdd}
       leftIcon={<Plus size={14} />}
+      className="shrink-0 whitespace-nowrap"
       data-testid="maker-cost-line-add"
     >
       {t("detail.cost.addLine")}

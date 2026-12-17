@@ -14,6 +14,14 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Layout details across the app: the location code button stays on one line,
+  the ingredient settings tabs stay on one row, add-location field toggles
+  align their labels beside their icons, badges and column headings keep their
+  labels whole, recipe detail sections keep their spacing and the production
+  actions draw one frame, the roles table keeps its row action inside the edge,
+  phone product cards give the location the row's width, the scanner card's
+  corners match its surface, and the header, statistics, products, production
+  cards and audit log controls line up with their neighbours.
 - Sales: money still owed for what shipped stays on Start, on the report and on
   the partner tab after an order is closed or cancelled, including a closed
   order of services only, and an ended order paid in full for what was shipped

@@ -300,7 +300,7 @@ export function AuditTarget({
       <div className="text-on truncate max-w-[16rem]">
         {targetLabel(row, t)}
       </div>
-      <div className="text-on-muted flex items-center gap-1">
+      <div className="text-on-muted flex items-center gap-1 whitespace-nowrap">
         <span>{targetTypeLabel(targetKindOf(row), t)}</span>
         <span>·</span>
         <Button

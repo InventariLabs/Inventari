@@ -54,7 +54,7 @@ export default function ItemsTotalsFooter({ aggregates }: Props) {
   const totalValue = showInventoryValue ? aggregates.total_value : null;
 
   return (
-    <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 px-3 sm:px-4 py-2.5 bg-surface-card rounded-xl border border-border">
+    <div className="mt-4 flex flex-wrap items-center justify-end gap-x-4 gap-y-1 px-3 sm:px-4 py-2.5 bg-surface-card rounded-xl border border-border">
       <span className="text-[10px] font-medium uppercase tracking-widest text-on-muted mr-auto">
         {t("totals.label")}
       </span>

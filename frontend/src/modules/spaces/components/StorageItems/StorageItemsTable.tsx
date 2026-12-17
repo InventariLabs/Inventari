@@ -64,7 +64,7 @@ export function StorageItemsTable({
           <thead className="bg-surface border-b">
             {/* The products list fixes its header row on the row, not on
                 seven cells — the same one class, read once (§1.2). */}
-            <tr className="text-xs font-medium uppercase tracking-wider text-on-muted">
+            <tr className="text-xs font-medium uppercase tracking-wider text-on-muted whitespace-nowrap">
               {/* Spare width goes to the names, not to the figures. */}
               <th className="w-full px-4 py-3 text-left">
                 {t("locations:detail.table.product")}

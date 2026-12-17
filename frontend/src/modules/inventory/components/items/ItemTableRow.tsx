@@ -416,13 +416,13 @@ function ItemTableRowBase({
             <div className="flex items-start gap-2">
               <p
                 data-testid="item-name"
-                className="text-sm font-semibold text-on group-hover:text-accent-700 transition-colors leading-tight line-clamp-2 break-words"
+                className="self-center text-sm font-semibold text-on group-hover:text-accent-700 transition-colors leading-tight line-clamp-2 break-words"
                 title={item.name}
               >
                 {item.name}
               </p>
               {item.brand && (
-                <span className="shrink-0 text-[10px] font-medium text-on-secondary uppercase tracking-tight bg-surface-raised px-1.5 py-0.5 rounded mt-0.5">
+                <span className="shrink-0 text-[10px] font-medium text-on-secondary uppercase tracking-tight bg-surface-raised px-1.5 py-0.5 rounded">
                   {item.brand}
                 </span>
               )}

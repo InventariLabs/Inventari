@@ -88,7 +88,7 @@ export default function StatsTabs({
           // tabs one and a half in view, the third one off the screen.
           aria-label={t("common:settings.moduleSettings.open")}
           title={t("common:settings.moduleSettings.open")}
-          className="ml-auto inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 whitespace-nowrap text-sm text-on-secondary hover:text-on sm:h-auto sm:min-w-0 sm:justify-start sm:pb-2 sm:pl-2"
+          className="ml-auto inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 whitespace-nowrap text-sm text-on-secondary hover:text-on sm:-mb-px sm:h-auto sm:min-w-0 sm:justify-start sm:border-b-2 sm:border-transparent sm:py-2 sm:pl-2"
         >
           <Settings size={14} />
           <span className="hidden sm:inline">
