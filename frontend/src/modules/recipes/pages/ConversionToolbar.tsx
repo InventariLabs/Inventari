@@ -27,7 +27,7 @@ export function ConversionToolbar({
       }}
       primaryAction={
         canWrite ? (
-          <Button size="sm" onClick={onToggleAdd}>
+          <Button onClick={onToggleAdd}>
             <Plus size={16} className="mr-1" />
             {t("recipes:unit_conversions.add")}
           </Button>

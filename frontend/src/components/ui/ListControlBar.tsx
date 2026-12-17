@@ -255,26 +255,26 @@ function SecondaryRow({
     // took three rows and pushed the first record of the list below the fold
     // of a 360x800 screen, so the list opened on controls only.
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-      <ScrollRow
-        className="flex flex-1 min-w-0 items-center gap-2"
-        role={filtersLabel ? "group" : undefined}
-        aria-label={filtersLabel}
-      >
-        {filtersLabel && filters?.length ? (
-          <RowLabel>{filtersLabel}</RowLabel>
-        ) : null}
+      {filters?.length ? (
+        <ScrollRow
+          className="flex flex-1 min-w-0 items-center gap-2"
+          role={filtersLabel ? "group" : undefined}
+          aria-label={filtersLabel}
+        >
+          {filtersLabel && <RowLabel>{filtersLabel}</RowLabel>}
 
-        {filters?.map((f) => (
-          <FilterChip key={f.key} filter={f} />
-        ))}
-      </ScrollRow>
+          {filters.map((f) => (
+            <FilterChip key={f.key} filter={f} />
+          ))}
+        </ScrollRow>
+      ) : null}
 
       {count !== undefined && (
         <ResultCount
           count={count}
           label={countLabel}
           capped={countCapped}
-          className="order-first sm:order-none"
+          className="order-first sm:order-none sm:ml-auto"
         />
       )}
     </div>
@@ -310,6 +310,51 @@ export function FilterChip({
     >
       {filter.label}
     </button>
+  );
+}
+
+/**
+ * The filter button and tabs inside one scrolling track. Renders nothing when
+ * neither exists, so an empty track cannot take the row's gap and push the
+ * view toggle off the left edge.
+ */
+function PrimaryTrack({
+  filterButton,
+  primaryTabs,
+}: {
+  filterButton?: ListControlBarFilterButtonProps;
+  primaryTabs?: ListControlBarPrimaryTabsProps;
+}) {
+  if (!filterButton && !primaryTabs) return null;
+  return (
+    <ScrollRow className="flex items-center gap-2 min-w-0">
+      {filterButton && <FilterButton button={filterButton} />}
+
+      {primaryTabs?.label && <RowLabel>{primaryTabs.label}</RowLabel>}
+
+      {primaryTabs && (
+        <Tabs
+          value={primaryTabs.value}
+          onValueChange={primaryTabs.onChange}
+          defaultValue={primaryTabs.value}
+          panels={false}
+        >
+          <TabsList aria-label={primaryTabs.label}>
+            {primaryTabs.options.map((opt) => (
+              <TabsTrigger
+                key={opt.value}
+                value={opt.value}
+                icon={opt.icon}
+                size="sm"
+                className="flex-none"
+              >
+                {opt.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      )}
+    </ScrollRow>
   );
 }
 
@@ -376,34 +421,10 @@ export function ListControlBar({
               of the cards under it. */}
           {hasTabsRow && (
             <div className="flex flex-wrap items-center gap-2 min-w-0">
-              <ScrollRow className="flex items-center gap-2 min-w-0">
-                {filterButton && <FilterButton button={filterButton} />}
-
-                {primaryTabs?.label && <RowLabel>{primaryTabs.label}</RowLabel>}
-
-                {primaryTabs && (
-                  <Tabs
-                    value={primaryTabs.value}
-                    onValueChange={primaryTabs.onChange}
-                    defaultValue={primaryTabs.value}
-                    panels={false}
-                  >
-                    <TabsList aria-label={primaryTabs.label}>
-                      {primaryTabs.options.map((opt) => (
-                        <TabsTrigger
-                          key={opt.value}
-                          value={opt.value}
-                          icon={opt.icon}
-                          size="sm"
-                          className="flex-none"
-                        >
-                          {opt.label}
-                        </TabsTrigger>
-                      ))}
-                    </TabsList>
-                  </Tabs>
-                )}
-              </ScrollRow>
+              <PrimaryTrack
+                filterButton={filterButton}
+                primaryTabs={primaryTabs}
+              />
 
               {/* Outside the scroller: behind four tabs on a phone it started
                   past the screen's edge and was clipped by the strip. Here it

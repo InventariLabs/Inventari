@@ -501,6 +501,7 @@ class SameOrder(BaseModel):
 class OfferBreak(BaseModel):
     min_quantity: Qty
     net_price: Money
+    gross_price: Money
 
 
 class OfferProduct(BaseModel):
@@ -511,6 +512,7 @@ class OfferProduct(BaseModel):
     uom_id: UUID | None
     unit: str | None
     net_price: Money
+    gross_price: Money
     #: The least quantity that has a price; ``None`` when any quantity has one.
     min_quantity: Qty | None
     breaks: list[OfferBreak]

@@ -238,6 +238,7 @@
     "send": "Wyślij e-mailem",
     "goodsArrived": "Towar jest na półce dla pozycji, które czekały.",
     "reserveNow": "Zarezerwuj to, co jest teraz",
+    "sentBackBlocks": "WZ tego zamówienia wróciło z zatwierdzania. Zatwierdź go lub anuluj, zanim ponownie zarezerwujesz towar.",
     "validUntil": "ważna do {{date}}",
     "endedBy": {
       "seller": "Zakończone przez sprzedawcę, {{date}}",
@@ -375,6 +376,7 @@
     "heading": "Zamówienia z arkusza",
     "hint": "Zamówienie każdego klienta staje się jednym zamówieniem czekającym na twoje potwierdzenie. Wiersze z tym samym klientem i numerem zamówienia trafiają do jednego zamówienia.",
     "file": "Plik arkusza",
+    "chooseFile": "Wybierz arkusz…",
     "columns": "Która kolumna co oznacza (wierszy w pliku: {{rows}})",
     "none": "— brak —",
     "fields": {
@@ -622,8 +624,14 @@
     "every": "Co ile",
     "unit": "Jednostka",
     "units": {
-      "days": "dni",
-      "weeks": "tygodni"
+      "days_one": "dzień",
+      "days_few": "dni",
+      "days_many": "dni",
+      "days_other": "dnia",
+      "weeks_one": "tydzień",
+      "weeks_few": "tygodnie",
+      "weeks_many": "tygodni",
+      "weeks_other": "tygodnia"
     },
     "nextDate": "Następne zamówienie",
     "endDate": "Koniec (opcjonalnie)",

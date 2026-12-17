@@ -70,3 +70,32 @@ describe("the order link's e-mail promise", () => {
     },
   );
 });
+
+describe("the order link's price labels", () => {
+  it.each(CATALOGUES)(
+    "%s says prices include tax and names gross and net beside each price",
+    (_language, catalog) => {
+      expect(catalog.public.offerHint).toMatch(
+        /tax|vat|steuer|mwst|ttc|impuesto|iva/i,
+      );
+      expect(catalog.public.netPrice).toContain("{{price}}");
+      expect(catalog.public.columns.grossPrice).toBeTruthy();
+      expect(catalog.public.columns.grossValue).toBeTruthy();
+      expect(catalog.public.lineSum).toContain("{{gross}}");
+    },
+  );
+
+  it.each(CATALOGUES)(
+    "%s says no tax is added when the offer charges none",
+    (_language, catalog) => {
+      expect(catalog.public.offerHintNoTax).toBeTruthy();
+      expect(catalog.public.offerHintNoTax).not.toBe(catalog.public.offerHint);
+      expect(catalog.public.offerHintNoTax).toMatch(
+        /no tax|keine Steuer|aucune taxe|ningún impuesto|nenhum imposto|podatek nie jest/i,
+      );
+      expect(catalog.public.offerHintNoTax).not.toMatch(
+        /include tax|inkl\. Steuer|TTC|con impuestos|com IVA|zawierają VAT/i,
+      );
+    },
+  );
+});

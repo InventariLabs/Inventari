@@ -152,9 +152,6 @@ export default function OrdersPage() {
                         )}
                       </span>
                     </div>
-                    <span className="text-sm font-semibold tabular-nums">
-                      {money(order.total_gross, order.currency)}
-                    </span>
                     <span className="flex flex-wrap gap-1.5">
                       {order.urgent ? <UrgentBadge /> : null}
                       <OrderStateBadge
@@ -165,6 +162,9 @@ export default function OrdersPage() {
                       order.status === "CLOSED" ? (
                         <PaymentStateBadge state={order.payment_state} />
                       ) : null}
+                    </span>
+                    <span className="ml-auto shrink-0 text-sm font-semibold tabular-nums">
+                      {money(order.total_gross, order.currency)}
                     </span>
                   </Link>
                 ))}

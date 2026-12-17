@@ -10,9 +10,12 @@ import { formatDate } from "@/utils/formatters";
 
 import type { Order, OrderLine } from "../api/sales";
 import {
+  AddLinesSheet,
   ConfirmSheet,
+  EndSheet,
   HeaderSheet,
   LineSheet,
+  PaymentSheet,
 } from "../components/OrderSheets";
 
 vi.mock("sonner", () => ({
@@ -176,5 +179,30 @@ describe("an order's days to pay", () => {
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(sent).toBeUndefined();
+  });
+});
+
+describe("the order sheets' body", () => {
+  it("takes the header and footer's 20px padding, not 16px", () => {
+    const sheets = [
+      <PaymentSheet key="payment" order={order} onClose={vi.fn()} />,
+      <EndSheet key="end" order={order} action="cancel" onClose={vi.fn()} />,
+      <ConfirmSheet
+        key="confirm"
+        order={{ ...order, valid_until: "2026-11-30" }}
+        onClose={vi.fn()}
+      />,
+      <LineSheet key="line" order={order} line={line} onClose={vi.fn()} />,
+      <AddLinesSheet key="add" order={order} onClose={vi.fn()} />,
+      <HeaderSheet key="header" order={order} onClose={vi.fn()} />,
+    ];
+    for (const sheet of sheets) {
+      const view = render(sheet);
+      const body = screen.getByRole("dialog").querySelector(".overflow-y-auto");
+      expect(body).not.toBeNull();
+      expect(body).toHaveClass("p-5");
+      expect(body).not.toHaveClass("p-4");
+      view.unmount();
+    }
   });
 });

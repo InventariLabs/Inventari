@@ -16,6 +16,7 @@ import {
   type PageHeaderData,
 } from "@/hooks/useModulePageHeader";
 import { useFormGuardStore } from "@/store/formGuardStore";
+import { withLanguage } from "@/test/mocks/i18n";
 import { formatDate } from "@/utils/formatters";
 
 import { StandingOrders } from "../components/StandingOrders";
@@ -344,6 +345,32 @@ describe("a customer's standing orders", () => {
         lines: [{ name: "Delivery", quantity: "1", unit_price: "15" }],
       }),
     );
+  });
+
+  it("inflects the interval unit with the count in Polish", async () => {
+    server.use(
+      http.get("/api/v1/sales/partners/:id/standing-orders", () =>
+        HttpResponse.json({ items: [] }),
+      ),
+    );
+    await withLanguage("pl", async () => {
+      const user = renderPage(
+        <StandingOrders partnerId={PARTNER_ID} canWrite />,
+      );
+      await user.click(
+        await screen.findByRole("button", { name: "Nowe zamówienie stałe" }),
+      );
+      const sheet = within(screen.getByRole("dialog"));
+      expect(sheet.getByLabelText("Jednostka")).toHaveDisplayValue("tydzień");
+      expect(
+        sheet.getByRole("option", { name: "tydzień" }),
+      ).toBeInTheDocument();
+      await user.clear(sheet.getByLabelText("Co ile"));
+      await user.type(sheet.getByLabelText("Co ile"), "2");
+      expect(
+        sheet.getByRole("option", { name: "tygodnie" }),
+      ).toBeInTheDocument();
+    });
   });
 
   it("keeps the customer's share of shelf life with the terms", async () => {

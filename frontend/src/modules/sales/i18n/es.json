@@ -234,6 +234,7 @@
     "send": "Enviar por correo",
     "goodsArrived": "Hay mercancía en el estante para líneas que esperaban.",
     "reserveNow": "Reservar lo que hay ahora",
+    "sentBackBlocks": "Un albarán de este pedido volvió de la aprobación. Confírmelo o cancélelo antes de volver a reservar mercancía.",
     "validUntil": "válida hasta {{date}}",
     "endedBy": {
       "seller": "Terminado por el vendedor el {{date}}",
@@ -369,6 +370,7 @@
     "heading": "Pedidos desde una hoja",
     "hint": "El pedido de cada cliente pasa a ser un pedido que espera su confirmación. Las filas del mismo cliente y número de pedido van a un solo pedido.",
     "file": "Archivo de hoja",
+    "chooseFile": "Elegir una hoja…",
     "columns": "Qué columna es cuál (filas en el archivo: {{rows}})",
     "none": "— ninguna —",
     "fields": {
@@ -614,8 +616,12 @@
     "every": "Cada",
     "unit": "Unidad",
     "units": {
-      "days": "días",
-      "weeks": "semanas"
+      "days_one": "día",
+      "days_many": "días",
+      "days_other": "días",
+      "weeks_one": "semana",
+      "weeks_many": "semanas",
+      "weeks_other": "semanas"
     },
     "nextDate": "Próximo pedido el",
     "endDate": "Termina el (opcional)",

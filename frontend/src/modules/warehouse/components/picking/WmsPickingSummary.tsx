@@ -274,7 +274,7 @@ export default function WmsPickingSummary({
       fullBleedOnMobile
       aria-label={t("picking.summary_title")}
     >
-      <div className="px-4 pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-5 border-b border-border shrink-0">
+      <div className="px-5 pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-5 border-b border-border shrink-0">
         <p
           ref={titleRef}
           tabIndex={-1}
@@ -290,7 +290,7 @@ export default function WmsPickingSummary({
         </p>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-3">
+      <div className="flex-1 overflow-y-auto p-5 space-y-3">
         {groups.length > 1 ? (
           groups.map((group) => (
             <section

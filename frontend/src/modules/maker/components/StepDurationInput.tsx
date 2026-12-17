@@ -67,7 +67,6 @@ export function StepDurationInput({
           setTyped(e.target.value);
           onChange(toMinutes(e.target.value, unit));
         }}
-        className="h-8 text-sm"
         data-testid={testId}
       />
       <NativeSelect

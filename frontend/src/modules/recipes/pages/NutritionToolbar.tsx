@@ -58,12 +58,7 @@ export function NutritionToolbar({
         <>
           {canWrite && (
             <>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={onToggleAdd}
-                className="gap-1"
-              >
+              <Button variant="outline" onClick={onToggleAdd} className="gap-1">
                 <Plus size={16} />
                 {t("recipes:ingredient_defaults.add")}
               </Button>
@@ -73,7 +68,7 @@ export function NutritionToolbar({
                   phone. */}
               <label
                 className={cn(
-                  buttonVariants({ variant: "outline", size: "sm" }),
+                  buttonVariants({ variant: "outline" }),
                   "inline-flex gap-1 cursor-pointer",
                 )}
               >
@@ -91,7 +86,6 @@ export function NutritionToolbar({
           )}
           <Button
             variant="outline"
-            size="sm"
             onClick={onExport}
             disabled={!canExport}
             title={exportHint}

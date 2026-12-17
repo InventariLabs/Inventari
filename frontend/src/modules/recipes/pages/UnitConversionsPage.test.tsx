@@ -203,3 +203,36 @@ describe("UnitConversionsPage — a refused save names its field", () => {
     expect(mutations.update).not.toHaveBeenCalled();
   });
 });
+
+describe("UnitConversionsPage — the edit row stays level and in view", () => {
+  beforeEach(() => {
+    conversionsMock.rows = [CUSTOM_ROW];
+  });
+
+  it("keeps the value field and its unit select in one non-wrapping line", () => {
+    render(<UnitConversionsPage />);
+    fireEvent.click(screen.getByRole("button", { name: /^Edit/ }));
+
+    const value = screen.getByRole("spinbutton");
+    const unit = screen.getByRole("combobox");
+    const valueWrapper = value.parentElement!.parentElement!;
+    const unitWrapper = unit.parentElement!.parentElement!;
+    const line = valueWrapper.parentElement!;
+
+    expect(line).toHaveClass("flex-nowrap");
+    expect(line).not.toHaveClass("flex-wrap");
+    expect(valueWrapper).toHaveClass("w-[4.125rem]");
+    expect(unitWrapper).toHaveClass("w-[3.625rem]");
+  });
+
+  it("drops the fixed table width and folds the wide columns on a phone", () => {
+    render(<UnitConversionsPage />);
+
+    expect(screen.getByRole("table")).not.toHaveClass("min-w-[34rem]");
+    for (const name of ["Source unit", "Source"]) {
+      const header = screen.getByRole("columnheader", { name });
+      expect(header).toHaveClass("hidden");
+      expect(header).toHaveClass("sm:table-cell");
+    }
+  });
+});

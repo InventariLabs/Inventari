@@ -287,7 +287,7 @@ function CategoryForm({
             </div>
           </div>
           <div className="space-y-1.5">
-            <p className="block text-xs font-medium uppercase tracking-wide text-on-secondary ml-1">
+            <p className="block text-xs font-medium uppercase tracking-wide text-on-secondary">
               {t("modal.symbolLabel", { defaultValue: "Symbol" })}
             </p>
             <EmojiPicker
@@ -297,7 +297,7 @@ function CategoryForm({
             />
           </div>
           <div className="space-y-1.5">
-            <p className="block text-xs font-medium uppercase tracking-wide text-on-secondary ml-1">
+            <p className="block text-xs font-medium uppercase tracking-wide text-on-secondary">
               {t("modal.colorLabel", { defaultValue: "Color" })}
             </p>
             <ColorSwatchPicker
@@ -322,7 +322,7 @@ function CategoryForm({
 
         <div className="border-t pt-5">
           {!contextTag && (
-            <div className="flex items-center gap-2 mb-4 ml-1">
+            <div className="flex items-center gap-2 mb-4">
               <h3 className="text-xs font-medium uppercase tracking-wide text-on-secondary">
                 {t("modal.fieldsTitle", {
                   defaultValue: "Fields for products in this category",

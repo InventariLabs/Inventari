@@ -156,7 +156,12 @@ async def reserve_now(
     today = await core_api.organizations.today_async(db, org_id)
     if shipping_state(order, today) == 'shipped':
         raise ServiceRejectionError('sales_state_forbids', status='shipped')
-    if await reserve(db, org_id, order, user_id) == 0:
+    outcome = await reserve(db, org_id, order, user_id)
+    if outcome.waiting_for_draft:
+        raise ServiceRejectionError('sales_issue_sent_back')
+    if outcome.waiting_for_approval:
+        raise ServiceRejectionError('sales_issue_waiting_approval')
+    if outcome.lines == 0:
         raise ServiceRejectionError('sales_nothing_to_reserve')
     trim_promises(order)
     await db.flush()
@@ -272,7 +277,7 @@ async def _hold_rows(
     return [
         row
         for row in rows
-        if row.document_status in {'CONFIRMED', 'PENDING_APPROVAL'}
+        if row.document_status in {'DRAFT', 'CONFIRMED', 'PENDING_APPROVAL'}
         and row.returns_line_id is None
         and str((row.meta_data.get(MODULE) or {}).get('order_line_id')) == str(line_id)
     ]
@@ -307,6 +312,17 @@ async def _change_warehouse(
         raise ServiceRejectionError('sales_line_in_warehouse', why=exc.reason) from exc
 
 
+def _refuse_sent_back(
+    rows: list[DocumentLineStateDTO], *, lowering: bool = False, repricing: bool = False
+) -> None:
+    """Refuse a change to goods held by the order's own WZ back in draft."""
+
+    if not (lowering or repricing):
+        return
+    if any(row.document_status == 'DRAFT' for row in rows):
+        raise ServiceRejectionError('sales_issue_sent_back')
+
+
 async def update_line(
     db: AsyncSession,
     org_id: UUID,
@@ -325,7 +341,7 @@ async def update_line(
     line = next((ln for ln in order.lines if ln.id == line_id), None)
     if line is None:
         raise EntityNotFoundError('sales_order_line')
-    priced = sent & {'unit_price', 'discount_percent', 'tax_rate'}
+    priced = bool(sent & {'unit_price', 'discount_percent', 'tax_rate'})
     if line.quantity_delivered > ZERO and (
         priced
         or (data.quantity is not None and data.quantity < line.quantity_delivered)
@@ -333,13 +349,19 @@ async def update_line(
         raise ServiceRejectionError('sales_line_shipped', line=line.name)
 
     confirmed = order.status == 'CONFIRMED'
+    rows: list[DocumentLineStateDTO] = []
     before_hold = line.quantity_reserved
+    if confirmed and line.is_stock:
+        rows = await _hold_rows(db, org_id, order, line.id)
+        # The stored quantity is not current while the WZ is a draft or has
+        # just been resubmitted; the documents are what can still ship.
+        before_hold = sum((row.expected_quantity for row in rows), ZERO)
     new_quantity = (
         data.quantity if 'quantity' in sent and data.quantity else line.quantity
     )
     if confirmed and line.is_stock and before_hold > ZERO:
         desired = new_quantity - line.quantity_delivered
-        rows = await _hold_rows(db, org_id, order, line.id)
+        _refuse_sent_back(rows, lowering=desired < before_hold, repricing=priced)
         if desired < before_hold:
             await _lower_hold(
                 db, org_id, order, line.name, user_id, rows, before_hold - desired
@@ -369,10 +391,11 @@ async def update_line(
     await db.flush()
     if confirmed:
         await recompute(db, org_id, order)
+        wanted = line.quantity - line.quantity_delivered
         if (
             line.is_stock
             and before_hold > ZERO
-            and line.quantity - line.quantity_delivered > line.quantity_reserved
+            and wanted > max(before_hold, line.quantity_reserved)
         ):
             await reserve(db, org_id, order, user_id, only={line.id})
         trim_promises(order)
@@ -464,7 +487,7 @@ async def _rewrite_price(
                     uom_id=line.uom_id,
                     unit_price=unit_price,
                     tax_rate=rate,
-                    meta_data=line_meta(line),
+                    meta_data={**row.meta_data, **line_meta(line)},
                 )
                 for row in doc_rows
             ],
@@ -489,11 +512,12 @@ async def remove_line(
         raise ServiceRejectionError('sales_line_shipped', line=line.name)
     if len(order.lines) == 1:
         raise ServiceRejectionError('sales_lines_required')
-    if order.status == 'CONFIRMED' and line.quantity_reserved > ZERO:
+    if order.status == 'CONFIRMED':
         rows = await _hold_rows(db, org_id, order, line.id)
-        await _lower_hold(
-            db, org_id, order, line.name, user_id, rows, line.quantity_reserved
-        )
+        held = sum((row.expected_quantity for row in rows), ZERO)
+        if held > ZERO:
+            _refuse_sent_back(rows, lowering=True)
+            await _lower_hold(db, org_id, order, line.name, user_id, rows, held)
     release_promises(order, line.id)
     order.lines.remove(line)
     touch(order)
@@ -567,12 +591,15 @@ async def on_document_returned(
     return True
 
 
-async def on_document_change(db: AsyncSession, org_id: UUID, document_id: UUID) -> bool:
-    """Read the order back after one of its documents completed or was cancelled."""
+async def on_document_change(
+    db: AsyncSession, org_id: UUID, document_id: UUID
+) -> UUID | None:
+    """Read the order back after one of its documents was confirmed, completed
+    or cancelled; its id when it is one of ours."""
 
     order_id = await _order_of_document(db, org_id, document_id)
     if order_id is None:
-        return False
+        return None
     order = await load_order(db, org_id, order_id, for_update=True)
     await recompute(db, org_id, order)
-    return True
+    return order_id

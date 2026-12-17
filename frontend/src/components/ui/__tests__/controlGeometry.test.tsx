@@ -7,6 +7,7 @@ import { Select } from "@/components/ui/Select";
 import { DateInput } from "@/components/ui/DateInput";
 import { SearchableCombobox } from "@/components/ui/SearchableCombobox";
 import { Textarea } from "@/components/ui/Textarea";
+import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
 import FieldBuilder from "@/components/ui/FieldBuilder";
 import { FIELD_LABEL_CLASS } from "@/components/ui/fieldLabel";
 
@@ -272,5 +273,52 @@ describe("a form label sits flush with the field it names", () => {
     const classes = FIELD_LABEL_CLASS.split(/\s+/);
     expect(classes).toContain("block");
     expect(classes).not.toContain("ml-1");
+  });
+
+  it("keeps field hints and errors flush with the control as well", () => {
+    const notes = [
+      <Input key="input" label="Name" description="As printed" error="Bad" />,
+      <NativeSelect
+        key="select"
+        label="Unit"
+        description="As printed"
+        error="Bad"
+      >
+        <option value="pcs">pcs</option>
+      </NativeSelect>,
+      <Textarea key="textarea" label="Notes" error="Bad" />,
+      <DateInput
+        key="date"
+        label="Date"
+        value=""
+        onChange={vi.fn()}
+        error="Bad"
+      />,
+      <SearchableCombobox
+        key="combobox"
+        options={[{ id: "1", name: "Cold Storage" }]}
+        value=""
+        onChange={vi.fn()}
+        label="Storage"
+        title="Storage"
+        error="Bad"
+      />,
+      <ChoiceGroup
+        key="choice"
+        label="Condition"
+        hint="As printed"
+        value="good"
+        onChange={vi.fn()}
+        options={[{ id: "good", label: "Good" }]}
+      />,
+    ];
+    for (const element of notes) {
+      const { unmount } = render(element);
+      for (const text of ["As printed", "Bad"]) {
+        const note = screen.queryByText(text);
+        if (note) expect(note.className.split(/\s+/)).not.toContain("ml-1");
+      }
+      unmount();
+    }
   });
 });

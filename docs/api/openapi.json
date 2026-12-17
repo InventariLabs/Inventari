@@ -80647,12 +80647,17 @@
           "net_price": {
             "type": "string",
             "title": "Net Price"
+          },
+          "gross_price": {
+            "type": "string",
+            "title": "Gross Price"
           }
         },
         "type": "object",
         "required": [
           "min_quantity",
-          "net_price"
+          "net_price",
+          "gross_price"
         ],
         "title": "PageBreak"
       },
@@ -81106,6 +81111,10 @@
             "type": "string",
             "title": "Net Price"
           },
+          "gross_price": {
+            "type": "string",
+            "title": "Gross Price"
+          },
           "min_quantity": {
             "anyOf": [
               {
@@ -81148,6 +81157,7 @@
           "category_code",
           "unit",
           "net_price",
+          "gross_price",
           "min_quantity",
           "breaks",
           "in_stock",
@@ -81182,6 +81192,20 @@
               }
             ],
             "title": "Email"
+          },
+          "theme": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theme"
           }
         },
         "type": "object",
