@@ -103,13 +103,28 @@ def _register_contributions() -> None:
     )
 
 
+def register_event_payloads() -> None:
+    """Declare this module's event payload contracts, each with its description."""
+    core_api.events.register_payload(
+        'maker.batch_started', BatchStartedPayload, 'event.maker.batch_started'
+    )
+    core_api.events.register_payload(
+        'maker.portion_added', BatchPortionAddedPayload, 'event.maker.portion_added'
+    )
+    core_api.events.register_payload(
+        'maker.batch_finished', BatchFinishedPayload, 'event.maker.batch_finished'
+    )
+    core_api.events.register_payload(
+        'maker.batch_moved', BatchMovedPayload, 'event.maker.batch_moved'
+    )
+    core_api.events.register_payload(
+        'maker.batch_cancelled', BatchCancelledPayload, 'event.maker.batch_cancelled'
+    )
+
+
 def _on_startup(_context: ModuleContext) -> None:
     """Make the run's events known to the registry, so add-ons can listen."""
-    core_api.events.register_payload('maker.batch_started', BatchStartedPayload)
-    core_api.events.register_payload('maker.portion_added', BatchPortionAddedPayload)
-    core_api.events.register_payload('maker.batch_finished', BatchFinishedPayload)
-    core_api.events.register_payload('maker.batch_moved', BatchMovedPayload)
-    core_api.events.register_payload('maker.batch_cancelled', BatchCancelledPayload)
+    register_event_payloads()
 
 
 module = define_module(

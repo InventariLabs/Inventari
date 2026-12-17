@@ -9,6 +9,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import ApiKeysPage from "../pages/ApiKeysPage";
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
+import { withLanguage } from "@/test/mocks/i18n";
 import { onePage } from "@/test/mocks/page";
 
 // Both layouts at once: these tests hold the table and the cards to the
@@ -265,6 +266,33 @@ describe("ApiKeysPage", () => {
 
     await screen.findAllByTestId("api-key-row");
     expect(screen.queryByText("Expired")).toBeNull();
+  });
+
+  it("writes its dates as the rest of the app writes them", async () => {
+    await withLanguage("pl", async () => {
+      server.use(
+        http.get("/api/v1/api-keys", () =>
+          HttpResponse.json(
+            onePage([
+              {
+                ...key,
+                created_at: "2026-12-17T12:00:00Z",
+                last_used_at: "2026-12-17T12:00:00Z",
+                expires_at: "2027-01-17T12:00:00Z",
+              },
+            ]),
+          ),
+        ),
+      );
+      renderPage();
+
+      const rows = await screen.findAllByTestId("api-key-row");
+      expect(rows).toHaveLength(2);
+      for (const row of rows) {
+        expect(row).toHaveTextContent("17.12.2026");
+        expect(row).toHaveTextContent("17.01.2027");
+      }
+    });
   });
 
   it("says where a revoked key leaves its trace", async () => {
