@@ -165,7 +165,7 @@ function Form({ saved }: { saved: OrderLinkSettingsOut }) {
   const day = (value: string) => formatDay(value, i18n.language);
 
   return (
-    <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
       <Section
         title={t("settings.daySection")}
         hint={t("settings.dayHint", { timezone: saved.timezone })}

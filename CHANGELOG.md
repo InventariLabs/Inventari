@@ -14,6 +14,17 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Sales: order lines line up on desktop and phone whether or not a product
+  already has a price, with price, quantity and discount in one row; the net
+  price heading sits over its right-aligned fields; line amounts align with
+  the order totals and keep their place in the order list as badge widths
+  change; sales sheets use the same body padding as their header and footer;
+  the module views scroll in one row on a phone; the Start to-do heading sits
+  level with its filter; the import screen offers a translated upload button;
+  and a standing order shows the right Polish unit form.
+- Order link: settings cards in a row share the same height, the actions
+  heading sits over its buttons, and the customer's order page uses the
+  seller's profile palette instead of the default teal.
 - Sales: money still owed for what shipped stays on Start, on the report and on
   the partner tab after an order is closed or cancelled, including a closed
   order of services only, and an ended order paid in full for what was shipped

@@ -206,7 +206,7 @@ function Product({
     <li
       className={cn(
         COLUMNS,
-        "content-start items-start border-b border-border py-3 text-sm last:border-b-0",
+        "content-start items-center border-b border-border py-3 text-sm last:border-b-0",
       )}
     >
       <div className="col-start-1 flex min-w-0 flex-col gap-0.5 lg:row-start-1">
@@ -251,7 +251,7 @@ function Product({
           {t("public.short")}
         </span>
       ) : null}
-      <div className="col-start-2 row-span-5 row-start-1 lg:col-start-4 lg:row-span-2">
+      <div className="col-start-2 row-start-1 lg:col-start-4">
         <Input
           inputMode="decimal"
           autoComplete="off"

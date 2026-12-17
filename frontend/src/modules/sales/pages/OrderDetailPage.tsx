@@ -423,9 +423,6 @@ function LinesCard({
                 <ReserveLabel state={line.reserve_state} />
               </Badge>
             ) : null}
-            <span className="w-28 text-right text-sm font-semibold tabular-nums">
-              {money(line.line_gross, order.currency)}
-            </span>
             {editable ? (
               <span className="flex items-center gap-2">
                 <Button
@@ -460,6 +457,9 @@ function LinesCard({
                 ) : null}
               </span>
             ) : null}
+            <span className="ml-auto w-28 shrink-0 text-right text-sm font-semibold tabular-nums">
+              {money(line.line_gross, order.currency)}
+            </span>
             <LinePromises
               order={order}
               line={line}

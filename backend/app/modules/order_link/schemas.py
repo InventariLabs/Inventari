@@ -157,6 +157,8 @@ class PageSeller(BaseModel):
     name: str
     phone: str | None
     email: str | None
+    #: The seller's profile palette, so the page matches the app's colours.
+    theme: dict[str, str] | None = None
 
 
 class PageBreak(BaseModel):

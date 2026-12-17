@@ -18,7 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import PartnerDTO
-from app.core.module_sdk import catalogue_status_refusal
+from app.core.module_sdk import catalogue_status_refusal, product_profile_theme
 from app.core.public_api import core_api
 from app.modules.sales.sales_api import sales_api
 from app.modules.sales.schemas import CustomerOffer, CustomerOrder, OrderLineInput
@@ -69,6 +69,7 @@ class Visit:
     partner: PartnerDTO
     seller_name: str
     status: Literal['live', 'replaced', 'off']
+    theme: dict[str, str] | None = None
 
     @property
     def org_id(self) -> UUID:
@@ -121,11 +122,15 @@ async def visit(db: AsyncSession, token: str | None) -> Visit:
         status = 'off'
     elif link.status != 'ACTIVE':
         status = 'replaced' if await _resendable(db, link, partner) else 'off'
+    organization = await core_api.organizations.get_async(db, org_id)
     return Visit(
         link=link,
         partner=partner,
-        seller_name=await core_api.organizations.get_name_async(db, org_id) or '',
+        seller_name=organization.name if organization else '',
         status=status,
+        theme=product_profile_theme(
+            organization.active_profile_id if organization else None
+        ),
     )
 
 
@@ -257,7 +262,12 @@ async def page(db: AsyncSession, token: str | None) -> OrderLinkPage:
     if found.status != 'live':
         return OrderLinkPage(
             status=found.status,
-            seller=PageSeller(name=found.seller_name, phone=None, email=None),
+            seller=PageSeller(
+                name=found.seller_name,
+                phone=None,
+                email=None,
+                theme=found.theme,
+            ),
             content=None,
         )
     settings = await read_settings(db, found.org_id)
@@ -270,6 +280,7 @@ async def page(db: AsyncSession, token: str | None) -> OrderLinkPage:
             name=found.seller_name,
             phone=settings.contact_phone,
             email=settings.contact_email,
+            theme=found.theme,
         ),
         content=content,
     )

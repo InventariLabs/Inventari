@@ -366,6 +366,7 @@
     "heading": "Pedidos de uma folha",
     "hint": "O pedido de cada cliente passa a ser um pedido que espera a sua confirmação. As linhas do mesmo cliente e número de pedido vão para um só pedido.",
     "file": "Ficheiro da folha",
+    "chooseFile": "Escolher uma folha…",
     "columns": "Que coluna é qual (linhas no ficheiro: {{rows}})",
     "none": "— nenhuma —",
     "fields": {
@@ -611,8 +612,12 @@
     "every": "A cada",
     "unit": "Unidade",
     "units": {
-      "days": "dias",
-      "weeks": "semanas"
+      "days_one": "dia",
+      "days_many": "dias",
+      "days_other": "dias",
+      "weeks_one": "semana",
+      "weeks_many": "semanas",
+      "weeks_other": "semanas"
     },
     "nextDate": "Próximo pedido em",
     "endDate": "Termina em (opcional)",

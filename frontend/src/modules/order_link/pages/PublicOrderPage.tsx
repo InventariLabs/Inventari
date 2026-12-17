@@ -8,6 +8,7 @@ import {
   Button,
   Card,
   LoadingSpinner,
+  resolveProfileThemeForMode,
 } from "@/module-public-sdk";
 
 import { DeadLink, UnknownLink } from "../components/public/DeadLink";
@@ -32,6 +33,41 @@ export default function PublicOrderPage() {
   const token = useLocation().hash.slice(1);
   const page = usePublicPage(token);
   const refusal = useRefusalText();
+
+  // The page is branded by the seller, not by the app's default palette: a
+  // customer opening the link sees the seller's own primary colours like
+  // everyone signed in to the app does.
+  useEffect(() => {
+    const theme = page.data?.seller.theme;
+    if (!theme || Object.keys(theme).length === 0) return;
+    const root = document.documentElement;
+    let restore: (() => void) | undefined;
+    const apply = () => {
+      restore?.();
+      const previous = Object.fromEntries(
+        Object.keys(theme).map((name) => [
+          name,
+          root.style.getPropertyValue(name),
+        ]),
+      );
+      Object.entries(
+        resolveProfileThemeForMode(theme, root.classList.contains("dark")),
+      ).forEach(([name, value]) => root.style.setProperty(name, value));
+      restore = () => {
+        Object.entries(previous).forEach(([name, value]) => {
+          if (value === "") root.style.removeProperty(name);
+          else root.style.setProperty(name, value);
+        });
+      };
+    };
+    apply();
+    const observer = new MutationObserver(apply);
+    observer.observe(root, { attributes: true, attributeFilter: ["class"] });
+    return () => {
+      observer.disconnect();
+      restore?.();
+    };
+  }, [page.data?.seller.theme]);
 
   if (!token) return <UnknownLink />;
   if (page.isPending) return <LoadingSpinner fullScreen />;

@@ -366,6 +366,7 @@
     "heading": "Commandes depuis un tableur",
     "hint": "La commande de chaque client devient une commande qui attend votre confirmation. Les lignes du même client et du même numéro de commande vont dans une seule commande.",
     "file": "Fichier tableur",
+    "chooseFile": "Choisir une feuille…",
     "columns": "Quelle colonne est quoi (lignes dans le fichier : {{rows}})",
     "none": "— aucune —",
     "fields": {
@@ -611,8 +612,12 @@
     "every": "Tous les",
     "unit": "Unité",
     "units": {
-      "days": "jours",
-      "weeks": "semaines"
+      "days_one": "jour",
+      "days_many": "jours",
+      "days_other": "jours",
+      "weeks_one": "semaine",
+      "weeks_many": "semaines",
+      "weeks_other": "semaines"
     },
     "nextDate": "Prochaine commande le",
     "endDate": "Se termine le (facultatif)",

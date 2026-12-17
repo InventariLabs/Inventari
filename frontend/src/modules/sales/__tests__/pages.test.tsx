@@ -22,10 +22,13 @@ import { withLanguage } from "@/test/mocks/i18n";
 import { formatDate } from "@/utils/formatters";
 import { mockPhoneViewport } from "@/test/viewport";
 
+import ImportPage from "../pages/ImportPage";
 import OrderDetailPage from "../pages/OrderDetailPage";
+import OrdersPage from "../pages/OrdersPage";
 import NewOrderPage from "../pages/NewOrderPage";
 import PricesPage from "../pages/PricesPage";
 import StartPage from "../pages/StartPage";
+import { SalesTabs } from "../components/SalesTabs";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
@@ -240,6 +243,13 @@ describe("the start screen", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps the to-do heading at the top of its card, level with the filter", async () => {
+    renderPage(<StartPage />);
+    const heading = await screen.findByRole("heading", { name: /To do/ });
+    expect(heading.parentElement).toHaveClass("items-start");
+    expect(heading.parentElement).not.toHaveClass("items-end");
+  });
+
   it("prints the owed due date and the promised delivery in the reader's date format", async () => {
     const promisedDate = format(addDays(new Date(), 1), "yyyy-MM-dd");
     const dueDate = format(addDays(new Date(), 14), "yyyy-MM-dd");
@@ -407,6 +417,19 @@ describe("an order", () => {
     expect(
       screen.queryByText(new RegExp(`${promisedDate}|${dueDate}|${paidDate}`)),
     ).not.toBeInTheDocument();
+  });
+
+  it("puts each line's amount on the right edge, level with the totals", async () => {
+    renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+    const row = (await screen.findByText("Raspberry syrup")).closest("li");
+    const amount = row?.querySelector(".ml-auto.w-28");
+    expect(amount).not.toBeNull();
+    expect(amount).toHaveTextContent(/123[.,]00/);
+    expect(row?.lastElementChild).toBe(amount);
   });
 
   it("says what is owed now and keeps the balance to return off an open order", async () => {
@@ -1310,6 +1333,7 @@ describe("the prices screen", () => {
     const user = renderPage(<PricesPage />, "/sales/prices");
     const price = await screen.findByLabelText("Price of Raspberry syrup");
     await waitFor(() => expect(price).toHaveValue("PLN\u00a011.50"));
+    expect(price.closest(".w-28")).toHaveClass("ml-auto");
 
     await user.clear(price);
     await user.tab();
@@ -1554,5 +1578,74 @@ describe("the prices screen", () => {
     } finally {
       vi.mocked(window.matchMedia).mockImplementation(realMatchMedia!);
     }
+  });
+});
+
+describe("the phone's sales navigation and tools", () => {
+  it("keeps the module views in one sideways-scrolling row", () => {
+    signInWith(["sales:read", "sales:margin"]);
+    renderPage(<SalesTabs />, "/sales");
+    const nav = screen.getByRole("navigation", { name: "Sales views" });
+    const list = nav.querySelector("ul");
+    expect(list).not.toBeNull();
+    expect(list).not.toHaveClass("flex-wrap");
+    expect(list?.parentElement).toHaveClass("overflow-x-auto");
+    for (const link of within(nav).getAllByRole("link")) {
+      expect(link).toHaveClass("whitespace-nowrap");
+      expect(link).toHaveClass("shrink-0");
+    }
+  });
+
+  it("offers a translated button for the sheet file, not the browser's own", async () => {
+    const user = userEvent.setup();
+    renderPage(<ImportPage />, "/sales/import");
+    const input = document.querySelector('input[type="file"]');
+    expect(input).not.toBeNull();
+    expect(input).toHaveClass("hidden");
+    const choose = screen.getByRole("button", { name: "Choose a sheet…" });
+    const click = vi.spyOn(input as HTMLInputElement, "click");
+    await user.click(choose);
+    expect(click).toHaveBeenCalled();
+    click.mockRestore();
+  });
+
+  it("puts the order amount after the badges, on the row's right edge", async () => {
+    const row = {
+      id: ORDER_ID,
+      number: "ZK/2026/0001",
+      status: "CONFIRMED",
+      urgent: false,
+      shipping_state: "ready",
+      payment_state: "unpaid",
+      origin: "typed",
+      partner_id: PARTNER_ID,
+      partner_name: "Cafe Rose",
+      promised_date: null,
+      customer_reference: null,
+      currency: "PLN",
+      total_gross: "123.00",
+      owed_now: "0.00",
+      late: false,
+      created_at: "2026-12-01T10:00:00Z",
+    };
+    server.use(
+      http.get("/api/v1/sales/orders", () =>
+        HttpResponse.json({
+          items: [row],
+          total: 1,
+          limit: 25,
+          offset: 0,
+          has_more: false,
+          total_capped: false,
+          next_cursor: null,
+        }),
+      ),
+    );
+    renderPage(<OrdersPage />, "/sales/orders");
+    const link = (await screen.findByText("Cafe Rose")).closest("a");
+    const amount = link?.querySelector(".ml-auto");
+    expect(amount).not.toBeNull();
+    expect(amount).toHaveTextContent(/123[.,]00/);
+    expect(link?.lastElementChild).toBe(amount);
   });
 });

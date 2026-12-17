@@ -44,6 +44,7 @@ export { decimalForInput, formatQuantityLocale } from "@/utils/formatters";
 
 export { useDebounce } from "@/hooks/useDebounce";
 export { cn } from "@/lib/utils";
+export { resolveProfileThemeForMode } from "@/lib/profileTheme";
 export {
   categoryLabel,
   formatQuantityLocalized,

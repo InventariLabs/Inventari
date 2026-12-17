@@ -8,7 +8,7 @@ import { withLanguage } from "@/test/mocks/i18n";
 import { withModules } from "@/test/moduleList";
 import { onePage } from "@/test/mocks/page";
 import { server } from "@/test/mocks/server";
-import { render, screen, waitFor } from "@/test/utils";
+import { render, screen, waitFor, within } from "@/test/utils";
 import { turns } from "@/test/time";
 import { mockWideViewport } from "@/test/viewport";
 
@@ -170,6 +170,45 @@ describe("the order lines editor", () => {
     );
     await user.type(price, "12.50");
     expect(price).toHaveValue("12.50");
+  });
+
+  it("keeps the price column on a line whose price is already known", () => {
+    withModules("sales");
+    const known: LineDraft = {
+      ...emptyLine(),
+      product: {
+        id: PRODUCT_ID,
+        name: "Raspberry syrup",
+        price: "11.500000",
+        price_source: "base",
+        priceCurrency: "",
+      },
+      quantity: "2",
+    };
+    render(
+      <OrderLinesEditor
+        lines={[known]}
+        partnerId={PARTNER_ID}
+        onChange={() => undefined}
+      />,
+    );
+    const row = screen.getByRole("combobox", { name: "Product" }).closest("li");
+    expect(row).not.toBeNull();
+    const productRow = row as HTMLElement;
+    expect(productRow).toHaveClass("field-row");
+    expect(productRow).not.toHaveClass("items-end");
+    expect(within(productRow).getByText("Net price")).toBeInTheDocument();
+    expect(within(productRow).getByText(/11[.,]50/)).toBeInTheDocument();
+    expect(
+      within(productRow).queryByLabelText("Net price"),
+    ).not.toBeInTheDocument();
+    const fields = within(productRow)
+      .getByLabelText("Quantity")
+      .closest(".grid");
+    expect(fields).toHaveClass("grid-cols-3");
+    expect(
+      within(productRow).getByLabelText("Discount %").closest(".grid"),
+    ).toBe(fields);
   });
 
   it("asks for a typed price when the order is in another currency", async () => {
