@@ -40,16 +40,6 @@ from .models import (
     DocumentType,
 )
 
-#: The types one press of "Undo" reverses: a receipt, an issue, a move or a
-#: write-off — "damaged or expired" is one of the issue screen's purposes, and
-#: a wrong press there is as much a typo as a wrong customer. Less scrapped
-#: puts the goods back, the way less issued does (``correction_sign``). A
-#: correction or a stock take restates a difference of its own, so a mistake
-#: in either is another document, not the absence of the first.
-UNDOABLE_TYPES: frozenset[str] = frozenset(
-    {dt.IN, dt.INTERNAL_IN, dt.OUT, dt.INTERNAL_OUT, dt.INT, dt.SCRAP}
-)
-
 #: Refusals that mean part of the stock the original posted is gone:
 #: a record or a shelf left short, or a line something else already restated.
 #: They reach the reader as one sentence about an undo, with the way out.
@@ -503,7 +493,7 @@ async def _undo_document(
     )
     if not original:
         raise ServiceRejectionError('document_not_found')
-    if dt.normalize(original.type) not in UNDOABLE_TYPES:
+    if dt.normalize(original.type) not in dt.UNDOABLE_TYPES:
         raise ServiceRejectionError('document_undo_type_not_supported')
     if original.status != DocumentStatus.COMPLETED.value:
         raise ServiceRejectionError('document_undo_requires_completed')

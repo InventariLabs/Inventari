@@ -330,14 +330,24 @@ export default function StockTakeReportPage() {
                     })()}
                   </p>
                 )}
-                {item.discrepancy_reason_code && (
-                  <p className="text-xs text-on-secondary">
-                    {tDyn(
-                      `reasons.discrepancy.codes.${item.discrepancy_reason_code}`,
-                    )}
+                {(item.discrepancy_reason_code || item.notes) && (
+                  <p className="text-xs text-on-secondary whitespace-pre-wrap">
+                    {item.discrepancy_reason_code
+                      ? tDyn(
+                          `reasons.discrepancy.codes.${item.discrepancy_reason_code}`,
+                        )
+                      : ""}
                     {item.discrepancy_reason
                       ? ` — ${item.discrepancy_reason}`
                       : ""}
+                    {item.notes && (
+                      <>
+                        {item.discrepancy_reason_code || item.discrepancy_reason
+                          ? " — "
+                          : ""}
+                        {item.notes}
+                      </>
+                    )}
                   </p>
                 )}
               </div>

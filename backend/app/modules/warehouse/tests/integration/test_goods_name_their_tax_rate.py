@@ -344,6 +344,41 @@ class TestANewLineTakesTheGoodsRate:
         )
         assert hint.json()['tax_rate'] == '7.00'
 
+    def test_product_search_carries_the_rate_a_line_would_take(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_org: Organization,
+        bread: ProductTemplate,
+        h: ModuleTestHelper,
+        db_session: Session,
+    ) -> None:
+        """A purchase order form previews the gross the server will save."""
+        rates = _german_org_on_full_value(client, doc_auth_headers, db_session, doc_org)
+        client.put(
+            f'{RATES}/products/{bread.id}',
+            json={'tax_rate_id': rates['7.00']},
+            headers=doc_auth_headers,
+        )
+        plain = h.create_template(doc_org, name='Plain goods')
+
+        found = client.get(
+            '/api/v1/warehouse/product-search',
+            params={'q': 'Rye'},
+            headers=doc_auth_headers,
+        )
+        assert found.status_code == status.HTTP_200_OK, found.text
+        assert {row['name']: row['tax_rate'] for row in found.json()} == {
+            'Rye bread': '7.00'
+        }
+
+        default = client.get(
+            '/api/v1/warehouse/product-search',
+            params={'q': plain.name},
+            headers=doc_auth_headers,
+        )
+        assert default.json()[0]['tax_rate'] == '19.00'
+
     def test_an_untaxed_profile_stays_untaxed(
         self,
         client: TestClient,

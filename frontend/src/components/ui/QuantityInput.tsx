@@ -156,7 +156,7 @@ export function QuantityInput({
       value={displayed}
       onChange={handleChange}
       onBlur={handleBlur}
-      error={typedError || valueError || error}
+      error={error || typedError || valueError}
       {...props}
     />
   );

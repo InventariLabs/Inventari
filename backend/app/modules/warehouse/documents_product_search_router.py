@@ -19,7 +19,9 @@ from app.core.exceptions import (
 from app.core.module_sdk import ScannedCode, parse_gs1
 from app.core.public_api import core_api
 
+from ._document_workflow_helpers import resolve_line_tax_rates_async
 from ._types import ProductHit
+from .document_profile_service import get_or_create_profile
 from .product_search_service import search_products_async, search_stock_items_async
 from .product_stub_service import quick_create_stub_async
 from .schemas import ProductSearchResult, QuickCreateStub, ScannedGoods
@@ -88,7 +90,26 @@ async def product_search(
         )
     else:
         found = await search_products_async(db, org_id, q, limit=limit)
-    return [ProductSearchResult.model_validate(row) for row in found]
+    profile = await get_or_create_profile(db, org_id)
+    template_ids = [
+        UUID(row['product_template_id'])
+        for row in found
+        if row.get('product_template_id')
+    ]
+    rates = await resolve_line_tax_rates_async(db, org_id, profile, template_ids)
+    return [
+        ProductSearchResult.model_validate(
+            {
+                **row,
+                'tax_rate': (
+                    rates.get(UUID(row['product_template_id']))
+                    if row.get('product_template_id')
+                    else None
+                ),
+            }
+        )
+        for row in found
+    ]
 
 
 @router.get('/product-search/gs1', response_model=ScannedGoods | None)

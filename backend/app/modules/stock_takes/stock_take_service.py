@@ -918,9 +918,12 @@ def _difference_of(item: StockTakeItem, record: ItemDTO | None) -> CountDifferen
         uom_id=item.uom_id,
         batch_number=item.lot.name if item.lot is not None else None,
         expiry_date=record.expiry_date if record else None,
-        # What the counter wrote. The picked reason travels as its code, which
-        # this module's line slot names in the reader's language.
-        notes=item.discrepancy_reason,
+        # What the counter wrote: the reason's own note beside the line's own
+        # note, the way the report shows them. The picked reason travels as
+        # its code, which this module's line slot names in the reader's
+        # language.
+        notes=' — '.join(part for part in (item.discrepancy_reason, item.notes) if part)
+        or None,
         meta_data=(
             {
                 'stock_takes': {

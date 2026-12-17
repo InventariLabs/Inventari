@@ -14,6 +14,16 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Warehouse screens: on a phone the Issue and Move action bar no longer covers
+  search results or a picked product's Add and Cancel buttons; a price suffix
+  such as “zł / kg” no longer overlaps the figure typed into the field; a
+  purchase order form previews the gross a blank VAT field will be saved at;
+  a stock take line's own note appears beside its reason in the report and in
+  the adjustment document; closing an edited draft says only the unsaved
+  changes are lost; Undo is not offered on a receipt whose stock later
+  movements used, and undo refusals name “New correction”; and a correction
+  line refuses a quantity past what can be removed instead of replacing it
+  with the limit in silence.
 - Sales: money still owed for what shipped stays on Start, on the report and on
   the partner tab after an order is closed or cancelled, including a closed
   order of services only, and an ended order paid in full for what was shipped

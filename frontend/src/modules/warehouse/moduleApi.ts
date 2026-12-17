@@ -7,6 +7,7 @@
  * them — the same rule the backend's `warehouse_api` follows.
  */
 export { useProductSearch } from "./hooks/useProductSearch";
+export { useDocumentProfile } from "./hooks/useDocumentProfile";
 export { DocumentStatusBadge } from "./components/DocumentStatusBadge";
 export { documentTitle } from "./lib/documentTitle";
 export {

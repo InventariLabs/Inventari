@@ -117,18 +117,13 @@ export function CorrectionFormModal({
 
   const updateDelta = (index: number, delta: number) => {
     // clearing the field to retype a number yields Number("") = NaN,
-    // which survived Math.max, counted as a change, and was posted as null.
+    // which survived the old clamp, counted as a change, and was posted as
+    // null. A number past what can be removed stays as typed and is flagged
+    // on the line, never silently rewritten into another number.
     const safeDelta = Number.isFinite(delta) ? delta : 0;
     setLines((prev) =>
       prev.map((line, i) =>
-        i === index
-          ? {
-              ...line,
-              // the negative side is bounded by what the document says can
-              // still be taken back, as the return window's Max: N is.
-              quantity_delta: Math.max(-line.removable_quantity, safeDelta),
-            }
-          : line,
+        i === index ? { ...line, quantity_delta: safeDelta } : line,
       ),
     );
   };
@@ -189,6 +184,12 @@ export function CorrectionFormModal({
   const offStepLine = changedLines.some(
     (line) =>
       stepCheck(Math.abs(line.quantity_delta), { uomId: line.uom_id }) !== "",
+  );
+  // The negative side is bounded by what the document says can still be
+  // taken back. A typed figure past it is flagged on the line and holds the
+  // button back instead of being saved as a different number.
+  const belowLimitLine = changedLines.some(
+    (line) => line.quantity_delta < -line.removable_quantity,
   );
   // a correction rewrites recorded history and lands in the register,
   // so an empty reason is worse than an empty rejection note — require it.
@@ -276,6 +277,13 @@ export function CorrectionFormModal({
                 // own meaning for "cleared", not the field's.
                 onChange={(next) => updateDelta(index, next ?? 0)}
                 min={-line.removable_quantity}
+                error={
+                  line.quantity_delta < -line.removable_quantity
+                    ? t("corrections.overMinDelta", {
+                        max: amount(line, line.removable_quantity),
+                      })
+                    : undefined
+                }
                 uomId={line.uom_id}
                 label={t("corrections.delta")}
                 className={
@@ -371,7 +379,12 @@ export function CorrectionFormModal({
                 },
               );
             }}
-            disabled={!hasChanges || offStepLine || createMutation.isPending}
+            disabled={
+              !hasChanges ||
+              offStepLine ||
+              belowLimitLine ||
+              createMutation.isPending
+            }
           >
             {createMutation.isPending
               ? t("corrections.creating")

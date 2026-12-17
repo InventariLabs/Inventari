@@ -37,6 +37,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       required,
       "aria-required": ariaRequired,
       "aria-describedby": describedBy,
+      style,
       ...props
     },
     ref,
@@ -108,6 +109,17 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
               // suffix is drawn over: the unit sits 12px from the right edge.
               suffix && "pr-12",
             )}
+            // The suffix sits over the field 12px from the right edge, so
+            // the room it needs grows with its text: a fixed 3rem held for a
+            // short unit overlapped "125,00" by "zł / kg".
+            style={
+              suffix
+                ? {
+                    ...style,
+                    paddingRight: `calc(0.75rem + ${suffix.length + 1}ch)`,
+                  }
+                : style
+            }
             ref={ref}
             {...props}
           />

@@ -24,6 +24,7 @@ afterEach(() => {
 });
 
 vi.mock("@/modules/warehouse/moduleApi", () => ({
+  useDocumentProfile: () => ({ data: undefined }),
   useProductSearch: () => ({
     results: [
       {

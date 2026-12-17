@@ -174,6 +174,9 @@ describe("UnitPriceInput — a gram price typed per kilogram", () => {
   it("keeps the room the unit needs inside a narrow column", () => {
     renderInput({ className: "h-10 px-2 text-right" });
 
+    expect(priceField()).toHaveStyle({
+      paddingRight: "calc(0.75rem + 5ch)",
+    });
     expect(priceField()).toHaveClass("pr-12");
     expect(priceField()).toHaveClass("px-2");
   });

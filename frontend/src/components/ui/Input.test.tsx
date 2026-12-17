@@ -71,17 +71,27 @@ describe("Input", () => {
   });
 
   // The suffix is drawn over the field 12px from its right edge, so the input
-  // keeps 3rem of right padding clear whatever the caller's own horizontal
+  // keeps room for the whole unit clear whatever the caller's own horizontal
   // padding says; otherwise the unit sits on top of the figure.
   it("keeps the suffix's room when the caller sets its own horizontal padding", () => {
     render(
       <Input label="Unit price" suffix="/ kg" className="px-2 text-right" />,
     );
     const input = screen.getByRole("textbox");
+    expect(input).toHaveStyle({ paddingRight: "calc(0.75rem + 5ch)" });
     expect(input).toHaveClass("pr-12");
     // The caller's padding holds on the other side: only the edge the unit
     // occupies is reserved.
     expect(input).toHaveClass("px-2");
+  });
+
+  it("gives a longer suffix more room than a short one", () => {
+    const { rerender } = render(<Input suffix="kg" />);
+    const input = screen.getByRole("textbox");
+    expect(input).toHaveStyle({ paddingRight: "calc(0.75rem + 3ch)" });
+
+    rerender(<Input suffix="zł / kg" />);
+    expect(input).toHaveStyle({ paddingRight: "calc(0.75rem + 8ch)" });
   });
 
   it("renders left and right icons", () => {

@@ -853,8 +853,8 @@ export default function DocumentFormModal({
 
       <ConfirmDialog
         open={discardConfirmOpen}
-        title={t("form.discardTitle")}
-        message={t("form.discardMessage")}
+        title={t(isEdit ? "form.discardTitleEdit" : "form.discardTitle")}
+        message={t(isEdit ? "form.discardMessageEdit" : "form.discardMessage")}
         variant="danger"
         confirmLabel={t("form.discardConfirm")}
         cancelLabel={t("form.discardCancel")}

@@ -113,6 +113,8 @@
     "guardName": "Das Belegformular",
     "discardTitle": "Diesen Beleg verwerfen?",
     "discardMessage": "Der eingegebene Partner, die Lagerorte und die Positionen gehen verloren. Das lässt sich nicht rückgängig machen.",
+    "discardTitleEdit": "Ungespeicherte Änderungen verwerfen?",
+    "discardMessageEdit": "Nur die ungespeicherten Änderungen gehen verloren. Der gespeicherte Entwurf bleibt unverändert. Das lässt sich nicht rückgängig machen.",
     "discardConfirm": "Verwerfen",
     "discardCancel": "Weiter bearbeiten",
     "documentSectionEyebrow": "Dokumenteinrichtung",
@@ -811,6 +813,7 @@
     "executed": "Ausgeführt",
     "delta": "Änderung",
     "minDelta": "Sie können höchstens {{max}} abziehen",
+    "overMinDelta": "Es können höchstens {{max}} abgezogen werden",
     "limitByDraftCorrection": "Der Entwurf der Korrektur {{number}} belegt bereits einen Teil dieser Position — löschen Sie ihn, um mehr abziehen zu können.",
     "limitByDraftReturn": "Der Entwurf der Rückgabe {{number}} belegt bereits einen Teil dieser Position — löschen Sie ihn, um mehr abziehen zu können.",
     "limitByDocument": "Dokument {{number}} belegt bereits einen Teil dieser Position.",
@@ -2398,7 +2401,8 @@
     "undoHintReceive": "Rückgängig nimmt die Ware wieder aus dem Bestand und schreibt eine Korrektur zu {{number}}. Aus dem Verlauf verschwindet nichts.",
     "undoHintIssue": "Rückgängig bucht die Ware zurück in den Bestand und schreibt eine Korrektur zu {{number}}. Aus dem Verlauf verschwindet nichts.",
     "undoHintMove": "Rückgängig lagert die Ware zurück und schreibt eine Rückgabe zu {{number}}. Aus dem Verlauf verschwindet nichts.",
-    "undoHeldGoods": "Rückgängig ist nicht möglich: Ein Teil dieses Wareneingangs ist in Quarantäne zurückgehalten. Was im Regal liegt, ändern Sie im Beleg über „Neue Korrektur“; die zurückgehaltene Ware klären Sie getrennt."
+    "undoHeldGoods": "Rückgängig ist nicht möglich: Ein Teil dieses Wareneingangs ist in Quarantäne zurückgehalten. Was im Regal liegt, ändern Sie im Beleg über „Neue Korrektur“; die zurückgehaltene Ware klären Sie getrennt.",
+    "undoStockUsed": "Rückgängig ist nicht möglich: Spätere Bewegungen haben den gebuchten Bestand verbraucht. Was noch da ist, ändern Sie im Beleg über „Neue Korrektur“."
   },
   "board": {
     "title": "Arbeitsboard",

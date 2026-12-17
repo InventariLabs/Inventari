@@ -113,6 +113,8 @@
     "guardName": "El formulario del documento",
     "discardTitle": "¿Descartar este documento?",
     "discardMessage": "Se perderán el socio, las ubicaciones y las líneas introducidas. Esta acción no se puede deshacer.",
+    "discardTitleEdit": "¿Descartar los cambios sin guardar?",
+    "discardMessageEdit": "Solo se perderán los cambios sin guardar. El borrador guardado se conserva tal como está. Esta acción no se puede deshacer.",
     "discardConfirm": "Descartar",
     "discardCancel": "Seguir editando",
     "documentSectionEyebrow": "Configuración del documento",
@@ -811,6 +813,7 @@
     "executed": "Ejecutado",
     "delta": "Cambio",
     "minDelta": "Puedes quitar como máximo {{max}}",
+    "overMinDelta": "No se puede quitar más de {{max}}",
     "limitByDraftCorrection": "El borrador de corrección {{number}} ya ocupa parte de esta línea; elimínalo para quitar más.",
     "limitByDraftReturn": "El borrador de devolución {{number}} ya ocupa parte de esta línea; elimínalo para quitar más.",
     "limitByDocument": "El documento {{number}} ya ocupa parte de esta línea.",
@@ -2398,7 +2401,8 @@
     "undoHintReceive": "Deshacer vuelve a sacar la mercancía del stock y escribe una corrección de {{number}}. Nada desaparece del historial.",
     "undoHintIssue": "Deshacer devuelve la mercancía al stock y escribe una corrección de {{number}}. Nada desaparece del historial.",
     "undoHintMove": "Deshacer devuelve la mercancía a su sitio y escribe una devolución de {{number}}. Nada desaparece del historial.",
-    "undoHeldGoods": "Deshacer no está disponible: una parte de esta recepción está retenida en cuarentena. Para cambiar lo que hay en la estantería, use «Nueva corrección» en el documento y trate la mercancía retenida por separado."
+    "undoHeldGoods": "Deshacer no está disponible: una parte de esta recepción está retenida en cuarentena. Para cambiar lo que hay en la estantería, use «Nueva corrección» en el documento y trate la mercancía retenida por separado.",
+    "undoStockUsed": "Deshacer no está disponible: movimientos posteriores consumieron el stock contabilizado. Para cambiar lo que queda, use «Nueva corrección» en el documento."
   },
   "board": {
     "title": "Tablero de trabajo",

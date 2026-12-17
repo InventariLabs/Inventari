@@ -26,6 +26,12 @@ export interface POLineInput {
   quantity_ordered: number;
   unit_price: string;
   tax_rate: string;
+  /**
+   * The rate the server stamps when the VAT field is left empty: the
+   * product's own rate or the profile's default, as the product search
+   * answered. A rate typed on the line still wins.
+   */
+  effective_tax_rate?: string;
   uom_id: string | null;
   /**
    * The price the last product pick proposed (what the product last cost, in
@@ -50,6 +56,8 @@ interface POLinesSectionProps {
   onUpdateData: (id: string, data: Partial<POLineInput>) => void;
   onRemove: (id: string) => void;
   t: (key: string) => string;
+  /** The rate the profile stamps on a line with no rate of its own. */
+  defaultTaxRate?: string;
   /** Inline "name required" errors keyed by line id. */
   nameErrors?: Record<string, string>;
   /** A line's refused price, keyed by line id. */
@@ -74,6 +82,9 @@ function toPOLineUpdates(updates: Partial<LineItem>): Partial<POLineInput> {
   if (quantity !== undefined) {
     result.quantity_ordered = quantity;
   }
+  if ("product_template_id" in result && !result.product_template_id) {
+    result.effective_tax_rate = undefined;
+  }
   return result;
 }
 
@@ -91,6 +102,7 @@ export function POLinesSection({
   onUpdateData,
   onRemove,
   t,
+  defaultTaxRate,
   nameErrors,
   priceErrors,
   currency,
@@ -193,15 +205,16 @@ export function POLinesSection({
 
   const formatLineValue = useCallback(
     (line: LineItem) => {
+      const source = lines.find((row) => row.id === line.key);
       const raw = computeLineValueWithTax(
         line.quantity,
         line.unit_price ?? "",
-        line.tax_rate ?? "",
+        line.tax_rate || source?.effective_tax_rate || defaultTaxRate || "",
       );
       if (!raw) return "";
       return formatMoney(raw, currency, dateLang);
     },
-    [currency, dateLang],
+    [currency, dateLang, defaultTaxRate, lines],
   );
 
   const handleUpdateLine = (key: string, updates: Partial<LineItem>) => {
@@ -226,6 +239,10 @@ export function POLinesSection({
     }
     onUpdateData(key, {
       ...startingPrice,
+      effective_tax_rate:
+        product.tax_rate != null && product.tax_rate !== ""
+          ? String(product.tax_rate)
+          : undefined,
       product_template_id: product.product_template_id,
       name: product.name,
       sku: product.sku,

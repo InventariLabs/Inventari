@@ -115,6 +115,8 @@
     "guardName": "Formularz dokumentu",
     "discardTitle": "Odrzucić ten dokument?",
     "discardMessage": "Wprowadzony partner, miejsca i pozycje zostaną utracone. Tej operacji nie można cofnąć.",
+    "discardTitleEdit": "Odrzucić niezapisane zmiany?",
+    "discardMessageEdit": "Tylko niezapisane zmiany zostaną utracone. Zapisany szkic pozostanie bez zmian. Tej operacji nie można cofnąć.",
     "discardConfirm": "Odrzuć",
     "discardCancel": "Wróć do edycji",
     "documentSectionEyebrow": "Ustawienia dokumentu",
@@ -893,6 +895,7 @@
     "executed": "Wykonano",
     "delta": "Zmiana",
     "minDelta": "Możesz odjąć najwyżej {{max}}",
+    "overMinDelta": "Nie można odjąć więcej niż {{max}}",
     "limitByDraftCorrection": "Szkic korekty {{number}} już zajmuje część tej pozycji — usuń go, aby odjąć więcej.",
     "limitByDraftReturn": "Szkic zwrotu {{number}} już zajmuje część tej pozycji — usuń go, aby odjąć więcej.",
     "limitByDocument": "Dokument {{number}} już zajmuje część tej pozycji.",
@@ -2584,7 +2587,8 @@
     "undoHintReceive": "Cofnięcie zdejmie towar ze stanu i zapisze korektę do {{number}}. Nic nie znika z historii.",
     "undoHintIssue": "Cofnięcie przywróci towar na stan i zapisze korektę do {{number}}. Nic nie znika z historii.",
     "undoHintMove": "Cofnięcie przeniesie towar z powrotem i zapisze zwrot do {{number}}. Nic nie znika z historii.",
-    "undoHeldGoods": "Cofnięcie nie jest dostępne: część tego przyjęcia jest wstrzymana w kwarantannie. Aby zmienić to, co leży na półce, wybierz na dokumencie „Nowa korekta”, a wstrzymany towar załatw osobno."
+    "undoHeldGoods": "Cofnięcie nie jest dostępne: część tego przyjęcia jest wstrzymana w kwarantannie. Aby zmienić to, co leży na półce, wybierz na dokumencie „Nowa korekta”, a wstrzymany towar załatw osobno.",
+    "undoStockUsed": "Cofnięcie nie jest dostępne: późniejsze ruchy zużyły zaksięgowany stan. Aby zmienić to, co zostało, wybierz na dokumencie „Nowa korekta”."
   },
   "board": {
     "title": "Tablica pracy",

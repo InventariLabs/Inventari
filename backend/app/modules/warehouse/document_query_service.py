@@ -15,7 +15,10 @@ from app.core.public_api import core_api
 
 from . import document_types as dt
 from ._document_day import zone_name
-from ._line_reversals import correctable_quantities_async
+from ._line_reversals import (
+    correctable_quantities_async,
+    stock_the_document_posted_was_used_async,
+)
 from ._order_side import order_side_async
 from .document_profile_service import partner_tax_id_warns_async
 from .document_register_service import document_date_column
@@ -245,6 +248,7 @@ async def get_document(
             doc.corrects_document_type = corrected.type  # type: ignore[attr-defined]
         await attach_shipments_async(db, org_id, [doc])
         await _attach_returnable(db, org_id, doc)
+        await _attach_stock_used_since(db, org_id, doc)
         await _attach_source_orders(db, org_id, doc)
         doc.partner_tax_id_warning = await partner_tax_id_warns_async(  # type: ignore[attr-defined]
             db, org_id, doc.partner_id
@@ -317,6 +321,27 @@ async def _attach_returnable(db: AsyncSession, org_id: UUID, doc: Document) -> N
             if holder is not None
             else None
         )
+
+
+async def _attach_stock_used_since(
+    db: AsyncSession, org_id: UUID, doc: Document
+) -> None:
+    """Whether later movements took this document's stock off its shelf.
+
+    A receipt whose goods were since issued, moved, counted or consumed is
+    not reversible in one press: the shelf holds less than what the document
+    posted. The screen reads this before offering Undo, so the refusal is
+    not met only after confirming, and points at a correction instead.
+    """
+    if (
+        doc.status != DocumentStatus.COMPLETED.value
+        or dt.normalize(doc.type) not in dt.UNDOABLE_TYPES
+        or doc.stock_already_applied
+    ):
+        return
+    doc.stock_used_since = await stock_the_document_posted_was_used_async(  # type: ignore[attr-defined]
+        db, org_id, doc
+    )
 
 
 async def _attach_generated_backorder(db: AsyncSession, doc: Document) -> None:
