@@ -186,7 +186,7 @@ export default function RolesPage() {
           <TableOrCards
             below="sm"
             table={
-              <div className="overflow-x-auto">
+              <div className="relative overflow-x-auto">
                 <table
                   data-testid="roles-table"
                   className="w-full min-w-[720px] table-fixed text-sm"
