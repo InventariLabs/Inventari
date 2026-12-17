@@ -143,6 +143,41 @@ class TestABarcodeThatHasNoRoomToStand:
             require_fits(ProductLabel('Crate', '2000000000022'), 50.0, 5.0)
 
 
+class TestATightLabelKeepsItsBars:
+    """A long name and the lines under it shrink together to leave the bars
+    their minimum height on the sizes the label sheet offers."""
+
+    @pytest.mark.parametrize(
+        'size_mm', [(50.0, 24.0), (62.0, 29.0), (50.0, 35.0), (50.0, 18.0)]
+    )
+    def test_a_batch_label_with_an_ordinary_name_prints(
+        self, size_mm: tuple[float, float]
+    ) -> None:
+        label = ProductLabel(
+            'Babeczki waniliowe kiermaszowe',
+            '20261217-1',
+            'Wyprodukowano 17.12.2026\nNajlepiej przed 20.12.2026',
+        )
+
+        png = generate_product_label_png(label, *size_mm)
+
+        assert read_bars(png) == barcode_modules(label.code)
+
+    @pytest.mark.parametrize('size_mm', [(50.0, 24.0), (62.0, 29.0), (50.0, 18.0)])
+    def test_a_long_name_still_prints_on_the_offered_sizes(
+        self, size_mm: tuple[float, float]
+    ) -> None:
+        label = ProductLabel(
+            'Babeczki waniliowe z kruszonką i lukrem domowym',
+            '20261217-1',
+            'Wyprodukowano 17.12.2026\nNajlepiej przed 20.12.2026',
+        )
+
+        png = generate_product_label_png(label, *size_mm)
+
+        assert read_bars(png) == barcode_modules(label.code)
+
+
 class TestALargerLabelKeepsItsDetailsWhole:
     """The text size follows the label's height; the line must still fit."""
 

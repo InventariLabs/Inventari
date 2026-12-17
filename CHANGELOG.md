@@ -14,6 +14,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Jar and product barcode labels with a long product name print at the offered
+  sizes, including 50 × 24 mm, 62 × 29 mm and 18 mm high tape: the name and the
+  lines under it shrink together until the barcode keeps its readable height,
+  instead of refusing the label.
 - Sales: money still owed for what shipped stays on Start, on the report and on
   the partner tab after an order is closed or cancelled, including a closed
   order of services only, and an ended order paid in full for what was shipped
