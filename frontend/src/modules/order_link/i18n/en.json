@@ -18,7 +18,8 @@
     "asLastTime": "Same as last time",
     "asLastTimeHint": "fills in the lines of {{number}} at today's prices",
     "offer": "Offer",
-    "offerHint": "Your net prices",
+    "offerHint": "Prices include tax; net shown beside each",
+    "offerHintNoTax": "Net prices; no tax is added",
     "searchOffer": "Search products",
     "noMatch": "No product matches.",
     "noProducts": "There is nothing to order yet. Contact the seller.",
@@ -30,7 +31,8 @@
     "inStock": "in stock",
     "onOrder": "on order",
     "short": "Not all at once. We will confirm the day.",
-    "lineSum": "{{quantity}} × {{price}} = {{net}}",
+    "lineSum": "{{quantity}} × {{price}} net · {{gross}} gross",
+    "netPrice": "net {{price}}",
     "quantityOf": "Quantity: {{name}}",
     "badQuantity": "Enter a number",
     "belowMinimum": "Below the minimum",
@@ -60,10 +62,10 @@
     "headerDelivery": "delivery: {{address}}",
     "columns": {
       "product": "Product",
-      "netPrice": "Net price",
+      "grossPrice": "Gross price",
       "availability": "Availability",
       "quantity": "Quantity",
-      "netValue": "Net value"
+      "grossValue": "Gross value"
     }
   },
   "sent": {

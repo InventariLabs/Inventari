@@ -4248,6 +4248,16 @@
         }
       ]
     },
+    "product_profile_theme": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "profile_id",
+          "required": true
+        }
+      ]
+    },
     "read_only_post": {
       "kind": "function",
       "params": [

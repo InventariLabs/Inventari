@@ -342,6 +342,37 @@ def test_a_list_that_does_not_fit_the_label_is_refused(
     assert large.status_code == status.HTTP_200_OK, large.text
 
 
+def test_a_list_that_cannot_fit_the_tape_size_is_refused(
+    client: TestClient,
+    db_session: Session,
+    org: Organization,
+    headers: dict[str, str],
+) -> None:
+    long = _made(
+        db_session,
+        org,
+        'Festive fruit cake',
+        [(f'Candied fruit number {n} in syrup', str(100 - n)) for n in range(20)],
+    )
+    lot = StockLot(organization_id=org.id, product_template_id=long.id, name='FC-1')
+    db_session.add(lot)
+    db_session.commit()
+
+    refused = _lot_png(client, headers, lot, composition=True, auto_width=True)
+
+    assert refused.status_code == status.HTTP_400_BAD_REQUEST, refused.text
+    assert refused.json()['detail']['code'] == 'PRODUCT_LABEL_COMPOSITION_DOES_NOT_FIT'
+    assert '× 18 mm' in refused.json()['detail']['message']
+    _register_printer(client, headers)
+    queued = client.post(
+        f'{_BASE}/jobs',
+        headers=headers,
+        json={'lot_ids': [str(lot.id)], 'composition': True, 'auto_width': True},
+    )
+    assert queued.status_code == status.HTTP_400_BAD_REQUEST, queued.text
+    assert queued.json()['detail']['code'] == 'PRODUCT_LABEL_COMPOSITION_DOES_NOT_FIT'
+
+
 def test_without_production_a_label_carries_no_list(
     client: TestClient,
     db_session: Session,

@@ -51,7 +51,7 @@ export function ProductDefinitionSheet({
   let body: React.ReactNode;
   if (failed) {
     body = (
-      <div className="p-6">
+      <div className="p-5">
         <InlineQueryError
           error={failed.error}
           onRetry={() => void failed.refetch()}
@@ -59,10 +59,10 @@ export function ProductDefinitionSheet({
       </div>
     );
   } else if (!template.data || !stock.data) {
-    body = <p className="p-6 text-sm text-on-muted">{t("messages.loading")}</p>;
+    body = <p className="p-5 text-sm text-on-muted">{t("messages.loading")}</p>;
   } else if (!template.data.organization_id) {
     body = (
-      <p className="p-6 text-sm text-on-secondary">
+      <p className="p-5 text-sm text-on-secondary">
         {t("productDefinition.shared")}
       </p>
     );
@@ -74,7 +74,7 @@ export function ProductDefinitionSheet({
     const onHand = Number(stock.data.total_quantity) !== 0;
     const listed = onHand || stock.data.has_used_up_records;
     body = (
-      <div className="p-6 space-y-3 text-sm text-on-secondary">
+      <div className="p-5 space-y-3 text-sm text-on-secondary">
         {onHand ? (
           <p>{t("productDefinition.hasRecords")}</p>
         ) : stock.data.has_used_up_records ? (
@@ -105,7 +105,7 @@ export function ProductDefinitionSheet({
       maxWidth="md"
       aria-label={t("productDefinition.title")}
     >
-      <div className="px-6 pt-6 pb-4 border-b border-border">
+      <div className="px-5 pt-6 pb-4 border-b border-border">
         <h2 className="text-lg font-semibold text-on">
           {t("productDefinition.title")}
         </h2>
@@ -215,7 +215,7 @@ function DefinitionForm({
   const unitWord = unit ? unitLabel(t, unit.symbol) : "";
   return (
     <>
-      <div className="flex-1 overflow-y-auto p-6 space-y-4">
+      <div className="flex-1 overflow-y-auto p-5 space-y-4">
         <Input
           label={t("productDefinition.name")}
           value={name}

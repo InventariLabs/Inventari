@@ -87,6 +87,7 @@
     "sheetAlt": "Vorschau des Etikettenbogens",
     "labelContent": "Etiketteninhalt",
     "descriptionTooNarrow": "Diese Größe hat keinen Platz für eine Beschreibung. Sie braucht ein Etikett von mindestens {{min}} mm Breite.",
+    "tapeWidthNote": "Die Breite richtet sich nach dem längsten Code.",
     "content": {
       "description": "Beschreibung",
       "descriptionAndCode": "Beschreibung und Kurzcode",

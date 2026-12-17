@@ -18,6 +18,10 @@ The printing system is split into two tiers:
 - **Batch labels**: `POST /api/v1/printing/lot-labels/png` draws a batch's label — the product's
   name, the batch's own code in bars, the day it was made and its best-before. A batch label goes
   up to 200 copies (a run prints one per unit it made); every other label stops at 20.
+- **24 mm tape bar labels**: product, batch and shelf label requests with `auto_width` draw 18 mm
+  high on 24 mm tape, the width taken from the widest code at two dots a module (with padding, quiet
+  zones and a QR square when present) and the name on one line. The preview returns that width in
+  `X-Label-Width`; a print job stores the same width so the preview and the printer agree.
 - **A made product's ingredient list**: with `composition`, a product label and a batch label
   carry the made product's ingredient list and allergens (the production module's
   `maker_api.label_text_async`, computed from the BOM the batch was made by — a product label

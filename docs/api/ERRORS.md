@@ -827,10 +827,13 @@ apart.
 | `SALES_INVOICE_ALREADY_INVOICED` | This shipment is already invoiced as {number} — reopen it before reporting anything else |
 | `SALES_INVOICE_NUMBER_REQUIRED` | Give the invoice number |
 | `SALES_INVOICE_REASON_REQUIRED` | A failure says why |
+| `SALES_ISSUE_SENT_BACK` | The goods issue sent back from approval can still ship these goods — confirm or cancel it first |
+| `SALES_ISSUE_WAITING_APPROVAL` | The goods issue is waiting for approval — its goods are reserved under it |
 | `SALES_LINES_REQUIRED` | An order has at least one line |
 | `SALES_LINE_IN_WAREHOUSE` | The warehouse holds these goods and they cannot be changed now: {why} |
 | `SALES_LINE_NEEDS_NAME` | A line has a name |
 | `SALES_LINE_SHIPPED` | {line} has already shipped, so its price and its quantity below what shipped cannot change |
+| `SALES_LINE_UNIT_NOT_PRODUCT` | A product line is sold in the product’s own unit — use that unit or leave the unit empty |
 | `SALES_LINK_ORDER_CANNOT_MOVE` | An order sent through a customer’s link stays with that customer |
 | `SALES_MESSAGE_NOT_UNDERSTOOD` | The AI connection could not read an order from this — try again, or type the order in |
 | `SALES_MESSAGE_NO_LINES` | No ordered goods were found in this message |

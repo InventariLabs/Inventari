@@ -159,7 +159,7 @@ export function StorageMovePicker({
       <SheetHeader>
         <SheetTitle>{title}</SheetTitle>
       </SheetHeader>
-      <SheetBody className="space-y-3 p-4">
+      <SheetBody className="space-y-3 p-5">
         <Input
           placeholder={t("locations:move.searchPlaceholder")}
           aria-label={t("locations:move.searchPlaceholder")}

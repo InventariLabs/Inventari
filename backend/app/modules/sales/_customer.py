@@ -148,6 +148,13 @@ def _cents(price: Decimal) -> Decimal:
     return discounted_unit_price(price, ZERO)
 
 
+def _gross_price(net: Decimal | None, rate: Decimal | None) -> Decimal:
+    """The gross unit price for a net price at a tax rate."""
+
+    amounts = warehouse_api.line_amounts(ONE, net, rate)
+    return amounts.gross if amounts.gross is not None else (net or ZERO)
+
+
 async def customer_offer(
     db: AsyncSession, org_id: UUID, partner_id: UUID
 ) -> CustomerOffer:
@@ -177,15 +184,21 @@ async def customer_offer(
             uom_id=products[pid].uom_id,
             unit=units.get(pid, ('', None))[1],
             net_price=_cents(first.price),
+            gross_price=_gross_price(_cents(first.price), rate),
             min_quantity=start if start > ONE else None,
             breaks=[
-                OfferBreak(min_quantity=step, net_price=_cents(price))
+                OfferBreak(
+                    min_quantity=step,
+                    net_price=_cents(price),
+                    gross_price=_gross_price(_cents(price), rate),
+                )
                 for step, price in breaks
             ],
-            tax_rate=rates.get(pid),
+            tax_rate=rate,
             free_quantity=max(free.get(pid, ZERO), ZERO),
         )
         for pid, (start, first, breaks) in priced.items()
+        for rate in (rates.get(pid),)
     ]
     offer.sort(key=lambda product: (product.name.casefold(), product.name))
     return CustomerOffer(

@@ -78,6 +78,8 @@ class ErrorMessages(TypedDict):
     sales_message_not_understood: str
     sales_message_no_lines: str
     sales_nothing_to_reserve: str
+    sales_issue_sent_back: str
+    sales_issue_waiting_approval: str
     sales_payment_amount_zero: str
     sales_no_dispatch_location: str
     sales_promise_not_found: str
@@ -95,6 +97,7 @@ class ErrorMessages(TypedDict):
     sales_standing_starts_in_past: str
     sales_standing_ends_before_start: str
     sales_stock_line_needs_product: str
+    sales_line_unit_not_product: str
     sales_line_needs_name: str
     sales_refusal_needs_reason: str
     sales_import_customer_not_found: str

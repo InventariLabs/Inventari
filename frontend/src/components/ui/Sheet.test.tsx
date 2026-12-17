@@ -383,7 +383,18 @@ describe("Sheet", () => {
       </Sheet>,
     );
     const dialog = screen.getByRole("dialog");
-    expect(dialog.className).toContain("max-w-3xl");
+    expect(dialog.className).toContain("sm:max-w-3xl");
+  });
+
+  it("keeps a small sheet full width on a phone", () => {
+    render(
+      <Sheet open={true} onClose={() => {}} maxWidth="sm">
+        <div>content</div>
+      </Sheet>,
+    );
+    const classes = screen.getByRole("dialog").className.split(/\s+/);
+    expect(classes).toContain("sm:max-w-sm");
+    expect(classes).not.toContain("max-w-sm");
   });
 
   it("does not close when the press starts inside and lands on the backdrop", () => {
@@ -572,6 +583,14 @@ describe("SheetFooter", () => {
     expect(footer.className).toContain("shrink-0");
     expect(footer.className).toContain("border-t");
     expect(footer.className).toContain("safe-area-inset-bottom");
+  });
+
+  it("pads both sides like the dialog body", () => {
+    render(<SheetFooter data-testid="footer">actions</SheetFooter>);
+    const classes = screen.getByTestId("footer").className.split(/\s+/);
+    expect(classes).toContain("px-5");
+    expect(classes).not.toContain("px-4");
+    expect(classes).not.toContain("sm:px-5");
   });
 
   it("merges a caller className", () => {

@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from sqlalchemy.orm import Session
 
 from app.core.testing import ModuleTestHelper
@@ -14,8 +16,10 @@ from app.models.item import Item
 from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
+from app.models.storage_location import StorageLocation
 from app.modules.sales.models import SalesOrderDocument
 from app.modules.warehouse.models import Document
+from tests.integration._shelf import put_on_shelf, run_in_async_session, shelf_keeper
 
 from ._scene import API, order_of, place, read, stock_line
 
@@ -158,3 +162,40 @@ class TestConfirmingHoldsTheGoodsTheWayTheWarehouseWould:
         assert body['status'] == 'CONFIRMED'
         assert body['documents'] == []
         assert body['lines'][0]['reserve_state'] == 'none'
+
+    def test_two_lines_of_one_product_share_the_stock_on_the_shelf(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        db_session: Session,
+        async_engine_fixture: AsyncEngine,
+        sales_org: Organization,
+        customer: Partner,
+        syrup: ProductTemplate,
+        shelf: StorageLocation,
+        priced: dict[str, Any],
+    ) -> None:
+        db_session.commit()
+
+        async def _put(session: AsyncSession) -> None:
+            keeper = await shelf_keeper(session, sales_org.id)
+            await put_on_shelf(session, keeper, syrup, shelf.id, Decimal('15'))
+
+        run_in_async_session(async_engine_fixture, _put)
+        db_session.expire_all()
+
+        order = order_of(
+            client,
+            headers,
+            customer,
+            [stock_line(syrup, '10'), stock_line(syrup, '10', unit_price='0')],
+        )
+        assert order['status'] == 'CONFIRMED'
+        first, second = order['lines']
+        assert first['quantity_reserved'] == '10.000'
+        assert first['reserve_state'] == 'full'
+        assert second['quantity_reserved'] == '5.000'
+        assert second['reserve_state'] == 'partial'
+        assert Decimal(first['quantity_reserved']) + Decimal(
+            second['quantity_reserved']
+        ) == Decimal('15')

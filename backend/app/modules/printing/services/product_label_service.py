@@ -48,6 +48,7 @@ from app.modules.printing.services.label_print_service import (
     _overflows,
     _png,
     _qr_matrix,
+    _text_width,
     _wrapped_lines,
     sheet_png,
 )
@@ -74,6 +75,15 @@ COMPOSITION_MIN_X_HEIGHT_MM = 0.9
 #: The least height the bars may have, in millimetres: shorter than this a
 #: handheld scanner's beam misses them.
 MIN_BAR_MM = 5.0
+
+#: The 24 mm tape cassette: 18 mm printed across, 128 dots at 180 dpi.
+TAPE_HEIGHT_MM = 18.0
+TAPE_DPI = 180.0
+TAPE_MAX_HEIGHT_PX = 128
+
+#: Dots a bar module needs on that tape so a scanner can tell one bar from
+#: its neighbour.
+TAPE_MIN_MODULE_PX = 2
 
 #: Modules of white a scanner needs on each side of the bars: GS1's 11 and 7
 #: for EAN-13, the 10 of Code 128.
@@ -182,6 +192,58 @@ def generate_product_label_png(
 ) -> bytes:
     """One product label, W x H mm at ``dpi``, as a PNG."""
     return _png(_draw(label, width_mm, height_mm, dpi, max_height_px), dpi)
+
+
+def tape_width_mm(labels: Sequence[ProductLabel]) -> int:
+    """The narrowest 18 mm tape label that holds every label, in whole mm.
+
+    A label on 24 mm tape is 18 mm high, printed at 180 dpi on a 128-dot
+    head. Its width leaves the bars two dots a module with their quiet zones,
+    the padding at both ends and a QR square beside them when a label has
+    one, and the name on one line at the size the label height gives it,
+    which is what leaves the bars their height. The preview and the print
+    job draw the label at the file's 300 dpi raster, where the name's font
+    rounds to a slightly larger size, so the width also holds the name on one
+    line there. The widest label sets the width: a print job carries one
+    label size.
+    """
+    tape = raster_for(
+        50.0, TAPE_HEIGHT_MM, dpi=TAPE_DPI, max_height_px=TAPE_MAX_HEIGHT_PX
+    )
+    file = raster_for(50.0, TAPE_HEIGHT_MM)
+    draw = ImageDraw.Draw(Image.new('L', (1, 1)))
+    needed_mm = max(
+        _width_needed_mm(labels, tape, TAPE_MIN_MODULE_PX, draw),
+        _width_needed_mm(labels, file, 1, draw),
+    )
+    return math.ceil(needed_mm)
+
+
+def _width_needed_mm(
+    labels: Sequence[ProductLabel],
+    raster: Raster,
+    module_px: int,
+    draw: ImageDraw.ImageDraw,
+) -> float:
+    """The width in mm *labels* need on *raster*, before whole-mm rounding."""
+    padding = _padding_px(raster)
+    gap = round(GAP_MM * raster.px_per_mm)
+    needed_px = 0
+    for label in labels:
+        beside = 0
+        if label.qr:
+            square = _qr_square(label.qr, raster.height_px - 2 * padding)
+            beside = square.size[0] + gap
+        required = (
+            2 * padding + beside + _name_width_px(draw, label.name, raster.height_px)
+        )
+        kind = symbology(label.code)
+        modules = barcode_modules(label.code)
+        if kind is not None and modules is not None:
+            bars_px = module_px * (len(modules) + sum(_QUIET_ZONES[kind]))
+            required = max(required, 2 * padding + beside + bars_px)
+        needed_px = max(needed_px, required)
+    return needed_px / raster.px_per_mm
 
 
 #: Labels across the sheet a person downloads and previews. Three of the wide
@@ -376,6 +438,28 @@ def _draw_name(
         _draw_centred(draw, line, left, top, width, size)
         top += step
     return top
+
+
+def _name_width_px(draw: ImageDraw.ImageDraw, name: str, label_height: int) -> int:
+    """The narrowest box where *name* fits on one line at the height's name size."""
+    size = max(MIN_FONT_PX, round(label_height * NAME_RATIO))
+    font = _font(size)
+
+    def fits(width: int) -> bool:
+        lines = _wrapped_lines(draw, name, font, width)
+        return len(lines) <= 1 and not _overflows(draw, lines, font, width)
+
+    high = max(1, _text_width(draw, ' '.join(name.split()), font))
+    while not fits(high):
+        high *= 2
+    low = 1
+    while low < high:
+        mid = (low + high) // 2
+        if fits(mid):
+            high = mid
+        else:
+            low = mid + 1
+    return low
 
 
 def _draw_centred(
