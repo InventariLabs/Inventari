@@ -28,6 +28,7 @@ function aggregates(over: Partial<ItemAggregates> = {}): ItemAggregates {
     product_count: 42,
     total_weight: 0,
     total_volume: 0,
+    counted_units: [],
     total_value: 65,
     work_in_progress_value: 0,
     value_source: "valuation_layers",
@@ -296,5 +297,22 @@ describe("ItemsTotalsFooter — a sum below one unit", () => {
 
     expect(screen.getByText(/0\.02 kg/)).toBeInTheDocument();
     expect(screen.getByText(/2\.25 l/i)).toBeInTheDocument();
+  });
+
+  it("shows the pieces and packs the weight does not carry", () => {
+    renderWithProviders(
+      <ItemsTotalsFooter
+        aggregates={aggregates({
+          total_weight: 12.5,
+          counted_units: [
+            { uom_symbol: "pcs", quantity: "7.000" },
+            { uom_symbol: "pack", quantity: "2.000" },
+          ],
+        })}
+      />,
+    );
+
+    expect(screen.getByText("7 pcs.")).toBeInTheDocument();
+    expect(screen.getByText(/^2 pack/)).toBeInTheDocument();
   });
 });

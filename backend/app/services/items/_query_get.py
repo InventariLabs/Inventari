@@ -531,6 +531,11 @@ class ItemTotals:
     #: the statistics tile sums the whole ledger) — the two figures agree
     #: to disagree only while the footer names the difference.
     excludes_module_items: bool = False
+    #: What the weight and the volume leave out: the stock counted in whole
+    #: units (pieces, packs), summed per unit as (symbol, quantity), the
+    #: largest first. A footer that showed only the kilograms of a list of
+    #: pieces and packs dropped what the list is mostly made of.
+    counted_units: list[dict[str, Any]] = field(default_factory=list)
     #: True when the ledger holds open cost layers for products this list
     #: has no record of. The footer clamps each product to what the list
     #: can see, so such a layer reaches the statistics tile and not this
@@ -896,6 +901,7 @@ def get_items_aggregates(
         excludes_unlisted_layers = (db.execute(unlisted).scalar() or 0) > 0
 
     return ItemTotals(
+        counted_units=_counted_units(db, groups),
         count=int(count),
         product_count=int(product_count),
         total_weight=float(total_weight),
@@ -909,6 +915,27 @@ def get_items_aggregates(
         excludes_module_items=excludes_module_items,
         excludes_unlisted_layers=excludes_unlisted_layers,
     )
+
+
+def _counted_units(db: Session, groups: Any) -> list[dict[str, Any]]:
+    """The stock counted in whole units, summed per unit, largest first.
+
+    A unit of a continuous category (grams, litres) is already in the weight
+    and the volume; the rest (pieces, packs) has no other figure.
+    """
+    quantity = func.sum(groups.c.quantity)
+    rows = db.execute(
+        select(Uom.symbol, quantity)
+        .select_from(
+            groups.join(Uom, groups.c.uom_id == Uom.id).join(
+                UomCategory, Uom.category_id == UomCategory.id
+            )
+        )
+        .where(UomCategory.name.notin_(tuple(CONTINUOUS_UOM_CATEGORIES)))
+        .group_by(Uom.symbol)
+        .order_by(quantity.desc(), Uom.symbol)
+    ).all()
+    return [{'uom_symbol': symbol, 'quantity': total} for symbol, total in rows]
 
 
 def _weight_and_volume(groups: Any) -> tuple[Any, Any, Any]:
