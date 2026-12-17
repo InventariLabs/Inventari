@@ -464,7 +464,11 @@ export function DocumentExecutionSection({
         <div
           data-testid="document-operational-snapshot"
           className={`grid shrink-0 grid-cols-2 gap-2 ${
-            tiles.length > 2 ? "sm:grid-cols-4" : ""
+            tiles.length === 4
+              ? "sm:grid-cols-4"
+              : tiles.length === 3
+                ? "sm:grid-cols-3"
+                : ""
           }`}
         >
           {tiles.map((tile) => {
