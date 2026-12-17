@@ -934,6 +934,9 @@ class ExtraCostLinePreview(BaseModel):
     line_id: UUID
     product_name: str | None = None
     quantity: Decimal
+    #: The unit both unit figures below are per.
+    uom_id: UUID | None = None
+    uom_symbol: str | None = None
     unit_price: Decimal | None = None
     surcharge: Decimal = Decimal('0')
     unit_cost_after: Decimal | None = None

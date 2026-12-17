@@ -18920,6 +18920,10 @@ export interface components {
             product_name?: string | null;
             /** Quantity */
             quantity: string;
+            /** Uom Id */
+            uom_id?: string | null;
+            /** Uom Symbol */
+            uom_symbol?: string | null;
             /** Unit Price */
             unit_price?: string | null;
             /**

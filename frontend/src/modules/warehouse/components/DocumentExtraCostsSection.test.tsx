@@ -66,6 +66,19 @@ describe("DocumentExtraCostsSection", () => {
     expect(screen.getByText(/12[.,]00/)).toBeInTheDocument();
   });
 
+  it("names the unit the prices on a line are per", () => {
+    view = {
+      ...receipt,
+      lines: [{ ...(receipt.lines as object[])[0], uom_symbol: "kg" }],
+    };
+    renderWithProviders(<DocumentExtraCostsSection documentId="doc-1" />);
+
+    // The price and the cost after both say what they are per, as the lines
+    // of the same document do.
+    expect(screen.getAllByText(/\/ kg/)).toHaveLength(2);
+    view = receipt;
+  });
+
   it("sends the cost the way the form was filled in", async () => {
     const user = userEvent.setup();
     renderWithProviders(<DocumentExtraCostsSection documentId="doc-1" />);

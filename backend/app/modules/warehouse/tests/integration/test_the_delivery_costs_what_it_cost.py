@@ -36,6 +36,7 @@ def _receipt(
     template: ProductTemplate,
     quantity: int = 100,
     price: str = '10.00',
+    uom_id: str | None = None,
 ) -> str:
     response = create_document(
         client,
@@ -49,6 +50,7 @@ def _receipt(
                     'product_template_id': str(template.id),
                     'expected_quantity': quantity,
                     'unit_price': price,
+                    **({'uom_id': uom_id} if uom_id else {}),
                 }
             ],
         },
@@ -101,9 +103,15 @@ class TestTheFreightReachesTheShelf:
         doc_target_location: StorageLocation,
         doc_partner: Partner,
         doc_template: ProductTemplate,
+        doc_uom_kg: Any,
     ) -> None:
         doc_id = _receipt(
-            client, doc_auth_headers, doc_target_location, doc_partner, doc_template
+            client,
+            doc_auth_headers,
+            doc_target_location,
+            doc_partner,
+            doc_template,
+            uom_id=str(doc_uom_kg.id),
         )
         response = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/extra-costs',
@@ -116,6 +124,9 @@ class TestTheFreightReachesTheShelf:
         preview = response.json()['lines'][0]
         assert Decimal(preview['unit_price']) == Decimal('10.00')
         assert Decimal(preview['unit_cost_after']) == Decimal('12.00')
+        # Both figures are per a unit, and the line says which.
+        assert preview['uom_id'] == str(doc_uom_kg.id)
+        assert preview['uom_symbol'] == doc_uom_kg.symbol
         assert response.json()['editable'] is True
 
 
