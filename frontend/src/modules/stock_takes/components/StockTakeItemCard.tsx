@@ -262,6 +262,22 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
           // the right edge of the card with no horizontal scroll. 44 px
           // (h-11) touch targets for the main counting controls.
           <div className="flex items-center gap-2 w-full xs:w-auto">
+            {discrepancy && !awaitingRecount && (
+              // The first answer to a difference nobody expected is to count
+              // it again, not to approve it. The row keeps its number and
+              // will not post until somebody has looked a second time. It
+              // stands before the stepper, so the stepper and the save button
+              // end at the same edge on every row of the sheet.
+              <Button
+                size="icon"
+                variant="outline"
+                className="shrink-0"
+                onClick={() => onRequestRecount(itemId)}
+                aria-label={t("item.countAgain", { name: productName })}
+              >
+                <RotateCcw size={18} />
+              </Button>
+            )}
             <Button
               size="icon"
               variant="outline"
@@ -321,20 +337,6 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
             >
               <Plus size={18} />
             </Button>
-            {discrepancy && !awaitingRecount && (
-              // The first answer to a difference nobody expected is to count
-              // it again, not to approve it. The row keeps its number and
-              // will not post until somebody has looked a second time.
-              <Button
-                size="icon"
-                variant="outline"
-                className="shrink-0"
-                onClick={() => onRequestRecount(itemId)}
-                aria-label={t("item.countAgain", { name: productName })}
-              >
-                <RotateCcw size={18} />
-              </Button>
-            )}
             <Button
               size="icon"
               className={cn(
