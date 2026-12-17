@@ -182,6 +182,12 @@ async def build_line(
         if product is None:
             raise EntityNotFoundError('product_template')
         name = name or product.name
+        if (
+            data.uom_id is not None
+            and product.uom_id is not None
+            and data.uom_id != product.uom_id
+        ):
+            raise ServiceRejectionError('sales_line_unit_not_product')
         uom_id = uom_id or product.uom_id
     elif is_stock:
         raise ServiceRejectionError('sales_stock_line_needs_product')
@@ -275,6 +281,7 @@ async def create_order(
         payments=[],
         documents=[],
         promises=[],
+        invoice_records=[],
     )
     db.add(order)
     await db.flush()

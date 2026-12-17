@@ -87,6 +87,7 @@
     "sheetAlt": "Aperçu de la planche d'étiquettes",
     "labelContent": "Contenu de l'étiquette",
     "descriptionTooNarrow": "Cette taille n'a pas de place pour une description. Il faut une étiquette d'au moins {{min}} mm de large.",
+    "tapeWidthNote": "La largeur suit le code le plus long.",
     "content": {
       "description": "Description",
       "descriptionAndCode": "Description et code court",

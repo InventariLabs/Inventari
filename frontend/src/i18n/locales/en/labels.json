@@ -87,6 +87,7 @@
     "sheetAlt": "Preview of the label sheet",
     "labelContent": "Label content",
     "descriptionTooNarrow": "This size is too narrow for a description. It needs a label at least {{min}} mm wide.",
+    "tapeWidthNote": "The width follows the longest code.",
     "content": {
       "description": "Description",
       "descriptionAndCode": "Description and short code",

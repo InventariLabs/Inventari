@@ -233,6 +233,7 @@
     "send": "Enviar por e-mail",
     "goodsArrived": "Há mercadoria na prateleira para linhas que esperavam.",
     "reserveNow": "Reservar o que há agora",
+    "sentBackBlocks": "Uma guia de saída deste pedido voltou da aprovação. Confirme-a ou cancele-a antes de reservar mercadoria novamente.",
     "validUntil": "válida até {{date}}",
     "endedBy": {
       "seller": "Terminado pelo vendedor em {{date}}",

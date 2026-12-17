@@ -18,6 +18,14 @@ says what the release does rather than what changed since them.
   sizes, including 50 × 24 mm, 62 × 29 mm and 18 mm high tape: the name and the
   lines under it shrink together until the barcode keeps its readable height,
   instead of refusing the label.
+- Sales reservations: changing a confirmed line's price or discount keeps the
+  customer's minimum shelf-life rule on its warehouse line, so a dispatch still
+  picks goods that last long enough; two lines of one product share the free
+  stock instead of both planning all of it and failing confirmation, leaving the
+  rest waiting; what an order owes after partial shipments equals the total of
+  its invoice records, so no one-cent balance remains; a line sent through the
+  API in a unit other than the product's own unit is refused instead of holding
+  the wrong quantity.
 - Sales: money still owed for what shipped stays on Start, on the report and on
   the partner tab after an order is closed or cancelled, including a closed
   order of services only, and an ended order paid in full for what was shipped
@@ -42,6 +50,13 @@ says what the release does rather than what changed since them.
   the number is filled in. The new-order and price-list product pickers ask
   for a name, SKU or barcode before saying no such product, and the dialog
   that issues an order link has padding around its field and text.
+- Sales: a goods issue sent back from approval and confirmed again is read back
+  by its order, so its goods show as reserved rather than waiting to be reserved
+  a second time. While the issue is back in draft or waits for approval the
+  order shows what it holds, reserving waits for it with a notice, goods promised
+  from a run or delivery stay promised and are reserved once the issue is
+  decided, and a line cannot be lowered or removed past an issue that can still
+  ship.
 - Adding a product in a warehouse workspace opens the quantity field empty and
   saves it as 0; a home workspace still starts at 1, and an existing product
   still asks for its quantity so clearing it cannot wipe the stock. On a phone,
@@ -954,6 +969,11 @@ says what the release does rather than what changed since them.
   "Send to printer" outside the preview uses the remembered size for what
   it prints, while barcode and shelf labels with bars keep their wide
   default.
+- Label sheets with barcodes offer a size for 24 mm tape: 18 mm high and as
+  wide as its longest code needs for two dots a module, including a QR
+  square when one is printed. The preview and the print job carry that same
+  width, so the label prints at its size without a shrink note; content that
+  cannot fit 18 mm is refused in words.
 - An Order link module, needing the sales module, gives each customer a
   private page to order from without an account: their own prices, what is in
   stock in words or exact quantities, "Same as last time", the day they want

@@ -101,6 +101,10 @@ class PrintJobCreate(BaseModel):
     bars: bool = False
     #: With ``bars``: a QR beside the bars as well.
     qr: bool = False
+    #: Bars labels at 18 mm high on 24 mm tape, with the width taken from the
+    #: widest label's code at two dots a module (and its name at the size the
+    #: height gives it). ``width_mm`` is ignored when set.
+    auto_width: bool = False
 
 
 class PrintJobResponse(BaseModel):
@@ -171,6 +175,9 @@ class ProductLabelExport(BaseModel):
     details: bool = True
     #: A made product's ingredient list and allergens, when it has a formula.
     composition: bool = False
+    #: Draw at 18 mm high on 24 mm tape with the width taken from the widest
+    #: label's code; ``width_mm`` is ignored when set.
+    auto_width: bool = False
 
 
 class LotLabelExport(BaseModel):
@@ -187,6 +194,9 @@ class LotLabelExport(BaseModel):
     copies: int = Field(1, ge=1, le=LOT_LABEL_MAX_COPIES)
     #: The made product's ingredient list and allergens, when it has a formula.
     composition: bool = False
+    #: Draw at 18 mm high on 24 mm tape with the width taken from the widest
+    #: label's code; ``width_mm`` is ignored when set.
+    auto_width: bool = False
 
 
 class LocationLabelExport(BaseModel):
@@ -198,3 +208,6 @@ class LocationLabelExport(BaseModel):
     copies: int = Field(1, ge=1, le=20)
     #: A QR beside the bars, for a phone camera.
     qr: bool = False
+    #: Draw at 18 mm high on 24 mm tape with the width taken from the widest
+    #: label's code; ``width_mm`` is ignored when set.
+    auto_width: bool = False

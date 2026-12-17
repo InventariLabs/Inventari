@@ -21916,6 +21916,8 @@ export interface components {
             copies?: number;
             /** Qr */
             qr?: boolean;
+            /** Auto Width */
+            auto_width?: boolean;
         };
         /**
          * LogoUploadResponse
@@ -21952,6 +21954,8 @@ export interface components {
             copies?: number;
             /** Composition */
             composition?: boolean;
+            /** Auto Width */
+            auto_width?: boolean;
         };
         /**
          * LotLocationDTO
@@ -27083,6 +27087,8 @@ export interface components {
             bars?: boolean;
             /** Qr */
             qr?: boolean;
+            /** Auto Width */
+            auto_width?: boolean;
         };
         /** PrintJobReport */
         PrintJobReport: {
@@ -27225,6 +27231,8 @@ export interface components {
             details?: boolean;
             /** Composition */
             composition?: boolean;
+            /** Auto Width */
+            auto_width?: boolean;
         };
         /**
          * ProductProfile

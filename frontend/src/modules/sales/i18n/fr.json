@@ -233,6 +233,7 @@
     "send": "Envoyer par e-mail",
     "goodsArrived": "De la marchandise est en rayon pour des lignes en attente.",
     "reserveNow": "Réserver ce qui est là maintenant",
+    "sentBackBlocks": "Un bon de sortie de cette commande est revenu de la validation. Confirmez-le ou annulez-le avant de réserver à nouveau des marchandises.",
     "validUntil": "valable jusqu'au {{date}}",
     "endedBy": {
       "seller": "Terminée par le vendeur le {{date}}",
