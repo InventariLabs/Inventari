@@ -38,7 +38,7 @@ import { RefuseSheet } from "./RefuseSheet";
 import { UrgentBadge } from "./Urgent";
 
 const COLUMNS =
-  "lg:grid lg:grid-cols-[minmax(0,2fr)_6rem_8rem_minmax(0,1.5fr)_6rem_4rem_7rem] lg:items-start lg:gap-3";
+  "lg:grid lg:grid-cols-[minmax(0,2fr)_6rem_8rem_minmax(0,1.5fr)_6rem_4rem_7rem] lg:items-center lg:gap-3";
 
 /** A quantity of three decimals at most, the way the API takes it. */
 const quantityOf = (value: number) => String(Math.round(value * 1000) / 1000);

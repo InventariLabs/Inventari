@@ -985,6 +985,36 @@ describe("the customer's order page", () => {
     await act(() => i18n.changeLanguage("en"));
   });
 
+  it("paints the page with the seller's profile palette", async () => {
+    const seller = {
+      ...live().seller,
+      theme: { "--color-primary-700": "4 120 87" },
+    };
+    server.use(
+      http.get(`${ROOT}/page`, () => HttpResponse.json({ ...live(), seller })),
+    );
+    const view = open();
+
+    await quantity();
+    expect(
+      document.documentElement.style.getPropertyValue("--color-primary-700"),
+    ).toBe("4 120 87");
+    view.unmount();
+    expect(
+      document.documentElement.style.getPropertyValue("--color-primary-700"),
+    ).toBe("");
+  });
+
+  it("centres each quantity field with its row text", async () => {
+    server.use(http.get(`${ROOT}/page`, () => HttpResponse.json(live())));
+    open();
+
+    const field = await quantity();
+    const row = field.closest("li");
+    expect(row).toHaveClass("items-center");
+    expect(field.closest(".col-start-2")).not.toHaveClass("row-span-5");
+  });
+
   it("asks crawlers not to index the page while it is open", async () => {
     server.use(http.get(`${ROOT}/page`, () => HttpResponse.json(live())));
     const view = open();

@@ -24265,6 +24265,10 @@ export interface components {
             phone: string | null;
             /** Email */
             email: string | null;
+            /** Theme */
+            theme?: {
+                [key: string]: string;
+            } | null;
         };
         /** PaginatedResponse[AiConnectionDTO] */
         PaginatedResponse_AiConnectionDTO_: {

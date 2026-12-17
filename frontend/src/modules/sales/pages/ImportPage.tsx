@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { Upload } from "lucide-react";
 
 import {
   Button,
@@ -59,6 +60,7 @@ export default function ImportPage() {
   const [mapping, setMapping] = useState<Record<string, string>>({});
   const analyze = useAnalyzeImport();
   const run = useImportOrders();
+  const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setHeader({ title: t("import.title") });
@@ -100,14 +102,31 @@ export default function ImportPage() {
       <Card className="flex flex-col gap-3 p-4">
         <h2 className="m-0 text-base font-semibold">{t("import.heading")}</h2>
         <p className="m-0 text-sm text-on-muted">{t("import.hint")}</p>
-        <input
-          type="file"
-          accept=".csv,.xlsx,.xls"
-          aria-label={t("import.file")}
-          disabled={!canWrite}
-          onChange={(event) => pick(event.target.files?.[0] ?? null)}
-          className="text-sm"
-        />
+        <div className="flex flex-wrap items-center gap-3">
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".csv,.xlsx,.xls"
+            aria-label={t("import.file")}
+            disabled={!canWrite}
+            onChange={(event) => pick(event.target.files?.[0] ?? null)}
+            className="hidden"
+          />
+          <Button
+            type="button"
+            variant="outline"
+            leftIcon={<Upload size={16} />}
+            disabled={!canWrite}
+            onClick={() => fileInput.current?.click()}
+          >
+            {t("import.chooseFile")}
+          </Button>
+          {file ? (
+            <span className="min-w-0 break-words text-sm text-on-secondary">
+              {file.name}
+            </span>
+          ) : null}
+        </div>
       </Card>
       {headers.length > 0 && file ? (
         <Card className="flex flex-col gap-3 p-4">

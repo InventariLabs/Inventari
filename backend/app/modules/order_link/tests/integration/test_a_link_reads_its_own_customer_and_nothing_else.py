@@ -369,6 +369,23 @@ class TestAnotherCustomersOrderIsNoOrder:
         assert send(client, theirs, (syrup, '1')).status_code == 409
 
 
+class TestThePublicPageCarriesTheSellersPalette:
+    def test_the_page_carries_the_profile_palette_of_its_seller(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        sales_org: Organization,
+        token: str,
+    ) -> None:
+        sales_org.active_profile_id = 'food_home'
+        h.db.add(sales_org)
+        h.db.commit()
+
+        page = read(client, token)
+
+        assert page['seller']['theme']['--color-primary-700'] == '4 120 87'
+
+
 class TestADeadLinkAnswersWithNoData:
     def test_a_replaced_link_names_the_seller_and_offers_the_current_one(
         self,
@@ -385,7 +402,12 @@ class TestADeadLinkAnswersWithNoData:
 
         assert dead == {
             'status': 'replaced',
-            'seller': {'name': 'Sales Test Org', 'phone': None, 'email': None},
+            'seller': {
+                'name': 'Sales Test Org',
+                'phone': None,
+                'email': None,
+                'theme': None,
+            },
             'content': None,
         }
         refused = client.post(

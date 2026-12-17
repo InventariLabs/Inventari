@@ -272,8 +272,12 @@ function StandingSheet({
                 setUnit(event.target.value as "days" | "weeks")
               }
             >
-              <option value="days">{t("standing.units.days")}</option>
-              <option value="weeks">{t("standing.units.weeks")}</option>
+              <option value="days">
+                {t("standing.units.days", { count: Number(count) || 0 })}
+              </option>
+              <option value="weeks">
+                {t("standing.units.weeks", { count: Number(count) || 0 })}
+              </option>
             </NativeSelect>
             <DateInput
               label={t("standing.nextDate")}
