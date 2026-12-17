@@ -73407,6 +73407,17 @@
             ],
             "title": "Uom Id"
           },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
           "list_price": {
             "anyOf": [
               {
@@ -103740,6 +103751,11 @@
             },
             "type": "array",
             "title": "Promises"
+          },
+          "waiting": {
+            "type": "boolean",
+            "title": "Waiting",
+            "default": false
           },
           "line_count": {
             "anyOf": [

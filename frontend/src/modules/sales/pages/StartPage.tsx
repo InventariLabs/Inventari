@@ -50,7 +50,7 @@ function matches(filter: Filter, todo: StartTodo): boolean {
   if (filter === "all") return true;
   if (filter === "confirm") return todo.kind === "confirm";
   if (filter === "late") return todo.kind === "late";
-  return ["waiting", "arrived", "changed"].includes(todo.kind);
+  return todo.waiting;
 }
 
 export default function StartPage() {
@@ -348,6 +348,11 @@ function TodoRow({ item, canWrite }: { item: StartTodo; canWrite: boolean }) {
               ? ` · ${t("start.promised", { date: formatDateInZone(item.promised_date, undefined) })}`
               : ""}
           </span>
+          {item.waiting && (kind === "ready" || kind === "late") ? (
+            <span className="block text-sm text-on-warning">
+              {t("todo.partlyShort")}
+            </span>
+          ) : null}
           {(item.promises ?? []).map((promise) => (
             <PromiseText key={promise.id} promise={promise} />
           ))}

@@ -105,7 +105,8 @@
     "sent_back": "{{who}}: the WZ came back from approval",
     "confirm": "{{who}}: an order to confirm",
     "changed": "{{who}}: what the order waits for has changed",
-    "invoice_failed": "{{who}}: an invoice was not made"
+    "invoice_failed": "{{who}}: an invoice was not made",
+    "partlyShort": "Some of the goods are still missing; only what is reserved can ship."
   },
   "todoBadge": {
     "late": "Late",
@@ -200,7 +201,9 @@
     "priceOptional": "Leave empty to take today's price",
     "written": "In the message: “{{written}}”",
     "unmatched": "Not matched to a product",
-    "noQuantity": "No quantity"
+    "noQuantity": "No quantity",
+    "removeTitle": "Remove {{name}} from the order?",
+    "removeHint": "The line leaves the order and what is reserved for it is released."
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} already shipped: the quantity cannot go below it.",
@@ -218,7 +221,9 @@
     "refuseTitle": "Refuse the order",
     "refuseHint": "The reason is kept with the order.",
     "refuseSubmit": "Refuse the order",
-    "reason": "Reason"
+    "reason": "Reason",
+    "cancelBack": "Keep the order",
+    "paidHint": "{{paid}} has been paid on this order. What has not shipped is not owed, so that part shows as a balance to return to the customer."
   },
   "confirmSheet": {
     "title": "Confirm the offer",
@@ -260,7 +265,8 @@
     "returned": "returned {{returned}}",
     "shortDated": "{{quantity}} in stock expire too soon for this customer",
     "linkNoEmail": "This customer has no e-mail address. Let them know by phone or text message.",
-    "linkNoEmailPhone": "This customer has no e-mail address. Let them know by phone or text message: {{phone}}."
+    "linkNoEmailPhone": "This customer has no e-mail address. Let them know by phone or text message: {{phone}}.",
+    "unitPrice": "{{quantity}} × {{price}} net"
   },
   "documents": {
     "reserved": "Reserved",
@@ -335,7 +341,9 @@
       "removeTitle": "Remove the list {{name}}?",
       "removeHint": "Orders keep the prices they already took.",
       "removeNamed": "Remove the list {{name}}",
-      "removeRowNamed": "Remove the row for {{name}}"
+      "removeRowNamed": "Remove the row for {{name}}",
+      "removeRowTitle": "Remove the price for {{name}}?",
+      "removeRowHint": "Later orders are priced without it. Orders already made keep their prices."
     }
   },
   "settings": {
