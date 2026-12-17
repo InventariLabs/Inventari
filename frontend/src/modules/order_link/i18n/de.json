@@ -19,6 +19,7 @@
     "asLastTimeHint": "übernimmt die Positionen aus {{number}} zu heutigen Preisen",
     "offer": "Angebot",
     "offerHint": "Preise inkl. Steuer; daneben der Nettopreis",
+    "offerHintNoTax": "Nettopreise; keine Steuer wird hinzugerechnet",
     "searchOffer": "Produkt suchen",
     "noMatch": "Kein Produkt passt.",
     "noProducts": "Es gibt noch nichts zu bestellen. Wenden Sie sich an den Verkäufer.",

@@ -195,6 +195,9 @@ describe("the customer's order page", () => {
     open();
 
     const input = await quantity();
+    expect(
+      screen.getByText("Prices include tax; net shown beside each"),
+    ).toBeInTheDocument();
     const row = input.closest("li");
     expect(row).not.toBeNull();
     expect(
@@ -222,6 +225,44 @@ describe("the customer's order page", () => {
     expect(amount("Net")).toMatch(/180\.00/);
     expect(amount("Tax")).toMatch(/9\.00/);
     expect(amount("Total")).toMatch(/189\.00/);
+  });
+
+  it("does not claim tax is included when the offer charges none", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            products: [
+              {
+                ...content.products[0],
+                net_price: "90.00",
+                gross_price: "90.00",
+                breaks: [
+                  {
+                    min_quantity: "12.000",
+                    net_price: "85.00",
+                    gross_price: "85.00",
+                  },
+                ],
+              },
+            ],
+          }),
+        ),
+      ),
+    );
+    open();
+
+    const input = await quantity();
+    const row = input.closest("li");
+    expect(row).not.toBeNull();
+    expect(screen.getByText("Net prices; no tax is added")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Prices include tax; net shown beside each"),
+    ).not.toBeInTheDocument();
+    expect(
+      within(row!).getByText(/^PLN\s90\.00\s\/\spcs\.$/),
+    ).toBeInTheDocument();
+    expect(within(row!).getByText(/^net\sPLN\s90\.00$/)).toBeInTheDocument();
   });
 
   it("sends the token in its own header, prices on the server and sends the order", async () => {

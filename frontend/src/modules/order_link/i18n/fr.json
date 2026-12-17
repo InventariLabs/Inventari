@@ -19,6 +19,7 @@
     "asLastTimeHint": "reprend les articles de {{number}} aux prix d'aujourd'hui",
     "offer": "Offre",
     "offerHint": "Prix TTC ; le prix HT est indiqué à côté",
+    "offerHintNoTax": "Prix HT ; aucune taxe n'est ajoutée",
     "searchOffer": "Rechercher un produit",
     "noMatch": "Aucun produit ne correspond.",
     "noProducts": "Il n'y a encore rien à commander. Contactez le vendeur.",

@@ -19,6 +19,7 @@
     "asLastTimeHint": "fills in the lines of {{number}} at today's prices",
     "offer": "Offer",
     "offerHint": "Prices include tax; net shown beside each",
+    "offerHintNoTax": "Net prices; no tax is added",
     "searchOffer": "Search products",
     "noMatch": "No product matches.",
     "noProducts": "There is nothing to order yet. Contact the seller.",

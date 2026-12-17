@@ -19,6 +19,7 @@
     "asLastTimeHint": "wpisze pozycje z {{number}} po dzisiejszych cenach",
     "offer": "Oferta",
     "offerHint": "Ceny zawierają VAT; obok cena netto",
+    "offerHintNoTax": "Ceny netto; podatek nie jest doliczany",
     "searchOffer": "Szukaj produktu",
     "noMatch": "Żaden produkt nie pasuje.",
     "noProducts": "Nie ma jeszcze czego zamówić. Skontaktuj się ze sprzedawcą.",

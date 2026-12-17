@@ -19,6 +19,7 @@
     "asLastTimeHint": "preenche os artigos de {{number}} aos preços de hoje",
     "offer": "Oferta",
     "offerHint": "Preços com IVA; ao lado, o preço líquido",
+    "offerHintNoTax": "Preços sem impostos; não é adicionado nenhum imposto",
     "searchOffer": "Procurar produto",
     "noMatch": "Nenhum produto corresponde.",
     "noProducts": "Ainda não há nada para encomendar. Contacte o vendedor.",

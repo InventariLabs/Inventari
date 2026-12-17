@@ -172,6 +172,75 @@ class TestEachLinkShowsItsOwnPrices:
         )
         assert line['gross'] == basket['total_gross']
 
+    def test_an_untaxed_profile_keeps_the_offer_and_basket_without_tax(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        sales_org: Organization,
+        customer: Partner,
+        syrup: ProductTemplate,
+        token: str,
+    ) -> None:
+        profile = client.put(
+            '/api/v1/warehouse/profile',
+            headers=headers,
+            json={'tax_handling': 'NONE'},
+        )
+        assert profile.status_code == 200, profile.text
+        rate = client.post(
+            '/api/v1/warehouse/tax-rates',
+            headers=headers,
+            json={'name': 'Reduced', 'rate': '5.00'},
+        )
+        assert rate.status_code == 201, rate.text
+        named = client.put(
+            f'/api/v1/warehouse/tax-rates/products/{syrup.id}',
+            headers=headers,
+            json={'tax_rate_id': rate.json()['id']},
+        )
+        assert named.status_code == 200, named.text
+        listed = client.post(
+            f'{SALES}/price-lists', headers=headers, json={'name': 'Cafés'}
+        )
+        assert listed.status_code == 201, listed.text
+        for minimum, price in (('1', '90.00'), ('12', '85.00')):
+            row = client.post(
+                f'{SALES}/price-lists/{listed.json()["id"]}/rows',
+                headers=headers,
+                json={
+                    'product_template_id': str(syrup.id),
+                    'min_quantity': minimum,
+                    'price': price,
+                },
+            )
+            assert row.status_code in (200, 201), row.text
+        terms = client.put(
+            f'{SALES}/partners/{customer.id}/terms',
+            headers=headers,
+            json={'price_list_id': listed.json()['id']},
+        )
+        assert terms.status_code == 200, terms.text
+
+        product = _products(client, token)['Raspberry syrup']
+        assert (product['net_price'], product['gross_price']) == ('90.00', '90.00')
+        assert product['breaks'] == [
+            {
+                'min_quantity': '12.000',
+                'net_price': '85.00',
+                'gross_price': '85.00',
+            }
+        ]
+
+        response = client.post(
+            f'{PUBLIC}/basket',
+            headers=bearer(token),
+            json={'lines': wanted((syrup, '2'))},
+        )
+        assert response.status_code == 200, response.text
+        basket = response.json()
+        assert basket['total_tax'] == '0.00'
+        assert basket['total_gross'] == basket['total_net'] == '180.00'
+
     def test_a_quantity_is_never_shown_where_availability_is_in_words(
         self, client: TestClient, headers: dict[str, str], token: str
     ) -> None:

@@ -80,6 +80,13 @@ export function Offer({
   const offered = new Set(content.products.map((p) => p.product_id));
   const again =
     last?.lines.filter((line) => offered.has(line.product_id)) ?? [];
+  // A profile that charges no tax sends the same net and gross price; the
+  // hint must not promise tax that the basket and invoice do not add.
+  const taxAdded = content.products.some(
+    (product) =>
+      product.gross_price !== product.net_price ||
+      product.breaks.some((step) => step.gross_price !== step.net_price),
+  );
 
   return (
     <Card className="flex flex-col gap-3 p-4">
@@ -92,7 +99,9 @@ export function Offer({
           >
             {t("public.offer")}
           </h2>
-          <p className="m-0 text-xs text-on-muted">{t("public.offerHint")}</p>
+          <p className="m-0 text-xs text-on-muted">
+            {t(taxAdded ? "public.offerHint" : "public.offerHintNoTax")}
+          </p>
         </div>
         <div className="order-1 flex flex-col gap-3 empty:hidden lg:order-none lg:flex-row-reverse lg:items-start">
           {last && again.length ? (
