@@ -38,7 +38,7 @@ export function DocumentCorrectionsSection({
     return null;
 
   return (
-    <Card className="p-4 sm:p-5 space-y-3">
+    <Card className="p-4 sm:p-6 space-y-3">
       <div className="flex items-center justify-between">
         <h2 className="font-medium text-on">{correctionsTitle}</h2>
         {canWrite && (

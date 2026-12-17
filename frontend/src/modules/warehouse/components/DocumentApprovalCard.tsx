@@ -30,7 +30,7 @@ export function DocumentApprovalCard({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <Card ref={ref} hidden={blank} className="p-4 sm:p-5">
+    <Card ref={ref} hidden={blank} className="p-4 sm:p-6">
       {children}
     </Card>
   );
