@@ -5,6 +5,7 @@ import type { Item } from "@/types";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 import ItemTable, { ACTION_BUTTONS } from "./ItemTable";
 import { makeStorageSummary } from "@/test/factories/storage";
+import { buildItemTemplate } from "@/test/factories/item";
 
 /**
  * A module column that no row on the page fills — "Formula" on a list
@@ -446,7 +447,7 @@ describe("ItemTable — focus ring and the stock alert", () => {
     expect(screen.getByText("0.9")).toBeInTheDocument();
   });
 
-  it("puts the partial package size under the quantity instead of shifting it", () => {
+  it("puts the partial package size under the quantity instead of shifting it", async () => {
     render(
       <ItemTable
         {...baseProps}
@@ -454,17 +455,22 @@ describe("ItemTable — focus ring and the stock alert", () => {
           makeItem("1", {
             quantity: "0.5",
             uom: {
+              id: "3",
+              name: "Piece",
               symbol: "pcs",
               category_name: "Unit",
               rounding: "1.000000",
-            } as Item["uom"],
-            pieceMeasure: { value: 200, symbol: "g" },
-          } as unknown as Partial<Item>),
+            },
+            template: buildItemTemplate({
+              weight_value: 200,
+              weight_uom_id: "1",
+            }),
+          }),
         ]}
       />,
     );
 
-    const partial = screen.getByText("of 200 g");
+    const partial = await screen.findByText("of 200 g");
     expect(partial.parentElement).toHaveClass("flex-col", "items-end");
     expect(partial.previousElementSibling).toHaveClass(
       "flex",
