@@ -398,6 +398,7 @@ export function PricingCalculator({
                   priced={priced}
                   unpriced={unpriced}
                   perUnit
+                  price
                   announce={false}
                   describedBy="pricing-gap-note"
                 />

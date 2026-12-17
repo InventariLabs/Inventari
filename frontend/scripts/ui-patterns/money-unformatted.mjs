@@ -17,7 +17,7 @@ const LABEL_OWNER = /\b(labels?|texts?|copy|strings|headers?)\s*\.\s*$/;
 
 /** Calls that turn an amount into something a reader can price. */
 const FORMATTED =
-  /\b(money|formatMoney|formatCurrency|unitPrice|formatUnitPrice)\s*\(|\bt\s*\(/;
+  /\b(money|formatMoney|formatCurrency|unitPrice|formatUnitPrice|unitCost|formatUnitCost)\s*\(|\bt\s*\(/;
 
 /**
  * Whether the `{` at `open` opens JSX text rather than an object literal.
@@ -70,7 +70,9 @@ export default {
     "`{money(breakdown.total_cost)}`. The hook supplies the organization's\n" +
     "currency and the interface language, so a screen cannot forget either.\n" +
     "For a rate — a price per gram or millilitre — `useUnitPrice()` does the\n" +
-    "same and keeps the places a price below a grosz has.\n" +
+    "same and keeps the places a price below a currency unit has. For the\n" +
+    "cost of making a unit, `useUnitCost()` keeps the currency's places once\n" +
+    "the cost reaches a grosz and finer places only below it.\n" +
     "An amount that is deliberately raw — inside an `<input value=…>`, or a\n" +
     "figure the user is editing — is not in text position and not reported.",
 

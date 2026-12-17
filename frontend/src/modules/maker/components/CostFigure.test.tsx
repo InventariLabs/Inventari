@@ -2,18 +2,31 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { CostFigure, CostGapNote } from "./CostFigure";
 
-vi.mock("@/hooks/useMoney", () => ({
-  useMoney: () => (value: string | number | null) =>
-    value === null ? "—" : `${Number(value).toFixed(2)} zł`,
-  // The cost is money at two places; a rate below a grosz keeps its places.
-  useUnitPrice: () => (value: string | number | null) => {
+vi.mock("@/hooks/useMoney", () => {
+  // The cost is money at two places; a cost below a grosz keeps its places.
+  const unitCost = (value: string | number | null) => {
     if (value === null) return "—";
     const n = Number(value);
     if (Math.abs(n) >= 0.01 || n === 0) return `${n.toFixed(2)} zł`;
     const text = n.toFixed(6).replace(/0+$/, "").replace(/\.$/, "");
     return `${text} zł`;
-  },
-}));
+  };
+  // A price per unit below one currency unit keeps its places too.
+  const unitPrice = (value: string | number | null) => {
+    if (value === null) return "—";
+    const n = Number(value);
+    const places = Math.abs(n) < 1 ? 6 : 2;
+    if (Math.abs(n) >= 1 || n === 0) return `${n.toFixed(2)} zł`;
+    const text = n.toFixed(places).replace(/0+$/, "").replace(/\.$/, "");
+    return `${text.includes(".") ? text.padEnd(text.indexOf(".") + 3, "0") : `${text}.00`} zł`;
+  };
+  return {
+    useMoney: () => (value: string | number | null) =>
+      value === null ? "—" : `${Number(value).toFixed(2)} zł`,
+    useUnitCost: () => unitCost,
+    useUnitPrice: () => unitPrice,
+  };
+});
 
 describe("CostFigure", () => {
   it("shows the amount when every ingredient carried a rate", () => {
@@ -59,6 +72,13 @@ describe("CostFigure", () => {
     render(<CostFigure value="12.40" priced={5} unpriced={0} perUnit />);
 
     expect(screen.getByText("12.40 zł")).toBeInTheDocument();
+  });
+
+  it("keeps a per-unit sale price below one currency unit at its places", () => {
+    render(<CostFigure value="0.125" priced={5} unpriced={0} perUnit price />);
+
+    expect(screen.getByText("0.125 zł")).toBeInTheDocument();
+    expect(screen.queryByText("0.13 zł")).toBeNull();
   });
 
   it("keeps a cost per unit below a grosz instead of rounding it away", () => {

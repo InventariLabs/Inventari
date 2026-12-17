@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { AlertTriangle } from "lucide-react";
-import { useMoney, useUnitPrice } from "@/hooks/useMoney";
+import { useMoney, useUnitCost, useUnitPrice } from "@/hooks/useMoney";
 
 interface CostGapProps {
   /** Ingredients that carried a rate and are inside the figure. */
@@ -19,6 +19,9 @@ interface CostFigureProps extends CostGapProps {
    * against, so it refuses while any ingredient has no price.
    */
   perUnit?: boolean;
+  /** A per-unit price (a suggested sale price) rather than a cost: a price
+   *  below one currency unit keeps its places, like 0.125 a gram. */
+  price?: boolean;
   /** A caller's own wording for the gap, when it can say more than this can. */
   note?: string;
   /**
@@ -81,16 +84,22 @@ export function CostFigure({
   unpriced,
   note,
   perUnit = false,
+  price = false,
   announce = true,
   describedBy,
 }: CostFigureProps) {
   const { t } = useTranslation("maker");
   const money = useMoney();
-  // A cost per unit is a rate: the price of a gram or a millilitre can sit
-  // below the currency's smallest coin, and two places would round it to a
-  // different price than the one the line was costed at.
+  // A cost per unit is money at the currency's places once it reaches the
+  // smallest coin, keeping finer places only below it; a sale price is a
+  // rate that keeps its places below one unit.
+  const unitCost = useUnitCost();
   const unitPrice = useUnitPrice();
-  const formatted = perUnit ? unitPrice(value) : money(value);
+  const formatted = perUnit
+    ? price
+      ? unitPrice(value)
+      : unitCost(value)
+    : money(value);
 
   if (value === null || isRefused({ priced, unpriced }, perUnit)) {
     return (

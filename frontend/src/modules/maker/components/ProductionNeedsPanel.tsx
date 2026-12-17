@@ -4,7 +4,7 @@ import { AlertTriangle, CheckCircle2, ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { useMoney, useUnitPrice } from "@/hooks/useMoney";
+import { useMoney, useUnitCost, useUnitPrice } from "@/hooks/useMoney";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { useModules } from "@/contexts/ModulesContext";
 import { extractApiError } from "@/lib/errors";
@@ -183,7 +183,10 @@ function referenceSentence(
 function CostLine({ preview }: { preview: ProductionPreviewResponse }) {
   const { t } = useTranslation("maker");
   const money = useMoney();
-  // The preview's cost per unit is the run's rate: 0.007 a gram, not 0.01.
+  // The preview's cost per unit is money at the currency's places once it
+  // reaches a grosz; below one it keeps the places that say what it costs.
+  const unitCost = useUnitCost();
+  // A reference or result per unit is a rate: 0.125 a gram is not 0.13.
   const unitPrice = useUnitPrice();
   // The reference price is a sale price for a margin and a shop price for
   // savings ("Shop price minus the cost to make it"): a savings organization
@@ -236,7 +239,7 @@ function CostLine({ preview }: { preview: ProductionPreviewResponse }) {
     <Card className="p-3 bg-surface-raised text-sm space-y-1">
       <p className="text-on">
         {t("create.needs.cost", {
-          unitCost: unitPrice(preview.unit_cost),
+          unitCost: unitCost(preview.unit_cost),
           unit,
           // The batch's own total, not the rounded rate times the quantity:
           // a four-place rate multiplied by a large count drifts from the

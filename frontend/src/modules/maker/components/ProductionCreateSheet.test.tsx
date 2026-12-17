@@ -132,14 +132,24 @@ afterEach(() => {
 vi.mock("@/hooks/useMoney", () => {
   // The cost of a unit is money at the currency's places once it reaches a
   // grosz; below one it keeps the places that say what it costs.
-  const unitPrice = (amount: unknown) => {
+  const unitCost = (amount: unknown) => {
     const n = Number(amount);
     if (Math.abs(n) >= 0.01 || n === 0) return `${n.toFixed(2)} zł`;
     const text = n.toFixed(6).replace(/0+$/, "").replace(/\.$/, "");
     return `${text} zł`;
   };
+  // A price per unit below one currency unit keeps its places.
+  const unitPrice = (amount: unknown) => {
+    const n = Number(amount);
+    const places = Math.abs(n) < 1 ? 6 : 2;
+    return `${n.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: places,
+    })} zł`;
+  };
   return {
     useMoney: () => (amount: unknown) => `${Number(amount).toFixed(2)} zł`,
+    useUnitCost: () => unitCost,
     useUnitPrice: () => unitPrice,
   };
 });
@@ -1114,6 +1124,28 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     expect(
       within(needs).getByText(
         "You sell at 0.01 zł, which leaves 0.0093 zł on each g you make.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps a reference price below one złoty at its typed rate", () => {
+    mocks.preview.data = {
+      ...PLUM_PREVIEW,
+      planned_qty: "675",
+      planned_uom_symbol: "g",
+      total_cost: "0.47",
+      unit_cost: "0.0007",
+      reference_price: "0.125",
+      result_per_unit: "0.1243",
+    };
+    renderSheet();
+    typeQuantity("675");
+    pickStorage("Warehouse");
+    const needs = screen.getByTestId("maker-create-needs");
+
+    expect(
+      within(needs).getByText(
+        "You sell at 0.125 zł, which leaves 0.1243 zł on each g you make.",
       ),
     ).toBeInTheDocument();
   });

@@ -7,6 +7,7 @@ import {
   formatMoney,
   formatQuantityValue,
   formatUnitCost,
+  formatUnitPrice,
 } from "@/utils/formatters";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { formatDate, formatDateTime } from "@/utils/helpers";
@@ -552,7 +553,7 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
                   {
                     defaultValue: "({{amount}} per {{unit}})",
                     unit: outputUnitName(t, order.output_uom_symbol),
-                    amount: formatUnitCost(
+                    amount: formatUnitPrice(
                       order.result_per_unit,
                       currency,
                       i18n.language,

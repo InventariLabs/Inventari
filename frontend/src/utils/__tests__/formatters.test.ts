@@ -4,6 +4,8 @@ import {
   formatMoney,
   formatUnitCost,
   formatUnitPrice,
+  roundUnitCost,
+  roundUnitPrice,
   currencySymbol,
   decimalsAllowedBy,
   formatQuantity,
@@ -70,6 +72,15 @@ describe("formatUnitCost — money at the currency's places, rates below a grosz
 
   it("returns em-dash for a missing amount", () => {
     expect(formatUnitCost(null, "PLN", "pl-PL")).toBe("\u2014");
+  });
+
+  it("gives the numeric figure it prints, for arithmetic beside it", () => {
+    expect(roundUnitPrice("0.125", "PLN", "pl-PL")).toBe(0.125);
+    expect(roundUnitPrice("12.345", "PLN", "pl-PL")).toBe(12.35);
+    expect(roundUnitCost("0.930983", "PLN", "pl-PL")).toBe(0.93);
+    expect(roundUnitCost("0.0075", "PLN", "pl-PL")).toBe(0.0075);
+    expect(roundUnitPrice(null, "PLN", "pl-PL")).toBeNull();
+    expect(roundUnitCost("not-a-number", "PLN", "pl-PL")).toBeNull();
   });
 });
 

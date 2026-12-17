@@ -1,6 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
-import { formatMoney, formatUnitCost } from "@/utils/formatters";
+import {
+  formatMoney,
+  formatUnitCost,
+  formatUnitPrice,
+} from "@/utils/formatters";
 
 /**
  * Format an amount the way this organization writes money.
@@ -31,7 +35,32 @@ export function useMoney(): (
 }
 
 /**
- * Format the cost of one unit the way this organization writes money.
+ * Format the price of one unit the way this organization writes money.
+ *
+ * An amount of one currency unit or more prints the currency's own places
+ * (29.233945 a kilogram is 29.23), while a price below one keeps the places
+ * it needs (0.125 a gram), up to the six a stored rate keeps. `useMoney` is
+ * for amounts of money and `useUnitCost` for the cost of making a unit.
+ *
+ * A price stored on a record carries the currency it was received in, and
+ * that one wins over the organization's: after a switch from USD to PLN a
+ * 4300 USD record read "4300,00 zł". The call site passes the record's own
+ * currency when it has one.
+ */
+export function useUnitPrice(): (
+  amount: number | string | null | undefined,
+  currency?: string | null,
+) => string {
+  const orgCurrency = useOrganizationCurrency();
+  const { i18n } = useTranslation();
+  const locale = i18n.language || "en";
+
+  return (amount, currency) =>
+    formatUnitPrice(amount, currency ?? orgCurrency, locale);
+}
+
+/**
+ * Format the cost of making one unit the way this organization writes money.
  *
  * A cost of at least the currency's smallest coin prints the currency's own
  * places (0.930983 a piece is 0.93), while a cost below a grosz keeps the
@@ -43,7 +72,7 @@ export function useMoney(): (
  * 4300 USD record read "4300,00 zł". The call site passes the record's own
  * currency when it has one.
  */
-export function useUnitPrice(): (
+export function useUnitCost(): (
   amount: number | string | null | undefined,
   currency?: string | null,
 ) => string {

@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { describe, it, expect } from "vitest";
 
-import { useMoney } from "@/hooks/useMoney";
+import { useMoney, useUnitCost, useUnitPrice } from "@/hooks/useMoney";
 import { QueryWrapper } from "@/test/queryWrapper";
 
 /** Intl separates a currency code from the number with a non-breaking space. */
@@ -30,5 +30,19 @@ describe("useMoney", () => {
     const { result } = renderHook(() => useMoney(), { wrapper: QueryWrapper });
 
     expect(result.current(null)).toBe("—");
+  });
+});
+
+describe("useUnitPrice and useUnitCost", () => {
+  it("keeps a sale price at its typed rate and rounds a unit cost to the currency's places", async () => {
+    const { result } = renderHook(
+      () => ({ price: useUnitPrice(), cost: useUnitCost() }),
+      { wrapper: QueryWrapper },
+    );
+
+    await waitFor(() =>
+      expect(plain(result.current.price("0.125"))).toBe("PLN 0.125"),
+    );
+    expect(plain(result.current.cost("0.930983"))).toBe("PLN 0.93");
   });
 });

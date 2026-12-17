@@ -12,7 +12,7 @@ import { ProductionStatusBadge } from "@/modules/maker/components/ProductionStat
 import type { MakerRecipe } from "@/modules/maker/types/maker";
 import { formatDate } from "@/utils/helpers";
 import { runDay } from "@/modules/maker/lib/runDay";
-import { useUnitPrice } from "@/hooks/useMoney";
+import { useUnitCost, useUnitPrice } from "@/hooks/useMoney";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { useResultTerms } from "@/modules/maker/hooks/useResultTerms";
 import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
@@ -31,6 +31,7 @@ interface HistoryTabProps {
  * returned. Phones get the same fields as stacked cards.
  */
 export function HistoryTab({ recipe }: HistoryTabProps) {
+  const unitCost = useUnitCost();
   const unitPrice = useUnitPrice();
   const { t } = useTranslation("maker");
   const resultTerm = useResultTerms();
@@ -43,8 +44,8 @@ export function HistoryTab({ recipe }: HistoryTabProps) {
   });
 
   const orders = data?.items ?? [];
-  // A run's cost per unit and the result beside it are money at the
-  // currency's places, keeping the places a rate below a grosz needs.
+  // A run's cost per unit is money at the currency's places, keeping finer
+  // places below a grosz; the result beside it is a rate per unit.
 
   if (isLoading) {
     return (
@@ -172,7 +173,7 @@ export function HistoryTab({ recipe }: HistoryTabProps) {
                         {/* A rate per unit built from part of a batch total reads
                       as the product's cost, so an unpriced draw withholds
                       it; the note under the total names what is missing. */}
-                        {uncosted > 0 ? "—" : unitPrice(order.unit_cost)}
+                        {uncosted > 0 ? "—" : unitCost(order.unit_cost)}
                       </td>
                       <td
                         className={`py-2.5 pr-3 text-right tabular-nums ${
@@ -256,7 +257,7 @@ export function HistoryTab({ recipe }: HistoryTabProps) {
                         {t("detail.history.unitCostColumn")}
                       </span>
                       <span className="text-sm text-on tabular-nums">
-                        {uncosted > 0 ? "—" : unitPrice(order.unit_cost)}
+                        {uncosted > 0 ? "—" : unitCost(order.unit_cost)}
                       </span>
                     </span>
                     {order.result_per_unit !== null && (
