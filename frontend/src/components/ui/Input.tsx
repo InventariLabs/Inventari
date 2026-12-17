@@ -65,24 +65,14 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     // character count over-reserves on a long unit like "zł / kg" and cuts
     // the typed figure off in a narrow column.
     const suffixRef = React.useRef<HTMLDivElement>(null);
-    const [suffixWidth, setSuffixWidth] = React.useState<number | null>(null);
+    const [suffixWidth, setSuffixWidth] = React.useState(0);
     React.useLayoutEffect(() => {
-      if (!suffix) {
-        setSuffixWidth(null);
-        return;
-      }
       const node = suffixRef.current;
       if (!node) return;
-      const measure = () => {
-        const width = node.getBoundingClientRect().width;
-        // A hidden field measures zero; the fallback class keeps its room
-        // until the observer sees the suffix take its real width.
-        if (width > 0) {
-          setSuffixWidth((current) => (current === width ? current : width));
-        }
-      };
+      // A hidden field measures zero; the observer reports its width once
+      // the suffix is laid out.
+      const measure = () => setSuffixWidth(node.getBoundingClientRect().width);
       measure();
-      if (typeof ResizeObserver === "undefined") return;
       const observer = new ResizeObserver(measure);
       observer.observe(node);
       return () => observer.disconnect();
@@ -138,7 +128,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
               suffix && "pr-12",
             )}
             style={
-              suffix && suffixWidth !== null
+              suffix && suffixWidth
                 ? {
                     ...style,
                     // The suffix's own width, the 12px it sits from the right
