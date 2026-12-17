@@ -276,9 +276,9 @@ describe("ApiKeysPage", () => {
             onePage([
               {
                 ...key,
-                created_at: "2026-12-17T12:00:00Z",
-                last_used_at: "2026-12-17T12:00:00Z",
-                expires_at: "2027-01-17T12:00:00Z",
+                created_at: "2026-03-05T12:00:00Z",
+                last_used_at: "2026-03-05T12:00:00Z",
+                expires_at: "2026-04-17T12:00:00Z",
               },
             ]),
           ),
@@ -289,8 +289,8 @@ describe("ApiKeysPage", () => {
       const rows = await screen.findAllByTestId("api-key-row");
       expect(rows).toHaveLength(2);
       for (const row of rows) {
-        expect(row).toHaveTextContent("17.12.2026");
-        expect(row).toHaveTextContent("17.01.2027");
+        expect(row).toHaveTextContent("05.03.2026");
+        expect(row).toHaveTextContent("17.04.2026");
       }
     });
   });
