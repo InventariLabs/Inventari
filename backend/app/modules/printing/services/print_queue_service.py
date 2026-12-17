@@ -673,6 +673,7 @@ async def queue_job_async(
     height_mm: float = 24.0,
     bars: bool = False,
     qr: bool = False,
+    auto_width: bool = False,
 ) -> PrintJob:
     """Queue the chosen labels for one printer.
 
@@ -723,9 +724,14 @@ async def queue_job_async(
             if not entries:
                 raise catalogue_refusal('print_job_nothing_to_print')
         from app.modules.printing.services.product_label_service import (
+            TAPE_HEIGHT_MM,
             require_fits,
+            tape_width_mm,
         )
 
+        if auto_width:
+            width_mm = float(tape_width_mm([_bars_label(entry) for entry in entries]))
+            height_mm = TAPE_HEIGHT_MM
         # Drawn at the file's raster now, so a label that cannot hold its
         # code is refused here, not when the printer asks for the image.
         for label in {_bars_label(entry) for entry in entries}:

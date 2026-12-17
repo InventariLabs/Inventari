@@ -110,7 +110,7 @@ export default function QuickAddModal({
       aria-label={t("quickAdd.title")}
     >
       {/* Header */}
-      <div className="p-6 border-b flex-shrink-0">
+      <div className="p-5 border-b flex-shrink-0">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h3 className="text-xl font-semibold text-on">
@@ -144,7 +144,7 @@ export default function QuickAddModal({
       {/* After the header, so the close button — not this one — is what the
           sheet's focus lands on first. */}
       {canAttachToExisting && (
-        <div className="px-6 pt-3 flex-shrink-0">
+        <div className="px-5 pt-3 flex-shrink-0">
           <Button
             type="button"
             variant="outline"
@@ -197,7 +197,7 @@ export default function QuickAddModal({
         <>
           {/* Mode Tabs — hidden when product data already known (e.g. re-adding from stock) */}
           {!initialData && visionEnabled && (
-            <div className="px-6 pt-4 flex-shrink-0">
+            <div className="px-5 pt-4 flex-shrink-0">
               <div className="flex bg-surface-raised p-1 rounded-xl">
                 <Button
                   type="button"
@@ -225,7 +225,7 @@ export default function QuickAddModal({
             </div>
           )}
 
-          <div className="flex-1 min-h-0 p-6 pb-6 overflow-y-auto custom-scrollbar">
+          <div className="flex-1 min-h-0 p-5 overflow-y-auto custom-scrollbar">
             {activeTab === "vision" ? (
               <VisionTab
                 onAnalyze={handleVisionAI}

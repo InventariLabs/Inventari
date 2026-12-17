@@ -198,6 +198,7 @@ async def queue_job(
         height_mm=payload.height_mm,
         bars=payload.bars,
         qr=payload.qr,
+        auto_width=payload.auto_width,
     )
     return _job_out(job)
 
@@ -221,7 +222,9 @@ async def product_labels_png(
     """
     from app.modules.printing.services.product_label_service import (
         DOWNLOAD_SHEET_COLUMNS,
+        TAPE_HEIGHT_MM,
         generate_product_label_batch_png,
+        tape_width_mm,
     )
 
     # X-Labels-With-Details counts the labels that carry a lot or an expiry
@@ -242,9 +245,12 @@ async def product_labels_png(
     )
     if not labels:
         raise catalogue_refusal('product_label_no_code')
+    width_mm, height_mm = payload.width_mm, payload.height_mm
+    if payload.auto_width:
+        width_mm, height_mm = float(tape_width_mm(labels)), TAPE_HEIGHT_MM
     labels = [label for label in labels for _ in range(payload.copies)]
     png = generate_product_label_batch_png(
-        labels, payload.width_mm, payload.height_mm, columns=DOWNLOAD_SHEET_COLUMNS
+        labels, width_mm, height_mm, columns=DOWNLOAD_SHEET_COLUMNS
     )
     return StreamingResponse(
         io.BytesIO(png),
@@ -254,6 +260,7 @@ async def product_labels_png(
             'X-Labels-Without-Code-Names': _header_names(left_out),
             'X-Labels-With-Details': str(with_details),
             'X-Labels-With-Composition': str(with_composition),
+            'X-Label-Width': f'{width_mm:g}',
         },
     )
 
@@ -276,7 +283,9 @@ async def lot_labels_png(
     """
     from app.modules.printing.services.product_label_service import (
         DOWNLOAD_SHEET_COLUMNS,
+        TAPE_HEIGHT_MM,
         generate_product_label_batch_png,
+        tape_width_mm,
     )
 
     labels, with_composition = await queue.lot_labels_async(
@@ -284,14 +293,20 @@ async def lot_labels_png(
     )
     if not labels:
         raise catalogue_refusal('print_job_nothing_to_print')
+    width_mm, height_mm = payload.width_mm, payload.height_mm
+    if payload.auto_width:
+        width_mm, height_mm = float(tape_width_mm(labels)), TAPE_HEIGHT_MM
     labels = [label for label in labels for _ in range(payload.copies)]
     png = generate_product_label_batch_png(
-        labels, payload.width_mm, payload.height_mm, columns=DOWNLOAD_SHEET_COLUMNS
+        labels, width_mm, height_mm, columns=DOWNLOAD_SHEET_COLUMNS
     )
     return StreamingResponse(
         io.BytesIO(png),
         media_type='image/png',
-        headers={'X-Labels-With-Composition': str(with_composition)},
+        headers={
+            'X-Labels-With-Composition': str(with_composition),
+            'X-Label-Width': f'{width_mm:g}',
+        },
     )
 
 
@@ -314,7 +329,9 @@ async def location_labels_png(
     """
     from app.modules.printing.services.product_label_service import (
         DOWNLOAD_SHEET_COLUMNS,
+        TAPE_HEIGHT_MM,
         generate_product_label_batch_png,
+        tape_width_mm,
     )
 
     labels, without_code = await queue.location_labels_async(
@@ -322,14 +339,20 @@ async def location_labels_png(
     )
     if not labels:
         raise catalogue_refusal('print_job_nothing_to_print')
+    width_mm, height_mm = payload.width_mm, payload.height_mm
+    if payload.auto_width:
+        width_mm, height_mm = float(tape_width_mm(labels)), TAPE_HEIGHT_MM
     labels = [label for label in labels for _ in range(payload.copies)]
     png = generate_product_label_batch_png(
-        labels, payload.width_mm, payload.height_mm, columns=DOWNLOAD_SHEET_COLUMNS
+        labels, width_mm, height_mm, columns=DOWNLOAD_SHEET_COLUMNS
     )
     return StreamingResponse(
         io.BytesIO(png),
         media_type='image/png',
-        headers={'X-Labels-Without-Code': str(without_code)},
+        headers={
+            'X-Labels-Without-Code': str(without_code),
+            'X-Label-Width': f'{width_mm:g}',
+        },
     )
 
 

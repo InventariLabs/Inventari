@@ -97,3 +97,45 @@ class TestACustomerGetsNoGoodsThatExpireTooSoon:
         assert short is not None and short.quantity == Decimal('10')
         assert lasting is None or lasting.quantity == Decimal('0')
         assert read(client, headers, order['id'])['lines'][0]['short_dated'] == '5.000'
+
+    def test_a_price_edit_keeps_the_shelf_life_rule_on_the_wz(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        db_session: Session,
+        async_engine_fixture: AsyncEngine,
+        sales_org: Organization,
+        customer: Partner,
+        syrup: ProductTemplate,
+        shelf: StorageLocation,
+        priced: dict[str, Any],
+    ) -> None:
+        syrup.shelf_life_days = 100
+        syrup.removal_strategy = 'FEFO'
+        db_session.commit()
+        soon = _record(
+            async_engine_fixture, db_session, sales_org, syrup, shelf, days_left=20
+        )
+        late = _record(
+            async_engine_fixture, db_session, sales_org, syrup, shelf, days_left=90
+        )
+        terms = client.put(
+            f'{API}/partners/{customer.id}/terms',
+            headers=headers,
+            json={'min_shelf_life_percent': 60},
+        )
+        assert terms.status_code == 200, terms.text
+
+        order = order_of(client, headers, customer, [stock_line(syrup, '10')])
+        saved = client.patch(
+            f'{API}/orders/{order["id"]}/lines/{order["lines"][0]["id"]}',
+            headers=headers,
+            json={'version': order['version'], 'unit_price': '20'},
+        )
+        assert saved.status_code == 200, saved.text
+        ship(client, headers, saved.json())
+
+        db_session.expire_all()
+        short, lasting = (db_session.get(Item, record) for record in (soon, late))
+        assert short is not None and short.quantity == Decimal('10')
+        assert lasting is None or lasting.quantity == Decimal('0')

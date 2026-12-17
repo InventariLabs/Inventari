@@ -483,7 +483,7 @@ export const LineItemRow = memo(function LineItemRow({
                 its grid row — the field's own label is `block`.
                 `xl:sr-only` is deliberate: from `xl` up the row flattens into
                 the table grid, which prints its own column headers. */}
-            <span className="block text-xs font-medium uppercase text-on-secondary ml-1 tracking-wide xl:sr-only">
+            <span className="block text-xs font-medium uppercase text-on-secondary tracking-wide xl:sr-only">
               {labels.unitColumn}
             </span>
             {renderUomSelect(

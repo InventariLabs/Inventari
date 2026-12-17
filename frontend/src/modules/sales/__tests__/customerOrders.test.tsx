@@ -366,6 +366,16 @@ describe("a customer's waiting order", () => {
     ).toBeInTheDocument();
   });
 
+  it("centres each quantity field with the rest of its line", async () => {
+    serve();
+    renderOrder();
+
+    const field = await screen.findByLabelText("You confirm: Strawberry jam");
+    const grid = field.closest("li")?.querySelector("div");
+    expect(grid).toHaveClass("lg:items-center");
+    expect(grid).not.toHaveClass("lg:items-start");
+  });
+
   it("stores what was typed before it confirms, on the version that left", async () => {
     const sent = serve();
     const user = renderOrder();

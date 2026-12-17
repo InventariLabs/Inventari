@@ -134,7 +134,7 @@ export default function WmsLotPartsSheet({
       aria-label={t("receiving.lots.title")}
     >
       <SheetHeader title={t("receiving.lots.title")} onClose={onCancel} />
-      <SheetBody className="space-y-4 p-4">
+      <SheetBody className="space-y-4 p-5">
         <p className="text-sm text-on-secondary">
           {line.product_name} — {t("receiving.lots.hint")}
         </p>

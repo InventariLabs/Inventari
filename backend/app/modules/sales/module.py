@@ -21,6 +21,7 @@ from app.core.public_api.llm import LlmCapability
 from app.modules.warehouse.warehouse_api import warehouse_api
 
 from ._events import (
+    DOCUMENT_EVENTS,
     SOURCE_EVENTS,
     read_back_document,
     read_returned_document,
@@ -166,8 +167,8 @@ def _on_startup(context: ModuleContext) -> None:
         await read_back_document(payload, context)
 
     # By their wire names: the documents' events are the warehouse's contract.
-    context.subscribe('document.completed', _read)
-    context.subscribe('document.cancelled', _read)
+    for event in DOCUMENT_EVENTS:
+        context.subscribe(event, _read)
     for event in SOURCE_EVENTS:
         context.subscribe(event, source_reader(event, context))
 

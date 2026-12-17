@@ -233,6 +233,7 @@
     "send": "Per E-Mail senden",
     "goodsArrived": "Für wartende Positionen liegt Ware im Regal.",
     "reserveNow": "Jetzt reservieren, was da ist",
+    "sentBackBlocks": "Ein Lieferschein dieses Auftrags kam aus der Genehmigung zurück. Bestätigen oder stornieren Sie ihn, bevor Sie erneut Ware reservieren.",
     "validUntil": "gültig bis {{date}}",
     "endedBy": {
       "seller": "Vom Verkäufer beendet am {{date}}",
@@ -366,6 +367,7 @@
     "heading": "Aufträge aus einer Tabelle",
     "hint": "Der Auftrag jedes Kunden wird ein Auftrag, der auf Ihre Bestätigung wartet. Zeilen mit gleichem Kunden und gleicher Bestellnummer gehören in einen Auftrag.",
     "file": "Tabellendatei",
+    "chooseFile": "Tabelle auswählen…",
     "columns": "Welche Spalte was ist (Zeilen in der Datei: {{rows}})",
     "none": "— keine —",
     "fields": {
@@ -609,8 +611,10 @@
     "every": "Alle",
     "unit": "Einheit",
     "units": {
-      "days": "Tage",
-      "weeks": "Wochen"
+      "days_one": "Tag",
+      "days_other": "Tage",
+      "weeks_one": "Woche",
+      "weeks_other": "Wochen"
     },
     "nextDate": "Nächster Auftrag am",
     "endDate": "Endet am (optional)",

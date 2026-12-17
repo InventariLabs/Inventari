@@ -80,6 +80,13 @@ export function Offer({
   const offered = new Set(content.products.map((p) => p.product_id));
   const again =
     last?.lines.filter((line) => offered.has(line.product_id)) ?? [];
+  // A profile that charges no tax sends the same net and gross price; the
+  // hint must not promise tax that the basket and invoice do not add.
+  const taxAdded = content.products.some(
+    (product) =>
+      product.gross_price !== product.net_price ||
+      product.breaks.some((step) => step.gross_price !== step.net_price),
+  );
 
   return (
     <Card className="flex flex-col gap-3 p-4">
@@ -92,7 +99,9 @@ export function Offer({
           >
             {t("public.offer")}
           </h2>
-          <p className="m-0 text-xs text-on-muted">{t("public.offerHint")}</p>
+          <p className="m-0 text-xs text-on-muted">
+            {t(taxAdded ? "public.offerHint" : "public.offerHintNoTax")}
+          </p>
         </div>
         <div className="order-1 flex flex-col gap-3 empty:hidden lg:order-none lg:flex-row-reverse lg:items-start">
           {last && again.length ? (
@@ -139,10 +148,10 @@ export function Offer({
           )}
         >
           <span>{t("public.columns.product")}</span>
-          <span className="text-right">{t("public.columns.netPrice")}</span>
+          <span className="text-right">{t("public.columns.grossPrice")}</span>
           <span>{t("public.columns.availability")}</span>
           <span>{t("public.columns.quantity")}</span>
-          <span className="text-right">{t("public.columns.netValue")}</span>
+          <span className="text-right">{t("public.columns.grossValue")}</span>
         </div>
       ) : null}
       {found.length === 0 ? (
@@ -206,7 +215,7 @@ function Product({
     <li
       className={cn(
         COLUMNS,
-        "content-start items-start border-b border-border py-3 text-sm last:border-b-0",
+        "content-start items-center border-b border-border py-3 text-sm last:border-b-0",
       )}
     >
       <div className="col-start-1 flex min-w-0 flex-col gap-0.5 lg:row-start-1">
@@ -219,19 +228,30 @@ function Product({
           </span>
         ) : null}
       </div>
-      <div className="col-start-1 flex min-w-0 flex-col tabular-nums lg:col-start-2 lg:row-start-1 lg:text-right">
-        <span className="text-on">
-          {unit
-            ? t("public.pricePerUnit", {
-                price: money(product.net_price),
-                unit,
-              })
-            : money(product.net_price)}
+      <div className="col-start-1 flex min-w-0 flex-col gap-0.5 tabular-nums lg:col-start-2 lg:row-start-1 lg:text-right">
+        <span className="flex flex-wrap items-baseline gap-x-2 lg:justify-end">
+          <span className="text-on">
+            {unit
+              ? t("public.pricePerUnit", {
+                  price: money(product.gross_price),
+                  unit,
+                })
+              : money(product.gross_price)}
+          </span>
+          <span className="text-xs text-on-muted">
+            {t("public.netPrice", {
+              price: money(product.net_price),
+            })}
+          </span>
         </span>
         {product.breaks.map((step) => (
           <span key={step.min_quantity} className="text-xs text-on-muted">
             {t("public.fromPrice", {
               quantity: amount(step.min_quantity),
+              price: money(step.gross_price),
+            })}
+            {" · "}
+            {t("public.netPrice", {
               price: money(step.net_price),
             })}
           </span>
@@ -251,7 +271,7 @@ function Product({
           {t("public.short")}
         </span>
       ) : null}
-      <div className="col-start-2 row-span-5 row-start-1 lg:col-start-4 lg:row-span-2">
+      <div className="col-start-2 row-start-1 lg:col-start-4">
         <Input
           inputMode="decimal"
           autoComplete="off"
@@ -266,12 +286,12 @@ function Product({
           {t("public.lineSum", {
             quantity: amount(line.quantity),
             price: money(line.unit_price),
-            net: money(line.net),
+            gross: money(line.gross),
           })}
         </span>
       ) : null}
       <span className="hidden text-right tabular-nums lg:col-start-5 lg:row-start-1 lg:block">
-        {line ? money(line.net) : "—"}
+        {line ? money(line.gross) : "—"}
       </span>
     </li>
   );

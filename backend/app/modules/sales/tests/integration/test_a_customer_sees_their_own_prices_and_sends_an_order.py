@@ -130,8 +130,9 @@ class TestTheOfferIsTheCustomersOwn:
         assert [p.name for p in theirs.products] == ['Raspberry syrup']
         syrup_offer = by_name['Raspberry syrup'].model_dump(mode='json')
         assert syrup_offer['net_price'] == '10.35'
+        assert syrup_offer['gross_price'] == '10.35'
         assert syrup_offer['breaks'] == [
-            {'min_quantity': '12.000', 'net_price': '9.00'}
+            {'min_quantity': '12.000', 'net_price': '9.00', 'gross_price': '9.00'}
         ]
         assert syrup_offer['free_quantity'] == '100.000'
         assert by_name['Cherry jam'].model_dump(mode='json')['net_price'] == '7.25'

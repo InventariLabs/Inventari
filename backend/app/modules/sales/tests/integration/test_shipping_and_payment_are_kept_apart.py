@@ -65,6 +65,45 @@ class TestShippingAndPaymentAreKeptApart:
         assert order['lines'][0]['reserve_state'] == 'partial'
         assert order['money']['owed_now'] == '56.58'
 
+    def test_partial_shipments_owe_what_their_invoice_records_total(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        customer: Partner,
+        syrup: ProductTemplate,
+        stocked: Item,
+        trading: dict[str, Any],
+    ) -> None:
+        order = order_of(
+            client,
+            headers,
+            customer,
+            [stock_line(syrup, '2', unit_price='10.02')],
+        )
+        ship(client, headers, order, quantity='1')
+        order = read(client, headers, order['id'])
+        reserved = client.post(
+            f'{API}/orders/{order["id"]}/reserve',
+            headers=headers,
+            json={'version': order['version']},
+        )
+        assert reserved.status_code == 200, reserved.text
+        ship(client, headers, reserved.json())
+
+        order = read(client, headers, order['id'])
+        records = order['invoice_records']
+        assert [record['record']['total_gross'] for record in records] == [
+            '12.32',
+            '12.32',
+        ]
+        assert order['money']['shipped_gross'] == '24.64'
+        assert order['money']['owed_now'] == '24.64'
+        paid = _pay(client, headers, order, '24.64')
+        assert paid.status_code == 201, paid.text
+        order = read(client, headers, order['id'])
+        assert order['money']['owed_now'] == '0.00'
+        assert order['money']['payment_state'] == 'paid'
+
     def test_closing_the_rest_is_a_decision_of_a_person(
         self,
         client: TestClient,
