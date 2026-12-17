@@ -1149,7 +1149,7 @@ What was open when it was switched on is frozen in
 `scripts/screen-layout-baseline.json`, which only shrinks (`npm run check:layout
 -- --write-baseline` drops what is paid). A layout that is meant to differ goes
 to `scripts/screen-layout-exceptions.json` with its reason; a control with no box
-of its own, a tile and two cards side by side are never compared.
+of its own, a tile and two cards side by side are never compared as one row.
 
 ### 5.3 Error display
 

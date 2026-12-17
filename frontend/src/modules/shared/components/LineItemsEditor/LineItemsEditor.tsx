@@ -233,12 +233,12 @@ export function LineItemsEditor({
     <div className="space-y-3">
       <div
         ref={scanHeaderRef}
-        className="flex scroll-mt-16 items-center justify-between"
+        className="flex scroll-mt-16 flex-wrap items-center justify-between gap-2"
       >
         <p className="block text-xs font-medium uppercase text-on-secondary tracking-wide">
           {labels.lines} *
         </p>
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2 [&>button]:whitespace-nowrap">
           {features.consolidate && hasDuplicates && onConsolidate && (
             <Button
               type="button"

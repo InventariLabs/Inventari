@@ -71,6 +71,19 @@ test.describe("the screen layout check", () => {
     expect(await faultsOf(page, button("Save"))).toEqual([]);
   });
 
+  test("fails a text-style button label on a second line", async ({ page }) => {
+    const ghost = (label: string) =>
+      `<button style="width: 90px; padding: 4px; border: 0; background: transparent">${label}</button>`;
+    const wrapped = await faultsOf(page, ghost("Add a position"));
+    expect(wrapped).toEqual([
+      expect.objectContaining({
+        kind: "wrapped",
+        elements: ['button "Add a position"'],
+      }),
+    ]);
+    expect(await faultsOf(page, ghost("Clear"))).toEqual([]);
+  });
+
   test("fails a badge label on a second line", async ({ page }) => {
     const badge = `<span data-slot="badge" style="display: inline-block; width: 60px">Waiting for approval</span>`;
     const faults = await faultsOf(page, badge);

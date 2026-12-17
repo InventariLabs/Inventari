@@ -9,10 +9,11 @@
  *   wrapped — the label of a button or a badge takes a second line;
  *   clipped — a control or a table cell is cut at the edge of its container.
  *
- * Every rule prefers silence to a doubtful report. A control without a box of
- * its own (a text button, a bare icon) has no edge the eye can compare. Two
- * cards side by side are not one row. A column that scrolls sideways on
- * purpose clips nothing.
+ * Every rule prefers silence to a doubtful report. For a row, a control
+ * without a box of its own (a text button, a bare icon) has no edge the eye
+ * can compare; its label is still checked for a second line. Two cards side
+ * by side are not one row. A column that scrolls sideways on purpose clips
+ * nothing.
  */
 
 /** Set on an element once named, so it keeps one name in every language. */
@@ -255,7 +256,13 @@ export function measureLayout(attribute) {
     if (["combobox", "switch"].includes(el.getAttribute("role"))) return false;
     // Taller than a button gets with two lines: a tile or a card.
     if (el.getBoundingClientRect().height > 72) return false;
-    return el.matches('[role="tab"], [data-slot="badge"]') || boxed(el);
+    // A text-style button has no box of its own, yet its label is one line.
+    // A link in running text may wrap, so only a drawn link is a label here.
+    if (
+      el.matches('button, [role="button"], [role="tab"], [data-slot="badge"]')
+    )
+      return true;
+    return boxed(el);
   });
   for (const el of labels) {
     const holders = new Map();
