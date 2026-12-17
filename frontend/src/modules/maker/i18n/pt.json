@@ -33,7 +33,8 @@
       "shortage_other": "Falta estoque: {{count}} ingredientes. A conclusão será recusada.",
       "batch": "Lote {{batch}}",
       "plannedFor": "Planejada para {{date}}",
-      "startedOn": "Iniciada em {{date}}"
+      "startedOn": "Iniciada em {{date}}",
+      "made": "Produzido"
     },
     "sortLabel": "Ordenar",
     "sort": {
@@ -58,7 +59,8 @@
       "product": "Produto",
       "status": "Status",
       "date": "Data",
-      "actions": "Ações"
+      "actions": "Ações",
+      "qty": "Quantidade"
     }
   },
   "preview": {

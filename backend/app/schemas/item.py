@@ -548,8 +548,11 @@ class Item(ItemBase):
     use_by_date: date | None = None
     effective_expiry_date: date | None = None
     #: The name of the batch the record holds, which tells two records of one
-    #: product apart. Read by the items list; null elsewhere.
+    #: product apart. Read by the items list and the record page.
     lot_name: str | None = None
+    #: The production run that made this record, when its birth says a run
+    #: did. Read on the record page so its cost and batch are named right.
+    production_order_number: str | None = None
 
     # SOFT DELETE fields (for archived items)
     is_deleted: bool = False

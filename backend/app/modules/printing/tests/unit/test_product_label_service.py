@@ -11,7 +11,10 @@ import pytest
 from PIL import Image
 
 from app.core.exceptions import ValidationException
-from app.modules.printing.services.print_queue_service import _details_line
+from app.modules.printing.services.print_queue_service import (
+    _BEST_BEFORE_WORD,
+    _details_line,
+)
 from app.modules.printing.services.product_label_service import (
     ProductLabel,
     barcode_modules,
@@ -300,8 +303,11 @@ class TestDetailsLine:
     def test_the_lot_and_expiry_read_in_the_reader_language(self) -> None:
         assert (
             _details_line('L-0042', date(2027, 12, 31), 'pl')
-            == 'Partia L-0042 · Termin 31.12.2027'
+            == 'Partia L-0042 · Ważne do 31.12.2027'
         )
+
+    def test_a_food_label_keeps_the_best_before_word(self) -> None:
+        assert _BEST_BEFORE_WORD['pl'] == 'Najlepiej spożyć przed'
 
     def test_a_record_without_either_has_no_line(self) -> None:
         assert _details_line(None, None, 'en') is None

@@ -279,13 +279,13 @@ describe("ProductionIngredientsTable — one header, one meaning", () => {
   });
 
   it.each([
-    ["2.4", "2400", "short 2.4 kg"],
+    ["2.4", "2400", "short 2,400 g"],
     ["0.018", "18", "short 18 g"],
   ])(
-    "reads a shortage as the run reads the ingredient: %s kg",
+    "reads a shortage in the recipe line's unit: %s kg in stock",
     (kilograms, grams, expected) => {
-      // The line is written in grams, the run lists the ingredient as it
-      // is kept.
+      // The line is written in grams; the stock unit is only how the shelf
+      // counts it.
       render(
         <ProductionIngredientsTable
           lines={[]}

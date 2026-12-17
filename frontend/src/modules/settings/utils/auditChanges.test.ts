@@ -2247,7 +2247,29 @@ describe("a quantity and a typed price in the journal", () => {
     expect([changes[0].from, changes[0].to]).toEqual(["0.2 kg", "99 kg"]);
   });
 
-  it("writes a typed price as money per unit", () => {
+  it("writes a typed price as money per unit, one change from old to new", () => {
+    const changes = auditChanges(
+      {
+        typed_unit_price_before: "1.500000",
+        typed_unit_price_after: "0.026700",
+        price_currency: "EUR",
+        price_unit: "g",
+      },
+      "UPDATE",
+      undefined,
+      t,
+    );
+
+    expect(changes).toEqual([
+      {
+        path: "typed_unit_price",
+        from: "€1.50 / g",
+        to: "€0.0267 / g",
+      },
+    ]);
+  });
+
+  it("writes a first typed price without an old one", () => {
     const changes = auditChanges(
       {
         typed_unit_price_before: null,
@@ -2261,8 +2283,40 @@ describe("a quantity and a typed price in the journal", () => {
     );
 
     expect(changes).toEqual([
-      { path: "typed_unit_price_after", from: null, to: "€0.0267 / g" },
+      { path: "typed_unit_price", from: null, to: "€0.0267 / g" },
     ]);
+  });
+
+  it("writes a new product's purchase price with the currency it came in", () => {
+    const changes = auditChanges(
+      {
+        name: "Butter",
+        purchase_price: "12.500000",
+        currency: "EUR",
+      },
+      "CREATE",
+      undefined,
+      t,
+    );
+
+    expect(changes).toEqual([
+      { path: "purchase_price", from: null, to: "€12.50" },
+    ]);
+  });
+
+  it("writes a batch's total cost with its currency, not the currency as a line", () => {
+    const changes = auditChanges(
+      {
+        name: "PR/2026/0001",
+        total_cost: "25.40",
+        currency: "EUR",
+      },
+      "UPDATE",
+      undefined,
+      t,
+    );
+
+    expect(changes).toEqual([{ path: "total_cost", from: null, to: "€25.40" }]);
   });
 });
 

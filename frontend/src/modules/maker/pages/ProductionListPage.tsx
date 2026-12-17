@@ -71,11 +71,22 @@ function listStateOf(
  */
 function CardSize({ order }: { order: ProductionOrder }) {
   const { t } = useTranslation("maker");
+  const made =
+    order.status === "COMPLETED" && order.actual_qty != null
+      ? order.actual_qty
+      : null;
   const qty = formatQuantityLocalized(
     t,
-    order.planned_qty,
+    made ?? order.planned_qty,
     order.output_uom_symbol,
   );
+  if (made !== null) {
+    return (
+      <>
+        {t("productionList.card.made")}: {qty}
+      </>
+    );
+  }
   return order.planned_is_estimate ? (
     <>{t("fromIngredients.estimateSummary", { qty })}</>
   ) : (

@@ -787,6 +787,23 @@ describe("FinishRunAction", () => {
     );
   });
 
+  it("ends the planned hint once when the unit abbreviation ends in a dot", () => {
+    render(
+      <FinishRunAction
+        order={{
+          ...order,
+          planned_qty: "12",
+          output_uom_symbol: "pcs",
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+
+    const hint = screen.getByText(/the plan was/);
+    expect(hint).toHaveTextContent("the plan was 12 pcs.");
+    expect(hint.textContent).not.toContain("..");
+  });
+
   it("does not ask for a quantity within a quarter of the plan", async () => {
     render(<FinishRunAction order={order} />);
     fireEvent.click(screen.getByTestId("maker-detail-finish-button"));

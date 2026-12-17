@@ -442,8 +442,7 @@
   "manageStorages": "Lagerorte verwalten",
   "manageStoragesTitle": "Lagerortliste öffnen",
   "priceNote": {
-    "place": "Um hier einen Einkaufspreis einzutragen, nehmen Sie „Preis“ in die verfolgten Felder dieses Lagerorts auf.",
-    "setting": "Das Feld für den Einkaufspreis erscheint, wenn in den Einstellungen des Moduls Statistiken „Inventarwert anzeigen“ eingeschaltet ist."
+    "place": "Um hier einen Einkaufspreis einzutragen, nehmen Sie „Preis“ in die verfolgten Felder dieses Lagerorts auf."
   },
   "uom": {
     "recentlyUsed": "Zuletzt verwendet"
@@ -570,7 +569,10 @@
     "productTotal": "An allen Lagerorten",
     "minQuantity": "Mindestbestand",
     "backToList": "Zurück zu den Produkten",
-    "removalStrategy": "Ausgabereihenfolge"
+    "removalStrategy": "Ausgabereihenfolge",
+    "batch": "Charge",
+    "productionBatch": "Produktionscharge",
+    "productionCost": "Herstellungskosten"
   },
   "threshold": {
     "title": "Mindestbestand-Alarm",

@@ -33,7 +33,8 @@
       "shortage_other": "Kein Bestand: {{count}} Zutaten fehlen. Abschluss wird abgelehnt.",
       "batch": "Charge {{batch}}",
       "plannedFor": "Geplant für {{date}}",
-      "startedOn": "Gestartet am {{date}}"
+      "startedOn": "Gestartet am {{date}}",
+      "made": "Hergestellt"
     },
     "sortLabel": "Sortieren",
     "sort": {
@@ -58,7 +59,8 @@
       "product": "Produkt",
       "status": "Status",
       "date": "Datum",
-      "actions": "Aktionen"
+      "actions": "Aktionen",
+      "qty": "Menge"
     }
   },
   "preview": {

@@ -443,8 +443,7 @@
   "manageStorages": "Gérer les emplacements",
   "manageStoragesTitle": "Ouvrir la liste des emplacements",
   "priceNote": {
-    "place": "Pour saisir ici un prix d'achat, ajoutez « Prix » aux champs suivis de cet emplacement.",
-    "setting": "La case du prix d'achat apparaît avec « Afficher la valeur du stock » dans les paramètres du module Statistiques."
+    "place": "Pour saisir ici un prix d'achat, ajoutez « Prix » aux champs suivis de cet emplacement."
   },
   "uom": {
     "recentlyUsed": "Récemment utilisés"
@@ -571,7 +570,10 @@
     "productTotal": "Dans tous les emplacements",
     "minQuantity": "Seuil de stock bas",
     "backToList": "Retour aux produits",
-    "removalStrategy": "Ordre de sortie"
+    "removalStrategy": "Ordre de sortie",
+    "batch": "Lot",
+    "productionBatch": "Lot de production",
+    "productionCost": "Coût de production"
   },
   "threshold": {
     "title": "Alerte de stock minimum",

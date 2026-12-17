@@ -443,8 +443,7 @@
   "manageStorages": "Gerenciar locais",
   "manageStoragesTitle": "Abrir a lista de locais",
   "priceNote": {
-    "place": "Para informar um preço de compra aqui, adicione “Preço” aos campos controlados deste local.",
-    "setting": "O campo do preço de compra aparece ao ativar “Mostrar valor do inventário” nas configurações do módulo Estatísticas."
+    "place": "Para informar um preço de compra aqui, adicione “Preço” aos campos controlados deste local."
   },
   "uom": {
     "recentlyUsed": "Usadas recentemente"
@@ -571,7 +570,10 @@
     "productTotal": "Em todos os locais",
     "minQuantity": "Limite de estoque baixo",
     "backToList": "Voltar aos produtos",
-    "removalStrategy": "Ordem de saída"
+    "removalStrategy": "Ordem de saída",
+    "batch": "Lote",
+    "productionBatch": "Lote de produção",
+    "productionCost": "Custo de produção"
   },
   "threshold": {
     "title": "Alerta de estoque mínimo",

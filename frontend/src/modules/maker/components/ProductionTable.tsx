@@ -63,7 +63,7 @@ export function ProductionTable({
                 {t("productionList.table.status")}
               </Th>
               <Th className={`${headerClass} text-right`}>
-                {t("productionList.card.qty")}
+                {t("productionList.table.qty")}
               </Th>
               <Th
                 className={`${headerClass} text-right`}
@@ -94,9 +94,13 @@ export function ProductionTable({
                 order.actual_qty !== null
                   ? Number(order.result_per_unit) * Number(order.actual_qty)
                   : null;
+              const made =
+                order.status === "COMPLETED" && order.actual_qty != null
+                  ? order.actual_qty
+                  : null;
               const size = formatQuantityLocalized(
                 t,
-                order.planned_qty,
+                made ?? order.planned_qty,
                 order.output_uom_symbol,
               );
               return (
@@ -130,7 +134,7 @@ export function ProductionTable({
                     <ProductionShortageSignal count={order.shortage_count} />
                   </td>
                   <td className="px-4 py-2.5 text-right whitespace-nowrap">
-                    {order.planned_is_estimate
+                    {made === null && order.planned_is_estimate
                       ? t("fromIngredients.estimateSummary", { qty: size })
                       : size}
                   </td>

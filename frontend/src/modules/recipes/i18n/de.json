@@ -852,7 +852,7 @@
   "cookForStock": {
     "button": "Für den Vorrat kochen",
     "title": "Für den Vorrat kochen",
-    "subtitle": "Erstellen Sie ein Produktionsrezept aus \"{{name}}\" und starten Sie einen Produktionslauf.",
+    "subtitle": "„{{name}}“ auf Vorrat kochen: Produkt wählen, wie viel eine Charge ergibt und wohin sie kommt.",
     "productLabel": "Ausgangsprodukt",
     "productPlaceholder": "Produkt suchen…",
     "changeProduct": "Ändern",

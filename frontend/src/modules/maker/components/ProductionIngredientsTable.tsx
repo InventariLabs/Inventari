@@ -275,12 +275,10 @@ export function ProductionIngredientsTable({
       shown.finer ? undefined : rounding,
     );
   };
-  // The shortage reads as its row does: in the unit the ingredient is kept
-  // in, whatever the recipe line is written in.
-  const shortBy = (short: ShortageEntry) => {
-    const figures = short.in_stock_unit ?? short;
-    return readable(figures.shortage, figures.uom_symbol ?? "");
-  };
+  // The shortage reads in the recipe line's unit, as the preview beside it
+  // does: a 20 g ingredient must not turn into one piece of stock.
+  const shortBy = (short: ShortageEntry) =>
+    readable(short.shortage, short.uom_symbol ?? "");
   // Every rate names the unit it is per, which is the unit the ingredient is
   // kept in: one column holds 0.0025 per gram beside 23.90 per kilogram.
   const perUnit = (amount: string, row: Row) =>

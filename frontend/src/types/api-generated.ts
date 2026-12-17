@@ -18570,6 +18570,8 @@ export interface components {
             effective_expiry_date?: string | null;
             /** Lot Name */
             lot_name?: string | null;
+            /** Production Order Number */
+            production_order_number?: string | null;
             /**
              * Is Deleted
              * @default false
@@ -20416,6 +20418,8 @@ export interface components {
             effective_expiry_date?: string | null;
             /** Lot Name */
             lot_name?: string | null;
+            /** Production Order Number */
+            production_order_number?: string | null;
             /**
              * Is Deleted
              * @default false

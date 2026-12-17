@@ -49,7 +49,10 @@ from app.services.items import (
     update_item as update_item_service,
 )
 from app.services.items._query_get import get_any_item_in_locations_or_404_async
-from app.services.items._query_special import get_item_or_404_async
+from app.services.items._query_special import (
+    get_item_or_404_async,
+    production_order_number_for_item_async,
+)
 
 router = APIRouter()
 
@@ -90,7 +93,10 @@ async def get_item(
     ):
         raise NotFoundException('item')
     response.headers['ETag'] = etag_of(item.version)
-    return item
+    production_order_number = await production_order_number_for_item_async(db, item.id)
+    return ItemSchema.model_validate(item).model_copy(
+        update={'production_order_number': production_order_number}
+    )
 
 
 @router.put('/{item_id}', response_model=ItemSchema)
