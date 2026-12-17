@@ -461,7 +461,7 @@ function MobileRoots({
               className="justify-between"
             >
               <span className="min-w-0">
-                <span className="block truncate text-sm font-medium text-on">
+                <span className="block break-words text-sm font-medium text-on">
                   {root.name}
                 </span>
                 <span className="block text-xs text-on-muted">
