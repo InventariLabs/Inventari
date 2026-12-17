@@ -16,9 +16,10 @@ says what the release does rather than what changed since them.
 
 - Layout details across the app: the location code button stays on one line
   and its example placeholder fits beside it, the ingredient settings tabs stay
-  on one row, add-location field toggles
-  align their labels beside their icons, badges and column headings keep their
-  labels whole, recipe detail sections keep their spacing and the production
+  on one row with an edge fade while more wait to the right, add-location
+  field toggles align their labels beside their icons, badges and column
+  headings keep their labels whole, recipe detail sections keep their spacing
+  and the production
   actions draw one frame, the roles table keeps its row action inside the edge,
   phone product cards give the location the row's width, the scanner card's
   corners match its surface, and the header, statistics, products, production
