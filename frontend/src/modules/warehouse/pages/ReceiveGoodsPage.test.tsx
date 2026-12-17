@@ -277,8 +277,10 @@ vi.mock("@/components/ui/SearchableCombobox", () => ({
     onCreateNew,
     searchPlaceholder,
     emptyMessage,
+    singleLineWide,
     "aria-label": ariaLabel,
   }: {
+    singleLineWide?: boolean;
     id?: string;
     error?: string;
     label?: string;
@@ -312,6 +314,7 @@ vi.mock("@/components/ui/SearchableCombobox", () => ({
         aria-invalid={error ? true : undefined}
         data-search-placeholder={searchPlaceholder}
         data-empty-message={emptyMessage}
+        data-single-line={singleLineWide ? "true" : undefined}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
@@ -576,6 +579,16 @@ describe("ReceiveGoodsPage", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "New supplier" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Add supplier" })).toBeVisible();
+  });
+
+  it("keeps the From field one line high beside the other fields of its row", () => {
+    // A long supplier name wrapped to two lines made this field taller than
+    // the destination and number fields next to it.
+    renderPage();
+    expect(screen.getByLabelText("From")).toHaveAttribute(
+      "data-single-line",
+      "true",
+    );
   });
 
   it("never reads the organization's locations whole", async () => {

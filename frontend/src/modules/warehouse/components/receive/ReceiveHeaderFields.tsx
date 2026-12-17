@@ -128,6 +128,7 @@ function PartnerField({
           : "form.createNewSupplier",
       )}
       onCreateNew={onCreateNew}
+      singleLineWide
       title={t("receive.from")}
       error={partnerError}
       required
