@@ -189,7 +189,8 @@
     "seeForLocation": "Níveis de estoque deste local",
     "rows_one": "linha de estoque",
     "rows_other": "linhas de estoque",
-    "atPartner": "em {{partner}}"
+    "atPartner": "em {{partner}}",
+    "expires": "Validade {{date}}"
   },
   "lots": {
     "title": "Lotes",

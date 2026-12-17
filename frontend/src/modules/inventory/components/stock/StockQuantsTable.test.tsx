@@ -60,3 +60,22 @@ describe("the stock list's rows at a partner", () => {
     );
   });
 });
+
+describe("two records of one product on one shelf that name no batch", () => {
+  it("are told apart by the date each one expires", async () => {
+    serveLocations([{ id: "home", name: "Shelf A", parent_id: null }]);
+
+    render(
+      <StockQuantsTable
+        rows={[
+          row({ expiry_date: "2027-03-15" }),
+          row({ id: "q2", expiry_date: "2027-06-30" }),
+        ]}
+      />,
+    );
+
+    expect(await screen.findAllByText(/^Expires /)).toHaveLength(2);
+    expect(screen.getByText(/Mar 15, 2027/)).toBeInTheDocument();
+    expect(screen.getByText(/Jun 30, 2027/)).toBeInTheDocument();
+  });
+});
