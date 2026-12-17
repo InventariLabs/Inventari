@@ -8,7 +8,7 @@ describe("DateTimeField", () => {
       <DateTimeField
         id="block-end"
         label="Do"
-        date="2026-12-20"
+        date="2026-03-20"
         time="16:00"
         onDateChange={vi.fn()}
         onTimeChange={vi.fn()}
