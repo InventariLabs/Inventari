@@ -213,6 +213,7 @@
     },
     "noMatch": "Nenhuma ligação corresponde",
     "noMatchHint": "Altere a pesquisa ou o estado.",
+    "noCustomer": "Nenhum cliente assim",
     "empty": "Ainda nenhum cliente tem ligação",
     "emptyHint": "Emita uma ligação e o cliente encomenda sozinho aos seus preços; você confirma cada encomenda.",
     "footnote": "Uma ligação é emitida, enviada, substituída e desativada na página do cliente, no separador «Ligação de encomendas». Aqui vê todas de uma vez.",

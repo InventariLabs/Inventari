@@ -211,6 +211,7 @@
     },
     "noMatch": "Kein Link passt",
     "noMatchHint": "Ändern Sie die Suche oder den Status.",
+    "noCustomer": "Kein solcher Kunde",
     "empty": "Noch kein Kunde hat einen Link",
     "emptyHint": "Stellen Sie einen Link aus, und der Kunde bestellt selbst zu seinen Preisen; Sie bestätigen jede Bestellung.",
     "footnote": "Ein Link wird auf der Seite des Kunden im Reiter „Bestelllink“ ausgestellt, gesendet, ersetzt und abgeschaltet. Hier sehen Sie alle auf einmal.",

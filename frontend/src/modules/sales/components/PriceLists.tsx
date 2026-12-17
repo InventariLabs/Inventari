@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 
 import {
   Button,
-  Card,
   ConfirmDialog,
   Input,
   QueryResult,
@@ -36,9 +35,7 @@ export function PriceLists({ canManage }: { canManage: boolean }) {
   );
 
   return (
-    <Card className="flex flex-col gap-3 p-4">
-      <h2 className="m-0 text-base font-semibold">{t("prices.lists.title")}</h2>
-      <p className="m-0 text-sm text-on-muted">{t("prices.lists.hint")}</p>
+    <div className="flex flex-col gap-3">
       <QueryResult query={lists}>
         {(data) =>
           data.items.map((list) => (
@@ -88,7 +85,7 @@ export function PriceLists({ canManage }: { canManage: boolean }) {
           </Button>
         </form>
       ) : null}
-    </Card>
+    </div>
   );
 }
 

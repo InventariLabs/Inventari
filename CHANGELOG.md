@@ -14,6 +14,13 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Sales and order link: price lists sit in a fold above the product prices
+  instead of under the whole catalogue; the import result's link opens the
+  order list filtered to waiting orders; a damaged or mislabelled sheet stays
+  refused on the import card with a clear next step and clears the chosen
+  file; the partner tab names its month figure as gross confirmed orders while
+  the report names net sales; and the customer picker that issues an order
+  link says no customer matches.
 - Sales reservations: changing a confirmed line's price or discount keeps the
   customer's minimum shelf-life rule on its warehouse line, so a dispatch still
   picks goods that last long enough; two lines of one product share the free

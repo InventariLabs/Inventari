@@ -346,7 +346,8 @@
     "choose": "Choose a location"
   },
   "partner": {
-    "monthSales": "Sales this month",
+    "monthSales": "Confirmed orders this month",
+    "monthSalesNote": "gross, by order date",
     "owed": "Owed now",
     "asLastTime": "Order as last time",
     "newOrder": "New order",
@@ -383,7 +384,8 @@
     "run": "Import",
     "done": "Orders made: {{created}}; rows refused: {{refused}}",
     "seeOrders": "See the orders waiting for you",
-    "rowRefused": "Row {{row}}: {{reason}}"
+    "rowRefused": "Row {{row}}: {{reason}}",
+    "analyzeFailed": "This file could not be read as a spreadsheet. Check that it is a valid .xlsx or .csv file and try again."
   },
   "guide": {
     "heading": "How selling works here",
@@ -543,7 +545,7 @@
     "period": "Period",
     "lastTwelve": "Last 12 months",
     "csv": "Download CSV",
-    "sales": "Sales",
+    "sales": "Net sales",
     "ofWithoutCost": "of which {{amount}} without a known cost",
     "ofServices": "of which {{amount}} services",
     "costOfGoods": "Cost of goods sold",

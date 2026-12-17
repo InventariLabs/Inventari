@@ -290,7 +290,7 @@ function PickCustomer({ onClose }: { onClose: () => void }) {
             loading={picker.loading}
             placeholder={t("links.pickCustomer")}
             searchPlaceholder={t("links.search")}
-            emptyMessage={t("links.noMatch")}
+            emptyMessage={t("links.noCustomer")}
           />
           <p className="m-0 text-sm text-on-muted">{t("links.pickHint")}</p>
         </div>

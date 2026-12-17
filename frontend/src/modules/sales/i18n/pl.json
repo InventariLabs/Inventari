@@ -352,7 +352,8 @@
     "choose": "Wybierz miejsce"
   },
   "partner": {
-    "monthSales": "Sprzedaż w tym miesiącu",
+    "monthSales": "Potwierdzone zamówienia w tym miesiącu",
+    "monthSalesNote": "brutto, według daty zamówienia",
     "owed": "Do zapłaty teraz",
     "asLastTime": "Zamów jak ostatnio",
     "newOrder": "Nowe zamówienie",
@@ -389,7 +390,8 @@
     "run": "Importuj",
     "done": "Utworzono zamówień: {{created}}; odrzucono wierszy: {{refused}}",
     "seeOrders": "Zobacz zamówienia czekające na ciebie",
-    "rowRefused": "Wiersz {{row}}: {{reason}}"
+    "rowRefused": "Wiersz {{row}}: {{reason}}",
+    "analyzeFailed": "Nie udało się odczytać tego pliku jako arkusza. Sprawdź, czy to poprawny plik .xlsx lub .csv, i spróbuj ponownie."
   },
   "guide": {
     "heading": "Jak tu działa sprzedaż",
@@ -549,7 +551,7 @@
     "period": "Okres",
     "lastTwelve": "Ostatnie 12 miesięcy",
     "csv": "Pobierz CSV",
-    "sales": "Sprzedaż",
+    "sales": "Sprzedaż netto",
     "ofWithoutCost": "w tym {{amount}} bez znanego kosztu",
     "ofServices": "w tym {{amount}} usług",
     "costOfGoods": "Koszt sprzedanego",
