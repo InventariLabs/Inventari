@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { withLanguage } from "@/test/mocks/i18n";
 import type { Uom, UomCategory } from "@/types";
@@ -65,6 +65,10 @@ function renderInput(
 }
 
 const priceField = () => screen.getByLabelText("Price");
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("UnitPriceInput — a gram price typed per kilogram", () => {
   it("shows a stored gram price as the price of a kilogram", () => {
@@ -168,14 +172,25 @@ describe("UnitPriceInput — a gram price typed per kilogram", () => {
     });
   });
 
-  // The unit is drawn over the field, 12px from its right edge, and the dense
-  // padding of a 110px table column leaves that room clear: the figure ends
-  // before the unit starts.
+  // The unit is drawn inside the field, 12px from its right edge, and the
+  // field reserves its measured width plus that inset and a gap: the figure
+  // ends before the unit starts without losing its digits in a narrow column.
   it("keeps the room the unit needs inside a narrow column", () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      width: 28,
+      height: 0,
+      top: 0,
+      left: 0,
+      right: 28,
+      bottom: 0,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
     renderInput({ className: "h-10 px-2 text-right" });
 
     expect(priceField()).toHaveStyle({
-      paddingRight: "calc(0.75rem + 5ch)",
+      paddingRight: "calc(28px + 1.25rem)",
     });
     expect(priceField()).toHaveClass("pr-12");
     expect(priceField()).toHaveClass("px-2");

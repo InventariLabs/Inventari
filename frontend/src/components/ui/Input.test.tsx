@@ -1,6 +1,25 @@
 import { render, screen } from "@testing-library/react";
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { Input } from "@/components/ui/Input";
+
+/** A rendered box the size of the suffix text. jsdom lays nothing out. */
+function textRect(width: number): DOMRect {
+  return {
+    width,
+    height: 0,
+    top: 0,
+    left: 0,
+    right: width,
+    bottom: 0,
+    x: 0,
+    y: 0,
+    toJSON: () => ({}),
+  };
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("Input", () => {
   it("renders input element", () => {
@@ -70,15 +89,19 @@ describe("Input", () => {
     expect(screen.getByRole("textbox")).toBeDisabled();
   });
 
-  // The suffix is drawn over the field 12px from its right edge, so the input
-  // keeps room for the whole unit clear whatever the caller's own horizontal
-  // padding says; otherwise the unit sits on top of the figure.
+  // The suffix is drawn inside the field 12px from its right edge. The field
+  // reserves the suffix's measured width plus that inset and an 8px gap,
+  // whatever the caller's own horizontal padding says; otherwise the unit
+  // sits on top of the figure.
   it("keeps the suffix's room when the caller sets its own horizontal padding", () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+      textRect(28),
+    );
     render(
       <Input label="Unit price" suffix="/ kg" className="px-2 text-right" />,
     );
     const input = screen.getByRole("textbox");
-    expect(input).toHaveStyle({ paddingRight: "calc(0.75rem + 5ch)" });
+    expect(input).toHaveStyle({ paddingRight: "calc(28px + 1.25rem)" });
     expect(input).toHaveClass("pr-12");
     // The caller's padding holds on the other side: only the edge the unit
     // occupies is reserved.
@@ -86,12 +109,41 @@ describe("Input", () => {
   });
 
   it("gives a longer suffix more room than a short one", () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        return textRect(this.textContent === "zł / kg" ? 37 : 14);
+      },
+    );
     const { rerender } = render(<Input suffix="kg" />);
     const input = screen.getByRole("textbox");
-    expect(input).toHaveStyle({ paddingRight: "calc(0.75rem + 3ch)" });
+    expect(input).toHaveStyle({ paddingRight: "calc(14px + 1.25rem)" });
 
     rerender(<Input suffix="zł / kg" />);
-    expect(input).toHaveStyle({ paddingRight: "calc(0.75rem + 8ch)" });
+    expect(input).toHaveStyle({ paddingRight: "calc(37px + 1.25rem)" });
+  });
+
+  // A 144px column with 8px horizontal padding leaves 128px for text and
+  // unit; "zł / kg" takes 37px and its inset plus gap another 20px, so the
+  // typed "125,00" keeps 71px and is not cut off the way a character-count
+  // reservation (which asked for 64px of padding here) cut it.
+  it("leaves the typed figure room in a narrow column with a long suffix", () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+      textRect(37),
+    );
+    render(
+      <Input
+        label="Unit price"
+        suffix="zł / kg"
+        wrapperClassName="w-36"
+        className="px-2 text-right"
+        defaultValue="125,00"
+      />,
+    );
+    const input = screen.getByRole("textbox");
+    expect(input).toHaveValue("125,00");
+    expect(input).toHaveStyle({
+      paddingRight: "calc(37px + 1.25rem)",
+    });
   });
 
   it("renders left and right icons", () => {
