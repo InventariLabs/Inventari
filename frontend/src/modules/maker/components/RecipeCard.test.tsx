@@ -253,7 +253,7 @@ describe("RecipeCard — the last-production line", () => {
     renderCard({
       ...baseRecipe,
       stock_qty: null,
-      last_produced_at: "2026-12-17",
+      last_produced_at: new Date().toISOString().slice(0, 10),
     });
 
     const line = screen.getByText(/Last produced/);
