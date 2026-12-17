@@ -310,6 +310,8 @@ def _draw(
     )
     gaps = gap * (3 if label.composition else 2)
     room = raster.height_px - 2 * padding - gaps - bars_px
+    if label.composition:
+        room -= _composition_min_height(draw, label.composition, width, raster)
     name_size, name_lines, text_size = _fit_type(
         draw,
         label.name,
@@ -351,6 +353,15 @@ def _draw(
         _require_height(label.code, height_mm, raster, bottom - top)
         _draw_bars(draw, modules, _QUIET_ZONES[kind], left, top, width, bottom - top)
     return img
+
+
+def _composition_min_height(
+    draw: ImageDraw.ImageDraw, text: str, width: int, raster: Raster
+) -> int:
+    """The fewest pixels the ingredient list needs at the legal smallest size."""
+    floor = _x_height_size(COMPOSITION_MIN_X_HEIGHT_MM * raster.px_per_mm)
+    lines = _wrapped_lines(draw, text, _font(floor), width, split_long_words=True)
+    return len(lines) * round(floor * LINE_SPACING)
 
 
 def _draw_composition(

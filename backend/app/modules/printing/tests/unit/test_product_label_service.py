@@ -178,6 +178,40 @@ class TestATightLabelKeepsItsBars:
 
         assert read_bars(png) == barcode_modules(label.code)
 
+    @pytest.mark.parametrize('size_mm', [(50.0, 24.0), (62.0, 29.0), (50.0, 35.0)])
+    def test_a_long_name_with_an_ingredient_list_prints_at_every_offered_size(
+        self, size_mm: tuple[float, float]
+    ) -> None:
+        """
+        An ordinary thirty-character name, the batch dates and the ingredient
+        list leave room for the bars and the legally sized list on every size.
+        """
+        label = ProductLabel(
+            'Babeczki waniliowe kiermaszowe',
+            '20261217-1',
+            'Wyprodukowano 17.12.2026\nNajlepiej przed 20.12.2026',
+            composition='Ingredients: Plums, SUGAR. May contain: nuts.',
+        )
+
+        png = generate_product_label_png(label, *size_mm)
+
+        assert read_bars(png) == barcode_modules(label.code)
+
+    def test_the_tape_width_holds_the_long_name_with_the_ingredient_list(self) -> None:
+        label = ProductLabel(
+            'Babeczki waniliowe kiermaszowe',
+            '20261217-1',
+            'Wyprodukowano 17.12.2026\nNajlepiej przed 20.12.2026',
+            composition='Ingredients: Plums, SUGAR. May contain: nuts.',
+        )
+
+        width = tape_width_mm([label])
+        png = generate_product_label_png(label, width, 18.0, dpi=180, max_height_px=128)
+        preview = generate_product_label_png(label, width, 18.0)
+
+        assert read_bars(png) == barcode_modules(label.code)
+        assert read_bars(preview) == barcode_modules(label.code)
+
 
 class TestALargerLabelKeepsItsDetailsWhole:
     """The text size follows the label's height; the line must still fit."""

@@ -16,8 +16,9 @@ says what the release does rather than what changed since them.
 
 - Jar and product barcode labels with a long product name print at the offered
   sizes, including 50 × 24 mm, 62 × 29 mm and 18 mm high tape: the name and the
-  lines under it shrink together until the barcode keeps its readable height,
-  instead of refusing the label.
+  lines under it shrink together until the barcode keeps its readable height
+  and, when the ingredient list and allergens are ticked, leave that block its
+  legal minimum size, instead of refusing the label.
 - Sales reservations: changing a confirmed line's price or discount keeps the
   customer's minimum shelf-life rule on its warehouse line, so a dispatch still
   picks goods that last long enough; two lines of one product share the free

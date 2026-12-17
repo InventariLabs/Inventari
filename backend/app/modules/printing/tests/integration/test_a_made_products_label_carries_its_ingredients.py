@@ -261,6 +261,48 @@ def test_a_batch_label_prints_the_list_under_the_name(
     assert read_bars(listed.content) == barcode_modules('20251116-1')
 
 
+def test_a_long_name_batch_label_with_the_list_prints_at_the_offered_sizes(
+    client: TestClient,
+    db_session: Session,
+    org: Organization,
+    headers: dict[str, str],
+) -> None:
+    """The jar label sheet prints an ordinary thirty-character name with the list."""
+    product = _made(
+        db_session,
+        org,
+        'Babeczki waniliowe kiermaszowe',
+        [('Plums', '700'), ('Sugar', '300')],
+    )
+    lot = StockLot(
+        organization_id=org.id,
+        product_template_id=product.id,
+        name='20261217-1',
+        production_date=date(2026, 12, 17),
+        expiry_date=date(2026, 12, 20),
+    )
+    db_session.add(lot)
+    db_session.commit()
+
+    for width, height in [(50, 24), (62, 29), (50, 35)]:
+        listed = _lot_png(
+            client,
+            headers,
+            lot,
+            composition=True,
+            width_mm=width,
+            height_mm=height,
+        )
+        assert listed.status_code == status.HTTP_200_OK, listed.text
+        assert listed.headers['X-Labels-With-Composition'] == '1'
+        assert read_bars(listed.content) == barcode_modules('20261217-1')
+
+    tape = _lot_png(client, headers, lot, composition=True, auto_width=True)
+    assert tape.status_code == status.HTTP_200_OK, tape.text
+    assert tape.headers['X-Labels-With-Composition'] == '1'
+    assert read_bars(tape.content) == barcode_modules('20261217-1')
+
+
 def test_a_queued_batch_label_keeps_the_list(
     client: TestClient,
     db_session: Session,
