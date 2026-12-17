@@ -562,6 +562,11 @@ const VALUE_RESOLVERS: Record<
   // shares the field name; the partners file has no word for it, and it
   // falls through to the journal's own values.
   type: (t, code) => t(`partners:types.${code}`, { defaultValue: "" }),
+  // Why a counted quantity differs: the words the counting screen offers. A
+  // code it has no word for (an order line's shortage) falls through to the
+  // journal's own values.
+  discrepancy_code: (t, code) =>
+    t(`stock_takes:reasons.discrepancy.codes.${code}`, { defaultValue: "" }),
   // What kind of maintenance was done: the words the maintenance form offers.
   maintenance_type: (t, code) => mappedWord(t, MAINTENANCE_TYPE_KEYS, code),
   // What a person reported on an attestation: the attestation screen's words.
