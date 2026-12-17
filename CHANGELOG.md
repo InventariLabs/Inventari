@@ -35,6 +35,10 @@ says what the release does rather than what changed since them.
   them, list controls no longer start after an empty track, paginated lists
   pad evenly, small sheets fill a phone, and field text, hints, labels and
   button icons keep one inset.
+- Form footers keep every button label on one line on a phone: a button whose
+  words do not fit beside its neighbour takes a row of its own instead of
+  splitting the label, so creating a purchase order in German and the sales
+  payment and add-lines sheets read whole.
 - Sales: order lines line up on desktop and phone whether or not a product
   already has a price, with price, quantity and discount in one row; the net
   price heading sits over its right-aligned fields; line amounts align with

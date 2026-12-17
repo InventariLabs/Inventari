@@ -43,6 +43,18 @@ describe("FormSheetFooter", () => {
     expect(screen.queryByText("0 lines")).not.toBeInTheDocument();
   });
 
+  it("keeps each button label on one line, moving a button to its own row instead", () => {
+    const { container } = renderFooter({
+      cancelText: "Abbrechen",
+      submitText: "Bestellung erstellen",
+    });
+    const actions = container.querySelector("button")?.parentElement;
+    expect(actions?.className.split(/\s+/)).toContain("flex-wrap");
+    expect(actions?.className.split(/\s+/)).toContain(
+      "[&>button]:whitespace-nowrap",
+    );
+  });
+
   it("calls onCancel when the cancel button is clicked", () => {
     const { props } = renderFooter();
     fireEvent.click(screen.getByText("Cancel"));
