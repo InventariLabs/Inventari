@@ -255,6 +255,7 @@
     "caption": "Existencias de {{organization}} a {{date}}",
     "completeFrom": "El libro de movimientos empieza el {{date}}. Nada anterior se conoce, y no es cero.",
     "noValueSource": "No se lleva historial de costes, así que no se indica valor. Un precio de compra es hoy un campo de formulario; no puede decir cuánto valía una estantería el mes pasado.",
+    "wholeStockOnly": "Los valores se muestran solo para todo el almacén. Elige «En todas partes» para verlos.",
     "excludedCurrency_one": "{{count}} fila excluida del total: valorada en {{currencies}}, no en la moneda de la organización ({{currency}}).",
     "excludedCurrency_other": "{{count}} filas excluidas del total: valoradas en {{currencies}}, no en la moneda de la organización ({{currency}}).",
     "formerCurrency_one": "{{count}} producto está valorado en {{currencies}}, no en la moneda de la organización ({{currency}}); los importes en otra moneda no se convierten ni entran en el total.",

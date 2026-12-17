@@ -572,9 +572,9 @@ class ProductionOrderLine(Base):
         Numeric(PRICE_MAX_DIGITS, PRICE_SCALE)
     )
     cost_source: Mapped[str | None] = mapped_column(String(16))
-    #: The formula's standard quantity for this ingredient on the output
-    #: that came out, and the estimated rate it was priced at when the run
-    #: closed. The guess the actual beside it is measured against.
+    #: The formula's standard quantity for this ingredient on the planned
+    #: run, and the estimated rate it was priced at when the run closed.
+    #: The plan the actual beside it is measured against.
     estimated_qty: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
     estimated_unit_cost_snapshot: Mapped[Decimal | None] = mapped_column(
         Numeric(PRICE_MAX_DIGITS, PRICE_SCALE)

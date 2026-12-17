@@ -130,12 +130,13 @@ afterEach(() => {
   writeAccess.items = true;
 });
 vi.mock("@/hooks/useMoney", () => {
-  // A rate keeps the places a price below a grosz has, up to the four a
-  // stored price keeps; an amount keeps the currency's own two.
+  // The cost of a unit is money at the currency's places once it reaches a
+  // grosz; below one it keeps the places that say what it costs.
   const unitPrice = (amount: unknown) => {
     const n = Number(amount);
-    const text = n.toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
-    return `${text.includes(".") ? text : `${text}.00`} zł`;
+    if (Math.abs(n) >= 0.01 || n === 0) return `${n.toFixed(2)} zł`;
+    const text = n.toFixed(6).replace(/0+$/, "").replace(/\.$/, "");
+    return `${text} zł`;
   };
   return {
     useMoney: () => (amount: unknown) => `${Number(amount).toFixed(2)} zł`,
@@ -976,6 +977,28 @@ describe("ProductionCreateSheet — already made, in one step", () => {
         "Costs you 0.007 zł per g · 0.14 zł in total",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("shows the unit cost at two places, not six decimals", () => {
+    // 0.932021 a piece is money: the preview said "0.932021 zł za szt.".
+    mocks.preview.data = {
+      ...PLUM_PREVIEW,
+      planned_uom_symbol: "pcs",
+      total_cost: "11.18",
+      unit_cost: "0.932021",
+      reference_price: null,
+      result_per_unit: null,
+    };
+    renderSheet();
+    typeQuantity("20");
+    pickStorage("Warehouse");
+
+    expect(
+      within(screen.getByTestId("maker-create-needs")).getByText(
+        "Costs you 0.93 zł per pcs. · 11.18 zł in total",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/0[.,]932021/)).not.toBeInTheDocument();
   });
 
   it("reads the run's total from the batch cost, not the rounded rate", () => {

@@ -510,7 +510,6 @@
   "backend/app/modules/maker/bom_service.py": 1,
   "backend/app/modules/maker/bom_tree.py": 1,
   "backend/app/modules/maker/cost_breakdown.py": 1,
-  "backend/app/modules/maker/cost_rollup.py": 1,
   "backend/app/modules/maker/ingredient_prices.py": 1,
   "backend/app/modules/maker/interceptors.py": 1,
   "backend/app/modules/maker/maker_api.py": 2,

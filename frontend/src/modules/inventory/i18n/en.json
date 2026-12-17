@@ -255,6 +255,7 @@
     "caption": "Stock held by {{organization}} on {{date}}",
     "completeFrom": "The movement ledger starts on {{date}}. Nothing before that is known — not zero.",
     "noValueSource": "No cost history is kept, so no value is stated. A purchase price is a field on a form today; it cannot say what a shelf was worth last month.",
+    "wholeStockOnly": "Values are shown for the whole stock only. Choose “Everywhere” to see them.",
     "excludedCurrency_one": "{{count}} row left out of the total: priced in {{currencies}}, not in the organization's currency ({{currency}}).",
     "excludedCurrency_other": "{{count}} rows left out of the total: priced in {{currencies}}, not in the organization's currency ({{currency}}).",
     "formerCurrency_one": "{{count}} product is priced in {{currencies}}, not in the organization's currency ({{currency}}); amounts in another currency are not converted and are left out of the total.",

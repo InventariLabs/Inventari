@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
-import { formatMoney, formatUnitPrice } from "@/utils/formatters";
+import { formatMoney, formatUnitCost } from "@/utils/formatters";
 
 /**
  * Format an amount the way this organization writes money.
@@ -31,12 +31,12 @@ export function useMoney(): (
 }
 
 /**
- * Format the price of one unit the way this organization writes money.
+ * Format the cost of one unit the way this organization writes money.
  *
- * An amount of one currency unit or more prints the currency's own places
- * (29.233945 a kilogram is 29.23), while a rate below one keeps the places
- * it needs (0.125 a gram), up to the six a stored rate keeps. `useMoney` is
- * for amounts of money; this is for rates.
+ * A cost of at least the currency's smallest coin prints the currency's own
+ * places (0.930983 a piece is 0.93), while a cost below a grosz keeps the
+ * places it needs (0.0075 a gram), up to the six a stored rate keeps.
+ * `useMoney` is for amounts of money; this is for the cost of one unit.
  *
  * A price stored on a record carries the currency it was received in, and
  * that one wins over the organization's: after a switch from USD to PLN a
@@ -52,5 +52,5 @@ export function useUnitPrice(): (
   const locale = i18n.language || "en";
 
   return (amount, currency) =>
-    formatUnitPrice(amount, currency ?? orgCurrency, locale);
+    formatUnitCost(amount, currency ?? orgCurrency, locale);
 }

@@ -6,7 +6,7 @@ import {
   formatDecimalQty,
   formatMoney,
   formatQuantityValue,
-  formatUnitPrice,
+  formatUnitCost,
 } from "@/utils/formatters";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { formatDate, formatDateTime } from "@/utils/helpers";
@@ -17,7 +17,6 @@ import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
 import { runBatchNames } from "@/modules/maker/lib/runBatches";
 import { plannedYieldQty } from "@/modules/maker/lib/plannedYield";
 import { weight } from "@/modules/maker/lib/weight";
-import { effectsOf } from "@/modules/maker/lib/lineEffects";
 
 interface ProductionOrderStatsProps {
   order: ProductionOrder;
@@ -137,26 +136,6 @@ function estimatedUnpricedLinesOf(order: ProductionOrder) {
 }
 
 /**
- * The gap between what the run cost and what the formula predicted, from the
- * lines' own six-place rates and the same effects the ingredient rows show.
- * The stored totals are each rounded to grosz, so their difference can be a
- * grosz off; the fixed costs and labour both sides share cancel. Null when a
- * line carries no rate on either side — a run from before the estimate was
- * kept falls back to the stored totals.
- */
-function unroundedCostGap(order: ProductionOrder): number | null {
-  const lines = order.lines ?? [];
-  if (lines.length === 0) return null;
-  let gap = 0;
-  for (const line of lines) {
-    const effects = effectsOf(line);
-    if (effects.priceEffect === null || effects.qtyEffect === null) return null;
-    gap += effects.priceEffect + effects.qtyEffect;
-  }
-  return gap;
-}
-
-/**
  * What the formula predicted when the run closed, beside the actual cost.
  *
  * Its own component so the stats row above stays a row of tiles: the
@@ -175,15 +154,16 @@ function EstimatedCostTile({ order }: { order: ProductionOrder }) {
   const unpricedLines = estimatedUnpricedLinesOf(order);
   const unpriced = unpricedLines.length;
   // A total that leaves lines out is no measure against the estimate, on
-  // either side: the gap would read as money saved or overspent.
+  // either side: the gap would read as money saved or overspent. The gap is
+  // the difference between the two totals the tile and the page show, so
+  // 11,18 beside 10,24 reads 0,94 above, not a third rounding of the lines.
   const difference =
     order.total_cost === null ||
     order.total_cost === undefined ||
     unpricedLinesOf(order).length > 0 ||
     unpriced > 0
       ? null
-      : (unroundedCostGap(order) ??
-        Number(order.total_cost) - Number(order.estimated_total_cost));
+      : Number(order.total_cost) - Number(order.estimated_total_cost);
   // Said in words, which way: a bare amount does not tell a cost above its
   // estimate from one below it.
   const differenceSentence = (amount: number): string => {
@@ -483,7 +463,7 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
             {t("detail.card.unitCost", {
               amount: unitCostAmount(
                 unpriced,
-                formatUnitPrice(order.unit_cost, currency, i18n.language),
+                formatUnitCost(order.unit_cost, currency, i18n.language),
               ),
               // The number is the total divided by the run's output, whatever
               // that is counted in: a kilogram run costs so much per kilogram.
@@ -572,7 +552,7 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
                   {
                     defaultValue: "({{amount}} per {{unit}})",
                     unit: outputUnitName(t, order.output_uom_symbol),
-                    amount: formatUnitPrice(
+                    amount: formatUnitCost(
                       order.result_per_unit,
                       currency,
                       i18n.language,

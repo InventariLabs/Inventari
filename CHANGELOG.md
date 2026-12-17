@@ -14,6 +14,17 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Production and stock values: a batch's total is now the sum of the amounts
+  its lines print, so 5,59 + 5,59 reads 11,18 instead of 11,17 and the
+  ingredient lines add up to the total above them. A finished run posts its
+  output at that same total, so the stock on a date report and the batch record
+  state one value, and the difference beside the estimate subtracts the two
+  totals the page shows. Unit costs show money at the currency's places
+  (0,93 zł, not 0,930983 zł), keeping extra places only below a grosz. A
+  finished run keeps its planned quantities and estimate instead of rescaling
+  them to the quantity made. Stock on a date narrowed to one place says that
+  values are shown for the whole stock only, instead of claiming there is no
+  cost history.
 - Sales: money still owed for what shipped stays on Start, on the report and on
   the partner tab after an order is closed or cancelled, including a closed
   order of services only, and an ended order paid in full for what was shipped

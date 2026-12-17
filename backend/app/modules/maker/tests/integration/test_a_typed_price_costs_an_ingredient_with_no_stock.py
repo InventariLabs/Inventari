@@ -252,8 +252,8 @@ def test_the_recipe_editor_types_a_price_and_the_line_reads_it_back(
     # price and the card may say it is the one in use.
     assert detail.json()['lines'][0]['typed_unit_price_in_use'] is True
     # The estimate the recipe detail prints is the typed price at the line's
-    # quantity, not a zero nobody can plan from.
-    assert Decimal(detail.json()['estimated_unit_cost']) == Decimal('0.4125')
+    # quantity (4.13 in grosze), not a zero nobody can plan from.
+    assert Decimal(detail.json()['estimated_unit_cost']) == Decimal('0.413')
 
     cleared = client.put(
         f'/api/v1/maker/recipes/ingredient-prices/{ingredient.id}',

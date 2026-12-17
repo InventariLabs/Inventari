@@ -4,7 +4,7 @@ A cook knows what went into the pot and only afterwards what came out. Such a
 run states the quantity of every ingredient; its planned quantity is the
 estimate of what they give, by weight or by the limiting ingredient, which the
 recipe remembers. The stated quantities are what leaves stock, the formula's
-standard for the actual output stands beside each, coming out above the
+standard for the planned run stands beside each, coming out above the
 estimate is never refused, and the recipe reads the yields of its recent runs.
 """
 
@@ -664,7 +664,9 @@ class TestAPlannedRun:
         assert booked <= Decimal('12.50')
         assert _dec(closed['from_ingredients']['batch_yield_qty']) == Decimal('10')
         standard = passata.line(closed, passata.tomatoes)['estimated_qty']
-        assert _dec(standard) == Decimal('6.25')
+        # The standard stays the plan the run was opened at (8 jars), not
+        # rescaled to the 10 that came out.
+        assert _dec(standard) == Decimal('5')
 
 
 class TestTheRecipesYields:

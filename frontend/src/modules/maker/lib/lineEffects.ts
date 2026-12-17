@@ -4,11 +4,10 @@ import type { ProductionOrderLine } from "@/modules/maker/types/maker";
  * Split the difference between the estimate and the actual into the part
  * that came from a price and the part that came from a quantity.
  *
- * The identity is exact: estimated (rate × standard qty) + price effect +
- * quantity effect = actual (rate × consumed qty). A run that produced less
- * than it planned consumed its full planned ingredients, so the standard
- * quantity for what came out is lower and the extra material reads as a
- * quantity difference; one that produced more reads as a saving there.
+ * The identity is exact: estimated (rate × planned standard qty) + price
+ * effect + quantity effect = actual (rate × consumed qty). Using more of an
+ * ingredient than the formula planned reads as a quantity difference; using
+ * less reads as a saving there.
  */
 export function effectsOf(line: ProductionOrderLine): {
   priceEffect: number | null;

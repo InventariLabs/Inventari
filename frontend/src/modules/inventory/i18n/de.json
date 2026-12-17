@@ -255,6 +255,7 @@
     "caption": "Bestand von {{organization}} am {{date}}",
     "completeFrom": "Das Bewegungsjournal beginnt am {{date}}. Davor ist nichts bekannt — und nicht null.",
     "noValueSource": "Es wird keine Kostenhistorie geführt, daher wird kein Wert genannt. Ein Einkaufspreis ist heute ein Formularfeld; er kann nicht sagen, was ein Regal letzten Monat wert war.",
+    "wholeStockOnly": "Werte werden nur für den gesamten Bestand angezeigt. Wähle „Überall“, um sie zu sehen.",
     "excludedCurrency_one": "{{count}} Zeile nicht in der Summe: in {{currencies}} bepreist, nicht in der Währung der Organisation ({{currency}}).",
     "excludedCurrency_other": "{{count}} Zeilen nicht in der Summe: in {{currencies}} bepreist, nicht in der Währung der Organisation ({{currency}}).",
     "formerCurrency_one": "{{count}} Produkt ist in {{currencies}} bepreist, nicht in der Währung der Organisation ({{currency}}); Beträge in einer anderen Währung werden nicht umgerechnet und nicht in die Summe aufgenommen.",

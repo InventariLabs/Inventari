@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
-import { formatMoney, formatUnitPrice } from "@/utils/formatters";
+import { formatMoney, formatUnitCost } from "@/utils/formatters";
 import { formatDate, formatDateTime } from "@/utils/helpers";
 import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
 import { HoldNote } from "@/modules/maker/components/HoldNote";
@@ -103,11 +103,12 @@ function BatchRecordCosts({ record }: { record: BatchRecord }) {
   const estimateKnown = record.estimated_total_cost != null;
   const gapId = "batch-record-cost-gap";
   const estimateGapId = "batch-record-estimate-gap";
-  // The run's cost per unit is a rate: in grams it can sit below a grosz.
+  // The run's cost per unit is money at the currency's places, keeping the
+  // places a gram rate below a grosz needs.
   const unitPrice = (value: string | number | null | undefined) =>
     value === null || value === undefined
       ? "—"
-      : formatUnitPrice(value, currency, i18n.language);
+      : formatUnitCost(value, currency, i18n.language);
 
   return (
     <Section title={t("record.costs")}>

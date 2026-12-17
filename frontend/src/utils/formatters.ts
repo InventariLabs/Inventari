@@ -436,6 +436,51 @@ export function formatUnitPrice(
 }
 
 /**
+ * The cost of making one unit — a piece, a kilogram, a gram — as money.
+ *
+ * A cost of at least the currency's smallest coin is money and prints at the
+ * currency's own places: 0.930983 a piece is 0.93 zł, not six digits of a
+ * division nobody can pay. Below a grosz (0.0075 a gram) the rate keeps the
+ * places that say what it costs, up to the six a stored rate keeps; two
+ * places would turn it into 0.01 or 0.00.
+ */
+export function formatUnitCost(
+  amount: number | string | null | undefined,
+  currency: string | null | undefined,
+  locale?: string,
+): string {
+  if (amount == null || amount === "") return "\u2014";
+  const n = typeof amount === "string" ? parseFloat(amount) : amount;
+  if (!Number.isFinite(n)) return "\u2014";
+  const resolvedLocale = locale ?? i18next.language ?? "en";
+  let own = 2;
+  try {
+    if (currency) own = currencyPlaces(currency, resolvedLocale);
+  } catch {
+    // An unknown currency falls back to two places, as formatMoney does.
+  }
+  // Below one minor unit the rate keeps its places so it never reads as free.
+  const belowMinor = n !== 0 && Math.abs(n) < Math.pow(10, -own);
+  const maxPlaces = belowMinor ? Math.max(own, 6) : own;
+  if (!currency)
+    return `${new Intl.NumberFormat(resolvedLocale, {
+      minimumFractionDigits: own,
+      maximumFractionDigits: maxPlaces,
+    }).format(n)} ?`;
+  try {
+    return new Intl.NumberFormat(resolvedLocale, {
+      style: "currency",
+      currency,
+      currencyDisplay: "symbol",
+      minimumFractionDigits: own,
+      maximumFractionDigits: maxPlaces,
+    }).format(n);
+  } catch {
+    return formatMoney(n, currency, resolvedLocale);
+  }
+}
+
+/**
  * Today as `yyyy-MM-dd` in the user's own timezone.
  *
  * `toISOString()` answers in UTC, so between midnight and the offset it

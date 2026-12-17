@@ -283,6 +283,30 @@ describe("StockAsOfPage", () => {
     expect(screen.getByText("Nothing was on the shelf")).toBeInTheDocument();
   });
 
+  it("says a place filter shows values for the whole stock only", async () => {
+    locations = [{ id: "l1", name: "Rack 9" }];
+    state = {
+      data: {
+        ...REPORT,
+        value_source: null,
+        total_value: null,
+        items: REPORT.items.map((row) => ({
+          ...row,
+          value: null,
+        })),
+      },
+      isError: false,
+    };
+    renderPage();
+    fireEvent.click(screen.getByRole("combobox", { name: "Location" }));
+    fireEvent.click(await screen.findByText("Rack 9"));
+
+    expect(
+      await screen.findByText(/Values are shown for the whole stock only/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/No cost history is kept/)).toBeNull();
+  });
+
   it("names the storage the empty answer is about", async () => {
     // With a storage picked, "none of the products it records were in
     // stock" answered for the whole organization while the reader was

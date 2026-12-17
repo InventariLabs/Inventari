@@ -3,7 +3,7 @@
 Every way a run closes — completing a draft, finishing a run in progress,
 recording a run already made — may state, per ingredient, what was really
 used. That is what leaves stock and what the run costs; lot choices add up to
-it; each line keeps the formula's standard for the actual output beside it.
+it; each line keeps the formula's standard for the planned run beside it.
 The recipe decides what a difference from the formula does: allowed, warned
 (the default: refused until confirmed, with the lines and amounts named) or
 refused (naming the line). Undoing a run returns what it really took. A run's

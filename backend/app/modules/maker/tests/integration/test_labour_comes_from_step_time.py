@@ -182,11 +182,12 @@ def test_a_completed_run_carries_its_labour_beside_the_ingredients(
     # Actual: one batch's 2 kg of wax at 2.00 (4.00), 5.00 of packaging,
     # 40.00 of labour.
     assert body['total_cost'] == '49.00'
-    # Estimate when it closed: the standard 1.6 kg for the 8 units that came
-    # out (3.20), plus the same overheads.
-    assert body['estimated_total_cost'] == '48.20'
+    # Estimate when it closed: the planned 2 kg for the 10 planned units
+    # (4.00), plus the same overheads. Making 8 instead of 10 does not
+    # rewrite what was planned.
+    assert body['estimated_total_cost'] == '49.00'
     line = body['lines'][0]
-    assert line['estimated_qty'] == '1.6000'
+    assert line['estimated_qty'] == '2.0000'
     assert line['estimated_unit_cost_snapshot'] == '2.000000'
     assert line['unit_cost_snapshot'] == '2.000000'
 

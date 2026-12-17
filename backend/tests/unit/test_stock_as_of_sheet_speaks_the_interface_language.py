@@ -32,6 +32,7 @@ async def _sheet_html(
     country: str | None = None,
     search: str | None = None,
     report: StockAsOfReportDTO | None = None,
+    location: str | None = None,
 ) -> str:
     async def no_issuer(organization: Any, lang: str = 'en') -> Any:
         return SimpleNamespace(name='Acme', logo_data_uri=None)
@@ -40,7 +41,11 @@ async def _sheet_html(
     monkeypatch.setattr(svc, 'page_size_of', lambda organization: 'A4')
     monkeypatch.setattr(svc._svc, 'render_to_pdf', lambda html: html.encode())
     pdf = await svc.generate_stock_as_of_pdf(
-        report or _report(), SimpleNamespace(country=country), lang, search=search
+        report or _report(),
+        SimpleNamespace(country=country),
+        lang,
+        search=search,
+        location=location,
     )
     return pdf.decode()
 
@@ -169,3 +174,22 @@ async def test_a_narrowed_sheet_names_its_search_in_the_reader_language(
     html = await _sheet_html(monkeypatch, lang, search='tomat')
     assert label in html and 'tomat' in html
     assert label not in await _sheet_html(monkeypatch, lang)
+
+
+@pytest.mark.anyio
+async def test_a_sheet_narrowed_to_one_place_says_values_need_the_whole_stock(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Layers are kept per product, not per shelf, so the sheet must not
+    call the ledger's cost history absent when only the place narrowed it."""
+    report = _report().model_copy(update={'value_source': None, 'total_value': None})
+
+    html = await _sheet_html(
+        monkeypatch,
+        'en',
+        report=report,
+        location='Site A / Warehouse / Rack 9',
+    )
+
+    assert 'values are shown for the whole stock only' in html
+    assert 'no cost history, so no value is stated' not in html

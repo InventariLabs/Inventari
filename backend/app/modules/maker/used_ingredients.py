@@ -4,8 +4,8 @@ Closing a run lists every ingredient it takes — the formula's quantities, or
 what a run from ingredients was started with — and the person may change any
 of them: the cook who put 6 kg of tomatoes into a 5 kg formula says so, and
 6 kg is what leaves stock and what the run costs. Each line keeps the
-formula's standard for the output that came out beside it, so the difference
-reads as a quantity effect.
+formula's standard for the planned run beside it, so the difference reads as
+a quantity effect.
 
 A difference is what the recipe's rule decides on (``consumption_rule``):
 ``ALLOW`` takes it, ``WARN`` refuses it until the person confirmed the lines

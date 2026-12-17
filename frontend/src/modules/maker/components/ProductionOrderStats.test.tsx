@@ -550,6 +550,24 @@ describe("ProductionOrderStats — the estimate beside the actual", () => {
     ).toBeInTheDocument();
   });
 
+  it("subtracts the two totals the tile and the page show", () => {
+    // 11.18 beside 10.24 is 0.94, not a third rounding of the lines.
+    render(
+      <ProductionOrderStats
+        order={order({
+          status: "COMPLETED",
+          actual_qty: "11",
+          total_cost: "11.18",
+          estimated_total_cost: "10.24",
+        })}
+      />,
+    );
+    expect(
+      screen.getByText("Actual cost: PLN 0.94 above the estimate"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/PLN 0\.93 above/)).not.toBeInTheDocument();
+  });
+
   it("says a run that cost less than its estimate came in below it", () => {
     render(
       <ProductionOrderStats
@@ -566,11 +584,9 @@ describe("ProductionOrderStats — the estimate beside the actual", () => {
     ).toBeInTheDocument();
   });
 
-  it("reads the gap from the lines' unrounded costs, not two rounded totals", () => {
-    // The run closed at 141.504 and was estimated at 142.976: the stored
-    // totals round to 141.50 and 142.98, whose difference is 1.48, while the
-    // run really came 1.47 below its estimate — the figure the ingredient
-    // line shows as its quantity effect.
+  it("reads the gap from the totals the page shows, so they subtract", () => {
+    // The run closed at 141.50 and was estimated at 142.98: the difference
+    // beside those two figures is 1.48, not a third rounding of the lines.
     render(
       <ProductionOrderStats
         order={productionOrder({
@@ -593,10 +609,10 @@ describe("ProductionOrderStats — the estimate beside the actual", () => {
       />,
     );
     expect(
-      screen.getByText("Actual cost: PLN 1.47 below the estimate"),
+      screen.getByText("Actual cost: PLN 1.48 below the estimate"),
     ).toBeInTheDocument();
     expect(
-      screen.queryByText("Actual cost: PLN 1.48 below the estimate"),
+      screen.queryByText("Actual cost: PLN 1.47 below the estimate"),
     ).not.toBeInTheDocument();
   });
 

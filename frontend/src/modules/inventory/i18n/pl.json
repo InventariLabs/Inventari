@@ -267,6 +267,7 @@
     "caption": "Stan magazynu {{organization}} na {{date}}",
     "completeFrom": "Rejestr ruchów zaczyna się {{date}}. Nic wcześniejszego nie jest znane — i nie jest zerem.",
     "noValueSource": "Nie ma historii kosztów, więc wartość nie jest podawana. Cena zakupu to pole w formularzu dzisiaj; nie powie, ile półka była warta miesiąc temu.",
+    "wholeStockOnly": "Wartości są podawane tylko dla całego magazynu. Wybierz „Wszędzie”, aby je zobaczyć.",
     "excludedCurrency_one": "{{count}} wiersz pominięty w sumie: wyceniony w {{currencies}}, a nie w walucie organizacji ({{currency}}).",
     "excludedCurrency_few": "{{count}} wiersze pominięte w sumie: wycenione w {{currencies}}, a nie w walucie organizacji ({{currency}}).",
     "excludedCurrency_many": "{{count}} wierszy pominiętych w sumie: wycenionych w {{currencies}}, a nie w walucie organizacji ({{currency}}).",

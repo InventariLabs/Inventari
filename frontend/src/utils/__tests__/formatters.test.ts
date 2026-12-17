@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18next from "i18next";
 import {
   formatMoney,
+  formatUnitCost,
   formatUnitPrice,
   currencySymbol,
   decimalsAllowedBy,
@@ -50,6 +51,25 @@ describe("formatUnitPrice — the price of one unit, below a grosz or cent", () 
   it("returns em-dash for a missing amount", () => {
     expect(formatUnitPrice(null, "PLN", "pl-PL")).toBe("\u2014");
     expect(formatUnitPrice("", "PLN", "pl-PL")).toBe("\u2014");
+  });
+});
+
+describe("formatUnitCost — money at the currency's places, rates below a grosz keep theirs", () => {
+  it("shows a cost at or above a grosz at the currency's two places", () => {
+    expect(formatUnitCost("0.930983", "PLN", "pl-PL")).toMatch(/^0,93\s*zł$/);
+    expect(formatUnitCost("0.932021", "PLN", "pl-PL")).toMatch(/^0,93\s*zł$/);
+    expect(formatUnitCost("10.505", "PLN", "pl-PL")).toMatch(/^10,51\s*zł$/);
+  });
+
+  it("keeps the places a cost below a grosz needs", () => {
+    expect(formatUnitCost("0.0075", "PLN", "pl-PL")).toMatch(/^0,0075\s*zł$/);
+    expect(formatUnitCost("0.000696", "PLN", "pl-PL")).toMatch(
+      /^0,000696\s*zł$/,
+    );
+  });
+
+  it("returns em-dash for a missing amount", () => {
+    expect(formatUnitCost(null, "PLN", "pl-PL")).toBe("\u2014");
   });
 });
 

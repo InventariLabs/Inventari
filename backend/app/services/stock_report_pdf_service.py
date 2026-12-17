@@ -38,6 +38,7 @@ class StockReportPdfService(PdfServiceBase):
         'generated': 'Printed',
         'complete_from': 'The movement ledger starts on',
         'no_value_source': 'no cost history, so no value is stated',
+        'whole_stock_only': 'values are shown for the whole stock only',
         'former_currency': 'Cost history kept in another currency',
         'excluded': 'Rows left out for a foreign currency',
         'unpriced': 'Products with no cost history, left out of the total',
@@ -57,6 +58,7 @@ class StockReportPdfService(PdfServiceBase):
         'generated': 'Wydruk',
         'complete_from': 'Rejestr ruchów zaczyna się',
         'no_value_source': 'brak historii kosztów, więc bez wartości',
+        'whole_stock_only': 'wartości są podawane tylko dla całego magazynu',
         'former_currency': 'Historia kosztów w innej walucie',
         'excluded': 'Wiersze pominięte z powodu obcej waluty',
         'unpriced': 'Produkty bez historii kosztów, poza sumą',
@@ -76,6 +78,7 @@ class StockReportPdfService(PdfServiceBase):
         'generated': 'Gedruckt',
         'complete_from': 'Das Bewegungsjournal beginnt am',
         'no_value_source': 'keine Kostenhistorie, daher ohne Wert',
+        'whole_stock_only': 'Werte werden nur für den gesamten Bestand angezeigt',
         'former_currency': 'Kostenhistorie in einer anderen Währung',
         'excluded': 'Wegen Fremdwährung ausgelassene Zeilen',
         'unpriced': 'Produkte ohne Kostenhistorie, nicht in der Summe',
@@ -95,6 +98,7 @@ class StockReportPdfService(PdfServiceBase):
         'generated': 'Imprimé le',
         'complete_from': 'Le journal des mouvements commence le',
         'no_value_source': "pas d'historique des coûts, donc sans valeur",
+        'whole_stock_only': "les valeurs ne sont indiquées que pour l'ensemble du stock",
         'former_currency': 'Historique des coûts dans une autre devise',
         'excluded': 'Lignes écartées pour cause de devise étrangère',
         'unpriced': 'Produits sans historique des coûts, hors du total',
@@ -114,6 +118,7 @@ class StockReportPdfService(PdfServiceBase):
         'generated': 'Impreso',
         'complete_from': 'El libro de movimientos empieza el',
         'no_value_source': 'sin historial de costes, por eso sin valor',
+        'whole_stock_only': 'los valores se muestran solo para todo el almacén',
         'former_currency': 'Historial de costes en otra moneda',
         'excluded': 'Filas excluidas por moneda extranjera',
         'unpriced': 'Productos sin historial de costes, fuera del total',
@@ -187,6 +192,7 @@ async def generate_stock_as_of_pdf(
             lang, report.complete_from, country=country
         ),
         'value_source': report.value_source,
+        'location_filter': location is not None,
         'excluded_currency_rows': report.excluded_currency_rows,
         # A report whose only priced receipts are in another currency states
         # why there is no total, and names that money, instead of calling a

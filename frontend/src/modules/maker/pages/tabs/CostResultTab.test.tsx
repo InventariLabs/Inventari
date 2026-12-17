@@ -349,6 +349,29 @@ describe("CostResultTab when some ingredients are priced", () => {
     expect(tile?.textContent).not.toMatch(/0[.,]005\b/);
   });
 
+  it("shows the estimated unit cost in money, not six decimals", () => {
+    // 11.17 / 12 = 0.930983 a piece: the tab read "0,930983 zł".
+    breakdown = {
+      ...breakdown!,
+      total_cost: "11.18",
+      unit_cost: "0.930983",
+      ingredients_cost: "11.18",
+      entries: [
+        { ...entry, unit_cost: "1.005", cost: "11.18", cost_source: "avco" },
+      ],
+      missing_cost_lines: [],
+    };
+    render(
+      <QueryWrapper>
+        <CostResultTab recipe={{ ...recipe, batch_yield_qty: "12" }} />
+      </QueryWrapper>,
+    );
+
+    const tile = screen.getByText("Estimated unit cost").closest("div");
+    expect(tile?.textContent).toMatch(/0[.,]93/);
+    expect(tile?.textContent).not.toMatch(/0[.,]930983/);
+  });
+
   it("reads the unit cost at the yield a run plans, not the stored four places", () => {
     // 56.1614 over the stored 0.8043 kg is 69.8263; a run plans 0.804 kg,
     // and the cost is the batch over that quantity: 69.85.

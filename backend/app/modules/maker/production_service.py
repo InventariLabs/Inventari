@@ -1026,9 +1026,11 @@ def _snapshot_financial_result(
     if recipe.reference_price is not None and not uncosted:
         result = recipe.reference_price - unit_cost
         # The per-unit result keeps four places like the cost it subtracts;
-        # the batch's total stays an amount in grosze.
+        # the batch's total is that shown rate multiplied out, in grosze.
         order.result_per_unit = quantise(result, 4)
-        order.result_per_batch = quantise(result * recipe.batch_yield_qty)
+        order.result_per_batch = quantise(
+            order.result_per_unit * recipe.batch_yield_qty
+        )
 
 
 @dataclass
@@ -1396,10 +1398,9 @@ async def _estimated_material_at_completion(
     comparison the page makes is between what this run was expected to cost
     and what it did cost.
 
-    *standards* is, line by line of *flat*, the standard quantity for the
-    output that came out, so a run that produced less than its ingredients
-    should have given shows the extra material it spent as a quantity
-    difference, not as a price difference it did not have.
+    *standards* is, line by line of *flat*, the formula's standard quantity
+    for the planned run, so a difference in what was drawn reads as a
+    quantity difference against the plan, not as a price difference.
 
     Returns the material total and, per line of *flat*, the estimated rate
     and the standard quantity, in the same order the order lines are
@@ -1410,9 +1411,12 @@ async def _estimated_material_at_completion(
     per_line: list[tuple[Decimal | None, Decimal]] = []
     for (child_id, _qty, _unit), standard_qty in zip(flat, standards, strict=True):
         rate = estimates.get(child_id, UnitCostEstimate()).unit_cost
-        if rate is not None:
-            total += rate * standard_qty
-        per_line.append((rate, standard_qty))
+        stored_rate = quantise(rate, PRICE_SCALE) if rate is not None else None
+        if stored_rate is not None:
+            # The estimate each line's row shows: its rate and standard
+            # quantity multiplied and rounded to grosze, then added up.
+            total += quantise(stored_rate * standard_qty)
+        per_line.append((stored_rate, standard_qty))
     return total, per_line
 
 
@@ -1473,7 +1477,6 @@ async def _take_for_run(
     order: ProductionOrder,
     user: UserContextDTO,
     *,
-    estimate_qty: Decimal,
     record_shortfall: bool,
     ingredient_lots: list[IngredientLotChoice] | None = None,
     used: UsedAtClosing | None = None,
@@ -1481,9 +1484,9 @@ async def _take_for_run(
     """Take a run's ingredients off the records and write its lines.
 
     The one place a run's consumption is decided, for a run completed in one
-    step and for one that is started now and finished later. *estimate_qty*
-    is the output the formula's estimate is scaled to — the actual quantity
-    where it is known, the planned one when the run is only starting.
+    step and for one that is started now and finished later. The formula's
+    standard beside each line is the plan the run was opened at, whatever
+    quantity actually came out.
 
     One answer for the two doors: the availability check and the draw read
     the same resolved scope, so a run is judged on the stock it may
@@ -1503,16 +1506,12 @@ async def _take_for_run(
     pool = StockPool(db, organization_id, check_location_id)
     if order.ingredient_inputs:
         flat, standards = await ingredient_run.consumption(
-            db, organization_id, order, estimate_qty, pool
+            db, organization_id, order, order.planned_qty, pool
         )
     else:
         flat = await _explode_planned_consumption(db, organization_id, order, pool)
-        # The standard quantity for the output that came out: the planned
-        # consumption scaled by ``actual / planned``.
-        ratio = (
-            estimate_qty / order.planned_qty if order.planned_qty > 0 else Decimal('0')
-        )
-        standards = [qty * ratio for _child, qty, _unit in flat]
+        # The formula's standard for the run as it was planned.
+        standards = [qty for _child, qty, _unit in flat]
     found: list[used_ingredients.Difference] = []
     if used is not None and used.used:
         found = await used_ingredients.differences(
@@ -1533,6 +1532,7 @@ async def _take_for_run(
         flat, standards = await used_ingredients.apply(
             db, organization_id, flat, standards, found
         )
+    standards = [quantise(qty, 4) for qty in standards]
     # The formula's answer is read before anything leaves the shelf: it is
     # the promise this run is measured against, and the rates behind it do
     # not move because the run consumed the layers they described.
@@ -1626,8 +1626,8 @@ async def complete_production(
       ``total_cost``.
     - ``unit_cost = total_cost / actual_qty``.
     - The formula's own estimate is kept beside the actual cost, with each
-      line's standard quantity and rate, so the page can say whether a
-      difference came from a price or from a quantity.
+      line's planned standard quantity and rate, so the page can say whether
+      a difference came from a price or from a quantity.
     - ``record_shortfall``: the run already happened, so an ingredient the
       records hold too little of is taken as far as they go and the rest is
       recorded on its line (``record_made``) instead of refusing the run.
@@ -1658,7 +1658,6 @@ async def complete_production(
         organization_id,
         order,
         user,
-        estimate_qty=actual_qty,
         record_shortfall=record_shortfall,
         ingredient_lots=ingredient_lots,
         used=used,
@@ -1667,17 +1666,18 @@ async def complete_production(
     total_fixed_cost, total_labour_cost, recipe = await _batch_overheads_and_recipe(
         db, organization_id, order
     )
+    total_fixed_cost = quantise(total_fixed_cost)
+    total_labour_cost = quantise(total_labour_cost)
 
     total_cost = total_material_cost + total_fixed_cost + total_labour_cost
     order.estimated_total_cost = quantise(
         taken.estimated_material_cost + total_fixed_cost + total_labour_cost, 2
     )
-    # The unit cost divides what the layers really gave up, not the
-    # grosze-rounded total above it: the listed lines and the rate must not
-    # disagree about the same run.
-    exact_cost = taken.consumption.cost + total_fixed_cost + total_labour_cost
+    # The output's layer is worth what the batch's lines and overheads add
+    # up to; dividing that total keeps the shelf's value and the batch's own
+    # total the same figure, so a stock report cannot state a grosz less.
     unit_cost = (
-        exact_cost / actual_qty if actual_qty > 0 and exact_cost > 0 else Decimal('0')
+        total_cost / actual_qty if actual_qty > 0 and total_cost > 0 else Decimal('0')
     )
     await _refuse_a_unit_cost_a_record_cannot_keep_async(
         db, organization_id, order, unit_cost
@@ -1807,7 +1807,6 @@ async def start_production(
         organization_id,
         order,
         user,
-        estimate_qty=order.planned_qty,
         record_shortfall=False,
         ingredient_lots=ingredient_lots,
     )
@@ -2236,37 +2235,24 @@ async def finish_production(
     fixed_cost, labour_cost, recipe = await _batch_overheads_and_recipe(
         db, organization_id, order
     )
+    fixed_cost = quantise(fixed_cost)
+    labour_cost = quantise(labour_cost)
     total_cost = material_cost + fixed_cost + labour_cost
-    ratio = total_actual / order.planned_qty
+    # The planned values keep the size the run was planned at; what came out
+    # is the actual output, not a new plan for the ingredients.
     estimated_material = Decimal('0')
     for line in lines:
-        # The estimate was kept at the planned size when the run started; the
-        # standard quantity for what came out is that, scaled.
-        if line.estimated_qty is not None:
-            line.estimated_qty = line.estimated_qty * ratio
-            if line.estimated_unit_cost_snapshot is not None:
-                estimated_material += (
-                    line.estimated_unit_cost_snapshot * line.estimated_qty
-                )
+        if (
+            line.estimated_qty is not None
+            and line.estimated_unit_cost_snapshot is not None
+        ):
+            estimated_material += quantise(
+                line.estimated_unit_cost_snapshot * line.estimated_qty
+            )
     order.estimated_total_cost = quantise(
         estimated_material + fixed_cost + labour_cost, 2
     )
-    unit_cost = (
-        (
-            sum(
-                (
-                    (line.unit_cost_snapshot or Decimal('0')) * line.consumed_qty
-                    for line in lines
-                ),
-                Decimal('0'),
-            )
-            + fixed_cost
-            + labour_cost
-        )
-        / total_actual
-        if total_actual > 0
-        else Decimal('0')
-    )
+    unit_cost = total_cost / total_actual if total_actual > 0 else Decimal('0')
     await _refuse_a_unit_cost_a_record_cannot_keep_async(
         db, organization_id, order, unit_cost
     )

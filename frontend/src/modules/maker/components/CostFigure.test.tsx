@@ -5,15 +5,13 @@ import { CostFigure, CostGapNote } from "./CostFigure";
 vi.mock("@/hooks/useMoney", () => ({
   useMoney: () => (value: string | number | null) =>
     value === null ? "—" : `${Number(value).toFixed(2)} zł`,
-  // The rate keeps the places a price below a grosz has, up to four.
+  // The cost is money at two places; a rate below a grosz keeps its places.
   useUnitPrice: () => (value: string | number | null) => {
     if (value === null) return "—";
     const n = Number(value);
-    const places = Math.min(
-      4,
-      Math.max(2, (String(n).split(".")[1] ?? "").length),
-    );
-    return `${n.toFixed(places)} zł`;
+    if (Math.abs(n) >= 0.01 || n === 0) return `${n.toFixed(2)} zł`;
+    const text = n.toFixed(6).replace(/0+$/, "").replace(/\.$/, "");
+    return `${text} zł`;
   },
 }));
 
