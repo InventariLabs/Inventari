@@ -162,6 +162,7 @@ class PageSeller(BaseModel):
 class PageBreak(BaseModel):
     min_quantity: Qty
     net_price: Money
+    gross_price: Money
 
 
 class PageProduct(BaseModel):
@@ -171,6 +172,7 @@ class PageProduct(BaseModel):
     category_code: str | None
     unit: str | None
     net_price: Money
+    gross_price: Money
     min_quantity: Qty | None
     breaks: list[PageBreak]
     in_stock: bool

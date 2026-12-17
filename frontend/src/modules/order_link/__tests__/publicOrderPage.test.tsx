@@ -55,6 +55,7 @@ const content: Content = {
       category_code: "preserves",
       unit: "pcs",
       net_price: "13.05",
+      gross_price: "14.09",
       min_quantity: null,
       breaks: [],
       in_stock: true,
@@ -147,6 +148,123 @@ describe("the customer's order page", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("shows gross prices with net beside them and a gross line sum that matches the total", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            products: [
+              {
+                ...content.products[0],
+                net_price: "90.00",
+                gross_price: "94.50",
+                breaks: [
+                  {
+                    min_quantity: "12.000",
+                    net_price: "85.00",
+                    gross_price: "89.25",
+                  },
+                ],
+              },
+            ],
+          }),
+        ),
+      ),
+      http.post(`${ROOT}/basket`, () =>
+        HttpResponse.json({
+          currency: "PLN",
+          lines: [
+            {
+              product_id: "p-1",
+              name: "Jam",
+              unit: "pcs",
+              quantity: "2.000",
+              unit_price: "90.00",
+              net: "180.00",
+              gross: "189.00",
+              short: false,
+            },
+          ],
+          total_net: "180.00",
+          total_tax: "9.00",
+          total_gross: "189.00",
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    open();
+
+    const input = await quantity();
+    expect(
+      screen.getByText("Prices include tax; net shown beside each"),
+    ).toBeInTheDocument();
+    const row = input.closest("li");
+    expect(row).not.toBeNull();
+    expect(
+      within(row!).getByText(/^PLN\s94\.50\s\/\spcs\.$/),
+    ).toBeInTheDocument();
+    expect(within(row!).getByText(/^net\sPLN\s90\.00$/)).toBeInTheDocument();
+    expect(
+      within(row!).getByText(/^from 12 pcs\. at PLN\s89\.25/),
+    ).toBeInTheDocument();
+    expect(within(row!).getByText(/net\sPLN\s85\.00$/)).toBeInTheDocument();
+
+    await user.type(input, "2");
+
+    expect(
+      await within(row!).findByText(
+        /2 pcs\. × PLN\s90\.00 net · PLN\s189\.00 gross/,
+      ),
+    ).toBeInTheDocument();
+    expect(within(row!).getByText(/^PLN\s189\.00$/)).toBeInTheDocument();
+
+    const summary = screen.getByText("Net").closest("dl");
+    expect(summary).not.toBeNull();
+    const amount = (label: string) =>
+      within(summary!).getByText(label).nextElementSibling?.textContent;
+    expect(amount("Net")).toMatch(/180\.00/);
+    expect(amount("Tax")).toMatch(/9\.00/);
+    expect(amount("Total")).toMatch(/189\.00/);
+  });
+
+  it("does not claim tax is included when the offer charges none", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            products: [
+              {
+                ...content.products[0],
+                net_price: "90.00",
+                gross_price: "90.00",
+                breaks: [
+                  {
+                    min_quantity: "12.000",
+                    net_price: "85.00",
+                    gross_price: "85.00",
+                  },
+                ],
+              },
+            ],
+          }),
+        ),
+      ),
+    );
+    open();
+
+    const input = await quantity();
+    const row = input.closest("li");
+    expect(row).not.toBeNull();
+    expect(screen.getByText("Net prices; no tax is added")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Prices include tax; net shown beside each"),
+    ).not.toBeInTheDocument();
+    expect(
+      within(row!).getByText(/^PLN\s90\.00\s\/\spcs\.$/),
+    ).toBeInTheDocument();
+    expect(within(row!).getByText(/^net\sPLN\s90\.00$/)).toBeInTheDocument();
+  });
+
   it("sends the token in its own header, prices on the server and sends the order", async () => {
     const seen: { url: string; token: string | null }[] = [];
     const sent: unknown[] = [];
@@ -192,7 +310,7 @@ describe("the customer's order page", () => {
     open();
 
     await user.type(await quantity(), "2");
-    expect(await screen.findByText(/28\.19/)).toBeInTheDocument();
+    expect((await screen.findAllByText(/28\.19/)).length).toBeGreaterThan(0);
     expect(screen.getByText(/Not all at once/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Send order" }));
 
@@ -305,7 +423,7 @@ describe("the customer's order page", () => {
     await waitFor(() =>
       expect(screen.queryByText(REFUSAL)).not.toBeInTheDocument(),
     );
-    expect(await screen.findByText(/28\.19/)).toBeInTheDocument();
+    expect((await screen.findAllByText(/28\.19/)).length).toBeGreaterThan(0);
   });
 
   it("clears the send refusal when another part of the order changes", async () => {

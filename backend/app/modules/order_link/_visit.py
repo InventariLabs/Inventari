@@ -195,9 +195,14 @@ async def _products(
                 category_code=category_code,
                 unit=product.unit,
                 net_price=product.net_price,
+                gross_price=product.gross_price,
                 min_quantity=product.min_quantity,
                 breaks=[
-                    PageBreak(min_quantity=step.min_quantity, net_price=step.net_price)
+                    PageBreak(
+                        min_quantity=step.min_quantity,
+                        net_price=step.net_price,
+                        gross_price=step.gross_price,
+                    )
                     for step in product.breaks
                 ],
                 in_stock=product.free_quantity > 0,

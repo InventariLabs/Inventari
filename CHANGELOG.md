@@ -1223,6 +1223,11 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- Order link page: each product's price is shown gross with the net price
+  beside it, its quantity breaks show both prices, and each line's value and
+  quantity line sum are gross, matching the total below. The offer hint says
+  prices include tax when tax is charged and net prices with no tax added when
+  the profile charges none, in all six languages.
 - The audit log's Sales entries read in your language: an order's act is a
   word in the Action column, a customer's terms show the old and the new
   value, a price row names its product and minimum quantity, and a dispatch
