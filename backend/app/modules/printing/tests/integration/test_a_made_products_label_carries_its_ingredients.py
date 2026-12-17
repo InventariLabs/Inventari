@@ -9,7 +9,7 @@ them rather than printing them unreadable or cut short.
 from __future__ import annotations
 
 import uuid
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any, cast
 
@@ -261,6 +261,7 @@ def test_a_batch_label_prints_the_list_under_the_name(
     assert read_bars(listed.content) == barcode_modules('20251116-1')
 
 
+@pytest.mark.usefixtures('frozen_clock')
 def test_a_long_name_batch_label_with_the_list_prints_at_the_offered_sizes(
     client: TestClient,
     db_session: Session,
@@ -278,8 +279,8 @@ def test_a_long_name_batch_label_with_the_list_prints_at_the_offered_sizes(
         organization_id=org.id,
         product_template_id=product.id,
         name='20261217-1',
-        production_date=date(2026, 12, 17),
-        expiry_date=date(2026, 12, 20),
+        production_date=date.today(),
+        expiry_date=date.today() + timedelta(days=3),
     )
     db_session.add(lot)
     db_session.commit()
