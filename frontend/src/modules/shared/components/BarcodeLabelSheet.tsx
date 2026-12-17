@@ -13,7 +13,6 @@ import {
   SheetHeader,
 } from "@/components/ui/Sheet";
 import { extractApiError } from "@/lib/errors";
-import { useSettingsStore } from "@/store/settingsStore";
 import { downloadBlob } from "@/utils/helpers";
 import { SendToPrinterButton } from "@/modules/shared/components/SendToPrinterButton";
 import {
@@ -73,11 +72,11 @@ export function BarcodeLabelSheet({
   title: givenTitle,
 }: BarcodeLabelSheetProps) {
   const { t } = useTranslation(["labels", "common"]);
-  const defaultWidth = useSettingsStore((s) => s.defaultLabelWidth);
-  const defaultHeight = useSettingsStore((s) => s.defaultLabelHeight);
+  // Labels with bars need the wide standard label; the size remembered for a
+  // QR label does not apply to them.
   const [options, setOptions] = useState<BarcodeLabelOptions>({
-    width: defaultWidth,
-    height: defaultHeight,
+    width: PRESETS[0].width,
+    height: PRESETS[0].height,
     copies: initialCopies,
     details: true,
     qr: false,

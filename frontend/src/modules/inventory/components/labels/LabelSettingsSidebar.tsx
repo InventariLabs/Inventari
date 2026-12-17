@@ -4,6 +4,7 @@ import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
 import { Input } from "@/components/ui/Input";
 import { useUomPrecisionBySymbol } from "@/hooks/useUomPrecision";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { useSettingsStore } from "@/store/settingsStore";
 import type { LabelPool } from "@/types";
 import type { PrintSettings } from "./LabelPreviewModal";
 
@@ -167,6 +168,12 @@ export function LabelSettingsSidebar({
 }: LabelSettingsSidebarProps) {
   const singleLabel =
     selectedLabels.length === 1 ? selectedLabels[0] : undefined;
+  const labelSizeWithDescription = useSettingsStore(
+    (s) => s.labelSizeWithDescription,
+  );
+  const labelSizeWithoutDescription = useSettingsStore(
+    (s) => s.labelSizeWithoutDescription,
+  );
   // The unit's own step says whether its quantity counts whole things. A
   // weight typed as a whole number (750 g) is still not a number of copies.
   const unitPrecision = useUomPrecisionBySymbol(
@@ -287,13 +294,25 @@ export function LabelSettingsSidebar({
         // "Description and short code" across three lines.
         layout="wrap"
         value={content}
-        onChange={(id) =>
+        onChange={(id) => {
+          const next = id as LabelContent;
+          // A remembered size belongs to what the label carries, so it only
+          // applies when a description comes or goes. Adding or dropping the
+          // short code keeps the size somebody just picked or typed.
+          const descriptionChanged =
+            hasDescription(next) !== hasDescription(content);
+          const remembered = hasDescription(next)
+            ? labelSizeWithDescription
+            : labelSizeWithoutDescription;
+          const size = descriptionChanged
+            ? (remembered ?? sizeFollowing(printSettings, next))
+            : null;
           setPrintSettings({
             ...printSettings,
-            ...CONTENT_STATES[id as LabelContent],
-            ...(sizeFollowing(printSettings, id as LabelContent) ?? {}),
-          })
-        }
+            ...CONTENT_STATES[next],
+            ...(size ?? {}),
+          });
+        }}
         options={[
           {
             id: "description",
