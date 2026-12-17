@@ -212,7 +212,7 @@ export function ReturnFormModal({ document, onClose }: ReturnFormModalProps) {
             className="rounded-xl border border-border bg-surface-raised p-3 space-y-2"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-medium text-on truncate">
+              <span className="row-name text-sm font-medium text-on">
                 {line.line_name}
               </span>
               <span className="text-xs text-on-secondary shrink-0">

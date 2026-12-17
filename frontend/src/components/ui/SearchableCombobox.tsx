@@ -401,6 +401,9 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
           (alwaysOfferCreate ||
             searchQuery.trim() ||
             visibleOptions.length === 0) && (
+            // The list scrolls inside a 4px gutter while the search box above
+            // keeps 12px; the door takes the search box's edges and leaves the
+            // sheet's bottom edge a gap of its own.
             <button
               type="button"
               onClick={() => {
@@ -408,7 +411,7 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
                 setOpen(false);
                 setSearchQuery("");
               }}
-              className="w-full flex items-center gap-2 p-2.5 mt-1 rounded-lg border border-dashed border-border text-on-secondary hover:border-primary-400 hover:text-primary-600 hover:bg-primary-500/5 transition-all text-left"
+              className="flex min-h-11 md:min-h-10 items-center gap-2 p-2.5 mx-2 mt-1 mb-2 rounded-lg border border-dashed border-border text-on-secondary hover:border-primary-400 hover:text-primary-600 hover:bg-primary-500/5 transition-all text-left"
             >
               <Plus size={16} className="shrink-0" />
               <span className="text-sm font-medium">

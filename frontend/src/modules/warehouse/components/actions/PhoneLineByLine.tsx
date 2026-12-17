@@ -358,7 +358,7 @@ export function PhoneLineByLine({
                   className="flex items-center justify-between gap-3 px-4 py-3"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-on">
+                    <p className="row-name text-sm font-medium text-on">
                       {line.name}
                     </p>
                     <p className="text-sm text-on-secondary">
