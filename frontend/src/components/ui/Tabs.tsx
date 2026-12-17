@@ -92,16 +92,15 @@ const TabsList = React.forwardRef<
       // every width. Pinning it to 40px above `md:` would leave 28px between
       // the paddings — the height of a `size="sm"` tab exactly, and 12px short of
       // a default one. An oversized tab overfills the padding it sits inside, and
-      // the ring that marks it active is
-      // drawn just outside its box, so the top and bottom of that ring fell
-      // outside the scrollport and were clipped away. Sides survived, because
-      // sideways there was room.
+      // the ring that marks it active is drawn outside its box, where the
+      // scrollport clipped its top and bottom away.
       //
       // Nothing about a `size="sm"` bar moves: 28px of tab plus 12px of
       // padding is the 40px it always was.
       // On a phone the strip is the height of its 44px tabs, matching the
       // buttons beside it; the vertical inset returns from `md:` where the
-      // tabs are compact.
+      // tabs are compact. With no inset there, the tabs draw their active and
+      // focus rings inset below `md:` so the scrollport has nothing to clip.
       "inline-flex h-auto items-center rounded-xl bg-surface-raised/50 px-1.5 py-0 md:py-1.5 text-on-secondary",
       // `safe center` is `center` until the row overflows and `start` after —
       // a plain `justify-center` in a scroll container puts the first tab at
@@ -162,6 +161,10 @@ const TabsTrigger = React.forwardRef<
           ? "px-3 md:py-1.5 text-xs gap-1 rounded-lg data-[state=active]:ring-1 data-[state=active]:ring-border/60"
           : "px-3 sm:px-6 md:py-2.5 text-xs sm:text-sm data-[state=active]:ring-1 data-[state=active]:ring-gray-200 dark:data-[state=active]:ring-border",
         "flex-none",
+        // Below `md:` the strip has no vertical padding, so the tab fills the
+        // scrollport from edge to edge; an outer ring would be clipped at the
+        // top and bottom. Inset rings stay inside the tab's own box.
+        "max-md:ring-inset",
         className,
       )}
       {...props}

@@ -98,6 +98,16 @@ describe("TabsList", () => {
       "data-[state=active]:ring-1",
     );
   });
+
+  it("draws the active and focus rings inside the unpadded phone strip", () => {
+    render(bar());
+
+    // Below `md:` the 44px tab fills the 44px strip, so an outer ring would
+    // be clipped by the horizontal scrollport. Inset rings stay visible.
+    expect(screen.getByRole("tab", { name: "First" }).className).toContain(
+      "max-md:ring-inset",
+    );
+  });
 });
 
 describe("TabsTrigger", () => {
