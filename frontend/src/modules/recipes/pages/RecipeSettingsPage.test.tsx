@@ -39,7 +39,7 @@ describe("RecipeSettingsPage", () => {
  * given here; the fade is then read back from the mask it writes on the track.
  */
 describe("RecipeSettingsPage — the fade at an edge that still has tabs behind it", () => {
-  const proto = HTMLElement.prototype as unknown as Record<string, unknown>;
+  const proto = HTMLElement.prototype;
   const saved = new Map<string, PropertyDescriptor | undefined>();
 
   function stubLayout(clientWidth: number, scrollWidth: number) {
@@ -65,7 +65,7 @@ describe("RecipeSettingsPage — the fade at an edge that still has tabs behind 
   afterEach(() => {
     for (const [name, descriptor] of saved) {
       if (descriptor) Object.defineProperty(proto, name, descriptor);
-      else delete proto[name];
+      else Reflect.deleteProperty(proto, name);
     }
     saved.clear();
   });
