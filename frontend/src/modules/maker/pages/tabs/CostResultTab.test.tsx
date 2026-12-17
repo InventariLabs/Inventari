@@ -174,6 +174,20 @@ describe("CostResultTab's typed price", () => {
     expect(input).not.toHaveClass("h-8");
   });
 
+  it("gives the price field and its buttons one height", () => {
+    renderTab();
+    fireEvent.click(screen.getByTestId("maker-ref-price-edit"));
+
+    const input = screen.getByTestId("maker-ref-price-input");
+    expect(input).toHaveClass("h-11", "md:h-10");
+    expect(input).not.toHaveClass("h-8");
+    for (const name of ["Save", "Cancel"]) {
+      const button = screen.getByRole("button", { name });
+      expect(button).toHaveClass("h-11", "md:h-10");
+      expect(button).not.toHaveClass("md:h-8");
+    }
+  });
+
   it("does not offer the price editor to a member who may not save it", () => {
     // The recipe PATCH asks maker:manage. Under maker:write alone the member
     // got the pencil, typed 7,50 and met a 403 on save.

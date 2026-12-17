@@ -17,7 +17,12 @@ from app.core.public_api import core_api
 
 from ._customer import asked_of
 from ._invoice import failed_records
-from ._reserve import available_for, dispatch_location, read_documents
+from ._reserve import (
+    available_for,
+    dispatch_location,
+    read_documents,
+    reserved_by_line,
+)
 from ._state import (
     OrderMoney,
     in_organization_currency,
@@ -144,6 +149,8 @@ class Work:
     document_number: str | None = None
     #: The failed invoice record, for ``invoice_failed``.
     record_id: UUID | None = None
+    #: Whether a stock line still lacks goods, read from the documents now.
+    waits: bool | None = None
 
 
 def _waits(order: SalesOrder) -> bool:
@@ -189,18 +196,38 @@ async def open_work(db: AsyncSession, org_id: UUID, today: date) -> list[Work]:
         if shipping_state(order, today) == 'shipped':
             continue
         late = is_late(order, today)
-        held = any(line.quantity_reserved > ZERO for line in stock_lines(order))
+        reserved = await reserved_by_line(db, org_id, order)
+        held_by_line = (
+            reserved
+            if order.documents
+            else {line.id: line.quantity_reserved for line in order.lines}
+        )
+        held = any(
+            held_by_line.get(line.id, ZERO) > ZERO for line in stock_lines(order)
+        )
+        waits = any(
+            line.quantity - line.quantity_delivered - held_by_line.get(line.id, ZERO)
+            > ZERO
+            for line in stock_lines(order)
+        )
         item = None
-        if _waits(order):
+        if waits:
             documents = await read_documents(db, org_id, order)
-            sent_back = next(
-                (d for d in documents if d.status == 'DRAFT' and not d.brings_back),
-                None,
-            )
+            sent_back = next((d for d in documents if d.blocks_reserving), None)
             place = await dispatch_location(db, org_id, order)
             arrived = False
             for line in stock_lines(order):
-                if await available_for(db, org_id, order, line, place) > ZERO:
+                if (
+                    await available_for(
+                        db,
+                        org_id,
+                        order,
+                        line,
+                        place,
+                        reserved=held_by_line.get(line.id, ZERO),
+                    )
+                    > ZERO
+                ):
                     arrived = True
                     break
             if sent_back is not None:
@@ -229,6 +256,7 @@ async def open_work(db: AsyncSession, org_id: UUID, today: date) -> list[Work]:
                 open_doc.number if open_doc else None,
             )
         if item is not None:
+            item.waits = waits
             work.append(item)
     return work
 
@@ -377,7 +405,8 @@ async def start(db: AsyncSession, org_id: UUID) -> StartOut:
     waiting = [
         w
         for w in work
-        if w.kind in {'waiting', 'arrived', 'sent_back', 'changed'} or _waits(w.order)
+        if w.kind in {'waiting', 'arrived', 'sent_back', 'changed'}
+        or (w.waits if w.waits is not None else _waits(w.order))
     ]
     return StartOut(
         counts=StartCounts(

@@ -36,13 +36,9 @@ export function RemovalStrategyChoice({
         value={value || "FIFO"}
         onChange={(id) => onChange(id as RemovalStrategy)}
       />
-      <p className="text-xs text-on-muted ml-1">
-        {t("removalStrategy.fifoHelp")}
-      </p>
-      <p className="text-xs text-on-muted ml-1">
-        {t("removalStrategy.fefoHelp")}
-      </p>
-      <p className="text-xs text-on-muted ml-1">
+      <p className="text-xs text-on-muted">{t("removalStrategy.fifoHelp")}</p>
+      <p className="text-xs text-on-muted">{t("removalStrategy.fefoHelp")}</p>
+      <p className="text-xs text-on-muted">
         {t("removalStrategy.openFirstHelp")}
       </p>
     </div>

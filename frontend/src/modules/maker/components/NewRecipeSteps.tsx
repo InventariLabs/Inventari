@@ -97,17 +97,17 @@ function StepRow({
           onChange={(wait) => onChange({ wait })}
           testId={`maker-new-recipe-step-wait-${index}`}
         />
+        {/* ui-pattern: destructive-as-neutral — the step lives in the
+            unsaved form; nothing is written until the recipe is saved */}
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onRemove}
+          aria-label={t("newRecipe.removeStep", { number })}
+        >
+          <Trash2 size={16} className="text-red-500" />
+        </Button>
       </div>
-      {/* ui-pattern: destructive-as-neutral — the step lives in the
-          unsaved form; nothing is written until the recipe is saved */}
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={onRemove}
-        aria-label={t("newRecipe.removeStep", { number })}
-      >
-        <Trash2 size={16} className="text-red-500" />
-      </Button>
     </div>
   );
 }

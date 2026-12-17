@@ -202,6 +202,31 @@ describe("AiConnectionsTab", () => {
     ).toBeInTheDocument();
   });
 
+  it("spaces the Add connection icon with the button's own gap", async () => {
+    renderTab();
+    await screen.findAllByText(/Vision pool/i);
+    const button = screen.getByRole("button", { name: /Add connection/i });
+    const icon = button.querySelector("svg") as SVGElement;
+
+    // The button already declares gap-2; an icon margin doubled the gap to
+    // 16px against the 8px every other icon button uses.
+    expect(icon.getAttribute("class")).not.toContain("mr-2");
+  });
+
+  it("spaces the empty state's Add connection icon the same way", async () => {
+    noConnections.on = true;
+    try {
+      renderTab();
+      const button = await screen.findByRole("button", {
+        name: /Add connection/i,
+      });
+      const icon = button.querySelector("svg") as SVGElement;
+      expect(icon.getAttribute("class")).not.toContain("mr-2");
+    } finally {
+      noConnections.on = false;
+    }
+  });
+
   it("opens modal on Add connection click", async () => {
     renderTab();
     const user = userEvent.setup();

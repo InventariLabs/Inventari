@@ -102,7 +102,7 @@ export function ProductionTable({
               return (
                 <tr
                   key={order.id}
-                  className="border-b border-border last:border-0 hover:bg-surface-muted"
+                  className="border-b border-border last:border-0 hover:bg-surface-muted align-top"
                 >
                   <td className="px-4 py-2.5 font-medium text-on">
                     <span className="block break-words">
@@ -134,7 +134,7 @@ export function ProductionTable({
                       ? t("fromIngredients.estimateSummary", { qty: size })
                       : size}
                   </td>
-                  <td className="px-4 py-2.5 text-right text-on-secondary tabular-nums align-top max-w-[240px]">
+                  <td className="px-4 py-2.5 text-right text-on-secondary tabular-nums max-w-[240px]">
                     {/* A run whose cost is unknown says so instead of
                         printing the zero an unpriced draw adds up to; the
                         note under it names the ingredients to price. */}

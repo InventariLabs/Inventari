@@ -150,6 +150,19 @@ describe("RecipeIngredientForm", () => {
     expect(hint.className).toContain("sm:col-span-2");
   });
 
+  it("puts the unit label on the same label-to-control gap as its neighbours", async () => {
+    render(<RecipeIngredientForm recipeId="r1" outputTemplateId="tpl-out" />);
+
+    const unitLabel = screen.getByText("Unit");
+    expect(unitLabel.parentElement).toHaveClass("space-y-1.5");
+
+    const user = userEvent.setup();
+    await user.click(screen.getByText("pick a product"));
+    const selected = screen.getByTestId("maker-composition-child-selected");
+    expect(selected).toHaveClass("h-11", "md:h-10");
+    expect(selected.parentElement).toHaveClass("space-y-1.5");
+  });
+
   it("gives the selected product and unit picker the same label gap as the fields", async () => {
     const user = userEvent.setup();
     render(<RecipeIngredientForm recipeId="r1" outputTemplateId="tpl-out" />);

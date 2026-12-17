@@ -100,7 +100,7 @@ export function PaymentSheet({
           save();
         }}
       >
-        <SheetBody className="flex flex-col gap-4 p-4">
+        <SheetBody className="flex flex-col gap-4 p-5">
           <Input
             label={t("payment.amount")}
             description={t("payment.amountHint")}
@@ -177,7 +177,7 @@ export function EndSheet({
           save();
         }}
       >
-        <SheetBody className="flex flex-col gap-4 p-4">
+        <SheetBody className="flex flex-col gap-4 p-5">
           <p className="m-0 text-sm text-on-secondary">{hint}</p>
           <Textarea
             label={t("end.reason")}
@@ -239,7 +239,7 @@ export function ConfirmSheet({
             save();
           }}
         >
-          <SheetBody className="flex flex-col gap-4 p-4">
+          <SheetBody className="flex flex-col gap-4 p-5">
             <p className="m-0 text-sm text-on-secondary">
               {t("confirmSheet.expiredHint", {
                 date: formatDateInZone(order.valid_until, undefined),
@@ -328,7 +328,7 @@ export function LineSheet({
           save();
         }}
       >
-        <SheetBody className="flex flex-col gap-4 p-4">
+        <SheetBody className="flex flex-col gap-4 p-5">
           {shipped ? (
             <p className="m-0 text-sm text-on-secondary">
               {t("lineSheet.shippedHint", {
@@ -429,7 +429,7 @@ export function AddLinesSheet({
       aria-label={t("detail.addLines")}
     >
       <SheetHeader title={t("detail.addLines")} onClose={onClose} />
-      <SheetBody className="p-4">
+      <SheetBody className="p-5">
         <OrderLinesEditor
           lines={lines}
           partnerId={order.partner_id ?? ""}
@@ -539,7 +539,7 @@ export function HeaderSheet({
           save();
         }}
       >
-        <SheetBody className="flex flex-col gap-4 p-4">
+        <SheetBody className="flex flex-col gap-4 p-5">
           <DateInput
             label={t("new.promised")}
             value={promised}

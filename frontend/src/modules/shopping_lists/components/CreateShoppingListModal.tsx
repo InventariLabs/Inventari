@@ -75,7 +75,7 @@ export default function CreateShoppingListModal({ onClose, onSuccess }: Props) {
           <div>
             <label
               htmlFor="listName"
-              className="block text-[10px] font-medium text-on-muted uppercase tracking-widest mb-2 ml-1"
+              className="block text-[10px] font-medium text-on-muted uppercase tracking-widest mb-2"
             >
               {t("modal.nameLabel")}
             </label>
@@ -87,7 +87,7 @@ export default function CreateShoppingListModal({ onClose, onSuccess }: Props) {
               placeholder={t("modal.namePlaceholder")}
               autoFocus
             />
-            <p className="text-[10px] text-on-muted mt-2 ml-1 italic">
+            <p className="text-[10px] text-on-muted mt-2 italic">
               {t("modal.nameHint")}
             </p>
           </div>

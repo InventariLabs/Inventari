@@ -93,7 +93,7 @@ export function ReturnSheet({
           save();
         }}
       >
-        <SheetBody className="flex flex-col gap-4 p-4">
+        <SheetBody className="flex flex-col gap-4 p-5">
           <p className="m-0 text-sm text-on-secondary">{t("return.hint")}</p>
           {lines.map((line) => (
             <Input

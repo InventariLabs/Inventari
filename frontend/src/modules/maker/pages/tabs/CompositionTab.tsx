@@ -183,7 +183,6 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
                               prev ? { ...prev, qty: e.target.value } : prev,
                             )
                           }
-                          className="h-8 text-sm"
                           aria-label={t("detail.line.qtyLabel")}
                         />
                         <div className="w-24">
@@ -209,7 +208,6 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
                                 : prev,
                             )
                           }
-                          className="h-8 text-sm"
                           aria-label={t("detail.line.yieldLabel")}
                         />
                         <span className="text-xs text-on-muted">%</span>
@@ -225,11 +223,10 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
                           }
                           maxLength={60}
                           placeholder={t("composition.classPlaceholder")}
-                          className="h-8 text-sm"
                           aria-label={t("composition.classLabel")}
                         />
                         <Button
-                          size="sm"
+                          size="icon"
                           variant="ghost"
                           onClick={saveEdit}
                           disabled={isPending}
@@ -238,7 +235,7 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
                           <Check size={16} className="text-accent-600" />
                         </Button>
                         <Button
-                          size="sm"
+                          size="icon"
                           variant="ghost"
                           onClick={() => setEditing(null)}
                           aria-label={t("common:actions.cancel")}

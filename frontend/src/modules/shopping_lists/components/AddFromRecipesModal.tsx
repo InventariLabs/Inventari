@@ -97,7 +97,7 @@ export default function AddFromRecipesModal({
         defaultValue: "Add from recipes",
       })}
     >
-      <div className="p-6 pb-0">
+      <div className="p-5 pb-0">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-violet-50 text-violet-600 rounded-xl">
@@ -129,7 +129,7 @@ export default function AddFromRecipesModal({
         />
       </div>
 
-      <div className="flex-1 overflow-y-auto px-6 pb-2">
+      <div className="flex-1 overflow-y-auto px-5 pb-2">
         {!recipesEnabled && (
           <p className="text-sm text-on-muted text-center py-8">
             {t("addFromRecipes.recipesDisabled")}

@@ -41,8 +41,7 @@ export function AiConnectionList({
             )}
           </p>
         </div>
-        <Button onClick={onAdd}>
-          <Plus size={16} className="mr-2" />
+        <Button onClick={onAdd} leftIcon={<Plus size={16} />}>
           {t("config.addConnection")}
         </Button>
       </div>

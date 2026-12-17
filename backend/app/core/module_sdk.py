@@ -144,6 +144,7 @@ from app.core.move_contributors import (
     register_move_contributor,
 )
 from app.core.open_package import effective_expiry, is_open_remainder
+from app.core.product_profiles import get_profile
 from app.core.refused_rows import RefusedRowsFile, refused_rows_file
 from app.core.scan_registry import ScanProvider, scan_registry
 from app.core.settings_diff import journal_config_change, record_settings
@@ -199,6 +200,15 @@ from app.services.identity_service import get_current_user
 # relationships reach Core's mapped classes, and their test schema is built
 # from Core's metadata in one ``create_all``. A module from outside this
 # repository uses ``ModuleModelBase``.
+
+
+def product_profile_theme(profile_id: str | None) -> dict[str, str] | None:
+    """The CSS variable palette a product profile declares, if any."""
+    if not profile_id:
+        return None
+    profile = get_profile(profile_id)
+    return dict(profile.theme) if profile and profile.theme else None
+
 
 __all__ = [
     'acquire_advisory_lock',
@@ -298,6 +308,7 @@ __all__ = [
     'map_service_errors',
     'paginate_async',
     'pick_by_lang',
+    'product_profile_theme',
     'record_settings',
     'register_api_key_scope',
     'register_held_back_locations',
