@@ -68,6 +68,18 @@ describe("CreateApiKeyModal", () => {
     expect(onCancel).toHaveBeenCalled();
   });
 
+  it("gives Cancel the bordered outline the other dialogs use", async () => {
+    server.use(
+      http.get("/api/v1/api-keys/capabilities", () =>
+        HttpResponse.json(capabilities([])),
+      ),
+    );
+    renderModal();
+
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    expect(cancel).toHaveClass("border", "border-border");
+  });
+
   it("issues a printing key when asked for one", async () => {
     server.use(
       http.get("/api/v1/api-keys/capabilities", () =>

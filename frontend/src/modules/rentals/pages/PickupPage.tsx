@@ -583,7 +583,7 @@ function ScanCard({
   const { t } = useTranslation("rentals");
   return (
     <Card className="flex flex-col gap-2 px-3.5 py-3">
-      <div className="flex gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
         <Input
           id="pickup-scan"
           label={t("pickup.scan")}
@@ -597,7 +597,12 @@ function ScanCard({
           }}
           placeholder={t("pickup.scanPlaceholder")}
         />
-        <Button type="button" variant="outline" onClick={() => onScan(code)}>
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full sm:w-auto"
+          onClick={() => onScan(code)}
+        >
           <ScanLine className="mr-1.5 h-4 w-4" />
           {t("pickup.scanButton")}
         </Button>

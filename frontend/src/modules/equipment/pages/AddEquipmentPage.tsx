@@ -489,7 +489,7 @@ export default function AddEquipmentPage() {
           }
           handleSubmit(event);
         }}
-        className="space-y-4"
+        className="space-y-6"
       >
         {pickersFailed && (
           <QueryError
@@ -569,7 +569,7 @@ export default function AddEquipmentPage() {
             />
           </>
         ) : (
-          <div className="flex items-center justify-end gap-2 pt-2 pb-8">
+          <div className="flex items-center justify-end gap-2 pb-8">
             <Button
               type="button"
               variant="outline"

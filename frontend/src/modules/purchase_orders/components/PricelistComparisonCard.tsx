@@ -33,8 +33,8 @@ export function PricelistComparisonCard({
   const { t } = useTranslation("purchase_orders");
 
   return (
-    <Card>
-      <CardContent className="p-5">
+    <Card className="p-4 sm:p-6">
+      <CardContent>
         {/* Title, the control it belongs to, and what the card will show once
             it has an answer, in one block. */}
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">

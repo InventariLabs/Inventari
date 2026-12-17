@@ -111,6 +111,7 @@ export default function KitsPage() {
 
   useEffect(() => {
     setHeader({
+      beforeHeader: <RentalsTabs />,
       title: t("title"),
       actions: canWrite ? (
         <Button
@@ -127,7 +128,6 @@ export default function KitsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <RentalsTabs />
       <ReadOnlyNotice module="rentals" />
       {optionsFailed ? (
         <p

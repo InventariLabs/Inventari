@@ -358,7 +358,6 @@ function Actions({
             <ReasonWrap key={item.key} item={item}>
               <Button
                 variant={item.variant}
-                size="sm"
                 onClick={item.onClick}
                 disabled={item.disabled}
               >
@@ -389,7 +388,7 @@ function Actions({
   return (
     <div className="flex items-center gap-1 shrink-0">
       {promoted && (
-        <Button variant={promoted.variant} size="sm" onClick={promoted.onClick}>
+        <Button variant={promoted.variant} onClick={promoted.onClick}>
           <promoted.icon className="w-4 h-4 mr-1" />
           {promoted.label}
         </Button>

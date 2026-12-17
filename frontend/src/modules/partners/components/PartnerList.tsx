@@ -48,7 +48,7 @@ function TypeBadge({ partner }: { partner: Partner }) {
   return (
     <span
       className={cn(
-        "text-xs px-2 py-0.5 rounded-full font-medium",
+        "text-xs px-2 py-0.5 rounded-full font-medium whitespace-nowrap",
         TYPE_BADGES[partner.type as PartnerType],
       )}
     >
@@ -60,7 +60,7 @@ function TypeBadge({ partner }: { partner: Partner }) {
 function InactiveBadge() {
   const { t } = useTranslation("partners");
   return (
-    <span className="text-xs px-2 py-0.5 rounded-full bg-surface-raised text-on-secondary">
+    <span className="text-xs px-2 py-0.5 rounded-full bg-surface-raised text-on-secondary whitespace-nowrap">
       {t("status.inactive")}
     </span>
   );
@@ -233,7 +233,7 @@ function PartnerCards({ partners, canWrite, onOpen, ...actions }: Props) {
             <div className="flex gap-3 text-xs text-on-secondary mt-0.5 flex-wrap">
               {partner.tax_id && <span>{partner.tax_id}</span>}
               {partner.email && (
-                <span className="min-w-0 break-all">{partner.email}</span>
+                <span className="min-w-0 break-words">{partner.email}</span>
               )}
               {partner.phone && <span>{partner.phone}</span>}
               {partner.contact_person && <span>{partner.contact_person}</span>}

@@ -36,12 +36,14 @@ export function DateTimeField({
           readable in the narrowest sheet that holds two of these rows. */}
       <div className="grid grid-cols-[minmax(8.5rem,3fr)_minmax(5.5rem,2fr)] items-start gap-2">
         <DateInput
+          wrapperClassName="min-w-0"
           value={date}
           onChange={onDateChange}
           displayFormat="numeric"
           aria-label={t("form.dateOf", { label })}
         />
         <Input
+          wrapperClassName="min-w-0"
           id={id}
           type="time"
           value={time}

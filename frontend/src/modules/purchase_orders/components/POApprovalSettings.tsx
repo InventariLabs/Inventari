@@ -100,8 +100,8 @@ export function POApprovalSettings() {
 
   if (isLoading) {
     return (
-      <Card>
-        <CardContent className="p-5 text-sm text-on-secondary">
+      <Card className="p-4 sm:p-6">
+        <CardContent className="text-sm text-on-secondary">
           {t("common:messages.loading")}
         </CardContent>
       </Card>
@@ -114,8 +114,8 @@ export function POApprovalSettings() {
   // no business offering to write to it.
   if (isError) {
     return (
-      <Card>
-        <CardContent className="p-5">
+      <Card className="p-4 sm:p-6">
+        <CardContent>
           <QueryError
             error={error}
             message={t("settings.loadFailed")}
@@ -127,8 +127,8 @@ export function POApprovalSettings() {
   }
 
   return (
-    <Card>
-      <CardContent className="p-5">
+    <Card className="p-4 sm:p-6">
+      <CardContent>
         <div className="mb-4 flex items-center gap-2">
           <ShieldCheck size={18} className="text-on-muted" />
           <h2 className="text-sm font-medium text-on">{t("settings.title")}</h2>
@@ -185,7 +185,6 @@ export function POApprovalSettings() {
 
           <Button
             variant="primary"
-            size="sm"
             leftIcon={<Save size={16} />}
             onClick={handleSave}
             isLoading={updateSettings.isPending}

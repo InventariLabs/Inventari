@@ -721,15 +721,15 @@ function UnitReturnBlock({
 }) {
   const { t } = useTranslation("rentals");
   return (
-    <fieldset className="flex flex-col gap-2.5 border-b border-border p-4 last:border-b-0">
-      <legend className="text-sm font-semibold">
+    <div className="flex flex-col gap-2.5 border-b border-border p-4 last:border-b-0">
+      <div className="text-sm font-semibold">
         <Checkbox
           className="h-5 w-5"
           checked={selected}
           onChange={(event) => onSelected(event.target.checked)}
           label={<span>{unit.item_name}</span>}
         />
-      </legend>
+      </div>
       {selected ? (
         <>
           <div className="flex flex-wrap gap-1.5">
@@ -796,7 +796,7 @@ function UnitReturnBlock({
       ) : (
         <span className="text-xs text-on-muted">{t("detail.staysOut")}</span>
       )}
-    </fieldset>
+    </div>
   );
 }
 

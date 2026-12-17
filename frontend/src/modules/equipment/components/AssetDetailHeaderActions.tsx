@@ -156,13 +156,12 @@ export function AssetDetailHeaderActions({
   return (
     <div className="flex flex-wrap items-center gap-1">
       {checkoutOfferable(status) && !activeAssignment && (
-        <Button size="sm" leftIcon={<LogOut size={14} />} onClick={onCheckout}>
+        <Button leftIcon={<LogOut size={14} />} onClick={onCheckout}>
           {t("actions.checkout")}
         </Button>
       )}
       {activeAssignment && (
         <Button
-          size="sm"
           leftIcon={<LogIn size={14} />}
           onClick={() => onCheckin(activeAssignment)}
         >
@@ -183,10 +182,8 @@ export function AssetDetailHeaderActions({
         ) : (
           <Button
             variant="outline"
-            size="sm"
             leftIcon={<ShieldCheck size={14} />}
             onClick={onRequestApproval}
-            className="text-xs"
           >
             {approvalStatus.status && !approvalStatus.consumed
               ? t(

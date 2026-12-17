@@ -28,7 +28,7 @@ export function POApprovalStatusCard({
   const requestConsequence = usePORequestApprovalMessage(po);
 
   return (
-    <Card className="p-4 sm:p-5">
+    <Card className="p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         {/* The slot sized itself to its row of chips, so its right-aligned
             Approve and Reject ended mid-card. It takes the card's width;

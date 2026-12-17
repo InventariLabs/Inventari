@@ -20,9 +20,8 @@ export function WarehouseSelect({
   const { t } = useTranslation("warehouse");
   return (
     <NativeSelect
-      label={t("start.warehouse.label")}
-      labelClassName="sr-only"
-      wrapperClassName="w-full sm:w-56"
+      aria-label={t("start.warehouse.label")}
+      wrapperClassName="min-w-0 flex-1 sm:flex-none sm:w-56"
       value={value ?? ""}
       onChange={(event) => onChange(event.target.value || null)}
     >

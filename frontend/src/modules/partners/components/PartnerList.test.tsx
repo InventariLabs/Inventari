@@ -110,4 +110,26 @@ describe("PartnerList on a phone", () => {
       screen.getByRole("heading", { name: "Acme Foods" }),
     ).toBeInTheDocument();
   });
+
+  it("keeps the type badge whole and lets a long e-mail move to its own line", () => {
+    const both = {
+      ...partner,
+      type: "BOTH",
+      email: "very.long.borrower.address@example.com",
+    } as unknown as Partner;
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes("max-width"),
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    render(<PartnerList partners={[both]} {...handlers} />);
+
+    expect(screen.getByText("Supplier & Customer")).toHaveClass(
+      "whitespace-nowrap",
+    );
+    expect(
+      screen.getByText("very.long.borrower.address@example.com"),
+    ).toHaveClass("break-words");
+  });
 });

@@ -47,19 +47,19 @@ export function PartnerBadges({ partner }: { partner: Partner }) {
     <span className="inline-flex items-center gap-2 flex-wrap">
       <span
         className={cn(
-          "text-xs px-2 py-0.5 rounded-full font-medium",
+          "text-xs px-2 py-0.5 rounded-full font-medium whitespace-nowrap",
           type.badge,
         )}
       >
         {t(type.label)}
       </span>
       {partner.is_consumer && (
-        <span className="text-xs px-2 py-0.5 rounded-full bg-surface-raised text-on-secondary">
+        <span className="text-xs px-2 py-0.5 rounded-full bg-surface-raised text-on-secondary whitespace-nowrap">
           {t("fields.isConsumer")}
         </span>
       )}
       {!partner.is_active && (
-        <span className="text-xs px-2 py-0.5 rounded-full bg-surface-raised text-on-secondary">
+        <span className="text-xs px-2 py-0.5 rounded-full bg-surface-raised text-on-secondary whitespace-nowrap">
           {t("status.inactive")}
         </span>
       )}
@@ -76,7 +76,7 @@ function DetailRow({
 }) {
   if (children == null || children === "") return null;
   return (
-    <div className="flex items-start justify-between gap-4 py-2 border-b border-border last:border-0">
+    <div className="flex items-baseline justify-between gap-4 py-2 border-b border-border last:border-0">
       <span className="text-xs font-medium uppercase tracking-wide text-on-muted shrink-0">
         {label}
       </span>
