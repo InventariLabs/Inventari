@@ -103,6 +103,52 @@ describe("useDocumentScanner — a labelled record's batch", () => {
   });
 });
 
+describe("useDocumentScanner — a product scanned onto a receipt", () => {
+  it("leaves the batch and expiry blank rather than copying an existing stock record", async () => {
+    scan.mockResolvedValue({
+      status: "product_stock",
+      label_code: "5901234123457",
+      action: "show_stock_actions",
+      stock_summary: {
+        total_quantity: 20,
+        unit: "pcs",
+        removal_strategy: "FEFO",
+        template: { id: "tpl-1", name: "Dark chocolate" },
+        items: [
+          {
+            id: "item-b2",
+            location: "Main warehouse",
+            location_id: "loc-a",
+            lot: "L2612/B2",
+            expiry_date: "2027-06-30",
+            created_at: "2026-01-01T00:00:00",
+            quantity: 20,
+          },
+        ],
+      },
+    });
+    const onAddOrIncrementLine = vi.fn();
+    const { result } = renderHook(() =>
+      useDocumentScanner({
+        onAddOrIncrementLine,
+        onOpenQuickAdd: vi.fn(),
+        stock: { locationId: undefined },
+      }),
+    );
+
+    await act(async () => {
+      result.current.handleCodeScanned("5901234123457");
+    });
+
+    await waitFor(() => expect(onAddOrIncrementLine).toHaveBeenCalled());
+    expect(onAddOrIncrementLine.mock.calls[0][0]).toMatchObject({
+      item_id: "item-b2",
+      batch_number: "",
+      expiry_date: "",
+    });
+  });
+});
+
 describe("useDocumentScanner — a supplier's code no product has", () => {
   it("opens the new product on the GTIN, not on the whole code", async () => {
     scan.mockResolvedValue({

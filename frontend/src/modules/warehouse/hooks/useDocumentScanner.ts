@@ -86,6 +86,24 @@ function lineFromItem(item: Item): ReceiptDraftLine {
 }
 
 /**
+ * The batch and expiry a scanned line carries. A line that picks a stock
+ * record carries that record's lot and date; a receipt lands new goods, so
+ * the record the product stands on says nothing about the delivery.
+ */
+function batchAndExpiryFor(
+  record: ScannedRecord,
+  stockLocationId: string | null | undefined,
+): Pick<ReceiptDraftLine, "batch_number" | "expiry_date"> {
+  if (stockLocationId === undefined) {
+    return { batch_number: "", expiry_date: "" };
+  }
+  return {
+    batch_number: record.lot ?? "",
+    expiry_date: record.expiry_date ?? "",
+  };
+}
+
+/**
  * The record a scan lands on. A line that takes goods off a shelf names one
  * record, and the person is standing at the source shelf: the non-empty
  * records there, in the order the product leaves in — not the newest record
@@ -230,8 +248,7 @@ export function useDocumentScanner({
             image_url: template?.image_url ?? undefined,
             quantity: 1,
             uom_id: template?.uom_id,
-            batch_number: record.lot ?? "",
-            expiry_date: record.expiry_date ?? "",
+            ...batchAndExpiryFor(record, stockLocationId),
             notes: "",
             unit_price: "",
             tax_rate: "",
