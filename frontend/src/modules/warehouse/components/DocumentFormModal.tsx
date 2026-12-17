@@ -217,6 +217,18 @@ function openedAt(source?: string): { source?: string; target?: string } {
  * scrap and correction forms asked the operator to "create a receipt" while
  * doing the opposite.
  */
+function discardCopy(t: TFunction, isEdit: boolean) {
+  return isEdit
+    ? {
+        title: t("form.discardTitleEdit"),
+        message: t("form.discardMessageEdit"),
+      }
+    : {
+        title: t("form.discardTitle"),
+        message: t("form.discardMessage"),
+      };
+}
+
 function submitLabelFor(
   t: TFunction,
   docType: DocumentType,
@@ -853,8 +865,8 @@ export default function DocumentFormModal({
 
       <ConfirmDialog
         open={discardConfirmOpen}
-        title={t(isEdit ? "form.discardTitleEdit" : "form.discardTitle")}
-        message={t(isEdit ? "form.discardMessageEdit" : "form.discardMessage")}
+        title={discardCopy(t, isEdit).title}
+        message={discardCopy(t, isEdit).message}
         variant="danger"
         confirmLabel={t("form.discardConfirm")}
         cancelLabel={t("form.discardCancel")}

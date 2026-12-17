@@ -169,26 +169,38 @@ describe("PurchaseOrderFormModal", () => {
       default_tax_rate: null,
       country_tax_rate: "23.00",
     };
-    const order = {
+    const order: PurchaseOrder = {
       id: "po-1",
+      organization_id: "org-1",
       number: "PO/2026/001",
       status: "DRAFT",
       partner_id: "p1",
       scheduled_date: null,
       notes: null,
       currency: "PLN",
+      created_by: "user-1",
+      confirmed_by: null,
+      confirmed_at: null,
+      cancelled_by: null,
+      cancelled_at: null,
+      created_at: "2026-01-01T10:00:00Z",
+      updated_at: "2026-01-01T10:00:00Z",
       lines: [
         {
           id: "line-1",
+          purchase_order_id: "po-1",
           product_template_id: "tpl-1",
           name: "Chocolate",
           quantity_ordered: "10",
+          quantity_received: "0",
           unit_price: "10.00",
           tax_rate: null,
           uom_id: null,
+          line_number: 1,
+          notes: null,
         },
       ],
-    } as unknown as PurchaseOrder;
+    };
     render(
       <PurchaseOrderFormModal
         purchaseOrder={order}

@@ -339,7 +339,7 @@ describe("DocumentDetailPage — header actions open what they name", () => {
   });
 
   it("offers no undo on a receipt whose stock later movements used", () => {
-    // The stock is no longer on the shelf, so the server refuses the undo:
+    // Later movements used the stock, so the server refuses the undo:
     // the page says why and points at a correction before any confirmation.
     givenDocument({
       type: "IN",
