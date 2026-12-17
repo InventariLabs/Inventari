@@ -4,20 +4,26 @@ import userEvent from "@testing-library/user-event";
 import { PartnerList } from "./PartnerList";
 import type { Partner } from "@/types";
 
-const partner = {
+const partner: Partner = {
   id: "p-1",
+  organization_id: "org-1",
   name: "Acme Foods",
   type: "SUPPLIER",
   tax_id: "PL123",
+  is_consumer: false,
   email: "a@acme.test",
   phone: null,
   contact_person: "Ann",
   is_active: true,
+  created_by: null,
+  created_at: "2026-01-01T00:00:00Z",
+  updated_at: "2026-01-01T00:00:00Z",
   document_count: 4,
   total_amount: "120.5",
   turnover_currency: "EUR",
   last_activity_at: null,
-} as unknown as Partner;
+  purchase_order_count: 2,
+};
 
 const handlers = {
   canWrite: true,
@@ -49,11 +55,11 @@ describe("PartnerList", () => {
   });
 
   it("shows no turnover for a partner whose documents carry no value", () => {
-    const valueless = {
+    const valueless: Partner = {
       ...partner,
       total_amount: "0",
       turnover_currency: null,
-    } as unknown as Partner;
+    };
     render(<PartnerList partners={[valueless]} {...handlers} />);
 
     const row = screen.getAllByRole("row")[1];
@@ -112,11 +118,11 @@ describe("PartnerList on a phone", () => {
   });
 
   it("keeps the type badge whole and lets a long e-mail move to its own line", () => {
-    const both = {
+    const both: Partner = {
       ...partner,
       type: "BOTH",
       email: "very.long.borrower.address@example.com",
-    } as unknown as Partner;
+    };
     window.matchMedia = vi.fn().mockImplementation((query: string) => ({
       matches: query.includes("max-width"),
       media: query,
