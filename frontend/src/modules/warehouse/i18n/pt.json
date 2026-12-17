@@ -2344,16 +2344,22 @@
   },
   "partnerTaxIdWarning": {
     "message": "O parceiro «{{name}}» não tem ID fiscal. O documento ainda pode ser confirmado e concluído; adicione o número no parceiro quando puder.",
+    "doneMessage": "O parceiro «{{name}}» não tem ID fiscal. Adicione o número no parceiro quando puder.",
     "messageNoName": "Este parceiro não tem ID fiscal. O documento ainda pode ser confirmado e concluído; adicione o número no parceiro quando puder.",
+    "doneMessageNoName": "Este parceiro não tem ID fiscal. Adicione o número no parceiro quando puder.",
     "openPartner": "Abrir o parceiro",
     "supplier": {
       "message": "O fornecedor «{{name}}» não tem ID fiscal. O documento ainda pode ser confirmado e concluído; adicione o número no fornecedor quando puder.",
+      "doneMessage": "O fornecedor «{{name}}» não tem ID fiscal. Adicione o número no fornecedor quando puder.",
       "messageNoName": "Este fornecedor não tem ID fiscal. O documento ainda pode ser confirmado e concluído; adicione o número no fornecedor quando puder.",
+      "doneMessageNoName": "Este fornecedor não tem ID fiscal. Adicione o número no fornecedor quando puder.",
       "open": "Abrir o fornecedor"
     },
     "customer": {
       "message": "O cliente «{{name}}» não tem ID fiscal. O documento ainda pode ser confirmado e concluído; adicione o número no cliente quando puder.",
+      "doneMessage": "O cliente «{{name}}» não tem ID fiscal. Adicione o número no cliente quando puder.",
       "messageNoName": "Este cliente não tem ID fiscal. O documento ainda pode ser confirmado e concluído; adicione o número no cliente quando puder.",
+      "doneMessageNoName": "Este cliente não tem ID fiscal. Adicione o número no cliente quando puder.",
       "open": "Abrir o cliente"
     }
   },

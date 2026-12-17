@@ -8,16 +8,25 @@ interface PartnerTaxIdWarningProps {
   partnerName?: string | null;
   /** The role the screen knows the partner by; unknown falls back to partner. */
   role?: PartnerRole | null;
+  /** The document is finished: "you can still confirm it" no longer applies. */
+  done?: boolean;
 }
 
 interface DocumentPartnerTaxIdWarningProps {
   document: Pick<
     WarehouseDocument,
-    "partner_id" | "partner_snapshot" | "partner_tax_id_warning"
+    "partner_id" | "partner_snapshot" | "partner_tax_id_warning" | "status"
   >;
   partners?: ReadonlyArray<{ id: string; name: string }>;
   role?: PartnerRole | null;
 }
+
+/** The statuses in which a document can still be confirmed and completed. */
+const OPEN_STATUSES: ReadonlySet<string> = new Set([
+  "DRAFT",
+  "PENDING_APPROVAL",
+  "CONFIRMED",
+]);
 
 /**
  * The country's default asks for a partner's tax ID, and the named partner
@@ -28,20 +37,33 @@ function PartnerTaxIdWarning({
   partnerId,
   partnerName,
   role,
+  done,
 }: PartnerTaxIdWarningProps) {
   const { t } = useTranslation("warehouse");
   const name = partnerName?.trim();
   const message = name
     ? role === "supplier"
-      ? t("partnerTaxIdWarning.supplier.message", { name })
+      ? done
+        ? t("partnerTaxIdWarning.supplier.doneMessage", { name })
+        : t("partnerTaxIdWarning.supplier.message", { name })
       : role === "customer"
-        ? t("partnerTaxIdWarning.customer.message", { name })
-        : t("partnerTaxIdWarning.message", { name })
+        ? done
+          ? t("partnerTaxIdWarning.customer.doneMessage", { name })
+          : t("partnerTaxIdWarning.customer.message", { name })
+        : done
+          ? t("partnerTaxIdWarning.doneMessage", { name })
+          : t("partnerTaxIdWarning.message", { name })
     : role === "supplier"
-      ? t("partnerTaxIdWarning.supplier.messageNoName")
+      ? done
+        ? t("partnerTaxIdWarning.supplier.doneMessageNoName")
+        : t("partnerTaxIdWarning.supplier.messageNoName")
       : role === "customer"
-        ? t("partnerTaxIdWarning.customer.messageNoName")
-        : t("partnerTaxIdWarning.messageNoName");
+        ? done
+          ? t("partnerTaxIdWarning.customer.doneMessageNoName")
+          : t("partnerTaxIdWarning.customer.messageNoName")
+        : done
+          ? t("partnerTaxIdWarning.doneMessageNoName")
+          : t("partnerTaxIdWarning.messageNoName");
   const openLabel =
     role === "supplier"
       ? t("partnerTaxIdWarning.supplier.open")
@@ -82,6 +104,9 @@ export function DocumentPartnerTaxIdWarning({
       partnerId={document.partner_id}
       partnerName={name}
       role={role}
+      done={
+        document.status !== undefined && !OPEN_STATUSES.has(document.status)
+      }
     />
   );
 }
