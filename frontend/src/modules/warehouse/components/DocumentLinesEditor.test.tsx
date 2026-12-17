@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@/test/utils";
 import { withLanguage } from "@/test/mocks/i18n";
 import userEvent from "@testing-library/user-event";
 import { DocumentLinesEditor } from "./DocumentLinesEditor";
+import type { LineItemProduct } from "@/modules/shared/components/LineItemsEditor";
 import type { ReceiptDraftLine, QuickAddLineDraft } from "./documentFormShared";
 
 const { searchResults, elsewhereResults, priceHint } = vi.hoisted(() => ({
@@ -439,7 +440,7 @@ describe("DocumentLinesEditor — what it keeps from a price suggestion", () => 
   async function selectTheProduct(
     onUpdateLine: Mock,
     onPriceHintResult?: (key: string, suggested: boolean) => void,
-    productOverride: Partial<typeof product> = {},
+    productOverride: Partial<LineItemProduct> = {},
   ) {
     searchResults.current = [{ ...product, ...productOverride }];
     const user = userEvent.setup();
@@ -454,6 +455,32 @@ describe("DocumentLinesEditor — what it keeps from a price suggestion", () => 
     await user.type(screen.getAllByPlaceholderText("Item")[0], "Wid");
     await user.click(screen.getAllByRole("option")[0]);
   }
+
+  it("writes the batch and expiry of the tapped stock row onto the line", async () => {
+    priceHint.mockResolvedValue({ unit_price: null, tax_rate: null });
+    const onUpdateLine = vi.fn();
+    const expiry = new Date(Date.now() + 30 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+
+    await selectTheProduct(onUpdateLine, undefined, {
+      item_id: "item-b2",
+      available_quantity: 20,
+      batch_number: "L2612/B2",
+      expiry_date: expiry,
+    });
+
+    await vi.waitFor(() => {
+      expect(onUpdateLine).toHaveBeenCalledWith(
+        0,
+        expect.objectContaining({
+          item_id: "item-b2",
+          batch_number: "L2612/B2",
+          expiry_date: expiry,
+        }),
+      );
+    });
+  });
 
   it("keeps the suggested rate even when there is no suggested price", async () => {
     priceHint.mockResolvedValue({ unit_price: null, tax_rate: 23 });
@@ -664,6 +691,7 @@ describe("DocumentLinesEditor — the labels travel with the suggestions", () =>
         uom_id: null,
         available_quantity: 4,
         expiry_date: "2026-12-01",
+        batch_number: "L2612/B2",
         location_name: "Regal — Shelf A",
       },
     ];
@@ -672,6 +700,7 @@ describe("DocumentLinesEditor — the labels travel with the suggestions", () =>
     await user.click(screen.getAllByRole("combobox")[0]);
 
     expect(screen.getByText(/expiry date: 2026-12-01/i)).toBeInTheDocument();
+    expect(screen.getByText(/batch number: L2612\/B2/i)).toBeInTheDocument();
     expect(screen.getByText(/location: regal — shelf a/i)).toBeInTheDocument();
     expect(screen.getByText(/in stock: 4/i)).toBeInTheDocument();
   });

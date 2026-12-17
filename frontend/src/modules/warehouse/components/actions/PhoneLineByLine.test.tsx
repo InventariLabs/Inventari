@@ -67,18 +67,18 @@ vi.mock("@/hooks/useScanCamera", () => ({
   },
 }));
 
-function renderEntry(lines: ReceiptDraftLine[] = []) {
+function renderEntry(lines: ReceiptDraftLine[] = [], onAdd = vi.fn()) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  return render(
+  render(
     <PhoneLineByLine
       lines={lines}
       stockLocationId={null}
       merge={false}
       wholeRecord={false}
       lineErrors={{}}
-      onAdd={vi.fn()}
+      onAdd={onAdd}
       onRemove={vi.fn()}
     />,
     {
@@ -89,6 +89,7 @@ function renderEntry(lines: ReceiptDraftLine[] = []) {
       ),
     },
   );
+  return { onAdd };
 }
 
 describe("PhoneLineByLine", () => {
@@ -161,6 +162,61 @@ describe("PhoneLineByLine", () => {
     expect(
       screen.getByLabelText(/How many.*Goods AAA/, { selector: "input" }),
     ).toHaveDisplayValue("1");
+  });
+
+  it("puts the batch and expiry of the tapped row on the line", async () => {
+    const soon = new Date(Date.now() + 30 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    const late = new Date(Date.now() + 90 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    server.use(
+      http.get("/api/v1/warehouse/product-search", () =>
+        HttpResponse.json([
+          {
+            item_id: "item-a7",
+            product_template_id: "tpl-choc",
+            name: "Dark chocolate",
+            available_quantity: "23.000",
+            uom_symbol: "pcs",
+            batch_number: "L2612/A7",
+            expiry_date: soon,
+            location_name: "Main warehouse",
+          },
+          {
+            item_id: "item-b2",
+            product_template_id: "tpl-choc",
+            name: "Dark chocolate",
+            available_quantity: "20.000",
+            uom_symbol: "pcs",
+            batch_number: "L2612/B2",
+            expiry_date: late,
+            location_name: "Main warehouse",
+          },
+        ]),
+      ),
+    );
+    const { onAdd } = renderEntry();
+
+    fireEvent.change(screen.getByLabelText("Scan or type a name"), {
+      target: { value: "Dark chocolate" },
+    });
+    const options = await screen.findAllByRole("button", {
+      name: /Dark chocolate/,
+    });
+    fireEvent.click(options[1]);
+
+    expect(await screen.findByText(/L2612\/B2/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+
+    expect(onAdd).toHaveBeenCalledWith(
+      expect.objectContaining({
+        item_id: "item-b2",
+        batch_number: "L2612/B2",
+        expiry_date: late,
+      }),
+    );
   });
 
   it("names the unit beside a listed line's quantity", async () => {

@@ -12,6 +12,8 @@ export interface LineItemProduct {
   /** What makes two rows of one product on one shelf two rows. */
   expiry_date?: string | null;
   serial_number?: string | null;
+  /** The batch a per-record row holds; a merged row names none. */
+  batch_number?: string | null;
   /** The day this record was added (what the product card calls "Added
    *  on") — per-record stock rows only; a merged row is a shelf total and
    *  has no single day. The third thing that tells two unmarked twins apart

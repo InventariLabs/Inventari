@@ -356,6 +356,9 @@ export function DocumentLinesEditor({
       brand: product.brand || undefined,
       image_url: product.image_url || undefined,
       uom_id: product.uom_id || undefined,
+      batch_number: product.batch_number ?? "",
+      serial_number: product.serial_number ?? undefined,
+      expiry_date: product.expiry_date ?? "",
     });
 
     // auto-suggest unit price from the partner pricelist or the

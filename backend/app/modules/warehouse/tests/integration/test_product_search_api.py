@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
+from app.models.stock_lot import StockLot
 from app.models.storage_location import StorageLocation
 from app.models.user import User
 from app.modules.warehouse.tests.integration._records import (
@@ -427,6 +428,110 @@ class TestStockSearchTellsRowsApart:
         assert added[Decimal('3')] == '2026-09-15'
         assert added[Decimal('4')] == '2026-09-17'
         assert [r['merged'] for r in data] == [False, False]
+
+    @pytest.mark.usefixtures('frozen_clock')
+    def test_a_per_record_row_names_the_batch_it_holds(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        db_session: Session,
+        async_engine_fixture: AsyncEngine,
+        doc_org: Organization,
+        doc_source_location: StorageLocation,
+    ) -> None:
+        """A row that stands for one batch says which, so the tapped row can
+        name it on the line; a merged shelf row names no single batch."""
+        template = ProductTemplate(
+            organization_id=doc_org.id, name='Chocolate batch', sku='CHB-1'
+        )
+        db_session.add(template)
+        db_session.flush()
+        soon = date.today() + timedelta(days=30)
+        later = date.today() + timedelta(days=90)
+        for name, expiry, quantity in (
+            ('L2612/A7', soon, Decimal('23')),
+            ('L2612/B2', later, Decimal('20')),
+        ):
+            lot = StockLot(
+                organization_id=doc_org.id,
+                product_template_id=template.id,
+                name=name,
+                expiry_date=expiry,
+            )
+            db_session.add(lot)
+            db_session.flush()
+            _sow(
+                db_session,
+                async_engine_fixture,
+                doc_org,
+                template,
+                doc_source_location.id,
+                quantity,
+                lot_id=lot.id,
+                expiry_date=expiry,
+            )
+
+        response = client.get(
+            '/api/v1/warehouse/product-search',
+            headers=doc_auth_headers,
+            params={
+                'q': 'chocolate batch',
+                'location_id': str(doc_source_location.id),
+                'merge': 'true',
+            },
+        )
+        assert response.status_code == status.HTTP_200_OK
+        data = response.json()
+        assert {row['batch_number'] for row in data} == {'L2612/A7', 'L2612/B2'}
+        by_batch = {row['batch_number']: row for row in data}
+        assert Decimal(str(by_batch['L2612/B2']['available_quantity'])) == Decimal('20')
+
+    def test_a_merged_row_names_no_batch(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        db_session: Session,
+        async_engine_fixture: AsyncEngine,
+        doc_org: Organization,
+        doc_source_location: StorageLocation,
+    ) -> None:
+        template = ProductTemplate(
+            organization_id=doc_org.id, name='Merged batch', sku='MGB-1'
+        )
+        db_session.add(template)
+        db_session.flush()
+        for name, quantity in (('LOT-1', Decimal('3')), ('LOT-2', Decimal('4'))):
+            lot = StockLot(
+                organization_id=doc_org.id,
+                product_template_id=template.id,
+                name=name,
+            )
+            db_session.add(lot)
+            db_session.flush()
+            _sow(
+                db_session,
+                async_engine_fixture,
+                doc_org,
+                template,
+                doc_source_location.id,
+                quantity,
+                lot_id=lot.id,
+            )
+
+        response = client.get(
+            '/api/v1/warehouse/product-search',
+            headers=doc_auth_headers,
+            params={
+                'q': 'merged batch',
+                'location_id': str(doc_source_location.id),
+                'merge': 'true',
+            },
+        )
+        assert response.status_code == status.HTTP_200_OK
+        data = response.json()
+        assert len(data) == 1
+        assert data[0]['merged'] is True
+        assert data[0]['batch_number'] is None
 
     def test_a_merged_row_names_no_record_day_and_says_it_is_merged(
         self,

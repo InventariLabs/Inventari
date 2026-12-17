@@ -367,7 +367,7 @@ async def _hold_line_on_shelf(
         document_id=doc.id,
         document_line_id=line.id,
         lot_id=lot_id,
-        require_active_lot=lot_id is None,
+        require_active_lot=lot_id is None or not _is_a_release_door(doc),
     )
     if not result.success:
         available = needed - result.unreserved_quantity
@@ -466,20 +466,16 @@ def _shortfall(available: Decimal, needed: Decimal, unit: str) -> Shortfall:
 async def _the_batch_the_door_takes(
     db: AsyncSession, doc: Document, line: DocumentLine, item: ItemDTO | None
 ) -> UUID | None:
-    """The batch a write-off or a transfer line will take by name, held or not.
+    """The batch a line names, or the one a transfer record carries.
 
-    A quarantined batch is never dispatchable, so a hold planned over
-    dispatchable stock found nothing and refused the document: writing off
-    goods held back at the receipt meant releasing the batch for picking
-    first, open to any dispatch in between. The scrap and the transfer take
-    the batch they name whatever its state (``_take_the_line_off_the_records``,
-    ``_carry_the_records_stock``), so the hold names the same batch on the
-    same terms: the line's batch, and for a transfer, which carries its
-    record as itself, the record's own. Any other door, and a line naming
-    none, answers None and holds by the removal strategy as before.
+    A line naming a batch holds that batch, so the hold and the draw the
+    door makes at completion name the same stock. A dispatch holds a named
+    batch only while it is active, as the draw does; a write-off or a
+    transfer takes it whatever its state (``_take_the_line_off_the_records``,
+    ``_carry_the_records_stock``), and a transfer with no batch named holds
+    the batch its record carries. A line naming no batch answers None and
+    holds by the removal strategy.
     """
-    if not _is_a_release_door(doc):
-        return None
     lot_id = await _resolve_lot(db, doc, line, create_if_missing=False)
     if lot_id is None and dt.is_transfer(doc.type) and item is not None:
         records_batch: UUID | None = item.lot_id

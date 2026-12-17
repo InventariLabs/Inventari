@@ -2046,7 +2046,7 @@
     },
     "documentNote": "Le bureau reçoit : {{type}}",
     "linesTitle": "Ce qui sort",
-    "linesHint": "Scannez ou cherchez. Chaque ligne est prise là où elle se trouve, la plus ancienne d'abord.",
+    "linesHint": "Scannez ou cherchez. Chaque ligne est prise dans le lot choisi, sinon la plus ancienne d'abord.",
     "post": {
       "customer": "Sortir pour le client",
       "internal": "Sortir pour usage",

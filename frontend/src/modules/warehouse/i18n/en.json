@@ -2046,7 +2046,7 @@
     },
     "documentNote": "The office gets: {{type}}",
     "linesTitle": "What goes out",
-    "linesHint": "Scan or search. Each line is taken from where it lies, oldest first.",
+    "linesHint": "Scan or search. Each line is taken from the batch you pick, or oldest first.",
     "post": {
       "customer": "Issue to the customer",
       "internal": "Issue for use",

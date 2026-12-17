@@ -88905,6 +88905,17 @@
             ],
             "title": "Serial Number"
           },
+          "batch_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Number"
+          },
           "added_date": {
             "anyOf": [
               {

@@ -65,8 +65,9 @@ function candidateFrom(
       image_url: result.image_url ?? undefined,
       quantity: wholeRecord && available ? available : 1,
       uom_id: result.uom_id ?? null,
-      batch_number: "",
-      expiry_date: "",
+      batch_number: result.batch_number ?? "",
+      serial_number: result.serial_number ?? undefined,
+      expiry_date: result.expiry_date ?? "",
       notes: "",
       unit_price: "",
       tax_rate: "",
@@ -123,6 +124,16 @@ function CandidateCard({
                 candidate.found.uom_symbol,
               ),
             })}
+          </p>
+        )}
+        {candidate.line.batch_number && (
+          <p className="text-sm text-on-secondary">
+            {t("lines.batchNumber")}: {candidate.line.batch_number}
+          </p>
+        )}
+        {candidate.line.expiry_date && (
+          <p className="text-sm text-on-secondary">
+            {t("lines.expiryDate")}: {formatDate(candidate.line.expiry_date)}
           </p>
         )}
       </div>
@@ -328,6 +339,16 @@ export function PhoneLineByLine({
                       </span>
                     )}
                     {/* Two records of one product on one shelf differ by date. */}
+                    {result.batch_number && (
+                      <span className="text-xs text-on-secondary">
+                        {t("lines.batchNumber")}: {result.batch_number}
+                      </span>
+                    )}
+                    {result.serial_number && (
+                      <span className="text-xs text-on-secondary">
+                        {t("lines.serialNumber")}: {result.serial_number}
+                      </span>
+                    )}
                     {result.expiry_date && (
                       <span className="text-xs text-on-secondary">
                         {t("lines.expiryDate")}:{" "}

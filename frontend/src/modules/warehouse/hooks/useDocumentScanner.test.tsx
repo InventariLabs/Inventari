@@ -67,6 +67,42 @@ describe("useDocumentScanner — a product's own label", () => {
   });
 });
 
+describe("useDocumentScanner — a labelled record's batch", () => {
+  it("puts the record's batch and expiry on the line", async () => {
+    const expiry = new Date(Date.now() + 30 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    scan.mockResolvedValue({
+      status: "assigned",
+      label_code: "STM-EHBH",
+      action: "show_quick_actions",
+      item: {
+        id: "item-1",
+        name: "Lean Quark",
+        barcode: "5901234123457",
+        uom_id: "uom-1",
+        lot_name: "L2612/B2",
+        expiry_date: expiry,
+      },
+    });
+    const onAddOrIncrementLine = vi.fn();
+    const { result } = renderHook(() =>
+      useDocumentScanner({ onAddOrIncrementLine, onOpenQuickAdd: vi.fn() }),
+    );
+
+    await act(async () => {
+      result.current.handleCodeScanned("http://host/s/STM-EHBH");
+    });
+
+    await waitFor(() => expect(onAddOrIncrementLine).toHaveBeenCalled());
+    expect(onAddOrIncrementLine.mock.calls[0][0]).toMatchObject({
+      item_id: "item-1",
+      batch_number: "L2612/B2",
+      expiry_date: expiry,
+    });
+  });
+});
+
 describe("useDocumentScanner — a supplier's code no product has", () => {
   it("opens the new product on the GTIN, not on the whole code", async () => {
     scan.mockResolvedValue({
@@ -248,6 +284,32 @@ describe("useDocumentScanner — a product scanned into a dispatch", () => {
 
     await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1));
     expect(onAdd.mock.calls[0][0].item_id).toBe("soon");
+  });
+
+  it("puts the batch of the picked record on the line", async () => {
+    const laterExpiry = new Date(Date.now() + 90 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    const onAdd = await scanStock(
+      [
+        record("soon", "loc-a", {
+          expiry_date: "2026-11-01",
+          lot: "L2612/A7",
+        }),
+        record("late", "loc-a", {
+          expiry_date: laterExpiry,
+          lot: "L2612/B2",
+        }),
+      ],
+      { sourceLocationId: "loc-a", strategy: "FEFO" },
+    );
+
+    await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1));
+    expect(onAdd.mock.calls[0][0]).toMatchObject({
+      item_id: "soon",
+      batch_number: "L2612/A7",
+      expiry_date: "2026-11-01",
+    });
   });
 
   it("takes the opened record before a sealed one that expires sooner", async () => {
