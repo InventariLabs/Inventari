@@ -60,6 +60,25 @@ describe("RecipeProcessSteps in-place editing", () => {
     ]);
   });
 
+  it("keeps the step fields, Add step and delete on one height", () => {
+    renderSteps();
+
+    const minutes = screen.getByTestId("maker-steps-minutes-0");
+    expect(minutes).toHaveClass("h-11", "md:h-10");
+    expect(minutes).not.toHaveClass("h-8");
+
+    const deleteButton = screen.getAllByRole("button", {
+      name: "Delete",
+    })[0];
+    expect(deleteButton.parentElement).toHaveClass("items-end");
+    expect(deleteButton).toHaveClass("h-11", "md:h-10");
+    expect(deleteButton).not.toHaveClass("md:h-8");
+
+    const addButton = screen.getByRole("button", { name: "Add step" });
+    expect(addButton).toHaveClass("h-11", "md:h-10");
+    expect(addButton).not.toHaveClass("md:h-8");
+  });
+
   it("saves the step typed in the add row, with its minutes, when Save is pressed", async () => {
     renderSteps();
     fireEvent.change(screen.getByTestId("maker-steps-input"), {

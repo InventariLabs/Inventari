@@ -233,7 +233,7 @@ export default function UnitConversionsPage() {
                   <col className="w-28 sm:w-[20%]" />
                   <col className="w-28 sm:w-[20%]" />
                   <col className="w-24 sm:w-[15%]" />
-                  {canWrite && <col className="w-24" />}
+                  {canWrite && <col className="w-28" />}
                 </colgroup>
                 <thead>
                   <tr className="bg-surface-raised text-left text-xs font-medium text-on-secondary">
@@ -273,7 +273,7 @@ export default function UnitConversionsPage() {
                                       : d,
                                   )
                                 }
-                                className="h-7 text-xs"
+                                className="text-xs"
                               />
                             </td>
                             <td className="px-3 py-1.5 text-on-secondary">
@@ -296,7 +296,7 @@ export default function UnitConversionsPage() {
                                         : d,
                                     )
                                   }
-                                  className="h-7 text-xs"
+                                  className="text-xs"
                                 />
                                 <NativeSelect
                                   className="text-xs"
@@ -323,7 +323,7 @@ export default function UnitConversionsPage() {
                               <div className="flex gap-1">
                                 <Button
                                   type="button"
-                                  size="iconSm"
+                                  size="icon"
                                   variant="ghost"
                                   onClick={() => saveEdit(row)}
                                   className="rounded text-accent-700"
@@ -334,7 +334,7 @@ export default function UnitConversionsPage() {
                                 </Button>
                                 <Button
                                   type="button"
-                                  size="iconSm"
+                                  size="icon"
                                   variant="ghost"
                                   onClick={cancelEdit}
                                   className="rounded text-on-muted hover:text-on hover:bg-transparent active:bg-transparent"

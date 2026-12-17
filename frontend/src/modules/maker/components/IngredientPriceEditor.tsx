@@ -270,7 +270,7 @@ function TypedPriceForm({
         </span>
       )}
       <Button
-        size="sm"
+        size="icon"
         variant="ghost"
         onClick={() => void save()}
         disabled={setPrice.isPending}
@@ -280,7 +280,7 @@ function TypedPriceForm({
         <Check size={14} className="text-accent-600" />
       </Button>
       <Button
-        size="sm"
+        size="icon"
         variant="ghost"
         onClick={onClose}
         aria-label={t("common:actions.cancel")}

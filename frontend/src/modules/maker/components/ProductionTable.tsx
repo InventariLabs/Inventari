@@ -134,7 +134,7 @@ export function ProductionTable({
                       ? t("fromIngredients.estimateSummary", { qty: size })
                       : size}
                   </td>
-                  <td className="px-4 py-2.5 text-right text-on-secondary tabular-nums align-top max-w-[240px]">
+                  <td className="px-4 py-2.5 text-right text-on-secondary tabular-nums max-w-[240px]">
                     {/* A run whose cost is unknown says so instead of
                         printing the zero an unpriced draw adds up to; the
                         note under it names the ingredients to price. */}

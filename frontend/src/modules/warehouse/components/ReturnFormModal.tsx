@@ -261,7 +261,7 @@ export function ReturnFormModal({ document, onClose }: ReturnFormModalProps) {
                 placeholder={t("returns.reasonPlaceholder")}
                 value={line.reason}
                 onChange={(e) => updateReason(index, e.target.value)}
-                className="text-xs h-7"
+                className="text-xs"
               />
             )}
           </div>

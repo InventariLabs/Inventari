@@ -58,16 +58,24 @@ describe("NutritionToolbar — the export button answers for what it hands over"
     expect(button).not.toHaveAttribute("title");
   });
 
-  it("gives the import door the same phone box as the buttons beside it", () => {
+  it("gives the import door the same box as the buttons beside it", () => {
     renderToolbar();
 
     const label = screen
       .getByText("recipes:ingredient_defaults.import")
       .closest("label")!;
-    // `h-8` left the file-picker label 27 px tall beside neighbours of 44.
-    expect(label).toHaveClass("h-11");
-    expect(label).toHaveClass("md:h-8");
-    expect(label).not.toHaveClass("h-8");
+    const add = screen
+      .getByText("recipes:ingredient_defaults.add")
+      .closest("button")!;
+    const exportButton = screen
+      .getByText("recipes:ingredient_defaults.export")
+      .closest("button")!;
+    for (const control of [label, add, exportButton]) {
+      expect(control).toHaveClass("h-11");
+      expect(control).toHaveClass("md:h-10");
+      expect(control).not.toHaveClass("h-8");
+      expect(control).not.toHaveClass("md:h-8");
+    }
   });
 
   it("keeps only the export for an account that may not write", () => {
