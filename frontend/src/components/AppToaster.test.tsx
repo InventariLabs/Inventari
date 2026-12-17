@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { act } from "@testing-library/react";
+import { act, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { toast } from "sonner";
 import { render, screen } from "@/test/utils";
@@ -39,6 +39,20 @@ describe("AppToaster — the notification surface", () => {
         screen.queryByRole("button", { name: "Close toast" }),
       ).not.toBeInTheDocument();
     });
+  });
+
+  it("sets toasts in the application's typeface rather than sonner's system stack", async () => {
+    render(<AppToaster />);
+    await raiseWarning("Zapisano");
+
+    await waitFor(() =>
+      expect(
+        document.querySelector("[data-sonner-toaster]"),
+      ).toBeInTheDocument(),
+    );
+    expect(document.querySelector("[data-sonner-toaster]")).toHaveClass(
+      "!font-sans",
+    );
   });
 
   it("names the notification region in the interface language too", async () => {

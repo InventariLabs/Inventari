@@ -43,6 +43,11 @@ describe("Checkbox", () => {
     expect(ref.current).toBe(screen.getByRole("checkbox", { name: "Pick" }));
   });
 
+  it("tints the native box with the app's green accent instead of the browser's blue", () => {
+    const { container } = render(<Checkbox aria-label="Pick" />);
+    expect(container.querySelector("input")).toHaveClass("accent-emerald-600");
+  });
+
   it("does not toggle while disabled", async () => {
     const onChange = vi.fn();
     render(<Checkbox id="x" label="Locked" disabled onChange={onChange} />);

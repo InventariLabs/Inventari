@@ -14,6 +14,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Shared controls are consistent across screens: checkboxes use the app's
+  green instead of the browser's blue, select values and placeholders match
+  the weight of inputs beside them, toasts use the app's typeface, button
+  icons keep the standard gap, header icons share one centre line, and the
+  line-items table header sits inside its rounded card.
 - Sales: money still owed for what shipped stays on Start, on the report and on
   the partner tab after an order is closed or cancelled, including a closed
   order of services only, and an ended order paid in full for what was shipped
