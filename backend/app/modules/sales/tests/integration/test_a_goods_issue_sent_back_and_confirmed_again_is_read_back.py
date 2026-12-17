@@ -10,6 +10,7 @@ from uuid import UUID
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlalchemy.orm import Session
 
 from app.core.testing import ModuleTestHelper
@@ -26,6 +27,7 @@ from app.modules.warehouse.tests.integration._documents import (
     create_document,
 )
 
+from ..conftest import stock_of
 from ._scene import API, DOCUMENTS, order_of, read, stock_line
 from ._sources import InDays, confirmed_purchase, finish_run, planned_run
 
@@ -238,7 +240,8 @@ class TestAGoodsIssueSentBackAndConfirmedAgainIsReadBack:
             json={'version': order['version'], 'quantity': '10'},
         )
         assert lowered.status_code == 400, lowered.text
-        assert lowered.json()['detail']['code'] == 'SALES_LINE_IN_WAREHOUSE'
+        assert lowered.json()['detail']['code'] == 'SALES_ISSUE_SENT_BACK'
+        assert 'confirm or cancel' in lowered.json()['detail']['message']
         back = read(client, headers, order['id'])
         assert [line['quantity'] for line in back['lines']] == ['30.000', '10.000']
         document = client.get(f'{DOCUMENTS}/{document_id}', headers=headers).json()
@@ -246,13 +249,26 @@ class TestAGoodsIssueSentBackAndConfirmedAgainIsReadBack:
             Decimal(line['expected_quantity']) for line in document['lines']
         ) == Decimal('40')
 
+        before_price = order['lines'][0]['unit_price']
+        repriced = client.patch(
+            f'{API}/orders/{order["id"]}/lines/{order["lines"][0]["id"]}',
+            headers=headers,
+            json={'version': back['version'], 'unit_price': '20'},
+        )
+        assert repriced.status_code == 400, repriced.text
+        assert repriced.json()['detail']['code'] == 'SALES_ISSUE_SENT_BACK'
+        assert 'confirm or cancel' in repriced.json()['detail']['message']
+        saved_price = read(client, headers, order['id'])['lines'][0]['unit_price']
+        assert saved_price == before_price
+
         removed = client.delete(
             f'{API}/orders/{order["id"]}/lines/{order["lines"][1]["id"]}',
             headers=headers,
             params={'version': back['version']},
         )
         assert removed.status_code == 400, removed.text
-        assert removed.json()['detail']['code'] == 'SALES_LINE_IN_WAREHOUSE'
+        assert removed.json()['detail']['code'] == 'SALES_ISSUE_SENT_BACK'
+        assert 'confirm or cancel' in removed.json()['detail']['message']
         assert len(read(client, headers, order['id'])['lines']) == 2
 
     def test_lowering_or_removing_a_line_while_the_issue_waits_for_approval_is_refused(
@@ -480,3 +496,90 @@ class TestAPromiseWaitsForASentBackGoodsIssue:
         after = read(client, headers, order['id'])
         assert after['lines'][0]['quantity_reserved'] == '20.000'
         assert after['lines'][0]['promises'] == []
+
+    def test_a_partial_delivery_does_not_cut_a_promise_while_the_issue_is_sent_back(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        async_engine_fixture: AsyncEngine,
+        db_session: Session,
+        goods_issue_approvals: Organization,
+        making: None,
+        sales_org: Organization,
+        customer: Partner,
+        supplier: Partner,
+        syrup: ProductTemplate,
+        shelf: StorageLocation,
+        in_days: InDays,
+        priced: dict[str, Any],
+    ) -> None:
+        _, line_id = confirmed_purchase(
+            client, headers, supplier, syrup, '100', in_days(2)
+        )
+        stock_of(async_engine_fixture, db_session, sales_org, syrup, shelf, '40')
+        promise = {'source_type': 'purchase', 'source_id': line_id, 'quantity': '80'}
+        order = order_of(
+            client,
+            headers,
+            customer,
+            [stock_line(syrup, '120', promise=promise)],
+        )
+        assert [d['state'] for d in order['documents']] == ['waiting_approval']
+        document_id = order['documents'][0]['document_id']
+        rejected = client.post(
+            f'{APPROVALS}/documents/{document_id}/reject', headers=headers
+        )
+        assert rejected.status_code == 200, rejected.text
+
+        receipt = create_document(
+            client,
+            headers,
+            {
+                'type': 'IN',
+                'partner_id': str(supplier.id),
+                'target_location_id': str(shelf.id),
+                'lines': [
+                    {
+                        'product_template_id': str(syrup.id),
+                        'name': syrup.name,
+                        'expected_quantity': '100',
+                        'source_po_line_id': line_id,
+                    }
+                ],
+            },
+        )
+        confirmed = confirm_document(client, headers, receipt['id'])
+        approved = client.post(
+            f'{APPROVALS}/documents/{receipt["id"]}/approve', headers=headers
+        )
+        assert approved.status_code == 200, approved.text
+        complete_document(
+            client,
+            headers,
+            receipt['id'],
+            {
+                'lines': [
+                    {
+                        'line_id': confirmed['lines'][0]['id'],
+                        'done_quantity': '70',
+                        'discrepancy_code': 'SHORTAGE',
+                    }
+                ]
+            },
+        )
+
+        pending = read(client, headers, order['id'])
+        [on_order] = pending['lines'][0]['promises']
+        assert (on_order['status'], on_order['change'], on_order['missing']) == (
+            'open',
+            None,
+            None,
+        )
+        assert on_order['quantity'] == '80.000'
+
+        _approve(client, headers, document_id)
+
+        after = read(client, headers, order['id'])
+        assert after['lines'][0]['quantity_reserved'] == '110.000'
+        [promise_out] = after['lines'][0]['promises']
+        assert (promise_out['status'], promise_out['quantity']) == ('open', '10.000')

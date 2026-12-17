@@ -312,6 +312,17 @@ async def _change_warehouse(
         raise ServiceRejectionError('sales_line_in_warehouse', why=exc.reason) from exc
 
 
+def _refuse_sent_back(
+    rows: list[DocumentLineStateDTO], *, lowering: bool = False, repricing: bool = False
+) -> None:
+    """Refuse a change to goods held by the order's own WZ back in draft."""
+
+    if not (lowering or repricing):
+        return
+    if any(row.document_status == 'DRAFT' for row in rows):
+        raise ServiceRejectionError('sales_issue_sent_back')
+
+
 async def update_line(
     db: AsyncSession,
     org_id: UUID,
@@ -330,7 +341,7 @@ async def update_line(
     line = next((ln for ln in order.lines if ln.id == line_id), None)
     if line is None:
         raise EntityNotFoundError('sales_order_line')
-    priced = sent & {'unit_price', 'discount_percent', 'tax_rate'}
+    priced = bool(sent & {'unit_price', 'discount_percent', 'tax_rate'})
     if line.quantity_delivered > ZERO and (
         priced
         or (data.quantity is not None and data.quantity < line.quantity_delivered)
@@ -350,6 +361,7 @@ async def update_line(
     )
     if confirmed and line.is_stock and before_hold > ZERO:
         desired = new_quantity - line.quantity_delivered
+        _refuse_sent_back(rows, lowering=desired < before_hold, repricing=priced)
         if desired < before_hold:
             await _lower_hold(
                 db, org_id, order, line.name, user_id, rows, before_hold - desired
@@ -504,6 +516,7 @@ async def remove_line(
         rows = await _hold_rows(db, org_id, order, line.id)
         held = sum((row.expected_quantity for row in rows), ZERO)
         if held > ZERO:
+            _refuse_sent_back(rows, lowering=True)
             await _lower_hold(db, org_id, order, line.name, user_id, rows, held)
     release_promises(order, line.id)
     order.lines.remove(line)

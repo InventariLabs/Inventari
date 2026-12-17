@@ -590,16 +590,23 @@ async def reread_source(
                 key=lambda key: key[0],
             ),
         )
+    waiting: set[UUID] = set()
+    credited: dict[UUID, Decimal] = {}
     for claim, source in due:
         order, line, promise = claim
         outcome = await _fill(db, org_id, claim, source)
         if outcome.waiting_for_draft:
             # The order's own WZ is back in draft; read the source again when
             # the draft is confirmed or cancelled, keeping what has arrived.
+            waiting.add(promise.id)
             continue
         promise.arrived_seen = source.arrived
         if outcome.refused:
             continue
+        if outcome.held > ZERO:
+            credited[source.source_id] = (
+                credited.get(source.source_id, ZERO) + outcome.held
+            )
         changed[order.id] = order
         rest = min(promise.quantity - outcome.held, unreserved(line))
         if rest <= ZERO:
@@ -609,7 +616,7 @@ async def reread_source(
         # An open source still owes the rest; only a finished one has lost it.
         if source.state == 'done':
             _lose(promise, 'short')
-    _cut_to_size(claims, sources, changed)
+    _cut_to_size(claims, sources, changed, waiting, credited)
     for order in changed.values():
         touch(order)
         await db.flush()
@@ -639,10 +646,19 @@ def _cut_to_size(
     claims: list[Claim],
     sources: dict[UUID, IncomingSupplyDTO],
     changed: dict[UUID, SalesOrder],
+    waiting: set[UUID],
+    credited: dict[UUID, Decimal],
 ) -> None:
-    """A source that now brings less than was promised keeps the first promises whole."""
+    """A source that now brings less than was promised keeps the first promises whole.
+
+    A promise waiting for the order's own goods issue back in draft keeps the goods
+    that arrived for it while the issue is sent back: those are still its to hold
+    once the draft is confirmed or cancelled, so only the rest is cut to what the
+    source still brings.
+    """
 
     left: dict[UUID, Decimal] = {}
+    arrived_free: dict[UUID, Decimal] = {}
     for order, _, promise in claims:
         source = sources.get(promise.source_id)
         if promise.status != 'open' or source is None or source.state != 'open':
@@ -650,8 +666,18 @@ def _cut_to_size(
         # A run's promises are met from all it makes, portions included.
         size = source.planned if promise.source_type == 'run' else source.expected
         room = left.setdefault(source.source_id, size)
-        cut = max(promise.quantity - room, ZERO)
-        left[source.source_id] = room - (promise.quantity - cut)
+        arrived = ZERO
+        if promise.id in waiting:
+            free = arrived_free.setdefault(
+                source.source_id,
+                max(source.arrived - credited.get(source.source_id, ZERO), ZERO),
+            )
+            unseen = max(source.arrived - promise.arrived_seen, ZERO)
+            arrived = min(promise.quantity, free, unseen)
+            arrived_free[source.source_id] = free - arrived
+        need = max(promise.quantity - arrived, ZERO)
+        cut = max(need - room, ZERO)
+        left[source.source_id] = room - (need - cut)
         if cut <= ZERO:
             continue
         changed[order.id] = order
