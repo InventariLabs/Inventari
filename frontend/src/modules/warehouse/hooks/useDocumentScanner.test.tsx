@@ -105,6 +105,9 @@ describe("useDocumentScanner — a labelled record's batch", () => {
 
 describe("useDocumentScanner — a product scanned onto a receipt", () => {
   it("leaves the batch and expiry blank rather than copying an existing stock record", async () => {
+    const expiry = new Date(Date.now() + 30 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
     scan.mockResolvedValue({
       status: "product_stock",
       label_code: "5901234123457",
@@ -120,7 +123,7 @@ describe("useDocumentScanner — a product scanned onto a receipt", () => {
             location: "Main warehouse",
             location_id: "loc-a",
             lot: "L2612/B2",
-            expiry_date: "2027-06-30",
+            expiry_date: expiry,
             created_at: "2026-01-01T00:00:00",
             quantity: 20,
           },
