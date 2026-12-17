@@ -22,8 +22,6 @@ interface LineItemSearchDropdownProps {
   /** Label prefixing a stock hit's quantity; omitted for catalogue searches. */
   inStockLabel?: string;
   expiryLabel?: string;
-  /** Label prefixing the batch a per-record stock hit holds. */
-  batchLabel?: string;
   /** Label prefixing the shelf a stock hit stands on. */
   storageLabel?: string;
   /** Label prefixing a stock hit's landing date. */
@@ -86,7 +84,6 @@ export function LineItemSearchDropdown({
   adHocLabel,
   inStockLabel,
   expiryLabel,
-  batchLabel,
   storageLabel,
   addedLabel,
   scope,
@@ -233,12 +230,6 @@ export function LineItemSearchDropdown({
             )}
             {product.barcode && (
               <span className="font-mono">{product.barcode}</span>
-            )}
-            {product.batch_number && (
-              <span className="font-mono">
-                {batchLabel ? `${batchLabel}: ` : ""}
-                {product.batch_number}
-              </span>
             )}
             {product.serial_number && (
               <span className="font-mono">{product.serial_number}</span>

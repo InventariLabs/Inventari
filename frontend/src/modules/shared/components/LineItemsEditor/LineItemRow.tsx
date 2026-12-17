@@ -424,7 +424,6 @@ export const LineItemRow = memo(function LineItemRow({
                       adHocLabel={labels.noResultsAdHoc}
                       inStockLabel={labels.inStock}
                       expiryLabel={labels.expiryLabel}
-                      batchLabel={labels.batchNumber}
                       storageLabel={labels.storageLabel}
                       addedLabel={labels.addedLabel}
                       anchorId={ids.nameFieldId}

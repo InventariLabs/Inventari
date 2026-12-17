@@ -691,7 +691,6 @@ describe("DocumentLinesEditor — the labels travel with the suggestions", () =>
         uom_id: null,
         available_quantity: 4,
         expiry_date: "2026-12-01",
-        batch_number: "L2612/B2",
         location_name: "Regal — Shelf A",
       },
     ];
@@ -700,7 +699,6 @@ describe("DocumentLinesEditor — the labels travel with the suggestions", () =>
     await user.click(screen.getAllByRole("combobox")[0]);
 
     expect(screen.getByText(/expiry date: 2026-12-01/i)).toBeInTheDocument();
-    expect(screen.getByText(/batch number: L2612\/B2/i)).toBeInTheDocument();
     expect(screen.getByText(/location: regal — shelf a/i)).toBeInTheDocument();
     expect(screen.getByText(/in stock: 4/i)).toBeInTheDocument();
   });

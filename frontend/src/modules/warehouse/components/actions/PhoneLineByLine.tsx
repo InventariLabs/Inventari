@@ -126,14 +126,14 @@ function CandidateCard({
             })}
           </p>
         )}
-        {candidate.line.batch_number && (
+        {(line.batch_number || line.expiry_date) && (
           <p className="text-sm text-on-secondary">
-            {t("lines.batchNumber")}: {candidate.line.batch_number}
-          </p>
-        )}
-        {candidate.line.expiry_date && (
-          <p className="text-sm text-on-secondary">
-            {t("lines.expiryDate")}: {formatDate(candidate.line.expiry_date)}
+            {[
+              line.batch_number,
+              line.expiry_date && formatDate(line.expiry_date),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
         )}
       </div>
@@ -339,16 +339,6 @@ export function PhoneLineByLine({
                       </span>
                     )}
                     {/* Two records of one product on one shelf differ by date. */}
-                    {result.batch_number && (
-                      <span className="text-xs text-on-secondary">
-                        {t("lines.batchNumber")}: {result.batch_number}
-                      </span>
-                    )}
-                    {result.serial_number && (
-                      <span className="text-xs text-on-secondary">
-                        {t("lines.serialNumber")}: {result.serial_number}
-                      </span>
-                    )}
                     {result.expiry_date && (
                       <span className="text-xs text-on-secondary">
                         {t("lines.expiryDate")}:{" "}
