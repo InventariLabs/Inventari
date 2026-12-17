@@ -75,7 +75,7 @@ export default function StatsTabs({
                   : "text-on-secondary hover:text-on hover:bg-surface-raised/50 border-transparent",
               )}
             >
-              <Icon size={16} />
+              <Icon size={16} className="hidden sm:block" />
               <span>{t(tab.labelKey)}</span>
             </Link>
           );

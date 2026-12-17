@@ -975,6 +975,16 @@ describe("StoragesPage — one screen", () => {
     return last?.actions;
   };
 
+  it("aligns the header's Add location action to the right on a phone", async () => {
+    renderPage("/inventory/locations/zone");
+    await screen.findByRole("heading", { name: "Dry Goods" });
+    await waitFor(() => expect(headerActions()).toBeTruthy());
+
+    render(<>{headerActions()}</>);
+    const button = screen.getByRole("button", { name: "Add location" });
+    expect(button.parentElement).toHaveClass("ml-auto");
+  });
+
   it("opens the wizard from the header's Add location button and closes it when nothing was typed", async () => {
     renderPage("/inventory/locations/zone");
     await screen.findByRole("heading", { name: "Dry Goods" });

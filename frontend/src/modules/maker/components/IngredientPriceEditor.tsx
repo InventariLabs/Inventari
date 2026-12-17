@@ -12,14 +12,10 @@ import {
   type PriceForAmount,
 } from "@/modules/shared/components/PriceForAmountInput";
 import { findUom, useUoms } from "@/modules/shared/hooks/useUoms";
-import {
-  defaultPriceUnit,
-  priceUnits,
-  ratePerUnit,
-} from "@/modules/shared/lib/priceRate";
+import { defaultPriceUnit, ratePerUnit } from "@/modules/shared/lib/priceRate";
 import { useSetIngredientPrice } from "@/modules/maker/hooks/useRecipes";
 import type { BomLine } from "@/modules/maker/types/maker";
-import type { Uom, UomCategory } from "@/types";
+import type { UomCategory } from "@/types";
 
 interface IngredientPriceEditorProps {
   templateId: string;
@@ -89,7 +85,7 @@ export function IngredientPriceEditor({
       <TypedPriceForm
         templateId={templateId}
         stockUomId={ready ? stockUomId : undefined}
-        shownUomId={askedUnitId(categories, stockUomId, shownRate, shownUom)}
+        shownUomId={shownUom?.id ?? null}
         shownRate={shownRate}
         categories={categories}
         currency={currency}
@@ -155,23 +151,6 @@ export function IngredientPriceEditor({
   );
 }
 
-/**
- * The unit the price field opens on. A typed price opens per the unit it is
- * shown in. A new one names none where there is a choice: preset, it turns
- * what was paid for 150 g into the price of 150 kg.
- */
-function askedUnitId(
-  categories: UomCategory[] | undefined,
-  stockUomId: string | null,
-  shownRate: string | null,
-  shownUom: Uom | null,
-): string | null {
-  if (shownRate === null && priceUnits(categories, stockUomId).length > 1) {
-    return "";
-  }
-  return shownUom?.id ?? null;
-}
-
 /** The product's typed price, and why it is not the one used when it is not. */
 function TypedPrice({
   figure,
@@ -209,8 +188,7 @@ interface TypedPriceFormProps {
   templateId: string;
   /** The unit the price is saved per; `undefined` while the units load. */
   stockUomId: string | null | undefined;
-  /** The unit the price is asked in first, and `shownRate` is per; `""`
-   *  leaves it to be chosen. */
+  /** The unit the price is asked in first, and `shownRate` is per. */
   shownUomId: string | null;
   shownRate: string | null;
   categories: UomCategory[] | undefined;
@@ -247,30 +225,10 @@ function TypedPriceForm({
     }
   }
 
-  return (
-    <span className="flex flex-wrap items-center justify-end gap-1">
-      {stockUomId !== undefined ? (
-        <PriceForAmountInput
-          baseUomId={stockUomId}
-          uomId={draft?.uomId ?? shownUomId}
-          initialRate={shownRate ?? ""}
-          currency={currency}
-          label={t("composition.typedPrice")}
-          paidTestId="maker-ingredient-price-input"
-          focusOnOpen
-          onChange={setDraft}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") void save();
-            if (e.key === "Escape") onClose();
-          }}
-        />
-      ) : (
-        <span className="text-xs text-on-muted">
-          {t("common:messages.loading")}
-        </span>
-      )}
+  const actions = (
+    <>
       <Button
-        size="sm"
+        size="icon"
         variant="ghost"
         onClick={() => void save()}
         disabled={setPrice.isPending}
@@ -280,14 +238,41 @@ function TypedPriceForm({
         <Check size={14} className="text-accent-600" />
       </Button>
       <Button
-        size="sm"
+        size="icon"
         variant="ghost"
         onClick={onClose}
         aria-label={t("common:actions.cancel")}
       >
         <X size={14} />
       </Button>
-    </span>
+    </>
+  );
+  if (stockUomId === undefined) {
+    return (
+      <span className="flex items-center gap-1">
+        <span className="text-xs text-on-muted">
+          {t("common:messages.loading")}
+        </span>
+        {actions}
+      </span>
+    );
+  }
+  return (
+    <PriceForAmountInput
+      baseUomId={stockUomId}
+      uomId={draft?.uomId ?? shownUomId}
+      initialRate={shownRate ?? ""}
+      currency={currency}
+      label={t("composition.typedPrice")}
+      paidTestId="maker-ingredient-price-input"
+      focusOnOpen
+      onChange={setDraft}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") void save();
+        if (e.key === "Escape") onClose();
+      }}
+      actions={actions}
+    />
   );
 }
 

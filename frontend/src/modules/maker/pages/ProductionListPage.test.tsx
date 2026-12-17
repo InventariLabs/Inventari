@@ -358,6 +358,28 @@ describe("ProductionListPage run numbers", () => {
     expect(number.className).toContain("whitespace-nowrap");
   });
 
+  it("wraps a long product name on the card instead of cutting it", () => {
+    listData = {
+      items: [
+        {
+          ...order,
+          number: "PR/2026/0007",
+          output_template_name:
+            "Sok jabłkowy tłoczony na zimno z sadu pod Warszawą",
+        },
+      ],
+      total: 1,
+      limit: 50,
+      offset: 0,
+      has_more: false,
+    };
+    renderPage();
+
+    const link = screen.getByRole("link", { name: /Sok jabłkowy/ });
+    expect(link).toHaveClass("break-words");
+    expect(link).not.toHaveClass("truncate");
+  });
+
   it("finds a run by its number", () => {
     renderPage();
 

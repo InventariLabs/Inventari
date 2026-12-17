@@ -14,6 +14,16 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Production, products and locations: the recipe scale button keeps the fields'
+  height and no longer squeezes the servings field on a phone; price fields keep
+  their place when a validation message appears, carry visible labels and open
+  in the default unit; ingredient labels line up with the unit hint under the
+  unit; cost card titles align; long names wrap where there is room; finished
+  batch tiles share one grid and source lines take a full-width row on a phone;
+  a partly used package's size sits under its quantity and action icons stay
+  aligned where the plus is missing; the last statistics tab fits, the unit
+  sheet reaches the bottom, location check choices stack in a column and Add
+  place sits on the right.
 - Sales: money still owed for what shipped stays on Start, on the report and on
   the partner tab after an order is closed or cancelled, including a closed
   order of services only, and an ended order paid in full for what was shipped

@@ -153,6 +153,27 @@ describe("CostResultTab's typed price", () => {
     expect(screen.getByTestId("maker-ref-price-edit")).toBeInTheDocument();
   });
 
+  it("lines the summary titles up in header rows of the same height", () => {
+    renderTab();
+
+    const costTitle = screen.getByText("Estimated unit cost");
+    const priceTitle = screen.getByText("Shop price");
+    expect(costTitle).toHaveClass("min-h-11", "md:min-h-10");
+    expect(priceTitle).toHaveClass("min-h-11", "md:min-h-10");
+  });
+
+  it("sizes the reference price editor like its fields", () => {
+    renderTab();
+
+    const edit = screen.getByTestId("maker-ref-price-edit");
+    expect(edit).toHaveClass("w-11");
+    fireEvent.click(edit);
+
+    const input = screen.getByTestId("maker-ref-price-input");
+    expect(input).toHaveClass("h-11", "md:h-10");
+    expect(input).not.toHaveClass("h-8");
+  });
+
   it("does not offer the price editor to a member who may not save it", () => {
     // The recipe PATCH asks maker:manage. Under maker:write alone the member
     // got the pencil, typed 7,50 and met a 403 on save.

@@ -301,7 +301,7 @@ export default function ProductionDetailPage() {
               {t("detail.producedItem", { defaultValue: "Produced item" })}
             </div>
             <p
-              className="text-sm text-on-secondary mt-1 truncate"
+              className="text-sm text-on-secondary mt-1 break-words"
               title={order.produced_item_id}
             >
               {order.produced_item_name ?? order.output_template_name ?? "—"}

@@ -216,6 +216,17 @@ describe("StorageDetailPane — the header's actions", () => {
     );
   });
 
+  it("stacks the header actions in a column on a phone", () => {
+    renderPane();
+
+    const inside = screen.getByRole("button", { name: "Add location inside" });
+    expect(inside.parentElement).toHaveClass(
+      "flex-col",
+      "w-full",
+      "sm:flex-row",
+    );
+  });
+
   it("says when the label could not be downloaded", async () => {
     server.use(
       http.get("/api/v1/locations/shelf-a/print", () =>

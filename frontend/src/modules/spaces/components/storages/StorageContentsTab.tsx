@@ -197,7 +197,7 @@ export function StorageContentsTab({
                         <Button
                           variant="ghost"
                           size="inline"
-                          className="max-w-full truncate text-left text-sm font-medium text-on hover:underline"
+                          className="max-w-full break-words text-left text-sm font-medium text-on hover:underline"
                           onClick={(event) => {
                             event.stopPropagation();
                             onSelect(row.id);
@@ -209,7 +209,7 @@ export function StorageContentsTab({
                       <td className="px-3 py-2.5 font-mono text-xs text-on-secondary">
                         {row.code ?? "—"}
                       </td>
-                      <td className="truncate px-3 py-2.5 text-xs text-on-secondary">
+                      <td className="break-words px-3 py-2.5 text-xs text-on-secondary">
                         {row.type ?? "—"}
                       </td>
                       <td className="px-3 py-2.5 text-right text-xs tabular-nums text-on-secondary">
@@ -253,10 +253,10 @@ export function StorageContentsTab({
                     className="min-w-0 flex-1 justify-between"
                   >
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-medium text-on">
+                      <span className="block break-words text-sm font-medium text-on">
                         {row.name}
                       </span>
-                      <span className="block truncate text-xs text-on-muted">
+                      <span className="block break-words text-xs text-on-muted">
                         {[row.code, row.type].filter(Boolean).join(" · ") ||
                           "—"}
                       </span>

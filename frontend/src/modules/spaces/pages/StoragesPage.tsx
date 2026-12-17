@@ -129,15 +129,17 @@ export default function StoragesPage() {
       title: t("locations:title"),
       subtitle: t("locations:masterDetailSubtitle"),
       actions: canWrite ? (
-        <Button
-          onClick={() => {
-            setWizardParentId(undefined);
-            setIsWizardOpen(true);
-          }}
-          leftIcon={<Plus size={16} />}
-        >
-          {t("locations:actions.openWizard")}
-        </Button>
+        <div className="ml-auto">
+          <Button
+            onClick={() => {
+              setWizardParentId(undefined);
+              setIsWizardOpen(true);
+            }}
+            leftIcon={<Plus size={16} />}
+          >
+            {t("locations:actions.openWizard")}
+          </Button>
+        </div>
       ) : undefined,
     });
   }, [canWrite, setHeader, t]);

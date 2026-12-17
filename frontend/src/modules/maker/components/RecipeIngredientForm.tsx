@@ -7,9 +7,9 @@ import { extractApiError } from "@/lib/errors";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { FIELD_LABEL_CLASS, useFormGuard } from "@/module-sdk";
 import { UomSelect } from "@/modules/shared/components/UomSelect";
 import { ProductSearchInput } from "@/modules/maker/components/ProductSearchInput";
-import { useFormGuard } from "@/module-sdk";
 import { useAddBomLineToRecipe } from "@/modules/maker/hooks/useRecipes";
 import { useFlatUoms } from "@/modules/shared/hooks/useUoms";
 import { typedDecimal } from "@/utils/formatters";
@@ -132,15 +132,13 @@ export function RecipeIngredientForm({
       <h4 className="text-xs uppercase tracking-widest text-on-muted font-medium">
         {t("composition.addIngredient")}
       </h4>
-      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-2">
-        <div className="flex-1 min-w-0">
+      <div className="grid grid-cols-1 gap-x-2 gap-y-1.5 sm:grid-cols-[minmax(0,1fr)_6rem_8rem_auto]">
+        <div className="min-w-0">
           {child ? (
-            <>
-              <span className="text-xs font-medium uppercase text-on-secondary tracking-wide">
-                {t("bom.childLabel")}
-              </span>
+            <div className="min-w-0 space-y-1.5">
+              <span className={FIELD_LABEL_CLASS}>{t("bom.childLabel")}</span>
               <div
-                className="mt-1 flex items-center gap-2 rounded-lg border border-border bg-surface-card px-3 py-2 text-sm"
+                className="flex h-11 min-w-0 items-center gap-2 rounded-lg border border-border bg-surface-card px-3 text-sm md:h-10"
                 data-testid="maker-composition-child-selected"
               >
                 <span className="flex-1 min-w-0 truncate font-medium text-on">
@@ -161,7 +159,7 @@ export function RecipeIngredientForm({
                   <X size={14} />
                 </Button>
               </div>
-            </>
+            </div>
           ) : (
             <ProductSearchInput
               label={t("bom.childLabel")}
@@ -180,37 +178,31 @@ export function RecipeIngredientForm({
           label={t("bom.qtyLabel")}
           value={qty}
           onChange={(e) => setQty(e.target.value)}
-          wrapperClassName="sm:w-24 sm:shrink-0"
+          wrapperClassName="min-w-0"
           data-testid="maker-composition-qty-input"
         />
-        <div className="sm:w-32 sm:shrink-0">
+        <div className="min-w-0 space-y-1.5">
           {/* No htmlFor: the picker is a button, not a field —
               same as every other labelled UomSelect in the app. */}
-          <p className="block text-xs font-medium uppercase text-on-secondary tracking-wide">
-            {t("bom.unitLabel")}
-          </p>
-          <div className="mt-1">
-            <UomSelect
-              compact
-              inline
-              value={uomId || null}
-              onChange={(id) => setUomId(id)}
-              convertibleTo={
-                stockUomId
-                  ? [stockUomId, ...(child?.measure_uom_ids ?? [])]
-                  : null
-              }
-            />
-          </div>
+          <p className={FIELD_LABEL_CLASS}>{t("bom.unitLabel")}</p>
+          <UomSelect
+            compact
+            inline
+            value={uomId || null}
+            onChange={(id) => setUomId(id)}
+            convertibleTo={
+              stockUomId
+                ? [stockUomId, ...(child?.measure_uom_ids ?? [])]
+                : null
+            }
+          />
         </div>
-        {/* Said at the full row width: inside the picker's 8rem column the
-            sentence wrapped to a ribbon of a few words a line. Placed right
-            after the unit picker so that on a phone, where the row is a
-            column, it reads under the picker it explains; `sm:order-last`
-            moves it under the whole row once the row is horizontal. */}
+        {/* After the unit picker in the DOM, so on a phone, where the row is
+            one column, it reads under the picker it explains. From sm up it
+            sits under the unit column instead of the ingredient column. */}
         {stockUomId && !unitsFailed && (
           <p
-            className="text-xs text-on-muted sm:order-last sm:basis-full"
+            className="text-xs text-on-muted sm:col-span-2 sm:col-start-3 sm:row-start-2"
             data-testid="uom-convertible-hint"
           >
             {t("bom.unitMustBeConvertible", {
@@ -222,7 +214,7 @@ export function RecipeIngredientForm({
           onClick={handleAdd}
           disabled={!canSubmit}
           leftIcon={<Plus size={16} />}
-          className="shrink-0 whitespace-nowrap"
+          className="shrink-0 whitespace-nowrap sm:col-start-4 sm:row-start-1 sm:self-end"
           data-testid="maker-composition-add-line"
         >
           {addLine.isPending ? t("bom.adding") : t("bom.add")}

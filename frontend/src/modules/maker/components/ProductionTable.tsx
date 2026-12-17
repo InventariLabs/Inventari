@@ -105,7 +105,7 @@ export function ProductionTable({
                   className="border-b border-border last:border-0 hover:bg-surface-muted"
                 >
                   <td className="px-4 py-2.5 font-medium text-on">
-                    <span className="block truncate max-w-[260px]">
+                    <span className="block break-words">
                       {/* The name is the row's one way in — a real link, so
                           Enter, the middle button and "open in a new tab"
                           all reach the order. The row carries no click of its

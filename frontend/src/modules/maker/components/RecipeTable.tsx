@@ -116,7 +116,7 @@ export function RecipeTable({
                           <FlaskConical size={16} className="text-accent" />
                         </span>
                       )}
-                      <span className="font-medium text-on truncate max-w-[220px]">
+                      <span className="font-medium text-on break-words">
                         {/* The name is the row's one way in — a real link, so
                             Enter, the middle button and "open in a new tab"
                             all reach the recipe. The row-wide click it used
@@ -136,7 +136,7 @@ export function RecipeTable({
                         )}
                     </div>
                     {product && (
-                      <span className="block text-xs text-on-muted truncate max-w-[260px]">
+                      <span className="block text-xs text-on-muted break-words">
                         {product}
                       </span>
                     )}
