@@ -4648,7 +4648,8 @@ export interface paths {
          *
          *     The run stays as it was, marked REVERSED; the movements of the way back
          *     name it, beside the ones of the way in. Refused (400) for a run that is
-         *     not completed and for one whose output has since left its shelf.
+         *     not completed and for one whose output has been used or taken off stock;
+         *     moving it to another location does not refuse the undo.
          */
         post: operations["reverse_production_order_api_v1_maker_production_orders__order_id__reverse_post"];
         delete?: never;

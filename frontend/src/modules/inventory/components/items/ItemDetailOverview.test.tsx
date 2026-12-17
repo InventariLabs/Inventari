@@ -92,9 +92,11 @@ describe("ItemDetailOverview — where the record is", () => {
     expect(screen.getByText("Consumed")).toBeInTheDocument();
     expect(screen.queryByText("Consumed (Virtual)")).not.toBeInTheDocument();
     // And the way back is named on the record itself, not left to a URL.
-    expect(
-      screen.getByText(/brings it back to a location/i),
-    ).toBeInTheDocument();
+    const hint = screen.getByText(/brings it back to a location/i);
+    expect(hint).toBeInTheDocument();
+    // The Add action appears only once the record stands on a shelf again.
+    expect(hint).toHaveTextContent(/after that you can add/i);
+    expect(hint).not.toHaveTextContent(/"Add"/);
   });
 
   it("names a thrown-away record as a loss, not as something consumed", () => {

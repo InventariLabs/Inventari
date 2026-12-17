@@ -51,6 +51,14 @@ const currentSpot = {
   context_tag: "equipment",
   location_type: { icon: "Package" },
 };
+const consumedVirtual = {
+  id: "loc-consumed",
+  name: "Consumed (Virtual)",
+  parent_id: null,
+  is_leaf: true,
+  usage: "customer",
+  location_type: { icon: "Package" },
+};
 
 // A food-behaviour location carries the tag "food" — a kind of place, not a
 // module, so there is nobody to name on a badge. It sits two levels down so
@@ -82,6 +90,7 @@ function mockStorages() {
     garageWithShelves,
     currentSpot,
     foodFridge,
+    consumedVirtual,
   ];
   const offered = [internalShelf, foodFridge, garageWithShelves];
   server.use(
@@ -108,13 +117,13 @@ function mockStorages() {
   );
 }
 
-const renderModal = () => {
+const renderModal = (record = item) => {
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   return render(
     <QueryClientProvider client={qc}>
-      <MoveItemModal item={item} onClose={vi.fn()} onSuccess={vi.fn()} />
+      <MoveItemModal item={record} onClose={vi.fn()} onSuccess={vi.fn()} />
     </QueryClientProvider>,
   );
 };
@@ -185,6 +194,43 @@ describe("MoveItemModal — one question, one answer", () => {
     // Move without changing the choice is a no-op — the button knows it.
     const moveButton = screen.getByRole("button", { name: /^move$/i });
     expect(moveButton).toBeDisabled();
+  });
+
+  it("opens on no choice for a used-up record, not naming the system place", async () => {
+    const askedIds: string[] = [];
+    server.use(
+      http.get("/api/v1/locations", ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        const ids = params.getAll("ids");
+        askedIds.push(...ids);
+        const rows = ids.length
+          ? [consumedVirtual].filter((row) => ids.includes(row.id))
+          : [];
+        return HttpResponse.json({
+          items: rows,
+          total: rows.length,
+          limit: 50,
+          offset: 0,
+          has_more: false,
+        });
+      }),
+    );
+    const usedUp = buildItem({
+      id: "item-used-up",
+      name: "Butter",
+      quantity: "0",
+      location_id: "loc-consumed",
+    });
+    renderModal(usedUp);
+
+    await waitFor(() => expect(askedIds).toContain("loc-consumed"));
+    await waitFor(() =>
+      expect(screen.getByRole("combobox")).toHaveTextContent(
+        "Select location…",
+      ),
+    );
+    expect(screen.queryByText("Consumed (Virtual)")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^move$/i })).toBeDisabled();
   });
 
   it("asks with the searchable picker, not a bare select", async () => {

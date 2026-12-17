@@ -14,6 +14,14 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Undoing a finished production batch takes its output off the shelf it stands
+  on now, including after its place was archived and moved it; moving the goods
+  is not a use, while used goods still refuse the undo.
+- Locations: the archive dialog says restoring a place brings back the place
+  only, not the products moved out of it; an archived place opened from a scan
+  can be restored there, and its Back action points left. A used-up product's
+  hint stops naming an Add button that appears only after Move, and the move
+  dialog asks for a destination instead of naming the system place.
 - Sales: money still owed for what shipped stays on Start, on the report and on
   the partner tab after an order is closed or cancelled, including a closed
   order of services only, and an ended order paid in full for what was shipped

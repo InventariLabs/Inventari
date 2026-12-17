@@ -1185,6 +1185,36 @@ describe("StoragesPage — one screen", () => {
     },
   );
 
+  it("restores an archived place from the page a scan opens, with a left arrow back", async () => {
+    const restored: string[] = [];
+    server.use(
+      http.post("/api/v1/locations/:id/unarchive", ({ params }) => {
+        restored.push(String(params.id));
+        return HttpResponse.json({
+          ...detailFor("freezer"),
+          id: params.id,
+          name: "Hidden spot",
+          settings: {},
+        });
+      }),
+    );
+    serveLocations([
+      ...summaries,
+      { id: "withheld", name: "Hidden spot", settings: { archived: true } },
+    ]);
+    renderPage("/inventory/locations/withheld");
+
+    expect(
+      await screen.findByText("This location is archived"),
+    ).toBeInTheDocument();
+    const back = screen.getByRole("button", { name: "Back to list" });
+    expect(back.querySelector("svg.lucide-arrow-left")).not.toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Restore" }));
+
+    await waitFor(() => expect(restored).toEqual(["withheld"]));
+    expect(toast.success).toHaveBeenCalledWith("Location restored");
+  });
+
   it("says an unknown location is not found, and goes back to the list from there", async () => {
     server.use(
       http.get("/api/v1/locations/:id", ({ params }) =>

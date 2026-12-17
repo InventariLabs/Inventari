@@ -168,7 +168,7 @@
     "cancelNeedsManager": "Anulowanie partii należy do managera — poproś osobę, która może zarządzać produkcją.",
     "completeConfirm": {
       "title": "Zakończyć partię?",
-      "description": "Zużyje wymienione składniki i doda na stan to, co wyszło. Dopóki nikt nie ruszył tego, co wyszło, „Cofnij zakończenie” to wycofa.",
+      "description": "Zużyje wymienione składniki i doda na stan to, co wyszło. Dopóki nic z tego, co wyszło, nie zostało zużyte, „Cofnij zakończenie” to wycofa.",
       "actualQtyLabel": "Ile wyszło",
       "madeOnLabel": "Dzień wykonania",
       "actualQtyHint": "Zważ albo policz, co wyszło; w planie było {{planned}}. Zużyte składniki wpisujesz niżej.",

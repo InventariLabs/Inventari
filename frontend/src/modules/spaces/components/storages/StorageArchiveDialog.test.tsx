@@ -241,6 +241,20 @@ describe("StorageArchiveDialog", () => {
     expect(screen.getByRole("combobox")).toBeInTheDocument();
   });
 
+  it("says restoring brings back the location only, not the moved products", async () => {
+    mockSummary(3, 3);
+    renderDialog();
+
+    expect(
+      await screen.findByText(/Restoring brings back the location only/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /products moved out of it stay where archiving moved them/i,
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("asks no target when items stand only on the locations inside, which stay active", async () => {
     mockSummary(0, 3);
     renderDialog();

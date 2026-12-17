@@ -560,7 +560,7 @@
     "description": "Beschreibung / Notizen",
     "labelCode": "Etikettencode",
     "addedOn": "Hinzugefügt am",
-    "virtualStorageHint": "{{location}}: Das System hat diesen Datensatz hierher verschoben, als der Bestand aufgebraucht war — er zählt nicht mehr zum Bestand. „Verschieben“ bringt ihn zurück ins Regal, „Hinzufügen“ stellt die Menge wieder her.",
+    "virtualStorageHint": "{{location}}: Das System hat diesen Datensatz hierher verschoben, als der Bestand aufgebraucht war — er zählt nicht mehr zum Bestand. „Verschieben“ bringt ihn zurück ins Regal; danach können Sie die Menge wieder hinzufügen.",
     "notFound": "Dieses Produkt gibt es nicht mehr, oder Sie haben keinen Zugriff darauf.",
     "inArchive": "Dieses Produkt ist im Archiv.",
     "inArchiveNamed": "„{{name}}“ ist im Archiv.",

@@ -9,6 +9,7 @@ import { LocationCombobox, useLocationsById } from "@/module-sdk";
 import { DateInput } from "@/components/ui/DateInput";
 import { Sheet, SheetActions, SheetFooter } from "@/components/ui/Sheet";
 import { keepsUntil } from "@/module-sdk";
+import { isVirtualUsage } from "@/modules/shared/lib/storageUsage";
 import type { Item } from "@/types";
 
 interface MoveItemModalProps {
@@ -47,7 +48,14 @@ export function MoveItemModal({
 }: MoveItemModalProps) {
   const { t } = useTranslation(["common", "items", "labels"]);
   const moveItemMutation = useMoveItem();
-  const [selectedStorageId, setSelectedStorageId] = useState(item.location_id);
+  // A record used up by hand stands in a system place, which is not a
+  // destination and whose stored name is not what the reader knows it by:
+  // the move opens on no choice instead of naming that place.
+  const { byId: places } = useLocationsById([item.location_id]);
+  const currentIsVirtual = isVirtualUsage(places.get(item.location_id)?.usage);
+  const [chosenStorageId, setChosenStorageId] = useState<string | null>(null);
+  const selectedStorageId =
+    chosenStorageId ?? (currentIsVirtual ? "" : item.location_id);
   const freezing = useFreezingExpiry(item, selectedStorageId);
 
   const moveMutation = {
@@ -111,7 +119,7 @@ export function MoveItemModal({
           scope={{ purpose: "stock" }}
           creatable
           value={selectedStorageId}
-          onChange={setSelectedStorageId}
+          onChange={setChosenStorageId}
           placeholder={t("items:selectStorage", {
             defaultValue: "Select storage",
           })}

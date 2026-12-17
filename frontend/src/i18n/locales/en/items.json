@@ -560,7 +560,7 @@
     "description": "Description / notes",
     "labelCode": "Label code",
     "addedOn": "Added on",
-    "virtualStorageHint": "{{location}}: the system filed this record here when its stock was emptied — it no longer counts toward stock. \"Move\" brings it back to a location, then \"Add\" restores the quantity.",
+    "virtualStorageHint": "{{location}}: the system filed this record here when its stock was emptied — it no longer counts toward stock. \"Move\" brings it back to a location; after that you can add the quantity back.",
     "notFound": "This product no longer exists, or you have no access to it.",
     "inArchive": "This product is in the archive.",
     "inArchiveNamed": "“{{name}}” is in the archive.",
