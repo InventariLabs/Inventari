@@ -58,4 +58,24 @@ describe("Dialog scroll gutter keeps footer and fields on one edge", () => {
     );
     expect(mirrorRule).toBeDefined();
   });
+
+  it("keeps the header and footer rows from shrinking like scroll containers", () => {
+    // `overflow: hidden` makes the row a scroll container so the gutter
+    // applies, but it also drops the automatic minimum size of a flex item:
+    // a multi-line header and the footer could then shrink under a full-height
+    // dialog and clip their last line. The row must keep its content height.
+    const mirrorRule = rules.find(
+      (rule) =>
+        rule.selector.includes('[role="dialog"]') &&
+        rule.selector.includes("border-t") &&
+        rule.selector.includes("border-b") &&
+        hasDeclaration(rule.body, "overflow", "hidden") &&
+        hasDeclaration(rule.body, "scrollbar-gutter", "stable"),
+    );
+    expect(mirrorRule).toBeDefined();
+    expect(
+      hasDeclaration(mirrorRule!.body, "flex-shrink", "0") ||
+        hasDeclaration(mirrorRule!.body, "flex", "none"),
+    ).toBe(true);
+  });
 });

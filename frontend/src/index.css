@@ -642,7 +642,9 @@ input[type="date"]::-webkit-calendar-picker-indicator {
    reserves that strip on every dialog scroll layer, whether or not the body
    currently overflows; the fixed rows around it reserve the same strip —
    `overflow: hidden` makes them scroll containers for the gutter — so the
-   header, fields and footer share one inner edge. */
+   header, fields and footer share one inner edge. `flex-shrink: 0` keeps a
+   scroll container's automatic minimum size from letting a multi-line
+   header or a footer shrink under a full-height dialog and clip its text. */
 [role="dialog"] [class*="overflow-y-auto"],
 [role="dialog"] [class*="overflow-auto"] {
   scrollbar-gutter: stable;
@@ -658,6 +660,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 [role="dialog"] [class~="border-b"]:has(~ [class*="overflow-auto"]) {
   overflow: hidden;
   scrollbar-gutter: stable;
+  flex-shrink: 0;
 }
 
 /* Reduced motion: respect OS-level accessibility preference */
