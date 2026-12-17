@@ -68,14 +68,14 @@ describe("two records of one product on one shelf that name no batch", () => {
     render(
       <StockQuantsTable
         rows={[
-          row({ expiry_date: "2027-03-15" }),
-          row({ id: "q2", expiry_date: "2027-06-30" }),
+          row({ expiry_date: "2024-03-15" }),
+          row({ id: "q2", expiry_date: "2024-06-30" }),
         ]}
       />,
     );
 
     expect(await screen.findAllByText(/^Expires /)).toHaveLength(2);
-    expect(screen.getByText(/Mar 15, 2027/)).toBeInTheDocument();
-    expect(screen.getByText(/Jun 30, 2027/)).toBeInTheDocument();
+    expect(screen.getByText(/Mar 15, 2024/)).toBeInTheDocument();
+    expect(screen.getByText(/Jun 30, 2024/)).toBeInTheDocument();
   });
 });

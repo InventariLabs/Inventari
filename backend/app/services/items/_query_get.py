@@ -27,7 +27,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session, aliased, lazyload, selectinload
-from sqlalchemy.sql.selectable import Subquery
+from sqlalchemy.sql.selectable import CTE, Subquery
 
 from app.core.contracts import UserContextDTO
 from app.core.db_utils import in_ids, paginate
@@ -535,7 +535,7 @@ class ItemTotals:
     #: units (pieces, packs), summed per unit as (symbol, quantity), the
     #: largest first. A footer that showed only the kilograms of a list of
     #: pieces and packs dropped what the list is mostly made of.
-    counted_units: list[dict[str, Any]] = field(default_factory=list)
+    counted_units: list[dict[str, object]] = field(default_factory=list)
     #: True when the ledger holds open cost layers for products this list
     #: has no record of. The footer clamps each product to what the list
     #: can see, so such a layer reaches the statistics tile and not this
@@ -917,7 +917,7 @@ def get_items_aggregates(
     )
 
 
-def _counted_units(db: Session, groups: Any) -> list[dict[str, Any]]:
+def _counted_units(db: Session, groups: CTE) -> list[dict[str, object]]:
     """The stock counted in whole units, summed per unit, largest first.
 
     A unit of a continuous category (grams, litres) is already in the weight
