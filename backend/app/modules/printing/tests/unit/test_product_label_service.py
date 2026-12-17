@@ -301,16 +301,25 @@ class TestTapeWidth:
 
     def test_a_long_name_is_held_on_one_line_at_the_file_raster_too(self) -> None:
         """The preview and queue draw at 300 dpi, where the name's font is wider."""
+        from PIL import ImageDraw
+
+        from app.modules.printing.services import product_label_service as svc
+        from app.modules.printing.services.label_geometry import raster_for
+
         label = ProductLabel(
             'Plum butter 300 g with cinnamon from the autumn harvest',
             'STM-D8655C26',
         )
 
         width = tape_width_mm([label])
+        draw = ImageDraw.Draw(Image.new('L', (1, 1)))
+        for width_mm, fits in [(width, True), (width - 1, False)]:
+            raster = raster_for(width_mm, 18.0)
+            inner = raster.width_px - 2 * svc._padding_px(raster)
+            one_line = svc._name_width_px(draw, label.name, raster.height_px)
+            assert (one_line <= inner) is fits
 
         require_fits(label, width, 18.0)
-        with pytest.raises(ValidationException):
-            require_fits(label, width - 1, 18.0)
         png = generate_product_label_png(label, width, 18.0, dpi=180, max_height_px=128)
         assert bar_module_px(png) >= 2
         assert read_bars(png) == barcode_modules(label.code)
