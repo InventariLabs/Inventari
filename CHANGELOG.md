@@ -12,13 +12,6 @@ says what the release does rather than what changed since them.
 
 ## Unreleased
 
-### Changed
-
-- Order link page: each product's price is shown gross with the net price
-  beside it, its quantity breaks show both prices, and each line's value and
-  quantity line sum are gross, matching the total below. The offer hint now
-  says prices include tax in all six languages.
-
 ### Fixed
 
 - Sales: money still owed for what shipped stays on Start, on the report and on
@@ -1197,6 +1190,10 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- Order link page: each product's price is shown gross with the net price
+  beside it, its quantity breaks show both prices, and each line's value and
+  quantity line sum are gross, matching the total below. The offer hint now
+  says prices include tax in all six languages.
 - The audit log's Sales entries read in your language: an order's act is a
   word in the Action column, a customer's terms show the old and the new
   value, a price row names its product and minimum quantity, and a dispatch
