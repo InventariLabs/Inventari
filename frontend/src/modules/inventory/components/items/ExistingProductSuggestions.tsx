@@ -50,7 +50,7 @@ export default function ExistingProductSuggestions({ name, onPick }: Props) {
     <div role="status" aria-live="polite">
       {offered && (
         <div
-          className="flex flex-wrap items-center gap-1.5 ml-1"
+          className="flex flex-wrap items-center gap-1.5"
           data-testid="items-existing-products"
         >
           <span className="text-xs text-on-muted">

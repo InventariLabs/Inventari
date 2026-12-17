@@ -654,7 +654,7 @@ function DeliverySheet({
           save();
         }}
       >
-        <SheetBody className="flex flex-col gap-4 p-4">
+        <SheetBody className="flex flex-col gap-4 p-5">
           <Input
             label={t("incoming.deliveryPrice")}
             inputMode="decimal"

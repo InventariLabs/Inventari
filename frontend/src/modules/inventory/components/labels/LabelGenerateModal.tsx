@@ -80,7 +80,7 @@ export function LabelGenerateModal({
       backdropOpacity={60}
       aria-label={t("generateModal.title")}
     >
-      <div className="p-4 sm:p-6 border-b flex items-center justify-between bg-primary-50/50 shrink-0">
+      <div className="p-5 border-b flex items-center justify-between bg-primary-50/50 shrink-0">
         <h2 className="text-lg sm:text-xl font-semibold text-on">
           {t("generateModal.title")}
         </h2>
@@ -94,7 +94,7 @@ export function LabelGenerateModal({
         </Button>
       </div>
 
-      <div className="p-4 sm:p-6 space-y-5 overflow-y-auto flex-1">
+      <div className="p-5 space-y-5 overflow-y-auto flex-1">
         <Input
           id="label-generate-count"
           label={t("generateModal.count")}
@@ -155,7 +155,7 @@ export function LabelGenerateModal({
             placeholder={t("generateModal.prefixPlaceholder")}
             className="font-mono"
           />
-          <p className="text-[10px] text-on-muted mt-1 ml-1">
+          <p className="text-[10px] text-on-muted mt-1">
             {t("generateModal.prefixHelp")}
           </p>
         </div>

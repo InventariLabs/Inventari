@@ -30,6 +30,11 @@ says what the release does rather than what changed since them.
   field; a production run's cost sits level with the rest of its row even
   under a gap note; and a unit conversion's edit row fits a phone with its
   value, unit select and actions in view.
+- Shared layouts line up on every screen: settings pages fit the phone gutter,
+  dialog footers end level with form fields, tabs match the buttons beside
+  them, list controls no longer start after an empty track, paginated lists
+  pad evenly, small sheets fill a phone, and field text, hints, labels and
+  button icons keep one inset.
 - Sales: money still owed for what shipped stays on Start, on the report and on
   the partner tab after an order is closed or cancelled, including a closed
   order of services only, and an ended order paid in full for what was shipped

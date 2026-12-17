@@ -636,6 +636,33 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   background: #52525b;
 }
 
+/* A dialog's scroll layer sits between a fixed header and footer. A classic
+   scrollbar takes its width out of the body only, leaving the fields a
+   scrollbar-width left of the footer's buttons. `scrollbar-gutter: stable`
+   reserves that strip on every dialog scroll layer, whether or not the body
+   currently overflows; the fixed rows around it reserve the same strip —
+   `overflow: hidden` makes them scroll containers for the gutter — so the
+   header, fields and footer share one inner edge. `flex-shrink: 0` keeps a
+   scroll container's automatic minimum size from letting a multi-line
+   header or a footer shrink under a full-height dialog and clip its text. */
+[role="dialog"] [class*="overflow-y-auto"],
+[role="dialog"] [class*="overflow-auto"] {
+  scrollbar-gutter: stable;
+}
+
+[role="dialog"]:has(:is([class*="overflow-y-auto"], [class*="overflow-auto"]))
+  > :not(:is([class*="overflow-y-auto"], [class*="overflow-auto"])):not(
+    :has(:is([class*="overflow-y-auto"], [class*="overflow-auto"]))
+  ),
+[role="dialog"] [class*="overflow-y-auto"] ~ [class~="border-t"],
+[role="dialog"] [class*="overflow-auto"] ~ [class~="border-t"],
+[role="dialog"] [class~="border-b"]:has(~ [class*="overflow-y-auto"]),
+[role="dialog"] [class~="border-b"]:has(~ [class*="overflow-auto"]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+  flex-shrink: 0;
+}
+
 /* Reduced motion: respect OS-level accessibility preference */
 @media (prefers-reduced-motion: reduce) {
   *,

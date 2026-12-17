@@ -111,8 +111,7 @@ export default function AiConnectionsTab() {
             action, and two buttons with the same words on one screen read as
             two different things. */}
         {connections.length > 0 && (
-          <Button onClick={onAdd}>
-            <Plus size={16} className="mr-2" />
+          <Button onClick={onAdd} leftIcon={<Plus size={16} />}>
             {t("config.addConnection")}
           </Button>
         )}

@@ -97,7 +97,7 @@ export function ApprovalStageCard({
           >
             <p
               id={approversCaptionId}
-              className="ml-1 text-xs font-medium uppercase tracking-wide text-on-secondary"
+              className="text-xs font-medium uppercase tracking-wide text-on-secondary"
             >
               {t("workflows.approvers")}
             </p>
@@ -116,7 +116,7 @@ export function ApprovalStageCard({
               }
             />
             {!stageNamesSomebody(stage) && (
-              <p className="ml-1 text-xs text-amber-600" role="note">
+              <p className="text-xs text-amber-600" role="note">
                 {t("workflows.nameAnApprover")}
               </p>
             )}

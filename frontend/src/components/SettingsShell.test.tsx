@@ -284,6 +284,19 @@ describe("SettingsShell access", () => {
     expect(back.className).toContain("w-11");
   });
 
+  it("lines the phone header up with the cards below it", () => {
+    renderAt("/settings/modules/webhooks", "admin", ["admin:access"]);
+
+    // The app shell already gives the page its 12px phone gutter; another
+    // `px-4` on the header put the title and action 16px further in than the
+    // cards.
+    const heading = screen.getByRole("heading", { level: 1 });
+    const header = heading.closest("div.pt-6") as HTMLElement;
+    const classes = header.className.split(/\s+/);
+    expect(classes).toContain("sm:px-4");
+    expect(classes).not.toContain("px-4");
+  });
+
   it("sticks under the notice strip, in a layer from the z-index system", () => {
     renderAt("/settings", "admin", ["admin:access"]);
 

@@ -4,8 +4,6 @@ import { useTranslation } from "react-i18next";
 export function UnitLockedHint() {
   const { t } = useTranslation(["items"]);
   return (
-    <p className="text-xs text-on-muted ml-1">
-      {t("items:form.unitLockedByStock")}
-    </p>
+    <p className="text-xs text-on-muted">{t("items:form.unitLockedByStock")}</p>
   );
 }
