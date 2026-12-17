@@ -99,6 +99,23 @@ test.describe("the screen layout check", () => {
     expect(await faultsOf(page, box("overflow-x-auto"))).toEqual([]);
   });
 
+  test("fails a control pushed past the edge of the screen", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const label = (text: string) =>
+      `<button style="${FRAME} flex: 0 0 160px; height: 32px">${text}</button>`;
+    const overflowing = `<div style="display: flex; width: 308px; gap: 8px">${label("Consolidate")}${label("Scan")}${label("Add line")}</div>`;
+    const faults = await faultsOf(page, overflowing);
+    expect(faults).toEqual([
+      expect.objectContaining({
+        kind: "clipped",
+        elements: ['button "Add line"'],
+        detail: expect.stringContaining("past the edge of the screen"),
+      }),
+    ]);
+  });
+
   test("measures the open dialog and not the page behind it", async ({
     page,
   }) => {

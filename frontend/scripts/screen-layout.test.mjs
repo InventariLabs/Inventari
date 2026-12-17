@@ -7,7 +7,12 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { faultKey, judgeFaults } from "./screen-layout.mjs";
-import { DIALOGS, SCREENS, SIGNED_OUT } from "./screen-layout-screens.mjs";
+import {
+  DIALOGS,
+  SCREENS,
+  SIGNED_OUT,
+  seed,
+} from "./screen-layout-screens.mjs";
 
 const fault = { kind: "row", elements: ['input "a"', 'select "b"'] };
 
@@ -110,5 +115,80 @@ describe("the screens the check opens", () => {
   it("open each form from a screen that is opened", () => {
     const opened = new Set(SCREENS);
     expect(DIALOGS.filter(([path]) => !opened.has(path))).toEqual([]);
+  });
+});
+
+describe("the draft receipt the check seeds", () => {
+  const fakeStack = (draftLines = []) => {
+    const requests = [];
+    const call = async (method, path, body) => {
+      requests.push({ method, path, body });
+      if (method === "GET") {
+        if (path === "/api/v1/partners") {
+          return [
+            { id: "customer-1", type: "CUSTOMER" },
+            { id: "supplier-1", type: "SUPPLIER" },
+          ];
+        }
+        if (path === "/api/v1/stock-lots") return [{ id: "lot-1" }];
+        if (path.startsWith("/api/v1/warehouse/documents/")) {
+          return { id: "document-1", lines: draftLines };
+        }
+        return [];
+      }
+      if (path === "/api/v1/items") {
+        return { id: "item-1", template_id: "template-1" };
+      }
+      if (path === "/api/v1/warehouse/documents") {
+        return { id: "document-1", lines: body.lines };
+      }
+      return { id: `${path.split("/").pop()}-1`, template_id: "template-1" };
+    };
+    return { call, requests };
+  };
+  const writtenLines = (requests) =>
+    requests.find(
+      (request) =>
+        request.method !== "GET" && request.body?.lines,
+    )?.body.lines;
+
+  it("gives the draft receipt two equal lines, so its sheet shows consolidate", async () => {
+    const { call, requests } = fakeStack();
+    await seed(call);
+    const lines = writtenLines(requests);
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toEqual(lines[1]);
+    expect(lines[0].product_template_id).toBe("template-1");
+  });
+
+  it("rewrites an older draft receipt that had only one line", async () => {
+    const { call, requests } = fakeStack([
+      {
+        item_id: null,
+        product_template_id: "template-1",
+        name: "QA Product",
+        uom_id: "uom-1",
+      },
+    ]);
+    await seed(call);
+    const update = requests.find(
+      (request) =>
+        request.method === "PUT" &&
+        request.path === "/api/v1/warehouse/documents/document-1",
+    );
+    expect(update?.body.lines).toHaveLength(2);
+    expect(update?.body.lines[0]).toEqual(update?.body.lines[1]);
+  });
+
+  it("leaves a draft receipt that already has equal lines alone", async () => {
+    const line = {
+      item_id: null,
+      product_template_id: "template-1",
+      name: "QA Product",
+      uom_id: "uom-1",
+    };
+    const { call, requests } = fakeStack([line, { ...line }]);
+    await seed(call);
+    expect(requests.some((request) => request.method === "PUT")).toBe(false);
   });
 });

@@ -38,16 +38,42 @@ export async function seed(call) {
   const supplier = partners.find((p) => p.type === "SUPPLIER") ?? partners[0];
   const line = { product_template_id: item.template_id };
 
+  // Two equal lines so the lines header shows its consolidate action in the
+  // draft receipt's sheet at both widths.
+  const receiptLines = [
+    { ...line, expected_quantity: "2" },
+    { ...line, expected_quantity: "2" },
+  ];
   const document = await one(
     "/api/v1/warehouse/documents",
     () => ({
       type: "IN",
       partner_id: supplier.id,
       target_location_id: location.id,
-      lines: [{ ...line, expected_quantity: "4" }],
+      lines: receiptLines,
     }),
     "/api/v1/warehouse/documents?type=IN&status=DRAFT",
   );
+  // A draft seeded before the receipt carried two equal lines is brought to
+  // that shape, so the check measures the consolidate action on an old stack.
+  const draft = await call("GET", `/api/v1/warehouse/documents/${document.id}`);
+  const lineKey = (row) =>
+    JSON.stringify([
+      row.item_id ?? row.product_template_id ?? row.name?.trim() ?? "",
+      row.batch_number ?? "",
+      row.expiry_date ?? "",
+      row.unit_price ?? "",
+      row.tax_rate ?? "",
+      row.uom_id ?? "",
+    ]);
+  const hasDuplicates = (draft.lines ?? []).some((row, index, rows) =>
+    rows.slice(0, index).some((other) => lineKey(other) === lineKey(row)),
+  );
+  if (!hasDuplicates) {
+    await call("PUT", `/api/v1/warehouse/documents/${document.id}`, {
+      lines: receiptLines,
+    });
+  }
   const order = await one("/api/v1/sales/orders", () => ({
     partner_id: customer.id,
     lines: [{ ...line, quantity: "2", unit_price: "12.50" }],
