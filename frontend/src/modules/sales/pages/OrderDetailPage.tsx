@@ -300,6 +300,11 @@ function StateCard({ order }: { order: Order }) {
   const { t } = useTranslation("sales");
   return (
     <Card className="flex flex-wrap items-center gap-3 p-4">
+      {order.partner_name ? (
+        <span className="min-w-0 break-words text-sm font-semibold text-on sm:hidden">
+          {order.partner_name}
+        </span>
+      ) : null}
       <OrderStateBadge state={order.shipping_state} late={order.late} />
       {order.urgent ? <UrgentBadge /> : null}
       {order.status === "CONFIRMED" || order.status === "CLOSED" ? (

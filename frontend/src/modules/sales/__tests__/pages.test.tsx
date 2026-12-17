@@ -358,6 +358,15 @@ describe("the start screen", () => {
 });
 
 describe("an order", () => {
+  it("shows whose order it is on a phone, where the page header hides its subtitle", async () => {
+    renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+    expect(await screen.findByText("Cafe Rose")).toHaveClass("sm:hidden");
+  });
+
   it("shows a WZ held by approvals as reserved and waiting for approval", async () => {
     renderPage(
       <OrderDetailPage />,
@@ -867,6 +876,58 @@ describe("a new order", () => {
     await waitFor(() => expect(orders).toBe(2));
   });
 
+  it("refuses days to pay that are not a whole number", async () => {
+    let sent = 0;
+    server.use(
+      http.get("/api/v1/partners", () =>
+        HttpResponse.json(onePage([DELIKATESY])),
+      ),
+      http.get("/api/v1/partners/:id", () => HttpResponse.json(DELIKATESY)),
+      http.get("/api/v1/sales/partners/:id/terms", () =>
+        HttpResponse.json(null),
+      ),
+      http.get("/api/v1/sales/products/search", () =>
+        HttpResponse.json(onePage([HIT])),
+      ),
+      http.get("/api/v1/sales/supply", () =>
+        HttpResponse.json({
+          available: "40.000",
+          sources: [],
+          can_plan_run: false,
+        }),
+      ),
+      http.post("/api/v1/sales/orders", () => {
+        sent += 1;
+        return HttpResponse.json(order);
+      }),
+    );
+    const user = renderPage(
+      <NewOrderPage />,
+      "/sales/orders/new",
+      "/sales/orders/new",
+    );
+
+    await user.click(await screen.findByRole("combobox", { name: "Customer" }));
+    await user.click(
+      await screen.findByRole("button", { name: /Delikatesy Pod Zegarem/ }),
+    );
+    await user.click(screen.getByRole("combobox", { name: "Product" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      "SYR-1",
+    );
+    await user.click(await screen.findByRole("button", { name: /Raspberry/ }));
+
+    await user.type(screen.getByLabelText("Days to pay"), "14 dni");
+    expect(
+      screen.getAllByText("A whole number from 0 to 365").length,
+    ).toBeGreaterThan(0);
+    const save = screen.getByRole("button", { name: "Save and confirm" });
+    expect(save).toBeDisabled();
+    await user.click(save);
+    expect(sent).toBe(0);
+  });
+
   it("saves the customer the sheet shows, not one picked before", async () => {
     let sent: { partner_id?: string; lines?: Array<{ quantity?: string }> } =
       {};
@@ -1154,6 +1215,100 @@ describe("the prices screen", () => {
     type: "customer",
     is_active: true,
   };
+
+  it("pages past the first hundred products and shows how many there are", async () => {
+    const offsets: string[] = [];
+    server.use(
+      http.get("/api/v1/sales/prices", ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        const offset = Number(params.get("offset") ?? "0");
+        offsets.push(String(offset));
+        return HttpResponse.json({
+          ...prices,
+          items:
+            offset === 0
+              ? [{ ...prices.items[0] }]
+              : [
+                  {
+                    ...prices.items[0],
+                    product_template_id: "22222222-2222-4222-8222-222222222222",
+                    name: "Vanilla Sugar",
+                  },
+                ],
+          total: 101,
+          offset,
+          limit: 100,
+          has_more: offset === 0,
+        });
+      }),
+    );
+    const user = renderPage(<PricesPage />, "/sales/prices");
+    expect(await screen.findByText("Raspberry syrup")).toBeInTheDocument();
+    expect(screen.getByText("101")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+    expect(await screen.findByText("Vanilla Sugar")).toBeInTheDocument();
+    expect(offsets).toContain("100");
+  });
+
+  it("prints the whole price list, not only the page on screen", async () => {
+    const printed: string[] = [];
+    const printSpy = vi.spyOn(window, "print").mockImplementation(() => {
+      printed.push(
+        document.querySelector('[data-testid="prices-print"]')?.textContent ??
+          "",
+      );
+    });
+    const rows = [
+      { ...prices.items[0] },
+      {
+        ...prices.items[0],
+        product_template_id: "22222222-2222-4222-8222-222222222222",
+        name: "Vanilla Sugar",
+      },
+    ];
+    server.use(
+      http.get("/api/v1/sales/prices", ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        const offset = Number(params.get("offset") ?? "0");
+        const items = offset === 0 ? [rows[0]] : offset === 1 ? [rows[1]] : [];
+        return HttpResponse.json({
+          ...prices,
+          items,
+          total: 2,
+          offset,
+          limit: Number(params.get("limit") ?? "100"),
+          has_more: offset === 0,
+        });
+      }),
+    );
+    try {
+      const user = renderPage(<PricesPage />, "/sales/prices");
+      expect(await screen.findByText("Raspberry syrup")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Print" }));
+      await waitFor(() => expect(printed.length).toBeGreaterThan(0));
+      expect(printed[printed.length - 1]).toContain("Vanilla Sugar");
+    } finally {
+      printSpy.mockRestore();
+    }
+  });
+
+  it("says a search matched nothing instead of calling the catalogue empty", async () => {
+    server.use(
+      http.get("/api/v1/sales/prices", ({ request }) => {
+        const q = new URL(request.url).searchParams.get("q");
+        return HttpResponse.json(
+          q ? { ...prices, items: [], total: 0 } : prices,
+        );
+      }),
+    );
+    const user = renderPage(<PricesPage />, "/sales/prices");
+    expect(await screen.findByText("Raspberry syrup")).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Search products"), "Vanila");
+    expect(await screen.findByText("No products match")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Add products in the catalogue first."),
+    ).not.toBeInTheDocument();
+  });
 
   async function pickCustomer(user: ReturnType<typeof renderPage>) {
     await user.selectOptions(screen.getByLabelText("Show"), "customer");

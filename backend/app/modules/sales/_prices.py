@@ -333,10 +333,15 @@ async def price_table(
     cost is unknown says so instead of showing a margin.
     """
 
+    total = await core_api.product_templates.count_for_org_async(db, org_id)
     products = (
-        await core_api.product_templates.search_ranked_async(db, org_id, q, limit=200)
+        await core_api.product_templates.search_ranked_async(
+            db, org_id, q, limit=max(total, 1)
+        )
         if q
-        else await core_api.product_templates.list_for_org_async(db, org_id, limit=500)
+        else await core_api.product_templates.list_for_org_async(
+            db, org_id, limit=max(total, 1)
+        )
     )
     ids = [p.id for p in products]
     units = await core_api.product_templates.names_and_units_async(db, org_id, ids)

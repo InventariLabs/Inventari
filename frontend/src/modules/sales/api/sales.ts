@@ -270,6 +270,8 @@ export const salesApi = {
     scope: "base" | "list" | "customer";
     scope_id?: string;
     q?: string;
+    limit?: number;
+    offset?: number;
   }): Promise<PricePage> =>
     (await api.get<PricePage>("/sales/prices", { params })).data,
 
