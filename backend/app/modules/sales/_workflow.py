@@ -487,7 +487,7 @@ async def _rewrite_price(
                     uom_id=line.uom_id,
                     unit_price=unit_price,
                     tax_rate=rate,
-                    meta_data=line_meta(line),
+                    meta_data={**row.meta_data, **line_meta(line)},
                 )
                 for row in doc_rows
             ],

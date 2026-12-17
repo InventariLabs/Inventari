@@ -134,33 +134,82 @@ def services_billed(order: SalesOrder) -> bool:
     return any(line.quantity_delivered > ZERO for line in stock_lines(order))
 
 
+def _record_lines(
+    order: SalesOrder,
+) -> dict[str, list[tuple[Decimal, Decimal | None, Decimal | None]]]:
+    """Shipped goods by order line, oldest shipment first: quantity, price, tax."""
+
+    goods: dict[str, list[tuple[Decimal, Decimal | None, Decimal | None]]] = {}
+    for record in order.invoice_records:
+        for line in record.data.get('lines', ()):
+            if line.get('is_service'):
+                continue
+            quantity = line.get('quantity')
+            if quantity is None:
+                continue
+            key = str(line.get('order_line_id'))
+            price = line.get('unit_price_net')
+            rate = line.get('tax_rate_percent')
+            goods.setdefault(key, []).append(
+                (
+                    Decimal(str(quantity)),
+                    Decimal(str(price)) if price is not None else None,
+                    Decimal(str(rate)) if rate is not None else None,
+                )
+            )
+    return goods
+
+
 def shipped_value(order: SalesOrder) -> Decimal:
     """The gross value shipped, with the services once they are billed.
 
-    Read from the order's own lines at their own prices, never from the WZ, whose
-    total lacks the services.
+    Each shipment's invoice record carries what left on it, rounded as an invoice
+    rounds a line: summing those keeps what is owed equal to what the customer was
+    invoiced. Billed services follow the order's current lines, so a fee changed
+    after it was billed is owed at its new value. Returned goods come off at the
+    value of the shipments they came back from.
     """
 
     total = ZERO
-    for line in stock_lines(order):
-        if line.quantity_shipped > ZERO and line.unit_price is not None:
-            amounts = warehouse_api.line_amounts(
-                line.quantity_shipped, line.unit_price, line.tax_rate
-            )
-            total += amounts.gross or ZERO
+    for record in order.invoice_records:
+        for line in record.data.get('lines', ()):
+            if line.get('is_service'):
+                continue
+            gross = line.get('gross')
+            if gross is not None:
+                total += Decimal(str(gross))
     if services_billed(order):
         total += _sum(line.line_gross for line in order.lines if not line.is_stock)
-    return quantise(total)
+    return quantise(total - returned_value(order))
 
 
 def returned_value(order: SalesOrder) -> Decimal:
-    """The gross value of the goods that came back."""
+    """The gross value of the goods that came back, rounded as shipped.
 
+    Returned quantities come off the shipments' invoice lines latest first, and
+    each shipment's share is valued the way its invoice line rounds.
+    """
+
+    shipments = _record_lines(order)
     total = ZERO
     for line in stock_lines(order):
-        if line.quantity_returned > ZERO and line.unit_price is not None:
+        remaining = line.quantity_returned
+        if remaining <= ZERO:
+            continue
+        for quantity, price, rate in reversed(shipments.get(str(line.id), [])):
+            if remaining <= ZERO:
+                break
+            take = min(quantity, remaining)
             amounts = warehouse_api.line_amounts(
-                line.quantity_returned, line.unit_price, line.tax_rate
+                take,
+                price if price is not None else line.unit_price,
+                rate if rate is not None else line.tax_rate,
+            )
+            total += amounts.gross or ZERO
+            remaining -= take
+        if remaining > ZERO and line.unit_price is not None:
+            amounts = warehouse_api.line_amounts(
+                remaining, line.unit_price, line.tax_rate
             )
             total += amounts.gross or ZERO
     return quantise(total)
@@ -185,10 +234,9 @@ def order_money(order: SalesOrder) -> OrderMoney:
     over = max(ZERO, paid - shipped_gross)
     returned = returned_value(order)
     stock = stock_lines(order)
-    ended = order.status in {'CLOSED', 'CANCELLED'} or (
-        returned > ZERO and all(fully_shipped(line) for line in stock)
-    )
-    payable = shipped_gross if ended else total_gross - returned
+    all_shipped = bool(stock) and all(fully_shipped(line) for line in stock)
+    ended = order.status in {'CLOSED', 'CANCELLED'} or (returned > ZERO and all_shipped)
+    payable = shipped_gross if ended or all_shipped else total_gross - returned
     if paid <= ZERO:
         payment_state = 'unpaid'
     elif paid >= payable and total_gross > ZERO:

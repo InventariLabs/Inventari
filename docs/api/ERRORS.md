@@ -832,6 +832,7 @@ apart.
 | `SALES_LINE_IN_WAREHOUSE` | The warehouse holds these goods and they cannot be changed now: {why} |
 | `SALES_LINE_NEEDS_NAME` | A line has a name |
 | `SALES_LINE_SHIPPED` | {line} has already shipped, so its price and its quantity below what shipped cannot change |
+| `SALES_LINE_UNIT_NOT_PRODUCT` | A product line is sold in the product’s own unit — use that unit or leave the unit empty |
 | `SALES_MESSAGE_NOT_UNDERSTOOD` | The AI connection could not read an order from this — try again, or type the order in |
 | `SALES_MESSAGE_NO_LINES` | No ordered goods were found in this message |
 | `SALES_NOTHING_SHORT` | {line} is not short of anything |

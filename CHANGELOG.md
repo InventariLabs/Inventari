@@ -14,6 +14,14 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Sales reservations: changing a confirmed line's price or discount keeps the
+  customer's minimum shelf-life rule on its warehouse line, so a dispatch still
+  picks goods that last long enough; two lines of one product share the free
+  stock instead of both planning all of it and failing confirmation, leaving the
+  rest waiting; what an order owes after partial shipments equals the total of
+  its invoice records, so no one-cent balance remains; a line sent through the
+  API in a unit other than the product's own unit is refused instead of holding
+  the wrong quantity.
 - Sales: money still owed for what shipped stays on Start, on the report and on
   the partner tab after an order is closed or cancelled, including a closed
   order of services only, and an ended order paid in full for what was shipped

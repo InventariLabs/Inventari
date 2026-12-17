@@ -281,6 +281,85 @@ async def short_dated(
     return drawn[0] - drawn[1]
 
 
+#: One stock group: whose product, on which shelf, in which batch, of which owner.
+Grain = tuple[UUID, UUID | None, UUID | None, UUID | None]
+
+
+async def _allocate_lines(
+    db: AsyncSession,
+    org_id: UUID,
+    order: SalesOrder,
+    place: UUID | None,
+    wanted: Mapping[UUID, Decimal],
+) -> dict[UUID, list[tuple[UUID, Decimal]]]:
+    """Plan every line's draw against what the earlier lines in this call already take.
+
+    The warehouse reserves one line after another when it confirms the WZ, so a plan
+    that looked at each line alone promises the same free stock twice. Each record and
+    each grain keeps a running budget; the lines take in order, up to what they wanted.
+    """
+
+    grain_free: dict[Grain, Decimal] = {}
+    loaded: set[UUID] = set()
+    allocated_record: dict[UUID, Decimal] = {}
+    allocated_grain: dict[Grain, Decimal] = {}
+    planned: dict[UUID, list[tuple[UUID, Decimal]]] = {}
+    for line in order.lines:
+        need = wanted.get(line.id, ZERO)
+        if not line.is_stock or line.product_template_id is None or need <= ZERO:
+            continue
+        product = line.product_template_id
+        if product not in loaded:
+            loaded.add(product)
+            whole = await core_api.stock.plan_draw_async(
+                db,
+                org_id,
+                product,
+                place,
+                None,
+                by_record=True,
+                any_owner=False,
+                expires_from=None,
+            )
+            for part in whole:
+                if part.record_id is None or part.consumed <= ZERO:
+                    continue
+                grain = (product, part.location_id, part.lot_id, part.owner_id)
+                grain_free[grain] = grain_free.get(grain, ZERO) + part.consumed
+        plan = await core_api.stock.plan_draw_async(
+            db,
+            org_id,
+            product,
+            place,
+            None,
+            by_record=True,
+            any_owner=False,
+            expires_from=await line_expires_from(db, org_id, order, line),
+        )
+        remaining = need
+        draws: list[tuple[UUID, Decimal]] = []
+        for part in plan:
+            if remaining <= ZERO:
+                break
+            if part.record_id is None or part.consumed <= ZERO:
+                continue
+            grain = (product, part.location_id, part.lot_id, part.owner_id)
+            record_room = part.consumed - allocated_record.get(part.record_id, ZERO)
+            grain_room = grain_free.get(grain, ZERO) - allocated_grain.get(grain, ZERO)
+            take = min(record_room, grain_room, remaining)
+            if take <= ZERO:
+                continue
+            draws.append((part.record_id, take))
+            allocated_record[part.record_id] = (
+                allocated_record.get(part.record_id, ZERO) + take
+            )
+            allocated_grain[grain] = allocated_grain.get(grain, ZERO) + take
+            remaining -= take
+        if draws:
+            planned[line.id] = draws
+    return planned
+
+
 async def reserve(
     db: AsyncSession,
     org_id: UUID,
@@ -310,43 +389,37 @@ async def reserve(
     place = place or await dispatch_location(db, org_id, order)
     if place is None:
         raise ServiceRejectionError('sales_no_dispatch_location')
-    document_lines: list[DocumentLineCreate] = []
-    planned: dict[UUID, list[tuple[UUID, Decimal]]] = {}
+    wanted: dict[UUID, Decimal] = {}
     any_wanted = False
     for line in order.lines:
         if only is not None and line.id not in only:
             continue
-        wanted = line.quantity - line.quantity_delivered - line.quantity_reserved
+        need = line.quantity - line.quantity_delivered - line.quantity_reserved
         if cap is not None and line.id in cap:
-            wanted = min(wanted, cap[line.id])
-        if not line.is_stock or line.product_template_id is None or wanted <= ZERO:
+            need = min(need, cap[line.id])
+        if not line.is_stock or line.product_template_id is None or need <= ZERO:
             continue
+        wanted[line.id] = need
         any_wanted = True
-        plan = await core_api.stock.plan_draw_async(
-            db,
-            org_id,
-            line.product_template_id,
-            place,
-            wanted,
-            by_record=True,
-            expires_from=await line_expires_from(db, org_id, order, line),
-        )
+    planned = await _allocate_lines(db, org_id, order, place, wanted)
+    document_lines: list[DocumentLineCreate] = []
+    for line in order.lines:
+        draws = planned.get(line.id)
+        if not draws or line.product_template_id is None:
+            continue
         meta = line_meta(line)
         days = await min_days_left(
             db, org_id, order.partner_id, line.product_template_id
         )
         if days is not None:
             meta |= warehouse_api.shelf_life_meta(days)
-        for part in plan:
-            if part.record_id is None or part.consumed <= ZERO:
-                continue
-            planned.setdefault(line.id, []).append((part.record_id, part.consumed))
+        for record_id, quantity in draws:
             document_lines.append(
                 DocumentLineCreate(
-                    item_id=part.record_id,
+                    item_id=record_id,
                     product_template_id=line.product_template_id,
                     name=line.name,
-                    expected_quantity=part.consumed,
+                    expected_quantity=quantity,
                     uom_id=line.uom_id,
                     unit_price=line.unit_price,
                     tax_rate=line.tax_rate,
@@ -379,7 +452,7 @@ async def reserve(
     except ServiceRejectionError as exc:
         if exc.key == 'document_partner_tax_id_required':
             raise
-        taken = await _lines_taken_since(db, org_id, order, place, planned)
+        taken = await _lines_taken_since(db, org_id, order, place, planned, wanted)
         raise ServiceRejectionError(
             'sales_reservation_refused', line=', '.join(taken) or order.number
         ) from exc
@@ -402,25 +475,16 @@ async def _lines_taken_since(
     order: SalesOrder,
     place: UUID | None,
     planned: dict[UUID, list[tuple[UUID, Decimal]]],
+    wanted: Mapping[UUID, Decimal],
 ) -> list[str]:
     """The names of the lines whose plan has changed since it was drawn."""
 
-    names: list[str] = []
-    for line in order.lines:
-        before = planned.get(line.id)
-        if not before or line.product_template_id is None:
-            continue
-        now = await core_api.stock.plan_draw_async(
-            db,
-            org_id,
-            line.product_template_id,
-            place,
-            sum((q for _, q in before), ZERO),
-            by_record=True,
-            expires_from=await line_expires_from(db, org_id, order, line),
-        )
-        if [(p.record_id, p.consumed) for p in now] != before:
-            names.append(line.name)
+    now = await _allocate_lines(db, org_id, order, place, wanted)
+    names = [
+        line.name
+        for line in order.lines
+        if planned.get(line.id) and now.get(line.id, []) != planned.get(line.id)
+    ]
     return names or [line.name for line in order.lines if line.id in planned]
 
 
