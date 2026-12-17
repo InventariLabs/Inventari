@@ -201,15 +201,33 @@ def tape_width_mm(labels: Sequence[ProductLabel]) -> int:
     head. Its width leaves the bars two dots a module with their quiet zones,
     the padding at both ends and a QR square beside them when a label has
     one, and the name on one line at the size the label height gives it,
-    which is what leaves the bars their height. The widest label sets the
-    width: a print job carries one label size.
+    which is what leaves the bars their height. The preview and the print
+    job draw the label at the file's 300 dpi raster, where the name's font
+    rounds to a slightly larger size, so the width also holds the name on one
+    line there. The widest label sets the width: a print job carries one
+    label size.
     """
-    raster = raster_for(
+    tape = raster_for(
         50.0, TAPE_HEIGHT_MM, dpi=TAPE_DPI, max_height_px=TAPE_MAX_HEIGHT_PX
     )
+    file = raster_for(50.0, TAPE_HEIGHT_MM)
+    draw = ImageDraw.Draw(Image.new('L', (1, 1)))
+    needed_mm = max(
+        _width_needed_mm(labels, tape, TAPE_MIN_MODULE_PX, draw),
+        _width_needed_mm(labels, file, 1, draw),
+    )
+    return math.ceil(needed_mm)
+
+
+def _width_needed_mm(
+    labels: Sequence[ProductLabel],
+    raster: Raster,
+    module_px: int,
+    draw: ImageDraw.ImageDraw,
+) -> float:
+    """The width in mm *labels* need on *raster*, before whole-mm rounding."""
     padding = _padding_px(raster)
     gap = round(GAP_MM * raster.px_per_mm)
-    draw = ImageDraw.Draw(Image.new('L', (1, 1)))
     needed_px = 0
     for label in labels:
         beside = 0
@@ -222,10 +240,10 @@ def tape_width_mm(labels: Sequence[ProductLabel]) -> int:
         kind = symbology(label.code)
         modules = barcode_modules(label.code)
         if kind is not None and modules is not None:
-            bars_px = TAPE_MIN_MODULE_PX * (len(modules) + sum(_QUIET_ZONES[kind]))
+            bars_px = module_px * (len(modules) + sum(_QUIET_ZONES[kind]))
             required = max(required, 2 * padding + beside + bars_px)
         needed_px = max(needed_px, required)
-    return math.ceil(needed_px / raster.px_per_mm)
+    return needed_px / raster.px_per_mm
 
 
 #: Labels across the sheet a person downloads and previews. Three of the wide

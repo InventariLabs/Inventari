@@ -264,6 +264,22 @@ class TestTapeWidth:
         assert width > tape_width_mm([short])
         assert read_bars(png) == barcode_modules('A')
 
+    def test_a_long_name_is_held_on_one_line_at_the_file_raster_too(self) -> None:
+        """The preview and queue draw at 300 dpi, where the name's font is wider."""
+        label = ProductLabel(
+            'Plum butter 300 g with cinnamon from the autumn harvest',
+            'STM-D8655C26',
+        )
+
+        width = tape_width_mm([label])
+
+        require_fits(label, width, 18.0)
+        with pytest.raises(ValidationException):
+            require_fits(label, width - 1, 18.0)
+        png = generate_product_label_png(label, width, 18.0, dpi=180, max_height_px=128)
+        assert bar_module_px(png) >= 2
+        assert read_bars(png) == barcode_modules(label.code)
+
     def test_an_ingredient_list_that_cannot_fit_18_mm_is_refused(self) -> None:
         label = ProductLabel(
             'Plum jam',
